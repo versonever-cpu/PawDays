@@ -26,7 +26,7 @@ function section(name, action='', label=''){return `<div class="section-row"><h3
 function heading(name,desc,btn=''){return `<div class="heading"><div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>${btn?`<button class="pet-switch" data-action="${btn}">${btn==='pets'?'切換毛孩':'新增 ＋'}</button>`:''}</div>`}
 function empty(message){return `<div class="empty">${message}</div>`}
 function row(emoji,title,subtitle,right=''){return `<div class="entry"><div class="entry-emoji">${emoji}</div><div class="entry-text"><strong>${esc(title)}</strong><small>${esc(subtitle)}</small></div>${right?`<div class="entry-end">${right}</div>`:''}</div>`}
-function validRecordDate(date){return /^\d{4}-\d{2}-\d{2}$/.test(date)&&date<=localDate()&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date}
+function validRecordDate(date){const stamp=typeof date==='string'?Date.parse(date+'T00:00:00Z'):NaN;return /^\d{4}-\d{2}-\d{2}$/.test(date)&&date<=localDate()&&Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===date}
 function editOptions(choices,current){return choices.map(([value,label])=>'<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(label)+'</option>').join('')}
 function editButton(action,id){return `<button class="mini-button" data-action="${esc(action)}" data-id="${esc(id)}" aria-label="編輯紀錄">編輯</button>`}
 function moneyBalance(){return owned('fund_transactions').reduce((s,r)=>s+(r.kind==='deposit'?Number(r.amount_minor):-Number(r.amount_minor)),0)}
@@ -414,12 +414,12 @@ if(type==='petEdit'){
  const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;
  if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');
  if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');
- if(!/^\d{4}-\d{2}-\d{2}$/.test(joined)||joined>localDate())throw Error('加入家庭日期不可晚於今天');
- if(birthday&&(!/^\d{4}-\d{2}-\d{2}$/.test(birthday)||birthday>joined))throw Error('生日不能晚於加入家庭日期');
+ if(!validRecordDate(joined))throw Error('加入家庭日期不可晚於今天');
+ if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於加入家庭日期');
  await write('pets',{name,species:v.species,joined_on:joined,birthday},'update',editing.id);
  await afterWrite('毛孩檔案已更新');return;
 }
-if(type==='pet'){if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');if(!/^\d{4}-\d{2}-\d{2}$/.test(joined)||joined>localDate())throw Error('加入家庭日期不可晚於今天');if(birthday&&(!/^\d{4}-\d{2}-\d{2}$/.test(birthday)||birthday>joined))throw Error('生日不能晚於加入家庭日期');const row=await write('pets',inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000}));if(row){meta.currentPet=row.id;await afterWrite('毛孩檔案已建立')}return}
+if(type==='pet'){if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');if(!validRecordDate(joined))throw Error('加入家庭日期不可晚於今天');if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於加入家庭日期');const row=await write('pets',inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000}));if(row){meta.currentPet=row.id;await afterWrite('毛孩檔案已建立')}return}
 if(type==='login'){if(location.protocol!=='https:'&&location.hostname!=='localhost')throw Error('雲端 Email 登入需透過 HTTPS 網址開啟');if(Date.now()<meta.emailCooldownUntil)throw Error('為避免重複耗用寄信額度，請等待約 '+Math.ceil((meta.emailCooldownUntil-Date.now())/60000)+' 分鐘再重試');const c=await getClient();const {error}=await c.auth.signInWithOtp({email:clean('email'),options:{emailRedirectTo:location.href.split('#')[0].split('?')[0]}});if(error){if(error.status===429||error.code==='over_email_send_rate_limit'){meta.emailCooldownUntil=Date.now()+10*60*1000;throw Error('Supabase 暫時達到寄送登入信的額度上限；本次未寄出，請稍後再嘗試，不要連續點擊。')}throw error;}meta.emailCooldownUntil=Date.now()+60000;close();toast('登入信申請成功；請至 Email 查看（寄送成功不代表一定送達）');return}
 if(!p)throw Error('請先建立毛孩檔案');
 if(type==='diary'){const file=form.querySelector('[name=photo]').files[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))throw Error('照片需為 JPG、PNG 或 WebP 且小於 5 MB');const row=await write('diary_entries',inject({pet_id:p.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));if(!row)return;let warn='';if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存：'+e.message}await afterWrite('日記已儲存'+warn);return}
