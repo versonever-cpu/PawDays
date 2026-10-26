@@ -1,4 +1,4 @@
-# PawDays｜毛孩日子 — V2.1 技術測試版
+# PawDays｜毛孩日子 — V2.2 測試版
 
 > 更新：2026-10-26。這是**可操作的網頁開發原型**，不是 App Store 已上架的 App，也沒有任何正式付款功能。專案工作名稱未經商標查核。
 
@@ -6,10 +6,10 @@
 
 - 六分頁（首頁、日記、健康、基金、散步、相簿）手機優先網頁介面。
 - 本機試用：新建貓狗、相伴天數、文字日記＋照片、健康／用藥打卡、基金計算、散步前景計時。
-- 本機資料：文字及表格紀錄存 localStorage，照片二進位儲存在 IndexedDB（**不保證永久**）；使用者可匯出 JSON **但不包含照片**。清除瀏覽器資料或換手機可能造成遺失，請勿當成正式健康資料備份。
+- 本機資料：文字及表格紀錄存 localStorage，照片二進位儲存在 IndexedDB（**不保證永久**）；使用者可選擇純文字 JSON，或下載包含照片的 ZIP 備份（單次照片總量上限 50 MB；目前**沒有一鍵匯入還原**）。清除瀏覽器資料或換手機可能造成遺失，請勿當成正式健康資料備份。
 - 雲端預備：`config.js` 設定自己的 Supabase URL 與**公開** publishable key 後，透過 Email magic link 登入；新增資料寫入 Supabase PostgreSQL，照片寫入私人 Supabase Storage bucket。切換裝置、在相同帳號登入後可重新載入已成功同步的資料。
 - SQL schema：8 個業務表、帳號級 Row Level Security（RLS）、跨表相同擁有者的複合外鍵、私人圖片 bucket 和限制存取的 Storage policy。
-- **重要：尚未有真正雲端帳戶測試結果。** 我們沒有你的 Supabase 專案憑證，因此不可能在你的真實後端驗證 Email 收信、雲端實際寫入和跨裝置同步。這些屬於「已寫好連接程式碼、待部署整合測試」，不是正式服務已可用。
+- **截至 2026-10-27 實測：** 已有一位使用者完成 Supabase Email 驗證，iPhone 端登入診斷 10/10 通過，並成功從 iPhone 建立「PawDays測試」毛孩至雲端。只讀模擬飼主可讀 1 筆、其他帳號 0 筆；尚未完成兩個真實帳號、照片上傳下載、跨裝置及完整匯入還原實測。Email Magic Link 遇到 Supabase 預設 SMTP 每小時配額限制，不能宣稱寄信可靠性已達上線標準。
 
 ## 手機或桌機先行試用（不需 Supabase）
 
@@ -78,9 +78,10 @@ python3 -m http.server 8080
 
 ## 檔案
 
-- `index.html`：V2.1 介面與可加到主畫面的 Web App 入口
+- `index.html`：V2.2 介面與可加到主畫面的 Web App 入口
 - `style.css`：手機優先視覺設計
 - `app.js`：頁面互動、本機與雲端資料實作
+- `backup.js`：純瀏覽器 ZIP 建立器，不依賴第三方程式或外部備份網站
 - `config.js`：填 Supabase **公開**專案設定
 - `supabase/001_init.sql`：資料庫與 RLS / Storage 政策
 - `tests/`：試用測試和結果說明；`docs/驗收清單.md`：雲端整合待測項目
