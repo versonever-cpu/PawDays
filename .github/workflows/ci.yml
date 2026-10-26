@@ -87,3 +87,5 @@ jobs:
         run: python tests/test_guest_restore.py
       - name: Prevent accidental logout
         run: python tests/test_logout_confirmation.py
+      - name: Verify ZIP backup against real IndexedDB across reload
+        run: python tests/test_real_indexeddb_restore.py
