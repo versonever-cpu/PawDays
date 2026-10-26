@@ -7,13 +7,14 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 
 ## Source files
 - `index.html`: main entry and navigation.
-- `app.js`: all user-facing interactions and guest/cloud persistence.
+- `app.js`: all user-facing interactions, pet editing, local/cloud persistence and private ZIP export orchestration.
+- `backup.js`: standalone client-side ZIP writer (no uploads or external services); complete exports include records and photo bytes, but no import capability.
 - `style.css`: responsive layout.
 - `config.js`: **public Supabase URL and publishable key only**, never privileged credentials.
 - `supabase/001_init.sql`: existing *one-time* database initialization. Never re-run blindly or mutate production without explicit approval.
 - `tests/test_local_ui.py`: Playwright smoke tests.
 - `.github/workflows/ci.yml`: tests on commits and pull requests.
-- `netlify.toml`: static hosting configuration.
+- `netlify.toml`: static hosting configuration, whitelisting exactly nine browser assets.
 
 ## Guardrails
 1. Preserve existing functionality and pet health records. Prefer additive, reversible changes.
@@ -29,7 +30,7 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 ## Priorities
 - P0: GitHub source and Netlify `main` linkage are configured. Independently check the latest Netlify deployment and GitHub CI result before marking the version production-ready.
 - P0: Actual two-account Supabase Auth/RLS and photo retrieval acceptance tests; never use production secrets.
-- P1: Secure backup/restore including photo export; deletion policy and storage cleanup.
+- P1: Complete photo ZIP export is implemented (50 MB cap, no restore yet). Implement safe validated import/recovery later, including deletion policy and storage cleanup.
 - P1: Keep the walk timer attributable to its originating pet, with cancellation; clear old owner data before cloud account changes and ignore stale photo requests.
 - P2: Offline write queue and error recovery; native iOS path and subscription/store policy only after data safety is verified.
 
