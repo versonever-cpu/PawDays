@@ -17,7 +17,7 @@ def mount(page,store=None):
     page.evaluate(JS)
 
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or None,args=['--no-sandbox'])
+    browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome') or None,args=['--no-sandbox'])
     context=browser.new_context(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
     page=context.new_page()
     errors=[]
