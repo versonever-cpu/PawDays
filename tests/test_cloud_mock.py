@@ -30,7 +30,7 @@ with sync_playwright() as pw:
  getClient=async()=>window.__client;
  meta.mode='cloud';meta.user={id:'owner-a',email:'owner-a@example.invalid'};
  meta.cloudStatus='ready';render();
- const inspect=()=>({status:meta.cloudStatus,pets:meta.state.pets.length,diaries:meta.state.diary_entries.length,photos:Object.keys(meta.photoUrls).length,signs:window.__signs});
+ const inspect=()=>({owner:meta.user?.id,status:meta.cloudStatus,pets:meta.state.pets.length,diaries:meta.state.diary_entries.length,photos:Object.keys(meta.photoUrls).length,signs:window.__signs});
  window.__checkCloud=async(kind)=>{
   if(kind==='normal'){await loadCloud();return inspect()}
   if(kind==='failure'){window.__failTable='health_records';try{await loadCloud()}catch(e){}return inspect()}
@@ -39,7 +39,7 @@ with sync_playwright() as pw:
   render();await refreshGalleryPhotos();const first=inspect();
   await refreshGalleryPhotos();const cached=inspect();
   meta.photoLinksExpiresAt=0;await refreshGalleryPhotos();const refreshed=inspect();
-  const beforeOwner=meta.user?.id,changed=enterCloudUser({id:'owner-b',email:'owner-b@example.invalid'});
+  const beforeOwner=meta.user?.id,changed=enterCloudUser({id:'owner-c',email:'owner-c@example.invalid'});
   return {first,cached,refreshed,switched:inspect(),beforeOwner,afterOwner:meta.user?.id,changed};
  };
  """
