@@ -1,0 +1,10 @@
+PawDays｜毛孩日子 V2.1（Supabase 已填入）
+
+這份專案已幫你填入 Supabase Project URL 與 Publishable Key。
+不用再修改 config.js，也不要加入 Secret Key。
+
+目前尚未部署到網路，也沒有測試過真實 Email 登入和雲端存取。
+
+下一步：將此網站部署到 HTTPS 網址後，到 Supabase Authentication → URL Configuration 設定該網址，才能進行 Email 登入測試。
+
+提醒：在完成兩個帳號的資料隔離、備份與同步實測之前，僅使用虛構測試資料，不要上傳真實寵物醫療紀錄。

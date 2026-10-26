@@ -1,0 +1,7 @@
+config.local.js
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+test-results/

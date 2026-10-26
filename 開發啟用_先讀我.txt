@@ -1,0 +1,15 @@
+PawDays V2.1｜下一步（iPhone 也能操作）
+
+這個壓縮檔不是 IPA；它是可部署的 HTML/CSS/JavaScript Web App + Supabase SQL。
+
+【最先做的一件事】
+1. 用 Safari 到 https://supabase.com/dashboard 建立一個免費的測試專案。
+2. 打開 SQL Editor，貼上並執行 supabase/001_init.sql。
+3. 依 README 設定 HTTPS 網站與 Email 登入回傳網址。
+4. 把自己的 Project URL + 公開 publishable key 填入 config.js；切勿填 secret/service_role key。
+5. 把檔案部署到 HTTPS 網址，再用自己的 Email 試用。
+6. 在「本機試用／我的帳號」頁執行雲端診斷和兩帳號隔離測試。
+
+如尚未建立 Supabase 專案，仍可先在本機瀏覽器測試，但請不要當成可靠備份。
+
+注意：目前沒有任何實際雲端帳號或 App Store 交易已經建立。

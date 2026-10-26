@@ -1,0 +1,7 @@
+PawDays verification — 2026-10-27
+PASS: 7 HTTP browser regression tests (mock Supabase)
+PASS: original guest UI smoke test (pet, diary, health, medication, fund, persistence)
+PASS: node --check app.js; HTTP entry returns 200
+PASS: privileged-key pattern scan of source and original ZIP
+UNVERIFIED: production Supabase auth/email/RLS/storage/cross-device; read-only auth settings request blocked by environment proxy 403
+No production database writes, SQL execution, or Netlify changes performed.
