@@ -27,10 +27,10 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 9. Keep docs clear about unsupported features, especially the unimplemented NT$490 lifetime purchase.
 
 ## Priorities
-- P0: Confirm GitHub source / CI and allow Netlify to deploy automatically from `main` after owner connects the site once.
+- P0: GitHub source and Netlify `main` linkage are configured. Independently check the latest Netlify deployment and GitHub CI result before marking the version production-ready.
 - P0: Actual two-account Supabase Auth/RLS and photo retrieval acceptance tests; never use production secrets.
 - P1: Secure backup/restore including photo export; deletion policy and storage cleanup.
-- P1: Walk timer cannot be mistakenly attributed to a different pet; allow cancel.
+- P1: Keep the walk timer attributable to its originating pet, with cancellation; clear old owner data before cloud account changes and ignore stale photo requests.
 - P2: Offline write queue and error recovery; native iOS path and subscription/store policy only after data safety is verified.
 
 ## Communication
