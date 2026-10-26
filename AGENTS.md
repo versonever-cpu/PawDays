@@ -7,12 +7,12 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 
 ## Source files
 - `index.html`: main entry and navigation.
-- `app.js`: all user-facing interactions, pet editing, local/cloud persistence and private ZIP export orchestration.
+- `app.js`: pet/diary/health/medicine/fund editing, guarded cloud pagination and photo-link renewal, local/cloud writes, safe local rollback, signed-in export and empty-guest ZIP restore. Cloud writes are *not* offline queued.
 - `backup.js`: local ZIP reader and writer with CRC, path and size validation; no external services. Guest-only ZIP restore is implemented, but cloud restore remains unsupported.
 - `style.css`: responsive layout.
 - `config.js`: **public Supabase URL and publishable key only**, never privileged credentials.
 - `supabase/001_init.sql`: existing *one-time* database initialization. Never re-run blindly or mutate production without explicit approval.
-- `tests/test_local_ui.py`: Playwright smoke tests.
+- `tests/`: Chromium guest edits/backup restore, real IndexedDB persistence, simulated cloud pagination/expiring links, data quota rollback, WebKit mobile smoke, client email throttling and follow-up refresh result tests.
 - `.github/workflows/ci.yml`: tests on commits and pull requests.
 - `netlify.toml`: static hosting configuration, whitelisting exactly nine browser assets.
 
@@ -25,7 +25,7 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 5. No medical diagnosis or pet medication dosing guidance. Reminders/records are user-entered, informational only.
 6. Photos and owner data are private by default. Don't silently transfer local trial records into a cloud account.
 7. Preserve Traditional Chinese UI strings. Optimize for iPhone accessibility and fast daily entry.
-8. Run `node --check app.js`, `node --check config.js`, and `python tests/test_local_ui.py` (with Playwright and Chromium installed) after changes.
+8. Run `node --check app.js`, `node --check backup.js`, `node --check config.js` and all GitHub CI tests. Workflow skips draft PRs and doc-only changes; mark ready only to run a consolidated release-candidate verification, then return it to draft without merging.
 9. Keep docs clear about unsupported features, especially the unimplemented NT$490 lifetime purchase.
 
 ## Priorities
@@ -33,7 +33,12 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 - P0: Actual two-account Supabase Auth/RLS and photo retrieval acceptance tests; never use production secrets.
 - P1: Guest-mode ZIP recovery is implemented for empty local records only; verify with real IndexedDB and iPhone. Cloud import/recovery, deletion policy and Storage cleanup remain unresolved.
 - P1: Keep the walk timer attributable to its originating pet, with cancellation; clear old owner data before cloud account changes and ignore stale photo requests.
-- P2: Offline write queue and error recovery; native iOS path and subscription/store policy only after data safety is verified.
+- P2: Offline queue with idempotency/conflict resolution, secure cloud restore, photo retention/cleanup and safe account deletion still require separate design. Never promise offline cloud saving, actual Safari device behavior, payments or native notifications without genuine tests.
 
 ## Communication
 Implement/test routine work directly when authorized. Report what was actually tested vs what is only configured. If blocked by third-party account setup, request only one narrowly scoped action.
+
+## Authorization registry
+- Review private issue #4 for precise permissions; previous approval to fix three Storage RLS policies was one-time only.
+- Project development is authorized on `develop` with fake local data; production Supabase changes, paid services, data deletion, public release and domain/Auth redirect changes need additional explicit approval.
+- Never inject sensitive production records in GitHub CI. Keep Netlify production on `main` unchanged until billing and release authorization is resolved.
