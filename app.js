@@ -358,6 +358,22 @@ if(type==='diaryEdit'||type==='healthEdit'){
  }
  await write(table,update,'update',row.id);await afterWrite('紀錄已更新');return;
 }
+if(type==='fundEdit'||type==='medicationEdit'){
+ const table=type==='fundEdit'?'fund_transactions':'medications';
+ const row=meta.state[table].find(x=>x.id===v.recordId&&x.pet_id===p?.id);
+ if(!row)throw Error('找不到目前毛孩的紀錄');
+ let update;
+ if(type==='fundEdit'){
+  const amount=Number(v.amount),note=clean('note');
+  if(!Number.isSafeInteger(amount)||amount<1||amount>999999999||!note||note.length>300||!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on))throw Error('基金金額、類型或日期不正確');
+  update={kind:v.kind,amount_minor:amount*100,note,occurred_on:v.occurred_on};
+ }else{
+  const name=clean('name'),instructions=clean('instructions'),reminder=clean('reminder_time');
+  if(!name||name.length>200||instructions.length>2000||!['yes','no'].includes(v.active)||reminder&&!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(reminder))throw Error('用藥備忘資料不正確');
+  update={name,instructions,reminder_time:reminder||null,active:v.active==='yes'};
+ }
+ await write(table,update,'update',row.id);await afterWrite('紀錄已更新');return;
+}
 if(type==='petEdit'){
  const editing=meta.state.pets.find(x=>x.id===v.petId);
  if(!editing)throw Error('找不到要編輯的毛孩');
