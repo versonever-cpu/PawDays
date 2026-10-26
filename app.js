@@ -138,6 +138,41 @@ async function exportPhotosAndRecords(){
  }finally{meta.exporting=false;if(trigger?.isConnected)trigger.disabled=false}
 }
 
+function inspectGuestArchive(files){
+ const bytes=files.get('records.json');
+ if(!bytes)throw Error('備份缺少 records.json');
+ let manifest;
+ try{manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw Error('無法讀取備份紀錄 JSON')}
+ if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||manifest.version!==1||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
+ if(!manifest.tables||typeof manifest.tables!=='object'||!Array.isArray(manifest.photos))throw Error('備份內容結構不正確');
+ const data=fresh(),ids=new Set();
+ let total=0;
+ for(const table of TABLES){
+  const rows=manifest.tables[table];
+  if(!Array.isArray(rows)||rows.length>5000)throw Error(table+' 紀錄數量或格式不正確');
+  if(table==='pets'&&rows.length>2)throw Error('目前最多支援兩隻毛孩');
+  total+=rows.length;
+  if(total>10000)throw Error('備份紀錄過多，無法安全還原');
+  data[table]=rows.map(row=>{
+   if(!row||Array.isArray(row)||typeof row!=='object'||typeof row.id!=='string'||! /^[a-zA-Z0-9_-]{1,128}$/.test(row.id)||ids.has(row.id)||Object.hasOwn(row,'owner_id'))throw Error('備份 ID、帳號欄位或紀錄格式不正確');
+   ids.add(row.id);
+   return row;
+  });
+ }
+ const petIds=new Set(data.pets.map(p=>p.id)),diaryIds=new Set(data.diary_entries.map(d=>d.id)),medIds=new Set(data.medications.map(m=>m.id));
+ for(const pet of data.pets){
+  if(typeof pet.name!=='string'||!pet.name.trim()||pet.name.length>60||!['cat','dog'].includes(pet.species)||typeof pet.joined_on!=='string'||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(pet.joined_on))throw Error('毛孩基本資料不正確');
+ }
+ for(const table of TABLES.filter(t=>t!=='pets')){
+  for(const row of data[table]){
+   if(!petIds.has(row.pet_id))throw Error(table+' 有找不到所屬毛孩的紀錄');
+   if(table==='medication_logs'&&!medIds.has(row.medication_id))throw Error('用藥紀錄失去關聯');
+   if(table==='media_assets'&&!diaryIds.has(row.diary_id))throw Error('照片日記關聯不完整');
+  }
+ }
+ return {data,photos:manifest.photos};
+}
+
 async function renderLocalPhotos(){if(meta.mode!=='guest')return;for(const m of owned('media_assets')){if(meta.photoUrls[m.id])continue;try{const blob=await idbGet(m.id);if(blob)meta.photoUrls[m.id]=URL.createObjectURL(blob)}catch{}}if(meta.tab==='gallery')render()}
 async function handleSubmit(form){const v=Object.fromEntries(new FormData(form));const type=form.dataset.form,p=currentPet();const clean=(k)=>String(v[k]||'').trim();const owner_id=meta.user?.id;const inject=(r)=>owner_id?{...r,owner_id}:r;
 if(type==='petEdit'){
