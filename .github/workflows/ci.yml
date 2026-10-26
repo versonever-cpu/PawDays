@@ -85,6 +85,10 @@ jobs:
         run: python tests/test_local_ui.py
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
+      - name: Verify storage quota rollback safety
+        run: python tests/test_storage_failclosed.py
+      - name: Simulate cloud pagination, failure and photo renewal
+        run: python tests/test_cloud_mock.py
       - name: Verify pet profile changes and photo ZIP integrity
         run: python tests/test_profile_backup.py
       - name: Test safe local ZIP restore and adversarial archive rejection
