@@ -52,11 +52,11 @@ jobs:
           subprocess.run(config['build']['command'], shell=True, check=True)
           built = {str(p.relative_to('dist')) for p in Path('dist').rglob('*') if p.is_file()}
           expected = {
-            'index.html','app.js','style.css','config.js','manifest.webmanifest',
+            'index.html','app.js','backup.js','style.css','config.js','manifest.webmanifest',
             'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'
           }
           assert built == expected, f'Unsafe publish set: {built ^ expected}'
-          print('Only 8 approved browser files will be published')
+          print('Only 9 approved browser files will be published')
           PY
       - name: Validate private photo policy patch (no database change)
         run: python tests/test_storage_policy_patch.py
