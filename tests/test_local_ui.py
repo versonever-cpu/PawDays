@@ -1,6 +1,7 @@
 """Browser smoke test for guest UI only. Does NOT test deployed Supabase or mobile device.
 Running: python tests/test_local_ui.py (requires playwright + Chromium)"""
 from pathlib import Path
+import shutil
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / 'index.html').read_text()
@@ -16,13 +17,17 @@ def mount(page,store=None):
     page.evaluate(JS)
 
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or None,args=['--no-sandbox'])
     context=browser.new_context(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
     page=context.new_page()
     errors=[]
     page.on('pageerror',lambda err:errors.append(str(err)))
     mount(page)
     assert page.get_by_text('從建立第一隻毛孩開始吧。',exact=False).count()==1
+    page.locator('#account-btn').click()
+    assert page.locator('.modal').count()==1, 'Account button should open modal'
+    assert page.get_by_text('帳號與資料安全').count()==1
+    page.locator('.modal [data-action=close]').click()
     page.locator('[data-action=addPet]').click()
     page.locator('[name=name]').fill('小橘')
     page.locator('[name=species]').select_option('cat')
@@ -56,6 +61,12 @@ with sync_playwright() as pw:
     page.locator('form[data-form=fund] button').click()
     page.wait_for_timeout(80)
     assert 'NT$500' in page.locator('.figure').inner_text()
+    page.locator('.tabbar [data-tab=walk]').click()
+    page.locator('[data-action=walkToggle]').click()
+    page.wait_for_timeout(1100)
+    assert page.locator('[data-action=walkReset]').count()==1
+    page.locator('[data-action=walkReset]').click()
+    assert page.locator('[data-action=walkReset]').count()==0
     store=page.evaluate('window.__store')
     page2=context.new_page()
     page2.on('pageerror',lambda err:errors.append(str(err)))
