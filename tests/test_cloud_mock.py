@@ -39,7 +39,10 @@ with sync_playwright() as pw:
   render();await refreshGalleryPhotos();const first=inspect();
   await refreshGalleryPhotos();const cached=inspect();
   meta.photoLinksExpiresAt=0;await refreshGalleryPhotos();const refreshed=inspect();
-  const beforeOwner=meta.user?.id,changed=enterCloudUser({id:'owner-c',email:'owner-c@example.invalid'});
+  // Force an explicit original-owner precondition before checking cross-account cleanup.
+  meta.user={id:'owner-a',email:'owner-a@example.invalid'};
+  const beforeOwner=meta.user.id;
+  const changed=enterCloudUser({id:'owner-c',email:'owner-c@example.invalid'});
   return {first,cached,refreshed,switched:inspect(),beforeOwner,afterOwner:meta.user?.id,changed};
  };
  """
