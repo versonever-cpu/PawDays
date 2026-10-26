@@ -341,6 +341,23 @@ if(type==='restoreGuest'){
  await restoreGuestArchive(v.archive);
  return;
 }
+if(type==='diaryEdit'||type==='healthEdit'){
+ const table=type==='diaryEdit'?'diary_entries':'health_records';
+ const row=meta.state[table].find(x=>x.id===v.recordId&&x.pet_id===p?.id);
+ if(!row)throw Error('找不到目前毛孩的紀錄');
+ const note=clean('note');
+ if(!note||note.length>5000||!validRecordDate(v.occurred_on))throw Error('紀錄內容或日期不正確');
+ let update;
+ if(type==='diaryEdit'){
+  if(!['happy','calm','playful','tired','other'].includes(v.mood))throw Error('日記心情不正確');
+  update={occurred_on:v.occurred_on,mood:v.mood,note};
+ }else{
+  const kg=clean('weight_kg')?Number(v.weight_kg):null;
+  if(!['visit','weight','vaccine','test','other'].includes(v.kind)||kg!==null&&(!Number.isFinite(kg)||kg<=0||kg>=500))throw Error('健康紀錄種類或體重不正確');
+  update={kind:v.kind,occurred_on:v.occurred_on,note,weight_kg:kg};
+ }
+ await write(table,update,'update',row.id);await afterWrite('紀錄已更新');return;
+}
 if(type==='petEdit'){
  const editing=meta.state.pets.find(x=>x.id===v.petId);
  if(!editing)throw Error('找不到要編輯的毛孩');
