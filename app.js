@@ -71,7 +71,12 @@ async function loadCloud(){
   for(const table of TABLES){const res=await c.from(table).select('*').limit(5000);if(res.error)throw Error(`${table}：${res.error.message}`);data[table]=res.data||[]}
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId)return;
   meta.state=data;chooseValidPet();meta.photoUrls={};meta.cloudStatus='ready';render();
-  for(const m of data.media_assets){const {data:link,error}=await c.storage.from(BUCKET).createSignedUrl(m.object_path,600);if(!error&&link?.signedUrl)meta.photoUrls[m.id]=link.signedUrl}
+  for(const m of data.media_assets){
+   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId)return;
+   const {data:link,error}=await c.storage.from(BUCKET).createSignedUrl(m.object_path,600);
+   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId)return;
+   if(!error&&link?.signedUrl)meta.photoUrls[m.id]=link.signedUrl
+  }
   if(meta.tab==='gallery')render();
  }catch(e){if(meta.mode==='cloud'&&meta.user?.id===requestUserId){meta.cloudStatus='error';meta.cloudError=e.message||'雲端錯誤';render();throw e}}
 }
