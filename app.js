@@ -100,6 +100,43 @@ async function savePhoto(file, diaryId,petId){if(!file)return;if(!['image/jpeg',
 async function idbPut(id,blob){const db=await idb();return new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 async function idbGet(id){const db=await idb();return new Promise((resolve,reject)=>{const q=db.transaction('images','readonly').objectStore('images').get(id);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
 function idb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error('目前環境不支援 IndexedDB'));const req=indexedDB.open('pawdays-v2-photos',1);req.onupgradeneeded=()=>req.result.createObjectStore('images');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function exportPhotosAndRecords(){
+ if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端紀錄尚未讀取完整，請先重新同步');
+ if(meta.exporting)throw Error('備份正在製作中，請不要重複點擊');
+ meta.exporting=true;
+ const trigger=document.querySelector('[data-action=exportFull]');if(trigger)trigger.disabled=true;
+ try{
+  const encoder=new TextEncoder(),photoFiles=[],entries=[],limit=50*1024*1024;
+  let total=0;
+  const c=meta.mode==='cloud'?await getClient():null;
+  const ownerId=meta.user?.id;
+  for(const m of meta.state.media_assets){
+   if(meta.mode==='cloud'&&(!ownerId||meta.user?.id!==ownerId))throw Error('登入帳號已改變，請重新開始備份');
+   let blob;
+   if(meta.mode==='guest')blob=await idbGet(m.id);
+   else{
+    const {data,error}=await c.storage.from(BUCKET).download(m.object_path);
+    if(error)throw Error('照片下載失敗：'+error.message);
+    blob=data;
+   }
+   if(!blob)throw Error('有照片檔案遺失，備份未完成；可先匯出純文字 JSON');
+   if(!['image/jpeg','image/png','image/webp'].includes(m.mime_type))throw Error('不支援的照片格式，無法備份');
+   total+=blob.size;
+   if(total>limit)throw Error('照片總量超過單次 50 MB 上限，請先使用純文字 JSON 匯出');
+   const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[m.mime_type];
+   const filename='photos/'+String(m.id).replace(/[^a-zA-Z0-9-]/g,'')+'.'+ext;
+   photoFiles.push({media_id:m.id,file:filename,mime_type:m.mime_type,size_bytes:blob.size});
+   entries.push({name:filename,data:new Uint8Array(await blob.arrayBuffer())});
+  }
+  if(meta.mode==='cloud'&&meta.user?.id!==ownerId)throw Error('帳號已切換，已停止備份');
+  const manifest={schema:'pawdays-v2-full-backup',version:1,created_at:new Date().toISOString(),mode:meta.mode,notes:'含私人資料與照片，請妥善保存。此版本尚未支援一鍵匯入還原。',tables:meta.state,photos:photoFiles};
+  entries.unshift({name:'records.json',data:encoder.encode(JSON.stringify(manifest,null,2))});
+  const archive=window.PawDaysBackup.zip(entries);
+  window.PawDaysBackup.download(archive,'pawdays-full-'+localDate()+'.zip');
+  toast('完整備份已產生（'+photoFiles.length+' 張照片）');
+ }finally{meta.exporting=false;if(trigger?.isConnected)trigger.disabled=false}
+}
+
 async function renderLocalPhotos(){if(meta.mode!=='guest')return;for(const m of owned('media_assets')){if(meta.photoUrls[m.id])continue;try{const blob=await idbGet(m.id);if(blob)meta.photoUrls[m.id]=URL.createObjectURL(blob)}catch{}}if(meta.tab==='gallery')render()}
 async function handleSubmit(form){const v=Object.fromEntries(new FormData(form));const type=form.dataset.form,p=currentPet();const clean=(k)=>String(v[k]||'').trim();const owner_id=meta.user?.id;const inject=(r)=>owner_id?{...r,owner_id}:r;
 if(type==='petEdit'){
