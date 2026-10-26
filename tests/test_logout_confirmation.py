@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  page.locator('[data-action=logout]').click()
  assert page.get_by_text('確認登出雲端帳號').count()>0
  assert page.evaluate('window.__signedOut')==0
- page.locator('[data-action=close]').click()
+ page.get_by_role('button',name='取消，保持登入').click()
  assert page.locator('#account-btn').inner_text()=='☁️ 我的帳號'
  assert page.evaluate('window.__signedOut')==0
  page.locator('#account-btn').click()
