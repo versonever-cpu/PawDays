@@ -1,5 +1,13 @@
 # PawDays engineering status — 2026-10-27
 
+## V2.2 development — 2026-10-27
+- Editable pet profiles: name, cat/dog, joined-on date and birthday; preserves IDs and linked health/diary/fund rows.
+- Complete photo ZIP backups: `backup.js` is a standalone, zero-third-party ZIP writer. The browser downloads `records.json` and each privately held JPEG/PNG/WebP image via authenticated Storage or guest IndexedDB. Per-export photo total is limited to 50 MB. The JSON-only export remains available.
+- **No ZIP restore/import feature yet.** Instruct users to store the private ZIP securely; do not claim it is a tested disaster recovery process.
+- Test evidence: isolated Chromium regression successfully edited pet details, loaded a guest photo, opened its preview, and inspected ZIP CRC and exact photo bytes. The new `tests/test_profile_backup.py` is included in GitHub CI.
+- The V2.2 Netlify manifest now publishes only nine whitelisted client assets. Deployment and remote CI checks for the **latest** GitHub SHA have not been independently confirmed; do not claim the iPhone is running V2.2 until verified.
+- Production Supabase tables, authentication configuration and Storage policies were **not changed** during this feature release.
+
 ## Completed and verified
 - Private repository `versonever-cpu/PawDays` contains extracted, editable source files (not just the original ZIP).
 - Local Chromium smoke tests passed for pet creation, diary, health, medication, fund totals, guest persistence, account modal, and walk cancellation.
