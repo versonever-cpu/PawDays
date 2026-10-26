@@ -170,7 +170,30 @@ function inspectGuestArchive(files){
    if(table==='media_assets'&&!diaryIds.has(row.diary_id))throw Error('照片日記關聯不完整');
   }
  }
- return {data,photos:manifest.photos};
+ if(manifest.photos.length!==data.media_assets.length||manifest.photos.length>500)throw Error('照片清單與紀錄數量不符');
+ const photoMap=new Map(),used=new Set();
+ for(const photo of manifest.photos){
+  if(!photo||typeof photo!=='object'||typeof photo.media_id!=='string'||used.has(photo.media_id))throw Error('照片備份清單重複或格式錯誤');
+  used.add(photo.media_id);photoMap.set(photo.media_id,photo);
+ }
+ const restorePhotos=[];
+ for(const m of data.media_assets){
+  const p=photoMap.get(m.id);
+  const types={'image/jpeg':['jpg'],'image/png':['png'],'image/webp':['webp']};
+  if(!p||!Object.hasOwn(types,m.mime_type)||p.mime_type!==m.mime_type||!Number.isSafeInteger(p.size_bytes)||p.size_bytes>5242880||p.size_bytes<1||m.size_bytes!==p.size_bytes||m.object_path!=='local:'+m.id)throw Error('照片資訊無法通過檢查');
+  const expected='photos/'+m.id+'.'+types[m.mime_type][0];
+  if(p.file!==expected||!files.has(expected))throw Error('ZIP 中缺少預期的照片檔案');
+  const b=files.get(expected);
+  if(b.length!==p.size_bytes)throw Error('照片大小與紀錄不符');
+  const png=b.length>=8&&[137,80,78,71,13,10,26,10].every((x,i)=>b[i]===x);
+  const jpeg=b.length>=3&&b[0]===255&&b[1]===216&&b[2]===255;
+  const webp=b.length>=12&&String.fromCharCode(...b.subarray(0,4))==='RIFF'&&String.fromCharCode(...b.subarray(8,12))==='WEBP';
+  if(!(m.mime_type==='image/png'&&png||m.mime_type==='image/jpeg'&&jpeg||m.mime_type==='image/webp'&&webp))throw Error('照片格式與副檔名不符');
+  restorePhotos.push({id:m.id,blob:new Blob([b],{type:m.mime_type})});
+ }
+ if(files.size!==restorePhotos.length+1)throw Error('ZIP 包含多餘的非備份檔案');
+ return {data,restorePhotos};
+
 }
 
 async function renderLocalPhotos(){if(meta.mode!=='guest')return;for(const m of owned('media_assets')){if(meta.photoUrls[m.id])continue;try{const blob=await idbGet(m.id);if(blob)meta.photoUrls[m.id]=URL.createObjectURL(blob)}catch{}}if(meta.tab==='gallery')render()}
