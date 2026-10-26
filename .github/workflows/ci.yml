@@ -54,6 +54,8 @@ jobs:
               raise SystemExit('Potential privileged credential in front-end configuration')
           print('Static checks passed')
           PY
+      - name: Check cloud pagination and fail-closed behavior
+        run: node tests/test_cloud_pagination.cjs
       - name: Verify Netlify releases contain public assets only
         run: |
           python3 - <<'PY'
