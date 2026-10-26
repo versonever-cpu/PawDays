@@ -18,3 +18,16 @@ function zip(entries){
   view.setUint16(10,0,true);view.setUint16(12,0x21,true);
   view.setUint32(14,crc,true);view.setUint32(18,data.length,true);view.setUint32(22,data.length,true);
   view.setUint16(26,name.length,true);local.set(name,30);
+  const header=new Uint8Array(46+name.length),h=new DataView(header.buffer);
+  h.setUint32(0,0x02014b50,true);h.setUint16(4,20,true);h.setUint16(6,20,true);
+  h.setUint16(8,0x0800,true);h.setUint16(12,0,true);h.setUint16(14,0x21,true);
+  h.setUint32(16,crc,true);h.setUint32(20,data.length,true);h.setUint32(24,data.length,true);
+  h.setUint16(28,name.length,true);h.setUint32(42,offset,true);header.set(name,46);
+  body.push(local,data);central.push(header);
+  offset+=local.length+data.length;centralSize+=header.length;
+ }
+ const end=new Uint8Array(22),d=new DataView(end.buffer);
+ d.setUint32(0,0x06054b50,true);d.setUint16(8,entries.length,true);d.setUint16(10,entries.length,true);
+ d.setUint32(12,centralSize,true);d.setUint32(16,offset,true);
+ return new Blob([...body,...central,end],{type:'application/zip'});
+}
