@@ -101,6 +101,32 @@ async function readCloudTable(client,table){
  throw Error(table+' 分頁讀取未正常結束');
 }
 
+async function refreshGalleryPhotos(){
+ if(meta.mode!=='cloud'||meta.cloudStatus!=='ready'||meta.tab!=='gallery')return;
+ if(Date.now()<meta.photoLinksExpiresAt&&owned('media_assets').every(m=>Boolean(meta.photoUrls[m.id])))return;
+ const userId=meta.user?.id,petId=currentPet()?.id,seq=++meta.photoReadSeq;
+ if(!userId||!petId)return;
+ const assets=owned('media_assets');
+ if(!assets.length){meta.photoLinksExpiresAt=Date.now()+480000;return}
+ const c=await getClient(),urls={},failures=[];
+ let cursor=0;
+ async function worker(){
+  while(cursor<assets.length){
+   if(meta.mode!=='cloud'||meta.user?.id!==userId||currentPet()?.id!==petId||meta.photoReadSeq!==seq)return;
+   const asset=assets[cursor++];
+   const {data,error}=await c.storage.from(BUCKET).createSignedUrl(asset.object_path,600);
+   if(meta.mode!=='cloud'||meta.user?.id!==userId||currentPet()?.id!==petId||meta.photoReadSeq!==seq)return;
+   if(error||!data?.signedUrl)failures.push(asset.id);
+   else urls[asset.id]=data.signedUrl;
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(4,assets.length)},()=>worker()));
+ if(meta.mode!=='cloud'||meta.user?.id!==userId||currentPet()?.id!==petId||meta.photoReadSeq!==seq)return;
+ if(failures.length){meta.photoLinksExpiresAt=0;toast('有 '+failures.length+' 張照片未成功載入，可重新開啟相簿重試')}
+ else meta.photoLinksExpiresAt=Date.now()+480000;
+ meta.photoUrls={...meta.photoUrls,...urls};render();
+}
+
 async function loadCloud(){
  if(meta.mode!=='cloud')return;
  const requestUserId=meta.user?.id,requestSeq=++meta.cloudReadSeq;
