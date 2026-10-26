@@ -20,6 +20,12 @@
 - Read-only Supabase check after diagnostic: 1 confirmed auth account and 0 pet, diary, media, and private-object records. Await creation of one disposable pet via the signed-in mobile UI for a real write/readback check.
 - Security advisor reports one informational authentication warning: "Leaked Password Protection Disabled". Current PawDays uses Email OTP/magic link, not user passwords; reassess before offering password-based sign-in. Documentation: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
 
+## Email sign-in throttling — 2026-10-27
+- After the iPhone test user signed out, Supabase Auth rejected subsequent magic-link requests with HTTP 429 `over_email_send_rate_limit`, independently confirmed in backend Auth logs. Last observed denied request was at 2026-10-26 19:39 UTC.
+- The built-in Supabase email provider has a low, shared per-project hourly email limit. Do not try to override this with insecure bypasses or by disabling email verification. Future public beta needs a securely configured transactional email provider (custom SMTP / Send Email hook), subject to owner review of costs and provider/domain settings.
+- `app.js` now explains the 429 rate limit in Traditional Chinese instead of a generic API exception. No Auth credentials or tables were modified.
+- Stored test pet remains in the database. Retry one login request only after the provider's hourly capacity replenishes, and run a signed-in readback test. Previously issued one-time links may already be consumed/expired.
+
 ## Deployment state
 GitHub integration has been authorized for the existing Netlify project. Do not confuse a screenshot of a successful earlier deployment with live verification of the latest commit. The Netlify project is still in private/test mode. CI and external deployed behavior must be independently verified before production usage.
 
