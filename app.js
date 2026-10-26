@@ -51,19 +51,29 @@ if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud
 if(action==='premium')return modal('會員方案｜規劃中',`<p class="caption">目前只展示產品商業模式，沒有付款按鈕、購買驗證或付費功能解鎖。</p><div class="pricing-row"><small>自由試用 · 永久免費方案規劃</small><br><strong>NT$0</strong><p>核心健康、日記、基金與散步記錄</p></div><div class="pricing-row"><small>創始會員 · 一次買斷測試價</small><br><strong>NT$490</strong><p>規劃：進階統計、多寵管理、回憶匯出</p></div><p class="smallprint">NT$1,980 尚未成為真實成交原價，不能以虛構折扣促銷。終身版不承諾無限雲端容量；需等 Apple 正式內購驗證後才開放。</p>`);
 if(action==='viewPhoto')return;
 }
-async function getClient(){if(meta.client)return meta.client;if(!configured)throw Error('請先在 config.js 設定 Supabase 公開專案資訊');const module=await import('https://esm.sh/@supabase/supabase-js@2');meta.client=module.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,detectSessionInUrl:true}});meta.client.auth.onAuthStateChange((event,session)=>{if(session?.user&&meta.mode!=='cloud'){meta.mode='cloud';meta.user=session.user;setTimeout(()=>loadCloud().catch(error=>toast('雲端讀取失敗：'+error.message)),0)}else if(event==='SIGNED_OUT'&&meta.mode==='cloud'){meta.mode='guest';meta.user=null;meta.cloudStatus='idle';meta.cloudError='';meta.photoUrls={};loadGuest();render()}});return meta.client}
-async function initializeCloud(){if(!configured)return;try{const c=await getClient();const {data,error}=await c.auth.getSession();if(error)throw error;if(data.session?.user){meta.mode='cloud';meta.user=data.session.user;await loadCloud()}}catch(e){toast('雲端尚未連線，本機試用可繼續：'+e.message)}}
+function enterCloudUser(user){
+ if(meta.mode==='cloud'&&meta.user?.id===user.id)return false;
+ // Never display guest data or a previous account's private records while cloud data loads.
+ for(const url of Object.values(meta.photoUrls))if(url?.startsWith('blob:'))URL.revokeObjectURL(url);
+ meta.state=fresh();meta.currentPet=null;meta.photoUrls={};
+ meta.activeWalk=null;meta.walkSeconds=0;meta.tab='home';
+ meta.mode='cloud';meta.user=user;meta.cloudStatus='loading';meta.cloudError='';
+ render();return true;
+}
+async function getClient(){if(meta.client)return meta.client;if(!configured)throw Error('請先在 config.js 設定 Supabase 公開專案資訊');const module=await import('https://esm.sh/@supabase/supabase-js@2');meta.client=module.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,detectSessionInUrl:true}});meta.client.auth.onAuthStateChange((event,session)=>{if(session?.user){if(enterCloudUser(session.user))setTimeout(()=>loadCloud().catch(error=>toast('雲端讀取失敗：'+error.message)),0)}else if(event==='SIGNED_OUT'&&meta.mode==='cloud'){meta.mode='guest';meta.user=null;meta.cloudStatus='idle';meta.cloudError='';meta.photoUrls={};loadGuest();render()}});return meta.client}
+async function initializeCloud(){if(!configured)return;try{const c=await getClient();const {data,error}=await c.auth.getSession();if(error)throw error;if(data.session?.user&&enterCloudUser(data.session.user))await loadCloud()}catch(e){toast('雲端尚未連線，本機試用可繼續：'+e.message)}}
 async function loadCloud(){
  if(meta.mode!=='cloud')return;
+ const requestUserId=meta.user?.id;
  meta.cloudStatus='loading';meta.cloudError='';render();
  try{
   const c=await getClient();const data=fresh();
   for(const table of TABLES){const res=await c.from(table).select('*').limit(5000);if(res.error)throw Error(`${table}：${res.error.message}`);data[table]=res.data||[]}
-  if(meta.mode!=='cloud')return;
+  if(meta.mode!=='cloud'||meta.user?.id!==requestUserId)return;
   meta.state=data;chooseValidPet();meta.photoUrls={};meta.cloudStatus='ready';render();
   for(const m of data.media_assets){const {data:link,error}=await c.storage.from(BUCKET).createSignedUrl(m.object_path,600);if(!error&&link?.signedUrl)meta.photoUrls[m.id]=link.signedUrl}
   if(meta.tab==='gallery')render();
- }catch(e){meta.cloudStatus='error';meta.cloudError=e.message||'雲端錯誤';render();throw e}
+ }catch(e){if(meta.mode==='cloud'&&meta.user?.id===requestUserId){meta.cloudStatus='error';meta.cloudError=e.message||'雲端錯誤';render();throw e}}
 }
 async function write(table,values,mode='insert',matchId){if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端尚未讀取成功，請先按「立即重新讀取雲端紀錄」');if(meta.busy)return null;meta.busy=true;try{if(meta.mode==='guest'){if(mode==='insert'){meta.state[table].push({...values,id:values.id||uuid(),created_at:new Date().toISOString()})}else if(mode==='update'){const item=meta.state[table].find(x=>x.id===matchId);if(item)Object.assign(item,values)}else if(mode==='delete')meta.state[table]=meta.state[table].filter(x=>x.id!==matchId);saveGuest();return mode==='insert'?meta.state[table].at(-1):true}const c=await getClient();let q=c.from(table);if(mode==='insert')q=q.insert(values).select().single();if(mode==='update')q=q.update(values).eq('id',matchId).select().single();if(mode==='delete')q=q.delete().eq('id',matchId).select().single();const {data,error}=await q;if(error)throw error;return data}finally{meta.busy=false}}
 async function afterWrite(success='已保存'){if(meta.mode==='cloud')await loadCloud();else render();toast(success);close()}
