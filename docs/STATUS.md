@@ -21,7 +21,7 @@ GitHub integration has been authorized for the existing Netlify project. Do not 
 ## Storage policy defect — awaiting owner approval
 - Read-only inspection of the connected Supabase project `hxcupkvuadxtdhmfrhbh` confirmed RLS enabled on all 8 app tables and no security advisor findings. No existing application records were shown by table summaries.
 - PostgreSQL resolves `storage.foldername(name)` inside the `exists(select ... from public.pets p ...)` subquery as `storage.foldername(p.name)`, not the outer Storage object path. For ordinary pet names this yields no folder segment [2], incorrectly denying all private-photo operations.
-- Prepared the narrowly scoped transactional SQL patch `supabase/patches/fix-private-photo-policies-approval-required.sql` and static regression test. **This patch has NOT been executed on Supabase.** Require explicit owner approval before changing live Storage RLS policies.
+- Prepared the narrowly scoped transactional SQL patch `supabase/patches/fix-private-photo-policies-approval-required.sql` and static regression test. **Applied to Supabase on 2026-10-27 with explicit owner approval.** Read-back of all three policies confirms `storage.foldername(objects.name)` rather than `storage.foldername(p.name)`. Security advisors report no findings. Counts before/after: 0 pets, 0 media rows and 0 private Storage objects. Real user/photo end-to-end tests remain outstanding.
 - The browser Supabase SDK is pinned to verified stable `@supabase/supabase-js@2.118.0`, not floating `@2`.
 
 ## Security notes
@@ -32,6 +32,6 @@ GitHub integration has been authorized for the existing Netlify project. Do not 
 ## Recommended next tasks
 1. Confirm the latest Netlify site deploy corresponds to the current GitHub SHA, with the account dialog and updated privacy guards.
 2. Confirm Auth callback on the owner's test email and deploy version; inspect Supabase Auth URL Configuration if the redirect fails.
-3. After owner authorization, apply private photo Storage RLS patch and verify new policy SQL and a throwaway photo upload.
+3. Validate the applied private-photo Storage RLS patch using a throwaway authenticated test pet/photo; do not use production user medical data.
 4. Verify two distinct users cannot read each other's rows or images.
 5. Improve photo backup/restore and account/data deletion before wider beta access.
