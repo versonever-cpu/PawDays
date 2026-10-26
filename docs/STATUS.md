@@ -15,6 +15,11 @@
 - Supabase live Email magic-link login, cross-device persistence, two-account RLS, private photo access, and Storage cleanup. The owner reports the Netlify Site URL is configured in Supabase Auth.
 - iOS native notifications, TestFlight, paid lifetime unlock, Apple purchases and subscriptions.
 
+## iPhone signed-in cloud diagnostic — 2026-10-27
+- The owner confirmed the mobile in-app cloud connection diagnostic returned **10/10** checks passed (identity, eight Data API tables, private Storage bucket). This validates reachability of these endpoints, **not** end-to-end data writes or cross-account isolation.
+- Read-only Supabase check after diagnostic: 1 confirmed auth account and 0 pet, diary, media, and private-object records. Await creation of one disposable pet via the signed-in mobile UI for a real write/readback check.
+- Security advisor reports one informational authentication warning: "Leaked Password Protection Disabled". Current PawDays uses Email OTP/magic link, not user passwords; reassess before offering password-based sign-in. Documentation: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+
 ## Deployment state
 GitHub integration has been authorized for the existing Netlify project. Do not confuse a screenshot of a successful earlier deployment with live verification of the latest commit. The Netlify project is still in private/test mode. CI and external deployed behavior must be independently verified before production usage.
 
