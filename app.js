@@ -102,6 +102,17 @@ async function idbGet(id){const db=await idb();return new Promise((resolve,rejec
 function idb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error('目前環境不支援 IndexedDB'));const req=indexedDB.open('pawdays-v2-photos',1);req.onupgradeneeded=()=>req.result.createObjectStore('images');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function renderLocalPhotos(){if(meta.mode!=='guest')return;for(const m of owned('media_assets')){if(meta.photoUrls[m.id])continue;try{const blob=await idbGet(m.id);if(blob)meta.photoUrls[m.id]=URL.createObjectURL(blob)}catch{}}if(meta.tab==='gallery')render()}
 async function handleSubmit(form){const v=Object.fromEntries(new FormData(form));const type=form.dataset.form,p=currentPet();const clean=(k)=>String(v[k]||'').trim();const owner_id=meta.user?.id;const inject=(r)=>owner_id?{...r,owner_id}:r;
+if(type==='petEdit'){
+ const editing=meta.state.pets.find(x=>x.id===v.petId);
+ if(!editing)throw Error('找不到要編輯的毛孩');
+ const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;
+ if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');
+ if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(joined)||joined>localDate())throw Error('加入家庭日期不可晚於今天');
+ if(birthday&&(!/^\d{4}-\d{2}-\d{2}$/.test(birthday)||birthday>joined))throw Error('生日不能晚於加入家庭日期');
+ await write('pets',{name,species:v.species,joined_on:joined,birthday},'update',editing.id);
+ await afterWrite('毛孩檔案已更新');return;
+}
 if(type==='pet'){if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const row=await write('pets',inject({name:clean('name'),species:v.species,joined_on:v.joined_on,birthday:v.birthday||null,fund_target_minor:1000000}));if(row){meta.currentPet=row.id;await afterWrite('毛孩檔案已建立')}return}
 if(type==='login'){if(location.protocol!=='https:'&&location.hostname!=='localhost')throw Error('雲端 Email 登入需透過 HTTPS 網址開啟');const c=await getClient();const {error}=await c.auth.signInWithOtp({email:clean('email'),options:{emailRedirectTo:location.href.split('#')[0].split('?')[0]}});if(error){if(error.status===429||error.code==='over_email_send_rate_limit')throw Error('Supabase 暫時達到寄送登入信的額度上限；本次未寄出，請稍後再嘗試，不要連續點擊。');throw error;}close();toast('登入信申請成功；請至 Email 查看（寄送成功不代表一定送達）');return}
 if(!p)throw Error('請先建立毛孩檔案');
