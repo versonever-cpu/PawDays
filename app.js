@@ -186,7 +186,40 @@ async function loadCloud(){
   if(meta.tab==='gallery')await refreshGalleryPhotos();
  }catch(e){if(meta.mode==='cloud'&&meta.user?.id===requestUserId&&meta.cloudReadSeq===requestSeq){meta.cloudStatus='error';meta.cloudError=e.message||'雲端錯誤';render();throw e}}
 }
-async function write(table,values,mode='insert',matchId){if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端尚未讀取成功，請先按「立即重新讀取雲端紀錄」');if(meta.busy)return null;meta.busy=true;try{if(meta.mode==='guest'){if(mode==='insert'){meta.state[table].push({...values,id:values.id||uuid(),created_at:new Date().toISOString()})}else if(mode==='update'){const item=meta.state[table].find(x=>x.id===matchId);if(item)Object.assign(item,values)}else if(mode==='delete')meta.state[table]=meta.state[table].filter(x=>x.id!==matchId);saveGuest();return mode==='insert'?meta.state[table].at(-1):true}const c=await getClient();let q=c.from(table);if(mode==='insert')q=q.insert(values).select().single();if(mode==='update')q=q.update(values).eq('id',matchId).select().single();if(mode==='delete')q=q.delete().eq('id',matchId).select().single();const {data,error}=await q;if(error)throw error;return data}finally{meta.busy=false}}
+async function write(table,values,mode='insert',matchId){
+ if(!TABLES.includes(table)||!['insert','update','delete'].includes(mode))throw Error('資料操作類型不正確');
+ if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端尚未讀取成功，請先重新讀取紀錄');
+ if(meta.busy||meta.restoring||meta.exporting)throw Error('目前有其他資料操作進行中，請稍後再試');
+ meta.busy=true;
+ const startMode=meta.mode,startUser=meta.user?.id;
+ try{
+  if(meta.mode==='guest'){
+   const previous=meta.state[table].map(row=>({...row}));
+   let result=true;
+   try{
+    if(mode==='insert'){
+     result={...values,id:values.id||uuid(),created_at:new Date().toISOString()};
+     meta.state[table].push(result);
+    }else if(mode==='update'){
+     const row=meta.state[table].find(x=>x.id===matchId);
+     if(!row)throw Error('找不到要修改的紀錄');
+     Object.assign(row,values);
+    }else meta.state[table]=meta.state[table].filter(x=>x.id!==matchId);
+    saveGuest();
+   }catch(e){meta.state[table]=previous;throw e}
+   return result;
+  }
+  const c=await getClient();
+  let q=c.from(table);
+  if(mode==='insert')q=q.insert(values).select().single();
+  else if(mode==='update')q=q.update(values).eq('id',matchId).select().single();
+  else q=q.delete().eq('id',matchId).select().single();
+  const {data,error}=await q;
+  if(error)throw error;
+  if(meta.mode!==startMode||meta.user?.id!==startUser)throw Error('登入帳號已變更，請重新登入後檢查該筆紀錄是否保存');
+  return data;
+ }finally{meta.busy=false}
+}
 async function afterWrite(success='已保存'){if(meta.mode==='cloud')await loadCloud();else render();toast(success);close()}
 async function savePhoto(file, diaryId,petId){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('請選擇 JPG、PNG 或 WebP，且檔案不超過 5 MB');if(meta.mode==='guest'){const id=uuid();await idbPut(id,file);meta.state.media_assets.push({id,pet_id:petId,diary_id:diaryId,object_path:`local:${id}`,mime_type:file.type,size_bytes:file.size,created_at:new Date().toISOString()});saveGuest();meta.photoUrls[id]=URL.createObjectURL(file);return}const c=await getClient();const id=uuid(),ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type],path=`${meta.user.id}/${petId}/${id}.${ext}`;const put=await c.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});if(put.error)throw put.error;try{const {error}=await c.from('media_assets').insert({id,pet_id:petId,owner_id:meta.user.id,diary_id:diaryId,object_path:path,mime_type:file.type,size_bytes:file.size});if(error)throw error}catch(e){await c.storage.from(BUCKET).remove([path]);throw e}}
 async function idbPut(id,blob){const db=await idb();return new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
