@@ -41,6 +41,20 @@ function field(label,name,type='text',extra=''){return `<label class="field" for
 function modal(title,content){meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="關閉">✕</button></div>${content}</div></div>`}
 function close(){meta.modal='';$('overlay').innerHTML=''}
 function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji">${petEmoji(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>相伴第 ${daysTogether(x.joined_on)} 天</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button></div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出紀錄 JSON（不含照片）</button>`);
+if(action==='editPet'){
+ const e=meta.state.pets.find(x=>x.id===id);
+ if(!e)return toast('找不到這隻毛孩，請重新開啟檔案');
+ return modal('編輯毛孩檔案',
+ '<form data-form="petEdit"><input type="hidden" name="petId" value="'+esc(e.id)+'">'+
+ field('毛孩名字','name','text','maxlength="60" required value="'+esc(e.name)+'"')+
+ '<label class="field">種類</label><select class="input" name="species">'+
+ '<option value="dog"'+(e.species==='dog'?' selected':'')+'>🐕 狗狗</option>'+
+ '<option value="cat"'+(e.species==='cat'?' selected':'')+'>🐈 貓咪</option></select>'+
+ field('加入家庭日期','joined_on','date','value="'+esc(e.joined_on)+'" max="'+localDate()+'" required')+
+ field('生日（可略過）','birthday','date','value="'+esc(e.birthday||'')+'" max="'+localDate()+'"')+
+ '<button class="button wide" type="submit">儲存修改</button>'+
+ '<p class="smallprint">只更新這隻毛孩的基本資料，原有日記、健康及基金紀錄都會保留。</p></form>');
+}
 if(action==='addPet')return modal('新增毛孩',`<form data-form="pet">${field('毛孩名字','name','text','maxlength="60" required placeholder="例如：麻糬"')}<label class="field">種類</label><select class="input" name="species"><option value="dog">🐕 狗狗</option><option value="cat">🐈 貓咪</option></select>${field('加入家庭日期','joined_on','date',`value="${localDate()}" required`)}${field('生日（可略過）','birthday','date')}<button class="button wide" type="submit">建立毛孩檔案</button><p class="smallprint">免費測試版最多先建立兩隻；正式付費權限尚未開通。</p></form>`);
 if(action==='addDiary')return modal('新增生活日記',`<form data-form="diary">${field('日期','occurred_on','date',`value="${localDate()}" required`)}<label class="field">今天的心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">今天發生的故事</label><textarea class="input" maxlength="5000" name="note" required placeholder="今天和毛孩做了什麼？"></textarea>${field('搭配照片（可略過，5 MB 以下）','photo','file','accept="image/jpeg,image/png,image/webp"')}<button class="button wide" type="submit">保存日記</button><p class="smallprint">圖片不會公開。JSON 備份不包含照片位元資料。</p></form>`);
 if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="health"><label class="field">紀錄類型</label><select class="input" name="kind"><option value="visit">就醫</option><option value="weight">體重</option><option value="vaccine">疫苗</option><option value="test">檢查</option><option value="other">其他</option></select>${field('日期','occurred_on','date',`value="${localDate()}" required`)}${field('體重 kg（可略過）','weight_kg','number','min="0.01" max="499.99" step="0.01"')}<label class="field">紀錄內容</label><textarea class="input" name="note" required maxlength="5000" placeholder="實際看診情況、檢查項目、獸醫說明……"></textarea><button class="button wide">保存健康紀錄</button></form>`);
