@@ -1,3 +1,17 @@
+## V2.3 safety hardening — 2026-10-27
+
+- Work is entirely in GitHub `develop` (draft PR #6); `main`, the published production Netlify site, and production Supabase rows / Auth settings / RLS policies have **not** been modified.
+- Non-destructive edit forms for diary entries, health records, medication reminders including disable/re-enable, and fund transactions. Current pet ownership must match when editing. Funds recompute balance, including negative currency formatting.
+- Supabase cloud reads now paginate per table by ID (500 rows/page). Fail-closed on network error or over 10,000 rows/table rather than silently truncating exports; incremental read sequence checks prevent an older request overwriting a newer user/session. Private gallery signed URLs refresh on demand and after roughly eight minutes, with four concurrent requests maximum.
+- Before persisting: date, mood, amount, memo and medicine metadata validation. JPG/PNG/WebP uploads verify file signature bytes in addition to MIME and size.
+- Local `localStorage` capacity failures trigger rollback of guest record writes. Failed photo index persistence triggers a best-effort deletion of newly created IndexedDB file. IndexedDB connections now close after each operation.
+- A successful cloud mutation followed by a failed screen refresh **does not** claim the mutation failed. This reduces accidental duplicate records.
+- Magic Link client cooldown: 60 seconds after accepted request, 10 minutes after an HTTP 429; server rate-limit remains authoritative.
+- Additional Chromium and WebKit tests include edit flows, invalid inputs, storage-failure rollback, simulated cloud pagination + expired private-photo links, phone-sized layout, full backup / corrupted-ZIP refusal, real IndexedDB restore/reload, and magic-link anti-spam checks.
+- **Release note:** GitHub's Netlify commit status for PR #6 reported `deploy-preview` success with URL `https://deploy-preview-6--cosmic-fairy-b02808.netlify.app` (commit prior to last hardening changes); direct content fetch was not possible in the assistant's network environment. Exact latest preview build and OAuth Redirect URL eligibility still need validation. Official Netlify Production Deploys remain paused after the team's 300 credits were exhausted.
+- Final signed-in iPhone / Safari cloud tests, two genuinely separate Supabase Auth accounts, authenticated photo Storage access, public privacy policy, safe account deletion, cloud restore and native StoreKit/payments remain **unverified and not publicly releasable**. Some require additional owner approval.
+- **CI for all latest changes must be checked again before declaring V2.3 release-candidate validated.**
+
 ## V2.3 develop acceptance — 2026-10-27
 
 - **GitHub Actions CI passed:** https://github.com/versonever-cpu/PawDays/actions/runs/40396831481 — all workflow steps succeeded (at SHA 94a8fceb96983e0b4cec62503ba636a46b21a32e).
