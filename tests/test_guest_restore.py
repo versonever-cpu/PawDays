@@ -18,7 +18,7 @@ MOCK="""() => {
  window.__store={};window.__images=new Map();
  Object.defineProperty(window,'localStorage',{value:{
   getItem:k=>window.__store[k]??null,
-  setItem:(k,v)=>window.__store[k]=v,
+  setItem:(k,v)=>{if(window.__failPersist)throw Error('quota');window.__store[k]=v},
   removeItem:k=>delete window.__store[k]
  }});
  window.PAWDAYS_CONFIG={};
@@ -93,6 +93,9 @@ with sync_playwright() as pw:
   z.writestr('records.json','{}')
   z.writestr('../evil.txt','attack')
  import_archive(second,malicious.getvalue(),False)
+ second.evaluate('window.__failPersist=true')
+ import_archive(second,archive,False)
+ second.evaluate('window.__failPersist=false')
  import_archive(second,archive,True)
  assert second.evaluate('window.__guestCount()')=={'pets':1,'media':1,'diary':1,'imgs':1}
  raw=second.evaluate('async()=>Array.from(new Uint8Array(await Array.from(window.__images.values())[0].arrayBuffer()))')
