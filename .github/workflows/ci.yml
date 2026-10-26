@@ -68,3 +68,5 @@ jobs:
         run: python tests/test_local_ui.py
       - name: Verify pet profile changes and photo ZIP integrity
         run: python tests/test_profile_backup.py
+      - name: Test safe local ZIP restore and adversarial archive rejection
+        run: python tests/test_guest_restore.py
