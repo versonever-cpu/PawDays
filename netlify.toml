@@ -1,6 +1,7 @@
-# PawDays: static site. Netlify builds the GitHub repository root without npm.
+# Only release browser assets: no ZIP archives, SQL, tests, repository docs, or private metadata.
 [build]
-  publish = "."
+  command = "mkdir -p dist/icons && cp index.html app.js style.css config.js manifest.webmanifest dist/ && cp icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png dist/icons/"
+  publish = "dist"
 
 [[headers]]
   for = "/*"
@@ -10,7 +11,6 @@
     X-Frame-Options = "DENY"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
 
-# Keep auth-related JS and HTML fresh after releases.
 [[headers]]
   for = "/index.html"
   [headers.values]
