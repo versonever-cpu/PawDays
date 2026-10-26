@@ -28,6 +28,7 @@ jobs:
       - name: Validate JavaScript and configuration
         run: |
           node --check app.js
+          node --check backup.js
           node --check config.js
           python3 - <<'PY'
           from pathlib import Path
