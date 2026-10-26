@@ -35,7 +35,7 @@ jobs:
           import re
           root=Path('.')
           html=(root/'index.html').read_text()
-          for rel in ('style.css','app.js','config.js','manifest.webmanifest'):
+          for rel in ('style.css','app.js','backup.js','config.js','manifest.webmanifest'):
               if rel not in html or not (root/rel).is_file():
                   raise SystemExit(f'Missing app entry: {rel}')
           config=(root/'config.js').read_text()
