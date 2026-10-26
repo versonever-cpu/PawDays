@@ -41,6 +41,17 @@ function field(label,name,type='text',extra=''){return `<label class="field" for
 function modal(title,content){meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="關閉">✕</button></div>${content}</div></div>`}
 function close(){meta.modal='';$('overlay').innerHTML=''}
 function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji">${petEmoji(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>相伴第 ${daysTogether(x.joined_on)} 天</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button></div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">完整備份 ZIP（含照片，單次最多 50 MB）</button>`);
+if(action==='restoreGuest'){
+ if(meta.mode!=='guest')throw Error('雲端帳號不支援直接匯入');
+ if(TABLES.some(t=>meta.state[t].length))return modal('還原本機備份','<div class="card-note">⚠️ 目前已有本機資料。為防止覆寫，請在全新的空白本機試用環境操作。請先下載備份，勿清除原始資料。</div>');
+ return modal('還原本機 ZIP 備份',
+ '<div class="card-note">僅支援 PawDays 本機試用完整 ZIP。會先檢查所有資料和照片，只能匯入空白本機。雲端帳號及資料完全不會變更。</div>'+
+ '<form data-form="restoreGuest"><label class="field" for="restore-archive">選擇之前下載的 ZIP</label>'+
+ '<input class="input" id="restore-archive" type="file" name="archive" accept=".zip,application/zip" required>'+
+ '<label class="field"><input type="checkbox" name="accept" value="yes" required> 我確認本機沒有要保留的紀錄，並已自行安全保存此 ZIP。</label>'+
+ '<button class="button wide" type="submit">驗證並還原本機資料</button></form>');
+}
+
 if(action==='editPet'){
  const e=meta.state.pets.find(x=>x.id===id);
  if(!e)return toast('找不到這隻毛孩，請重新開啟檔案');
