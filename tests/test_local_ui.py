@@ -79,6 +79,19 @@ with sync_playwright() as pw:
     assert 'NT$500' in page2.locator('.figure').inner_text()
     page2.locator('.tabbar [data-tab=home]').click()
     page2.wait_for_timeout(3500) # fade completed toast
+    # Switching from guest to cloud, or between cloud users, must discard earlier records.
+    page3=context.new_page()
+    page3.on('pageerror',lambda err:errors.append(str(err)))
+    page3.set_content(HTML)
+    page3.add_style_tag(content=CSS)
+    page3.evaluate(MOCK)
+    page3.evaluate('(s)=>window.__store=s',store)
+    page3.evaluate(JS + "\nwindow.__debugSnapshot=()=>({mode:meta.mode,pets:meta.state.pets.map(p=>p.name)});window.__switchAccountForTest=(id)=>enterCloudUser({id,email:id+'@example.com'});void 0;")
+    assert page3.evaluate("window.__debugSnapshot().pets") == ['小橘']
+    assert page3.evaluate("window.__switchAccountForTest('test-user-a')") is True
+    assert page3.evaluate("window.__debugSnapshot().pets") == [], 'Guest data leaked into cloud session'
+    assert page3.evaluate("window.__switchAccountForTest('test-user-b')") is True
+    assert page3.evaluate("window.__debugSnapshot().pets") == [], 'Previous-account data leaked across sessions'
     page2.screenshot(path=str(ROOT/'preview_v2_1.png'),full_page=True)
     assert not errors,errors
     print('PASS: pet creation, diary, health, medication, fund, persistent guest records and JS error check')
