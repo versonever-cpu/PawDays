@@ -66,3 +66,5 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Run PawDays browser smoke test
         run: python tests/test_local_ui.py
+      - name: Verify pet profile changes and photo ZIP integrity
+        run: python tests/test_profile_backup.py
