@@ -85,6 +85,10 @@ jobs:
           fi
       - name: Run PawDays browser smoke test
         run: python tests/test_local_ui.py
+      - name: Set up WebKit for Safari compatibility smoke
+        run: python -m playwright install --with-deps webkit
+      - name: Verify narrow-screen WebKit workflows
+        run: python tests/test_webkit_smoke.py
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
