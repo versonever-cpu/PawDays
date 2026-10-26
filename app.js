@@ -26,6 +26,7 @@ function section(name, action='', label=''){return `<div class="section-row"><h3
 function heading(name,desc,btn=''){return `<div class="heading"><div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>${btn?`<button class="pet-switch" data-action="${btn}">${btn==='pets'?'切換毛孩':'新增 ＋'}</button>`:''}</div>`}
 function empty(message){return `<div class="empty">${message}</div>`}
 function row(emoji,title,subtitle,right=''){return `<div class="entry"><div class="entry-emoji">${emoji}</div><div class="entry-text"><strong>${esc(title)}</strong><small>${esc(subtitle)}</small></div>${right?`<div class="entry-end">${right}</div>`:''}</div>`}
+function validRecordDate(date){return /^\d{4}-\d{2}-\d{2}$/.test(date)&&date<=localDate()&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date}
 function editOptions(choices,current){return choices.map(([value,label])=>'<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(label)+'</option>').join('')}
 function editButton(action,id){return `<button class="mini-button" data-action="${esc(action)}" data-id="${esc(id)}" aria-label="編輯紀錄">編輯</button>`}
 function moneyBalance(){return owned('fund_transactions').reduce((s,r)=>s+(r.kind==='deposit'?Number(r.amount_minor):-Number(r.amount_minor)),0)}
