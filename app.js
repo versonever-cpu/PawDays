@@ -87,13 +87,26 @@ function enterCloudUser(user){
 }
 async function getClient(){if(meta.client)return meta.client;if(!configured)throw Error('請先在 config.js 設定 Supabase 公開專案資訊');const module=await import('https://esm.sh/@supabase/supabase-js@2.118.0');meta.client=module.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,detectSessionInUrl:true}});meta.client.auth.onAuthStateChange((event,session)=>{if(session?.user){if(enterCloudUser(session.user))setTimeout(()=>loadCloud().catch(error=>toast('雲端讀取失敗：'+error.message)),0)}else if(event==='SIGNED_OUT'&&meta.mode==='cloud'){meta.mode='guest';meta.user=null;meta.cloudStatus='idle';meta.cloudError='';meta.photoUrls={};loadGuest();render()}});return meta.client}
 async function initializeCloud(){if(!configured)return;try{const c=await getClient();const {data,error}=await c.auth.getSession();if(error)throw error;if(data.session?.user&&enterCloudUser(data.session.user))await loadCloud()}catch(e){toast('雲端尚未連線，本機試用可繼續：'+e.message)}}
+async function readCloudTable(client,table){
+ const rows=[],batch=500,max=10000;
+ for(let offset=0;offset<=max;offset+=batch){
+  const response=await client.from(table).select('*').order('id',{ascending:true}).range(offset,offset+batch-1);
+  if(response.error)throw Error(table+'：'+response.error.message);
+  const page=response.data||[];
+  rows.push(...page);
+  if(rows.length>max)throw Error(table+' 紀錄量超出目前安全讀取上限，已停止同步以避免備份缺漏');
+  if(page.length<batch)return rows;
+ }
+ throw Error(table+' 分頁讀取未正常結束');
+}
+
 async function loadCloud(){
  if(meta.mode!=='cloud')return;
  const requestUserId=meta.user?.id;
  meta.cloudStatus='loading';meta.cloudError='';render();
  try{
   const c=await getClient();const data=fresh();
-  for(const table of TABLES){const res=await c.from(table).select('*').limit(5000);if(res.error)throw Error(`${table}：${res.error.message}`);data[table]=res.data||[]}
+  for(const table of TABLES){data[table]=await readCloudTable(c,table)}
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId)return;
   meta.state=data;chooseValidPet();meta.photoUrls={};meta.cloudStatus='ready';render();
   for(const m of data.media_assets){
