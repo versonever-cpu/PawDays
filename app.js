@@ -69,6 +69,26 @@ if(action==='editPet'){
  '<p class="smallprint">只更新這隻毛孩的基本資料，原有日記、健康及基金紀錄都會保留。</p></form>');
 }
 if(action==='addPet')return modal('新增毛孩',`<form data-form="pet">${field('毛孩名字','name','text','maxlength="60" required placeholder="例如：麻糬"')}<label class="field">種類</label><select class="input" name="species"><option value="dog">🐕 狗狗</option><option value="cat">🐈 貓咪</option></select>${field('加入家庭日期','joined_on','date',`value="${localDate()}" required`)}${field('生日（可略過）','birthday','date')}<button class="button wide" type="submit">建立毛孩檔案</button><p class="smallprint">免費測試版最多先建立兩隻；正式付費權限尚未開通。</p></form>`);
+if(action==='editDiary'){
+ const d=meta.state.diary_entries.find(x=>x.id===id&&x.pet_id===p?.id);
+ if(!d)throw Error('日記不存在或不屬於目前毛孩');
+ return modal('編輯生活日記','<form data-form="diaryEdit"><input type="hidden" name="recordId" value="'+esc(d.id)+'">'+
+ field('日期','occurred_on','date','value="'+esc(d.occurred_on)+'" required')+
+ '<label class="field">當天心情</label><select class="input" name="mood">'+
+ editOptions([['happy','🥰 開心'],['calm','🌿 平靜'],['playful','🎾 活潑'],['tired','😴 疲累'],['other','💛 其他']],d.mood)+'</select>'+
+ '<label class="field">今天發生的故事</label><textarea class="input" name="note" maxlength="5000" required>'+esc(d.note)+'</textarea>'+
+ '<p class="smallprint">僅修改文字、心情與日期，不會變更原照片。</p><button class="button wide" type="submit">儲存修改</button></form>');
+}
+if(action==='editHealth'){
+ const h=meta.state.health_records.find(x=>x.id===id&&x.pet_id===p?.id);
+ if(!h)throw Error('健康紀錄不存在或不屬於目前毛孩');
+ return modal('編輯健康紀錄','<form data-form="healthEdit"><input type="hidden" name="recordId" value="'+esc(h.id)+'">'+
+ '<label class="field">紀錄類型</label><select class="input" name="kind">'+editOptions([['visit','就醫'],['weight','體重'],['vaccine','疫苗'],['test','檢查'],['other','其他']],h.kind)+'</select>'+
+ field('日期','occurred_on','date','value="'+esc(h.occurred_on)+'" required')+
+ field('體重 kg（可略過）','weight_kg','number','min="0.01" max="499.99" step="0.01" value="'+esc(h.weight_kg||'')+'"')+
+ '<label class="field">紀錄內容</label><textarea class="input" name="note" maxlength="5000" required>'+esc(h.note)+'</textarea>'+
+ '<button class="button wide" type="submit">儲存修改</button></form>');
+}
 if(action==='addDiary')return modal('新增生活日記',`<form data-form="diary">${field('日期','occurred_on','date',`value="${localDate()}" required`)}<label class="field">今天的心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">今天發生的故事</label><textarea class="input" maxlength="5000" name="note" required placeholder="今天和毛孩做了什麼？"></textarea>${field('搭配照片（可略過，5 MB 以下）','photo','file','accept="image/jpeg,image/png,image/webp"')}<button class="button wide" type="submit">保存日記</button><p class="smallprint">圖片不會公開。請使用「完整 ZIP 備份」另存照片（目前還不支援一鍵匯入）。</p></form>`);
 if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="health"><label class="field">紀錄類型</label><select class="input" name="kind"><option value="visit">就醫</option><option value="weight">體重</option><option value="vaccine">疫苗</option><option value="test">檢查</option><option value="other">其他</option></select>${field('日期','occurred_on','date',`value="${localDate()}" required`)}${field('體重 kg（可略過）','weight_kg','number','min="0.01" max="499.99" step="0.01"')}<label class="field">紀錄內容</label><textarea class="input" name="note" required maxlength="5000" placeholder="實際看診情況、檢查項目、獸醫說明……"></textarea><button class="button wide">保存健康紀錄</button></form>`);
 if(action==='addMedication')return modal('新增用藥備忘',`<form data-form="medication">${field('藥物名稱','name','text','maxlength="200" required')}${field('每日時間（非背景通知）','reminder_time','time','value="20:00"')}<label class="field">獸醫指示（可略過）</label><textarea class="input" name="instructions" maxlength="2000" placeholder="請依正式處方填寫"></textarea><button class="button wide">保存用藥備忘</button><p class="smallprint">沒有自動通知、藥物交互作用檢查或劑量建議。</p></form>`);
