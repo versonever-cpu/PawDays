@@ -16,7 +16,7 @@ const meta = {mode:'guest', currentPet:null, tab:'home', busy:false, modal:'', u
 const config = window.PAWDAYS_CONFIG||{};
 const configured = Boolean(config.supabaseUrl?.startsWith('https://') && /^(sb_publishable_|eyJ)/.test(config.supabasePublishableKey||''));
 function loadGuest(){try{const parsed=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(parsed?.state?.pets){meta.state={...fresh(),...parsed.state};meta.currentPet=parsed.currentPet||null;return}}catch{}meta.state=fresh();meta.currentPet=null;}
-function saveGuest(){if(meta.mode==='guest')try{localStorage.setItem(STORE_KEY,JSON.stringify({state:meta.state,currentPet:meta.currentPet}));}catch(e){toast('本機儲存空間不足，請先匯出備份')}}
+function saveGuest(){if(meta.mode!=='guest')return;try{localStorage.setItem(STORE_KEY,JSON.stringify({state:meta.state,currentPet:meta.currentPet}))}catch(e){throw Error('本機儲存空間不足，這次修改未成功保存；請先備份後清出空間')}}
 function toast(message){const n=$('toast');n.textContent=message;n.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),3300)}
 function owned(table){const p=currentPet();return p?meta.state[table].filter(row=>row.pet_id===p.id):[]}
 function currentPet(){return meta.state.pets.find(p=>p.id===meta.currentPet)||meta.state.pets[0]||null}
