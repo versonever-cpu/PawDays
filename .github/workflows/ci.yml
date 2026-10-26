@@ -1,0 +1,50 @@
+name: PawDays checks
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "*.zip"
+      - "*.png"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate JavaScript and configuration
+        run: |
+          node --check app.js
+          node --check config.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('.')
+          html=(root/'index.html').read_text()
+          for rel in ('style.css','app.js','config.js','manifest.webmanifest'):
+              if rel not in html or not (root/rel).is_file():
+                  raise SystemExit(f'Missing app entry: {rel}')
+          config=(root/'config.js').read_text()
+          if 'sb_secret_' in config or 'service_role' in config or re.search(r'(?i)password\s*[:=]', config):
+              raise SystemExit('Potential privileged credential in front-end configuration')
+          print('Static checks passed')
+          PY
+      - name: Set up browser smoke test
+        run: |
+          python -m pip install --disable-pip-version-check playwright
+          python -m playwright install --with-deps chromium
+      - name: Run PawDays browser smoke test
+        run: python tests/test_local_ui.py
