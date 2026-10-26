@@ -1,0 +1,82 @@
+name: Import PawDays source from uploaded ZIP
+
+on:
+  push:
+    paths:
+      - '.github/workflows/import-pawdays.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out private PawDays repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Safely unpack existing PawDays V2.1 archive
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import zipfile
+
+          root = pathlib.Path.cwd()
+          archives = list(root.glob("PawDays_V2_1_*.zip"))
+          if len(archives) != 1:
+              raise SystemExit(f"Expected one PawDays V2.1 archive, found {len(archives)}")
+          allowed_files = {
+              "index.html", "app.js", "style.css", "config.js", "config.example.js",
+              "manifest.webmanifest", "README.md", "preview_v2_1.png",
+              "開發啟用_先讀我.txt", "開始使用_先讀我.txt", "配置檢查.txt",
+              "supabase/001_init.sql", "tests/TEST_REPORT.txt",
+              "tests/test_local_ui.py", "docs/驗收清單.md",
+              "icons/icon-512.png", "icons/icon-192.png",
+              "icons/apple-touch-icon.png"
+          }
+          with zipfile.ZipFile(archives[0]) as z:
+              extracted = 0
+              for entry in z.infolist():
+                  if entry.is_dir():
+                      continue
+                  path = pathlib.PurePosixPath(entry.filename)
+                  if path.is_absolute() or '..' in path.parts:
+                      raise SystemExit("Unsafe path in archive")
+                  name = str(path)
+                  if name not in allowed_files:
+                      raise SystemExit(f"Unexpected file in archive: {name}")
+                  data = z.read(entry)
+                  if b"sb_secret_" in data or b"service_role" in data and name == "config.js":
+                      raise SystemExit("Secret-like configuration detected; refusing import")
+                  target = root.joinpath(*path.parts)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(data)
+                  extracted += 1
+          required = ["index.html", "app.js", "style.css", "config.js", "supabase/001_init.sql"]
+          for p in required:
+              if not (root / p).is_file():
+                  raise SystemExit(f"Missing required file: {p}")
+          print(f"Imported {extracted} source files")
+          PY
+
+      - name: Check JavaScript syntax and HTML entrypoint
+        run: |
+          node --check app.js
+          node --check config.js
+          test -s index.html
+          test -s style.css
+
+      - name: Save unpacked source in GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html app.js style.css config.js config.example.js manifest.webmanifest README.md preview_v2_1.png supabase/ tests/ docs/ icons/ *.txt
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Import PawDays V2.1 source files for Codex"
+            git push origin HEAD:main
+          fi
