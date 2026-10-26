@@ -4,7 +4,7 @@ import shutil
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or None,args=['--no-sandbox'])
+ browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome') or None,args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':390,'height':844})
  page.set_content((ROOT/'index.html').read_text())
  page.add_style_tag(content=(ROOT/'style.css').read_text())
