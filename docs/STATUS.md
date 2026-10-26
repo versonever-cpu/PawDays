@@ -1,3 +1,12 @@
+## V2.3 develop acceptance — 2026-10-27
+
+- **GitHub Actions CI passed:** https://github.com/versonever-cpu/PawDays/actions/runs/40396831481 — all workflow steps succeeded (at SHA 94a8fceb96983e0b4cec62503ba636a46b21a32e).
+- Validated: static JavaScript and Netlify publish whitelist, storage policy patch static inspection, guest UI, pet editing, complete private photo ZIP download, malicious/truncated/CRC-broken ZIP rejection, guest-only empty-state restore, two-step logout, and **actual browser IndexedDB persistence of restored PNG across page reload** (isolated test HTTP origin, no Supabase credentials).
+- The development branch UI label was updated to V2.3 after the passing CI run. This label-only change was not separately CI-tested; no production release is authorized.
+- Production Netlify deploys are paused because monthly credits were exhausted. Current deployed website is **not** V2.3.
+- Still requires later: real iPhone/Safari acceptance, two genuine accounts and private Storage cross-user upload/download tests, cloud-safe restore, reliable offline queue, App Store and payments. No production database or Supabase Auth changes in this round.
+- Workflow now avoids duplicate CI for draft PRs, and prefers preinstalled Chrome to reduce GitHub Actions minutes; source changes only on `develop`. Draft PR: https://github.com/versonever-cpu/PawDays/pull/6.
+
 # PawDays engineering status — 2026-10-27
 
 ## V2.2 development — 2026-10-27
