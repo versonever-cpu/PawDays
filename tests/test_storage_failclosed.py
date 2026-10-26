@@ -18,7 +18,7 @@ BOOT="""() => {
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome') or None,args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
- page.set_content(HTML);page.add_style_tag(content=CSS);page.evaluate(BOOT);page.evaluate(JS)
+ page.set_content(HTML);page.add_style_tag(content=CSS);page.evaluate(BOOT);page.evaluate(JS+"\nwindow.__currentName=()=>meta.state.pets[0]?.name;")
  page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('保護測試')
  page.locator('form[data-form=pet] button').click()
  original=page.evaluate('JSON.parse(window.__store["pawdays-v2-guest"]).state.pets[0].name')
@@ -29,11 +29,11 @@ with sync_playwright() as pw:
  page.locator('form[data-form=petEdit] button').click()
  assert page.get_by_text('未能儲存',exact=False).count()>0
  assert page.evaluate('JSON.parse(window.__store["pawdays-v2-guest"]).state.pets[0].name')=='保護測試'
- assert page.evaluate('meta.state.pets[0].name')=='保護測試'
+ assert page.evaluate('window.__currentName()')=='保護測試'
  assert page.locator('form[data-form=petEdit]').count()==1
  page.evaluate("window.__failWrites=false")
  page.locator('form[data-form=petEdit] button').click()
- assert page.evaluate('meta.state.pets[0].name')=='不應被保存'
+ assert page.evaluate('window.__currentName()')=='不應被保存'
  assert page.evaluate('JSON.parse(window.__store["pawdays-v2-guest"]).state.pets[0].name')=='不應被保存'
  browser.close()
 print('PASS: quota error preserves guest records and retry succeeds')
