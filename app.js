@@ -12,7 +12,7 @@ const petEmoji = p => p?.species==='cat'?'🐈':'🐕';
 const labelKind = {visit:'就醫',weight:'體重',vaccine:'疫苗',test:'檢查',other:'其他'};
 const moodIcon = {happy:'🥰',calm:'🌿',playful:'🎾',tired:'😴',other:'💛'};
 function daysTogether(s){if(!s)return 0;const a=new Date(`${s}T12:00:00`),b=new Date(`${localDate()}T12:00:00`);return Math.max(1,Math.round((b-a)/86400000)+1)}
-const meta = {mode:'guest', currentPet:null, tab:'home', busy:false, modal:'', user:null, client:null, photoUrls:{}, guestsPhotos:new Map(), activeWalk:null, walkSeconds:0, state:fresh(), viewer:null, cloudStatus:'idle', cloudError:''};
+const meta = {mode:'guest', currentPet:null, tab:'home', busy:false, modal:'', user:null, client:null, photoUrls:{}, guestsPhotos:new Map(), activeWalk:null, walkSeconds:0, state:fresh(), viewer:null, cloudStatus:'idle', cloudError:'', cloudReadSeq:0, photoReadSeq:0, photoLinksExpiresAt:0};
 const config = window.PAWDAYS_CONFIG||{};
 const configured = Boolean(config.supabaseUrl?.startsWith('https://') && /^(sb_publishable_|eyJ)/.test(config.supabasePublishableKey||''));
 function loadGuest(){try{const parsed=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(parsed?.state?.pets){meta.state={...fresh(),...parsed.state};meta.currentPet=parsed.currentPet||null;return}}catch{}meta.state=fresh();meta.currentPet=null;}
@@ -20,7 +20,7 @@ function saveGuest(){if(meta.mode==='guest')try{localStorage.setItem(STORE_KEY,J
 function toast(message){const n=$('toast');n.textContent=message;n.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),3300)}
 function owned(table){const p=currentPet();return p?meta.state[table].filter(row=>row.pet_id===p.id):[]}
 function currentPet(){return meta.state.pets.find(p=>p.id===meta.currentPet)||meta.state.pets[0]||null}
-function changePet(id){if(id!==meta.currentPet&&(meta.activeWalk||meta.walkSeconds>0)){toast('請先完成或取消目前的散步計時，再切換毛孩');return}meta.currentPet=id;if(meta.mode==='guest')saveGuest();meta.tab='home';render()}
+function changePet(id){if(id!==meta.currentPet&&(meta.activeWalk||meta.walkSeconds>0)){toast('請先完成或取消目前的散步計時，再切換毛孩');return}meta.currentPet=id;if(meta.mode==='guest')saveGuest();meta.tab='home';meta.photoReadSeq++;render()}
 function chooseValidPet(){if(!meta.state.pets.some(p=>p.id===meta.currentPet))meta.currentPet=meta.state.pets[0]?.id||null}
 function section(name, action='', label=''){return `<div class="section-row"><h3>${esc(name)}</h3>${action?`<button class="mini-link" data-action="${action}">${esc(label||'新增 ＋')}</button>`:''}</div>`}
 function heading(name,desc,btn=''){return `<div class="heading"><div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>${btn?`<button class="pet-switch" data-action="${btn}">${btn==='pets'?'切換毛孩':'新增 ＋'}</button>`:''}</div>`}
@@ -78,6 +78,7 @@ if(action==='viewPhoto')return;
 }
 function enterCloudUser(user){
  if(meta.mode==='cloud'&&meta.user?.id===user.id)return false;
+ meta.cloudReadSeq++;meta.photoReadSeq++;meta.photoLinksExpiresAt=0;
  // Never display guest data or a previous account's private records while cloud data loads.
  for(const url of Object.values(meta.photoUrls))if(url?.startsWith('blob:'))URL.revokeObjectURL(url);
  meta.state=fresh();meta.currentPet=null;meta.photoUrls={};
@@ -102,21 +103,18 @@ async function readCloudTable(client,table){
 
 async function loadCloud(){
  if(meta.mode!=='cloud')return;
- const requestUserId=meta.user?.id;
+ const requestUserId=meta.user?.id,requestSeq=++meta.cloudReadSeq;
  meta.cloudStatus='loading';meta.cloudError='';render();
  try{
   const c=await getClient();const data=fresh();
-  for(const table of TABLES){data[table]=await readCloudTable(c,table)}
-  if(meta.mode!=='cloud'||meta.user?.id!==requestUserId)return;
-  meta.state=data;chooseValidPet();meta.photoUrls={};meta.cloudStatus='ready';render();
-  for(const m of data.media_assets){
-   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId)return;
-   const {data:link,error}=await c.storage.from(BUCKET).createSignedUrl(m.object_path,600);
-   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId)return;
-   if(!error&&link?.signedUrl)meta.photoUrls[m.id]=link.signedUrl
+  for(const table of TABLES){
+   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
+   data[table]=await readCloudTable(c,table)
   }
-  if(meta.tab==='gallery')render();
- }catch(e){if(meta.mode==='cloud'&&meta.user?.id===requestUserId){meta.cloudStatus='error';meta.cloudError=e.message||'雲端錯誤';render();throw e}}
+  if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
+  meta.state=data;chooseValidPet();meta.photoUrls={};meta.photoLinksExpiresAt=0;meta.photoReadSeq++;meta.cloudStatus='ready';render();
+  if(meta.tab==='gallery')await refreshGalleryPhotos();
+ }catch(e){if(meta.mode==='cloud'&&meta.user?.id===requestUserId&&meta.cloudReadSeq===requestSeq){meta.cloudStatus='error';meta.cloudError=e.message||'雲端錯誤';render();throw e}}
 }
 async function write(table,values,mode='insert',matchId){if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端尚未讀取成功，請先按「立即重新讀取雲端紀錄」');if(meta.busy)return null;meta.busy=true;try{if(meta.mode==='guest'){if(mode==='insert'){meta.state[table].push({...values,id:values.id||uuid(),created_at:new Date().toISOString()})}else if(mode==='update'){const item=meta.state[table].find(x=>x.id===matchId);if(item)Object.assign(item,values)}else if(mode==='delete')meta.state[table]=meta.state[table].filter(x=>x.id!==matchId);saveGuest();return mode==='insert'?meta.state[table].at(-1):true}const c=await getClient();let q=c.from(table);if(mode==='insert')q=q.insert(values).select().single();if(mode==='update')q=q.update(values).eq('id',matchId).select().single();if(mode==='delete')q=q.delete().eq('id',matchId).select().single();const {data,error}=await q;if(error)throw error;return data}finally{meta.busy=false}}
 async function afterWrite(success='已保存'){if(meta.mode==='cloud')await loadCloud();else render();toast(success);close()}
@@ -320,7 +318,7 @@ if(action==='exportFull')return exportPhotosAndRecords();
 if(action==='export'){if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端資料尚未讀取完成，不能匯出不完整的備份');const backup={schema:'pawdays-v2',created_at:new Date().toISOString(),mode:meta.mode,warning:'包含私人紀錄，不含照片檔案；請安全保管。',tables:meta.state};const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=`pawdays-records-${localDate()}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);return toast('已匯出文字紀錄 JSON（不含照片）')}
 if(action==='logout')return modal('確認登出雲端帳號','<div class="card-note">登出不會刪除雲端毛孩與照片。不過下次登入需要重新收取 Email 驗證信，Supabase 的免費寄信額度可能暫時不足。</div><button class="button outline wide" data-action="close">取消，保持登入</button><button class="button danger wide" data-action="confirmLogout">我確認要登出</button>');
 if(action==='confirmLogout'){const c=await getClient();const {error}=await c.auth.signOut();if(error)throw error;meta.mode='guest';meta.user=null;meta.cloudStatus='idle';meta.cloudError='';meta.photoUrls={};loadGuest();close();render();toast('已登出雲端帳號；已切回本機資料')}}
-document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery')renderLocalPhotos();return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{await handleAction(t.dataset.action,t.dataset.id)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
+document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{await handleAction(t.dataset.action,t.dataset.id)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
 document.addEventListener('submit',async event=>{const f=event.target.closest('form[data-form]');if(!f)return;event.preventDefault();if(meta.busy)return;const btn=f.querySelector('[type=submit],button');if(btn)btn.disabled=true;try{await handleSubmit(f)}catch(e){console.error(e);toast('未能儲存：'+(e.message||'未知錯誤'))}finally{if(btn?.isConnected)btn.disabled=false}});
 setInterval(()=>{const n=$('timer');if(n)n.textContent=timerString(walkElapsed())},500);
 loadGuest();render();if(configured)initializeCloud();
