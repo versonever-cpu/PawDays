@@ -26,6 +26,9 @@ with sync_playwright() as pw:
  page.locator('form[data-form=pet] button').click()
  page.locator('.tabbar [data-tab=diary]').click()
  page.locator('[data-action=addDiary]').click()
+ page.locator('[name=note]').fill('   ')
+ page.locator('form[data-form=diary] button').click()
+ assert page.get_by_text('未能儲存',exact=False).count()>0
  page.locator('[name=note]').fill('舊日記')
  page.locator('form[data-form=diary] button').click()
  page.locator('[data-action=editDiary]').click()
@@ -36,6 +39,10 @@ with sync_playwright() as pw:
  page.locator('.tabbar [data-tab=health]').click()
  page.locator('[data-action=addHealth]').click()
  page.locator('form[data-form=health] [name=note]').fill('原健康紀錄')
+ page.locator('form[data-form=health] [name=occurred_on]').fill('2035-01-01')
+ page.locator('form[data-form=health] button').click()
+ assert page.get_by_text('未能儲存',exact=False).count()>0
+ page.locator('form[data-form=health] [name=occurred_on]').fill('2026-10-27')
  page.locator('form[data-form=health] button').click()
  page.locator('[data-action=editHealth]').click()
  page.locator('form[data-form=healthEdit] [name=note]').fill('已更新健康紀錄')
