@@ -39,8 +39,8 @@ with sync_playwright() as pw:
   render();await refreshGalleryPhotos();const first=inspect();
   await refreshGalleryPhotos();const cached=inspect();
   meta.photoLinksExpiresAt=0;await refreshGalleryPhotos();const refreshed=inspect();
-  enterCloudUser({id:'owner-b',email:'owner-b@example.invalid'});
-  return {first,cached,refreshed,switched:inspect()};
+  const beforeOwner=meta.user?.id,changed=enterCloudUser({id:'owner-b',email:'owner-b@example.invalid'});
+  return {first,cached,refreshed,switched:inspect(),beforeOwner,afterOwner:meta.user?.id,changed};
  };
  """
  page.evaluate(JS)
