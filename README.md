@@ -6,7 +6,7 @@
 
 - 六分頁（首頁、日記、健康、基金、散步、相簿）手機優先網頁介面。
 - 本機試用：新建貓狗、相伴天數、文字日記＋照片、健康／用藥打卡、基金計算、散步前景計時。
-- 本機資料：文字及表格紀錄存 localStorage，照片二進位儲存在 IndexedDB（**不保證永久**）；使用者可選擇純文字 JSON，或下載包含照片的 ZIP 備份（單次照片總量上限 50 MB；目前**沒有一鍵匯入還原**）。清除瀏覽器資料或換手機可能造成遺失，請勿當成正式健康資料備份。
+- 本機資料：文字及表格紀錄存 localStorage，照片二進位儲存在 IndexedDB（**不保證永久**）；使用者可選擇純文字 JSON，或下載包含照片的 ZIP 備份（單次照片總量上限 50 MB；**只支援還原到空白本機試用環境，不支援正式雲端匯入**）。清除瀏覽器資料或換手機可能造成遺失，請勿當成正式健康資料備份。
 - 雲端預備：`config.js` 設定自己的 Supabase URL 與**公開** publishable key 後，透過 Email magic link 登入；新增資料寫入 Supabase PostgreSQL，照片寫入私人 Supabase Storage bucket。切換裝置、在相同帳號登入後可重新載入已成功同步的資料。
 - SQL schema：8 個業務表、帳號級 Row Level Security（RLS）、跨表相同擁有者的複合外鍵、私人圖片 bucket 和限制存取的 Storage policy。
 - **截至 2026-10-27 實測：** 已有一位使用者完成 Supabase Email 驗證，iPhone 端登入診斷 10/10 通過，並成功從 iPhone 建立「PawDays測試」毛孩至雲端。只讀模擬飼主可讀 1 筆、其他帳號 0 筆；尚未完成兩個真實帳號、照片上傳下載、跨裝置及完整匯入還原實測。Email Magic Link 遇到 Supabase 預設 SMTP 每小時配額限制，不能宣稱寄信可靠性已達上線標準。
@@ -92,6 +92,8 @@ python3 -m http.server 8080
 PawDays 現在在 `develop` 分支加入「從 ZIP 還原到空白本機」功能。此功能**僅適用本機試用模式的 ZIP 備份**；雲端帳號資料及雲端 ZIP 備份暫時不能直接匯入。
 
 保護措施：只在本機 8 張表均沒有任何紀錄時開放匯入；對 ZIP 成員路徑、CRC、容量、照片 MIME／檔頭、紀錄 ID 及外鍵關聯執行檢查；照片使用一筆 IndexedDB transaction 寫入。若失敗，禁止啟用部分文字紀錄，也會嘗試回滾照片。請務必保留原始 ZIP；本機試用並不是正式醫療紀錄保管方案。
+
+**登出保護：** 為避免誤觸後重複消耗 Supabase Email Magic Link 限額，登出需再次確認；取消不會清除目前雲端登入狀態。
 
 **發布狀態：** Netlify 帳號 2026-10-27 已用盡當期 300 Credits，Production Deploy 暫停。開發集中在 GitHub `develop` 分支及草稿 PR，**不等於正式網址已更新**。請不要為了測試而自行購買 Netlify 額度。
 
