@@ -2,12 +2,21 @@ name: PawDays checks
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths-ignore:
       - "*.zip"
       - "*.png"
+      - "README.md"
+      - "AGENTS.md"
+      - "docs/**"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "*.zip"
+      - "*.png"
+      - "README.md"
+      - "AGENTS.md"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
