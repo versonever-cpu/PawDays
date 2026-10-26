@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as td:
    assert p2.locator('.hero h2').inner_text()=='麻糬'
    p2.locator('.tabbar [data-tab=gallery]').click()
    p2.locator('.gallery-item img').wait_for(timeout=12000)
-   p2.wait_for_function('document.querySelector(".gallery-item img")?.naturalWidth===1',{ 'timeout':12000})
+   p2.wait_for_function('document.querySelector(".gallery-item img")?.naturalWidth===1',timeout=12000)
    assert not errors,errors
    browser.close()
  finally:
