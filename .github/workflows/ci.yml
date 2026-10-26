@@ -57,6 +57,8 @@ jobs:
           assert built == expected, f'Unsafe publish set: {built ^ expected}'
           print('Only 8 approved browser files will be published')
           PY
+      - name: Validate private photo policy patch (no database change)
+        run: python tests/test_storage_policy_patch.py
       - name: Set up browser smoke test
         run: |
           python -m pip install --disable-pip-version-check playwright
