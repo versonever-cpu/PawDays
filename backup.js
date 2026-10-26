@@ -31,3 +31,10 @@ function zip(entries){
  d.setUint32(12,centralSize,true);d.setUint32(16,offset,true);
  return new Blob([...body,...central,end],{type:'application/zip'});
 }
+function download(blob,filename){
+ const url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+window.PawDaysBackup=Object.freeze({zip,download});
+})();
