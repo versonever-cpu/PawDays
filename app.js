@@ -255,6 +255,11 @@ async function restoreGuestArchive(file){
 
 async function renderLocalPhotos(){if(meta.mode!=='guest')return;for(const m of owned('media_assets')){if(meta.photoUrls[m.id])continue;try{const blob=await idbGet(m.id);if(blob)meta.photoUrls[m.id]=URL.createObjectURL(blob)}catch{}}if(meta.tab==='gallery')render()}
 async function handleSubmit(form){const v=Object.fromEntries(new FormData(form));const type=form.dataset.form,p=currentPet();const clean=(k)=>String(v[k]||'').trim();const owner_id=meta.user?.id;const inject=(r)=>owner_id?{...r,owner_id}:r;
+if(type==='restoreGuest'){
+ if(meta.mode!=='guest'||v.accept!=='yes')throw Error('還原前請確認本機試用及資料保護條件');
+ await restoreGuestArchive(v.archive);
+ return;
+}
 if(type==='petEdit'){
  const editing=meta.state.pets.find(x=>x.id===v.petId);
  if(!editing)throw Error('找不到要編輯的毛孩');
@@ -292,6 +297,7 @@ if(action==='diagnostics'){
 if(action==='close')return close();if(action==='backdrop'){return}if(action==='account'||action==='premium'||action==='pets'||action==='addPet'||action==='addDiary'||action==='addHealth'||action==='addMedication'||action==='fundDeposit'||action==='fundExpense'||action==='fundGoal')return openModal(action);
 if(action==='choosePet'){close();return changePet(id)}
 if(action==='editPet')return openModal('editPet',id);
+if(action==='restoreGuest')return openModal('restoreGuest');
 if(action==='dose'){const m=meta.state.medications.find(x=>x.id===id),record=meta.state.medication_logs.find(x=>x.medication_id===id&&x.dose_on===localDate());if(!m)return;if(record)await write('medication_logs',{},'delete',record.id);else await write('medication_logs',meta.user?{pet_id:m.pet_id,owner_id:meta.user.id,medication_id:m.id,dose_on:localDate(),status:'taken'}:{pet_id:m.pet_id,medication_id:m.id,dose_on:localDate(),status:'taken'});return afterWrite(record?'已取消今日打卡':'今日已完成打卡')}
 if(action==='walkToggle'){if(meta.activeWalk){meta.walkSeconds=walkElapsed();meta.activeWalk=null}else meta.activeWalk=Date.now();render();return}
 if(action==='walkReset'){meta.activeWalk=null;meta.walkSeconds=0;render();toast('已取消未儲存的散步計時');return}
