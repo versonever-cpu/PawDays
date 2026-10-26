@@ -1,0 +1,6 @@
+PawDays V2.1 local tests — 2026-10-26
+PASS: headless Chromium guest cat creation, diary, health, medication tick, fund deposit, localStorage persistence and JS runtime exceptions.
+PASS: JavaScript syntax check (node --check app.js).
+PASS: V2.1 local screenshot generated from actual Chromium renderer.
+UNTESTED: deployed HTTPS on real iPhone, Supabase Email login, PostgreSQL tables, actual RLS isolation, private photo Storage, native notifications and StoreKit.
+WARNING: never enter irreplaceable pet medical data until cloud backup/restore and isolation tests pass.

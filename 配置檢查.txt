@@ -1,0 +1,6 @@
+PawDays V2.1 雲端設定
+Project URL：已去除 /rest/v1/，改為正確專案根網址。
+Publishable Key：已設定。
+Secret Key：未使用。
+網頁部署：尚未。
+真實雲端連線測試：尚未。
