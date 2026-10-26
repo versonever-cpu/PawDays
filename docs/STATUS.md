@@ -12,11 +12,17 @@
 ## Not yet verified / do not claim complete
 - GitHub Actions CI result for the latest commit: workflow is configured, but green run status not independently obtained.
 - Netlify site `cosmic-fairy-b02808` is now linked to GitHub `main`. The owner supplied screenshots showing a Published deployment for commit `9c4a751` at 02:50 Asia/Taipei. Later commits must still be verified on Netlify.
-- Supabase live Email magic-link login, cross-device persistence, two-account RLS, private photo access, and Storage cleanup.
+- Supabase live Email magic-link login, cross-device persistence, two-account RLS, private photo access, and Storage cleanup. The owner reports the Netlify Site URL is configured in Supabase Auth.
 - iOS native notifications, TestFlight, paid lifetime unlock, Apple purchases and subscriptions.
 
 ## Deployment state
 GitHub integration has been authorized for the existing Netlify project. Do not confuse a screenshot of a successful earlier deployment with live verification of the latest commit. The Netlify project is still in private/test mode. CI and external deployed behavior must be independently verified before production usage.
+
+## Storage policy defect — awaiting owner approval
+- Read-only inspection of the connected Supabase project `hxcupkvuadxtdhmfrhbh` confirmed RLS enabled on all 8 app tables and no security advisor findings. No existing application records were shown by table summaries.
+- PostgreSQL resolves `storage.foldername(name)` inside the `exists(select ... from public.pets p ...)` subquery as `storage.foldername(p.name)`, not the outer Storage object path. For ordinary pet names this yields no folder segment [2], incorrectly denying all private-photo operations.
+- Prepared the narrowly scoped transactional SQL patch `supabase/patches/fix-private-photo-policies-approval-required.sql` and static regression test. **This patch has NOT been executed on Supabase.** Require explicit owner approval before changing live Storage RLS policies.
+- The browser Supabase SDK is pinned to verified stable `@supabase/supabase-js@2.118.0`, not floating `@2`.
 
 ## Security notes
 - Supabase publishable key in `config.js` is designed for public clients. Never add service_role, `sb_secret_`, database credentials, or API bearer tokens to this repository.
@@ -25,6 +31,7 @@ GitHub integration has been authorized for the existing Netlify project. Do not 
 
 ## Recommended next tasks
 1. Confirm the latest Netlify site deploy corresponds to the current GitHub SHA, with the account dialog and updated privacy guards.
-2. Set Supabase Auth HTTPS redirect allow-list to the actual Netlify site.
-3. Verify two distinct users cannot read each other's rows or images.
-4. Improve photo backup/restore and account/data deletion before wider beta access.
+2. Confirm Auth callback on the owner's test email and deploy version; inspect Supabase Auth URL Configuration if the redirect fails.
+3. After owner authorization, apply private photo Storage RLS patch and verify new policy SQL and a throwaway photo upload.
+4. Verify two distinct users cannot read each other's rows or images.
+5. Improve photo backup/restore and account/data deletion before wider beta access.
