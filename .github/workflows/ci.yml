@@ -58,6 +58,8 @@ jobs:
         run: node tests/test_cloud_pagination.cjs
       - name: Verify magic-link throttling without external emails
         run: node tests/test_email_cooldown.cjs
+      - name: Check private photo signature validation
+        run: node tests/test_image_header.cjs
       - name: Verify Netlify releases contain public assets only
         run: |
           python3 - <<'PY'
