@@ -1,0 +1,68 @@
+"""End-to-end guest ZIP backup and restore using *real* browser IndexedDB.
+The test serves an isolated test directory with an empty config.js and never contacts Supabase.
+"""
+from pathlib import Path
+import base64
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
+import shutil
+import tempfile
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+IMAGE=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO6+0x8AAAAASUVORK5CYII=')
+
+class QuietHandler(SimpleHTTPRequestHandler):
+ def log_message(self,*args): pass
+
+with tempfile.TemporaryDirectory() as td:
+ temp=Path(td)
+ for file in ['index.html','style.css','app.js','backup.js']:
+  shutil.copy(ROOT/file,temp/file)
+ (temp/'config.js').write_text("window.PAWDAYS_CONFIG={};\n")
+ server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(temp)))
+ thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+ url=f'http://127.0.0.1:{server.server_port}/index.html'
+ try:
+  with sync_playwright() as pw:
+   browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome') or None,args=['--no-sandbox'])
+   c1=browser.new_context(accept_downloads=True)
+   p1=c1.new_page()
+   errors=[];p1.on('pageerror',lambda e:errors.append(str(e)))
+   p1.goto(url)
+   p1.locator('[data-action=addPet]').click()
+   p1.locator('[name=name]').fill('麻糬')
+   p1.locator('form[data-form=pet] button').click()
+   p1.locator('.tabbar [data-tab=diary]').click()
+   p1.locator('[data-action=addDiary]').click()
+   p1.locator('[name=note]').fill('IndexedDB 真實相片')
+   p1.locator('[name=photo]').set_input_files({'name':'tiny.png','mimeType':'image/png','buffer':IMAGE})
+   p1.locator('form[data-form=diary] button').click()
+   p1.locator('#account-btn').click()
+   with p1.expect_download(timeout=15000) as d:
+    p1.locator('[data-action=exportFull]').click()
+   archive_path=temp/'full.zip'
+   d.value.save_as(str(archive_path))
+   archive=archive_path.read_bytes()
+   assert archive.startswith(b'PK'), 'Expected ZIP output'
+   c2=browser.new_context(accept_downloads=True)
+   p2=c2.new_page();p2.on('pageerror',lambda e:errors.append(str(e)))
+   p2.goto(url)
+   p2.locator('#account-btn').click()
+   p2.locator('[data-action=restoreGuest]').click()
+   form=p2.locator('form[data-form=restoreGuest]')
+   form.locator('[name=archive]').set_input_files({'name':'full.zip','mimeType':'application/zip','buffer':archive})
+   form.locator('[name=accept]').check()
+   form.locator('button[type=submit]').click()
+   assert p2.locator('.hero h2').inner_text()=='麻糬'
+   p2.reload()
+   assert p2.locator('.hero h2').inner_text()=='麻糬'
+   p2.locator('.tabbar [data-tab=gallery]').click()
+   p2.locator('.gallery-item img').wait_for(timeout=12000)
+   p2.wait_for_function('document.querySelector(".gallery-item img")?.naturalWidth===1',{ 'timeout':12000})
+   assert not errors,errors
+   browser.close()
+ finally:
+  server.shutdown();server.server_close()
+print('PASS: real IndexedDB persists restored private PNG and records across page reload')
