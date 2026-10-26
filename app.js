@@ -196,6 +196,52 @@ function inspectGuestArchive(files){
 
 }
 
+function photosTransaction(photos,method){
+ return idb().then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction('images','readwrite'),store=tx.objectStore('images');
+  for(const photo of photos){
+   if(method==='add')store.add(photo.blob,photo.id);
+   else store.delete(photo.id);
+  }
+  tx.oncomplete=()=>{db.close();resolve()};
+  tx.onabort=()=>{const error=tx.error;db.close();reject(error||Error('照片儲存交易失敗'))};
+  tx.onerror=()=>{};
+ }));
+}
+async function restoreGuestArchive(file){
+ if(meta.mode!=='guest'||meta.user)throw Error('只能在本機試用模式匯入；雲端帳號不會受到影響');
+ if(meta.restoring)throw Error('正在執行備份還原');
+ if(TABLES.some(t=>meta.state[t].length)||meta.activeWalk||meta.walkSeconds)throw Error('為保護現有紀錄，只能還原到沒有任何紀錄的空白本機試用環境');
+ if(!file||typeof file.arrayBuffer!=='function'||file.size>60*1024*1024||file.size<22||!/\.zip$/i.test(file.name))throw Error('請選擇 60 MB 以下的 PawDays ZIP 備份');
+ meta.restoring=true;
+ const previous=localStorage.getItem(STORE_KEY);
+ try{
+  if(previous){
+   let old;
+   try{old=JSON.parse(previous)}catch{throw Error('本機已經有其他資料，拒絕覆蓋')}
+   if(!old||!old.state||TABLES.some(t=>!Array.isArray(old.state[t])||old.state[t].length))throw Error('已有本機資料，拒絕覆蓋');
+  }
+  const zipped=window.PawDaysBackup.readZip(new Uint8Array(await file.arrayBuffer()));
+  const {data,restorePhotos}=inspectGuestArchive(zipped);
+  const content=JSON.stringify({state:data,currentPet:data.pets[0]?.id||null});
+  if(content.length>2*1024*1024)throw Error('紀錄過大，無法安全還原');
+  if(meta.mode!=='guest'||meta.user||TABLES.some(t=>meta.state[t].length)||localStorage.getItem(STORE_KEY)!==previous)throw Error('本機資料已變更，為避免覆蓋而停止匯入');
+  let photosSaved=false;
+  try{
+   if(restorePhotos.length){await photosTransaction(restorePhotos,'add');photosSaved=true}
+   if(meta.mode!=='guest'||meta.user||TABLES.some(t=>meta.state[t].length)||localStorage.getItem(STORE_KEY)!==previous)throw Error('本機資料或帳號狀態在匯入時改變');
+   localStorage.setItem(STORE_KEY,content);
+  }catch(error){
+   if(photosSaved){
+    try{await photosTransaction(restorePhotos,'delete')}catch{throw Error('還原中斷且照片清理失敗，請勿繼續操作，先保留 ZIP 備份')}
+   }
+   throw error;
+  }
+  meta.state=data;meta.currentPet=data.pets[0]?.id||null;meta.tab='home';
+  close();render();toast('本機紀錄和 '+restorePhotos.length+' 張照片已還原');
+ }finally{meta.restoring=false}
+}
+
 async function renderLocalPhotos(){if(meta.mode!=='guest')return;for(const m of owned('media_assets')){if(meta.photoUrls[m.id])continue;try{const blob=await idbGet(m.id);if(blob)meta.photoUrls[m.id]=URL.createObjectURL(blob)}catch{}}if(meta.tab==='gallery')render()}
 async function handleSubmit(form){const v=Object.fromEntries(new FormData(form));const type=form.dataset.form,p=currentPet();const clean=(k)=>String(v[k]||'').trim();const owner_id=meta.user?.id;const inject=(r)=>owner_id?{...r,owner_id}:r;
 if(type==='petEdit'){
