@@ -7,7 +7,7 @@ const fresh = () => Object.fromEntries(TABLES.map(t=>[t,[]]));
 const uuid = () => crypto.randomUUID?.() || `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const localDate = (d = new Date()) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const formatMoney = minor => 'NT$' + (Number(minor||0)/100).toLocaleString('zh-TW',{maximumFractionDigits:0});
+const formatMoney = minor => (Number(minor||0)<0?'-':'') + 'NT$' + (Math.abs(Number(minor||0))/100).toLocaleString('zh-TW',{maximumFractionDigits:0});
 const petEmoji = p => p?.species==='cat'?'🐈':'🐕';
 const labelKind = {visit:'就醫',weight:'體重',vaccine:'疫苗',test:'檢查',other:'其他'};
 const moodIcon = {happy:'🥰',calm:'🌿',playful:'🎾',tired:'😴',other:'💛'};
