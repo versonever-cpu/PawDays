@@ -40,6 +40,7 @@ jobs:
         run: |
           node --check app.js
           node --check backup.js
+          node --check sw.js
           node --check config.js
           python3 - <<'PY'
           from pathlib import Path
