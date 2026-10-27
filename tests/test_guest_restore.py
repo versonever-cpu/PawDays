@@ -57,6 +57,23 @@ def import_archive(page, data, expect_success):
   assert page.evaluate('window.__guestCount()')=={'pets':0,'media':0,'diary':0,'imgs':0}
   page.locator('[data-action=close]').click()
 
+def verify_archive(page, data, expect_success):
+ page.locator('#account-btn').click()
+ page.locator('[data-action=verifyBackup]').click()
+ form=page.locator('form[data-form=verifyBackup]')
+ assert form.count()==1
+ form.locator('[name=archive]').set_input_files({'name':'pawdays-full-2026-10-27.zip','mimeType':'application/zip','buffer':data})
+ form.locator('button[type=submit]').click()
+ page.wait_for_timeout(300)
+ if expect_success:
+  assert page.get_by_text('備份檔案檢查通過').count()>0
+  assert page.get_by_text('照片：1 張').count()>0
+ else:
+  assert '檢查失敗' in page.locator('#toast').inner_text()
+  assert form.count()==1
+ page.locator('[data-action=close]').click()
+
+
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome') or None,args=['--no-sandbox'])
  ctx=browser.new_context(viewport={'width':390,'height':844},accept_downloads=True,timezone_id='Asia/Taipei')
@@ -80,6 +97,9 @@ with sync_playwright() as pw:
   path=Path(d)/'test.zip';download.value.save_as(str(path));archive=path.read_bytes()
  assert first.evaluate('window.__guestCount().pets')==1
  assert first.evaluate('window.__guestCount().media')==1
+ first.locator('[data-action=close]').click()
+ verify_archive(first,archive,True)
+ assert first.evaluate('window.__guestCount()')=={'pets':1,'media':1,'diary':1,'imgs':1}, 'Preflight must not overwrite existing pet records'
  second=ctx.new_page();second.on('pageerror',lambda e:errors.append(str(e)))
  mount(second)
  # Reject bad checksum, then reject traversal content without touching records.
@@ -89,6 +109,8 @@ with sync_playwright() as pw:
   info=z.getinfo(filename)
   data_index=info.header_offset+30+len(filename.encode())
  damaged[data_index]^=1
+ verify_archive(first,bytes(damaged),False)
+ assert first.evaluate('window.__guestCount()')=={'pets':1,'media':1,'diary':1,'imgs':1}, 'Failed preflight must never mutate records'
  import_archive(second,bytes(damaged),False)
  malicious=io.BytesIO()
  with zipfile.ZipFile(malicious,'w') as z:
@@ -107,4 +129,4 @@ with sync_playwright() as pw:
  assert second.get_by_text('目前已有本機資料').count()>0
  assert not errors, errors
  browser.close()
-print('PASS: ZIP corruption/traversal rejected, empty guest photo recovery successful, existing data preserved')
+print('PASS: phone ZIP read-only preflight and corruption checks, safe empty guest restore, existing data preserved')
