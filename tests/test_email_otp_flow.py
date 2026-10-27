@@ -103,5 +103,18 @@ with sync_playwright() as pw:
  assert gate
 
  assert not errors,errors
+
+ # With production Free/default-SMTP configuration, requesting a numeric code
+ # must be gated off; never send a misleading link labeled as an OTP.
+ disabled=browser.new_page(viewport={'width':390,'height':844})
+ disabled.route('http://localhost:8766/**',lambda route:route.fulfill(status=200,content_type='text/html',body=html) if route.request.resource_type=='document' else route.abort())
+ disabled.goto('http://localhost:8766/',wait_until='domcontentloaded')
+ disabled.evaluate(BOOT.replace('emailOtpEnabled:true','emailOtpEnabled:false'))
+ disabled.evaluate((ROOT/'app.js').read_text())
+ disabled.locator('#account-btn').click()
+ assert disabled.get_by_text('六位數驗證碼登入尚未開通').count()==1
+ assert disabled.get_by_text('寄送六位數驗證碼').count()==0
+ assert disabled.locator('form[data-form=verifyEmailOtp]').count()==0
+ assert disabled.locator('#overlay details').count()==1
  browser.close()
 print('PASS: 6-digit OTP UI, verify type=email, invalid code stays guest, original local pet preserved')
