@@ -1,0 +1,120 @@
+"""Google account sign-in / linking: no redirect, no email, no user data changes.
+
+Google Identity Services and Supabase are simulated; never send genuine JWT.
+"""
+import os,re,shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+BOOT=r"""() => {
+ window.PAWDAYS_CONFIG={supabaseUrl:'https://mock-project.supabase.co',
+ supabasePublishableKey:'sb_publishable_test',googleLoginEnabled:true,
+ googleClientId:'1234567890-pawdaysmock.apps.googleusercontent.com',googleLinkEnabled:true,
+ emailOtpEnabled:false};
+ window.__guestStore={};
+ Object.defineProperty(window,'localStorage',{value:{
+ getItem:key=>window.__guestStore[key]??null,setItem:(key,value)=>window.__guestStore[key]=value,
+ removeItem:key=>delete window.__guestStore[key]}});
+ window.__gis={callback:null, renders:0};
+ window.google={accounts:{id:{
+  initialize:opts=>{window.__gis.callback=opts.callback;window.__gis.opts=opts},
+  renderButton:(slot,options)=>{
+   const node=document.createElement('button');
+   node.textContent='Google 官方登入按鈕';node.type='button';slot.appendChild(node);
+   window.__gis.renders++;window.__gis.renderOptions=options;
+  }
+ }}};
+}"""
+MOCK=r"""
+window.__authCalls=[];window.__rejectGoogle=false;window.__linkedIdentities=false;
+getClient=async()=>({auth:{
+ signInWithIdToken:async arg=>{
+  window.__authCalls.push({method:'login',provider:arg.provider,tokenIsMock:arg.token==='aa.bb.cc'});
+  if(window.__rejectGoogle)return {error:{message:'mock disabled'}};
+  return {error:null,data:{session:{user:{id:'user-a'}},user:{id:'user-a',email:'a@example.invalid'}}};
+ },
+ getUser:async()=>({data:{user:{id:meta.user?.id}},error:null}),
+ linkIdentity:async arg=>{
+  window.__authCalls.push({method:'link',provider:arg.provider,tokenIsMock:arg.token==='aa.bb.cc'});
+  window.__linkedIdentities=true;return {error:null};
+ },
+ getUserIdentities:async()=>({data:{identities:window.__linkedIdentities?[{provider:'google'}]:[]},error:null})
+}});
+loadCloud=async()=>{meta.cloudStatus='ready';render()};
+window.__guest=()=>window.__guestStore['pawdays-v2-guest'];
+window.__view=()=>({mode:meta.mode,owner:meta.user?.id,flow:meta.modal,calls:window.__authCalls,
+  connected:window.__linkedIdentities,toast:document.getElementById('toast').textContent});
+window.__googleResponse=async value=>{
+ const cb=window.__gis.callback;
+ return cb({credential:value});
+};
+window.__backToGuest=()=>returnToGuest();
+"""
+with sync_playwright() as pw:
+ browser=(pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else
+          pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome'),args=['--no-sandbox']))
+ page=browser.new_page(viewport={'width':390,'height':844})
+ errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+ html=re.sub(r'<script[^>]+src="[^"]+"[^>]*></script>','',(ROOT/'index.html').read_text())
+ page.route('http://localhost:8767/**',lambda route:route.fulfill(status=200,content_type='text/html',body=html) if route.request.resource_type=='document' else route.abort())
+ page.goto('http://localhost:8767/',wait_until='domcontentloaded')
+ page.add_style_tag(content=(ROOT/'style.css').read_text())
+ page.evaluate(BOOT)
+ page.evaluate((ROOT/'app.js').read_text()+MOCK)
+ page.evaluate("""() => {window.__guestStore['pawdays-v2-guest']=JSON.stringify({
+  state:{pets:[{id:'local-pet',name:'keep-offline',species:'cat',joined_on:'2026-01-01'}]},
+  currentPet:'local-pet'});}""")
+ guest=page.evaluate('window.__guest()')
+ page.locator('#account-btn').click()
+ assert page.locator('[data-action=googleSignin]').count()==1
+ assert page.locator('[data-action=googleLinkConfirm]').count()==0
+ page.locator('[data-action=googleSignin]').click()
+ page.get_by_text('Google 官方登入按鈕').wait_for()
+ assert page.evaluate("window.__gis.opts.client_id")=="1234567890-pawdaysmock.apps.googleusercontent.com"
+ assert page.evaluate("window.__gis.opts.ux_mode")=="popup"
+ assert page.evaluate("window.__gis.renders")==1
+ # Invalid JWT must fail before sending anything to Supabase.
+ page.evaluate("window.__googleResponse('invalid-secret')")
+ assert page.evaluate("window.__view().calls")==[]
+ # Closing account view invalidates any previously opened Google popup.
+ page.locator('[data-action=close]').first.click()
+ page.evaluate("window.__googleResponse('aa.bb.cc')")
+ assert page.evaluate("window.__view().calls")==[]
+ page.locator('#account-btn').click()
+ page.locator('[data-action=googleSignin]').click()
+ page.get_by_text('Google 官方登入按鈕').wait_for()
+ page.evaluate("window.__googleResponse('aa.bb.cc')")
+ page.wait_for_function("window.__view().mode==='cloud'")
+ result=page.evaluate("window.__view()")
+ assert result['owner']=='user-a',result
+ assert result['calls']==[{'method':'login','provider':'google','tokenIsMock':True}],result
+ assert page.evaluate('window.__guest()')==guest
+ assert page.url=='http://localhost:8767/'
+ # Linking is a distinct explicitly confirmed operation; never sign in as a
+ # second Supabase user to link a Google identity.
+ page.locator('#account-btn').click()
+ page.locator('[data-action=googleLinkConfirm]').click()
+ assert page.get_by_text('綁定確認').count()==1
+ page.locator('[data-action=googleLinkNow]').click()
+ page.get_by_text('Google 官方登入按鈕').wait_for()
+ page.evaluate("window.__googleResponse('aa.bb.cc')")
+ page.wait_for_function("window.__view().connected===true")
+ result=page.evaluate("window.__view()")
+ assert result['owner']=='user-a',result
+ assert result['calls']==[
+  {'method':'login','provider':'google','tokenIsMock':True},
+  {'method':'link','provider':'google','tokenIsMock':True}
+ ],result
+ assert page.evaluate('window.__guest()')==guest
+ # A fresh unconfigured install does not show a fake login action.
+ disabled=browser.new_page(viewport={'width':390,'height':844})
+ disabled.route('http://localhost:8767/**',lambda route:route.fulfill(status=200,content_type='text/html',body=html) if route.request.resource_type=='document' else route.abort())
+ disabled.goto('http://localhost:8767/',wait_until='domcontentloaded')
+ disabled.evaluate(BOOT.replace('googleLoginEnabled:true','googleLoginEnabled:false'))
+ disabled.evaluate((ROOT/'app.js').read_text())
+ disabled.locator('#account-btn').click()
+ assert disabled.locator('[data-action=googleSignin]').count()==0
+ assert disabled.get_by_text('Google 登入準備中',exact=False).count()>0
+ assert not errors,errors
+ browser.close()
+print('PASS: Google GIS popup ID token sign-in, explicit link only, stale callbacks rejected, local pet retained, disabled provider gated')
