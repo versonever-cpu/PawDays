@@ -6,7 +6,7 @@ assert.ok(start>0&&end>start,'login branch present');
 let calls=0,clock=1000000,sendResult={error:null};
 const meta={emailCooldownUntil:0};
 const context={
- type:'login',meta,location:{protocol:'https:',hostname:'test.invalid',href:'https://test.invalid/'},
+ type:'login',meta,emailOtpEnabled:false,navigator:{onLine:true},location:{protocol:'https:',hostname:'test.invalid',href:'https://test.invalid/'},
  Date:{now:()=>clock},clean:()=> 'demo@example.invalid',
  getClient:async()=>({auth:{signInWithOtp:async()=>{calls++;return sendResult}}}),
  close:()=>{},toast:()=>{},Error,Math
