@@ -39,8 +39,10 @@ with sync_playwright() as pw:
  page.locator('form[data-form=diary] button').click()
  page.wait_for_timeout(150)
  page.locator('#account-btn').click()
+ page.locator('[data-action=exportFull]').click()
+ page.locator('.backup-save-link').wait_for()
  with page.expect_download(timeout=15000) as d:
-  page.locator('[data-action=exportFull]').click()
+  page.locator('.backup-save-link').click()
  with tempfile.TemporaryDirectory() as td:
   path=Path(td)/'pawdays.zip'
   d.value.save_as(str(path))
