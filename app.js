@@ -152,7 +152,7 @@ if(action==='installHelp')return modal('在 iPhone 加入主畫面',
  '<div class="entry"><strong>② 點 Safari 的分享按鈕</strong></div>'+
  '<div class="entry"><strong>③ 選「加入主畫面」，確認以 Web App 開啟，再點「新增」</strong></div>'+
  '<p class="smallprint"><strong>重要：</strong>Safari、Brave 與主畫面 Web App 的本機資料可能彼此隔離，換瀏覽器或安裝捷徑不代表資料會搬過去。請先在原本有毛孩資料的頁面做完整備份並確認已存入 iPhone「檔案」。</p>'+
- '<p class="smallprint">目前不支援離線背景自動同步，也不能保證測試網址長期不變；正式 App 上架時會另行提供安裝方式。</p>');
+ '<p class="smallprint">首次連線開啟後，公開 App 畫面會儲存在手機快取；部分裝置可在斷網時開啟本機試用，但瀏覽器可能清除快取，無法保證永遠離線可用。<strong>雲端紀錄不會在離線時自動同步</strong>。目前測試網址也不能保證長期不變；正式 App 上架時會另行提供安裝方式。</p>');
 if(action==='premium')return modal('會員方案｜規劃中',`<p class="caption">目前只展示產品商業模式，沒有付款按鈕、購買驗證或付費功能解鎖。</p><div class="pricing-row"><small>自由試用 · 永久免費方案規劃</small><br><strong>NT$0</strong><p>核心健康、日記、基金與散步記錄</p></div><div class="pricing-row"><small>創始會員 · 一次買斷測試價</small><br><strong>NT$490</strong><p>規劃：進階統計、多寵管理、回憶匯出</p></div><p class="smallprint">NT$1,980 尚未成為真實成交原價，不能以虛構折扣促銷。終身版不承諾無限雲端容量；需等 Apple 正式內購驗證後才開放。</p>`);
 if(action==='viewPhoto')return;
 }
@@ -582,3 +582,6 @@ setInterval(()=>{const n=$('timer');if(n)n.textContent=timerString(walkElapsed()
 window.addEventListener('offline',()=>{updateConnectionUI();toast('目前離線；雲端資料不會自動保存')});
 window.addEventListener('online',()=>{updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
 loadGuest();render();if(configured)initializeCloud();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+ navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(error=>console.warn('Offline app shell unavailable',error));
+}
