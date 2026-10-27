@@ -73,6 +73,11 @@ function modal(title,content){
  meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="關閉">✕</button></div>${content}</div></div>`}
 function close(){discardPreparedBackup();meta.modal='';$('overlay').innerHTML=''}
 function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji">${petEmoji(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>相伴第 ${daysTogether(x.joined_on)} 天</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button></div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>`);
+if(action==='verifyBackup')return modal('檢查已下載的 ZIP 備份',
+ '<div class="card-note">此功能只在手機本機讀取 ZIP，檢查紀錄、照片、大小與完整性；不會上傳、還原或覆寫目前任何資料。請選擇 PawDays 原始 ZIP，不要選解壓縮後的資料夾。</div>'+
+ '<form data-form="verifyBackup"><label class="field" for="verify-archive">從 iPhone「檔案」選取 ZIP</label>'+
+ '<input class="input" id="verify-archive" type="file" name="archive" accept=".zip,application/zip" required>'+
+ '<button class="button wide" type="submit">只檢查，不還原資料</button></form>');
 if(action==='restoreGuest'){
  if(meta.mode!=='guest')throw Error('雲端帳號不支援直接匯入');
  if(TABLES.some(t=>meta.state[t].length))return modal('還原本機備份','<div class="card-note">⚠️ 目前已有本機資料。為防止覆寫，請在全新的空白本機試用環境操作。請先下載備份，勿清除原始資料。</div>');
@@ -145,7 +150,7 @@ if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="heal
 if(action==='addMedication')return modal('新增用藥備忘',`<form data-form="medication">${field('藥物名稱','name','text','maxlength="200" required')}${field('每日時間（非背景通知）','reminder_time','time','value="20:00"')}<label class="field">獸醫指示（可略過）</label><textarea class="input" name="instructions" maxlength="2000" placeholder="請依正式處方填寫"></textarea><button class="button wide">保存用藥備忘</button><p class="smallprint">沒有自動通知、藥物交互作用檢查或劑量建議。</p></form>`);
 if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field('金額 NT$','amount','number','min="1" max="999999999" step="1" required')}${field('備註','note','text','maxlength="300" required placeholder="例如：定期存入／回診費用"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
 if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal">${field('醫療預備金目標 NT$','goal','number',`min="0" max="999999999" step="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
-if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button><button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button danger wide" data-action="logout">登出雲端帳號</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button>${configured?`<form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送登入連結</button></form><p class="smallprint">在自己的 Supabase 專案中啟用 Email OTP 並設置網站 Redirect URLs。此功能需要 HTTPS 網站，非 file:// 模式。</p>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<div class="line"></div><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button>`);
+if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button><button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button danger wide" data-action="logout">登出雲端帳號</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button>${configured?`<form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送登入連結</button></form><p class="smallprint">在自己的 Supabase 專案中啟用 Email OTP 並設置網站 Redirect URLs。此功能需要 HTTPS 網站，非 file:// 模式。</p>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<div class="line"></div><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button>`);
 if(action==='installHelp')return modal('在 iPhone 加入主畫面',
  '<div class="card-note"><strong>這是 PawDays 測試版 Web App，還不是 App Store 的原生 App。</strong>加入主畫面可以像 App 一樣開啟，但仍依賴瀏覽器及網路服務，沒有保證離線運作。</div>'+
  '<div class="entry"><strong>① 用 Safari 開啟 PawDays 網址</strong></div>'+
@@ -478,11 +483,15 @@ async function photosTransaction(photos,method){
  });
 }
 
+async function readGuestBackupFile(file){
+ if(!file||typeof file.arrayBuffer!=='function'||file.size>60*1024*1024||file.size<22||!/\.zip$/i.test(file.name))throw Error('請選擇 60 MB 以下的 PawDays 原始 ZIP 備份');
+ return inspectGuestArchive(window.PawDaysBackup.readZip(new Uint8Array(await file.arrayBuffer())));
+}
+
 async function restoreGuestArchive(file){
  if(meta.mode!=='guest'||meta.user)throw Error('只能在本機試用模式匯入；雲端帳號不會受到影響');
  if(meta.restoring)throw Error('正在執行備份還原');
  if(TABLES.some(t=>meta.state[t].length)||meta.activeWalk||meta.walkSeconds)throw Error('為保護現有紀錄，只能還原到沒有任何紀錄的空白本機試用環境');
- if(!file||typeof file.arrayBuffer!=='function'||file.size>60*1024*1024||file.size<22||!/\.zip$/i.test(file.name))throw Error('請選擇 60 MB 以下的 PawDays ZIP 備份');
  meta.restoring=true;
  const previous=localStorage.getItem(STORE_KEY);
  try{
@@ -491,8 +500,7 @@ async function restoreGuestArchive(file){
    try{old=JSON.parse(previous)}catch{throw Error('本機已經有其他資料，拒絕覆蓋')}
    if(!old||!old.state||TABLES.some(t=>!Array.isArray(old.state[t])||old.state[t].length))throw Error('已有本機資料，拒絕覆蓋');
   }
-  const zipped=window.PawDaysBackup.readZip(new Uint8Array(await file.arrayBuffer()));
-  const {data,restorePhotos}=inspectGuestArchive(zipped);
+  const {data,restorePhotos}=await readGuestBackupFile(file);
   const content=JSON.stringify({state:data,currentPet:data.pets[0]?.id||null});
   if(content.length>2*1024*1024)throw Error('紀錄過大，無法安全還原');
   if(meta.mode!=='guest'||meta.user||TABLES.some(t=>meta.state[t].length)||localStorage.getItem(STORE_KEY)!==previous)throw Error('本機資料已變更，為避免覆蓋而停止匯入');
@@ -514,6 +522,19 @@ async function restoreGuestArchive(file){
 
 async function renderLocalPhotos(){if(meta.mode!=='guest')return;for(const m of owned('media_assets')){if(meta.photoUrls[m.id])continue;try{const blob=await idbGet(m.id);if(blob)meta.photoUrls[m.id]=URL.createObjectURL(blob)}catch{}}if(meta.tab==='gallery')render()}
 async function handleSubmit(form){const v=Object.fromEntries(new FormData(form));const type=form.dataset.form,p=currentPet();const clean=(k)=>String(v[k]||'').trim();const owner_id=meta.user?.id;const inject=(r)=>owner_id?{...r,owner_id}:r;
+if(type==='verifyBackup'){
+  if(meta.mode!=='guest'||meta.user)throw Error('僅限本機試用模式檢查這類備份');
+  const {data,restorePhotos}=await readGuestBackupFile(v.archive);
+  if(meta.mode!=='guest'||meta.user)throw Error('帳號已切換，請重新檢查備份');
+  const count=TABLES.reduce((sum,t)=>sum+data[t].length,0);
+  modal('備份檔案檢查通過',
+   '<div class="card-note">✅ ZIP 結構、CRC、毛孩紀錄關聯、照片檔頭和大小均通過檢查。全程在本機進行，沒有改動目前資料。</div>'+
+   '<div class="entry"><strong>毛孩：'+data.pets.length+' 隻</strong></div>'+
+   '<div class="entry"><strong>紀錄：'+count+' 筆（包含毛孩及照片索引）</strong></div>'+
+   '<div class="entry"><strong>照片：'+restorePhotos.length+' 張</strong></div>'+
+   '<p class="smallprint">檢查通過不等於已經成功還原，也無法保證檔案永久安全保存。請保留原始 ZIP，實際還原必須在沒有任何紀錄的本機試用環境進行。</p>');
+  return;
+ }
 if(type==='restoreGuest'){
  if(meta.mode!=='guest'||v.accept!=='yes')throw Error('還原前請確認本機試用及資料保護條件');
  await restoreGuestArchive(v.archive);
@@ -627,7 +648,7 @@ if(action==='export'){if(meta.mode==='guest'&&meta.guestError)throw Error('本�
 if(action==='logout')return modal('確認登出雲端帳號','<div class="card-note">登出不會刪除雲端毛孩與照片。不過下次登入需要重新收取 Email 驗證信，Supabase 的免費寄信額度可能暫時不足。</div><button class="button outline wide" data-action="close">取消，保持登入</button><button class="button danger wide" data-action="confirmLogout">我確認要登出</button>');
 if(action==='confirmLogout'){const c=await getClient();const {error}=await c.auth.signOut();if(error)throw error;meta.mode='guest';meta.user=null;meta.cloudStatus='idle';meta.cloudError='';meta.photoUrls={};loadGuest();close();render();toast('已登出雲端帳號；已切回本機資料')}}
 document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{await handleAction(t.dataset.action,t.dataset.id)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
-document.addEventListener('submit',async event=>{const f=event.target.closest('form[data-form]');if(!f)return;event.preventDefault();if(meta.busy)return;const btn=f.querySelector('[type=submit],button');if(btn)btn.disabled=true;try{await handleSubmit(f)}catch(e){console.error(e);toast('未能儲存：'+(e.message||'未知錯誤'))}finally{if(btn?.isConnected)btn.disabled=false}});
+document.addEventListener('submit',async event=>{const f=event.target.closest('form[data-form]');if(!f)return;event.preventDefault();if(meta.busy)return;const btn=f.querySelector('[type=submit],button');if(btn)btn.disabled=true;try{await handleSubmit(f)}catch(e){console.error(e);toast((f.dataset.form==='verifyBackup'?'檢查失敗：':'未能儲存：')+(e.message||'未知錯誤'))}finally{if(btn?.isConnected)btn.disabled=false}});
 setInterval(()=>{const n=$('timer');if(n)n.textContent=timerString(walkElapsed())},500);
 window.addEventListener('offline',()=>{updateConnectionUI();toast('目前離線；雲端資料不會自動保存')});
 window.addEventListener('online',()=>{updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
