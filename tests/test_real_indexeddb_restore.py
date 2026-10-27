@@ -40,7 +40,11 @@ with tempfile.TemporaryDirectory() as td:
    p1.locator('[name=note]').fill('IndexedDB 真實相片')
    p1.locator('[name=photo]').set_input_files({'name':'tiny.png','mimeType':'image/png','buffer':IMAGE})
    p1.locator('form[data-form=diary] button').click()
-   p1.locator('.modal').wait_for(state='detached',timeout=15000)
+   try:
+    p1.locator('.modal').wait_for(state='detached',timeout=12000)
+   except Exception as exc:
+    debug=p1.evaluate("""() => ({toast:document.getElementById('toast')?.textContent,mode:meta.mode,diaries:meta.state.diary_entries.length,photos:meta.state.media_assets.length,hasIndexedDB:Boolean(window.indexedDB),pageError:document.querySelector('.modal')?.getAttribute('aria-label')})""")
+    raise AssertionError(f'Diary form failed to close after photo save: {debug}; browser errors: {errors}') from exc
    p1.locator('#account-btn').click()
    p1.locator('[data-action=exportFull]').click()
    p1.locator('.backup-save-link').wait_for()
