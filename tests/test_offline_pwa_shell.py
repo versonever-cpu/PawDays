@@ -20,6 +20,8 @@ with tempfile.TemporaryDirectory() as td:
  for name in ('icon-192.png','icon-512.png','apple-touch-icon.png'):
   shutil.copy(ROOT/'icons'/name,root/'icons'/name)
  (root/'config.js').write_text('window.PAWDAYS_CONFIG={};\n')
+ script=(root/'app.js').read_text()
+ (root/'app.js').write_text(script+"\nwindow.__pwaBuildMarker='first';\n")
  server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(root)))
  thread=Thread(target=server.serve_forever,daemon=True);thread.start()
  try:
@@ -31,6 +33,11 @@ with tempfile.TemporaryDirectory() as td:
    url=f'http://127.0.0.1:{server.server_port}/index.html'
    page.goto(url)
    page.wait_for_function('navigator.serviceWorker?.controller !== null',timeout=20000)
+   assert page.evaluate('window.__pwaBuildMarker')=='first'
+   # Subsequent online opens must update the app shell instead of showing obsolete cache.
+   (root/'app.js').write_text(script+"\nwindow.__pwaBuildMarker='second';\n")
+   page.reload(wait_until='domcontentloaded')
+   assert page.evaluate('window.__pwaBuildMarker')=='second'
    page.locator('[data-action=addPet]').click()
    page.locator('[name=name]').fill('離線仍在')
    page.locator('form[data-form=pet] button').click()
@@ -45,6 +52,7 @@ with tempfile.TemporaryDirectory() as td:
    assert all('/auth/' not in p and '/rest/' not in p and '/storage/v1/' not in p for p in cached),cached
    ctx.set_offline(True)
    page.reload(wait_until='domcontentloaded',timeout=20000)
+   assert page.evaluate('window.__pwaBuildMarker')=='second'
    assert page.locator('.hero h2').inner_text()=='離線仍在'
    assert '離線' in page.locator('#connection-banner').text_content()
    page.locator('.tabbar [data-tab=diary]').click()
