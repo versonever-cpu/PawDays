@@ -40,6 +40,7 @@ with tempfile.TemporaryDirectory() as td:
    p1.locator('[name=note]').fill('IndexedDB 真實相片')
    p1.locator('[name=photo]').set_input_files({'name':'tiny.png','mimeType':'image/png','buffer':IMAGE})
    p1.locator('form[data-form=diary] button').click()
+   p1.locator('.modal').wait_for(state='detached',timeout=15000)
    p1.locator('#account-btn').click()
    p1.locator('[data-action=exportFull]').click()
    p1.locator('.backup-save-link').wait_for()
