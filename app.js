@@ -17,6 +17,106 @@ const config = window.PAWDAYS_CONFIG||{};
 const configured = Boolean(config.supabaseUrl?.startsWith('https://') && /^(sb_publishable_|eyJ)/.test(config.supabasePublishableKey||''));
 // Only enable after Supabase actually sends numeric OTP emails (custom SMTP + email template).
 const emailOtpEnabled = configured && config.emailOtpEnabled === true;
+/* Google Identity Services returns an ID token directly to THIS PWA.
+   Public web client IDs are not secrets; never place Google OAuth secrets here. */
+const googleClientId=String(config.googleClientId||'');
+const googleLoginEnabled=config.googleLoginEnabled===true&&configured&&
+ /^[0-9]+-[a-z0-9-]+\\.apps\\.googleusercontent\\.com$/.test(googleClientId);
+const googleLinkEnabled=googleLoginEnabled&&config.googleLinkEnabled===true;
+let googleScriptPromise=null,googleFlow=null,googleIntentSeq=0;
+function googleFlowAlive(flow){
+ return googleFlow===flow&&flow.seq===googleIntentSeq&&meta.modal===flow.title&&
+  (flow.purpose==='signin'?meta.mode==='guest':meta.mode==='cloud'&&meta.user?.id===flow.ownerId);
+}
+function loadGoogleLibrary(){
+ if(!googleLoginEnabled)throw Error('Google 帳號登入尚未開通');
+ if(navigator.onLine===false)throw Error('Google 登入需要網路');
+ if(window.google?.accounts?.id)return Promise.resolve();
+ if(googleScriptPromise)return googleScriptPromise;
+ googleScriptPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';
+  script.async=true;script.crossOrigin='anonymous';
+  let done=false;
+  const finish=ok=>{
+   if(done)return;done=true;clearTimeout(timeout);
+   if(ok&&window.google?.accounts?.id)resolve();
+   else reject(Error('Google 登入元件未能載入'));
+  };
+  const timeout=setTimeout(()=>finish(false),12000);
+  script.onload=()=>finish(true);script.onerror=()=>finish(false);
+  document.head.appendChild(script);
+ }).catch(err=>{googleScriptPromise=null;throw err});
+ return googleScriptPromise;
+}
+async function receiveGoogleCredential(reply,flow){
+ if(!googleFlowAlive(flow)||flow.processing)return;
+ const token=reply?.credential;
+ if(typeof token!=='string'||token.length>16384||
+  !/^[a-zA-Z0-9_-]+\\.[a-zA-Z0-9_-]+\\.[a-zA-Z0-9_-]+$/.test(token)){
+  toast('Google 未回傳有效登入憑證');return;
+ }
+ flow.processing=true;
+ try{
+  if(navigator.onLine===false)throw Error('目前離線');
+  const c=await getClient();
+  if(!googleFlowAlive(flow))return;
+  if(flow.purpose==='signin'){
+   const result=await c.auth.signInWithIdToken({provider:'google',token});
+   if(result.error||!result.data?.session?.user||!result.data?.user)throw Error('Google 尚未通過 Supabase 驗證');
+   if(meta.mode==='guest'){
+    const changed=enterCloudUser(result.data.user);
+    if(changed)await loadCloud();
+   }
+   toast('已使用 Google 帳號登入；請檢查雲端紀錄');
+  }else{
+   const owner=flow.ownerId;
+   const before=await c.auth.getUser();
+   if(before.error||before.data?.user?.id!==owner||!googleFlowAlive(flow))throw Error('登入帳號已改變');
+   const linked=await c.auth.linkIdentity({provider:'google',token});
+   if(linked.error)throw Error('目前無法綁定 Google');
+   const after=await c.auth.getUser();
+   if(after.error||after.data?.user?.id!==owner)throw Error('綁定後的登入身分不一致');
+   const identities=await c.auth.getUserIdentities();
+   if(identities.error||!identities.data?.identities?.some(id=>id.provider==='google'))
+    throw Error('無法確認 Google 身分已綁定');
+   close();toast('Google 已綁定至原帳號，毛孩紀錄不變');
+  }
+ }catch{
+  toast(flow.purpose==='signin'?'Google 登入未完成，本機資料未變更':'Google 帳號綁定未完成');
+ }finally{flow.processing=false}
+}
+async function mountGoogleButton(purpose){
+ if(!googleLoginEnabled||purpose==='link'&&!googleLinkEnabled)throw Error('Google 服務尚未開通');
+ if(location.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(location.hostname))throw Error('必須使用 HTTPS');
+ const ownerId=purpose==='link'?meta.user?.id:null;
+ if(purpose==='signin'&&meta.mode!=='guest')throw Error('請先登出目前帳號');
+ if(purpose==='link'&&(!ownerId||meta.mode!=='cloud'))throw Error('必須先登入才可綁定');
+ const title=purpose==='link'?'確認 Google 帳號綁定':'使用 Google 帳號登入';
+ const seq=++googleIntentSeq;
+ modal(title,'<div class="card-note">'+(purpose==='link'?
+  '只綁定至目前登入的雲端帳號，不會合併另一個帳號的毛孩資料。':
+  '不需寄送 Email；原本本機資料不會自動搬移到雲端。')+
+  '</div><div id="google-auth-slot" role="group" aria-label="Google 登入按鈕" style="min-height:48px"></div>'+
+  '<p class="smallprint">需要連線，且必須在 Google Cloud 與 Supabase 正式設定 Google Provider。</p>');
+ const flow={seq,purpose,ownerId,title,processing:false};googleFlow=flow;
+ try{
+  await loadGoogleLibrary();
+  if(!googleFlowAlive(flow))return;
+  const slot=$('google-auth-slot');if(!slot)throw Error('登入視窗已關閉');
+  window.google.accounts.id.initialize({
+   client_id:googleClientId,ux_mode:'popup',auto_select:false,
+   callback:response=>receiveGoogleCredential(response,flow)
+  });
+  window.google.accounts.id.renderButton(slot,{
+   type:'standard',theme:'outline',size:'large',text:purpose==='link'?'continue_with':'signin_with',
+   shape:'rectangular',width:Math.max(220,Math.min(320,slot.clientWidth||300)),locale:'zh-TW'
+  });
+  if(!slot.children.length)throw Error('Google 登入按鈕沒有顯示');
+ }catch{
+  if(googleFlow===flow){googleFlow=null;toast('Google 登入元件無法載入，請確認網路與設定')}
+ }
+}
+
 function emailCodeForm(email=''){
  return '<form data-form="verifyEmailOtp">'+
  '<label for="paw-otp-email">接收驗證碼的 Email</label><input id="paw-otp-email" type="email" name="otp_email" required autocomplete="email" autocapitalize="none" placeholder="name@example.com" value="'+esc(email)+'">'+
