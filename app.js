@@ -429,15 +429,19 @@ function inspectGuestArchive(files){
    return row;
   });
  }
- const petIds=new Set(data.pets.map(p=>p.id)),diaryIds=new Set(data.diary_entries.map(d=>d.id)),medIds=new Set(data.medications.map(m=>m.id));
+ const petIds=new Set(data.pets.map(p=>p.id));
+ const diaryOwners=new Map(data.diary_entries.map(row=>[row.id,row.pet_id]));
+ const medicationOwners=new Map(data.medications.map(row=>[row.id,row.pet_id]));
  for(const pet of data.pets){
   if(typeof pet.name!=='string'||!pet.name.trim()||pet.name.length>60||!['cat','dog'].includes(pet.species)||typeof pet.joined_on!=='string'||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(pet.joined_on))throw Error('毛孩基本資料不正確');
  }
  for(const table of TABLES.filter(t=>t!=='pets')){
   for(const row of data[table]){
    if(!petIds.has(row.pet_id))throw Error(table+' 有找不到所屬毛孩的紀錄');
-   if(table==='medication_logs'&&!medIds.has(row.medication_id))throw Error('用藥紀錄失去關聯');
-   if(table==='media_assets'&&!diaryIds.has(row.diary_id))throw Error('照片日記關聯不完整');
+   // Existence alone is insufficient: a malicious or damaged backup could
+   // attach a pet's medication log or photo to another pet's records.
+   if(table==='medication_logs'&&medicationOwners.get(row.medication_id)!==row.pet_id)throw Error('用藥紀錄和原本毛孩的關聯不一致');
+   if(table==='media_assets'&&diaryOwners.get(row.diary_id)!==row.pet_id)throw Error('照片與所屬日記的毛孩不一致');
   }
  }
  if(manifest.photos.length!==data.media_assets.length||manifest.photos.length>500)throw Error('照片清單與紀錄數量不符');
