@@ -228,7 +228,41 @@ async function verifyImageHeader(file){
  const webp=data.length>=12&&String.fromCharCode(...data.slice(0,4))==='RIFF'&&String.fromCharCode(...data.slice(8,12))==='WEBP';
  if(!(file.type==='image/png'&&png||file.type==='image/jpeg'&&jpg||file.type==='image/webp'&&webp))throw Error('照片檔案內容與格式不符，請使用真正的 JPG、PNG 或 WebP');
 }
-async function savePhoto(file, diaryId,petId){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('請選擇 JPG、PNG 或 WebP，且檔案不超過 5 MB');await verifyImageHeader(file);if(meta.mode==='guest'){const id=uuid();await idbPut(id,file);meta.state.media_assets.push({id,pet_id:petId,diary_id:diaryId,object_path:`local:${id}`,mime_type:file.type,size_bytes:file.size,created_at:new Date().toISOString()});try{saveGuest()}catch(error){meta.state.media_assets=meta.state.media_assets.filter(x=>x.id!==id);await idbDelete(id);throw error}meta.photoUrls[id]=URL.createObjectURL(file);return}const c=await getClient();const id=uuid(),ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type],path=`${meta.user.id}/${petId}/${id}.${ext}`;const put=await c.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});if(put.error)throw put.error;try{const {error}=await c.from('media_assets').insert({id,pet_id:petId,owner_id:meta.user.id,diary_id:diaryId,object_path:path,mime_type:file.type,size_bytes:file.size});if(error)throw error}catch(e){await c.storage.from(BUCKET).remove([path]);throw e}}
+async function savePhoto(file,diaryId,petId){
+ if(!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('請選擇 JPG、PNG 或 WebP，且檔案不超過 5 MB');
+ const originMode=meta.mode,originUser=meta.user?.id||null;
+ await verifyImageHeader(file);
+ if(meta.mode!==originMode||meta.user?.id!==originUser)throw Error('照片驗證期間登入狀態已改變，未執行上傳');
+ const id=uuid();
+ if(originMode==='guest'){
+  await idbPut(id,file);
+  if(meta.mode!=='guest'||meta.user?.id!==originUser){
+   await idbDelete(id);
+   throw Error('照片上傳期間已切換登入帳號，未儲存資料');
+  }
+  meta.state.media_assets.push({id,pet_id:petId,diary_id:diaryId,object_path:`local:${id}`,mime_type:file.type,size_bytes:file.size,created_at:new Date().toISOString()});
+  try{saveGuest()}catch(error){meta.state.media_assets=meta.state.media_assets.filter(x=>x.id!==id);await idbDelete(id);throw error}
+  meta.photoUrls[id]=URL.createObjectURL(file);
+  return;
+ }
+ if(originMode!=='cloud'||!originUser)throw Error('無有效雲端登入狀態');
+ const c=await getClient();
+ if(meta.mode!=='cloud'||meta.user?.id!==originUser)throw Error('登入帳號已變更，停止照片上傳');
+ const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type];
+ const path=`${originUser}/${petId}/${id}.${ext}`;
+ const put=await c.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});
+ if(put.error)throw put.error;
+ try{
+  if(meta.mode!=='cloud'||meta.user?.id!==originUser)throw Error('照片上傳期間登入帳號已變更，未建立照片索引');
+  const {error}=await c.from('media_assets').insert({id,pet_id:petId,owner_id:originUser,diary_id:diaryId,object_path:path,mime_type:file.type,size_bytes:file.size});
+  if(error)throw error;
+ }catch(error){
+  try{await c.storage.from(BUCKET).remove([path])}catch(cleanupError){console.warn('Uploaded file cleanup could not complete; manual orphan review may be needed',cleanupError)}
+  throw error;
+ }
+}
+
 async function idbPut(id,blob){const db=await idb();return new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{const error=tx.error;db.close();reject(error)}})}
 async function idbDelete(id){const db=await idb();return new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').delete(id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{const error=tx.error;db.close();reject(error)}})}
 async function idbGet(id){const db=await idb();return new Promise((resolve,reject)=>{const q=db.transaction('images','readonly').objectStore('images').get(id);q.onsuccess=()=>{const result=q.result;db.close();resolve(result)};q.onerror=()=>{const error=q.error;db.close();reject(error)}})}
