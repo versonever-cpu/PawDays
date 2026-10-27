@@ -34,11 +34,14 @@ self.addEventListener('fetch',event=>{
   return;
  }
  if(!PUBLIC_FILES.has(relative))return;
+ // Network-first prevents old SW caches pinning obsolete previews or account config.
  event.respondWith(caches.open(SHELL_CACHE).then(async cache=>{
-  const cached=await cache.match(request);
-  if(cached)return cached;
-  const response=await fetch(request);
-  if(response.ok&&response.type==='basic')await cache.put(request,response.clone());
-  return response;
+  try{
+   const response=await fetch(request);
+   if(response.ok&&response.type==='basic')await cache.put(request,response.clone());
+   return response;
+  }catch(error){
+   return await cache.match(request)||Response.error();
+  }
  }));
 });
