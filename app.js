@@ -520,7 +520,21 @@ async function restoreGuestArchive(file){
  }finally{meta.restoring=false}
 }
 
-async function renderLocalPhotos(){if(meta.mode!=='guest')return;for(const m of owned('media_assets')){if(meta.photoUrls[m.id])continue;try{const blob=await idbGet(m.id);if(blob)meta.photoUrls[m.id]=URL.createObjectURL(blob)}catch{}}if(meta.tab==='gallery')render()}
+async function renderLocalPhotos(){
+ if(meta.mode!=='guest')return;
+ const petId=currentPet()?.id,seq=++meta.photoReadSeq,assets=[...owned('media_assets')];
+ for(const m of assets){
+  if(meta.mode!=='guest'||meta.photoReadSeq!==seq||currentPet()?.id!==petId)return;
+  if(meta.photoUrls[m.id])continue;
+  let blob;
+  try{blob=await idbGet(m.id)}catch{continue}
+  // IndexedDB reads may resolve after a sign-in, pet change, or second gallery visit.
+  // Never surface the previous guest's private photo in the new account.
+  if(meta.mode!=='guest'||meta.photoReadSeq!==seq||currentPet()?.id!==petId)return;
+  if(blob)meta.photoUrls[m.id]=URL.createObjectURL(blob);
+ }
+ if(meta.mode==='guest'&&meta.photoReadSeq===seq&&meta.tab==='gallery'&&currentPet()?.id===petId)render();
+}
 async function handleSubmit(form){const v=Object.fromEntries(new FormData(form));const type=form.dataset.form,p=currentPet();const clean=(k)=>String(v[k]||'').trim();const owner_id=meta.user?.id;const inject=(r)=>owner_id?{...r,owner_id}:r;
 if(type==='verifyBackup'){
   if(meta.mode!=='guest'||meta.user)throw Error('僅限本機試用模式檢查這類備份');
