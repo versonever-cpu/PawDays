@@ -89,7 +89,7 @@ with sync_playwright() as pw:
  page.evaluate("window.__failVerify=true")
  form.locator('[name=magic_link]').fill(GOOD)
  form.locator('button[type=submit]').click()
- page.wait_for_function("'登入未完成' in document.querySelector('#toast').textContent")
+ page.wait_for_function("document.querySelector('#toast').textContent.includes('登入未完成')")
  assert page.evaluate("meta.mode")== 'guest'
  assert page.evaluate("window.__requests.at(-1).kind")=='verify'
  assert page.evaluate("window.__requests.filter(x=>x.kind==='send').length")==0
