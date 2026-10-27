@@ -1,3 +1,12 @@
+## Mobile-first phone backup experience — 2026-10-27
+
+- **Reason for change:** The owner explicitly requested that future PawDays users operate backup and restore on phones. iPhone Files supports standard ZIP without extra software, but a PWA's delayed programmatic anchor click after asynchronous photo processing can be unreliable.
+- **Implemented on develop only:** Full backup first assembles the ZIP, then presents a dedicated user-tap, full-width `<a download>` button and, if `navigator.canShare({files})` supports ZIP File, an iOS/Android native sharing option. The app never claims that opening the share UI confirms the file is saved; users are instructed to check the Files app. The File picker directly accepts a ZIP for **empty guest-mode** restore without requiring manual unzipping. Generated blob URLs are revoked when the dialog closes or the cloud account changes.
+- **Privacy:** ZIP is currently unencrypted and can include sensitive pet diary, health records and photos. Nothing is sent to a third-party backup provider. Complete cloud-account recovery and restore into an existing account remain out of scope and release-blocking.
+- **Evidence:** GitHub Actions 40487706334 passed Chromium mobile backup/share/ZIP-integrity and existing WebKit basic ZIP download. Additional real IndexedDB restoration via WebKit was added to PR CI; first run 40487972255 failed due the test clicking outside an unfinished photo-save modal. Test now waits for the modal to finish; rerun 40488411417 must complete before claiming full WebKit restore pass.
+- **Netlify:** No main branch merge or production deployment; Netlify deploy-preview status must be independently checked for current SHA.
+- **Final mobile acceptance pending:** Actual iPhone Safari/Brave and future native app Save to Files; ZIP import via iOS document chooser; larger archive sizes and low-storage scenarios.
+
 ## V2.3 release-candidate verification — 2026-10-27
 
 - GitHub Actions PR CI **all green**: https://github.com/versonever-cpu/PawDays/actions/runs/40472667649, including Chromium, WebKit/Safari-engine smoke, Magic Link cooldown, in-flight photo account-switch race, delayed cloud reads, and real guest ZIP / IndexedDB round trip.
