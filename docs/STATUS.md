@@ -1,3 +1,11 @@
+## V2.4 手機 ZIP 唯讀檢查｜2026-10-27（develop 待重新 CI）
+
+- 新增「本機試用 → 檢查已下載 ZIP（不改動資料）」：手機直接選取「檔案」App 的原始 PawDays ZIP，檢查 CRC、資料關聯、照片檔頭和大小並顯示毛孩／總紀錄／照片數量。
+- 檢查為純本機唯讀操作，已有原本 Brave 毛孩資料也可執行，無須清除、登出或覆寫；雲端登入時不提供此入口。
+- 檢查成功只證明 ZIP 在此刻可讀，尚不代表 Safari 真實還原已通過。新增 Chromium 非破壞性測試（好檔與被竄改檔），以最新 SHA 的 CI 結果為準。
+- WebKit 有公開 Safari 檔案選擇器無法選取部分第三方雲碟檔案的缺陷，建議先選手機本機下載的原始 ZIP。參考：https://bugs.webkit.org/show_bug.cgi?id=306211
+- 不更動 main、正式 Supabase、計費或 Netlify 正式網站；既有預覽可能尚未包含新功能。
+
 ## V2.4 release-candidate pass — 2026-10-27
 
 - **Final standalone CI passed:** https://github.com/versonever-cpu/PawDays/actions/runs/40496005254 (success, two jobs: Chromium mobile/core checks and official Playwright WebKit container).
