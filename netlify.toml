@@ -25,3 +25,9 @@
   for = "/app.js"
   [headers.values]
     Cache-Control = "no-cache, max-age=0, must-revalidate"
+
+# Force fresh offline-worker checks after deploy; private data is never cached by sw.js.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, max-age=0, must-revalidate"
