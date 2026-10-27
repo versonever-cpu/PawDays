@@ -27,15 +27,23 @@ BOOT=r"""() => {
 }"""
 MOCK=r"""
 window.__authCalls=[];window.__rejectGoogle=false;window.__linkedIdentities=false;window.__failRefresh=false;
+window.__holdGoogle=false;window.__releaseGoogle=null;
+window.__nonceMatches=async nonce=>{
+ if(typeof nonce!=='string'||nonce.length!==64)return false;
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce));
+ const hex=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+ return hex===window.__gis.opts.nonce;
+};
 getClient=async()=>({auth:{
  signInWithIdToken:async arg=>{
-  window.__authCalls.push({method:'login',provider:arg.provider,tokenIsMock:arg.token==='aa.bb.cc'});
+  window.__authCalls.push({method:'login',provider:arg.provider,tokenIsMock:arg.token==='aa.bb.cc',nonceMatchesGoogle:await window.__nonceMatches(arg.nonce)});
+  if(window.__holdGoogle)await new Promise(resolve=>window.__releaseGoogle=resolve);
   if(window.__rejectGoogle)return {error:{message:'mock disabled'}};
   return {error:null,data:{session:{user:{id:'user-a'}},user:{id:'user-a',email:'a@example.invalid'}}};
  },
  getUser:async()=>({data:{user:{id:meta.user?.id}},error:null}),
  linkIdentity:async arg=>{
-  window.__authCalls.push({method:'link',provider:arg.provider,tokenIsMock:arg.token==='aa.bb.cc'});
+  window.__authCalls.push({method:'link',provider:arg.provider,tokenIsMock:arg.token==='aa.bb.cc',nonceMatchesGoogle:await window.__nonceMatches(arg.nonce)});
   window.__linkedIdentities=true;return {error:null};
  },
  getUserIdentities:async()=>({data:{identities:window.__linkedIdentities?[{provider:'google'}]:[]},error:null})
@@ -73,6 +81,8 @@ with sync_playwright() as pw:
  assert page.evaluate("window.__gis.opts.client_id")=="1234567890-pawdaysmock.apps.googleusercontent.com"
  assert page.evaluate("window.__gis.opts.ux_mode")=="popup"
  assert page.evaluate("window.__gis.renders")==1
+ first_nonce=page.evaluate("window.__gis.opts.nonce")
+ assert re.fullmatch(r'[0-9a-f]{64}',first_nonce)
  # Invalid JWT must fail before sending anything to Supabase.
  page.evaluate("window.__googleResponse('invalid-secret')")
  assert page.evaluate("window.__view().calls")==[]
@@ -83,11 +93,30 @@ with sync_playwright() as pw:
  page.locator('#account-btn').click()
  page.locator('[data-action=googleSignin]').click()
  page.get_by_text('Google 官方登入按鈕').wait_for()
+ second_nonce=page.evaluate("window.__gis.opts.nonce")
+ assert second_nonce!=first_nonce
+ # A rejected exchange consumes its nonce and must render an explicit retry.
+ page.evaluate("window.__rejectGoogle=true")
  page.evaluate("window.__googleResponse('aa.bb.cc')")
+ assert page.evaluate("window.__view().calls")==[{'method':'login','provider':'google','tokenIsMock':True,'nonceMatchesGoogle':True}]
+ page.evaluate("window.__googleResponse('aa.bb.cc')")
+ assert len(page.evaluate("window.__view().calls"))==1
+ page.locator('[data-action=googleRetry]').click()
+ page.get_by_text('Google 官方登入按鈕').wait_for()
+ assert page.evaluate("window.__gis.opts.nonce") not in (first_nonce,second_nonce)
+ page.evaluate("window.__rejectGoogle=false;window.__authCalls=[];window.__holdGoogle=true")
+ # Do not let closing or a duplicate callback interrupt an in-flight exchange.
+ page.evaluate("() => {window.__googleResponse('aa.bb.cc')}")
+ page.wait_for_function("window.__releaseGoogle!==null")
+ page.locator('[data-action=close]').first.click()
+ assert page.locator('[aria-label="使用 Google 帳號登入"]').count()==1
+ page.evaluate("() => {window.__googleResponse('aa.bb.cc')}")
+ assert len(page.evaluate("window.__view().calls"))==1
+ page.evaluate("window.__holdGoogle=false;window.__releaseGoogle()")
  page.wait_for_function("window.__view().mode==='cloud'")
  result=page.evaluate("window.__view()")
  assert result['owner']=='user-a',result
- assert result['calls']==[{'method':'login','provider':'google','tokenIsMock':True}],result
+ assert result['calls']==[{'method':'login','provider':'google','tokenIsMock':True,'nonceMatchesGoogle':True}],result
  assert page.evaluate('window.__guest()')==guest
  assert page.url=='http://localhost:8767/'
  # Linking is a distinct explicitly confirmed operation; never sign in as a
@@ -102,8 +131,8 @@ with sync_playwright() as pw:
  result=page.evaluate("window.__view()")
  assert result['owner']=='user-a',result
  assert result['calls']==[
-  {'method':'login','provider':'google','tokenIsMock':True},
-  {'method':'link','provider':'google','tokenIsMock':True}
+  {'method':'login','provider':'google','tokenIsMock':True,'nonceMatchesGoogle':True},
+  {'method':'link','provider':'google','tokenIsMock':True,'nonceMatchesGoogle':True}
  ],result
  assert page.evaluate('window.__guest()')==guest
  # A validated Google login remains a login even if reading the cloud fails.

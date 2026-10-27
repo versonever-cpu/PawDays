@@ -24,6 +24,14 @@ const googleLoginEnabled=config.googleLoginEnabled===true&&configured&&
  /^[0-9]+-[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(googleClientId);
 const googleLinkEnabled=googleLoginEnabled&&config.googleLinkEnabled===true;
 let googleScriptPromise=null,googleFlow=null,googleIntentSeq=0;
+async function createGoogleNonce(){
+ // GIS puts the hashed value in its ID token; Supabase verifies the raw value.
+ // Never fall back to Math.random for an authentication challenge.
+ if(!crypto?.getRandomValues||!crypto?.subtle)throw Error('此瀏覽器無法安全建立登入驗證');
+ const raw=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+ return {raw,hashed:Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')};
+}
 function googleFlowAlive(flow){
  return googleFlow===flow&&flow.seq===googleIntentSeq&&meta.modal===flow.title&&
   (flow.purpose==='signin'?meta.mode==='guest':meta.mode==='cloud'&&meta.user?.id===flow.ownerId);
@@ -49,19 +57,24 @@ function loadGoogleLibrary(){
  return googleScriptPromise;
 }
 async function receiveGoogleCredential(reply,flow){
- if(!googleFlowAlive(flow)||flow.processing)return;
+ if(!googleFlowAlive(flow)||flow.processing||!flow.rawNonce)return;
  const token=reply?.credential;
  if(typeof token!=='string'||token.length>16384||
   !/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/.test(token)){
   toast('Google 未回傳有效登入憑證');return;
  }
+ // Consume each challenge once, even when the provider or network rejects it.
+ // A retry must create a fresh Google button and a fresh nonce.
+ const nonce=flow.rawNonce;flow.rawNonce=null;
  flow.processing=true;
+ const slot=$('google-auth-slot');
+ if(slot)slot.textContent='正在安全驗證 Google 帳號，請稍候…';
  try{
   if(navigator.onLine===false)throw Error('目前離線');
   const c=await getClient();
   if(!googleFlowAlive(flow))return;
   if(flow.purpose==='signin'){
-   const result=await c.auth.signInWithIdToken({provider:'google',token});
+   const result=await c.auth.signInWithIdToken({provider:'google',token,nonce});
    if(result.error||!result.data?.session?.user||!result.data?.user)throw Error('Google 尚未通過 Supabase 驗證');
    flow.authorized=true;
    if(meta.mode==='guest'){
@@ -71,12 +84,13 @@ async function receiveGoogleCredential(reply,flow){
      catch{toast('Google 已成功登入，但雲端紀錄暫時無法讀取；請稍後重新讀取');return}
     }
    }
-   toast('已使用 Google 帳號登入；請檢查雲端紀錄');
+   if(meta.mode==='cloud'&&meta.user?.id===result.data.user.id)
+    toast('已使用 Google 帳號登入；請檢查雲端紀錄');
   }else{
    const owner=flow.ownerId;
    const before=await c.auth.getUser();
    if(before.error||before.data?.user?.id!==owner||!googleFlowAlive(flow))throw Error('登入帳號已改變');
-   const linked=await c.auth.linkIdentity({provider:'google',token});
+   const linked=await c.auth.linkIdentity({provider:'google',token,nonce});
    if(linked.error)throw Error('目前無法綁定 Google');
    const after=await c.auth.getUser();
    if(after.error||after.data?.user?.id!==owner)throw Error('綁定後的登入身分不一致');
@@ -88,7 +102,13 @@ async function receiveGoogleCredential(reply,flow){
  }catch{
   toast(flow.purpose==='signin'?(flow.authorized?'Google 已成功登入，但雲端讀取尚未確認':'Google 登入未完成，本機資料未變更'):
    'Google 綁定尚未確認完成；在重新登入前請先核對已連結的身分');
- }finally{flow.processing=false}
+ }finally{
+  flow.processing=false;
+  if(googleFlowAlive(flow)){
+   const retry=$('google-auth-slot');
+   if(retry)retry.innerHTML='<button type="button" class="button secondary wide" data-action="googleRetry">重新嘗試 Google 驗證</button>';
+  }
+ }
 }
 async function mountGoogleButton(purpose){
  if(!googleLoginEnabled||purpose==='link'&&!googleLinkEnabled)throw Error('Google 服務尚未開通');
@@ -97,19 +117,23 @@ async function mountGoogleButton(purpose){
  if(purpose==='signin'&&meta.mode!=='guest')throw Error('請先登出目前帳號');
  if(purpose==='link'&&(!ownerId||meta.mode!=='cloud'))throw Error('必須先登入才可綁定');
  const title=purpose==='link'?'確認 Google 帳號綁定':'使用 Google 帳號登入';
+ if(googleFlow)googleFlow.rawNonce=null;
  const seq=++googleIntentSeq;
  modal(title,'<div class="card-note">'+(purpose==='link'?
   '只綁定至目前登入的雲端帳號，不會合併另一個帳號的毛孩資料。':
   '不需寄送 Email；原本本機資料不會自動搬移到雲端。')+
   '</div><div id="google-auth-slot" role="group" aria-label="Google 登入按鈕" style="min-height:48px"></div>'+
-  '<p class="smallprint">需要連線，且必須在 Google Cloud 與 Supabase 正式設定 Google Provider。</p>');
+  '<p class="smallprint">Google 帳號驗證需要網路連線。</p>');
  const flow={seq,purpose,ownerId,title,processing:false};googleFlow=flow;
  try{
   await loadGoogleLibrary();
   if(!googleFlowAlive(flow))return;
+  const nonce=await createGoogleNonce();
+  if(!googleFlowAlive(flow))return;
+  flow.rawNonce=nonce.raw;
   const slot=$('google-auth-slot');if(!slot)throw Error('登入視窗已關閉');
   window.google.accounts.id.initialize({
-   client_id:googleClientId,ux_mode:'popup',auto_select:false,
+   client_id:googleClientId,ux_mode:'popup',auto_select:false,nonce:nonce.hashed,
    callback:response=>receiveGoogleCredential(response,flow)
   });
   window.google.accounts.id.renderButton(slot,{
@@ -186,7 +210,7 @@ function discardPreparedBackup(){
 function modal(title,content){
  if(!['完整備份已準備好','救援本機原始資料'].includes(title))discardPreparedBackup();
  meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="關閉">✕</button></div>${content}</div></div>`}
-function close(){discardPreparedBackup();googleIntentSeq++;googleFlow=null;meta.modal='';$('overlay').innerHTML=''}
+function close(){discardPreparedBackup();googleIntentSeq++;if(googleFlow)googleFlow.rawNonce=null;googleFlow=null;meta.modal='';$('overlay').innerHTML=''}
 function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji">${petEmoji(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>相伴第 ${daysTogether(x.joined_on)} 天</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button></div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>`);
 if(action==='verifyBackup')return modal('檢查已下載的 ZIP 備份',
  '<div class="card-note">此功能只在手機本機讀取 ZIP，檢查紀錄、照片、大小與完整性；不會上傳、還原或覆寫目前任何資料。請選擇 PawDays 原始 ZIP，不要選解壓縮後的資料夾。</div>'+
@@ -885,6 +909,11 @@ if(action==='offlineCheck'){
  return;
 }
 if(action==='googleSignin')return mountGoogleButton('signin');
+if(action==='googleRetry'){
+ const flow=googleFlow;
+ if(!flow||!googleFlowAlive(flow)||flow.processing)throw Error('請重新開啟 Google 登入');
+ return mountGoogleButton(flow.purpose);
+}
 if(action==='googleLinkConfirm'){
  if(!googleLinkEnabled||meta.mode!=='cloud'||!meta.user?.id)throw Error('Google 綁定尚未啟用');
  return modal('確認 Google 帳號綁定','<div class="card-note">只有目前登入的帳號可以綁定 Google。綁定不會合併另一個帳號或把不同信箱下的毛孩紀錄轉移到這裡。</div><button class="button wide" data-action="googleLinkNow">確認綁定 Google</button><button class="button outline wide" data-action="close">取消</button>');
@@ -925,7 +954,10 @@ if(action==='diagnostics'){
  modal('雲端連線診斷',`<div class="card-note">通過 ${ok}/${results.length} 項。這僅確認目前帳號能存取端點，不能取代兩帳號 RLS 安全測試。</div>${results.map(([label,passed,error])=>`<div class="entry"><span>${passed?'✅':'⚠️'}</span><div class="entry-text"><strong>${esc(label)}</strong>${error?`<small>${esc(error)}</small>`:''}</div></div>`).join('')}<button class="button wide" data-action="syncNow">重新讀取紀錄</button>`);
  return;
 }
-if(action==='close')return close();if(action==='backdrop'){return}if(action==='account'||action==='premium'||action==='installHelp'||action==='pets'||action==='addPet'||action==='addDiary'||action==='addHealth'||action==='addMedication'||action==='fundDeposit'||action==='fundExpense'||action==='fundGoal')return openModal(action);
+if(action==='close'){
+ if(googleFlow?.processing&&googleFlowAlive(googleFlow)){toast('正在安全驗證 Google 帳號，請稍候');return}
+ return close();
+}if(action==='backdrop'){return}if(action==='account'||action==='premium'||action==='installHelp'||action==='pets'||action==='addPet'||action==='addDiary'||action==='addHealth'||action==='addMedication'||action==='fundDeposit'||action==='fundExpense'||action==='fundGoal')return openModal(action);
 if(action==='choosePet'){close();return changePet(id)}
 if(action==='editPet')return openModal('editPet',id);
 if(['editDiary','editHealth','editMedication','editFund'].includes(action))return openModal(action,id);

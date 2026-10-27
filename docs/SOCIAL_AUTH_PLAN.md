@@ -24,6 +24,8 @@
 
 Google Identity Services 官方 JavaScript 顯示**由 Google 製作、可信的按鈕**，以 `ux_mode:'popup'` 取得 Google 發出的 `credential`（JWT）。這份 JWT 只暫存在 JavaScript callback，直接交給 `supabase.auth.signInWithIdToken({provider:'google',token:credential})` 驗證，Supabase Auth 核驗後才可以建立雲端 session。**沒有** `signInWithOAuth` 的網站 redirect／`emailRedirectTo` 流程，因此不會使用舊的 Site URL 回跳。
 
+每次開啟登入或明確綁定流程，前端使用安全隨機數產生一次性 nonce，將 SHA-256 雜湊傳給 Google，原始值只在當次流程中傳給 Supabase 驗證；失敗後需重新按下重試，以建立新的 nonce。這是降低 ID Token 重放風險的防護，不等於已完成真實 Google 登入驗收。參考 <https://supabase.com/docs/guides/auth/social-sign-in/auth-google> 及 <https://developers.google.com/identity/gsi/web/reference/js-reference>。
+
 iOS 主畫面 PWA 的 Google popup／Federated Credential Management 是否由真實 Safari 支援，必須最終手機實測，**Playwright WebKit 不足以保證**。Google 指出非 FedCM popup 在特定瀏覽器可能需要 Cross-Origin-Opener-Policy 調整；此處先不改動正式 Netlify HTTP 安全標頭或放寬第三方腳本安全政策。
 
 **Google 官方登入**只要求基本 `openid/email/profile`，不得趁機要求 Gmail、Google Drive 或 Contacts 權限。Google Client ID 是**公開的網站識別子**，能放在 `config.js`；Google OAuth Client Secret 則**只能留在 Supabase 服務端設定**，不可進 GitHub／App／聊天。
