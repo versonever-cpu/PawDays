@@ -117,3 +117,6 @@ jobs:
         run: python tests/test_email_cooldown.py
       - name: Verify ZIP backup against real IndexedDB across reload
         run: python tests/test_real_indexeddb_restore.py
+      - name: Verify mobile WebKit IndexedDB ZIP restore across reload
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+        run: PAWDAYS_BROWSER=webkit python tests/test_real_indexeddb_restore.py
