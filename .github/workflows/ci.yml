@@ -143,3 +143,5 @@ jobs:
         run: python tests/test_webkit_smoke.py
       - name: Validate Files-picker restore and real IndexedDB persistence in WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_real_indexeddb_restore.py
+      - name: Reopen parameterized PWA offline without caching Auth tokens (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_offline_pwa_shell.py
