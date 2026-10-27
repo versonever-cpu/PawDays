@@ -1,3 +1,15 @@
+## 2026-10-28｜六位數 Email 驗證碼前端已完成，寄送功能尚未啟用
+
+iPhone 操作回饋指出，長按 Gmail 登入連結會開預覽，不適合用來完成主畫面 Web App 的登入；已改為優先規劃六位數字驗證碼。
+
+開發版新增數字驗證 UI、iOS 自動填入提示、伺服器代碼核對、錯誤次數保護及本機資料隔離。配置開關預設關閉；舊式連結僅保留在收合開發備援中。繁中驗證碼郵件範本與開通說明已儲存於私人 repo，但未套用至託管寄信服務。
+
+阻礙：目前專案是 2026 年 10 月建立的 Supabase Free 專案。官方從 2026-06-03 起不允許新免費專案使用預設寄信服務時自訂 Email Auth 範本。若要寄出六位數碼，需要額外設定可用的自訂 SMTP 才能切換範本。本次沒有變更 Auth 服務端設定、資料庫或正式版。
+
+GitHub Actions #40563496302 兩組 Chromium、WebKit 自動化皆通過；Netlify V2.4 Preview 部署檢查成功。測試完全使用假資料，不代表可寄真實驗證碼或已登入真實 iPhone。
+
+---
+
 ## 2026-10-28｜iPhone Magic Link 回到舊站：安全的 App 內驗證替代流程
 
 **真實觀測：** Supabase 02:08 寄送 Magic Link，Gmail 郵件的實際 `redirect_to` 明確指向 `https://cosmic-fairy-b02808.netlify.app/` 舊正式站；多次使用後 Auth log 出現 403 token invalid/expired。V2.4 iPhone 主畫面 PWA 不能以此認定登入成功。
