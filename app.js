@@ -603,7 +603,9 @@ async function checkOfflineShell(){
  add('HTTPS 安全來源',safeOrigin,safeOrigin?'':'請用原本 HTTPS 測試網址開啟');
  if(!safeOrigin)return tests;
  if(!navigator.onLine){add('目前有網路可準備檔案',false,'請先恢復網路，才能下載缺少的公開程式檔');return tests}
- if(location.search){add('一般網址（無登入參數）',false,'此分頁含有網址參數，為保護登入資訊不離線快取；請改由網站首頁開啟');return tests}
+ // A query in the page URL never enters the public cache. The worker stores
+ // only hardcoded clean shell URLs, and serves that clean shell on offline navigation.
+ // Continue checking even if Safari or a preview URL supplies parameters.
  if(!('serviceWorker' in navigator)){add('瀏覽器支援離線控制',false,'此瀏覽器沒有啟用 Service Worker');return tests}
  if(!('caches' in window)){add('瀏覽器支援離線快取',false,'瀏覽器未提供 Cache Storage');return tests}
  let reg;
@@ -646,6 +648,7 @@ if(action==='offlineCheck'){
   '</div>'+results.map(([name,ok,detail])=>
    '<div class="entry"><span>'+(ok?'✅':'⚠️')+'</span><div class="entry-text"><strong>'+esc(name)+'</strong>'+
    (detail?'<small>'+esc(detail)+'</small>':'')+'</div></div>').join('')+
+  (location.search?'<p class="smallprint">此頁帶有網址參數：參數和目前頁面的回應都不會儲存到離線快取；斷網時只使用不含參數的公開 App 畫面。登入程序仍需要網路。</p>':'')+
   '<p class="smallprint">這只檢查此瀏覽器的公開程式檔，不會上傳任何本機資料，也不會把雲端帳號資料離線同步。請保留原始 ZIP 備份。</p>'+
   '<button class="button secondary wide" data-action="offlineCheck">再次檢查與準備</button>');
  return;
