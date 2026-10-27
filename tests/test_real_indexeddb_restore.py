@@ -40,8 +40,10 @@ with tempfile.TemporaryDirectory() as td:
    p1.locator('[name=photo]').set_input_files({'name':'tiny.png','mimeType':'image/png','buffer':IMAGE})
    p1.locator('form[data-form=diary] button').click()
    p1.locator('#account-btn').click()
+   p1.locator('[data-action=exportFull]').click()
+   p1.locator('.backup-save-link').wait_for()
    with p1.expect_download(timeout=15000) as d:
-    p1.locator('[data-action=exportFull]').click()
+    p1.locator('.backup-save-link').click()
    archive_path=temp/'full.zip'
    d.value.save_as(str(archive_path))
    archive=archive_path.read_bytes()
