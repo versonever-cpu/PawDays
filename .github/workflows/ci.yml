@@ -47,9 +47,11 @@ jobs:
           import re
           root=Path('.')
           html=(root/'index.html').read_text()
-          for rel in ('style.css','app.js','backup.js','sw.js','config.js','manifest.webmanifest'):
+          for rel in ('style.css','app.js','backup.js','config.js','manifest.webmanifest'):
               if rel not in html or not (root/rel).is_file():
                   raise SystemExit(f'Missing app entry: {rel}')
+          if not (root/'sw.js').is_file() or "register('./sw.js'" not in (root/'app.js').read_text():
+              raise SystemExit('Missing registered PWA offline worker')
           config=(root/'config.js').read_text()
           if 'sb_secret_' in config or 'service_role' in config or re.search(r'(?i)password\s*[:=]', config):
               raise SystemExit('Potential privileged credential in front-end configuration')
