@@ -3,6 +3,7 @@
 This test sends no emails and uses mock auth responses, never a real token.
 """
 import os
+import re
 from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
@@ -46,7 +47,19 @@ with sync_playwright() as pw:
  browser=(pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome') or None,args=['--no-sandbox']))
  page=browser.new_page(viewport={'width':390,'height':844})
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- page.set_content((ROOT/'index.html').read_text())
+ # The actual app rejects authentication on about:blank. Serve the real DOM
+ # on a fully intercepted localhost origin, without any external network.
+ html=re.sub(r'<script[^>]+src="[^"]+"[^>]*></script>','',(ROOT/'index.html').read_text())
+ def intercept(route):
+  path=route.request.url
+  if route.request.resource_type=='document':
+   route.fulfill(status=200,content_type='text/html',body=html)
+  elif path.endswith('.css'):
+   route.fulfill(status=200,content_type='text/css',body=(ROOT/'style.css').read_text())
+  else:
+   route.abort()
+ page.route('http://localhost:8765/**',intercept)
+ page.goto('http://localhost:8765/',wait_until='domcontentloaded')
  page.add_style_tag(content=(ROOT/'style.css').read_text())
  page.evaluate(BOOT)
  page.evaluate((ROOT/'app.js').read_text()+MOCK)
@@ -66,7 +79,7 @@ with sync_playwright() as pw:
  assert ok['mode']=='cloud' and ok['cloudStatus']=='ready', {'probe':ok,'pageerrors':errors}
  assert ok['owner']=='user-alice' and ok['requests']==[{'kind':'verify','type':'magiclink','isHash':True}],ok
  assert ok['stored']==raw and not ok['modal'],ok
- assert page.url=='about:blank',page.url
+ assert page.url=='http://localhost:8765/',page.url
  assert page.get_by_text(TOKEN).count()==0,"Token leaked in UI after successful validation"
 
  # Simulate sign-out without touching the persisted guest data.
