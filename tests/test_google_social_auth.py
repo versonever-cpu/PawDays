@@ -94,7 +94,7 @@ with sync_playwright() as pw:
  # second Supabase user to link a Google identity.
  page.locator('#account-btn').click()
  page.locator('[data-action=googleLinkConfirm]').click()
- assert page.get_by_text('綁定確認').count()==1
+ assert page.get_by_text('確認 Google 帳號綁定',exact=True).count()==1
  page.locator('[data-action=googleLinkNow]').click()
  page.get_by_text('Google 官方登入按鈕').wait_for()
  page.evaluate("window.__googleResponse('aa.bb.cc')")
