@@ -1,0 +1,58 @@
+"""Offline PWA guest app shell: no private API caching, guests can reopen and save locally."""
+from pathlib import Path
+import shutil
+import tempfile
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from functools import partial
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+class QuietHandler(SimpleHTTPRequestHandler):
+ def log_message(self,*args):pass
+
+with tempfile.TemporaryDirectory() as td:
+ root=Path(td)
+ for name in ['index.html','app.js','backup.js','sw.js','style.css','manifest.webmanifest','config.js']:
+  shutil.copy(ROOT/name,root/name)
+ (root/'icons').mkdir()
+ for name in ('icon-192.png','icon-512.png','apple-touch-icon.png'):
+  shutil.copy(ROOT/'icons'/name,root/'icons'/name)
+ (root/'config.js').write_text('window.PAWDAYS_CONFIG={};\n')
+ server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(root)))
+ thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+ try:
+  with sync_playwright() as pw:
+   browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome'),args=['--no-sandbox'])
+   ctx=browser.new_context(service_workers='allow')
+   page=ctx.new_page()
+   errs=[];page.on('pageerror',lambda error:errs.append(str(error)))
+   url=f'http://127.0.0.1:{server.server_port}/index.html'
+   page.goto(url)
+   page.wait_for_function('navigator.serviceWorker?.controller !== null',timeout=20000)
+   page.locator('[data-action=addPet]').click()
+   page.locator('[name=name]').fill('離線仍在')
+   page.locator('form[data-form=pet] button').click()
+   assert page.locator('.hero h2').inner_text()=='離線仍在'
+   # Cached files are fetched only from this origin. Do not cache private URLs.
+   cached=page.evaluate("""async () => {
+    const keys=await caches.keys();const paths=[];
+    for(const key of keys){const c=await caches.open(key);paths.push(...(await c.keys()).map(k=>new URL(k.url).pathname))}
+    return paths
+   }""")
+   assert any(p.endswith('/app.js') for p in cached),cached
+   assert all('/auth/' not in p and '/rest/' not in p and '/storage/v1/' not in p for p in cached),cached
+   ctx.set_offline(True)
+   page.reload(wait_until='domcontentloaded',timeout=20000)
+   assert page.locator('.hero h2').inner_text()=='離線仍在'
+   assert '離線' in page.locator('#connection-banner').text_content()
+   page.locator('.tabbar [data-tab=diary]').click()
+   page.locator('[data-action=addDiary]').click()
+   page.locator('[name=note]').fill('手機離線測試')
+   page.locator('form[data-form=diary] button').click()
+   assert page.get_by_text('手機離線測試').count()>=1
+   assert not errs,errs
+   browser.close()
+ finally:
+  server.shutdown();server.server_close()
+print('PASS: cached PawDays PWA reopens offline; user-created guest records persist and stay local')
