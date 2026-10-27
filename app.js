@@ -301,10 +301,55 @@ async function savePhoto(file,diaryId,petId){
  }
 }
 
-async function idbPut(id,blob){const db=await idb();return new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{const error=tx.error;db.close();reject(error)}})}
-async function idbDelete(id){const db=await idb();return new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').delete(id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{const error=tx.error;db.close();reject(error)}})}
-async function idbGet(id){const db=await idb();return new Promise((resolve,reject)=>{const q=db.transaction('images','readonly').objectStore('images').get(id);q.onsuccess=()=>{const result=q.result;db.close();resolve(result)};q.onerror=()=>{const error=q.error;db.close();reject(error)}})}
-function idb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error('目前環境不支援 IndexedDB'));const req=indexedDB.open('pawdays-v2-photos',1);req.onupgradeneeded=()=>req.result.createObjectStore('images');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function imageForStorage(blob){
+ if(!blob||typeof blob.arrayBuffer!=='function')throw Error('照片資料無法轉換');
+ return {version:1,mime_type:blob.type||'application/octet-stream',bytes:new Uint8Array(await blob.arrayBuffer())};
+}
+function imageFromStorage(value){
+ if(value instanceof Blob)return value; // existing guest photos remain readable
+ if(value?.version===1&&value.bytes&&typeof value.mime_type==='string'){
+  return new Blob([value.bytes],{type:value.mime_type});
+ }
+ return null;
+}
+async function idbPut(id,blob){
+ const image=await imageForStorage(blob),db=await idb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('images','readwrite');
+  tx.objectStore('images').put(image,id);
+  tx.oncomplete=()=>{db.close();resolve()};
+  tx.onabort=()=>{const error=tx.error;db.close();reject(error||Error('照片未能寫入本機資料庫'))};
+  tx.onerror=()=>{};
+ });
+}
+async function idbDelete(id){
+ const db=await idb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('images','readwrite');
+  tx.objectStore('images').delete(id);
+  tx.oncomplete=()=>{db.close();resolve()};
+  tx.onabort=()=>{const error=tx.error;db.close();reject(error||Error('照片刪除未完成'))};
+  tx.onerror=()=>{};
+ });
+}
+async function idbGet(id){
+ const db=await idb();
+ return new Promise((resolve,reject)=>{
+  const q=db.transaction('images','readonly').objectStore('images').get(id);
+  q.onsuccess=()=>{const image=imageFromStorage(q.result);db.close();resolve(image)};
+  q.onerror=()=>{const error=q.error;db.close();reject(error||Error('無法讀取本機照片'))};
+ });
+}
+function idb(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window))return reject(Error('目前環境不支援 IndexedDB'));
+  const req=indexedDB.open('pawdays-v2-photos',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('images');
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||Error('無法開啟本機照片資料庫'));
+ });
+}
+
 async function exportPhotosAndRecords(){
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端紀錄尚未讀取完整，請先重新同步');
  if(meta.mode==='guest'&&meta.guestError)throw Error('本機資料無法正常讀取；請先救援原始紀錄，避免匯出空白備份');
@@ -516,7 +561,7 @@ if(type==='petEdit'){
 if(type==='pet'){if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');if(!validRecordDate(joined))throw Error('加入家庭日期不可晚於今天');if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於加入家庭日期');const row=await write('pets',inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000}));if(row){meta.currentPet=row.id;await afterWrite('毛孩檔案已建立')}return}
 if(type==='login'){if(location.protocol!=='https:'&&location.hostname!=='localhost')throw Error('雲端 Email 登入需透過 HTTPS 網址開啟');if(Date.now()<meta.emailCooldownUntil)throw Error('為避免重複耗用寄信額度，請等待約 '+Math.ceil((meta.emailCooldownUntil-Date.now())/60000)+' 分鐘再重試');const c=await getClient();const {error}=await c.auth.signInWithOtp({email:clean('email'),options:{emailRedirectTo:location.href.split('#')[0].split('?')[0]}});if(error){if(error.status===429||error.code==='over_email_send_rate_limit'){meta.emailCooldownUntil=Date.now()+10*60*1000;throw Error('Supabase 暫時達到寄送登入信的額度上限；本次未寄出，請稍後再嘗試，不要連續點擊。')}throw error;}meta.emailCooldownUntil=Date.now()+60000;close();toast('登入信申請成功；請至 Email 查看（寄送成功不代表一定送達）');return}
 if(!p)throw Error('請先建立毛孩檔案');
-if(type==='diary'){if(!validRecordDate(v.occurred_on)||!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫有效的日記日期、心情和內容');const file=form.querySelector('[name=photo]').files[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))throw Error('照片需為 JPG、PNG 或 WebP 且小於 5 MB');const row=await write('diary_entries',inject({pet_id:p.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));if(!row)return;let warn='';if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存：'+e.message}await afterWrite('日記已儲存'+warn);return}
+if(type==='diary'){if(!validRecordDate(v.occurred_on)||!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫有效的日記日期、心情和內容');const file=form.querySelector('[name=photo]').files[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))throw Error('照片需為 JPG、PNG 或 WebP 且小於 5 MB');const row=await write('diary_entries',inject({pet_id:p.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));if(!row)return;let warn='';if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存：'+(e?.message||'裝置拒絕保存此圖片，請確認手機儲存空間')}await afterWrite('日記已儲存'+warn);return}
 if(type==='health'){if(!validRecordDate(v.occurred_on)||!['visit','weight','vaccine','test','other'].includes(v.kind)||!clean('note')||clean('note').length>5000)throw Error('健康紀錄日期、類型或說明不正確');const w=v.weight_kg?Number(v.weight_kg):null;if(w!==null&&!(w>0&&w<500))throw Error('請輸入正確體重');await write('health_records',inject({pet_id:p.id,kind:v.kind,occurred_on:v.occurred_on,note:clean('note'),weight_kg:w}));await afterWrite();return}
 if(type==='medication'){if(!clean('name')||clean('name').length>200||clean('instructions').length>2000||v.reminder_time&&!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v.reminder_time))throw Error('請填寫正確的用藥備忘資訊');await write('medications',inject({pet_id:p.id,name:clean('name'),instructions:clean('instructions'),reminder_time:v.reminder_time||null,active:true}));await afterWrite('用藥備忘已保存（無背景通知）');return}
 if(type==='fund'){if(!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on)||!clean('note')||clean('note').length>300)throw Error('基金紀錄日期、類型或備註不正確');const amt=Number(v.amount);if(!Number.isSafeInteger(amt)||amt<=0||amt>999999999)throw Error('請填寫正確金額');await write('fund_transactions',inject({pet_id:p.id,kind:v.kind,amount_minor:amt*100,note:clean('note'),occurred_on:v.occurred_on}));await afterWrite();return}
@@ -550,7 +595,7 @@ if(action==='diagnostics'){
  modal('雲端連線診斷',`<div class="card-note">通過 ${ok}/${results.length} 項。這僅確認目前帳號能存取端點，不能取代兩帳號 RLS 安全測試。</div>${results.map(([label,passed,error])=>`<div class="entry"><span>${passed?'✅':'⚠️'}</span><div class="entry-text"><strong>${esc(label)}</strong>${error?`<small>${esc(error)}</small>`:''}</div></div>`).join('')}<button class="button wide" data-action="syncNow">重新讀取紀錄</button>`);
  return;
 }
-if(action==='close')return close();if(action==='backdrop'){return}if(action==='account'||action==='premium'||action==='pets'||action==='addPet'||action==='addDiary'||action==='addHealth'||action==='addMedication'||action==='fundDeposit'||action==='fundExpense'||action==='fundGoal')return openModal(action);
+if(action==='close')return close();if(action==='backdrop'){return}if(action==='account'||action==='premium'||action==='installHelp'||action==='pets'||action==='addPet'||action==='addDiary'||action==='addHealth'||action==='addMedication'||action==='fundDeposit'||action==='fundExpense'||action==='fundGoal')return openModal(action);
 if(action==='choosePet'){close();return changePet(id)}
 if(action==='editPet')return openModal('editPet',id);
 if(['editDiary','editHealth','editMedication','editFund'].includes(action))return openModal(action,id);
