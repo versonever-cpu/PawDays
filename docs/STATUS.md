@@ -1,3 +1,14 @@
+## V2.4 release-candidate pass — 2026-10-27
+
+- **Final standalone CI passed:** https://github.com/versonever-cpu/PawDays/actions/runs/40496005254 (success, two jobs: Chromium mobile/core checks and official Playwright WebKit container).
+- **Netlify deploy preview success** reported by GitHub commit status for `1c75e093c2606db1ddc202ae64cfc04f422ecd5a`: https://deploy-preview-6--cosmic-fairy-b02808.netlify.app . Preview content could not be fetched automatically from the assistant network; actual iPhone viewing/download remains owner acceptance.
+- **Mobile first:** V2.4 iPhone-sized touch targets, 16px form inputs, PWA Home Screen guidance and browser-storage isolation warnings, native mobile Files sharing or explicit second-tap ZIP download.
+- **Local privacy and safety:** guest records remain protected if localStorage is corrupted; raw salvage download avoids silent overwrite. IndexedDB uses `Uint8Array` representation for newly saved photos while continuing to read older `Blob` images. Full ZIP export and guest-empty-only ZIP restore validated with genuine indexedDB and CRC, including on headless WebKit.
+- **Offline PWA:** ten allowlisted public files including `sw.js`. On first successful online install, public HTML/JS/icons cached; online reads get updated app code; offline reopening can support guest records/photos. Neither Supabase API responses nor private photos/tokens are cached by the SW. Cloud writes reject when the browser reports offline; no background conflict queue.
+- **iPhone recorded evidence from owner:** Brave V2.3 guest records and photo remained available after page refresh, with fund arithmetic verified; this is **not yet** V2.4 Safari/Files/PWA acceptance.
+- **Still gated:** real iPhone V2.4 full files/restore/offline tests; separate actual Supabase account isolation and authenticated private photo flows; subscription/StoreKit, privacy/legal approvals, email provider quota, cloud restore and account deletion.
+- Main still V2.2. **No main merge, public launch, paid service or production Supabase data/policy change** during this release-candidate work. V2.4 code is in `develop`/PR #6.
+
 ## Mobile-first phone backup experience — 2026-10-27
 
 - **Reason for change:** The owner explicitly requested that future PawDays users operate backup and restore on phones. iPhone Files supports standard ZIP without extra software, but a PWA's delayed programmatic anchor click after asynchronous photo processing can be unreliable.
