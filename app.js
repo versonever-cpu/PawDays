@@ -116,7 +116,8 @@ async function mountGoogleButton(purpose){
    type:'standard',theme:'outline',size:'large',text:purpose==='link'?'continue_with':'signin_with',
    shape:'rectangular',width:Math.max(220,Math.min(320,slot.clientWidth||300)),locale:'zh-TW'
   });
-  if(!slot.children.length)throw Error('Google 登入按鈕沒有顯示');
+  // Google may render its iframe asynchronously (notably Safari/FedCM).
+  // Never call this a failure solely because the slot is initially empty.
  }catch{
   if(googleFlow===flow){googleFlow=null;toast('Google 登入元件無法載入，請確認網路與設定')}
  }
