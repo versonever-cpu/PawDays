@@ -1,3 +1,10 @@
+## 2026-10-28｜Work 模式接續：Google 登入安全硬化與唯讀查核
+
+- Supabase `auth/v1/settings` 唯讀回報 `google:false`；`develop/config.js` 的 Google 登入和手動綁定旗標也仍是 `false`。此處只記錄檢查結果，未改動正式 Auth 設定、雲端資料或登入憑證。
+- 新增安全隨機 nonce：傳給 Google 的 SHA-256 雜湊與傳給 Supabase 的原始值相互對應；一次登入嘗試僅交換一次，失敗後建立新 nonce 重試。驗證中防止重複送出；久候可關閉並提示驗證可能仍完成。登出提示改為使用已連結的登入方式，避免誤稱 Google 登入一定要收 Email。
+- 只讀核對八張業務表均有 RLS 與四條 owner 限定政策，authenticated 具備現有資料表操作權限；三條私人照片政策仍以擁有者與毛孩資料夾限制。這是結構核對，尚未證明真實兩帳號隔離或私人照片端對端成功。
+- 本次 Work 雲端瀏覽器載入 Google Cloud Console 顯示 `Site Unavailable`，Supabase Dashboard 顯示登入畫面；無法假稱已完成 OAuth Client 或 Provider 設定。任何實際帳號登入、產生機密和修改正式 Auth 設定均須依使用者授權及安全接手流程進行。測試與部署以最新 HEAD 的即時結果為準。
+
 ## 2026-10-28｜Google 帳號優先登入、Email/Apple 評估與安全綁定（develop）
 **最終候選更新（Google iOS 非同步按鈕修復）：** 程式 SHA `6a7005f04a51af25e8b4e131540c366bf48b8145`；GitHub Actions [40572375493](https://github.com/versonever-cpu/PawDays/actions/runs/40572375493) Chromium 與 Safari-engine WebKit 均 `success`，Netlify Preview deployment `success`。修正 Google 官方按鈕在 iPhone 非同步建立 iframe 時，不可用同步 DOM 檢查誤判失敗。程式端已具 Google 註冊／登入與確認後綁定的受控流程，但未有真實 Google Provider 設定，功能旗標一律維持 `false`；真正 iPhone OAuth 還需授權與驗收。
 

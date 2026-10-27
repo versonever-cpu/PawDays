@@ -57,6 +57,7 @@ window.__googleResponse=async value=>{
  return cb({credential:value});
 };
 window.__backToGuest=()=>returnToGuest();
+window.__expireGoogleWait=()=>{googleFlow.processingSince=Date.now()-16000};
 """
 with sync_playwright() as pw:
  browser=(pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else
@@ -111,6 +112,13 @@ with sync_playwright() as pw:
  page.locator('[data-action=close]').first.click()
  assert page.locator('[aria-label="使用 Google 帳號登入"]').count()==1
  page.evaluate("() => {window.__googleResponse('aa.bb.cc')}")
+ assert len(page.evaluate("window.__view().calls"))==1
+ # A long network stall can be dismissed, but cannot start a second exchange.
+ page.evaluate("window.__expireGoogleWait()")
+ page.locator('[data-action=close]').first.click()
+ assert page.locator('[aria-label="使用 Google 帳號登入"]').count()==0
+ page.locator('#account-btn').click()
+ page.locator('[data-action=googleSignin]').click()
  assert len(page.evaluate("window.__view().calls"))==1
  page.evaluate("window.__holdGoogle=false;window.__releaseGoogle()")
  page.wait_for_function("window.__view().mode==='cloud'")

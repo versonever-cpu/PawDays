@@ -23,7 +23,7 @@ const googleClientId=String(config.googleClientId||'');
 const googleLoginEnabled=config.googleLoginEnabled===true&&configured&&
  /^[0-9]+-[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(googleClientId);
 const googleLinkEnabled=googleLoginEnabled&&config.googleLinkEnabled===true;
-let googleScriptPromise=null,googleFlow=null,googleIntentSeq=0;
+let googleScriptPromise=null,googleFlow=null,googleIntentSeq=0,googleExchangeInFlight=false;
 async function createGoogleNonce(){
  // GIS puts the hashed value in its ID token; Supabase verifies the raw value.
  // Never fall back to Math.random for an authentication challenge.
@@ -57,7 +57,7 @@ function loadGoogleLibrary(){
  return googleScriptPromise;
 }
 async function receiveGoogleCredential(reply,flow){
- if(!googleFlowAlive(flow)||flow.processing||!flow.rawNonce)return;
+ if(!googleFlowAlive(flow)||flow.processing||googleExchangeInFlight||!flow.rawNonce)return;
  const token=reply?.credential;
  if(typeof token!=='string'||token.length>16384||
   !/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/.test(token)){
@@ -66,7 +66,7 @@ async function receiveGoogleCredential(reply,flow){
  // Consume each challenge once, even when the provider or network rejects it.
  // A retry must create a fresh Google button and a fresh nonce.
  const nonce=flow.rawNonce;flow.rawNonce=null;
- flow.processing=true;
+ flow.processing=true;flow.processingSince=Date.now();googleExchangeInFlight=true;
  const slot=$('google-auth-slot');
  if(slot)slot.textContent='正在安全驗證 Google 帳號，請稍候…';
  try{
@@ -103,7 +103,7 @@ async function receiveGoogleCredential(reply,flow){
   toast(flow.purpose==='signin'?(flow.authorized?'Google 已成功登入，但雲端讀取尚未確認':'Google 登入未完成，本機資料未變更'):
    'Google 綁定尚未確認完成；在重新登入前請先核對已連結的身分');
  }finally{
-  flow.processing=false;
+  flow.processing=false;googleExchangeInFlight=false;
   if(googleFlowAlive(flow)){
    const retry=$('google-auth-slot');
    if(retry)retry.innerHTML='<button type="button" class="button secondary wide" data-action="googleRetry">重新嘗試 Google 驗證</button>';
@@ -112,6 +112,7 @@ async function receiveGoogleCredential(reply,flow){
 }
 async function mountGoogleButton(purpose){
  if(!googleLoginEnabled||purpose==='link'&&!googleLinkEnabled)throw Error('Google 服務尚未開通');
+ if(googleExchangeInFlight)throw Error('上一次 Google 驗證尚未結束，請稍候或重新整理後確認登入狀態');
  if(location.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(location.hostname))throw Error('必須使用 HTTPS');
  const ownerId=purpose==='link'?meta.user?.id:null;
  if(purpose==='signin'&&meta.mode!=='guest')throw Error('請先登出目前帳號');
@@ -955,7 +956,10 @@ if(action==='diagnostics'){
  return;
 }
 if(action==='close'){
- if(googleFlow?.processing&&googleFlowAlive(googleFlow)){toast('正在安全驗證 Google 帳號，請稍候');return}
+ if(googleFlow?.processing&&googleFlowAlive(googleFlow)){
+  if(Date.now()-googleFlow.processingSince<15000){toast('正在安全驗證，請稍候；超過 15 秒可關閉視窗');return}
+  close();toast('驗證可能仍在進行，請留意登入狀態');return;
+ }
  return close();
 }if(action==='backdrop'){return}if(action==='account'||action==='premium'||action==='installHelp'||action==='pets'||action==='addPet'||action==='addDiary'||action==='addHealth'||action==='addMedication'||action==='fundDeposit'||action==='fundExpense'||action==='fundGoal')return openModal(action);
 if(action==='choosePet'){close();return changePet(id)}
@@ -981,7 +985,7 @@ if(action==='sharePreparedBackup'){
 }
 if(action==='exportFull')return exportPhotosAndRecords();
 if(action==='export'){if(meta.mode==='guest'&&meta.guestError)throw Error('本機資料已鎖定，請先救援原始紀錄');if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端資料尚未讀取完成，不能匯出不完整的備份');const backup={schema:'pawdays-v2',created_at:new Date().toISOString(),mode:meta.mode,warning:'包含私人紀錄，不含照片檔案；請安全保管。',tables:meta.state};const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=`pawdays-records-${localDate()}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);return toast('已匯出文字紀錄 JSON（不含照片）')}
-if(action==='logout')return modal('確認登出雲端帳號','<div class="card-note">登出不會刪除雲端毛孩與照片。不過下次登入需要重新收取 Email 驗證信，Supabase 的免費寄信額度可能暫時不足。</div><button class="button outline wide" data-action="close">取消，保持登入</button><button class="button danger wide" data-action="confirmLogout">我確認要登出</button>');
+if(action==='logout')return modal('確認登出雲端帳號','<div class="card-note">登出不會刪除雲端毛孩與照片。下次請使用已連結至此帳號的登入方式；使用 Email 登入時，寄信額度可能暫時不足。</div><button class="button outline wide" data-action="close">取消，保持登入</button><button class="button danger wide" data-action="confirmLogout">我確認要登出</button>');
 if(action==='confirmLogout'){const c=await getClient();const {error}=await c.auth.signOut();if(error)throw error;if(meta.mode==='cloud')returnToGuest();toast('已登出雲端帳號；已切回本機資料')}}
 document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{await handleAction(t.dataset.action,t.dataset.id)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
 document.addEventListener('submit',async event=>{const f=event.target.closest('form[data-form]');if(!f)return;event.preventDefault();if(meta.busy)return;const btn=f.querySelector('[type=submit],button');if(btn)btn.disabled=true;try{await handleSubmit(f)}catch(e){if(['verifyMagicLink','verifyEmailOtp'].includes(f.dataset.form))toast('登入未完成：'+(e.message||'驗證失敗'));else{console.error(e);toast((f.dataset.form==='verifyBackup'?'檢查失敗：':'未能儲存：')+(e.message||'未知錯誤'))}}finally{if(btn?.isConnected)btn.disabled=false}});

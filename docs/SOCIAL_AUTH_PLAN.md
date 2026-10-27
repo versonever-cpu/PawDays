@@ -6,7 +6,7 @@
 
 | 方法 | 必要外部準備 | 額外寄信成本 | PawsDays 現況 |
 |---|---|---|---|
-| Google Identity Services（GIS）官方按鈕 | Google Cloud OAuth Web Client ID + Supabase Google Provider | 每次登入不需 Email | 前端／Mock 測試已實作；正式 Provider 未確認開通 |
+| Google Identity Services（GIS）官方按鈕 | Google Cloud OAuth Web Client ID + Supabase Google Provider | 每次登入不需 Email | 前端／Mock 測試已實作；2026-10-28 唯讀設定回報 Provider 尚未開啟 |
 | Apple ID 網頁 Sign in with Apple | Apple Developer Program、App ID、Services ID、Supabase Apple Provider | 每次登入不需 Email | 尚未實作；Apple Developer Program 標準年費 US$99，個別地區以 Apple 實際收費為準 |
 | Email 六位數 OTP | 已能自訂 Email Template 的寄信服務（新建 Supabase Free 預設寄信限制） | 依提供商／免費額度 | 前端已實作，`emailOtpEnabled:false`，不能誤稱可寄碼 |
 | Email/password | 用戶端密碼登入、密碼重設流程、安全郵件驗證／寄送 | 不會自然省去所有驗證郵件 | **不建議繞過驗證來省成本**，未實作 |
@@ -25,6 +25,8 @@
 Google Identity Services 官方 JavaScript 顯示**由 Google 製作、可信的按鈕**，以 `ux_mode:'popup'` 取得 Google 發出的 `credential`（JWT）。這份 JWT 只暫存在 JavaScript callback，直接交給 `supabase.auth.signInWithIdToken({provider:'google',token:credential})` 驗證，Supabase Auth 核驗後才可以建立雲端 session。**沒有** `signInWithOAuth` 的網站 redirect／`emailRedirectTo` 流程，因此不會使用舊的 Site URL 回跳。
 
 每次開啟登入或明確綁定流程，前端使用安全隨機數產生一次性 nonce，將 SHA-256 雜湊傳給 Google，原始值只在當次流程中傳給 Supabase 驗證；失敗後需重新按下重試，以建立新的 nonce。這是降低 ID Token 重放風險的防護，不等於已完成真實 Google 登入驗收。參考 <https://supabase.com/docs/guides/auth/social-sign-in/auth-google> 及 <https://developers.google.com/identity/gsi/web/reference/js-reference>。
+
+驗證送出後先等待結果；超過 15 秒仍無回應時可關閉視窗，但原驗證可能稍後完成。在原請求結束前，不啟動第二個 Google 驗證；可重新整理並檢查實際登入狀態，避免以為關閉視窗就一定取消伺服器請求。
 
 iOS 主畫面 PWA 的 Google popup／Federated Credential Management 是否由真實 Safari 支援，必須最終手機實測，**Playwright WebKit 不足以保證**。Google 指出非 FedCM popup 在特定瀏覽器可能需要 Cross-Origin-Opener-Policy 調整；此處先不改動正式 Netlify HTTP 安全標頭或放寬第三方腳本安全政策。
 
