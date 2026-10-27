@@ -1,3 +1,22 @@
+## 2026-10-28｜Google 帳號優先登入、Email/Apple 評估與安全綁定（develop）
+
+以使用者回饋 iPhone Gmail 長按 Magic Link 會開啟預覽、一次性連結易被誤用為基礎，對比 Canva／Airbnb 官方登入方案、Google Identity Services、Supabase Auth identity linking、Apple Developer Program。結論：**第一階段 Google 帳號，第二階段 Apple ID，Email 數字碼保留但須解決自訂 SMTP，均沿用 Supabase Auth 和現有 RLS；不能用 Email 字串在前端任意合併兩個帳號的毛孩資料。** 詳見 `docs/SOCIAL_AUTH_PLAN.md`。
+
+**本輪實作僅在 `develop`：**
+- `config.js` 加入 `googleLoginEnabled:false`、`googleClientId:""`、`googleLinkEnabled:false`，未取得正式 Provider 設定前，不出現可按的假 Google 登入按鈕；Apple 也未開啟或收取費用。
+- `app.js` 使用 Google 官方 GIS 原生按鈕，由 Google 身分服務以 popup 提供 ID Token，`signInWithIdToken({provider:'google',token})` 讓 Supabase 在**目前 PWA origin**驗證並建立 session；不用向舊 V2.1 正式站 redirect。第三方 GIS 腳本只在功能開通、使用者主動打開 Google 登入時動態載入；離線不會載入，也不會加入 SW 公開快取。
+- 分離首次註冊／登入與**已登入帳號手動綁定**：綁定在第二個確認畫面，原 user.id 不得改變，必須由 Admin 另開 Supabase manual identity linking，前端 `googleLinkEnabled` 預設 false。遇到 Google／Apple 不同 Email 或 Apple Relay Email 不得自行合併毛孩資料。
+- 登入過程任何 JWT 只傳 Supabase Auth，不放入 localStorage 原始訪客資料、ZIP、URL 或 console；過期 UI 的 callback 應忽略。登入成功但雲端資料載入失敗必須明確回報「登入成功、雲端讀取失敗」，不要求重驗。
+- `tests/test_google_social_auth.py` 使用虛構 JWT／帳號／毛孩測試拒絕格式錯誤、關閉視窗之後 callback 不會登入、正確 Google 登入、需確認後綁定、綁定保持 user.id、模擬成功登入後雲端刷新失敗、本機毛孩資料不被覆寫、尚未開通時不產生可用 Google 按鈕。已納入 Chromium、WebKit CI。
+
+**自動化證據：** 程式 SHA `0953d184613d4b7cfe0f4055456da49af4a1d406`，GitHub Actions `40571778975` 的 Chromium browser-smoke 和 Safari-engine mobile testing **均 success**。這是**測試憑證與測試瀏覽器**，尚未實際登入 Google 帳號。
+
+**下一個外部權限阻礙：** 目前已連結的 Supabase 工具無 Auth Provider GET/PATCH 管理功能，工具中也沒有 Google Cloud OAuth Client 管理權限。必須透過使用者有權限的 Google Cloud Console 建立 OAuth Web Client ID、在 Supabase Authentication → Providers → Google 啟用 Provider 並安全儲存 Google Client Secret，完成後才可在 `develop/config.js` 將公開 Web Client ID 與功能開關設為 true。絕不能把 Client Secret 寫進 GitHub、App 或對話。真正 iPhone PWA popup 與 Google 登入、兩帳號 RLS／私人圖片驗收都還沒完成。
+
+**安全承諾：** 不更動 Supabase Auth 服務端、真實資料、正式 `main`、支付／Apple Developer 訂閱；不要為了測試無設定的 Google 入口浪費登入信。已有的 ZIP／離線 PWA 實機驗收仍有效。
+
+---
+
 ## 2026-10-28｜六位數 Email 驗證碼前端已完成，寄送功能尚未啟用
 
 iPhone 操作回饋指出，長按 Gmail 登入連結會開預覽，不適合用來完成主畫面 Web App 的登入；已改為優先規劃六位數字驗證碼。
