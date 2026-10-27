@@ -126,6 +126,8 @@ jobs:
         run: python tests/test_magic_link_in_app.py
       - name: Verify 6-digit email OTP iPhone flow and invalid code safety
         run: python tests/test_email_otp_flow.py
+      - name: Google ID-token sign-in, explicit identity linking and private guest persistence
+        run: python tests/test_google_social_auth.py
       - name: Verify ZIP backup against real IndexedDB across reload
         run: python tests/test_real_indexeddb_restore.py
       - name: Verify older iPhone photo storage remains accessible
@@ -157,3 +159,5 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_magic_link_in_app.py
       - name: Verify 6-digit email OTP form with Safari WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_email_otp_flow.py
+      - name: WebKit Google popup sign-in without redirect and linked-account guard
+        run: PAWDAYS_BROWSER=webkit python tests/test_google_social_auth.py
