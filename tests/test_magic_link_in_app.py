@@ -69,6 +69,7 @@ with sync_playwright() as pw:
  })""")
  raw=page.evaluate("window.__store['pawdays-v2-guest']")
  page.locator('#account-btn').click()
+ page.locator('#overlay details summary').click()
  page.locator('[data-action=verifyMagicHelp]').click()
  form=page.locator('form[data-form=verifyMagicLink]')
  assert form.count()==1
@@ -85,6 +86,7 @@ with sync_playwright() as pw:
  # Simulate sign-out without touching the persisted guest data.
  page.evaluate("window.__returnGuest()")
  page.locator('#account-btn').click()
+ page.locator('#overlay details summary').click()
  page.locator('[data-action=verifyMagicHelp]').click()
  form=page.locator('form[data-form=verifyMagicLink]')
  for malicious in [
