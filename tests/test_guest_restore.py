@@ -72,8 +72,10 @@ with sync_playwright() as pw:
  first.locator('[name=photo]').set_input_files({'name':'pet.png','mimeType':'image/png','buffer':IMAGE})
  first.locator('form[data-form=diary] button').click()
  first.locator('#account-btn').click()
+ first.locator('[data-action=exportFull]').click()
+ first.locator('.backup-save-link').wait_for()
  with first.expect_download(timeout=15000) as download:
-  first.locator('[data-action=exportFull]').click()
+  first.locator('.backup-save-link').click()
  with tempfile.TemporaryDirectory() as d:
   path=Path(d)/'test.zip';download.value.save_as(str(path));archive=path.read_bytes()
  assert first.evaluate('window.__guestCount().pets')==1
