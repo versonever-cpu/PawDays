@@ -150,7 +150,7 @@ if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="heal
 if(action==='addMedication')return modal('新增用藥備忘',`<form data-form="medication">${field('藥物名稱','name','text','maxlength="200" required')}${field('每日時間（非背景通知）','reminder_time','time','value="20:00"')}<label class="field">獸醫指示（可略過）</label><textarea class="input" name="instructions" maxlength="2000" placeholder="請依正式處方填寫"></textarea><button class="button wide">保存用藥備忘</button><p class="smallprint">沒有自動通知、藥物交互作用檢查或劑量建議。</p></form>`);
 if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field('金額 NT$','amount','number','min="1" max="999999999" step="1" required')}${field('備註','note','text','maxlength="300" required placeholder="例如：定期存入／回診費用"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
 if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal">${field('醫療預備金目標 NT$','goal','number',`min="0" max="999999999" step="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
-if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button><button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button danger wide" data-action="logout">登出雲端帳號</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button>${configured?`<form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送登入連結</button></form><p class="smallprint">在自己的 Supabase 專案中啟用 Email OTP 並設置網站 Redirect URLs。此功能需要 HTTPS 網站，非 file:// 模式。</p>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<div class="line"></div><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button>`);
+if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button><button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button danger wide" data-action="logout">登出雲端帳號</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button>${configured?`<form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送登入連結</button></form><p class="smallprint">在自己的 Supabase 專案中啟用 Email OTP 並設置網站 Redirect URLs。此功能需要 HTTPS 網站，非 file:// 模式。</p>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<div class="line"></div><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button>`);
 if(action==='installHelp')return modal('在 iPhone 加入主畫面',
  '<div class="card-note"><strong>這是 PawDays 測試版 Web App，還不是 App Store 的原生 App。</strong>加入主畫面可以像 App 一樣開啟，但仍依賴瀏覽器及網路服務，沒有保證離線運作。</div>'+
  '<div class="entry"><strong>① 用 Safari 開啟 PawDays 網址</strong></div>'+
@@ -592,7 +592,64 @@ if(type==='health'){if(!validRecordDate(v.occurred_on)||!['visit','weight','vacc
 if(type==='medication'){if(!clean('name')||clean('name').length>200||clean('instructions').length>2000||v.reminder_time&&!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v.reminder_time))throw Error('請填寫正確的用藥備忘資訊');await write('medications',inject({pet_id:p.id,name:clean('name'),instructions:clean('instructions'),reminder_time:v.reminder_time||null,active:true}));await afterWrite('用藥備忘已保存（無背景通知）');return}
 if(type==='fund'){if(!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on)||!clean('note')||clean('note').length>300)throw Error('基金紀錄日期、類型或備註不正確');const amt=Number(v.amount);if(!Number.isSafeInteger(amt)||amt<=0||amt>999999999)throw Error('請填寫正確金額');await write('fund_transactions',inject({pet_id:p.id,kind:v.kind,amount_minor:amt*100,note:clean('note'),occurred_on:v.occurred_on}));await afterWrite();return}
 if(type==='goal'){const amt=Number(v.goal);if(!Number.isSafeInteger(amt)||amt<0||amt>999999999)throw Error('目標必須為非負整數');await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
+/* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
+   account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.4.0';
+const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
+ 'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
+async function checkOfflineShell(){
+ const tests=[],add=(name,ok,detail='')=>tests.push([name,ok,detail]);
+ const safeOrigin=location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname);
+ add('HTTPS 安全來源',safeOrigin,safeOrigin?'':'請用原本 HTTPS 測試網址開啟');
+ if(!safeOrigin)return tests;
+ if(!navigator.onLine){add('目前有網路可準備檔案',false,'請先恢復網路，才能下載缺少的公開程式檔');return tests}
+ if(location.search){add('一般網址（無登入參數）',false,'此分頁含有網址參數，為保護登入資訊不離線快取；請改由網站首頁開啟');return tests}
+ if(!('serviceWorker' in navigator)){add('瀏覽器支援離線控制',false,'此瀏覽器沒有啟用 Service Worker');return tests}
+ if(!('caches' in window)){add('瀏覽器支援離線快取',false,'瀏覽器未提供 Cache Storage');return tests}
+ let reg;
+ try{
+  reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+  await Promise.race([
+   navigator.serviceWorker.ready,
+   new Promise((_,reject)=>setTimeout(()=>reject(Error('註冊逾時')),10000))
+  ]);
+  add('離線控制程式已安裝',Boolean(reg.active),reg.active?'':'尚未啟用，請在連線狀態重新整理並再試一次');
+ }catch(e){add('離線控制程式已安裝',false,'Safari 無法啟用：'+(e?.message||'未知錯誤'));return tests}
+ let count=0,errors=[];
+ const base=new URL('./',location.href);
+ try{
+  const cache=await caches.open(OFFLINE_SHELL_CACHE);
+  for(const file of OFFLINE_PUBLIC_FILES){
+   const url=new URL(file,base).href;
+   try{
+    if(!(await cache.match(url)))await cache.add(new Request(url,{credentials:'same-origin',cache:'reload'}));
+    if(await cache.match(url))count++;
+   }catch(e){errors.push(file+': '+(e?.message||'讀取失敗'))}
+  }
+  add('公開程式檔快取 '+count+'/'+OFFLINE_PUBLIC_FILES.length,count===OFFLINE_PUBLIC_FILES.length,
+   errors.length?errors.slice(0,2).join('；'):'');
+ }catch(e){add('公開程式檔快取',false,'瀏覽器無法使用儲存空間：'+(e?.message||'未知錯誤'))}
+ const controlled=Boolean(navigator.serviceWorker.controller);
+ add('目前頁面已受離線控制',controlled,controlled?'':'首次安裝可能需連線重新整理一次，再回來檢查');
+ return tests;
+}
 async function handleAction(action,id){
+if(action==='offlineCheck'){
+ // Render status after finishing; never read, delete, import or modify guest records.
+ modal('準備 iPhone 離線使用','<div class="card-note">正在檢查及準備公開程式檔… 不會刪除或上傳毛孩資料。</div>');
+ const results=await checkOfflineShell();
+ const ready=results.length===4&&results.every(item=>item[1]);
+ modal('iPhone 離線準備結果',
+  '<div class="card-note">'+(ready
+    ?'✅ 已備妥公開 App 畫面及離線控制。可接著以飛航模式驗收，但 Safari 仍可能因儲存政策清除快取。'
+    :'⚠️ 離線準備尚未完全成功。請依下列原因檢查；此狀態不表示毛孩紀錄已遺失。')+
+  '</div>'+results.map(([name,ok,detail])=>
+   '<div class="entry"><span>'+(ok?'✅':'⚠️')+'</span><div class="entry-text"><strong>'+esc(name)+'</strong>'+
+   (detail?'<small>'+esc(detail)+'</small>':'')+'</div></div>').join('')+
+  '<p class="smallprint">這只檢查此瀏覽器的公開程式檔，不會上傳任何本機資料，也不會把雲端帳號資料離線同步。請保留原始 ZIP 備份。</p>'+
+  '<button class="button secondary wide" data-action="offlineCheck">再次檢查與準備</button>');
+ return;
+}
 if(action==='rescueGuest'){
  if(meta.mode!=='guest'||!meta.guestError)throw Error('沒有需要救援的本機紀錄');
  const raw=localStorage.getItem(STORE_KEY);
