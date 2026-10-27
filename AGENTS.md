@@ -9,12 +9,13 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 - `index.html`: main entry and navigation.
 - `app.js`: pet/diary/health/medicine/fund editing, guarded cloud pagination and photo-link renewal, local/cloud writes, safe local rollback, signed-in export and empty-guest ZIP restore. Cloud writes are *not* offline queued.
 - `backup.js`: local ZIP reader and writer with CRC, path and size validation; no external services. Guest-only ZIP restore is implemented, but cloud restore remains unsupported.
+- `sw.js`: only public app-shell assets cached, network-first when online with offline fallback. Never cache private Auth, Supabase API, signed images or record data.
 - `style.css`: responsive layout.
 - `config.js`: **public Supabase URL and publishable key only**, never privileged credentials.
 - `supabase/001_init.sql`: existing *one-time* database initialization. Never re-run blindly or mutate production without explicit approval.
 - `tests/`: Chromium guest edits/backup restore, real IndexedDB persistence, simulated cloud pagination/expiring links, data quota rollback, WebKit mobile smoke, client email throttling and follow-up refresh result tests.
 - `.github/workflows/ci.yml`: tests on commits and pull requests.
-- `netlify.toml`: static hosting configuration, whitelisting exactly nine browser assets.
+- `netlify.toml`: static hosting configuration, whitelisting exactly ten browser assets (including sw.js).
 
 ## Guardrails
 1. Preserve existing functionality and pet health records. Prefer additive, reversible changes.
@@ -25,8 +26,8 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 5. No medical diagnosis or pet medication dosing guidance. Reminders/records are user-entered, informational only.
 6. Photos and owner data are private by default. Don't silently transfer local trial records into a cloud account.
 7. Preserve Traditional Chinese UI strings. Optimize for iPhone accessibility and fast daily entry.
-7a. File backups must remain iPhone-first: prepare ZIP asynchronously, then expose **a genuine user-tap download link** and optionally native Web Share API / Save to Files only where `navigator.canShare({files})` supports it. Do not auto-download after an async photo loop or claim a share sheet guarantees a saved file. Test ZIP recovery via phone Files picker without manual unzip. Backup restores are guest-empty-only; never overwrite real cloud data.
-8. Run `node --check app.js`, `node --check backup.js`, `node --check config.js` and all GitHub CI tests. Workflow skips draft PRs and doc-only changes; mark ready only to run a consolidated release-candidate verification, then return it to draft without merging.
+7a. New local photos use byte arrays in IndexedDB (WebKit support); all old Blob photos **must remain readable**, with tests. File backups must remain iPhone-first: prepare ZIP asynchronously, then expose **a genuine user-tap download link** and optionally native Web Share API / Save to Files only where `navigator.canShare({files})` supports it. Do not auto-download after an async photo loop or claim a share sheet guarantees a saved file. Test ZIP recovery via phone Files picker without manual unzip. Backup restores are guest-empty-only; never overwrite real cloud data.
+8. Run `node --check app.js`, `node --check backup.js`, `node --check sw.js`, `node --check config.js` and all GitHub CI tests. Workflow skips draft PRs and doc-only changes; mark ready only to run a consolidated release-candidate verification, then return it to draft without merging.
 9. Keep docs clear about unsupported features, especially the unimplemented NT$490 lifetime purchase.
 
 ## Priorities
@@ -34,7 +35,7 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 - P0: Actual two-account Supabase Auth/RLS and photo retrieval acceptance tests; never use production secrets.
 - P1: Guest-mode ZIP recovery is implemented for empty local records only; verify with real IndexedDB and iPhone. Cloud import/recovery, deletion policy and Storage cleanup remain unresolved.
 - P1: Keep the walk timer attributable to its originating pet, with cancellation; clear old owner data before cloud account changes and ignore stale photo requests.
-- P2: Offline queue with idempotency/conflict resolution, secure cloud restore, photo retention/cleanup and safe account deletion still require separate design. Never promise offline cloud saving, actual Safari device behavior, payments or native notifications without genuine tests.
+- P2: Public app shell can open offline after initial cache; guest data may work locally, but all cloud offline writes must fail closed. Reliable offline queue with idempotency/conflict resolution, secure cloud restore, photo retention/cleanup and safe account deletion still require separate design. Never promise offline cloud saving, actual Safari device behavior, payments or native notifications without genuine tests.
 
 ## Communication
 Implement/test routine work directly when authorized. Report what was actually tested vs what is only configured. If blocked by third-party account setup, request only one narrowly scoped action.
