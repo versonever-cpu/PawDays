@@ -9,6 +9,7 @@ with sync_playwright() as pw:
  page=browser.new_page(viewport={'width':390,'height':844},accept_downloads=True)
  errors=[];downloads=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
+ page.on('console',lambda msg:errors.append('console: '+msg.text) if msg.type=='error' else None)
  page.on('download',lambda d:downloads.append(d.suggested_filename))
  page.set_content((ROOT/'index.html').read_text())
  page.add_style_tag(content=(ROOT/'style.css').read_text())
@@ -33,7 +34,11 @@ with sync_playwright() as pw:
  page.locator('#account-btn').click()
  page.locator('[data-action=exportFull]').click()
  link=page.locator('.backup-save-link')
- link.wait_for(timeout=15000)
+ try:
+  link.wait_for(timeout=7000)
+ except Exception as exc:
+  debug=page.evaluate("""() => ({toast:document.getElementById('toast')?.textContent,dialog:document.querySelector('.modal')?.getAttribute('aria-label'),linkCount:document.querySelectorAll('.backup-save-link').length,hasZip:!!window.PawDaysBackup})""")
+  raise AssertionError(f'Mobile backup dialog did not appear: {debug}; errors: {errors}') from exc
  assert page.get_by_text('完整備份已準備好').count()>0
  assert downloads==[], 'Backup must not auto-download after async processing'
  assert link.get_attribute('download').endswith('.zip')
