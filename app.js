@@ -123,7 +123,7 @@ async function mountGoogleButton(purpose){
  modal(title,'<div class="card-note">'+(purpose==='link'?
   '只綁定至目前登入的雲端帳號，不會合併另一個帳號的毛孩資料。':
   '不需寄送 Email；原本本機資料不會自動搬移到雲端。')+
-  '</div><div id="google-auth-slot" role="group" aria-label="Google 登入按鈕" style="min-height:48px"></div>'+
+  '</div><div id="google-auth-slot" role="group" aria-label="Google 登入按鈕" style="min-height:48px">正在載入 Google 登入按鈕…</div><div id="google-auth-help" aria-live="polite"></div>'+
   '<p class="smallprint">Google 帳號驗證需要網路連線。</p>');
  const flow={seq,purpose,ownerId,title,processing:false};googleFlow=flow;
  try{
@@ -137,14 +137,23 @@ async function mountGoogleButton(purpose){
    client_id:googleClientId,ux_mode:'popup',auto_select:false,nonce:nonce.hashed,
    callback:response=>receiveGoogleCredential(response,flow)
   });
+  slot.textContent='';
   window.google.accounts.id.renderButton(slot,{
    type:'standard',theme:'outline',size:'large',text:purpose==='link'?'continue_with':'signin_with',
    shape:'rectangular',width:Math.max(220,Math.min(320,slot.clientWidth||300)),locale:'zh-TW'
   });
-  // Google may render its iframe asynchronously (notably Safari/FedCM).
-  // Never call this a failure solely because the slot is initially empty.
+  // An iframe may be inserted even when Google cannot display its contents.
+  // Offer a fresh attempt without claiming to know the cause.
+  setTimeout(()=>{
+   if(!googleFlowAlive(flow)||flow.processing)return;
+   const help=$('google-auth-help');
+   if(help)help.innerHTML='<p class="smallprint">如果上方沒有顯示 Google 按鈕，請重新載入登入按鈕。</p><button type="button" class="button secondary wide" data-action="googleRetry">重新載入 Google 登入按鈕</button>';
+  },10000);
  }catch{
-  if(googleFlow===flow){googleFlow=null;toast('Google 登入元件無法載入，請確認網路與設定')}
+  if(googleFlowAlive(flow)){
+   const slot=$('google-auth-slot');
+   if(slot)slot.innerHTML='<p>Google 登入元件無法載入，請檢查網路後重試。</p><button type="button" class="button secondary wide" data-action="googleRetry">重新載入 Google 登入按鈕</button>';
+  }
  }
 }
 
