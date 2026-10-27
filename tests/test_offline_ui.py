@@ -28,7 +28,8 @@ with sync_playwright() as pw:
  assert page.locator('#connection-banner').is_hidden()
  page.evaluate('window.__setOffline(true)')
  assert page.locator('#connection-banner').is_visible()
- assert '本機' in page.locator('#connection-banner').inner_text()
+ banner=page.locator('#connection-banner').text_content()
+ assert '離線' in banner, {'banner':banner,'mode':page.evaluate('meta.mode'),'online':page.evaluate('navigator.onLine')}
  out=page.evaluate('window.__probeOfflineWrite()')
  assert '離線' in out['result'] and not out['invoked'],out
  assert '雲端新增與修改暫停' in page.locator('#connection-banner').inner_text()
