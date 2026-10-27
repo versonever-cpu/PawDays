@@ -233,11 +233,11 @@ async function savePhoto(file,diaryId,petId){
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('請選擇 JPG、PNG 或 WebP，且檔案不超過 5 MB');
  const originMode=meta.mode,originUser=meta.user?.id||null;
  await verifyImageHeader(file);
- if(meta.mode!==originMode||meta.user?.id!==originUser)throw Error('照片驗證期間登入狀態已改變，未執行上傳');
+ if(meta.mode!==originMode||(meta.user?.id||null)!==originUser)throw Error('照片驗證期間登入狀態已改變，未執行上傳');
  const id=uuid();
  if(originMode==='guest'){
   await idbPut(id,file);
-  if(meta.mode!=='guest'||meta.user?.id!==originUser){
+  if(meta.mode!=='guest'||(meta.user?.id||null)!==originUser){
    await idbDelete(id);
    throw Error('照片上傳期間已切換登入帳號，未儲存資料');
   }
