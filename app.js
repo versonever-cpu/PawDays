@@ -461,18 +461,23 @@ function inspectGuestArchive(files){
 
 }
 
-function photosTransaction(photos,method){
- return idb().then(db=>new Promise((resolve,reject)=>{
+async function photosTransaction(photos,method){
+ const rows=method==='add'
+  ?await Promise.all(photos.map(async photo=>({id:photo.id,image:await imageForStorage(photo.blob)})))
+  :photos;
+ const db=await idb();
+ return new Promise((resolve,reject)=>{
   const tx=db.transaction('images','readwrite'),store=tx.objectStore('images');
-  for(const photo of photos){
-   if(method==='add')store.add(photo.blob,photo.id);
-   else store.delete(photo.id);
+  for(const row of rows){
+   if(method==='add')store.add(row.image,row.id);
+   else store.delete(row.id);
   }
   tx.oncomplete=()=>{db.close();resolve()};
-  tx.onabort=()=>{const error=tx.error;db.close();reject(error||Error('照片儲存交易失敗'))};
+  tx.onabort=()=>{const error=tx.error;db.close();reject(error||Error('照片還原交易失敗，未保存任何新照片'))};
   tx.onerror=()=>{};
- }));
+ });
 }
+
 async function restoreGuestArchive(file){
  if(meta.mode!=='guest'||meta.user)throw Error('只能在本機試用模式匯入；雲端帳號不會受到影響');
  if(meta.restoring)throw Error('正在執行備份還原');
