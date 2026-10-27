@@ -306,9 +306,23 @@ async function exportPhotosAndRecords(){
   if(meta.mode==='cloud'&&meta.user?.id!==ownerId)throw Error('帳號已切換，已停止備份');
   const manifest={schema:'pawdays-v2-full-backup',version:1,created_at:new Date().toISOString(),mode:meta.mode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:meta.state,photos:photoFiles};
   entries.unshift({name:'records.json',data:encoder.encode(JSON.stringify(manifest,null,2))});
+  if(meta.mode!==(ownerId?'cloud':'guest')||(meta.user?.id||null)!==(ownerId||null))throw Error('帳號在準備備份時已改變，請重新執行');
   const archive=window.PawDaysBackup.zip(entries);
-  window.PawDaysBackup.download(archive,'pawdays-full-'+localDate()+'.zip');
-  toast('完整備份已產生（'+photoFiles.length+' 張照片）');
+  const filename='pawdays-full-'+localDate()+'.zip';
+  discardPreparedBackup();
+  const url=URL.createObjectURL(archive);
+  const file=typeof File!=='undefined'?new File([archive],filename,{type:'application/zip'}):null;
+  let shareable=false;
+  try{shareable=Boolean(file&&navigator.canShare?.({files:[file]})&&typeof navigator.share==='function')}catch{}
+  meta.preparedBackup={url,file,filename,shareable,ownerId:ownerId||null,mode:meta.mode};
+  const size=(archive.size/1024/1024).toFixed(2);
+  modal('完整備份已準備好',
+   '<div class="card-note">✅ 毛孩紀錄與 '+photoFiles.length+' 張照片已打包完成（'+size+' MB）。請點下方按鈕，將檔案存到手機。</div>'+
+   (shareable?'<button class="button wide" data-action="sharePreparedBackup">📱 用 iPhone 分享功能儲存到「檔案」</button>':'')+
+   '<a class="button wide backup-save-link" href="'+esc(url)+'" download="'+esc(filename)+'">⬇️ 下載完整備份 ZIP</a>'+
+   '<p class="smallprint">iPhone 可用內建「檔案」App 查看 ZIP。需要還原時，直接在 PawDays 選取 ZIP，不必先解壓縮。<strong>請確認檔案確實出現在「檔案」或下載項目，備份才算完成。</strong></p>'+
+   '<p class="smallprint">備份含私人日記與照片，請勿公開分享；目前只支援還原到沒有任何紀錄的本機試用模式，雲端帳號暫不支援匯入。</p>');
+  toast('備份已準備好，請點選儲存按鈕');
  }finally{meta.exporting=false;if(trigger?.isConnected)trigger.disabled=false}
 }
 
