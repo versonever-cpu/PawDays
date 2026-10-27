@@ -25,7 +25,7 @@ window.__checkPhotoRace=async()=>{
  getClient=async()=>client;
  enterCloudUser({id:'alice',email:'alice@example.invalid'});
  const promise=savePhoto(file,'diary-id','pet-id').then(()=>null,error=>error.message);
- await uploadReady;
+ await Promise.race([uploadReady,new Promise((_,reject)=>setTimeout(()=>reject(Error('Cloud upload never reached')),2500))]);
  enterCloudUser({id:'bob',email:'bob@example.invalid'});
  releaseUpload();
  const error=await promise;
@@ -38,7 +38,7 @@ window.__checkGuestPhotoRace=async()=>{
  idbDelete=async()=>{removed++};
  meta.mode='guest';meta.user=null;meta.state=fresh();
  const promise=savePhoto(file,'diary-id','pet-id').then(()=>null,error=>error.message);
- await putReady;
+ await Promise.race([putReady,new Promise((_,reject)=>setTimeout(()=>reject(Error('Guest photo write never reached')),2500))]);
  enterCloudUser({id:'bob',email:'bob@example.invalid'});
  releasePut();
  const error=await promise;
