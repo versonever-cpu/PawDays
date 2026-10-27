@@ -53,6 +53,10 @@ with sync_playwright() as pw:
  page.locator('[data-action=addMedication]').click()
  page.locator('form[data-form=medication] [name=name]').fill('獸醫備忘')
  page.locator('form[data-form=medication] button').click()
+ page.locator('[data-action=careHandoff]').click()
+ card=page.locator('#care-handoff-text').input_value()
+ assert '咪咪' in card and '獸醫備忘' in card and '20:00' in card
+ page.locator('[data-action=close]').first.click()
  page.locator('[data-action=editMedication]').click()
  page.locator('form[data-form=medicationEdit] [name=active]').select_option('no')
  page.locator('form[data-form=medicationEdit] button').click()
