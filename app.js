@@ -43,7 +43,7 @@ function loadGoogleLibrary(){
  if(googleScriptPromise)return googleScriptPromise;
  googleScriptPromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';
-  script.async=true;script.crossOrigin='anonymous';
+  script.async=true;
   let done=false;
   const finish=ok=>{
    if(done)return;done=true;clearTimeout(timeout);
