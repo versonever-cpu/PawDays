@@ -11,12 +11,13 @@ SCRIPT=r"""
 const png=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO6+0x8AAAAASUVORK5CYII='),c=>c.charCodeAt(0));
 const file=new File([png],'test.png',{type:'image/png'});
 window.__checkPhotoRace=async()=>{
- let releaseUpload;
+ let releaseUpload,announceUpload;
  const pending=new Promise(resolve=>{releaseUpload=resolve});
+ const uploadReady=new Promise(resolve=>{announceUpload=resolve});
  let inserted=0,removed=0;
  const client={
   storage:{from:()=>({
-   upload:async()=>{await pending;return {error:null}},
+   upload:async()=>{announceUpload();await pending;return {error:null}},
    remove:async()=>{removed++;return {error:null}}
   })},
   from:()=>({insert:async()=>{inserted++;return {error:null}}})
@@ -24,19 +25,20 @@ window.__checkPhotoRace=async()=>{
  getClient=async()=>client;
  enterCloudUser({id:'alice',email:'alice@example.invalid'});
  const promise=savePhoto(file,'diary-id','pet-id').then(()=>null,error=>error.message);
- await Promise.resolve();await Promise.resolve();await Promise.resolve();
+ await uploadReady;
  enterCloudUser({id:'bob',email:'bob@example.invalid'});
  releaseUpload();
  const error=await promise;
  return {error,inserted,removed,user:meta.user?.id,media:meta.state.media_assets.length};
 };
 window.__checkGuestPhotoRace=async()=>{
- let releasePut,removed=0;
- idbPut=async()=>new Promise(resolve=>{releasePut=resolve});
+ let releasePut,announcePut,removed=0;
+ const putReady=new Promise(resolve=>{announcePut=resolve});
+ idbPut=async()=>new Promise(resolve=>{releasePut=resolve;announcePut()});
  idbDelete=async()=>{removed++};
  meta.mode='guest';meta.user=null;meta.state=fresh();
  const promise=savePhoto(file,'diary-id','pet-id').then(()=>null,error=>error.message);
- await Promise.resolve();await Promise.resolve();await Promise.resolve();
+ await putReady;
  enterCloudUser({id:'bob',email:'bob@example.invalid'});
  releasePut();
  const error=await promise;
