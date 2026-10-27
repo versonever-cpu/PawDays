@@ -25,6 +25,7 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 5. No medical diagnosis or pet medication dosing guidance. Reminders/records are user-entered, informational only.
 6. Photos and owner data are private by default. Don't silently transfer local trial records into a cloud account.
 7. Preserve Traditional Chinese UI strings. Optimize for iPhone accessibility and fast daily entry.
+7a. File backups must remain iPhone-first: prepare ZIP asynchronously, then expose **a genuine user-tap download link** and optionally native Web Share API / Save to Files only where `navigator.canShare({files})` supports it. Do not auto-download after an async photo loop or claim a share sheet guarantees a saved file. Test ZIP recovery via phone Files picker without manual unzip. Backup restores are guest-empty-only; never overwrite real cloud data.
 8. Run `node --check app.js`, `node --check backup.js`, `node --check config.js` and all GitHub CI tests. Workflow skips draft PRs and doc-only changes; mark ready only to run a consolidated release-candidate verification, then return it to draft without merging.
 9. Keep docs clear about unsupported features, especially the unimplemented NT$490 lifetime purchase.
 
