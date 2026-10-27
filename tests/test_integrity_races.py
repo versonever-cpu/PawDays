@@ -99,7 +99,15 @@ with sync_playwright() as pw:
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.set_content((ROOT/'index.html').read_text())
  page.add_style_tag(content=(ROOT/'style.css').read_text())
- page.evaluate('window.PAWDAYS_CONFIG={}')
+ page.evaluate("""() => {
+  window.PAWDAYS_CONFIG={};
+  window.__store={};
+  Object.defineProperty(window,'localStorage',{value:{
+   getItem:key=>window.__store[key]??null,
+   setItem:(key,value)=>{window.__store[key]=value},
+   removeItem:key=>{delete window.__store[key]}
+  }});
+ }""")
  page.evaluate((ROOT/'app.js').read_text()+TEST_JS)
  result=page.evaluate('window.__runIntegrityTests()')
  assert all(result.values()),result
