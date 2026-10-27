@@ -81,7 +81,15 @@ window.__runIntegrityTests=async()=>{
  releaseSecond(new Blob([bytes],{type:'image/jpeg'}));
  if(!await interrupted)throw Error('Backup did not stop after account switch');
  if(meta.preparedBackup)throw Error('Backup remained available after account switch');
- return {medicationRejected,crossPhotoRejected,guestRaceSafe:true,snapshotSafe:true,backupSwitchRejected:true};
+ modal('私人照片','<img src="https://example.invalid/temporary-signed-photo">');
+ if(!document.querySelector('#overlay img'))throw Error('Private viewer was not displayed');
+ enterCloudUser({id:'third-account',email:'third@example.invalid'});
+ if(document.querySelector('#overlay img')||document.querySelector('#overlay .modal'))throw Error('Old private viewer remained after account change');
+ modal('私人照片','<img src="https://example.invalid/temporary-signed-photo">');
+ returnToGuest();
+ if(meta.mode!=='guest'||meta.user!==null||document.querySelector('#overlay .modal'))throw Error('Sign-out failed to clear private viewer');
+ if(Object.keys(meta.photoUrls).length||meta.cloudStatus!=='idle')throw Error('Sign-out retained private data');
+ return {medicationRejected,crossPhotoRejected,guestRaceSafe:true,snapshotSafe:true,backupSwitchRejected:true,viewerIsolation:true,signoutIsolation:true};
 };
 """
 with sync_playwright() as pw:
