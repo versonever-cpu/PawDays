@@ -126,6 +126,8 @@ jobs:
         run: python tests/test_real_indexeddb_restore.py
       - name: Verify older iPhone photo storage remains accessible
         run: python tests/test_legacy_blob_photos.py
+      - name: Reject mixed-pet ZIP data and stale gallery/backup races
+        run: python tests/test_integrity_races.py
 
   webkit-mobile:
     name: Safari-engine mobile testing
