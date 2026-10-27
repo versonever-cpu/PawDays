@@ -1,3 +1,23 @@
+## 2026-10-28｜iPhone Magic Link 回到舊站：安全的 App 內驗證替代流程
+
+**真實觀測：** Supabase 02:08 寄送 Magic Link，Gmail 郵件的實際 `redirect_to` 明確指向 `https://cosmic-fairy-b02808.netlify.app/` 舊正式站；多次使用後 Auth log 出現 403 token invalid/expired。V2.4 iPhone 主畫面 PWA 不能以此認定登入成功。
+
+**權限稽核：** 目前已連接 Supabase 工具提供專案資料、資料表、唯讀 Auth logs 與 SQL，但**沒有 Authentication URL Configuration 的 GET/PATCH 控制工具**；`auth.instances` 沒有記錄，無法從資料庫安全讀出托管 Auth 的 Site URL/Redirect URLs 清單。不能聲稱已直接修改設定。
+
+**本輪自主實作（僅 `develop`）：**
+
+- 訪客帳號視窗新增「✉️ 已收到登入信？直接在此 App 驗證」，提供在 iPhone Gmail 長按「Sign in」複製一次性連結再貼回 PWA 的方式，不導航至舊的 Site URL。
+- App 只接受**目前配置的 Supabase HTTPS 原點**、固定 `/auth/v1/verify`、剛好一個 `token` 和 `type=magiclink`；無效來源、非 HTTPS、重複/未知驗證類型先在本機拒絕。忽略郵件 `redirect_to`，本機僅把 token hash 傳到自己的 Supabase `auth.verifyOtp({token_hash,type:'magiclink'})`，不存入 URL、ZIP、日記、錯誤 log 或 GitHub。貼上欄位採用遮蔽輸入，以免 iPhone 螢幕錄影外洩 token。
+- 驗證成功後在**同一 PWA origin**建立登入 Session，轉入現有雲端帳號隔離流程，不自動搬移訪客資料；雲端刷新失敗時明確區分「已登入」和「雲端讀取失敗」，不誤導重送已用過的驗證連結。
+- 回歸測試 `tests/test_magic_link_in_app.py` 使用假 token/假帳號：正確與錯誤原點、錯誤類型、重複 token、已過期、失敗重新整理、不含外站跳轉、Guest ZIP 不變；Chromium/WebKit 同時測。**沒有寄出或消耗真實郵件。**
+- 官方依據：<https://supabase.com/docs/reference/javascript/auth-verifyotp>、<https://github.com/supabase/auth-js/blob/master/src/lib/types.ts>（`magiclink` 為合法 `EmailOtpType`）、<https://supabase.com/docs/guides/auth/redirect-urls>。
+
+**仍待實機：** 先確認 Netlify Preview 最新 commit 已成功部署，下一次需由使用者**在主畫面 PWA 申請一封新的登入信**；舊信件早已失效。使用者只在自己的裝置上複製並貼入連結，不要截圖完整 URL 或傳給任何人。驗證成功後才能進行真實 Supabase 帳號、私人照片與兩帳號 RLS 端到端驗收。
+
+**正式改善仍未完成：** Supabase Auth Redirect URLs 允許清單仍需管理端確認並精確加入 V2.4 預覽網址；本功能只是開發期安全替代流程，不能把伺服器設定當成已修復。正式 `main`、Auth 服務端設定、真實資料和計費保持不變。
+
+---
+
 ## 2026-10-28 安全性與資料一致性修正｜V2.4 `develop`
 
 **正式狀態：** 僅私人草稿 PR #6，不合併 `main`，不更動 Production Netlify 或 Supabase 正式資料。
