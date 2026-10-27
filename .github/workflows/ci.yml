@@ -87,6 +87,8 @@ jobs:
           fi
       - name: Run PawDays browser smoke test
         run: python tests/test_local_ui.py
+      - name: Verify iPhone touch targets, input zoom and narrow screen layout
+        run: python tests/test_mobile_layout.py
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
