@@ -625,7 +625,7 @@ if(action==='close')return close();if(action==='backdrop'){return}if(action==='a
 if(action==='choosePet'){close();return changePet(id)}
 if(action==='editPet')return openModal('editPet',id);
 if(['editDiary','editHealth','editMedication','editFund'].includes(action))return openModal(action,id);
-if(action==='restoreGuest')return openModal('restoreGuest');
+if(action==='restoreGuest'||action==='verifyBackup')return openModal(action);
 if(action==='dose'){const m=meta.state.medications.find(x=>x.id===id),record=meta.state.medication_logs.find(x=>x.medication_id===id&&x.dose_on===localDate());if(!m)return;if(record)await write('medication_logs',{},'delete',record.id);else await write('medication_logs',meta.user?{pet_id:m.pet_id,owner_id:meta.user.id,medication_id:m.id,dose_on:localDate(),status:'taken'}:{pet_id:m.pet_id,medication_id:m.id,dose_on:localDate(),status:'taken'});return afterWrite(record?'已取消今日打卡':'今日已完成打卡')}
 if(action==='walkToggle'){if(meta.activeWalk){meta.walkSeconds=walkElapsed();meta.activeWalk=null}else meta.activeWalk=Date.now();render();return}
 if(action==='walkReset'){meta.activeWalk=null;meta.walkSeconds=0;render();toast('已取消未儲存的散步計時');return}
