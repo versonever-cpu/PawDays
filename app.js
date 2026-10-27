@@ -648,8 +648,15 @@ if(type==='verifyMagicLink'){
  if(result?.error||!result?.data?.session||!result?.data?.user)
   throw Error('驗證未成功。連結可能已使用或過期，請勿反覆點擊舊連結');
  const changed=enterCloudUser(result.data.user);
- if(changed)await loadCloud();
- close();toast('已在目前的 PawDays App 完成登入；雲端資料仍須確認成功讀取');
+ if(changed){
+  try{await loadCloud()}catch{
+   // The one-time link is already consumed; do not misreport a successful
+   // authentication as a failed link or invite a duplicate email request.
+   close();toast('已成功登入，但雲端紀錄暫時無法讀取；請稍後按「立即重新讀取」');
+   return;
+  }
+ }
+ close();toast('已在目前的 PawDays App 完成登入；請確認雲端紀錄');
  return;
 }
 if(type==='login'){if(location.protocol!=='https:'&&location.hostname!=='localhost')throw Error('雲端 Email 登入需透過 HTTPS 網址開啟');if(Date.now()<meta.emailCooldownUntil)throw Error('為避免重複耗用寄信額度，請等待約 '+Math.ceil((meta.emailCooldownUntil-Date.now())/60000)+' 分鐘再重試');const c=await getClient();const {error}=await c.auth.signInWithOtp({email:clean('email'),options:{emailRedirectTo:location.href.split('#')[0].split('?')[0]}});if(error){if(error.status===429||error.code==='over_email_send_rate_limit'){meta.emailCooldownUntil=Date.now()+10*60*1000;throw Error('Supabase 暫時達到寄送登入信的額度上限；本次未寄出，請稍後再嘗試，不要連續點擊。')}throw error;}meta.emailCooldownUntil=Date.now()+60000;close();toast('登入信申請成功；請至 Email 查看（寄送成功不代表一定送達）');return}
