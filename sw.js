@@ -27,7 +27,14 @@ self.addEventListener('fetch',event=>{
  // Auth redirects and query-bearing pages always use the network; never cache tokens.
  if(url.search)return;
  if(request.mode==='navigate'){
-  event.respondWith(fetch(request).catch(async()=>{
+  if(relative&&relative!=='index.html')return;
+  event.respondWith(fetch(request).then(async response=>{
+   if(response.ok&&response.type==='basic'){
+    const cache=await caches.open(SHELL_CACHE);
+    await cache.put('./index.html',response.clone());
+   }
+   return response;
+  }).catch(async()=>{
    const cache=await caches.open(SHELL_CACHE);
    return await cache.match('./index.html')||Response.error();
   }));
