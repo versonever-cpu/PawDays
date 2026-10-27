@@ -147,3 +147,5 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_real_indexeddb_restore.py
       - name: Reopen parameterized PWA offline without caching Auth tokens (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_offline_pwa_shell.py
+      - name: Isolate cross-account viewers and verify ZIP associations (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_integrity_races.py
