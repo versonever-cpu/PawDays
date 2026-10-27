@@ -21,7 +21,7 @@ const emailOtpEnabled = configured && config.emailOtpEnabled === true;
    Public web client IDs are not secrets; never place Google OAuth secrets here. */
 const googleClientId=String(config.googleClientId||'');
 const googleLoginEnabled=config.googleLoginEnabled===true&&configured&&
- /^[0-9]+-[a-z0-9-]+\\.apps\\.googleusercontent\\.com$/.test(googleClientId);
+ /^[0-9]+-[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(googleClientId);
 const googleLinkEnabled=googleLoginEnabled&&config.googleLinkEnabled===true;
 let googleScriptPromise=null,googleFlow=null,googleIntentSeq=0;
 function googleFlowAlive(flow){
@@ -52,7 +52,7 @@ async function receiveGoogleCredential(reply,flow){
  if(!googleFlowAlive(flow)||flow.processing)return;
  const token=reply?.credential;
  if(typeof token!=='string'||token.length>16384||
-  !/^[a-zA-Z0-9_-]+\\.[a-zA-Z0-9_-]+\\.[a-zA-Z0-9_-]+$/.test(token)){
+  !/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/.test(token)){
   toast('Google 未回傳有效登入憑證');return;
  }
  flow.processing=true;
