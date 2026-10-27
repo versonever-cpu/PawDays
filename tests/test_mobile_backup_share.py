@@ -45,7 +45,7 @@ with sync_playwright() as pw:
  assert len(data)==1 and data[0]['count']==1 and data[0]['filename'].endswith('.zip') and data[0]['size']>0,data
  with page.expect_download(timeout=15000) as downloaded:
   link.click()
- raw=downloaded.value.path().read_bytes()
+ raw=Path(downloaded.value.path()).read_bytes()
  with zipfile.ZipFile(io.BytesIO(raw)) as z:
   assert z.testzip() is None
   assert z.read('photos/pic-1.png')==PNG
