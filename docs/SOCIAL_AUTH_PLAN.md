@@ -13,6 +13,13 @@
 
 官方參考：<https://supabase.com/docs/guides/auth/social-login/auth-google>、<https://developers.google.com/identity/gsi/web/guides/display-button>、<https://supabase.com/docs/reference/javascript/auth-signinwithidtoken>、<https://supabase.com/docs/guides/auth/auth-identity-linking>、<https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web>、<https://developer.apple.com/tw/help/account/membership/program-enrollment>。
 
+## 實際產品範例
+
+- **Canva**：其官方說明列有 Google、Apple、Email 等登入／註冊方式；Email 註冊以一次性數字驗證碼完成，而相同 Email 的既有帳號通常沿用登入。參考 https://www.canva.com/help/sign-up-log-in/ 。
+- **Airbnb**：官方允許 Apple ID、Google、Email、手機等方式登入，但其協助頁特別指出多個 Airbnb 帳號不提供帳號合併。這正是 PawsDays 應避免「看似成功，實際分裂成兩個毛孩資料庫」的原因。參考 https://www.airbnb.com/help/article/3530 、https://www.airbnb.com/help/article/221 。
+
+以上只參考使用者體驗與風險界線，不照搬其他產品的帳號、定價或後端設定。
+
 ## Google：與先前 iPhone Magic Link 不同的關鍵
 
 Google Identity Services 官方 JavaScript 顯示**由 Google 製作、可信的按鈕**，以 `ux_mode:'popup'` 取得 Google 發出的 `credential`（JWT）。這份 JWT 只暫存在 JavaScript callback，直接交給 `supabase.auth.signInWithIdToken({provider:'google',token:credential})` 驗證，Supabase Auth 核驗後才可以建立雲端 session。**沒有** `signInWithOAuth` 的網站 redirect／`emailRedirectTo` 流程，因此不會使用舊的 Site URL 回跳。
