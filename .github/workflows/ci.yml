@@ -74,7 +74,7 @@ jobs:
             'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'
           }
           assert built == expected, f'Unsafe publish set: {built ^ expected}'
-          print('Only 9 approved browser files will be published')
+          print('Only 10 approved browser files will be published')
           PY
       - name: Validate private photo policy patch (no database change)
         run: python tests/test_storage_policy_patch.py
