@@ -63,9 +63,13 @@ async function receiveGoogleCredential(reply,flow){
   if(flow.purpose==='signin'){
    const result=await c.auth.signInWithIdToken({provider:'google',token});
    if(result.error||!result.data?.session?.user||!result.data?.user)throw Error('Google 尚未通過 Supabase 驗證');
+   flow.authorized=true;
    if(meta.mode==='guest'){
     const changed=enterCloudUser(result.data.user);
-    if(changed)await loadCloud();
+    if(changed){
+     try{await loadCloud()}
+     catch{toast('Google 已成功登入，但雲端紀錄暫時無法讀取；請稍後重新讀取');return}
+    }
    }
    toast('已使用 Google 帳號登入；請檢查雲端紀錄');
   }else{
@@ -82,7 +86,8 @@ async function receiveGoogleCredential(reply,flow){
    close();toast('Google 已綁定至原帳號，毛孩紀錄不變');
   }
  }catch{
-  toast(flow.purpose==='signin'?'Google 登入未完成，本機資料未變更':'Google 帳號綁定未完成');
+  toast(flow.purpose==='signin'?(flow.authorized?'Google 已成功登入，但雲端讀取尚未確認':'Google 登入未完成，本機資料未變更'):
+   'Google 綁定尚未確認完成；在重新登入前請先核對已連結的身分');
  }finally{flow.processing=false}
 }
 async function mountGoogleButton(purpose){
