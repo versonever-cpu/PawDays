@@ -87,12 +87,6 @@ jobs:
           fi
       - name: Run PawDays browser smoke test
         run: python tests/test_local_ui.py
-      - name: Set up WebKit for Safari compatibility smoke
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
-        run: python -m playwright install --with-deps webkit
-      - name: Verify narrow-screen WebKit workflows
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
-        run: python tests/test_webkit_smoke.py
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -117,6 +111,20 @@ jobs:
         run: python tests/test_email_cooldown.py
       - name: Verify ZIP backup against real IndexedDB across reload
         run: python tests/test_real_indexeddb_restore.py
-      - name: Verify mobile WebKit IndexedDB ZIP restore across reload
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+
+  webkit-mobile:
+    name: Safari-engine mobile testing
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.64.1-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Playwright matching preinstalled WebKit
+        run: python -m pip install --user playwright==1.64.1
+      - name: Check iPhone-width WebKit navigation, edits, and file download
+        run: python tests/test_webkit_smoke.py
+      - name: Validate Files-picker restore and real IndexedDB persistence in WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_real_indexeddb_restore.py
