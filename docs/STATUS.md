@@ -1,4 +1,6 @@
 ## 2026-10-28｜Google 帳號優先登入、Email/Apple 評估與安全綁定（develop）
+**最終候選更新（Google iOS 非同步按鈕修復）：** 程式 SHA `6a7005f04a51af25e8b4e131540c366bf48b8145`；GitHub Actions [40572375493](https://github.com/versonever-cpu/PawDays/actions/runs/40572375493) Chromium 與 Safari-engine WebKit 均 `success`，Netlify Preview deployment `success`。修正 Google 官方按鈕在 iPhone 非同步建立 iframe 時，不可用同步 DOM 檢查誤判失敗。程式端已具 Google 註冊／登入與確認後綁定的受控流程，但未有真實 Google Provider 設定，功能旗標一律維持 `false`；真正 iPhone OAuth 還需授權與驗收。
+
 
 以使用者回饋 iPhone Gmail 長按 Magic Link 會開啟預覽、一次性連結易被誤用為基礎，對比 Canva／Airbnb 官方登入方案、Google Identity Services、Supabase Auth identity linking、Apple Developer Program。結論：**第一階段 Google 帳號，第二階段 Apple ID，Email 數字碼保留但須解決自訂 SMTP，均沿用 Supabase Auth 和現有 RLS；不能用 Email 字串在前端任意合併兩個帳號的毛孩資料。** 詳見 `docs/SOCIAL_AUTH_PLAN.md`。
 
