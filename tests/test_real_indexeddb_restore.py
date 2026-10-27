@@ -6,6 +6,7 @@ import base64
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 import shutil
+import os
 import tempfile
 from threading import Thread
 from playwright.sync_api import sync_playwright
@@ -26,7 +27,7 @@ with tempfile.TemporaryDirectory() as td:
  url=f'http://127.0.0.1:{server.server_port}/index.html'
  try:
   with sync_playwright() as pw:
-   browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome') or None,args=['--no-sandbox'])
+   browser=(pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome') or None,args=['--no-sandbox']))
    c1=browser.new_context(accept_downloads=True)
    p1=c1.new_page()
    errors=[];p1.on('pageerror',lambda e:errors.append(str(e)))
