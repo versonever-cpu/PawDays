@@ -26,7 +26,7 @@ BOOT=r"""() => {
  }}};
 }"""
 MOCK=r"""
-window.__authCalls=[];window.__rejectGoogle=false;window.__linkedIdentities=false;
+window.__authCalls=[];window.__rejectGoogle=false;window.__linkedIdentities=false;window.__failRefresh=false;
 getClient=async()=>({auth:{
  signInWithIdToken:async arg=>{
   window.__authCalls.push({method:'login',provider:arg.provider,tokenIsMock:arg.token==='aa.bb.cc'});
@@ -40,7 +40,7 @@ getClient=async()=>({auth:{
  },
  getUserIdentities:async()=>({data:{identities:window.__linkedIdentities?[{provider:'google'}]:[]},error:null})
 }});
-loadCloud=async()=>{meta.cloudStatus='ready';render()};
+loadCloud=async()=>{if(window.__failRefresh)throw Error('mock temporary cloud outage');meta.cloudStatus='ready';render()};
 window.__guest=()=>window.__guestStore['pawdays-v2-guest'];
 window.__view=()=>({mode:meta.mode,owner:meta.user?.id,flow:meta.modal,calls:window.__authCalls,
   connected:window.__linkedIdentities,toast:document.getElementById('toast').textContent});
@@ -105,6 +105,15 @@ with sync_playwright() as pw:
   {'method':'login','provider':'google','tokenIsMock':True},
   {'method':'link','provider':'google','tokenIsMock':True}
  ],result
+ assert page.evaluate('window.__guest()')==guest
+ # A validated Google login remains a login even if reading the cloud fails.
+ page.evaluate("window.__backToGuest();window.__failRefresh=true")
+ page.locator('#account-btn').click()
+ page.locator('[data-action=googleSignin]').click()
+ page.get_by_text('Google 官方登入按鈕').wait_for()
+ page.evaluate("window.__googleResponse('aa.bb.cc')")
+ page.wait_for_function("window.__view().mode==='cloud'")
+ page.wait_for_function("document.getElementById('toast').textContent.includes('Google 已成功登入')")
  assert page.evaluate('window.__guest()')==guest
  # A fresh unconfigured install does not show a fake login action.
  disabled=browser.new_page(viewport={'width':390,'height':844})
