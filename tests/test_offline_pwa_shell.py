@@ -42,6 +42,23 @@ with tempfile.TemporaryDirectory() as td:
    page.locator('[name=name]').fill('離線仍在')
    page.locator('form[data-form=pet] button').click()
    assert page.locator('.hero h2').inner_text()=='離線仍在'
+   # Simulate an incomplete first install. An owner-tapped diagnostic repairs only
+   # the missing public file; it must never overwrite IndexedDB or pet records.
+   page.evaluate("""async () => {
+    const c=await caches.open('pawdays-app-shell-v2.4.0');
+    await c.delete(new URL('icons/icon-512.png',location.href).href);
+   }""")
+   page.locator('#account-btn').click()
+   page.locator('[data-action=offlineCheck]').click()
+   page.get_by_text('iPhone 離線準備結果',exact=True).wait_for(timeout=20000)
+   assert '公開程式檔快取 9/9' in page.locator('.modal').inner_text()
+   assert '✅ 已備妥' in page.locator('.modal').inner_text()
+   assert page.evaluate("""async () => {
+     const c=await caches.open('pawdays-app-shell-v2.4.0');
+     return Boolean(await c.match(new URL('icons/icon-512.png',location.href).href));
+   }"""), 'The missing public file was not restored'
+   page.locator('[data-action=close]').click()
+   assert page.locator('.hero h2').inner_text()=='離線仍在'
    # Cached files are fetched only from this origin. Do not cache private URLs.
    cached=page.evaluate("""async () => {
     const keys=await caches.keys();const paths=[];
