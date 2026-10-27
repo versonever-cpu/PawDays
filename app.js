@@ -731,7 +731,7 @@ if(action==='verifyMagicHelp'){
  if(meta.mode!=='guest'||!configured)throw Error('請先進入本機試用的雲端登入畫面');
  return modal('在目前 App 驗證登入信',
   '<div class="card-note"><strong>不需要開啟舊網站。</strong>在 Gmail 登入信的「Sign in」文字上<strong>長按</strong>，選「複製連結」，再回來貼到下方。連結只會在此 App 傳送至你設定的 Supabase 驗證伺服器；不會保存在日記、照片或 ZIP。</div>'+
-  '<form data-form="verifyMagicLink"><label>貼上一次性登入連結</label><textarea name="magic_link" rows="3" required autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="https://你的專案.supabase.co/auth/v1/verify?..."></textarea><button class="button wide" type="submit">在此 App 驗證並登入</button></form>'+
+  '<form data-form="verifyMagicLink"><label>貼上一次性登入連結</label><input name="magic_link" type="password" required maxlength="4096" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="請貼上剛從 Sign in 複製的完整連結"><button class="button wide" type="submit">在此 App 驗證並登入</button></form>'+
   '<p class="smallprint">只接受目前 PawDays 專案寄出的 HTTPS Magic Link。登入連結用過一次就會失效；請勿截圖或分享完整連結。登入不會自動搬移原本的本機毛孩紀錄。</p>');
 }
 if(action==='rescueGuest'){
