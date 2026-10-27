@@ -58,6 +58,7 @@ window.__googleResponse=async value=>{
 };
 window.__backToGuest=()=>returnToGuest();
 window.__expireGoogleWait=()=>{googleFlow.processingSince=Date.now()-16000};
+void 0;
 """
 with sync_playwright() as pw:
  browser=(pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else
