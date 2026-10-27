@@ -39,7 +39,16 @@ function timerString(s){return [Math.floor(s/3600),Math.floor(s%3600/60),Math.fl
 function walkElapsed(){return meta.walkSeconds+(meta.activeWalk?Math.max(0,Math.floor((Date.now()-meta.activeWalk)/1000)):0)}
 function walk(){if(!currentPet())return home();const w=owned('walk_sessions').sort((a,b)=>b.started_at.localeCompare(a.started_at));const tot=w.reduce((s,x)=>s+Number(x.duration_seconds),0);return heading('散步打卡','陪牠走過的每一段路，都有意義。')+`<div class="walk-circle"><div style="font-size:58px">${petEmoji(currentPet())}</div><p class="eyeline">今天要不要一起出去走走？</p><div class="timer" id="timer">${timerString(walkElapsed())}</div><div class="two-buttons"><button class="button" data-action="walkToggle">${meta.activeWalk?'暫停計時':walkElapsed()?'繼續計時':'開始計時'}</button><button class="button secondary" data-action="walkSave">完成打卡</button></div>${(meta.activeWalk||meta.walkSeconds>0)?`<button class="button outline wide" style="margin-top:10px" data-action="walkReset">取消本次計時</button>`:''}</div><div class="grid2" style="margin-top:12px"><div class="panel"><span class="emoji">📆</span><strong>${w.length} 次</strong><span class="desc">累積散步次數</span></div><div class="panel"><span class="emoji">⏱</span><strong>${Math.round(tot/60)} 分</strong><span class="desc">累積散步時間</span></div></div>${section('散步歷史')}`+(w.length?w.map(x=>row('🍃','散步完成',new Date(x.started_at).toLocaleString('zh-TW'),`${Math.ceil(x.duration_seconds/60)} 分鐘`)).join(''):empty('還沒有散步紀錄'))+`<p class="caption">測試版為前景計時，不使用 GPS；重新載入或關閉網頁將中斷未儲存的計時。</p>`}
 function gallery(){if(!currentPet())return home();const imgs=owned('media_assets').sort((a,b)=>b.created_at.localeCompare(a.created_at));return heading('回憶相簿','把牠的模樣，好好收藏。')+`<button class="button wide" data-action="addDiary">＋ 日記與照片</button><div class="card-note">${meta.mode==='cloud'?'☁️ 已上傳的圖片儲存在私人儲存桶，以限時連結檢視。':'📱 本機試用照片存於此瀏覽器的 IndexedDB，可能因清除網站資料而遺失；完整 ZIP 備份可包含照片，請妥善保存。'}</div>${section('照片回憶')}<div class="gallery">${imgs.map(x=>`<button class="gallery-item" data-action="viewPhoto" data-id="${x.id}"><div class="thumb">${meta.photoUrls[x.id]?`<img src="${esc(meta.photoUrls[x.id])}" alt="毛孩照片" loading="lazy">`:'📷'}</div><div class="date">${new Date(x.created_at).toLocaleDateString('zh-TW')}</div></button>`).join('')}</div>${!imgs.length?empty('還沒有照片。<br>上傳第一張回憶吧！'):''}`}
-function render(){chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x.dataset.tab===meta.tab&&x.closest('.tabbar')!==null));$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失';$('screen').innerHTML=({home,diary,health,fund,walk,gallery}[meta.tab]||home)()}
+function updateConnectionUI(){
+ const banner=$('connection-banner');
+ if(!banner)return;
+ const offline=navigator.onLine===false;
+ banner.hidden=!offline;
+ if(offline)banner.textContent=meta.mode==='cloud'
+  ?'⚠️ 裝置目前回報離線。雲端新增與修改暫停；請連線後重新同步再操作。'
+  :'⚠️ 裝置目前回報離線。既有頁面仍可試用，但此手機的本機資料尚未雲端備份。';
+}
+function render(){updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x.dataset.tab===meta.tab&&x.closest('.tabbar')!==null));$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失';$('screen').innerHTML=({home,diary,health,fund,walk,gallery}[meta.tab]||home)()}
 function field(label,name,type='text',extra=''){return `<label class="field" for="field-${name}">${label}</label><input class="input" id="field-${name}" name="${name}" type="${type}" ${extra}>`}
 function discardPreparedBackup(){
  if(meta.preparedBackup?.url)URL.revokeObjectURL(meta.preparedBackup.url);
@@ -196,6 +205,7 @@ async function loadCloud(){
 async function write(table,values,mode='insert',matchId){
  if(!TABLES.includes(table)||!['insert','update','delete'].includes(mode))throw Error('資料操作類型不正確');
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端尚未讀取成功，請先重新讀取紀錄');
+ if(meta.mode==='cloud'&&navigator.onLine===false)throw Error('裝置目前離線，雲端資料尚未儲存，請連線後再試');
  if(meta.busy||meta.restoring||meta.exporting)throw Error('目前有其他資料操作進行中，請稍後再試');
  meta.busy=true;
  const startMode=meta.mode,startUser=meta.user?.id;
@@ -533,4 +543,6 @@ if(action==='confirmLogout'){const c=await getClient();const {error}=await c.aut
 document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{await handleAction(t.dataset.action,t.dataset.id)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
 document.addEventListener('submit',async event=>{const f=event.target.closest('form[data-form]');if(!f)return;event.preventDefault();if(meta.busy)return;const btn=f.querySelector('[type=submit],button');if(btn)btn.disabled=true;try{await handleSubmit(f)}catch(e){console.error(e);toast('未能儲存：'+(e.message||'未知錯誤'))}finally{if(btn?.isConnected)btn.disabled=false}});
 setInterval(()=>{const n=$('timer');if(n)n.textContent=timerString(walkElapsed())},500);
+window.addEventListener('offline',()=>{updateConnectionUI();toast('目前離線；雲端資料不會自動保存')});
+window.addEventListener('online',()=>{updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
 loadGuest();render();if(configured)initializeCloud();
