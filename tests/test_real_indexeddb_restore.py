@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory() as td:
    c1=browser.new_context(accept_downloads=True)
    p1=c1.new_page()
    errors=[];p1.on('pageerror',lambda e:errors.append(str(e)))
+   p1.on('console',lambda msg:errors.append('console: '+msg.text) if msg.type=='error' else None)
    p1.goto(url)
    p1.locator('[data-action=addPet]').click()
    p1.locator('[name=name]').fill('麻糬')
@@ -43,7 +44,7 @@ with tempfile.TemporaryDirectory() as td:
    try:
     p1.locator('.modal').wait_for(state='detached',timeout=12000)
    except Exception as exc:
-    debug=p1.evaluate("""() => ({toast:document.getElementById('toast')?.textContent,mode:meta.mode,diaries:meta.state.diary_entries.length,photos:meta.state.media_assets.length,hasIndexedDB:Boolean(window.indexedDB),pageError:document.querySelector('.modal')?.getAttribute('aria-label')})""")
+    debug=p1.evaluate("""() => ({toast:document.getElementById('toast')?.textContent,hasIndexedDB:Boolean(window.indexedDB),pageError:document.querySelector('.modal')?.getAttribute('aria-label'),storageValue:localStorage.getItem('pawdays-v2-guest')?.length||0})""")
     raise AssertionError(f'Diary form failed to close after photo save: {debug}; browser errors: {errors}') from exc
    p1.locator('#account-btn').click()
    p1.locator('[data-action=exportFull]').click()
