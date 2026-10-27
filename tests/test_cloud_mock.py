@@ -39,11 +39,12 @@ with sync_playwright() as pw:
   render();await refreshGalleryPhotos();const first=inspect();
   await refreshGalleryPhotos();const cached=inspect();
   meta.photoLinksExpiresAt=0;await refreshGalleryPhotos();const refreshed=inspect();
+  meta.photoLinksExpiresAt=0;await handleAction('viewPhoto','img1');const opened=inspect();const openedModal=meta.modal;close();
   // Force an explicit original-owner precondition before checking cross-account cleanup.
   meta.user={id:'owner-a',email:'owner-a@example.invalid'};
   const beforeOwner=meta.user.id;
   const changed=enterCloudUser({id:'owner-c',email:'owner-c@example.invalid'});
-  return {first,cached,refreshed,switched:inspect(),beforeOwner,afterOwner:meta.user?.id,changed};
+  return {first,cached,refreshed,opened,openedModal,switched:inspect(),beforeOwner,afterOwner:meta.user?.id,changed};
  };
  """
  page.evaluate(JS)
@@ -54,6 +55,7 @@ with sync_playwright() as pw:
  photos=page.evaluate("window.__checkCloud('photos')")
  assert photos['first']['signs']==2 and photos['first']['photos']==2,photos
  assert photos['cached']['signs']==2 and photos['refreshed']['signs']==4,photos
+ assert photos['opened']['signs']==6 and photos['openedModal']=='照片回憶',photos
  assert photos['switched']['pets']==0 and photos['switched']['photos']==0,photos
  assert not errors,errors
  browser.close()
