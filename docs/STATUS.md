@@ -1,3 +1,11 @@
+## V2.3 release-candidate verification — 2026-10-27
+
+- GitHub Actions PR CI **all green**: https://github.com/versonever-cpu/PawDays/actions/runs/40472667649, including Chromium, WebKit/Safari-engine smoke, Magic Link cooldown, in-flight photo account-switch race, delayed cloud reads, and real guest ZIP / IndexedDB round trip.
+- GitHub-reported Netlify `deploy-preview` status: **success** for source SHA `828a13edd2326dad19179681e73b3c128b35057c`. Preview URL: https://deploy-preview-6--cosmic-fairy-b02808.netlify.app . This does **not** establish genuine iPhone performance, successful email Redirect URL authorization, or a production deploy. The external assistant environment was unable to fetch the preview page directly.
+- Source changes on develop after this SHA include documentation only; the functioning code that underwent release CI remains unchanged.
+- Sole production Supabase data, checked read-only: one test pet, zero private Storage objects; 32 public-table RLS policies, three photo Storage policies. Security advisor: one warning for optional leaked-password protection; password auth is not currently offered by PawDays.
+- **Release gate still closed:** no merge to `main`, no upgrade, no approved production database changes, no authentic two-account or signed-in iPhone acceptance. Final iPhone checklist remains in `docs/驗收清單.md`.
+
 ## V2.3 safety hardening — 2026-10-27
 
 - Work is entirely in GitHub `develop` (draft PR #6); `main`, the published production Netlify site, and production Supabase rows / Auth settings / RLS policies have **not** been modified.
