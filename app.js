@@ -12,9 +12,18 @@ const petEmoji = p => p?.species==='cat'?'🐈':'🐕';
 const labelKind = {visit:'就醫',weight:'體重',vaccine:'疫苗',test:'檢查',other:'其他'};
 const moodIcon = {happy:'🥰',calm:'🌿',playful:'🎾',tired:'😴',other:'💛'};
 function daysTogether(s){if(!s)return 0;const a=new Date(`${s}T12:00:00`),b=new Date(`${localDate()}T12:00:00`);return Math.max(1,Math.round((b-a)/86400000)+1)}
-const meta = {mode:'guest', currentPet:null, tab:'home', busy:false, modal:'', user:null, client:null, photoUrls:{}, guestsPhotos:new Map(), activeWalk:null, walkSeconds:0, state:fresh(), viewer:null, cloudStatus:'idle', cloudError:'', cloudReadSeq:0, photoReadSeq:0, photoLinksExpiresAt:0, emailCooldownUntil:0, preparedBackup:null, guestError:''};
+const meta = {mode:'guest', currentPet:null, tab:'home', busy:false, modal:'', user:null, client:null, photoUrls:{}, guestsPhotos:new Map(), activeWalk:null, walkSeconds:0, state:fresh(), viewer:null, cloudStatus:'idle', cloudError:'', cloudReadSeq:0, photoReadSeq:0, photoLinksExpiresAt:0, emailCooldownUntil:0,otpFailures:0,otpPauseUntil:0,pendingOtpEmail:'', preparedBackup:null, guestError:''};
 const config = window.PAWDAYS_CONFIG||{};
 const configured = Boolean(config.supabaseUrl?.startsWith('https://') && /^(sb_publishable_|eyJ)/.test(config.supabasePublishableKey||''));
+// Only enable after Supabase actually sends numeric OTP emails (custom SMTP + email template).
+const emailOtpEnabled = configured && config.emailOtpEnabled === true;
+function emailCodeForm(email=''){
+ return '<form data-form="verifyEmailOtp">'+
+ '<label for="paw-otp-email">接收驗證碼的 Email</label><input id="paw-otp-email" type="email" name="otp_email" required autocomplete="email" autocapitalize="none" placeholder="name@example.com" value="'+esc(email)+'">'+
+ '<label for="paw-email-code">六位數驗證碼</label><input id="paw-email-code" name="otp_code" type="text" required maxlength="6" minlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="123456">'+
+ '<button type="submit" class="button wide">驗證並登入</button></form>';
+}
+
 function loadGuest(){
  try{
   const raw=localStorage.getItem(STORE_KEY);
@@ -150,7 +159,7 @@ if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="heal
 if(action==='addMedication')return modal('新增用藥備忘',`<form data-form="medication">${field('藥物名稱','name','text','maxlength="200" required')}${field('每日時間（非背景通知）','reminder_time','time','value="20:00"')}<label class="field">獸醫指示（可略過）</label><textarea class="input" name="instructions" maxlength="2000" placeholder="請依正式處方填寫"></textarea><button class="button wide">保存用藥備忘</button><p class="smallprint">沒有自動通知、藥物交互作用檢查或劑量建議。</p></form>`);
 if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field('金額 NT$','amount','number','min="1" max="999999999" step="1" required')}${field('備註','note','text','maxlength="300" required placeholder="例如：定期存入／回診費用"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
 if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal">${field('醫療預備金目標 NT$','goal','number',`min="0" max="999999999" step="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
-if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button><button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button danger wide" data-action="logout">登出雲端帳號</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button>${configured?`<form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">✉️ 已收到登入信？直接在此 App 驗證</button><p class="smallprint">iPhone 的郵件可能把驗證連結開到另一個瀏覽器或舊網站。可長按信件「Sign in」並選「複製連結」，再回來使用上方安全驗證入口。請勿將登入連結轉貼給任何人，登入成功前不要刪除本機 ZIP。</p><p class="smallprint">在自己的 Supabase 專案中啟用 Email OTP 並設置網站 Redirect URLs。此功能需要 HTTPS 網站，非 file:// 模式。</p>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<div class="line"></div><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button>`);
+if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button><button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button danger wide" data-action="logout">登出雲端帳號</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button>${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<div class="line"></div><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button>`);
 if(action==='installHelp')return modal('在 iPhone 加入主畫面',
  '<div class="card-note"><strong>這是 PawDays 測試版 Web App，還不是 App Store 的原生 App。</strong>加入主畫面可以像 App 一樣開啟，但仍依賴瀏覽器及網路服務，沒有保證離線運作。</div>'+
  '<div class="entry"><strong>① 用 Safari 開啟 PawDays 網址</strong></div>'+
@@ -659,7 +668,49 @@ if(type==='verifyMagicLink'){
  close();toast('已在目前的 PawDays App 完成登入；請確認雲端紀錄');
  return;
 }
-if(type==='login'){if(location.protocol!=='https:'&&location.hostname!=='localhost')throw Error('雲端 Email 登入需透過 HTTPS 網址開啟');if(Date.now()<meta.emailCooldownUntil)throw Error('為避免重複耗用寄信額度，請等待約 '+Math.ceil((meta.emailCooldownUntil-Date.now())/60000)+' 分鐘再重試');const c=await getClient();const {error}=await c.auth.signInWithOtp({email:clean('email'),options:{emailRedirectTo:location.href.split('#')[0].split('?')[0]}});if(error){if(error.status===429||error.code==='over_email_send_rate_limit'){meta.emailCooldownUntil=Date.now()+10*60*1000;throw Error('Supabase 暫時達到寄送登入信的額度上限；本次未寄出，請稍後再嘗試，不要連續點擊。')}throw error;}meta.emailCooldownUntil=Date.now()+60000;close();toast('登入信申請成功；請至 Email 查看（寄送成功不代表一定送達）');return}
+if(type==='login'){
+ if(location.protocol!=='https:'&&location.hostname!=='localhost')throw Error('雲端 Email 登入需透過 HTTPS 網址開啟');
+ if(navigator.onLine===false)throw Error('寄送 Email 需要網路');
+ if(Date.now()<meta.emailCooldownUntil)throw Error('為避免重複耗用寄信額度，請等待約 '+Math.ceil((meta.emailCooldownUntil-Date.now())/60000)+' 分鐘再重試');
+ const address=clean('email').trim();
+ if(address.length>254||!address.includes('@'))throw Error('請輸入正確的 Email');
+ const c=await getClient();
+ const {error}=await c.auth.signInWithOtp({email:address,options:{emailRedirectTo:location.href.split('#')[0].split('?')[0]}});
+ if(error){
+  if(error.status===429||error.code==='over_email_send_rate_limit'){meta.emailCooldownUntil=Date.now()+10*60*1000;throw Error('Supabase 暫時達到寄送 Email 的額度上限；請稍後再試，不要連續點擊')}
+  throw Error('無法寄送 Email，請檢查網路或稍後再試');
+ }
+ meta.emailCooldownUntil=Date.now()+60000;
+ if(emailOtpEnabled){
+  meta.pendingOtpEmail=address;
+  modal('請輸入六位數驗證碼','<div class="card-note">已送出驗證碼寄送請求，請打開 Email 查看六位數字。<strong>無須點擊任何登入連結。</strong>寄送請求成功不代表信件一定送達。</div>'+emailCodeForm(address));
+ }else {close();toast('舊式登入連結已申請；不代表郵件已成功送達')}
+ return;
+}
+if(type==='verifyEmailOtp'){
+ if(!emailOtpEnabled||meta.mode!=='guest'||!configured)throw Error('六位數驗證碼尚未啟用，無法驗證');
+ if(location.protocol!=='https:'&&location.hostname!=='localhost')throw Error('登入必須使用 HTTPS 網站');
+ if(navigator.onLine===false)throw Error('驗證碼登入需要網路連線');
+ if(Date.now()<meta.otpPauseUntil)throw Error('輸入次數過多，請稍候再試');
+ const address=clean('otp_email').trim(),code=clean('otp_code');
+ if(!/^[0-9]{6}$/.test(code)||!address.includes('@')||address.length>254)throw Error('請輸入 Email 與六位數字驗證碼');
+ if(meta.pendingOtpEmail&&address.toLowerCase()!==meta.pendingOtpEmail.toLowerCase())throw Error('請使用剛才接收驗證碼的 Email');
+ const c=await getClient();
+ let result;
+ try{result=await c.auth.verifyOtp({email:address,token:code,type:'email'})}catch{throw Error('驗證暫時無法完成，請確認連線並稍後再試')}
+ if(result?.error||!result?.data?.session||!result?.data?.user){
+  meta.otpFailures++;
+  if(meta.otpFailures>=5){meta.otpFailures=0;meta.otpPauseUntil=Date.now()+2*60*1000;throw Error('驗證次數過多，請兩分鐘後再試')}
+  throw Error('驗證碼不正確、已使用或已過期。請確認最新郵件中的六位數字');
+ }
+ meta.pendingOtpEmail='';meta.otpFailures=0;meta.otpPauseUntil=0;
+ const changed=enterCloudUser(result.data.user);
+ if(changed){
+  try{await loadCloud()}catch{close();toast('已成功登入，但雲端紀錄暫時無法讀取；請稍後再試');return}
+ }
+ close();toast('六位數驗證成功，已登入目前 PawDays App');
+ return;
+}
 if(!p)throw Error('請先建立毛孩檔案');
 if(type==='diary'){if(!validRecordDate(v.occurred_on)||!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫有效的日記日期、心情和內容');const file=form.querySelector('[name=photo]').files[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))throw Error('照片需為 JPG、PNG 或 WebP 且小於 5 MB');const row=await write('diary_entries',inject({pet_id:p.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));if(!row)return;let warn='';if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存：'+(e?.message||'裝置拒絕保存此圖片，請確認手機儲存空間')}await afterWrite('日記已儲存'+warn);return}
 if(type==='health'){if(!validRecordDate(v.occurred_on)||!['visit','weight','vaccine','test','other'].includes(v.kind)||!clean('note')||clean('note').length>5000)throw Error('健康紀錄日期、類型或說明不正確');const w=v.weight_kg?Number(v.weight_kg):null;if(w!==null&&!(w>0&&w<500))throw Error('請輸入正確體重');await write('health_records',inject({pet_id:p.id,kind:v.kind,occurred_on:v.occurred_on,note:clean('note'),weight_kg:w}));await afterWrite();return}
@@ -789,7 +840,7 @@ if(action==='export'){if(meta.mode==='guest'&&meta.guestError)throw Error('本�
 if(action==='logout')return modal('確認登出雲端帳號','<div class="card-note">登出不會刪除雲端毛孩與照片。不過下次登入需要重新收取 Email 驗證信，Supabase 的免費寄信額度可能暫時不足。</div><button class="button outline wide" data-action="close">取消，保持登入</button><button class="button danger wide" data-action="confirmLogout">我確認要登出</button>');
 if(action==='confirmLogout'){const c=await getClient();const {error}=await c.auth.signOut();if(error)throw error;if(meta.mode==='cloud')returnToGuest();toast('已登出雲端帳號；已切回本機資料')}}
 document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{await handleAction(t.dataset.action,t.dataset.id)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
-document.addEventListener('submit',async event=>{const f=event.target.closest('form[data-form]');if(!f)return;event.preventDefault();if(meta.busy)return;const btn=f.querySelector('[type=submit],button');if(btn)btn.disabled=true;try{await handleSubmit(f)}catch(e){if(f.dataset.form==='verifyMagicLink')toast('登入未完成：'+(e.message||'連結驗證失敗'));else{console.error(e);toast((f.dataset.form==='verifyBackup'?'檢查失敗：':'未能儲存：')+(e.message||'未知錯誤'))}}finally{if(btn?.isConnected)btn.disabled=false}});
+document.addEventListener('submit',async event=>{const f=event.target.closest('form[data-form]');if(!f)return;event.preventDefault();if(meta.busy)return;const btn=f.querySelector('[type=submit],button');if(btn)btn.disabled=true;try{await handleSubmit(f)}catch(e){if(['verifyMagicLink','verifyEmailOtp'].includes(f.dataset.form))toast('登入未完成：'+(e.message||'驗證失敗'));else{console.error(e);toast((f.dataset.form==='verifyBackup'?'檢查失敗：':'未能儲存：')+(e.message||'未知錯誤'))}}finally{if(btn?.isConnected)btn.disabled=false}});
 setInterval(()=>{const n=$('timer');if(n)n.textContent=timerString(walkElapsed())},500);
 window.addEventListener('offline',()=>{updateConnectionUI();toast('目前離線；雲端資料不會自動保存')});
 window.addEventListener('online',()=>{updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
