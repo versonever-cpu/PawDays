@@ -162,6 +162,19 @@ with sync_playwright() as pw:
  disabled.locator('#account-btn').click()
  assert disabled.locator('[data-action=googleSignin]').count()==0
  assert disabled.get_by_text('Google 登入準備中',exact=False).count()>0
+ # Exercise the real dynamic script element with a cross-origin response that
+ # has no CORS headers, as the official Google loader expects.
+ loader=browser.new_page(viewport={'width':390,'height':844})
+ loader.route('http://localhost:8767/**',lambda route:route.fulfill(status=200,content_type='text/html',body=html) if route.request.resource_type=='document' else route.abort())
+ loader.route('https://accounts.google.com/gsi/client',lambda route:route.fulfill(status=200,content_type='application/javascript',body="window.google={accounts:{id:{initialize:()=>{},renderButton:(slot)=>{slot.textContent='Google loader ready'}}}};"))
+ loader.goto('http://localhost:8767/',wait_until='domcontentloaded')
+ loader.evaluate(BOOT)
+ loader.evaluate('delete window.google')
+ loader.evaluate((ROOT/'app.js').read_text())
+ loader.locator('#account-btn').click()
+ loader.locator('[data-action=googleSignin]').click()
+ loader.get_by_text('Google loader ready').wait_for(timeout=5000)
+ assert loader.locator('script[src="https://accounts.google.com/gsi/client"]').get_attribute('crossorigin') is None
  assert not errors,errors
  browser.close()
 print('PASS: Google GIS popup ID token sign-in, explicit link only, stale callbacks rejected, local pet retained, disabled provider gated')
