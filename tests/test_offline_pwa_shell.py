@@ -1,5 +1,6 @@
 """Offline PWA guest app shell: no private API caching, guests can reopen and save locally."""
 from pathlib import Path
+import base64
 import shutil
 import tempfile
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -49,8 +50,16 @@ with tempfile.TemporaryDirectory() as td:
    page.locator('.tabbar [data-tab=diary]').click()
    page.locator('[data-action=addDiary]').click()
    page.locator('[name=note]').fill('手機離線測試')
+   page.locator('[name=photo]').set_input_files({'name':'offline.png','mimeType':'image/png','buffer':base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO6+0x8AAAAASUVORK5CYII=')})
    page.locator('form[data-form=diary] button').click()
+   page.locator('.modal').wait_for(state='detached',timeout=15000)
    assert page.get_by_text('手機離線測試').count()>=1
+   page.locator('.tabbar [data-tab=gallery]').click()
+   page.locator('.gallery-item img').wait_for(timeout=15000)
+   page.wait_for_function('document.querySelector(".gallery-item img")?.naturalWidth===1',timeout=15000)
+   page.reload(wait_until='domcontentloaded',timeout=20000)
+   page.locator('.tabbar [data-tab=gallery]').click()
+   page.wait_for_function('document.querySelector(".gallery-item img")?.naturalWidth===1',timeout=15000)
    assert not errs,errs
    browser.close()
  finally:
