@@ -157,3 +157,7 @@ PawDays 現在在 `develop` 分支加入「從 ZIP 還原到空白本機」功�
 - Supabase Magic Links: https://supabase.com/docs/guides/auth/auth-email-passwordless
 - Supabase Redirect URLs: https://supabase.com/docs/guides/auth/redirect-urls
 - GitHub Pages: https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site
+
+### 手機 ZIP 唯讀檢查（develop 增補；待驗證預覽部署）
+
+在「本機試用 → 檢查已下載 ZIP（不改動資料）」可用 iPhone「檔案」選取原始 ZIP，檢查 CRC、毛孩與照片關聯、照片檔頭及大小。即使當前 Brave 已保存其他毛孩資料，也不會修改或清空它。僅支援本機試用模式產生的完整 ZIP，不能驗證雲端帳號的 ZIP，也不提供雲端匯入；檢查通過不等於實際還原成功，仍須在空白 Safari 本機試用環境驗收。正式環境仍保留舊版，CI 與部署狀態以最近提交為準。
