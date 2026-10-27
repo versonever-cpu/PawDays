@@ -36,8 +36,10 @@ with sync_playwright() as pw:
  page.locator('form[data-form=fund] button').click()
  assert 'NT$120' in page.locator('.figure').inner_text()
  page.locator('#account-btn').click()
+ page.locator('[data-action=exportFull]').click()
+ page.locator('.backup-save-link').wait_for()
  with page.expect_download(timeout=15000) as download:
-  page.locator('[data-action=exportFull]').click()
+  page.locator('.backup-save-link').click()
  assert download.value.suggested_filename.endswith('.zip')
  assert not errs,errs
  browser.close()
