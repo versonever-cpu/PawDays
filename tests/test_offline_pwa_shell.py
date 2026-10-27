@@ -3,6 +3,7 @@ from pathlib import Path
 import base64
 import shutil
 import tempfile
+import os
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
@@ -26,7 +27,8 @@ with tempfile.TemporaryDirectory() as td:
  thread=Thread(target=server.serve_forever,daemon=True);thread.start()
  try:
   with sync_playwright() as pw:
-   browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome'),args=['--no-sandbox'])
+   browser=(pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit'
+            else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome'),args=['--no-sandbox']))
    ctx=browser.new_context(service_workers='allow')
    page=ctx.new_page()
    errs=[];page.on('pageerror',lambda error:errs.append(str(error)))
@@ -59,6 +61,27 @@ with tempfile.TemporaryDirectory() as td:
    }"""), 'The missing public file was not restored'
    page.locator('[data-action=close]').click()
    assert page.locator('.hero h2').inner_text()=='離線仍在'
+   # Preview links and email redirects can append a query to the same page.
+   # Diagnostics must still work, but queries and token-bearing responses
+   # must NEVER become entries in Service Worker Cache Storage.
+   sample_query='?code=NOT_A_REAL_AUTH_TOKEN_123&preview=1'
+   page.goto(url+sample_query,wait_until='domcontentloaded')
+   assert page.locator('.hero h2').inner_text()=='離線仍在'
+   page.locator('#account-btn').click()
+   page.locator('[data-action=offlineCheck]').click()
+   page.get_by_text('iPhone 離線準備結果',exact=True).wait_for(timeout=20000)
+   assert '✅ 已備妥' in page.locator('.modal').inner_text()
+   assert '網址參數' in page.locator('.modal').inner_text()
+   page.locator('[data-action=close]').click()
+   query_cache=page.evaluate("""async () => {
+     let all=[];
+     for(const key of await caches.keys()){
+       const cache=await caches.open(key);
+       all.push(...(await cache.keys()).map(request=>request.url));
+     }
+     return all;
+   }""")
+   assert not any('NOT_A_REAL_AUTH_TOKEN' in path or '?' in path for path in query_cache),query_cache
    # Cached files are fetched only from this origin. Do not cache private URLs.
    cached=page.evaluate("""async () => {
     const keys=await caches.keys();const paths=[];
@@ -67,6 +90,9 @@ with tempfile.TemporaryDirectory() as td:
    }""")
    assert any(p.endswith('/app.js') for p in cached),cached
    assert all('/auth/' not in p and '/rest/' not in p and '/storage/v1/' not in p for p in cached),cached
+   # Retain the exact preview/callback URL with query while offline: the
+   # cached generic index.html (not the callback) must let guest data reopen.
+   assert page.url.endswith(sample_query)
    ctx.set_offline(True)
    page.reload(wait_until='domcontentloaded',timeout=20000)
    assert page.evaluate('window.__pwaBuildMarker')=='second'
