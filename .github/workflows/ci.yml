@@ -107,6 +107,8 @@ jobs:
         run: python tests/test_photo_account_switch.py
       - name: Verify pet profile changes and photo ZIP integrity
         run: python tests/test_profile_backup.py
+      - name: Verify mobile tap-to-save and native file-share ZIP backups
+        run: python tests/test_mobile_backup_share.py
       - name: Test safe local ZIP restore and adversarial archive rejection
         run: python tests/test_guest_restore.py
       - name: Prevent accidental logout
