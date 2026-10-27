@@ -61,8 +61,9 @@ with sync_playwright() as pw:
  assert form.count()==1
  form.locator('[name=magic_link]').fill(GOOD)
  form.locator('button[type=submit]').click()
- page.wait_for_function("window.__probe().mode==='cloud'&&window.__probe().cloudStatus==='ready'")
+ page.wait_for_timeout(600)
  ok=page.evaluate("window.__probe()")
+ assert ok['mode']=='cloud' and ok['cloudStatus']=='ready', {'probe':ok,'pageerrors':errors}
  assert ok['owner']=='user-alice' and ok['requests']==[{'kind':'verify','type':'magiclink','isHash':True}],ok
  assert ok['stored']==raw and not ok['modal'],ok
  assert page.url=='about:blank',page.url
