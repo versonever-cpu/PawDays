@@ -13,7 +13,7 @@ with sync_playwright() as pw:
  page.on('download',lambda d:downloads.append(d.suggested_filename))
  page.set_content((ROOT/'index.html').read_text())
  page.add_style_tag(content=(ROOT/'style.css').read_text())
- page.evaluate('window.PAWDAYS_CONFIG={}')
+ page.evaluate("""() => {window.PAWDAYS_CONFIG={};window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>window.__store[k]??null,setItem:(k,v)=>window.__store[k]=v,removeItem:k=>delete window.__store[k]}})}""")
  page.evaluate((ROOT/'backup.js').read_text())
  page.evaluate((ROOT/'app.js').read_text()+"""
  window.__shared=[];
