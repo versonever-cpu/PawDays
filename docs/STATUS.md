@@ -1,3 +1,27 @@
+## 2026-10-28 安全性與資料一致性修正｜V2.4 `develop`
+
+**正式狀態：** 僅私人草稿 PR #6，不合併 `main`，不更動 Production Netlify 或 Supabase 正式資料。
+
+### 本輪自主修補
+
+1. **訪客照片跨帳號非同步競態：** `renderLocalPhotos` 現在記錄讀取序號、所屬毛孩和模式，IndexedDB 讀取返回後再次驗證；帳號或毛孩已切換時不得產生／插入舊照片 URL。
+2. **私人視窗登出保護：** `enterCloudUser` 在換帳號前關閉私人照片檢視和備份下載視窗，`returnToGuest` 整合手動及 Auth 異步登出的快取／畫面清理，失效化未完成的雲端請求、簽名照片連結和計時器。
+3. **ZIP 關聯：** `inspectGuestArchive` 原本只驗證被參照的日記／藥物 ID 存在，現在還必須確認照片與日記、用藥紀錄與藥物屬於**同一隻毛孩**；不符合即拒絕匯入，不修改既有資料。
+4. **ZIP 一致性：** `exportPhotosAndRecords` 於任何非同步讀取前擷取每張表的紀錄快照，之後只從此快照生成 `records.json`；照片下載後再次檢查帳號／模式，發生切換即停止，拒絕混合資料。
+5. **回歸證據：** 新增 `tests/test_integrity_races.py`，驗證兩隻毛孩錯誤關聯、跨帳號 IndexedDB 照片讀取、備份期間資料修改／帳號切換及舊私人圖片視窗清除；在 Chromium 及 WebKit 執行。首次 CI 失敗原因是**新測試腳本在 about:blank 沒有模擬 localStorage**，已補上隔離 mock，不是既有真實資料損壞。
+6. **已完成 GitHub CI**：<https://github.com/versonever-cpu/PawDays/actions/runs/40551673193>；兩個工作 Chromium `browser-smoke` 和 `Safari-engine mobile testing` **success**。測試程式 SHA `cff4f6f17022c50f1013d07d2db2843922315d03`；Netlify 對該 SHA 的 Deploy Preview status = **success**。CI 模擬 Safari 核心，**不是 Apple iOS 真實雲端驗收**。
+7. **Supabase 唯讀稽核**：8 個 `public` App 資料表 RLS 全開，每表 4 項存取政策；表統計顯示 1 隻雲端測試毛孩，其餘 7 表各 0 筆。安全顧問唯一警告為 `auth_leaked_password_protection` 未啟用（目前 PawDays 採 Email OTP/Magic Link，無密碼登入）；9 個缺少外鍵覆蓋索引的效能提示，待取得正式 DDL 授權後處理，**本輪不更動生產資料庫**。官方說明：<https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection>；<https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys>。
+
+### 應該由 iPhone 實測的下一個上線門檻
+
+- 真實雲端 Email Magic Link 登入及重新啟動讀取；不要因 Supabase 內建寄信額度不足連續申請登入信。
+- 以無私人資訊的測試毛孩、日記和照片，驗證 Supabase 寫入／登出再登入後讀回及私人 Storage 的限時連結；不能只用唯讀 10/10 API 診斷當作完成。
+- 至少兩個**真實且不同**帳號實測 RLS 跨使用者拒絕讀取紀錄和照片；不能用單帳號 mock 宣告正式隔離合格。
+- 尚未完成：雲端 ZIP 安全匯入、帳號刪除／Storage 清理、離線雲端佇列、完整復原演練、可靠郵件寄送方案、原生 iOS App／StoreKit／付費、正式上架審核。這些不得寫成已經實作或已驗收。
+- 以前的 iPhone **本機** ZIP／主畫面離線保存實機測試已通過；未來仍可能被手機瀏覽器清除網站資料，提醒保留原始完整 ZIP。
+
+---
+
 ## V2.4 手機 ZIP 唯讀檢查｜2026-10-27（develop 待重新 CI）
 
 - 新增「本機試用 → 檢查已下載 ZIP（不改動資料）」：手機直接選取「檔案」App 的原始 PawDays ZIP，檢查 CRC、資料關聯、照片檔頭和大小並顯示毛孩／總紀錄／照片數量。
