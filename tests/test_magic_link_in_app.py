@@ -39,7 +39,8 @@ loadCloud=async()=>{
  if(window.__failCloud){meta.cloudStatus='error';throw Error('cloud temporarily unreachable')}
  meta.cloudStatus='ready';render();
 };
-window.__probe=()=>({mode:meta.mode,owner:meta.user?.id,stored:window.__store['pawdays-v2-guest'],requests:window.__requests,modal:meta.modal,toast:document.querySelector('#toast')?.textContent});
+window.__returnGuest=()=>returnToGuest();
+window.__probe=()=>({mode:meta.mode,cloudStatus:meta.cloudStatus,owner:meta.user?.id,stored:window.__store['pawdays-v2-guest'],requests:window.__requests,modal:meta.modal,toast:document.querySelector('#toast')?.textContent});
 """
 with sync_playwright() as pw:
  browser=(pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome') or None,args=['--no-sandbox']))
@@ -60,7 +61,7 @@ with sync_playwright() as pw:
  assert form.count()==1
  form.locator('[name=magic_link]').fill(GOOD)
  form.locator('button[type=submit]').click()
- page.wait_for_function("meta.mode==='cloud'&&meta.cloudStatus==='ready'")
+ page.wait_for_function("window.__probe().mode==='cloud'&&window.__probe().cloudStatus==='ready'")
  ok=page.evaluate("window.__probe()")
  assert ok['owner']=='user-alice' and ok['requests']==[{'kind':'verify','type':'magiclink','isHash':True}],ok
  assert ok['stored']==raw and not ok['modal'],ok
@@ -68,7 +69,7 @@ with sync_playwright() as pw:
  assert page.get_by_text(TOKEN).count()==0,"Token leaked in UI after successful validation"
 
  # Simulate sign-out without touching the persisted guest data.
- page.evaluate("returnToGuest()")
+ page.evaluate("window.__returnGuest()")
  page.locator('#account-btn').click()
  page.locator('[data-action=verifyMagicHelp]').click()
  form=page.locator('form[data-form=verifyMagicLink]')
@@ -81,7 +82,7 @@ with sync_playwright() as pw:
   form.locator('[name=magic_link]').fill(malicious)
   form.locator('button[type=submit]').click()
   page.wait_for_timeout(100)
-  assert page.evaluate('meta.mode')=='guest'
+  assert page.evaluate('window.__probe().mode')=='guest'
   assert len(page.evaluate('window.__requests'))==1,'Untrusted or duplicate URL reached Supabase'
  assert page.evaluate("window.__store['pawdays-v2-guest']")==raw
 
@@ -90,7 +91,7 @@ with sync_playwright() as pw:
  form.locator('[name=magic_link]').fill(GOOD)
  form.locator('button[type=submit]').click()
  page.wait_for_function("document.querySelector('#toast').textContent.includes('登入未完成')")
- assert page.evaluate("meta.mode")== 'guest'
+ assert page.evaluate("window.__probe().mode")== 'guest'
  assert page.evaluate("window.__requests.at(-1).kind")=='verify'
  assert page.evaluate("window.__requests.filter(x=>x.kind==='send').length")==0
 
@@ -99,7 +100,7 @@ with sync_playwright() as pw:
  page.evaluate("window.__failVerify=false;window.__failCloud=true")
  form.locator('[name=magic_link]').fill(GOOD)
  form.locator('button[type=submit]').click()
- page.wait_for_function("meta.mode==='cloud'")
+ page.wait_for_function("window.__probe().mode==='cloud'")
  probe=page.evaluate("window.__probe()")
  assert '已成功登入，但雲端紀錄暫時無法讀取' in probe['toast'],probe
  assert probe['stored']==raw and probe['mode']=='cloud'
