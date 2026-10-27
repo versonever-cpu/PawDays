@@ -12,11 +12,25 @@ const petEmoji = p => p?.species==='cat'?'🐈':'🐕';
 const labelKind = {visit:'就醫',weight:'體重',vaccine:'疫苗',test:'檢查',other:'其他'};
 const moodIcon = {happy:'🥰',calm:'🌿',playful:'🎾',tired:'😴',other:'💛'};
 function daysTogether(s){if(!s)return 0;const a=new Date(`${s}T12:00:00`),b=new Date(`${localDate()}T12:00:00`);return Math.max(1,Math.round((b-a)/86400000)+1)}
-const meta = {mode:'guest', currentPet:null, tab:'home', busy:false, modal:'', user:null, client:null, photoUrls:{}, guestsPhotos:new Map(), activeWalk:null, walkSeconds:0, state:fresh(), viewer:null, cloudStatus:'idle', cloudError:'', cloudReadSeq:0, photoReadSeq:0, photoLinksExpiresAt:0, emailCooldownUntil:0, preparedBackup:null};
+const meta = {mode:'guest', currentPet:null, tab:'home', busy:false, modal:'', user:null, client:null, photoUrls:{}, guestsPhotos:new Map(), activeWalk:null, walkSeconds:0, state:fresh(), viewer:null, cloudStatus:'idle', cloudError:'', cloudReadSeq:0, photoReadSeq:0, photoLinksExpiresAt:0, emailCooldownUntil:0, preparedBackup:null, guestError:''};
 const config = window.PAWDAYS_CONFIG||{};
 const configured = Boolean(config.supabaseUrl?.startsWith('https://') && /^(sb_publishable_|eyJ)/.test(config.supabasePublishableKey||''));
-function loadGuest(){try{const parsed=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(parsed?.state?.pets){meta.state={...fresh(),...parsed.state};meta.currentPet=parsed.currentPet||null;return}}catch{}meta.state=fresh();meta.currentPet=null;}
-function saveGuest(){if(meta.mode!=='guest')return;try{localStorage.setItem(STORE_KEY,JSON.stringify({state:meta.state,currentPet:meta.currentPet}))}catch(e){throw Error('本機儲存空間不足，這次修改未成功保存；請先備份後清出空間')}}
+function loadGuest(){
+ try{
+  const raw=localStorage.getItem(STORE_KEY);
+  if(!raw){meta.guestError='';meta.state=fresh();meta.currentPet=null;return}
+  const parsed=JSON.parse(raw);
+  if(!Array.isArray(parsed?.state?.pets)||TABLES.some(table=>parsed.state[table]!==undefined&&!Array.isArray(parsed.state[table])))throw Error('本機紀錄結構不完整');
+  meta.guestError='';
+  meta.state={...fresh(),...parsed.state};
+  meta.currentPet=parsed.currentPet||null;
+ }catch(error){
+  // Do not overwrite possibly recoverable local records with empty data.
+  meta.guestError='本機資料無法正常讀取；為避免覆蓋，已停止本機新增與修改';
+  meta.state=fresh();meta.currentPet=null;
+ }
+}
+function saveGuest(){if(meta.mode!=='guest')return;if(meta.guestError)throw Error(meta.guestError);try{localStorage.setItem(STORE_KEY,JSON.stringify({state:meta.state,currentPet:meta.currentPet}))}catch(e){throw Error('本機儲存空間不足，這次修改未成功保存；請先備份後清出空間')}}
 function toast(message){const n=$('toast');n.textContent=message;n.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),3300)}
 function owned(table){const p=currentPet();return p?meta.state[table].filter(row=>row.pet_id===p.id):[]}
 function currentPet(){return meta.state.pets.find(p=>p.id===meta.currentPet)||meta.state.pets[0]||null}
@@ -48,14 +62,14 @@ function updateConnectionUI(){
   ?'⚠️ 裝置目前回報離線。雲端新增與修改暫停；請連線後重新同步再操作。'
   :'⚠️ 裝置目前回報離線。既有頁面仍可試用，但此手機的本機資料尚未雲端備份。';
 }
-function render(){updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x.dataset.tab===meta.tab&&x.closest('.tabbar')!==null));$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失';$('screen').innerHTML=({home,diary,health,fund,walk,gallery}[meta.tab]||home)()}
+function render(){updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',x.dataset.tab===meta.tab&&x.closest('.tabbar')!==null));$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':meta.guestError?' error':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):(meta.guestError?'⚠️ '+meta.guestError:'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失');$('screen').innerHTML=({home,diary,health,fund,walk,gallery}[meta.tab]||home)()}
 function field(label,name,type='text',extra=''){return `<label class="field" for="field-${name}">${label}</label><input class="input" id="field-${name}" name="${name}" type="${type}" ${extra}>`}
 function discardPreparedBackup(){
  if(meta.preparedBackup?.url)URL.revokeObjectURL(meta.preparedBackup.url);
  meta.preparedBackup=null;
 }
 function modal(title,content){
- if(title!=='完整備份已準備好')discardPreparedBackup();
+ if(!['完整備份已準備好','救援本機原始資料'].includes(title))discardPreparedBackup();
  meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="關閉">✕</button></div>${content}</div></div>`}
 function close(){discardPreparedBackup();meta.modal='';$('overlay').innerHTML=''}
 function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji">${petEmoji(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>相伴第 ${daysTogether(x.joined_on)} 天</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button></div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>`);
@@ -293,6 +307,7 @@ async function idbGet(id){const db=await idb();return new Promise((resolve,rejec
 function idb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error('目前環境不支援 IndexedDB'));const req=indexedDB.open('pawdays-v2-photos',1);req.onupgradeneeded=()=>req.result.createObjectStore('images');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function exportPhotosAndRecords(){
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端紀錄尚未讀取完整，請先重新同步');
+ if(meta.mode==='guest'&&meta.guestError)throw Error('本機資料無法正常讀取；請先救援原始紀錄，避免匯出空白備份');
  if(meta.exporting)throw Error('備份正在製作中，請不要重複點擊');
  meta.exporting=true;
  toast('正在整理紀錄與照片，請保留此頁面開啟…');
@@ -544,7 +559,7 @@ if(action==='sharePreparedBackup'){
  return;
 }
 if(action==='exportFull')return exportPhotosAndRecords();
-if(action==='export'){if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端資料尚未讀取完成，不能匯出不完整的備份');const backup={schema:'pawdays-v2',created_at:new Date().toISOString(),mode:meta.mode,warning:'包含私人紀錄，不含照片檔案；請安全保管。',tables:meta.state};const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=`pawdays-records-${localDate()}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);return toast('已匯出文字紀錄 JSON（不含照片）')}
+if(action==='export'){if(meta.mode==='guest'&&meta.guestError)throw Error('本機資料已鎖定，請先救援原始紀錄');if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端資料尚未讀取完成，不能匯出不完整的備份');const backup={schema:'pawdays-v2',created_at:new Date().toISOString(),mode:meta.mode,warning:'包含私人紀錄，不含照片檔案；請安全保管。',tables:meta.state};const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=`pawdays-records-${localDate()}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);return toast('已匯出文字紀錄 JSON（不含照片）')}
 if(action==='logout')return modal('確認登出雲端帳號','<div class="card-note">登出不會刪除雲端毛孩與照片。不過下次登入需要重新收取 Email 驗證信，Supabase 的免費寄信額度可能暫時不足。</div><button class="button outline wide" data-action="close">取消，保持登入</button><button class="button danger wide" data-action="confirmLogout">我確認要登出</button>');
 if(action==='confirmLogout'){const c=await getClient();const {error}=await c.auth.signOut();if(error)throw error;meta.mode='guest';meta.user=null;meta.cloudStatus='idle';meta.cloudError='';meta.photoUrls={};loadGuest();close();render();toast('已登出雲端帳號；已切回本機資料')}}
 document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{await handleAction(t.dataset.action,t.dataset.id)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
