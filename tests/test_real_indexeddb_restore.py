@@ -19,8 +19,11 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 with tempfile.TemporaryDirectory() as td:
  temp=Path(td)
- for file in ['index.html','style.css','app.js','backup.js']:
+ for file in ['index.html','style.css','app.js','backup.js','sw.js','manifest.webmanifest']:
   shutil.copy(ROOT/file,temp/file)
+ (temp/'icons').mkdir()
+ for file in ['icon-192.png','icon-512.png','apple-touch-icon.png']:
+  shutil.copy(ROOT/'icons'/file,temp/'icons'/file)
  (temp/'config.js').write_text("window.PAWDAYS_CONFIG={};\n")
  server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(temp)))
  thread=Thread(target=server.serve_forever,daemon=True);thread.start()
