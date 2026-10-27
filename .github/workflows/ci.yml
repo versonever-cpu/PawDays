@@ -101,6 +101,8 @@ jobs:
         run: python tests/test_postsave_reporting.py
       - name: Simulate cloud pagination, failure and photo renewal
         run: python tests/test_cloud_mock.py
+      - name: Reject stale cloud data across account switches
+        run: python tests/test_cloud_races.py
       - name: Verify pet profile changes and photo ZIP integrity
         run: python tests/test_profile_backup.py
       - name: Test safe local ZIP restore and adversarial archive rejection
