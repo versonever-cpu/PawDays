@@ -24,12 +24,13 @@ self.addEventListener('fetch',event=>{
  const scopePath=new URL(self.registration.scope).pathname;
  if(!url.pathname.startsWith(scopePath))return;
  const relative=url.pathname.slice(scopePath.length);
- // Auth redirects and query-bearing pages always use the network; never cache tokens.
- if(url.search)return;
+ // On navigations, serve only the pre-cached generic app shell as offline fallback.
+ // A query-bearing online page may contain an Auth callback; NEVER cache its URL
+ // or its response. Offline fallback contains no query-specific/private bytes.
  if(request.mode==='navigate'){
   if(relative&&relative!=='index.html')return;
   event.respondWith(fetch(request).then(async response=>{
-   if(response.ok&&response.type==='basic'){
+   if(!url.search&&response.ok&&response.type==='basic'){
     const cache=await caches.open(SHELL_CACHE);
     await cache.put('./index.html',response.clone());
    }
@@ -40,6 +41,8 @@ self.addEventListener('fetch',event=>{
   }));
   return;
  }
+ // Never cache query-bearing JS/assets or any non-allowlisted path.
+ if(url.search)return;
  if(!PUBLIC_FILES.has(relative))return;
  // Network-first prevents old SW caches pinning obsolete previews or account config.
  event.respondWith(caches.open(SHELL_CACHE).then(async cache=>{
