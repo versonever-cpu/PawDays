@@ -1,4 +1,4 @@
-# PawDays｜毛孩日子 — V2.3 開發測試版
+# PawDays｜毛孩日子 — V2.4 手機優先測試版
 
 > 更新：2026-10-27。這是**可操作的網頁開發原型**，不是 App Store 已上架的 App，也沒有任何正式付款功能。專案工作名稱未經商標查核。
 
@@ -10,6 +10,15 @@
 - 雲端預備：`config.js` 設定自己的 Supabase URL 與**公開** publishable key 後，透過 Email magic link 登入；新增資料寫入 Supabase PostgreSQL，照片寫入私人 Supabase Storage bucket。切換裝置、在相同帳號登入後可重新載入已成功同步的資料。
 - SQL schema：8 個業務表、帳號級 Row Level Security（RLS）、跨表相同擁有者的複合外鍵、私人圖片 bucket 和限制存取的 Storage policy。
 - **截至 2026-10-27 實測：** 已有一位使用者完成 Supabase Email 驗證，iPhone 端登入診斷 10/10 通過，並成功從 iPhone 建立「PawDays測試」毛孩至雲端。只讀模擬飼主可讀 1 筆、其他帳號 0 筆；尚未完成兩個真實帳號、照片上傳下載、跨裝置及完整匯入還原實測。Email Magic Link 遇到 Supabase 預設 SMTP 每小時配額限制，不能宣稱寄信可靠性已達上線標準。
+
+## V2.4 手機版發行候選
+
+- 手機優先：16px 表單輸入避免 iOS 自動放大，增加六個分頁、編輯按鈕及底部表單的觸控區，保留安全區域。
+- 備份：完整 ZIP 先準備，再由飼主真正點擊「儲存到檔案」或下載；提供 iPhone 系統檔案選擇器直接選取 ZIP 的**空白本機**還原。
+- 離線：首次正常連線後，僅將公開 App 靜態程式快取於裝置；支援有限的離線本機試用。雲端帳號處於離線時會禁止寫入，**沒有衝突合併、背景上傳或可保證的離線同步**。
+- 資料安全：本機儲存紀錄若損毀，不會自動清空或覆寫；提供下載原始資料救援檔供技術診斷。此救援檔不保證可自動還原。
+- 相容性：新版 IndexedDB 以位元陣列保存照片，保留舊 Blob 照片讀取；需通過 Chromium 與 WebKit 測試後，才安排 iPhone Safari／Brave 實機驗收。
+- 目前仍是 **GitHub develop / Netlify Deploy Preview**，正式 main 不合併、無付費服務變更、無正式 Supabase 資料修改。
 
 ## 手機或桌機先行試用（不需 Supabase）
 
@@ -82,6 +91,7 @@ python3 -m http.server 8080
 - `style.css`：手機優先視覺設計
 - `app.js`：頁面互動、本機與雲端資料實作
 - `backup.js`：純瀏覽器 ZIP 建立器，不依賴第三方程式或外部備份網站
+- `sw.js`：只快取公開 App 外殼與圖示，網路正常時先取最新版本；不快取 Supabase Auth、雲端 API、私人照片或日記
 - `config.js`：填 Supabase **公開**專案設定
 - `supabase/001_init.sql`：資料庫與 RLS / Storage 政策
 - `tests/`：試用測試和結果說明；`docs/驗收清單.md`：雲端整合待測項目
@@ -114,14 +124,14 @@ iPhone / Android 使用者不需要手動解壓縮才能在 PawDays 還原。本
 
 PawDays 現在在 `develop` 分支加入「從 ZIP 還原到空白本機」功能。此功能**僅適用本機試用模式的 ZIP 備份**；雲端帳號資料及雲端 ZIP 備份暫時不能直接匯入。
 
-保護措施：只在本機 8 張表均沒有任何紀錄時開放匯入；對 ZIP 成員路徑、CRC、容量、照片 MIME／檔頭、紀錄 ID 及外鍵關聯執行檢查；照片使用一筆 IndexedDB transaction 寫入。若失敗，禁止啟用部分文字紀錄，也會嘗試回滾照片。請務必保留原始 ZIP；本機試用並不是正式醫療紀錄保管方案。
+保護措施：只在本機 8 張表均沒有任何紀錄時開放匯入；對 ZIP 成員路徑、CRC、容量、照片 MIME／檔頭、紀錄 ID 及外鍵關聯執行檢查；照片轉為標準位元陣列後以一筆 IndexedDB transaction 寫入；仍可讀取既有以 Blob 儲存的照片。若失敗，禁止啟用部分文字紀錄，也會嘗試回滾照片。請務必保留原始 ZIP；本機試用並不是正式醫療紀錄保管方案。
 
 **登出保護：** 為避免誤觸後重複消耗 Supabase Email Magic Link 限額，登出需再次確認；取消不會清除目前雲端登入狀態。
 
 **發布狀態：** Netlify 帳號 2026-10-27 已用盡當期 300 Credits，Production Deploy 暫停。開發集中在 GitHub `develop` 分支及草稿 PR，**不等於正式網址已更新**。請不要為了測試而自行購買 Netlify 額度。
 
 ## V2.1 新增（2026-10-26）
-- iPhone 主畫面圖示、Web App Manifest（**不是離線 App**；需要網路與網址）。
+- iPhone 主畫面圖示、Web App Manifest、公開 App 外殼 Service Worker 快取。首次連線快取完成後，部分瀏覽器可離線開啟**本機試用**並新增日記／照片；快取和本機資料可能被瀏覽器清理，**雲端資料離線時不會自動儲存或補傳**。
 - 雲端讀取失敗會顯示顯眼警告，阻止在未成功讀取時意外覆寫／新增重要雲端資料。
 - 帳號頁新增「立即重新讀取雲端紀錄」與「雲端連線診斷」，檢查登入、八張資料表和私有相簿存取。診斷不能取代 RLS 跨帳號檢測。
 - `config.example.js`：公開金鑰示範，**只修改 `config.js`**，勿使用任何機密金鑰。
