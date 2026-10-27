@@ -365,17 +365,23 @@ async function exportPhotosAndRecords(){
  try{
   const encoder=new TextEncoder(),photoFiles=[],entries=[],limit=50*1024*1024;
   let total=0;
-  const c=meta.mode==='cloud'?await getClient():null;
-  const ownerId=meta.user?.id;
-  for(const m of meta.state.media_assets){
-   if(meta.mode==='cloud'&&(!ownerId||meta.user?.id!==ownerId))throw Error('登入帳號已改變，請重新開始備份');
+  const sourceMode=meta.mode,ownerId=meta.user?.id||null;
+  // Freeze the exported data before asynchronous photo reads. A cloud refresh,
+  // login change or other update must not silently mix two points in time.
+  const snapshot=Object.fromEntries(TABLES.map(table=>[table,meta.state[table].map(row=>({...row}))]));
+  const stillOriginal=()=>meta.mode===sourceMode&&(meta.user?.id||null)===ownerId;
+  const c=sourceMode==='cloud'?await getClient():null;
+  if(!stillOriginal())throw Error('帳號已切換，已停止備份');
+  for(const m of snapshot.media_assets){
+   if(!stillOriginal())throw Error('登入帳號或模式已改變，請重新開始備份');
    let blob;
-   if(meta.mode==='guest')blob=await idbGet(m.id);
+   if(sourceMode==='guest')blob=await idbGet(m.id);
    else{
     const {data,error}=await c.storage.from(BUCKET).download(m.object_path);
     if(error)throw Error('照片下載失敗：'+error.message);
     blob=data;
    }
+   if(!stillOriginal())throw Error('備份照片讀取期間帳號已切換，已停止備份');
    if(!blob)throw Error('有照片檔案遺失，備份未完成；可先匯出純文字 JSON');
    if(!['image/jpeg','image/png','image/webp'].includes(m.mime_type))throw Error('不支援的照片格式，無法備份');
    total+=blob.size;
@@ -385,10 +391,10 @@ async function exportPhotosAndRecords(){
    photoFiles.push({media_id:m.id,file:filename,mime_type:m.mime_type,size_bytes:blob.size});
    entries.push({name:filename,data:new Uint8Array(await blob.arrayBuffer())});
   }
-  if(meta.mode==='cloud'&&meta.user?.id!==ownerId)throw Error('帳號已切換，已停止備份');
-  const manifest={schema:'pawdays-v2-full-backup',version:1,created_at:new Date().toISOString(),mode:meta.mode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:meta.state,photos:photoFiles};
+  if(!stillOriginal())throw Error('帳號已切換，已停止備份');
+  const manifest={schema:'pawdays-v2-full-backup',version:1,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
   entries.unshift({name:'records.json',data:encoder.encode(JSON.stringify(manifest,null,2))});
-  if(meta.mode!==(ownerId?'cloud':'guest')||(meta.user?.id||null)!==(ownerId||null))throw Error('帳號在準備備份時已改變，請重新執行');
+  if(!stillOriginal())throw Error('帳號在準備備份時已改變，請重新執行');
   const archive=window.PawDaysBackup.zip(entries);
   const filename='pawdays-full-'+localDate()+'.zip';
   discardPreparedBackup();
@@ -396,7 +402,7 @@ async function exportPhotosAndRecords(){
   const file=typeof File!=='undefined'?new File([archive],filename,{type:'application/zip'}):null;
   let shareable=false;
   try{shareable=Boolean(file&&navigator.canShare?.({files:[file]})&&typeof navigator.share==='function')}catch{}
-  meta.preparedBackup={url,file,filename,shareable,ownerId:ownerId||null,mode:meta.mode};
+  meta.preparedBackup={url,file,filename,shareable,ownerId,mode:sourceMode};
   const size=(archive.size/1024/1024).toFixed(2);
   modal('完整備份已準備好',
    '<div class="card-note">✅ 毛孩紀錄與 '+photoFiles.length+' 張照片已打包完成（'+size+' MB）。請點下方按鈕，將檔案存到手機。</div>'+
