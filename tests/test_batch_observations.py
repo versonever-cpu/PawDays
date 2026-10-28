@@ -24,11 +24,11 @@ with sync_playwright() as pw:
     # tap again clears the item
     chip('snack','refused').click();assert '零食' not in btn.inner_text()
     assert btn.inner_text()=='儲存 3 項：喝水、乾糧、罐頭',btn.inner_text()
-    page.locator('[data-batch-row=wet] summary').click();page.locator('[name=amt_wet]').fill('40')
+    page.locator('[data-batch-row=wet] summary').click();page.locator('[name=amt_wet]').fill('40');page.evaluate('document.activeElement?.blur()')
     # custom food requires a name
     chip('other','finished').click();btn.click();page.wait_for_timeout(200)
     assert '其他食物' in page.locator('#toast').inner_text() and len(rows())==0
-    page.locator('[name=food_other]').fill('雞胸肉');btn.click();form.wait_for(state='detached')
+    page.locator('[name=food_other]').fill('雞胸肉');page.evaluate('document.activeElement?.blur()');btn.click();form.wait_for(state='detached')
     r=rows();assert len(r)==4,r
     foods=sorted(x['food_type'] for x in r if x['kind']=='appetite');assert foods==['乾糧','罐頭','雞胸肉'],foods
     assert len({x['occurred_at'] for x in r})==1, 'one shared event time'
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     # elimination is also one sheet
     page.locator('[data-action=observationGroup][data-id=elimination]').click()
     chip('stool','soft').click();page.locator('[data-batch-row=stool] summary').click();page.locator('[name=cnt_stool]').fill('2');page.locator('[name=place_stool]').select_option('貓砂盆')
-    chip('urine','usual').click();page.locator('[data-batch-submit]').click();form.wait_for(state='detached')
+    chip('urine','usual').click();page.evaluate('document.activeElement?.blur()');page.locator('[data-batch-submit]').click();form.wait_for(state='detached')
     st=[x for x in rows() if x['kind']=='stool'][0];assert st['event_count']==2 and st['note']=='排泄地點：貓砂盆',st
     # no horizontal overflow at phone width
     page.locator('[data-action=observationGroup][data-id=diet]').click()

@@ -20,6 +20,8 @@ with sync_playwright() as pw:
     page.locator('[data-batch-row=dry] label:has([value=finished])').click();page.locator('[data-batch-row=dry] summary').click();page.locator('[name=amt_dry]').fill('35.5')
     page.locator('[data-batch-row=water] label:has([value=usual])').click();page.locator('[data-batch-row=water] summary').click();page.locator('[name=amt_water]').fill('50')
     page.evaluate("window.__clicks=[];document.addEventListener('click',e=>__clicks.push((e.target.tagName||'')+'.'+(e.target.className||'')+'#'+(e.target.dataset?.action||'')),true)")
+    # iOS blurs the field on tap-up (after touchend); desktop WebKit blurs on mousedown and can move a sticky button mid-click.
+    page.evaluate('document.activeElement?.blur()')
     page.locator('[data-batch-submit]').click()
     try: page.wait_for_selector('form[data-form=observationBatch]',state='detached',timeout=8000)
     except Exception:
