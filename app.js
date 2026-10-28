@@ -696,7 +696,7 @@ function todayDoseList(){
  if(!tasks.length)return '<div class="dose-head"><p class="smallprint">今天沒有排定用藥。</p>'+(owned('medications').some(m=>m.active)?'<button type="button" class="mini-button" data-action="medReminders">⏰ 提醒</button>':'')+'</div>';
  const done=tasks.filter(t=>t.log?.status==='taken').length;
  const legacy=tasks.some(({m})=>medSlots(m).length>1&&meta.state.medication_logs.some(l=>l.medication_id===m.id&&l.pet_id===m.pet_id&&l.dose_on===date&&!l.dose_time));
- return '<div class="today-tasks"><div class="dose-head"><p class="caption" role="status">今天已吃 '+done+' / '+tasks.length+'</p><button type="button" class="mini-button" data-action="medReminders">⏰ 提醒</button></div>'+(legacy?'<p class="card-note">今天有舊版用藥紀錄，尚未對應時段；請先核對，避免重複給藥。</p>':'')+tasks.map(({m,slot,log})=>'<div class="entry"><div class="entry-text"><strong>'+esc(m.name)+'</strong><small>'+esc((slot||'未指定時間')+(log?.status==='taken'?' · 已吃':log?.status==='skipped'?' · 已略過':' · 還沒吃'))+'</small></div><button type="button" data-action="dose" data-id="'+esc(m.id)+'" data-slot="'+esc(slot)+'" aria-pressed="'+(log?.status==='taken')+'" aria-label="'+esc(m.name+' '+slot+(log?.status==='taken'?' 取消已吃藥':' 記錄已吃藥'))+'"'+' class="mini-button dose-check'+(log?.status==='taken'?' done':'')+'"><span class="check" aria-hidden="true">'+(log?.status==='taken'?'✓':'')+'</span>'+(log?.status==='taken'?'已吃藥':'吃好了')+'</button></div>').join('')+'</div>';
+ return '<div class="today-tasks"><div class="dose-head"><p class="caption" role="status">今天已吃 '+done+' / '+tasks.length+'</p><button type="button" class="mini-button" data-action="medReminders">⏰ 提醒</button></div>'+(legacy?'<p class="card-note">今天有舊版用藥紀錄，尚未對應時段；請先核對，避免重複給藥。</p>':'')+tasks.map(({m,slot,log})=>'<div class="entry"><div class="entry-text"><strong>'+esc(m.name)+'</strong><small>'+esc((slot||'未指定時間')+(log?.status==='taken'?' · 已吃':log?.status==='skipped'?' · 已略過':' · 還沒吃'))+'</small></div><button type="button" data-action="dose" data-id="'+esc(m.id)+'" data-slot="'+esc(slot)+'" aria-pressed="'+(log?.status==='taken')+'" aria-label="'+esc(m.name+' '+slot+(log?.status==='taken'?' 取消已吃藥':' 記錄已吃藥'))+'"'+' class="mini-button dose-check'+(log?.status==='taken'?' done':'')+'">'+(log?.status==='taken'?'已吃藥 ✅':'吃藥 ☑️')+'</button></div>').join('')+'</div>';
 }
 function homeRecordShortcuts(){
  const w=weightRecords().at(-1),last=table=>owned(table).slice().sort((a,b)=>String(b.occurred_on||b.started_at).localeCompare(String(a.occurred_on||a.started_at)))[0];
@@ -831,7 +831,7 @@ function diary(){if(!currentPet())return home();const items=owned('diary_entries
 function health(){if(!currentPet())return home();const rs=owned('health_records').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));const ms=owned('medications').slice().sort((a,b)=>Number(b.active)-Number(a.active));const logs=owned('medication_logs');const today=localDate();const visits=upcomingVisits();
 return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div>${section('用藥與提醒')}`+
 (ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong>${esc(m.name)}${m.dose?` <span class="dose">${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'已停用'}${m.instructions?' · '+esc(m.instructions):''}</small></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>新增後可加入 iPhone 行事曆提醒。'))+
-`<p class="caption">提醒由 iPhone 行事曆發出；「吃好了」只是紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${r.weight_kg} kg`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
+`<p class="caption">提醒由 iPhone 行事曆發出；「吃藥 ☑️」只是紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${r.weight_kg} kg`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
 function fund(){if(!currentPet())return home();const goal=Number(currentPet().fund_target_minor||0),balance=moneyBalance(),pct=goal?Math.max(0,Math.min(100,balance/goal*100)):0,rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。')+`<div class="panel"><p class="caption">目前記帳餘額</p><div class="figure">${formatMoney(balance)}</div><div class="stat" style="margin-top:11px"><small>儲蓄目標 ${formatMoney(goal)}</small><small>${pct.toFixed(0)}%</small></div><div class="progress"><span style="width:${pct}%"></span></div><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button></div><div class="two-buttons" style="margin-top:12px"><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button>${section('基金流水帳')}`+(rs.length?rs.map(x=>row(x.kind==='deposit'?'💚':'🧾',x.note,x.occurred_on,`<span style="color:${x.kind==='deposit'?'#417454':'#985b45'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)).join(''):empty('尚無收支紀錄'))+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
 function timerString(s){return [Math.floor(s/3600),Math.floor(s%3600/60),Math.floor(s%60)].map(x=>String(x).padStart(2,'0')).join(':')}
 function walkElapsed(){return meta.walkSeconds+(meta.activeWalk?Math.max(0,Math.floor((Date.now()-meta.activeWalk)/1000)):0)}
@@ -1099,11 +1099,23 @@ function doseLog(m,date,slot){
   (slots.length===1?logs.find(l=>!l.dose_time):undefined);
 }
 function medDoseCount(m,date){return medSlots(m).filter(slot=>doseLog(m,date,slot)?.status==='taken').length}
+function shortMd(d){return Number(d.slice(5,7))+'/'+Number(d.slice(8,10))}
+function doseLabel(slot,taken){return (slot?slot+' ':'')+(taken?'已吃藥 ✅':'吃藥 ☑️')}
+function medNextDue(m,from){for(let i=1;i<=400;i++){const d=addDays(from,i);if(m.end_on&&d>m.end_on)return null;if(medDueOn(m,d))return d}return null}
+function medLastMissed(m,today){for(let i=1;i<=14;i++){const d=addDays(today,-i);if(medDueOn(m,d)&&medSlots(m).some(slot=>doseLog(m,d,slot)?.status!=='taken'))return d}return null}
 function medicationActions(m,date){
  const due=medDueOn(m,date),slots=medSlots(m);
  const legacy=slots.length>1&&meta.state.medication_logs.some(l=>l.medication_id===m.id&&l.dose_on===date&&!l.dose_time);
+ if(!due){
+  // Not scheduled today: offer something that actually helps instead of a dead label.
+  const next=medNextDue(m,date),missed=medLastMissed(m,date);
+  if(!next)return '<div class="med-actions">'+(missed?'<button class="button outline" data-action="doseBackfill" data-id="'+esc(m.id)+'" data-slot="'+esc(missed)+'">補記 '+esc(shortMd(missed))+' 吃藥</button>':'')+
+   '<button class="button secondary'+(missed?'':' wide-span')+'" data-action="medFinish" data-id="'+esc(m.id)+'">✓ 療程結束，收起來</button></div>';
+  return '<div class="med-actions"><button class="button secondary" data-action="medCalendar" data-id="'+esc(m.id)+'">⏰ 提醒</button>'+
+   '<button class="button outline" data-action="medReminderEdit" data-id="'+esc(m.id)+'">下次 '+esc(shortMd(next))+' · 調整</button></div>';
+ }
  return '<div class="med-actions"><button class="button secondary" data-action="medCalendar" data-id="'+esc(m.id)+'">⏰ 提醒</button>'+
-  (due?slots.map(slot=>{const log=doseLog(m,date,slot),taken=log?.status==='taken';return '<button class="button dose-check '+(taken?'done':'')+'" aria-pressed="'+taken+'" data-action="dose" data-id="'+esc(m.id)+'" data-slot="'+esc(slot)+'" aria-label="'+esc(m.name+' '+slot+(taken?' 取消已吃藥':' 記錄已吃藥'))+'">'+(taken?'<span class="check" aria-hidden="true">✓</span>':'<span class="check" aria-hidden="true"></span>')+esc((slot?slot+' ':'')+(taken?'已吃藥':'吃好了'))+'</button>'}).join(''):'<span class="not-today">今天不用吃</span>')+
+  slots.map(slot=>{const log=doseLog(m,date,slot),taken=log?.status==='taken';return '<button class="button dose-check '+(taken?'done':'')+'" aria-pressed="'+taken+'" data-action="dose" data-id="'+esc(m.id)+'" data-slot="'+esc(slot)+'" aria-label="'+esc(m.name+' '+slot+(taken?' 取消已吃藥':' 記錄已吃藥'))+'">'+esc(doseLabel(slot,taken))+'</button>'}).join('')+
   (legacy?'<small>舊版曾記錄今日用藥，未對應時段；不計入各次完成。</small>':'')+'</div>';
 }
 function medRepeat(m){return ['daily','every_n_days','weekly','once'].includes(m.repeat_kind)?m.repeat_kind:'daily'}
@@ -1144,7 +1156,7 @@ function medForm(m){
    '<div data-show-for="weekly"'+(kind==='weekly'?'':' hidden')+'><label class="field">星期幾</label><div class="chip-row">'+
    WEEKDAY_LABELS.map((label,i)=>'<label class="chip"><input type="checkbox" name="weekday" value="'+(i+1)+'"'+(weekdays.includes(i+1)?' checked':'')+'><span>'+label+'</span></label>').join('')+'</div></div>'+
    field(kind==='once'?'日期':'開始日期','start_on','date','required value="'+esc(m?.start_on||localDate())+'"')+
-   '<div data-show-for="daily every_n_days weekly"'+(kind==='once'?' hidden':'')+'>'+field('最後一天（留空＝長期使用）','end_on','date','value="'+esc(m?.end_on||'')+'"')+'</div>'+
+   '<div data-show-for="daily every_n_days weekly"'+(kind==='once'?' hidden':'')+'>'+field('結束日期（可留白＝長期使用）','end_on','date','value="'+esc(m?.end_on||'')+'"')+'</div>'+
    '<label class="field" for="field-alarm">手機提醒</label><select class="input" id="field-alarm" name="alarm">'+
    editOptions([['0','準時提醒'],['0,10','準時＋提前 10 分鐘'],['10','提前 10 分鐘'],['30','提前 30 分鐘']],(m?.alarm_offsets||[0]).map(Number).sort((a,b)=>a-b).join(','))+'</select>';
  }
@@ -1282,7 +1294,7 @@ function calendarEventsForMed(m,pet){
  const sig=calendarSig([m.name,m.dose,times,kind,m.repeat_interval,weekdays,start,m.end_on,alarms]);
  return times.map((t,i)=>({uid:'med-'+safeUid(m.id)+'-'+sig+'-'+i,title:('💊 '+pet.name+'｜'+m.name+(m.dose?' '+m.dose:'')).slice(0,120),
   start:start+'T'+t,durationMin:10,alarmsMin:alarms,
-  description:((m.instructions?'獸醫指示：'+m.instructions+'\n':'')+'由 PawDays 建立。餵完藥記得回 App 按「吃好了」。').slice(0,1000),...(repeat?{repeat}:{})}));
+  description:((m.instructions?'獸醫指示：'+m.instructions+'\n':'')+'由 PawDays 建立。餵完藥記得回 App 按「吃藥」。').slice(0,1000),...(repeat?{repeat}:{})}));
 }
 function calendarEventForVisit(h,pet){
  const {date,time}=visitParts(h.next_visit_at);if(!date)throw Error('回診時間不正確');
@@ -2426,9 +2438,24 @@ if(action==='medReminders'){
 }
 if(action==='medReminderEdit'){const m=owned('medications').find(x=>x.id===id&&x.active);if(!m)throw Error('找不到這個用藥');return modal('吃藥提醒',medForm(m))}
 
-if(action==='dose'){
- const m=owned('medications').find(x=>x.id===id),date=localDate();
- if(!m?.active||!medDueOn(m,date))throw Error('今天沒有排定這項用藥，未變更打卡');
+if(action==='doseBackfill'){
+ const m=owned('medications').find(x=>x.id===id),date=String(slot||'');
+ if(!m?.active||!validDate(date)||date>=localDate()||dayNumber(localDate())-dayNumber(date)>14||!medDueOn(m,date))throw Error('只能補記最近 14 天內排定的用藥');
+ const slots=medSlots(m),open=slots.filter(t=>doseLog(m,date,t)?.status!=='taken');
+ if(!open.length)throw Error('這天已經記錄過了');
+ return modal('補記吃藥','<p class="smallprint">'+esc(m.name)+' · '+esc(mdText(date))+'。只補記確定有吃的時段。</p>'+open.map(t=>'<button type="button" class="button dose-check wide" data-action="doseOn" data-id="'+esc(m.id)+'" data-slot="'+esc(date+'|'+t)+'">'+esc((t?t+' ':'')+'有吃 ☑️')+'</button>').join(''));
+}
+if(action==='medFinish'){
+ const m=owned('medications').find(x=>x.id===id&&x.active);if(!m)throw Error('找不到這個用藥');
+ const btn=document.querySelector('[data-action=medFinish][data-id="'+CSS.escape(id)+'"]');
+ if(btn&&btn.dataset.confirm!=='1'){btn.dataset.confirm='1';btn.textContent='再按一次：收起「'+m.name+'」';return}
+ await write('medications',{active:false},'update',m.id);
+ return afterWrite('已收起「'+m.name+'」；紀錄保留，可在編輯中重新啟用');
+}
+if(action==='dose'||action==='doseOn'){
+ let date=localDate();if(action==='doseOn'){const parts=String(slot||'').split('|');date=parts[0];slot=parts[1]??'';if(!validDate(date)||date>localDate()||dayNumber(localDate())-dayNumber(date)>14)throw Error('補記日期不正確')}
+ const m=owned('medications').find(x=>x.id===id);
+ if(!m?.active||!medDueOn(m,date))throw Error(action==='doseOn'?'那天沒有排定這項用藥':'今天沒有排定這項用藥，未變更打卡');
  const slots=medSlots(m);if(slot===undefined&&slots.length===1)slot=slots[0];
  if(!slots.includes(slot))throw Error('請選擇正確的用藥時段');
  const record=doseLog(m,date,slot);
@@ -2439,7 +2466,7 @@ if(action==='dose'){
   const values={pet_id:m.pet_id,medication_id:m.id,dose_on:date,status:'taken',...(v25Ready()?{dose_time:slot||null}:{})};
   await write('medication_logs',meta.user?{...values,owner_id:meta.user.id}:values);
  }
- return afterWrite(cancel?'已取消這次吃藥紀錄':'已記錄：吃好了');
+ return afterWrite(cancel?'已取消這次吃藥紀錄':action==='doseOn'?'已補記 '+mdText(date)+' 吃藥':'已記錄：吃藥 ✅');
 }
 if(action==='walkToggle'){if(meta.activeWalk){meta.walkSeconds=walkElapsed();meta.activeWalk=null}else meta.activeWalk=Date.now();render();return}
 if(action==='walkReset'){meta.activeWalk=null;meta.walkSeconds=0;render();toast('已取消未儲存的散步計時');return}

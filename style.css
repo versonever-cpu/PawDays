@@ -177,3 +177,8 @@ details.visit-extra summary{min-height:44px;display:flex;align-items:center;font
 .dose-check.done .check{background:#fff;border-color:#fff;color:#3f6b49}
 .mini-button.dose-check{min-height:44px;padding:0 14px;border-radius:22px}
 .observation-group.grooming{background:#f3eefa;border-color:#cfc2e2}
+/* iOS Safari gives date/time inputs an intrinsic min width that ignores width:100% and
+   overflows the card / overlaps neighbours. Reset appearance so they obey the layout. */
+input[type=date].input,input[type=time].input{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+input[type=date].input::-webkit-date-and-time-value,input[type=time].input::-webkit-date-and-time-value{text-align:left;min-width:0}
+.med-actions .wide-span{grid-column:1/-1}

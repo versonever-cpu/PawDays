@@ -69,7 +69,7 @@ with sync_playwright() as pw:
     assert page.evaluate('meta.state.health_records[0].note')=='疫苗'
     # Humane medication labels
     page.locator('.tabbar [data-tab=health]').click();t=page.locator('#screen').inner_text()
-    assert '⏰ 提醒' in t and '吃好了' in t and '完成打卡' not in t and '加入行事曆' not in t
+    assert '⏰ 提醒' in t and '吃藥 ☑️' in t and '完成打卡' not in t and '加入行事曆' not in t
     assert not errors,errors
     browser.close()
 print('PASS: one-sheet diet/elimination batch, toggle-off, custom food, shared time, batch undo, repeat, med reminder entry')
