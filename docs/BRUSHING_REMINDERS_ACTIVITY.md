@@ -33,5 +33,7 @@
 - `tests/test_brushing_schedules.py`：實際操作梳毛、多次完成／復原、月末與閏日、改名保留／改日期重設、未來月曆、12 次明確行事曆、舊新 ZIP、非法間隔與持續錯誤。
 - `tests/test_reminder_choices_activity.py`：選項保存、零選項拒絕、先保存再開行事曆／行事曆失敗、舊偏好、毛孩隔離、活動起日邊界／跨午夜／原始秒數加總、篩選／分頁／看診統計、320/390/430px 手機版。
 - `tests/check_routine_transactions_pglite.mjs`：新補丁可重跑、梳毛允許／未知種類拒絕、非法基準拒絕；完整原子交易、回覆遺失重試、帳號隔離與修改後拒絕復原仍通過。
-- 本機完整 59/59；後續手機操作與回饋補測通過。GitHub Chromium/WebKit 最終結果待完成後記錄。
+- 本機完整 59/59；後續手機操作與回饋補測通過。最終測試提交 `b774239a881ff2cb2db1d1abb92431241b24a88a` 的 [GitHub Actions 40745053547](https://github.com/versonever-cpu/PawDays/actions/runs/40745053547) completed/success，Chromium 與 Safari 引擎 WebKit 全部通過。
+- 首輪 WebKit 的既有用藥檢查在提示顯示轉場前讀取文字而失敗；補上等待本次提示與實際可見狀態後通過，保留原寫入、去重、畫面讀回失敗及跨帳號檢查。該修正只改測試與文件，App 程式與已測版本 `69ab81d44825ec17aab55516e38fa682de0bb567` 相同。
+- 同一最終測試 SHA 的 Netlify deploy-preview success。Work 瀏覽器先前受 Netlify 私人站保護，本輪未將部署畫面列為已驗證。PR #6 恢復草稿；後續只更新文件，main 不變。
 - 真實 iPhone、正式登入寫入、系統行事曆匯入／提示聲仍待驗收；自動測試不是實機證據。其他未完成模組維持原推出前範圍。
