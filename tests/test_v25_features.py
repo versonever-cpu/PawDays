@@ -122,7 +122,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('[data-action=editPet]').first.click()
             form = page.locator('form[data-form=petEdit]')
             form.locator('[name=breed]').fill('米克斯')
-            form.locator('summary').click()
+            if form.locator('details').first.get_attribute('open') is None:form.locator('summary').click()
             form.locator('[name=sex]').select_option('male')
             form.locator('[name=neutered]').select_option('yes')
             form.locator('[name=microchip_no]').fill('900123456789012')
