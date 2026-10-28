@@ -31,7 +31,14 @@ with sync_playwright() as pw:
     page.evaluate("""()=>{const p=currentPet();meta.state.fund_transactions=[{id:'before',pet_id:p.id,occurred_on:'2026-01-01',kind:'deposit',amount_minor:100000,note:'期初'},{id:'in',pet_id:p.id,occurred_on:'2026-02-01',kind:'deposit',amount_minor:30000,note:'存入'},{id:'out',pet_id:p.id,occurred_on:'2026-02-02',kind:'expense',amount_minor:12000,note:'支出'},{id:'foreign',pet_id:'foreign',occurred_on:'2026-02-02',kind:'expense',amount_minor:999999,note:'不可顯示'}];fundPeriodSummary('2026-02-01','2026-02-28')}""")
     summary=page.locator('.fund-period-summary').inner_text();assert '1,000' in summary and '300' in summary and '120' in summary and '1,180' in summary
     assert '不可顯示' not in page.locator('.modal').inner_text()
-    page.locator('[name=period_from]').fill('2026-03-01');page.locator('form[data-form=fundPeriod] button[type=submit]').click();assert '起訖日期' in page.locator('#toast').inner_text()
+    form=page.locator('form[data-form=fundPeriod]')
+    form.locator('[name=period_from]').fill('2026-03-01');form.locator('button[type=submit]').click()
+    # WebKit can return from click before the async submit catch has displayed this
+    # attempt's error; wait for the persistent message as well as its visible toast.
+    expect(form.locator('[data-form-error]')).to_contain_text('起訖日期')
+    expect(page.locator('#toast')).to_be_visible();expect(page.locator('#toast')).to_contain_text('起訖日期')
+    assert form.locator('[name=period_from]').input_value()=='2026-03-01'
+    assert page.locator('.fund-period-summary').inner_text()==summary and '不可顯示' not in page.locator('.modal').inner_text()
     assert not errors,errors
     browser.close()
 print('PASS: independent anniversary intent/calendar, tracker visibility/order and exact scoped fund summary')
