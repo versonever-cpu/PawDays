@@ -26,6 +26,7 @@
 - MD5：健康 `f388a40417f9fff66ecb6091428a6f2d`；照護原欄位 `d41d8cd98f00b204e9800998ecf8427e`；政策 `a659de552b0fcab8fbd7028cd960cd98`。
 - 正式函式 prosrc MD5 `82f292fbf451652cfd3414f257a4c849` 與本機隔離測試來源一致。原有漏洩密碼保護警示不變，未更動 Auth。[Supabase 說明](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)。
 - ZIP v3 直接保留新的照護種類與日期基準，新版可還原舊 v1/v2/v3；新梳毛備份應由新版還原，舊版不保證辨識新種類。裝置提醒偏好仍不含於紀錄 ZIP。
+- 若需退回舊前端，保留新增欄位與已允許的照護種類；不以刪欄位、限縮種類或刪紀錄回退。新梳毛備份使用新版還原。
 
 ## 驗證
 

@@ -83,7 +83,11 @@ with sync_playwright() as pw:
     form=page.locator('form[data-form=medicationEdit]');form.locator('[name=reminder_time]').fill('11:20')
     page.evaluate('window.__refreshError=true')
     form.locator('button[value=calendar]').click();page.wait_for_function('!document.querySelector(".modal")')
-    assert '用藥已寫入雲端' in page.locator('#toast').inner_text()
+    # A new sheet hides the previous toast. Wait for this write's feedback and
+    # its visibility transition, rather than reading WebKit before its paint.
+    page.wait_for_function("document.getElementById('toast').textContent.includes('用藥已寫入雲端') && document.getElementById('toast').classList.contains('show')")
+    page.locator('#toast').wait_for(state='visible')
+    assert '用藥已寫入雲端' in page.locator('#toast').inner_text(), page.locator('#toast').text_content()
     assert page.evaluate('window.__calendar.length')==calls
     assert page.evaluate('window.__tables.medications.length')==1
     assert page.evaluate('window.__tables.medications[0].dose_times')==['11:20','20:00']
