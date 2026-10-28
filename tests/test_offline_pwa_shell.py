@@ -1,6 +1,7 @@
 """Offline PWA guest app shell: no private API caching, guests can reopen and save locally."""
 from pathlib import Path
 import base64
+import re
 import shutil
 import tempfile
 import os
@@ -10,6 +11,8 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1]
+SHELL_CACHE=re.search(r"const SHELL_CACHE='([^']+)'",(ROOT/'sw.js').read_text()).group(1)
+assert "const OFFLINE_SHELL_CACHE='"+SHELL_CACHE+"'" in (ROOT/'app.js').read_text(), 'App diagnostics and worker must repair the same cache'
 class QuietHandler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
  def end_headers(self):
@@ -54,19 +57,19 @@ with tempfile.TemporaryDirectory() as td:
    assert page.locator('.hero h2').inner_text()=='離線仍在'
    # Simulate an incomplete first install. An owner-tapped diagnostic repairs only
    # the missing public file; it must never overwrite IndexedDB or pet records.
-   page.evaluate("""async () => {
-    const c=await caches.open('pawdays-app-shell-v2.5.0');
+   page.evaluate("""async name => {
+    const c=await caches.open(name);
     await c.delete(new URL('icons/icon-512.png',location.href).href);
-   }""")
+   }""",SHELL_CACHE)
    page.locator('#account-btn').click()
    page.locator('[data-action=offlineCheck]').click()
    page.get_by_text('iPhone 離線準備結果',exact=True).wait_for(timeout=20000)
    assert '公開程式檔快取 9/9' in page.locator('.modal').inner_text()
    assert '✅ 已備妥' in page.locator('.modal').inner_text()
-   assert page.evaluate("""async () => {
-     const c=await caches.open('pawdays-app-shell-v2.5.0');
+   assert page.evaluate("""async name => {
+     const c=await caches.open(name);
      return Boolean(await c.match(new URL('icons/icon-512.png',location.href).href));
-   }"""), 'The missing public file was not restored'
+   }""",SHELL_CACHE), 'The missing public file was not restored'
    page.locator('[data-action=close]').click()
    assert page.locator('.hero h2').inner_text()=='離線仍在'
    # Preview links and email redirects can append a query to the same page.
@@ -124,3 +127,4 @@ with tempfile.TemporaryDirectory() as td:
  finally:
   server.shutdown();server.server_close()
 print('PASS: cached PawDays PWA reopens offline; user-created guest records persist and stay local')
+

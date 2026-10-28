@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     assert page.get_by_text('就醫 · 健康檢查正常').count()==1
     page.locator('[data-action=addMedication]').click()
     page.locator('[name=name]').fill('獸醫處方 A')
-    page.locator('form[data-form=medication] button').click()
+    page.locator('form[data-form=medication] button[value=save]').click()
     page.wait_for_timeout(80)
     assert page.get_by_text('獸醫處方 A').count()==1
     page.locator('[data-action=dose]').click()
@@ -97,3 +97,4 @@ with sync_playwright() as pw:
     print('PASS: pet creation, diary, health, medication, fund, persistent guest records and JS error check')
     print('NOT TESTED: actual Supabase auth/RLS/storage, guest photo persistence, native notifications and StoreKit')
     browser.close()
+

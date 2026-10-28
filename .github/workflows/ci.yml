@@ -144,6 +144,10 @@ jobs:
         run: python tests/test_v25_features.py
       - name: V2.5 cloud writes stay compatible before and after the database patch
         run: python tests/test_v25_cloud_schema.py
+      - name: Camera entry, avatar framing, home order and save-to-calendar flow
+        run: python tests/test_v252_mobile_flows.py
+      - name: Cloud save intent, duplicate submission and reminder isolation
+        run: python tests/test_v252_cloud_flows.py
 
   webkit-mobile:
     name: Safari-engine mobile testing
@@ -175,4 +179,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_v25_features.py
       - name: V2.5 cloud schema compatibility on Safari WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_v25_cloud_schema.py
+      - name: Camera entry, framing and save-to-calendar on Safari WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_v252_mobile_flows.py
+      - name: Cloud save intent and stale reminder isolation on Safari WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_v252_cloud_flows.py
 

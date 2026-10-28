@@ -52,7 +52,7 @@ with sync_playwright() as pw:
  assert page.get_by_text('體重 · 已更新健康紀錄').count()==1
  page.locator('[data-action=addMedication]').click()
  page.locator('form[data-form=medication] [name=name]').fill('獸醫備忘')
- page.locator('form[data-form=medication] button').click()
+ page.locator('form[data-form=medication] button[value=save]').click()
  # V2.5: calendar opens a confirmation sheet; without the PWA service worker it must not offer a broken link.
  page.locator('[data-action=medCalendar]').click()
  sheet=page.locator('.modal').inner_text()
@@ -74,7 +74,7 @@ with sync_playwright() as pw:
  page.locator('[data-action=close]').first.click()
  page.locator('[data-action=editMedication]').click()
  page.locator('form[data-form=medicationEdit] [name=active]').select_option('no')
- page.locator('form[data-form=medicationEdit] button').click()
+ page.locator('form[data-form=medicationEdit] button[value=save]').click()
  assert page.locator('[data-action=dose]').count()==0
  assert page.get_by_text('已停用',exact=False).count()>=1
  page.locator('.tabbar [data-tab=fund]').click()
@@ -92,3 +92,4 @@ with sync_playwright() as pw:
  assert not errs,errs
  browser.close()
 print('PASS: diary/health/medication/fund edits without deleting prior rows')
+

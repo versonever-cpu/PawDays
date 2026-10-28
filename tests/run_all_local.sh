@@ -17,13 +17,13 @@ for t in test_local_ui test_mobile_layout test_offline_ui test_offline_pwa_shell
          test_email_otp_flow test_google_social_auth test_real_indexeddb_restore test_legacy_blob_photos test_integrity_races; do
   run python3 "tests/$t.py"
 done
-for extra in tests/test_v25_*.py; do [ -e "$extra" ] && run python3 "$extra"; done
+for extra in tests/test_v25*.py; do [ -e "$extra" ] && run python3 "$extra"; done
 if [ "${WEBKIT:-0}" = 1 ]; then
   run python3 tests/test_webkit_smoke.py
   for t in test_real_indexeddb_restore test_offline_pwa_shell test_integrity_races test_magic_link_in_app test_email_otp_flow test_google_social_auth; do
     run env PAWDAYS_BROWSER=webkit python3 "tests/$t.py"
   done
-  for extra in tests/test_v25_*.py; do [ -e "$extra" ] && run env PAWDAYS_BROWSER=webkit python3 "$extra"; done
+  for extra in tests/test_v25*.py; do [ -e "$extra" ] && run env PAWDAYS_BROWSER=webkit python3 "$extra"; done
 fi
 echo "passed=$pass failed=$fail"; for f in "${failed[@]}"; do echo "  - $f"; done
 [ "$fail" = 0 ]

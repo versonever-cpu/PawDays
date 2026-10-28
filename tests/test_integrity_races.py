@@ -106,14 +106,14 @@ window.__runIntegrityTests=async()=>{
  // Image decoding and service-worker readiness can finish after an account switch.
  meta.state=fresh();meta.state.pets=[base.pets[0]];meta.currentPet='p1';
  let releaseAvatar,photoSaves=0;
- avatarImage=()=>new Promise(resolve=>releaseAvatar=resolve);
+ avatarSource=()=>new Promise(resolve=>releaseAvatar=resolve);
  savePhoto=async()=>{photoSaves++;return 'unexpected'};
  const avatarForm=document.createElement('form');avatarForm.dataset.form='avatarUpload';
  avatarForm.innerHTML='<input name="petId" value="p1"><input name="photo" type="file">';
- const avatarPending=handleSubmit(avatarForm).then(()=>false,error=>/帳號已切換/.test(error.message));
+ const avatarPending=handleSubmit(avatarForm);
  enterCloudUser({id:'avatar-other',email:'avatar@example.invalid'});
  releaseAvatar(new File([bytes],'avatar.jpg',{type:'image/jpeg'}));
- if(!await avatarPending||photoSaves!==0)throw Error('Avatar decoding crossed an account boundary');
+ await avatarPending;if(photoSaves!==0||meta.avatarCrop||document.querySelector('#avatar-crop-canvas'))throw Error('Avatar decoding crossed an account boundary');
 
  meta.mode='guest';meta.user=null;meta.state=fresh();meta.state.pets=[base.pets[0]];meta.currentPet='p1';
  meta.state.medications=[{id:'med1',pet_id:'p1',name:'private-med',active:true,reminder_time:'08:00'}];

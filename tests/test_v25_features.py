@@ -143,11 +143,14 @@ with tempfile.TemporaryDirectory() as td:
 
             # --- avatar: pick from phone, square-cropped, survives reload, remove / pick from album ---
             page.locator('.hero [data-action=avatarMenu]').click()
-            page.locator('form[data-form=avatarUpload] [name=photo]').set_input_files(str(photo))
+            page.locator('form[data-avatar-source=library] [name=photo]').set_input_files(str(photo))
+            page.locator('[data-action=avatarCropSave]').wait_for()
+            assert not state()['media_assets']  # Picking a photo alone does not persist it.
+            page.locator('[data-action=avatarCropSave]').click()
             page.wait_for_function("document.getElementById('toast').textContent.includes('大頭照已更新')", timeout=15000)
             page.locator('.hero img.pet-photo').wait_for()
             size = page.evaluate("(() => {const i=document.querySelector('.hero img.pet-photo');return [i.naturalWidth,i.naturalHeight]})()")
-            assert size == [600, 600], size
+            assert size == [640, 640], size
             s = state()
             avatar_id = s['pets'][0]['avatar_media_id']
             media = [m for m in s['media_assets'] if m['id'] == avatar_id]
@@ -160,10 +163,12 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('.hero [data-action=avatarMenu]').click()
             page.locator('[data-action=avatarRemove]').click()
             page.wait_for_function("!document.querySelector('.hero img.pet-photo')")
-            assert state()['pets'][0]['avatar_media_id'] is None and len(state()['media_assets']) == 1
+            assert state()['pets'][0]['avatar_media_id'] is None and len(state()['media_assets']) == 2
             page.locator('.hero [data-action=avatarMenu]').click()
             page.locator(f'[data-action=avatarPick][data-id="{avatar_id}"]').click()
+            page.locator('[data-action=avatarCropSave]').click()
             page.locator('.hero img.pet-photo').wait_for()
+            avatar_id = state()['pets'][0]['avatar_media_id']
 
             # --- medication: every 2 days, two times, ends in 10 days, two alarms ---
             page.locator('.tabbar [data-tab=health]').click()
