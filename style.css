@@ -182,3 +182,12 @@ details.visit-extra summary{min-height:44px;display:flex;align-items:center;font
 input[type=date].input,input[type=time].input{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 input[type=date].input::-webkit-date-and-time-value,input[type=time].input::-webkit-date-and-time-value{text-align:left;min-width:0}
 .med-actions .wide-span{grid-column:1/-1}
+/* Fund: categories and this-month breakdown */
+.fund-cats{margin-bottom:6px}
+.fund-month{margin-top:12px}
+.fund-diff{display:block;color:var(--muted);margin:2px 0 10px}
+.fund-bar{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.fund-bar-track{height:10px;border-radius:5px;background:#eef1ea;overflow:hidden}
+.fund-bar-track span{display:block;height:100%;background:#985b45;border-radius:5px}
+.fund-bar-value{font-weight:700;color:#5c3d31}
+.fund-month-total{font-size:32px;font-weight:800;letter-spacing:-1px}

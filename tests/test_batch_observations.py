@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     page.evaluate('close()')
     # Optional notes: fund and health records save without typing a note.
     page.evaluate("handleAction('fundExpense')");page.locator('form[data-form=fund] [name=amount]').fill('5846');page.locator('form[data-form=fund] button:not([type=button])').first.click();page.locator('form[data-form=fund]').wait_for(state='detached')
-    assert page.evaluate('meta.state.fund_transactions[0].note')=='支出'
+    assert page.evaluate('meta.state.fund_transactions[0].note')=='分類：醫療'
     page.evaluate("handleAction('addHealth')");page.locator('form[data-form=health] [name=kind]').select_option('vaccine');page.locator('form[data-form=health] button:not([type=button])').first.click();page.locator('form[data-form=health]').wait_for(state='detached')
     assert page.evaluate('meta.state.health_records[0].note')=='疫苗'
     # Humane medication labels
