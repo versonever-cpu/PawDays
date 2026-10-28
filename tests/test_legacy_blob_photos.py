@@ -51,10 +51,12 @@ with tempfile.TemporaryDirectory() as td:
     });
    }""")
    page.reload()
-   page.locator('.tabbar [data-tab=gallery]').click()
+   page.locator('.tabbar [data-tab=diary]').click()
+   page.locator('.memory-nav [data-tab=gallery]').click()
    page.wait_for_function('document.querySelector(".gallery-item img")?.naturalWidth===1',timeout=12000)
    assert not errors,errors
    browser.close()
  finally:
   server.shutdown();server.server_close()
 print('PASS: historical Blob photos stay readable after byte-format IndexedDB update')
+

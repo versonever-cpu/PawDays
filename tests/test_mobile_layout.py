@@ -14,7 +14,7 @@ with sync_playwright() as pw:
   errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
   page.set_content(HTML);page.add_style_tag(content=CSS);page.evaluate('window.PAWDAYS_CONFIG={}')
   page.evaluate(JS)
-  assert page.locator('.tabbar button').count()==6
+  assert page.locator('.tabbar button').count()==5
   sizes=page.locator('.tabbar button').evaluate_all('(nodes)=>nodes.map(n=>({width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height}))')
   assert all(item['width']>=40 and item['height']>=44 for item in sizes), (width,sizes)
   assert page.evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'),width
@@ -30,4 +30,5 @@ with sync_playwright() as pw:
   assert not errors,(width,errors)
   page.close()
  browser.close()
-print('PASS: narrow iPhone widths, six tappable tabs, no zooming text inputs, accessible modal')
+print('PASS: narrow iPhone widths, five tappable tabs, no zooming text inputs, accessible modal')
+

@@ -106,6 +106,12 @@ jobs:
         run: python tests/test_corrupt_guest_rescue.py
       - name: Confirm iPhone Home Screen guide safeguards guest data
         run: python tests/test_install_guidance.py
+      - name: Daily weight entry, chart, precision and safe undo
+        run: python tests/test_daily_weight.py
+      - name: Cloud weight duplicate submission and conditional undo
+        run: python tests/test_daily_weight_cloud.py
+      - name: Memories integration and calendar timeline
+        run: python tests/test_memories_calendar.py
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -184,3 +190,11 @@ jobs:
       - name: Cloud save intent and stale reminder isolation on Safari WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_v252_cloud_flows.py
 
+
+      - name: Weight chart and safe entry on Safari WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_daily_weight.py
+      - name: Cloud weight feedback and conditional undo on Safari WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_daily_weight_cloud.py
+
+      - name: Memories and month timeline on Safari WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_memories_calendar.py
