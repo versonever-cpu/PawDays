@@ -901,18 +901,21 @@ async function checkOfflineShell(){
  return tests;
 }
 async function handleAction(action,id){
-if(action==='vetSummary'){
+if(action==='vetSummary'||action==='vetSummaryFilter'){
+ const from=action==='vetSummaryFilter'?$('vet-from')?.value||'':'';
+ const to=action==='vetSummaryFilter'?$('vet-to')?.value||'':'';
+ if(from&&to&&from>to)throw Error('開始日期不可晚於結束日期');
  const pet=currentPet();if(!pet)throw Error('請先選擇毛孩');
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端資料尚未讀取完成');
- const records=owned('health_records').slice().sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));
+ const records=owned('health_records').filter(h=>(!from||h.occurred_on>=from)&&(!to||h.occurred_on<=to)).slice().sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));
  const meds=owned('medications').filter(m=>m.active);
  const lines=['【看診摘要】','毛孩：'+pet.name,'種類：'+(pet.species==='cat'?'貓':'狗'),'','【健康紀錄】'];
- if(!records.length)lines.push('尚無健康紀錄。');
+ if(!records.length)lines.push('所選期間沒有健康紀錄。');
  records.forEach(h=>lines.push('• '+h.occurred_on+'｜'+(labelKind[h.kind]||'其他')+'｜'+h.note+(h.weight_kg?'｜'+h.weight_kg+' kg':'')));
  lines.push('','【使用中用藥】');if(!meds.length)lines.push('尚無用藥備忘。');
  meds.forEach(m=>lines.push('• '+m.name+'｜'+(m.reminder_time?.slice(0,5)||'時間未設定')+(m.instructions?'｜'+m.instructions:'')));
  lines.push('','此摘要由飼主自行紀錄，請與獸醫確認。');
- return modal('看診摘要','<p class="smallprint">可先修改與刪除不想分享的內容，再複製給獸醫；不會自動傳送或更新。</p><textarea id="care-handoff-text" class="input" rows="12" aria-label="看診摘要內容">'+esc(lines.join('\n'))+'</textarea><button type="button" class="button wide" data-action="copyCareHandoff">複製看診摘要</button>');
+ return modal('看診摘要','<label class="field" for="vet-from">開始日期（可留空）</label><input class="input" id="vet-from" type="date" value="'+esc(from)+'"><label class="field" for="vet-to">結束日期（可留空）</label><input class="input" id="vet-to" type="date" value="'+esc(to)+'"><button type="button" class="button secondary wide" data-action="vetSummaryFilter">依日期重新整理摘要</button><p class="smallprint">重新整理會取代已手動修改的摘要內容。用藥列出目前使用中的項目，不受日期篩選。</p><p class="smallprint">可先修改與刪除不想分享的內容，再複製給獸醫；不會自動傳送或更新。</p><textarea id="care-handoff-text" class="input" rows="12" aria-label="看診摘要內容">'+esc(lines.join('\n'))+'</textarea><button type="button" class="button wide" data-action="copyCareHandoff">複製看診摘要</button>');
 }
 if(action==='careHandoff'){
  const pet=currentPet();if(!pet)throw Error('請先選擇毛孩');
