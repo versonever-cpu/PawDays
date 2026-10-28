@@ -15,12 +15,26 @@ with sync_playwright() as pw:
     assert page.locator('[name=breed]').get_attribute('list') is None
     assert page.locator('[name=joined_label]').input_value()=='收編日'
     page.locator('[name=joined_on]').fill('2026-01-01');page.locator('[name=birthday]').fill('2020-01-01')
-    page.locator('[name=profile_color]').fill('#a855aa');page.locator('[name=joined_label]').fill('相遇日');page.locator('[name=profile_memo]').fill('喜歡陪玩')
+    page.locator('[name=name]').fill('保留編輯測試狗')
+    page.locator('[data-action=editJoinedLabel]').click();page.locator('#profile-label-draft').fill('相遇日');page.locator('[data-action=applyProfileEditor]').click()
+    assert page.locator('[name=name]').input_value()=='保留編輯測試狗'
+    assert page.locator('[data-joined-date-label]').inner_text()=='相遇日'
+    page.locator('[data-action=editJoinedLabel]').click();page.locator('#profile-label-draft').fill('取消測試');page.keyboard.press('Escape');assert page.locator('[name=joined_label]').input_value()=='相遇日'
+    page.locator('[data-action=editProfileColor]').click();page.locator('#profile-color-hex').fill('#a855aa');page.locator('[data-action=cancelProfileEditor]').last.click()
+    assert page.locator('[name=profile_color]').input_value()=='#416b54'
+    page.locator('[data-action=editProfileColor]').click();page.locator('#profile-color-hex').fill('bad');page.locator('[data-action=applyProfileEditor]').click()
+    assert '有效色碼' in page.locator('[data-profile-editor-error]').inner_text()
+    page.locator('[data-action=profileColorPreset][data-id="#ca6900"]').click();assert page.locator('#profile-color-hex').input_value()=='#ca6900'
+    page.locator('#profile-color-hex').fill('#a855aa');page.locator('[data-action=applyProfileEditor]').click()
+    assert page.locator('[name=profile_color]').input_value()=='#a855aa'
+    page.set_viewport_size({'width':320,'height':720});page.locator('[data-action=editProfileColor]').click();assert page.locator('dialog').evaluate('(d)=>d.scrollWidth<=d.clientWidth');page.locator('[data-action=cancelProfileEditor]').last.click();page.set_viewport_size({'width':390,'height':844})
+    assert page.evaluate('currentPet().profile_details?.color||null') is None
+    page.locator('[name=profile_memo]').fill('喜歡陪玩')
     page.locator('[name=stopped_on]').fill('2026-10-01');page.locator('form[data-form=petEdit] button[type=submit]').click()
     data=page.evaluate('meta.state.pets[0].profile_details');assert data['color']=='#a855aa' and data['memo']=='喜歡陪玩'
     assert '相遇日' in page.locator('.pet-date-grid').inner_text() and '奔向彩虹的日子' in page.locator('.pet-date-grid').inner_text()
     page.evaluate('loadGuest();render()');assert page.evaluate('currentPet().profile_details.memo')=='喜歡陪玩'
-    assert page.locator('.rainbow-memorial').inner_text()==page.evaluate("'🌈 在彩虹橋畔悠遊 '+Math.max(0,dayNumber(localDate())-dayNumber('2026-10-01')).toLocaleString('zh-TW')+' 天'")
+    assert page.locator('.rainbow-memorial').inner_text()==page.evaluate("'🌈在彩虹橋🍀悠遊 '+Math.max(0,dayNumber(localDate())-dayNumber('2026-10-01')).toLocaleString('zh-TW')+' 天'")
     page.locator('[data-action=petProfile]').click();page.locator('[name=stopped_on]').fill('2099-01-01');page.locator('form[data-form=petEdit] button[type=submit]').click();assert '彩虹日期' in page.locator('#toast').inner_text();assert page.evaluate('currentPet().profile_details.stopped_on')=='2026-10-01';page.locator('[data-action=clearRainbowDate]').click();assert page.locator('[name=stopped_on]').input_value()=='';page.locator('form[data-form=petEdit] button[type=submit]').click()
     try: expect(page.locator('form[data-form=petEdit]')).to_have_count(0)
     except Exception:
