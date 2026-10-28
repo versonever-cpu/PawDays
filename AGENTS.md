@@ -59,3 +59,7 @@ Implement/test routine work directly when authorized. Report what was actually t
 ## 2026-10-29 care transaction follow-up
 - Owner continuing authorization covers the additive `pawdays_routine_transaction` invoker function; applied migrations `pawdays_atomic_care_transactions` and `pawdays_care_retry_history_guard`. Preserve existing owner RLS. Anonymous execution is revoked. Production health/routine records and all 43 policies were unchanged. See docs/TODAY_TASKS_AND_MOBILE_AUDIT.md.
 - Care completions/undo must use this atomic RPC in cloud mode; never fall back to separate history/schedule writes. Preserve original snapshots and fixed retry IDs.
+
+## 2026-10-29 brushing / fixed calendar origin
+- Owner continuing authorization covers applied `pawdays_brushing_and_fixed_care_anchor`. New optional `care_routines.schedule_anchor_on` and kind `brush` are supported; retain the origin across clamped month/year completions and atomic undo. No backfill or policy changes. See docs/BRUSHING_REMINDERS_ACTIVITY.md.
+- Monthly/yearly care calendar exports use bounded explicit dates matching the App (at most 12 occurrences / 5 years), because naive RRULEs skip nonexistent dates. Do not claim device notification delivery or old calendar removal is verified.

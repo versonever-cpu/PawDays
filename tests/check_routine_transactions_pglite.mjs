@@ -33,15 +33,20 @@ await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub',
 
 const txPatch=readFileSync(new URL('supabase/patches/routine-atomic-transactions.sql',root),'utf8');
 await db.exec('reset role');await db.exec(txPatch);await db.exec(txPatch);
+const anchorPatch=readFileSync(new URL('supabase/patches/care-brushing-fixed-anchor.sql',root),'utf8');
+await db.exec(anchorPatch);await db.exec(anchorPatch);
 check('anon cannot call',!(await one("select has_function_privilege('anon','public.pawdays_routine_transaction(jsonb,jsonb,jsonb,text)','execute') p")).p);
 check('function is security invoker',!(await one("select prosecdef d from pg_proc where oid='public.pawdays_routine_transaction(jsonb,jsonb,jsonb,text)'::regprocedure")).d);
 await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${A}',false);`);
+check('brushing accepted',!(await rejects(`insert into public.care_routines(pet_id,kind,title,repeat_unit,repeat_every,next_due_on) values('${P}','brush','梳毛','day',1,'2026-10-28')`)));
+check('unknown care type remains denied',await rejects(`insert into public.care_routines(pet_id,kind,title,repeat_unit,repeat_every,next_due_on) values('${P}','unknown','x','day',1,'2026-10-28')`));
 const R='30000000-0000-0000-0000-000000000001',H='40000000-0000-0000-0000-000000000001';
 await db.exec(`insert into public.care_routines(id,pet_id,kind,title,repeat_unit,repeat_every,next_due_on) values('${R}','${P}','bath','洗澡','week',2,'2026-10-28')`);
 const beforeRow=await one(`select * from public.care_routines where id='${R}'`);
 // PGlite returns date objects; roundtrip via JSON from SQL preserves API date-only strings.
 const getRow=async()=> (await one(`select to_jsonb(r) j from public.care_routines r where id='${R}'`)).j;
-const original=await getRow(),changes={last_done_on:'2026-10-28',next_due_on:'2026-11-11',paused:false};
+check('anchor must not be later than next date',await rejects(`update public.care_routines set schedule_anchor_on='2027-01-01' where id='${R}'`));
+const original=await getRow(),changes={last_done_on:'2026-10-28',schedule_anchor_on:'2026-10-28',next_due_on:'2026-11-11',paused:false};
 const h={id:H,owner_id:A,pet_id:P,kind:'other',occurred_on:'2026-10-28',note:'例行照護｜洗澡'};
 const call=async(e,c,rec,op='complete')=>(await db.query('select public.pawdays_routine_transaction($1::jsonb,$2::jsonb,$3::jsonb,$4) j',[JSON.stringify(e),JSON.stringify(c),JSON.stringify(rec),op])).rows[0].j;
 const fails=async(fn)=>{try{await fn();return false}catch{return true}};
@@ -55,7 +60,7 @@ await db.exec(`update public.health_records set weight_kg=null where id='${H}'`)
 check('stale second device rejected',await fails(()=>call(original,changes,{...h,id:'40000000-0000-0000-0000-000000000002'})));
 // Edited history prevents undo; both tables retain their current content.
 await db.exec(`update public.health_records set note='edited' where id='${H}'`);
-const restore={last_done_on:null,next_due_on:'2026-10-28',paused:false};
+const restore={last_done_on:null,schedule_anchor_on:null,next_due_on:'2026-10-28',paused:false};
 check('edited history blocks undo',await fails(()=>call(result.routine,restore,result.record,'undo')));
 check('failed undo retains schedule',(await getRow()).next_due_on==='2026-11-11');
 await db.exec(`update public.health_records set note='例行照護｜洗澡' where id='${H}'`);

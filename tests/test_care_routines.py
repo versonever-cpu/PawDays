@@ -66,7 +66,7 @@ with sync_playwright() as pw:
     e=ev("calendarEventForRoutine(meta.state.care_routines.find(x=>x.kind==='bath'),currentPet())");assert 'repeat' not in e
     # edit: pause hides from home
     page.locator('.tabbar [data-tab=health]').click();page.locator('[data-action=editRoutine][data-id="'+bath+'"]').click()
-    page.locator('form[data-form=routine] summary').click();page.locator('form[data-form=routine] [name=paused]').check();page.locator('form[data-form=routine] button[type=submit]:has-text("只儲存")').click();page.locator('form[data-form=routine]').wait_for(state='detached')
+    page.get_by_text('結束日期、暫停、備註（可略過）',exact=True).click();page.locator('form[data-form=routine] [name=paused]').check();page.locator('form[data-form=routine] button[type=submit]:has-text("只儲存")').click();page.locator('form[data-form=routine]').wait_for(state='detached')
     assert '已暫停' in page.locator('.care-routines').inner_text()
     # memories calendar shows planned due date
     assert any(x['title']=='心絲蟲預防' and x['planned'] for x in ev("memoryEvents('2026-11-25')"))

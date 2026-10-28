@@ -134,6 +134,10 @@ jobs:
         run: python tests/test_med_not_today.py
       - name: Fund expense categories
         run: python tests/test_fund_categories.py
+      - name: Brushing and fixed schedule dates
+        run: python tests/test_brushing_schedules.py
+      - name: Reminder choices and activity reports
+        run: python tests/test_reminder_choices_activity.py
       - name: RPC retries and account isolation
         run: python tests/test_routine_cloud_atomic.py
       - name: Daily task progress, mobile form safety and atomic guest care
@@ -260,3 +264,8 @@ jobs:
 
       - name: RPC retries and account isolation (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_routine_cloud_atomic.py
+
+      - name: Brushing and fixed schedule dates (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_brushing_schedules.py
+      - name: Reminder choices and activity reports (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_reminder_choices_activity.py

@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     assert '最多 31 天' in page.locator('#toast').inner_text()
     page.evaluate("close();render()")
     page.locator('[data-action=dailyReminder]').click();assert not page.locator('[name=enabled]').is_checked()
-    page.locator('[name=enabled]').check();page.locator('[name=reminder_time]').fill('00:00');page.locator('form[data-form=dailyReminder] button[type=submit]').click()
+    page.locator('[name=enabled]').check();page.locator('[name=reminder_time]').fill('00:00');page.locator('form[data-form=dailyReminder] button[type=submit]').first.click()
     assert page.evaluate('dailyReminderSettings().enabled') is True
     page.evaluate("window.reminderRoute=calendarRouteReady;window.reminderPrepare=prepareCalendarDraft;calendarRouteReady=async()=>true;prepareCalendarDraft=async(payload)=>{window.reminderPayload=payload;return '11111111-1111-4111-8111-111111111111'}")
     page.evaluate("handleAction('dailyReminderCalendar')")
