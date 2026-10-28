@@ -71,7 +71,7 @@ with sync_playwright() as pw:
     page.locator('[name=note]').fill('新內容');save()
     assert count()==3 and page.evaluate('rows.at(-1).note')==''
     assert '內容不同' in page.locator('[data-observation-feedback]').inner_text()
-    page.locator('.modal [data-action=close]').first.click();page.evaluate('loadCloud()')
+    page.locator('.modal [data-action=close]').first.click();page.locator('[data-action=discardDraft]').click();page.evaluate('loadCloud()')
     page.locator('.tabbar [data-tab=health]').click()
     # Conditional update refuses another device's revision.
     row_id=page.evaluate('rows[0].id')
@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     assert page.evaluate('rows[0].note')=='其他裝置' and '其他裝置' in page.locator('[data-observation-feedback]').inner_text()
     keys=page.evaluate('requests.at(-1).filters.map(([k])=>k)')
     assert set(keys)=={'id','owner_id','pet_id','revision'}
-    page.locator('.modal [data-action=close]').first.click();page.evaluate('loadCloud()')
+    page.locator('.modal [data-action=close]').first.click();page.locator('[data-action=discardDraft]').click();page.evaluate('loadCloud()')
     page.locator('[data-action=editObservation][data-id="'+row_id+'"]').click();page.locator('[name=note]').fill('正確更新');save()
     assert page.evaluate('rows[0].note')=='正確更新' and page.evaluate('rows[0].revision')==3
     # Undo uses a revision condition and cannot erase another device's edit.

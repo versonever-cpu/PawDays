@@ -139,6 +139,7 @@ with tempfile.TemporaryDirectory() as td:
             chip.fill('12AB')
             assert chip.evaluate('e => e.validity.patternMismatch')  # the phone blocks it before saving
             page.locator('[data-action=close]').first.click()
+            page.locator('[data-action=discardDraft]').click()
             assert state()['pets'][0]['microchip_no'] == '900123456789012'
 
             # --- avatar: pick from phone, square-cropped, survives reload, remove / pick from album ---

@@ -134,6 +134,10 @@ jobs:
         run: python tests/test_med_not_today.py
       - name: Fund expense categories
         run: python tests/test_fund_categories.py
+      - name: RPC retries and account isolation
+        run: python tests/test_routine_cloud_atomic.py
+      - name: Daily task progress, mobile form safety and atomic guest care
+        run: python tests/test_today_tasks_and_forms.py
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -250,3 +254,9 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_med_not_today.py
       - name: Fund expense categories on Safari engine
         run: PAWDAYS_BROWSER=webkit python tests/test_fund_categories.py
+
+      - name: Daily task progress, mobile form safety and atomic guest care (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_today_tasks_and_forms.py
+
+      - name: RPC retries and account isolation (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_routine_cloud_atomic.py

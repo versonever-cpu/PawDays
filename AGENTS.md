@@ -55,3 +55,7 @@ Implement/test routine work directly when authorized. Report what was actually t
 ## Authorization update — 2026-10-28
 - Owner explicitly authorized V2.6.1 observations and all subsequent necessary authorization items to continue development. Reuse that authorization for scoped, non-destructive follow-up work; do not repeatedly request the same approval. Preserve no-main-change, no-real-data-deletion, no-paid-service guardrails and any platform-mandated action-time confirmation.
 - Approved SQL blob `7ec7a29446799492a03e032b489147b5c226c4bd` applied as `pawdays_v261_observations`; follow-up `pawdays_v261_observations_fk_index` adds only the new table FK index. All 27 legacy rows, legacy columns and existing table/Storage policy digests preserved. See docs/V261_OBSERVATIONS.md. Earlier one-time approval limits are historical; this update records the newer owner instruction.
+
+## 2026-10-29 care transaction follow-up
+- Owner continuing authorization covers the additive `pawdays_routine_transaction` invoker function; applied migrations `pawdays_atomic_care_transactions` and `pawdays_care_retry_history_guard`. Preserve existing owner RLS. Anonymous execution is revoked. Production health/routine records and all 43 policies were unchanged. See docs/TODAY_TASKS_AND_MOBILE_AUDIT.md.
+- Care completions/undo must use this atomic RPC in cloud mode; never fall back to separate history/schedule writes. Preserve original snapshots and fixed retry IDs.

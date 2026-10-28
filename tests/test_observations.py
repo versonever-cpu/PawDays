@@ -17,7 +17,9 @@ with sync_playwright() as pw:
         open_observation(page,kind)
         page.locator('input[name=status][value='+status+']').check()
     def save():page.locator('form[data-form=observation] button[type=submit]').click()
-    def close():page.locator('.modal [data-action=close]').first.click()
+    def close():
+        page.locator('.modal [data-action=close]').first.click()
+        if page.locator('[data-action=discardDraft]').count():page.locator('[data-action=discardDraft]').click()
     assert page.locator('.observation-grid button').count()==4
     assert '今天已有填報 0 / 6' in page.locator('.daily-observations').inner_text()
     open_observation(page,'appetite')

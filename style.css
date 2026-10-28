@@ -197,3 +197,22 @@ input[type=date].input::-webkit-date-and-time-value,input[type=time].input::-web
 .chip-button.on{background:#4d7351;border-color:#4d7351;color:#fff}
 /* While a sheet is open the toast moves to the top so it never covers fields or the save button. */
 #overlay:has(.modal-backdrop) ~ .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
+/* Shared mobile controls: generous hit areas without enlarging the text. */
+button,.file-button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.mini-button,.chip-button,.batch-chips span,.batch-more summary{min-height:44px}
+.mini-button,.close{min-width:44px;flex-shrink:0}
+.entry-text,.pet-meta{min-width:0;overflow-wrap:anywhere}
+.input{scroll-margin-block:80px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #538661;outline-offset:3px}
+.modal-top{position:sticky;top:-22px;background:var(--paper);z-index:4;padding:8px 0}
+.draft-warning{position:sticky;top:42px;z-index:5;border:1px solid #c4a273;background:#fff4df}
+.today-overview{padding:14px 16px;border:1px solid var(--line);background:var(--paper);border-radius:18px;margin-bottom:12px}
+.today-overview .dose-head{margin:0 0 8px;flex-wrap:wrap}
+.today-overview progress{display:block;width:100%;height:12px;accent-color:var(--green)}
+.today-overview .caption{margin-bottom:0}
+.task-entry.overdue{border-left:3px solid #bd7146;padding-left:10px}
+.task-entry.done .entry-text small{color:var(--green)}
+@media(max-width:360px){.dose-head{flex-wrap:wrap}.fund-bar{grid-template-columns:82px minmax(0,1fr) auto}.batch-chips span{padding-inline:11px}}
+.mini-link{min-height:44px;min-width:44px;touch-action:manipulation}
+button{overflow-wrap:anywhere}
+.calendar-toolbar button{min-width:44px}

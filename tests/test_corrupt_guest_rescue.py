@@ -27,6 +27,7 @@ with sync_playwright() as pw:
  assert page.evaluate('window.__writes')==0
  assert page.evaluate("window.__store['pawdays-v2-guest']")==RAW
  page.locator('.modal .close').click()
+ page.locator('[data-action=discardDraft]').click()
  page.locator('#account-btn').click()
  page.locator('[data-action=rescueGuest]').click()
  link=page.locator('.backup-save-link')

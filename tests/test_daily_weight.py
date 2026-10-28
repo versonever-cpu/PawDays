@@ -47,6 +47,7 @@ with sync_playwright() as pw:
     result=page.evaluate("""async()=>{try{await handleSubmit(document.querySelector('form[data-form=quickWeight]'));return ''}catch(e){return e.message}}""")
     assert '精度' in result and len(state()['health_records'])==3
     page.locator('[data-action=close]').first.click()
+    page.locator('[data-action=discardDraft]').click()
     # Quota failure must retain input and roll state back.
     begin('4.6')
     page.evaluate("()=>{localStorage.setItem=()=>{throw Error('quota')}}")

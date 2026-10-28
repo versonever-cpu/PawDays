@@ -1,0 +1,78 @@
+// PD-07: execute the approval-required care routine SQL ONLY in isolated Postgres/WASM.
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+const root=new URL('..',import.meta.url),db=new PGlite();
+const init=readFileSync(new URL('supabase/001_init.sql',root),'utf8').replace(/create extension if not exists pgcrypto;/i,'');
+const patch=readFileSync(new URL('supabase/patches/v27-care-routines-approval-required.sql',root),'utf8');
+await db.exec(`create role anon nologin;create role authenticated nologin;
+create schema auth;create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;
+create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner uuid);
+alter table storage.objects enable row level security;
+create function storage.foldername(name text) returns text[] language sql immutable as $$select string_to_array(name,'/')$$;`);
+await db.exec(init);
+const A='00000000-0000-0000-0000-00000000000a',B='00000000-0000-0000-0000-00000000000b',P='10000000-0000-0000-0000-000000000001',PB='20000000-0000-0000-0000-000000000001';
+await db.exec(`insert into auth.users values('${A}'),('${B}');
+insert into public.pets(id,owner_id,name,species,joined_on) values('${P}','${A}','測試狗','dog','2025-01-01'),('${PB}','${B}','別人的狗','dog','2025-01-01');
+insert into public.health_records(pet_id,owner_id,kind,occurred_on,note) values('${P}','${A}','weight','2025-01-01','舊資料保留');`);
+const one=async sql=>(await db.query(sql)).rows[0];
+const before=JSON.stringify((await db.query('select * from public.health_records order by id')).rows);
+const oldPolicies=JSON.stringify((await db.query('select * from pg_policies order by schemaname,tablename,policyname')).rows);
+await db.exec(patch);await db.exec(patch); // re-runnable
+const check=(name,ok)=>{assert.ok(ok,name);console.log('ok   '+name)};
+const rejects=async sql=>{try{await db.exec(sql);return false}catch{return true}};
+check('existing records unchanged',JSON.stringify((await db.query('select * from public.health_records order by id')).rows)===before);
+check('existing policies unchanged',JSON.stringify((await db.query("select * from pg_policies where tablename<>'care_routines' order by schemaname,tablename,policyname")).rows)===oldPolicies);
+check('RLS enabled',(await one("select relrowsecurity r from pg_class where oid='public.care_routines'::regclass")).r);
+check('four owner policies',(await one("select count(*)::int n from pg_policies where tablename='care_routines'")).n===4);
+check('anon has no privileges',!(await one("select has_table_privilege('anon','public.care_routines','select') p")).p);
+await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${A}',false);`);
+
+const txPatch=readFileSync(new URL('supabase/patches/routine-atomic-transactions.sql',root),'utf8');
+await db.exec('reset role');await db.exec(txPatch);await db.exec(txPatch);
+check('anon cannot call',!(await one("select has_function_privilege('anon','public.pawdays_routine_transaction(jsonb,jsonb,jsonb,text)','execute') p")).p);
+check('function is security invoker',!(await one("select prosecdef d from pg_proc where oid='public.pawdays_routine_transaction(jsonb,jsonb,jsonb,text)'::regprocedure")).d);
+await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${A}',false);`);
+const R='30000000-0000-0000-0000-000000000001',H='40000000-0000-0000-0000-000000000001';
+await db.exec(`insert into public.care_routines(id,pet_id,kind,title,repeat_unit,repeat_every,next_due_on) values('${R}','${P}','bath','洗澡','week',2,'2026-10-28')`);
+const beforeRow=await one(`select * from public.care_routines where id='${R}'`);
+// PGlite returns date objects; roundtrip via JSON from SQL preserves API date-only strings.
+const getRow=async()=> (await one(`select to_jsonb(r) j from public.care_routines r where id='${R}'`)).j;
+const original=await getRow(),changes={last_done_on:'2026-10-28',next_due_on:'2026-11-11',paused:false};
+const h={id:H,owner_id:A,pet_id:P,kind:'other',occurred_on:'2026-10-28',note:'例行照護｜洗澡'};
+const call=async(e,c,rec,op='complete')=>(await db.query('select public.pawdays_routine_transaction($1::jsonb,$2::jsonb,$3::jsonb,$4) j',[JSON.stringify(e),JSON.stringify(c),JSON.stringify(rec),op])).rows[0].j;
+const fails=async(fn)=>{try{await fn();return false}catch{return true}};
+const result=await call(original,changes,h);
+check('completion updates schedule and history',result.routine.next_due_on==='2026-11-11'&&result.record.id===H);
+await call(original,changes,h);
+check('retry after lost response does not duplicate',(await one(`select count(*)::int n from public.health_records where id='${H}'`)).n===1);
+await db.exec(`update public.health_records set weight_kg=4 where id='${H}'`);
+check('retry rejects subsequently enriched health record',await fails(()=>call(original,changes,h)));
+await db.exec(`update public.health_records set weight_kg=null where id='${H}'`);
+check('stale second device rejected',await fails(()=>call(original,changes,{...h,id:'40000000-0000-0000-0000-000000000002'})));
+// Edited history prevents undo; both tables retain their current content.
+await db.exec(`update public.health_records set note='edited' where id='${H}'`);
+const restore={last_done_on:null,next_due_on:'2026-10-28',paused:false};
+check('edited history blocks undo',await fails(()=>call(result.routine,restore,result.record,'undo')));
+check('failed undo retains schedule',(await getRow()).next_due_on==='2026-11-11');
+await db.exec(`update public.health_records set note='例行照護｜洗澡' where id='${H}'`);
+await call(result.routine,restore,result.record,'undo');
+await call(result.routine,restore,result.record,'undo');
+check('undo + retry restores both atomically',(await getRow()).last_done_on===null&&(await one(`select count(*)::int n from public.health_records where id='${H}'`)).n===0);
+// Force a schedule failure after history insert, exercising SQL transaction rollback.
+const current=await getRow();
+await db.exec(`reset role;create function public.test_fail_update() returns trigger language plpgsql as $$begin raise exception 'simulated write failure';end$$;create trigger test_fail_update before update on public.care_routines for each row execute function public.test_fail_update();set role authenticated;`);
+check('mid-transaction failure rejected',await fails(()=>call(current,changes,h)));
+check('history insert rolled back',(await one(`select count(*)::int n from public.health_records where id='${H}'`)).n===0);
+check('schedule unchanged after failure',JSON.stringify(await getRow())===JSON.stringify(current));
+await db.exec(`reset role;drop trigger test_fail_update on public.care_routines;drop function public.test_fail_update();set role authenticated;select set_config('request.jwt.claim.sub','${B}',false);`);
+check('other account cannot complete',await fails(()=>call(current,changes,h)));
+check('forged owner cannot access other schedule',await fails(()=>call({...current,owner_id:B},changes,{...h,owner_id:B})));
+await db.exec(`select set_config('request.jwt.claim.sub','${A}',false);`);
+check('cannot change pet or title through transaction',await fails(()=>call(current,{...changes,title:'forged'},h)));
+const policiesAfter=JSON.stringify((await db.query("select * from pg_policies where tablename<>'care_routines' order by schemaname,tablename,policyname")).rows);
+check('legacy policies unchanged',policiesAfter===oldPolicies);
+console.log('PASS: atomic care completion/undo, response-loss retries, conflict, rollback and owner isolation');await db.close();
