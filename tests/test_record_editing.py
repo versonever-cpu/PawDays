@@ -53,6 +53,15 @@ with sync_playwright() as pw:
  page.locator('[data-action=addMedication]').click()
  page.locator('form[data-form=medication] [name=name]').fill('獸醫備忘')
  page.locator('form[data-form=medication] button').click()
+ page.locator('[data-action=medCalendar]').click()
+ page.locator('form[data-form=medCalendar] [name=date]').fill('2026-10-29')
+ page.locator('form[data-form=medCalendar] [name=time]').fill('20:00')
+ page.locator('form[data-form=medCalendar] button[type=submit]').click()
+ link=page.locator('a[download="pawdays-medication.ics"]').get_attribute('href')
+ from urllib.parse import unquote
+ calendar=unquote(link.split(',',1)[1])
+ assert 'DTSTART:20261029T120000Z' in calendar and 'BEGIN:VALARM' in calendar and '獸醫備忘' in calendar
+ page.locator('[data-action=close]').first.click()
  page.locator('[data-action=vetSummary]').click()
  summary=page.locator('#care-handoff-text').input_value()
  assert '咪咪' in summary and '已更新健康紀錄' in summary and '獸醫備忘' in summary
