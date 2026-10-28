@@ -1,0 +1,6 @@
+{
+  "name": "pawdays-development-checks",
+  "private": true,
+  "scripts": {"test:database": "node tests/check_v25_patch_pglite.mjs"},
+  "devDependencies": {"@electric-sql/pglite": "0.3.14"}
+}

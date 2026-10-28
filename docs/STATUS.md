@@ -1,3 +1,14 @@
+## 2026-10-28｜V2.5.1 接續驗證與修正（Codex，develop）
+
+- 核對 Claude 的來源提交 `faba6b1d72ef53e11ed5b5f576b0408c75c78613`；歷史 GitHub Actions `40615652695` 成功，Netlify 回報該 SHA 的開發預覽成功。這些歷史結果不代表後續提交已驗證。
+- **修正多次用藥完成狀態**：每日最多三個時段分開打卡、取消和計數；單次打卡不再當成整天全部完成。舊版每日紀錄不刪除、不自動分配到多個時段；摘要說明尚未對應時段。正式補丁新增 `medication_logs.dose_time`，用含 NULL 去重的唯一索引保護每時段／舊每日紀錄。
+- **行事曆隱私**：以 MessageChannel 將內容交給裝置 Service Worker，網址只含隨機 UUID；草稿五分鐘失效、關閉視窗及換帳號撤銷、來源分頁消失時拒絕存取。原本 `?d=` 內含可解碼的照護內容；即使原 SW 正常攔截不送到網路，外部行事曆或未受控導航仍可能繞過，已移除此設計。iPhone 匯入／提醒準時性尚未驗收；若使用 iCloud 行事曆同步，內容依使用者設定同步。
+- 新增品種建議與手動輸入，隨貓狗種類調整；完整 ZIP／看診包保留品種。修正大頭照解碼和行事曆準備期間換帳號的非同步競態。ZIP 拒絕無效時段、重複打卡及格式錯誤的新欄位。
+- **隔離測試**：完整本機 35 組檢查成功，其中 PGlite 28 項驗證涵蓋補丁可重跑、舊紀錄保留、時段唯一性、欄位限制及模擬兩帳號 RLS。新增日誌／品種和照片 ZIP 真實 IndexedDB 復原測試、實際 SW 無網路傳送測試、過期及撤銷測試。版本文字／品種建議最後調整另經功能測試；GitHub Chromium + WebKit 結果以 PR #6 最新提交的檢查為準。
+- **唯讀正式檢查**：V2.5 欄位仍不存在；安全顧問只有既有洩露密碼保護提示，效能顧問有九項既有外鍵索引提示。沒有套用本輪 SQL、變更 Auth／RLS 或刪除真實資料。完整探測五張表所有新欄位，避免資料庫只升級部分時誤判已開通。
+- **Work 瀏覽器**：實際開啟開發預覽，Netlify 顯示「This site is private / Sign in with an invited Netlify account」；本輪未登入或變更保護，不能宣稱雲端瀏覽器已驗收新版本。
+- 正式升級審核與回退說明：[V25_DATABASE_UPGRADE.md](V25_DATABASE_UPGRADE.md)。仍只提交 develop、維持草稿 PR #6，不合併 main、不付費；iPhone 端到端與帳號生命週期等上線門檻未完成。
+
 ## 2026-10-28｜V2.5 功能開發（Claude，develop）
 
 - **完成並自動測試**：大頭照、健康基本資料／照護備註、用藥排程（份量、最多 3 個時間、每天／隔 N 天／每週幾／一次、起訖日、提醒）、iPhone 行事曆確認流程、下次回診與診所電話、活動（散步／玩耍／補登，舊散步自動視為散步）、看診準備包與照護交接卡（Web Share → LINE）、toast 樣式（根因：CSS 寫 `.toast`，元素只有 `id="toast"`）。
@@ -207,3 +218,4 @@ GitHub integration has been authorized for the existing Netlify project. Do not 
 3. Validate the applied private-photo Storage RLS patch using a throwaway authenticated test pet/photo; do not use production user medical data.
 4. Verify two distinct users cannot read each other's rows or images.
 5. Improve photo backup/restore and account/data deletion before wider beta access.
+

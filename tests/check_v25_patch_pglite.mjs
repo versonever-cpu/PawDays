@@ -37,6 +37,8 @@ await db.exec(`insert into auth.users values ('${A}'), ('${B}');
   insert into public.media_assets (id, pet_id, owner_id, object_path, mime_type, size_bytes) values
     ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '${A}', '${A}/10000000-0000-0000-0000-000000000001/a.jpg', 'image/jpeg', 10),
     ('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', '${B}', '${B}/20000000-0000-0000-0000-000000000001/b.jpg', 'image/jpeg', 10);`);
+await db.exec(`insert into public.medication_logs (pet_id,owner_id,medication_id,dose_on,status)
+ select pet_id,owner_id,id,'2026-10-28','taken' from public.medications;`);
 
 await db.exec(patch);
 await db.exec(patch); // must be re-runnable
@@ -48,8 +50,20 @@ const rejects = async (sql) => { try { await db.exec(sql); return false; } catch
 
 const walk = await one(`select activity_type, entry_mode, note from public.walk_sessions`);
 check('existing walk rows read as walk/timer', walk.activity_type === 'walk' && walk.entry_mode === 'timer' && walk.note === '', JSON.stringify(walk));
-const med = await one(`select repeat_kind, repeat_interval, alarm_offsets, dose from public.medications`);
+const med = await one(`select id, repeat_kind, repeat_interval, alarm_offsets, dose from public.medications`);
 check('existing medication gets daily / interval 1 / alarm {0}', med.repeat_kind === 'daily' && med.repeat_interval === 1 && JSON.stringify(med.alarm_offsets) === '[0]' && med.dose === '', JSON.stringify(med));
+const legacy=await one(`select count(*)::int n from public.medication_logs where dose_time is null`);
+check('existing daily logs preserved with unassigned time',legacy.n===1);
+await db.exec(`insert into public.medication_logs (pet_id,owner_id,medication_id,dose_on,dose_time,status)
+ select pet_id,owner_id,id,'2026-10-28',t::time,'taken' from public.medications cross join unnest(array['08:00','20:00']) t;`);
+check('two dose times accepted alongside historical daily log',(await one(`select count(*)::int n from public.medication_logs`)).n===3);
+check('duplicate dose time rejected',await rejects(`insert into public.medication_logs (pet_id,owner_id,medication_id,dose_on,dose_time,status) select pet_id,owner_id,id,'2026-10-28','08:00','taken' from public.medications`));
+check('duplicate legacy daily log still rejected',await rejects(`insert into public.medication_logs (pet_id,owner_id,medication_id,dose_on,status) select pet_id,owner_id,id,'2026-10-28','taken' from public.medications`));
+check('four daily times rejected',await rejects(`update public.medications set dose_times='{08:00,12:00,16:00,20:00}'`));
+check('null dose time array element rejected',await rejects(`update public.medications set dose_times='{NULL}'`));
+check('null alarm array element rejected',await rejects(`update public.medications set alarm_offsets='{NULL}'`));
+check('weekly schedule needs start and weekdays',await rejects(`update public.medications set repeat_kind='weekly'`));
+check('breed over 80 characters rejected',await rejects(`update public.pets set breed=repeat('x',81)`));
 check('V2.4-style insert (no new columns) still works', !(await rejects(`insert into public.walk_sessions (pet_id, owner_id, started_at, ended_at, duration_seconds) values ('10000000-0000-0000-0000-000000000002', '${A}', now() - interval '5 min', now(), 300)`)));
 check('activity type is restricted', await rejects(`update public.walk_sessions set activity_type = 'fly'`));
 check('repeat kind is restricted', await rejects(`update public.medications set repeat_kind = 'hourly'`));
@@ -73,9 +87,13 @@ const visible = await one(`select count(*)::int n from public.pets`);
 check('RLS: user B sees only their own pet', visible.n === 1, JSON.stringify(visible));
 const upd = await db.query(`update public.pets set care_notes = 'hacked' where owner_id = '${A}' returning id`);
 check("RLS: user B can't write user A's care notes", upd.rows.length === 0);
+check('RLS: user B cannot read user A dose logs',(await one(`select count(*)::int n from public.medication_logs`)).n===0);
+check('cross-owner medication log rejected',await rejects(`insert into public.medication_logs(pet_id,owner_id,medication_id,dose_on,dose_time,status)
+ values ('20000000-0000-0000-0000-000000000001','${B}','${med.id}','2026-10-29','08:00','taken')`));
 await db.exec(`reset role;`);
 
 const failed = results.filter(([, ok]) => !ok);
 console.log(`${results.length - failed.length}/${results.length} checks passed`);
 await db.close();
 process.exit(failed.length ? 1 : 0);
+

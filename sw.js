@@ -1,5 +1,5 @@
 /* PawDays app shell only. No private records, authentication responses, or cross-origin assets are cached. */
-const SHELL_CACHE='pawdays-app-shell-v2.5.0';
+const SHELL_CACHE='pawdays-app-shell-v2.5.1';
 const APP_SHELL=[
  './index.html','./app.js','./backup.js','./style.css','./config.js',
  './manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'
@@ -8,6 +8,30 @@ const PUBLIC_FILES=new Set(APP_SHELL.map(path=>path.replace(/^\.\//,'')));
 // Calendar files are generated HERE, on the phone. The event details travel only from the page to
 // this worker; they never reach Netlify, Supabase or any log. Never cached.
 const CALENDAR_PATH='pawdays-calendar.ics';
+// Only an opaque, short-lived handle appears in the URL. A browser/Calendar app which bypasses
+// this worker can at most send that random handle to the host, never medication or clinic details.
+const calendarDrafts=new Map();
+const CALENDAR_TTL=5*60*1000;
+self.addEventListener('message',event=>{
+ const message=event.data,source=event.source;
+ if(!source?.id||!source.url||new URL(source.url).origin!==self.location.origin)return;
+ if(message?.type==='calendar-clear'){
+  for(const [key,draft] of calendarDrafts)if(draft.clientId===source.id)calendarDrafts.delete(key);
+  return;
+ }
+ if(message?.type!=='calendar-prepare'||!event.ports?.[0])return;
+ event.waitUntil((async()=>{
+  const port=event.ports[0];
+  try{
+   for(const [key,draft] of calendarDrafts)if(draft.expires<=Date.now()||draft.clientId===source.id)calendarDrafts.delete(key);
+   if(calendarDrafts.size>=20)icsFail('目前有太多行事曆檔案，請稍後再試');
+   const body=buildIcs(icsValidate(message.payload));
+   const key=crypto.randomUUID();
+   calendarDrafts.set(key,{body,clientId:source.id,expires:Date.now()+CALENDAR_TTL});
+   port.postMessage({key});
+  }catch(error){port.postMessage({error:error instanceof IcsError?error.message:'無法建立行事曆檔案'})}
+ })());
+});
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(SHELL_CACHE)
   .then(cache=>cache.addAll(APP_SHELL))
@@ -108,7 +132,10 @@ function icsValidate(raw){
    }
    if(r.count!==undefined&&r.until!==undefined)icsFail('次數與結束日期只能擇一');
    if(r.count!==undefined&&!icsInt(r.count,1,366))icsFail('重複次數錯誤');
-   if(r.until!==undefined&&(typeof r.until!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.until)||r.until<start.slice(0,10)))icsFail('結束日期錯誤');
+   if(r.until!==undefined){
+    if(typeof r.until!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.until)||r.until<start.slice(0,10))icsFail('結束日期錯誤');
+    icsParseLocal(r.until+'T00:00');
+   }
    repeat={freq:r.freq,interval,byDay,count:r.count,until:r.until};
   }
   return {uid,title,start,durationMin,alarmsMin:alarms,repeat,
@@ -156,23 +183,20 @@ function buildIcs(input,now=new Date()){
  lines.push('END:VCALENDAR');
  return lines.map(icsFold).join('\r\n')+'\r\n';
 }
-function icsDecode(d){
- if(!d||!/^[A-Za-z0-9_-]+$/.test(d)||d.length>12000)icsFail('連結資料損毀');
- try{
-  const bin=atob(d.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((d.length+3)%4));
-  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));
- }catch{icsFail('連結資料損毀')}
-}
 const NO_STORE={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 async function calendarResponse(url){
  // The app checks that THIS worker version is installed before offering the button.
- if(url.searchParams.get('probe')==='1')return new Response(null,{status:204,headers:{...NO_STORE,'X-PawDays-Calendar':'1'}});
+ if(url.searchParams.get('probe')==='1')return new Response(null,{status:204,headers:{...NO_STORE,'X-PawDays-Calendar':'2'}});
  try{
-  const ics=buildIcs(icsValidate(icsDecode(url.searchParams.get('d'))));
-  return new Response(ics,{status:200,headers:{...NO_STORE,'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="pawdays.ics"'}});
+  const key=url.searchParams.get('key'),draft=calendarDrafts.get(key);
+  if(!draft||draft.expires<=Date.now()){calendarDrafts.delete(key);icsFail('連結已失效，請回 App 重新準備')}
+  const client=await self.clients.get(draft.clientId);
+  if(!client){calendarDrafts.delete(key);icsFail('請回 App 重新準備行事曆')}
+  return new Response(draft.body,{status:200,headers:{...NO_STORE,'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="pawdays.ics"'}});
  }catch(error){
   const message=error instanceof IcsError?error.message:'無法建立行事曆檔案';
   const safe=message.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PawDays</title><body style="font:17px -apple-system,sans-serif;padding:24px;line-height:1.6"><p>無法加入行事曆：'+safe+'</p><p><a href="./">回到 PawDays 重新操作</a></p>',{status:400,headers:{...NO_STORE,'Content-Type':'text/html; charset=utf-8'}});
  }
 }
+

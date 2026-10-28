@@ -11,7 +11,7 @@ BOOT = """() => {
  Object.defineProperty(window,'localStorage',{value:{getItem:k=>window.__store[k]??null,setItem:(k,v)=>window.__store[k]=v,removeItem:k=>delete window.__store[k]}});
 }"""
 HARNESS = """
-window.__upgraded=false;window.__writes=[];window.__signs=0;
+window.__upgraded=false;window.__partial='';window.__writes=[];window.__signs=0;
 const pets=[{id:'p1',owner_id:'owner-a',name:'雲端狗',species:'dog',joined_on:'2025-01-01',fund_target_minor:0},
             {id:'p2',owner_id:'owner-a',name:'雲端貓',species:'cat',joined_on:'2025-01-01',fund_target_minor:0,avatar_media_id:'m2'}];
 const media=[{id:'m2',pet_id:'p2',owner_id:'owner-a',diary_id:null,object_path:'owner-a/p2/m2.jpg',mime_type:'image/jpeg',size_bytes:10,created_at:'2026-01-01T00:00:00Z'}];
@@ -21,7 +21,7 @@ window.__client={
  from:(table)=>({
   select:(cols)=>({
    order:()=>({range:async(a,b)=>({data:(window.__tables[table]||[]).slice(a,b+1),error:null})}),
-   limit:async()=>window.__upgraded||cols!=='avatar_media_id'?{data:[],error:null}:{data:null,error:{code:'42703',message:'column pets.avatar_media_id does not exist'}}
+   limit:async()=>window.__upgraded&&table!==window.__partial?{data:[],error:null}:{data:null,error:{code:'42703',message:'V2.5 column does not exist'}}
   }),
   insert:(values)=>({select:()=>({single:reply(table,values)})}),
   update:(values)=>({eq:()=>({select:()=>({single:reply(table,values)})})})
@@ -29,8 +29,8 @@ window.__client={
  storage:{from:()=>({createSignedUrl:async()=>{window.__signs++;return {data:{signedUrl:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO6+0x8AAAAASUVORK5CYII='},error:null}}})}
 };
 getClient=async()=>window.__client;
-window.__run=async(upgraded)=>{
- window.__upgraded=upgraded;window.__writes=[];window.__signs=0;
+window.__run=async(upgraded,partial='')=>{
+ window.__upgraded=upgraded;window.__partial=partial;window.__writes=[];window.__signs=0;
  enterCloudUser({id:upgraded?'owner-b':'owner-a',email:'x@example.invalid'});
  await loadCloud();
  const out={schema:meta.schemaV25,signs:window.__signs,avatarShown:false};
@@ -75,6 +75,10 @@ with sync_playwright() as pw:
     assert walk['values']['activity_type'] == 'walk' and walk['values']['entry_mode'] == 'timer' and walk['values']['owner_id'] == 'owner-b', walk
     assert pet['values']['sex'] == 'male' and pet['values']['care_notes'] == '怕打雷', pet
     assert med['values']['dose'] == '1 顆' and med['values']['dose_times'] == ['08:00'], med
+
+    partial = page.evaluate("window.__run(true,'medication_logs')")
+    assert partial['schema'] is False and not partial['segmented'] and 'repeat_kind' not in partial['medForm'], partial
     assert not errors, errors
     browser.close()
 print('PASS: cloud writes omit V2.5 columns before the database patch and include them after it')
+

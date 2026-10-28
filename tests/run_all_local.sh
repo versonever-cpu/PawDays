@@ -8,6 +8,8 @@ for f in app.js backup.js sw.js config.js; do run node --check "$f"; done
 run node tests/test_cloud_pagination.cjs
 run node tests/test_email_cooldown.cjs
 run node tests/test_image_header.cjs
+run node tests/test_calendar_privacy.cjs
+run node tests/check_v25_patch_pglite.mjs
 run python3 tests/test_storage_policy_patch.py
 for t in test_local_ui test_mobile_layout test_offline_ui test_offline_pwa_shell test_corrupt_guest_rescue test_install_guidance \
          test_record_editing test_storage_failclosed test_postsave_reporting test_cloud_mock test_cloud_races test_photo_account_switch \
@@ -25,3 +27,4 @@ if [ "${WEBKIT:-0}" = 1 ]; then
 fi
 echo "passed=$pass failed=$fail"; for f in "${failed[@]}"; do echo "  - $f"; done
 [ "$fail" = 0 ]
+

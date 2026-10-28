@@ -19,12 +19,24 @@ window.__runIntegrityTests=async()=>{
   {id:'p2',name:'小黑',species:'dog',joined_on:'2026-01-01'}
  ];
  base.medications=[{id:'med1',pet_id:'p1',name:'test'}];
- base.medication_logs=[{id:'log1',pet_id:'p2',medication_id:'med1'}];
+ base.medication_logs=[{id:'log1',pet_id:'p2',medication_id:'med1',dose_on:'2026-01-01',status:'taken'}];
  let medicationRejected=false;
  try{inspectGuestArchive(archive(base))}catch(e){medicationRejected=/關聯/.test(e.message)}
  if(!medicationRejected)throw Error('Cross-pet medication was accepted');
  base.medication_logs[0].pet_id='p1';
  if(inspectGuestArchive(archive(base)).data.medication_logs.length!==1)throw Error('Legitimate medication rejected');
+ base.medication_logs[0].dose_time={invalid:true};
+ let badDoseRejected=false;
+ try{inspectGuestArchive(archive(base))}catch(e){badDoseRejected=/打卡/.test(e.message)}
+ if(!badDoseRejected)throw Error('Invalid dose time was accepted');
+ base.medication_logs[0].dose_time='08:00';
+ base.medication_logs.push({...base.medication_logs[0],id:'log2'});
+ let duplicateDoseRejected=false;
+ try{inspectGuestArchive(archive(base))}catch(e){duplicateDoseRejected=/重複打卡/.test(e.message)}
+ if(!duplicateDoseRejected)throw Error('Duplicate dose was accepted');
+ base.medication_logs[1].dose_time='20:00';
+ if(inspectGuestArchive(archive(base)).data.medication_logs.length!==2)throw Error('Separate dose times rejected');
+ base.medication_logs.pop();delete base.medication_logs[0].dose_time;
 
  base.diary_entries=[{id:'d1',pet_id:'p1',occurred_on:'2026-01-01',mood:'happy',note:'diary'}];
  base.media_assets=[{id:'img1',pet_id:'p2',diary_id:'d1',object_path:'local:img1',mime_type:'image/jpeg',size_bytes:4}];
@@ -90,6 +102,27 @@ window.__runIntegrityTests=async()=>{
  returnToGuest();
  if(meta.mode!=='guest'||meta.user!==null||document.querySelector('#overlay .modal'))throw Error('Sign-out failed to clear private viewer');
  if(Object.keys(meta.photoUrls).length||meta.cloudStatus!=='idle')throw Error('Sign-out retained private data');
+
+ // Image decoding and service-worker readiness can finish after an account switch.
+ meta.state=fresh();meta.state.pets=[base.pets[0]];meta.currentPet='p1';
+ let releaseAvatar,photoSaves=0;
+ avatarImage=()=>new Promise(resolve=>releaseAvatar=resolve);
+ savePhoto=async()=>{photoSaves++;return 'unexpected'};
+ const avatarForm=document.createElement('form');avatarForm.dataset.form='avatarUpload';
+ avatarForm.innerHTML='<input name="petId" value="p1"><input name="photo" type="file">';
+ const avatarPending=handleSubmit(avatarForm).then(()=>false,error=>/帳號已切換/.test(error.message));
+ enterCloudUser({id:'avatar-other',email:'avatar@example.invalid'});
+ releaseAvatar(new File([bytes],'avatar.jpg',{type:'image/jpeg'}));
+ if(!await avatarPending||photoSaves!==0)throw Error('Avatar decoding crossed an account boundary');
+
+ meta.mode='guest';meta.user=null;meta.state=fresh();meta.state.pets=[base.pets[0]];meta.currentPet='p1';
+ meta.state.medications=[{id:'med1',pet_id:'p1',name:'private-med',active:true,reminder_time:'08:00'}];
+ let releaseCalendar;
+ calendarRouteReady=()=>new Promise(resolve=>releaseCalendar=resolve);
+ const calendarPending=openCalendarConfirm('med','med1');
+ enterCloudUser({id:'calendar-other',email:'calendar@example.invalid'});
+ releaseCalendar(false);await calendarPending;
+ if(meta.modal||document.querySelector('#overlay .modal'))throw Error('Stale calendar revealed private medication');
  return {medicationRejected,crossPhotoRejected,guestRaceSafe:true,snapshotSafe:true,backupSwitchRejected:true,viewerIsolation:true,signoutIsolation:true};
 };
 """
@@ -114,3 +147,4 @@ with sync_playwright() as pw:
  assert not errors,errors
  browser.close()
 print('PASS: reject cross-pet ZIP associations; isolate stale photo reads and snapshot ZIP across account changes')
+

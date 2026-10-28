@@ -63,6 +63,12 @@ jobs:
         run: node tests/test_email_cooldown.cjs
       - name: Check private photo signature validation
         run: node tests/test_image_header.cjs
+      - name: Verify calendar privacy and short-lived handles
+        run: node tests/test_calendar_privacy.cjs
+      - name: Verify additive schema, per-dose uniqueness and account isolation locally
+        run: |
+          npm ci --ignore-scripts
+          npm run test:database
       - name: Verify Netlify releases contain public assets only
         run: |
           python3 - <<'PY'
@@ -169,3 +175,4 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_v25_features.py
       - name: V2.5 cloud schema compatibility on Safari WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_v25_cloud_schema.py
+
