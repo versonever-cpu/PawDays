@@ -122,9 +122,9 @@ function icsValidate(raw){
   let repeat;
   if(ev.repeat!==undefined){
    const r=ev.repeat;
-   if(!r||typeof r!=='object'||!['DAILY','WEEKLY'].includes(r.freq))icsFail('重複設定錯誤');
+   if(!r||typeof r!=='object'||!['DAILY','WEEKLY','MONTHLY','YEARLY'].includes(r.freq))icsFail('重複設定錯誤');
    const interval=r.interval===undefined?1:r.interval;
-   if(!icsInt(interval,1,30))icsFail('重複間隔錯誤');
+   if(!icsInt(interval,1,r.freq==='DAILY'?90:r.freq==='WEEKLY'?26:r.freq==='MONTHLY'?24:5))icsFail('重複間隔錯誤');
    let byDay;
    if(r.byDay!==undefined){
     if(r.freq!=='WEEKLY'||!Array.isArray(r.byDay)||!r.byDay.length||r.byDay.some(d=>!ICS_WEEKDAYS.includes(d)))icsFail('星期設定錯誤');

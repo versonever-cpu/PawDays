@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'pawdays-v2-guest';
 const BUCKET = 'pawdays-private';
 const CORE_TABLES = ['pets','diary_entries','health_records','medications','medication_logs','fund_transactions','walk_sessions','media_assets'];
-const TABLES = [...CORE_TABLES,'health_observations'];
+const TABLES = [...CORE_TABLES,'health_observations','care_routines'];
 const fresh = () => Object.fromEntries(TABLES.map(t=>[t,[]]));
 const uuid = () => crypto.randomUUID?.() || `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const localDate = (d = new Date()) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -339,6 +339,86 @@ function observationBatchRepeat(){
  syncObservationBatch(form);
  observationFeedback(form,filled.length?'已帶入上次：'+filled.join('、')+'。時間仍是這次，請核對後儲存。':'這些項目還沒有上次紀錄可帶入。');
 }
+/* ---------- Routine care (PD-07): deworming, heartworm, vaccines, bath, nails … ---------- */
+// Presets are common owner-chosen intervals, NOT medical advice; every field stays editable.
+const ROUTINE_KINDS={
+ deworm:['🪱','體內驅蟲',3,'month'],heartworm:['❤️','心絲蟲預防',1,'month'],flea:['🐜','體外驅蟲（跳蚤／壁蝨）',1,'month'],
+ vaccine:['💉','綜合疫苗',1,'year'],rabies:['💉','狂犬病疫苗',1,'year'],checkup:['🩺','健康檢查',1,'year'],
+ dental:['🦷','刷牙／口腔清潔',1,'day'],bath:['🛁','洗澡',2,'week'],nail:['✂️','剪指甲',2,'week'],custom:['📌','自訂項目',1,'month']
+};
+const ROUTINE_UNITS={once:'只有一次',day:'天',week:'週',month:'個月',year:'年'};
+const ROUTINE_LIMITS={once:1,day:90,week:26,month:24,year:5};
+function routinesReady(){return meta.mode==='guest'||meta.routineSchema===true}
+function addMonthsClamped(date,n){const [y,m,d]=date.split('-').map(Number),t=new Date(Date.UTC(y,m-1+n,1)),last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();return new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),Math.min(d,last))).toISOString().slice(0,10)}
+function routineStep(date,r){const n=Number(r.repeat_every)||1;return r.repeat_unit==='day'?addDays(date,n):r.repeat_unit==='week'?addDays(date,7*n):r.repeat_unit==='month'?addMonthsClamped(date,n):r.repeat_unit==='year'?addMonthsClamped(date,12*n):null}
+function routineEveryText(r){const n=Number(r.repeat_every)||1,u={day:'天',week:'週',month:'個月',year:'年'}[r.repeat_unit];return r.repeat_unit==='once'?'只有一次':n===1?'每'+u:'每 '+n+' '+u}
+function routineDueText(r,today=localDate()){if(r.paused)return r.repeat_unit==='once'&&r.last_done_on?'已完成':'已暫停';const d=dayNumber(r.next_due_on)-dayNumber(today);return d<0?'已過 '+(-d)+' 天':d===0?'今天':d===1?'明天':'還有 '+d+' 天'}
+function routineRows(pet=currentPet()){return pet?(meta.state.care_routines||[]).filter(r=>r.pet_id===pet.id).slice().sort((a,b)=>Number(a.paused)-Number(b.paused)||a.next_due_on.localeCompare(b.next_due_on)||a.title.localeCompare(b.title)):[]}
+function routineDueSoon(days=3){const limit=addDays(localDate(),days);return routineRows().filter(r=>!r.paused&&r.next_due_on<=limit)}
+function validateRoutine(r){
+ if(!Object.hasOwn(ROUTINE_KINDS,r.kind))throw Error('照護類型不正確');
+ if(typeof r.title!=='string'||!r.title.trim()||r.title.trim().length>40)throw Error('照護名稱請填 1 到 40 字');
+ if(!Object.hasOwn(ROUTINE_UNITS,r.repeat_unit))throw Error('重複頻率不正確');
+ const n=Number(r.repeat_every);if(!Number.isInteger(n)||n<1||n>ROUTINE_LIMITS[r.repeat_unit]||r.repeat_unit==='once'&&n!==1)throw Error('重複間隔超出範圍（天 1–90、週 1–26、月 1–24、年 1–5）');
+ if(!['after_done','fixed'].includes(r.anchor))throw Error('排程方式不正確');
+ if(!validDate(r.next_due_on))throw Error('請填寫下次日期');
+ if(r.end_on!=null&&r.end_on!==''&&(!validDate(r.end_on)||!r.paused&&r.end_on<r.next_due_on))throw Error('結束日期不可早於下次日期');
+ if(r.last_done_on!=null&&r.last_done_on!==''&&!validDate(r.last_done_on))throw Error('上次完成日期不正確');
+ if(!TIME_RE.test(String(r.reminder_time||'').slice(0,5)))throw Error('提醒時間不正確');
+ if(typeof r.paused!=='boolean'||typeof (r.note??'')!=='string'||String(r.note||'').length>500)throw Error('照護備註或暫停狀態不正確');
+ return r;
+}
+function careRoutineSection(){
+ if(!routinesReady())return section('例行照護')+'<p class="smallprint">雲端例行照護尚待資料庫升級開通；本機試用模式可先使用。</p>';
+ const rows=routineRows();
+ return '<section class="care-routines">'+section('例行照護','addRoutine','＋ 新增')+(rows.length?rows.map(routineEntry).join(''):'<div class="empty">驅蟲、心絲蟲、疫苗、洗澡、剪指甲…<br>設定一次，之後自動算下次日期。<button type="button" class="button" style="margin-top:12px" data-action="addRoutine">＋ 新增例行照護</button></div>')+'<p class="caption">頻率由你依獸醫建議設定；PawDays 不提供醫療或用藥建議。</p></section>';
+}
+function routineEntry(r){
+ const [em]=ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom,late=!r.paused&&r.next_due_on<localDate();
+ return '<div class="entry routine'+(late?' late':'')+(r.paused?' inactive':'')+'"><div class="entry-emoji">'+em+'</div><div class="entry-text"><strong>'+esc(r.title)+'</strong><small>'+esc((r.paused?'':'下次 '+mdText(r.next_due_on)+'（'+routineDueText(r)+'）· ')+(r.paused?routineDueText(r)+' · ':'')+routineEveryText(r)+(r.last_done_on?' · 上次 '+mdText(r.last_done_on):''))+'</small></div>'+
+ editButton('editRoutine',r.id)+(r.paused?'':'<div class="med-actions"><button type="button" class="button outline" data-action="routineCalendar" data-id="'+esc(r.id)+'">⏰ 提醒</button><button type="button" class="button" data-action="routineDone" data-id="'+esc(r.id)+'">✓ 完成</button></div>')+'</div>';
+}
+function routineToday(){
+ if(!routinesReady())return '';const due=routineDueSoon(3);if(!due.length)return '';
+ return '<div class="today-tasks routine-today"><p class="caption">例行照護：'+due.length+' 項快到了</p>'+due.map(r=>'<div class="entry'+(r.next_due_on<localDate()?' late':'')+'"><div class="entry-emoji">'+(ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom)[0]+'</div><div class="entry-text"><strong>'+esc(r.title)+'</strong><small>'+esc(mdText(r.next_due_on)+' · '+routineDueText(r))+'</small></div><button type="button" class="mini-button" data-action="routineDone" data-id="'+esc(r.id)+'">✓ 完成</button></div>').join('')+'</div>';
+}
+function routineForm(r=null){
+ if(!routinesReady())throw Error('雲端例行照護尚待資料庫升級開通');
+ const pet=currentPet();if(!pet)throw Error('請先建立毛孩');
+ const kind=r?.kind||'deworm',[,label,every,unit]=ROUTINE_KINDS[kind];
+ modal(r?'編輯例行照護':'新增例行照護','<form data-form="routine"'+(r?' data-id="'+esc(r.id)+'"':'')+'>'+
+  (r?'':'<p class="field">常用項目（點選帶入，可再修改）</p><div class="routine-presets">'+Object.entries(ROUTINE_KINDS).map(([k,[em,l]])=>'<button type="button" class="chip-button'+(k===kind?' on':'')+'" data-action="routinePreset" data-id="'+k+'">'+em+' '+esc(l.replace('（跳蚤／壁蝨）',''))+'</button>').join('')+'</div>')+
+  '<input type="hidden" name="kind" value="'+esc(kind)+'">'+field('名稱','title','text','required maxlength="40" value="'+esc(r?.title||label)+'"')+
+  '<label class="field">多久一次</label><div class="time-row two"><div><input class="input" type="number" name="repeat_every" inputmode="numeric" min="1" max="90" step="1" required value="'+esc(r?.repeat_every||every)+'" aria-label="間隔數字"></div><div><select class="input" name="repeat_unit" aria-label="間隔單位">'+editOptions(Object.entries(ROUTINE_UNITS).map(([k,l])=>[k,k==='once'?l:'每 N '+l]),r?.repeat_unit||unit)+'</select></div></div>'+
+  field(r?'下次日期':'第一次（下次）日期','next_due_on','date','required value="'+esc(r?.next_due_on||localDate())+'"')+
+  '<label class="field">下次日期怎麼算</label><select class="input" name="anchor">'+editOptions([['after_done','從完成那天往後算（晚做就順延）'],['fixed','固定日期（例如每月 1 號）']],r?.anchor||'after_done')+'</select>'+
+  field('提醒時間（加入 iPhone 行事曆時使用）','reminder_time','time','required value="'+esc(String(r?.reminder_time||'09:00').slice(0,5))+'"')+
+  '<details class="batch-more"'+(r?.end_on||r?.note||r?.paused?' open':'')+'><summary>結束日期、暫停、備註（可略過）</summary>'+field('結束日期','end_on','date','value="'+esc(r?.end_on||'')+'"')+
+  '<label class="reminder-toggle"><span>暫停這個提醒</span><input type="checkbox" role="switch" name="paused"'+(r?.paused?' checked':'')+'></label>'+field('備註','note','text','maxlength="500" value="'+esc(r?.note||'')+'"')+'</details>'+
+  '<p class="smallprint">預設頻率只是常見設定，請依獸醫建議調整。</p><button type="submit" class="button wide">'+(r?'儲存修改':'儲存並排程')+'</button>'+
+  (r?'<button type="button" class="button danger wide" data-action="routineDelete" data-id="'+esc(r.id)+'">刪除這個例行照護</button><p class="smallprint">刪除只移除排程；已完成的紀錄保留在醫療時間軸。</p>':'')+'</form>');
+}
+function parseRoutineForm(v,original=null){
+ const unit=String(v.repeat_unit||''),every=unit==='once'?1:Number(v.repeat_every);
+ return validateRoutine({kind:String(v.kind||''),title:String(v.title||'').trim(),repeat_unit:unit,repeat_every:every,anchor:String(v.anchor||''),next_due_on:String(v.next_due_on||''),
+  end_on:v.end_on?String(v.end_on):null,last_done_on:original?.last_done_on||null,reminder_time:String(v.reminder_time||''),paused:v.paused==='on',note:String(v.note||'').trim()});
+}
+function routineDoneModal(r){
+ modal('完成：'+r.title,'<form data-form="routineDone" data-id="'+esc(r.id)+'">'+field('完成日期','done_on','date','required value="'+localDate()+'" max="'+localDate()+'"')+field('備註（可略過，例如藥名）','note','text','maxlength="200"')+
+  '<p class="smallprint">'+(r.repeat_unit==='once'?'完成後這個項目會結束。':(r.anchor==='fixed'?'固定日期：下次仍依原排程（'+routineEveryText(r)+'）。':'下次日期會從完成日期起算（'+routineEveryText(r)+'）。'))+'完成會記錄到醫療時間軸。</p><button type="submit" class="button wide">✓ 記錄完成</button></form>');
+}
+function routineNextAfterDone(r,doneOn){
+ if(r.repeat_unit==='once')return {next_due_on:r.next_due_on,paused:true};
+ let next=r.anchor==='fixed'?routineStep(r.next_due_on,r):routineStep(doneOn,r);
+ if(r.anchor==='fixed')while(next<=doneOn)next=routineStep(next,r);
+ const ended=r.end_on&&next>r.end_on;return {next_due_on:ended?r.next_due_on:next,paused:Boolean(ended)};
+}
+function calendarEventForRoutine(r,pet){
+ const freq={day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'}[r.repeat_unit],time=String(r.reminder_time||'09:00').slice(0,5);
+ const repeat=r.anchor==='fixed'&&freq?{freq,interval:Number(r.repeat_every)||1,...(r.end_on?{until:r.end_on}:{})}:undefined;
+ return {uid:'routine-'+safeUid(r.id)+'-'+calendarSig([r.title,r.next_due_on,time,r.repeat_unit,r.repeat_every,r.anchor,r.end_on]),title:((ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom)[0]+' '+pet.name+'｜'+r.title).slice(0,120),
+  start:r.next_due_on+'T'+time,durationMin:15,alarmsMin:[0],description:(repeat?'由 PawDays 建立的固定週期提醒。':'由 PawDays 建立。完成後回 App 按「完成」，再把新的下次日期加入行事曆。').slice(0,1000),...(repeat?{repeat}:{})};
+}
 function recordRecommendations(){return modal('新增紀錄','<p class="smallprint">貓狗常用推薦，點選後進入記錄表單；不會自動建立紀錄或醫療排程。</p>'+[['medicalMenu','💊 用藥／醫療'],['quickWeight','⚖️ 體重／身材'],['groomingMenu','✂️ 美容／護理（用日記記錄）'],['addActivity','🌳 活動（'+(currentPet()?.species==='cat'?'玩耍':'散步')+'）'],['moodDiary','💛 心情／睡眠（用日記記錄）']].map(([action,label])=>'<button type="button" class="button outline wide" data-action="'+action+'">'+label+'</button>').join(''))}
 function observationStatus(r){return OBSERVATIONS[r.kind]?.choices.find(([s])=>s===r.status)?.[1]||'未知狀態'}
 function observationTime(r){return new Date(Date.parse(r.occurred_at)+Number(r.utc_offset_minutes)*60000).toISOString().slice(11,16)}
@@ -621,7 +701,7 @@ function home(){
   '<div class="entry"><button type="button" class="entry-main" data-tab="health"><div class="entry-emoji">💊</div><div class="entry-text"><strong>今天的用藥</strong><small>'+esc(due.length?'今天要吃 '+due.length+' 種，共 '+total+' 次，已打卡 '+done+' 次':'今天沒有排定的用藥')+'</small></div></button>'+(owned('medications').some(m=>m.active)?'<button type="button" class="mini-button" data-action="medReminders" aria-label="設定用藥提醒">⏰ 提醒</button>':'<button type="button" class="mini-button" data-action="addMedication">＋ 用藥</button>')+'</div>'+
   '<div class="entry"><div class="entry-emoji">💚</div><div class="entry-text"><strong>毛孩基金</strong><small>'+esc(p.name)+' 的照護預備金</small></div><strong class="entry-end">'+formatMoney(moneyBalance())+'</strong></div>';
  const quick=section('快速記錄')+'<div class="grid2 quick-records">'+[['health','🩺','健康照護','看診、用藥、體重'],['walk','🌳','活動紀錄','散步、玩耍都記下'],['fund','🪙','醫療基金','記錄存入與支出'],['diary','📖','生活日記','收藏今天的心情']].map(([tab,em,name,desc])=>'<button class="panel panel-button" data-tab="'+tab+'"><span class="emoji">'+em+'</span><strong>'+name+'</strong><span class="desc">'+desc+'</span></button>').join('')+'</div>';
- return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro()+summary+todayDoseList()+observationToday()+quick+homeRecordShortcuts()+quickUndoNotice()+anniversaries()+'<div class="card-note">🐾 這是測試版：健康紀錄屬飼主自行輸入，不能取代獸醫診療。用藥與回診可加入行事曆，請在 iPhone 確認行程及提醒。</div>';
+ return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro()+summary+todayDoseList()+routineToday()+observationToday()+quick+homeRecordShortcuts()+quickUndoNotice()+anniversaries()+'<div class="card-note">🐾 這是測試版：健康紀錄屬飼主自行輸入，不能取代獸醫診療。用藥與回診可加入行事曆，請在 iPhone 確認行程及提醒。</div>';
 }
 /* ---------- Memories: diary + photos + date timeline without migrating existing rows ---------- */
 const MEMORY_TYPES=[['','全部類型'],['observation','日常觀察'],['diary','日記'],['health','健康／回診'],['medication','用藥'],['activity','活動'],['fund','收支'],['photo','照片']];
@@ -675,6 +755,7 @@ function memoryEvents(date){
   if(r.occurred_on===date)add(r.weight_kg?'⚖️':'🩺',(labelKind[r.kind]||'健康')+' · '+r.note,(r.weight_kg?weightNumber(r.weight_kg)+' kg':'健康紀錄'),'editHealth',r.id);
   if(r.next_visit_at&&localDate(new Date(r.next_visit_at))===date)add('🏥',r.clinic_name||'回診安排',new Date(r.next_visit_at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+' · 計畫回診','editHealth',r.id,'',true);
  });
+ routineRows().filter(r=>!r.paused&&r.next_due_on===date).forEach(r=>add((ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom)[0],r.title,'例行照護 · '+(date<localDate()?'逾期未完成':'預定'),'editRoutine',r.id,'',true));
  owned('walk_sessions').filter(r=>localDate(new Date(r.started_at))===date).forEach(r=>add('🌳',ACTIVITY[activityOf(r)][1],Math.ceil(Number(r.duration_seconds)/60)+' 分鐘'+(r.note?' · '+r.note:''),'','','walk'));
  owned('fund_transactions').filter(r=>r.occurred_on===date).forEach(r=>add('🪙',r.note,(r.kind==='deposit'?'存入 ':'支出 ')+formatMoney(r.amount_minor),'editFund',r.id));
  owned('media_assets').filter(r=>localDate(new Date(r.created_at))===date).forEach(()=>add('📷','照片回憶','開啟私人相簿','','','gallery'));
@@ -718,7 +799,7 @@ function diary(){if(!currentPet())return home();const items=owned('diary_entries
 function health(){if(!currentPet())return home();const rs=owned('health_records').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));const ms=owned('medications').slice().sort((a,b)=>Number(b.active)-Number(a.active));const logs=owned('medication_logs');const today=localDate();const visits=upcomingVisits();
 return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div>${section('用藥與提醒')}`+
 (ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong>${esc(m.name)}${m.dose?` <span class="dose">${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'已停用'}${m.instructions?' · '+esc(m.instructions):''}</small></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>新增後可加入 iPhone 行事曆提醒。'))+
-`<p class="caption">提醒由 iPhone 行事曆發出；用藥打卡僅供紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${r.weight_kg} kg`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
+`<p class="caption">提醒由 iPhone 行事曆發出；用藥打卡僅供紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${r.weight_kg} kg`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
 function fund(){if(!currentPet())return home();const goal=Number(currentPet().fund_target_minor||0),balance=moneyBalance(),pct=goal?Math.max(0,Math.min(100,balance/goal*100)):0,rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。')+`<div class="panel"><p class="caption">目前記帳餘額</p><div class="figure">${formatMoney(balance)}</div><div class="stat" style="margin-top:11px"><small>儲蓄目標 ${formatMoney(goal)}</small><small>${pct.toFixed(0)}%</small></div><div class="progress"><span style="width:${pct}%"></span></div><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button></div><div class="two-buttons" style="margin-top:12px"><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button>${section('基金流水帳')}`+(rs.length?rs.map(x=>row(x.kind==='deposit'?'💚':'🧾',x.note,x.occurred_on,`<span style="color:${x.kind==='deposit'?'#417454':'#985b45'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)).join(''):empty('尚無收支紀錄'))+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
 function timerString(s){return [Math.floor(s/3600),Math.floor(s%3600/60),Math.floor(s%60)].map(x=>String(x).padStart(2,'0')).join(':')}
 function walkElapsed(){return meta.walkSeconds+(meta.activeWalk?Math.max(0,Math.floor((Date.now()-meta.activeWalk)/1000)):0)}
@@ -1200,6 +1281,10 @@ async function openCalendarConfirm(kind,id,saved=false){
   const pref=dailyReminderSettings(),start=localDate(),end=addDays(start,29);
   events=[{uid:'daily-'+calendarSig([meta.mode,meta.user?.id||'guest',pet.id,pref.time,start]),title:'PawDays｜今日毛孩觀察',start:start+'T'+pref.time,durationMin:5,alarmsMin:[0],repeat:{freq:'DAILY',interval:1,until:end},description:'打開 PawDays 查看今日待觀察項目。已填完仍會提醒；修改或停用請自行刪除行事曆舊行程。'}];
   summary=[['提醒','每日 '+pref.time+'，共 30 天'],['範圍',start+' ～ '+end],['注意','不會依填報自動取消；內容不含毛孩名字或健康資料']];
+ }else if(kind==='routine'){
+  const r=routineRows().find(x=>x.id===id&&!x.paused);if(!r)throw Error('找不到這個例行照護');
+  events=[calendarEventForRoutine(r,pet)];
+  summary=[['照護',r.title],['日期',mdText(r.next_due_on)+' '+String(r.reminder_time).slice(0,5)],['重複',r.anchor==='fixed'&&r.repeat_unit!=='once'?routineEveryText(r)+'（固定日期）':'只加入下一次；完成後再加入新日期']];
  }else if(kind==='med'){
   const m=owned('medications').find(x=>x.id===id&&x.active);if(!m)throw Error('找不到目前使用中的用藥');
   events=calendarEventsForMed(m,pet);
@@ -1439,6 +1524,14 @@ async function readObservationCloud(client,required=false){
  }
  throw Error('日常觀察讀取不完整');
 }
+async function readRoutineCloud(client,required=false){
+ const result=await client.from('care_routines').select('*').order('id',{ascending:true}).range(0,999);
+ // Only a positively missing table means "not installed"; other errors block sync instead of hiding data.
+ if(result.error){if(!required&&['42P01','PGRST205'].includes(result.error.code))return {available:false,rows:[]};throw Error('例行照護讀取失敗，請重新讀取雲端')}
+ const rows=result.data||[];if(rows.length>=1000)throw Error('例行照護超出安全讀取上限');
+ rows.forEach(r=>validateRoutine({...r,reminder_time:String(r.reminder_time||'').slice(0,5)}));
+ return {available:true,rows:rows.map(r=>({...r,reminder_time:String(r.reminder_time).slice(0,5)}))};
+}
 async function loadCloud(){
  if(meta.mode!=='cloud')return;
  const requestUserId=meta.user?.id,requestSeq=++meta.cloudReadSeq;
@@ -1453,10 +1546,13 @@ async function loadCloud(){
   const observations=await readObservationCloud(c,meta.observationSchema===true||meta.state.health_observations.length>0);
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
   data.health_observations=observations.rows;
+  const routines=await readRoutineCloud(c,meta.routineSchema===true||(meta.state.care_routines||[]).length>0);
+  if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
+  data.care_routines=routines.rows;
   let profileSchema=false;try{profileSchema=!(await c.from('pets').select('profile_details').limit(1)).error}catch{}
   const schemaV25=await probeSchemaV25(c);
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
-  meta.profileSchema=profileSchema;meta.schemaV25=schemaV25;meta.observationSchema=observations.available;meta.avatarLinksExpiresAt=0;
+  meta.profileSchema=profileSchema;meta.schemaV25=schemaV25;meta.observationSchema=observations.available;meta.routineSchema=routines.available;meta.avatarLinksExpiresAt=0;
   meta.state=data;chooseValidPet();meta.photoUrls={};meta.photoLinksExpiresAt=0;meta.photoReadSeq++;meta.cloudStatus='ready';render();
   if(meta.tab==='gallery')await refreshGalleryPhotos();
   try{await refreshAvatarUrls(true)}catch(error){console.warn('Avatar links unavailable',error)}
@@ -1629,7 +1725,7 @@ async function exportPhotosAndRecords(){
    entries.push({name:filename,data:new Uint8Array(await blob.arrayBuffer())});
   }
   if(!stillOriginal())throw Error('帳號已切換，已停止備份');
-  const manifest={schema:'pawdays-v2-full-backup',version:2,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
+  const manifest={schema:'pawdays-v2-full-backup',version:3,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
   const recordBytes=encoder.encode(JSON.stringify(manifest,null,2));
   if(recordBytes.length>2*1024*1024)throw Error('文字紀錄超過目前 ZIP 還原的 2 MB 上限，未產生無法還原的備份；請先匯出純文字 JSON');
   entries.unshift({name:'records.json',data:recordBytes});
@@ -1658,12 +1754,12 @@ function inspectGuestArchive(files){
  if(!bytes)throw Error('備份缺少 records.json');
  let manifest;
  try{manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw Error('無法讀取備份紀錄 JSON')}
- if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
+ if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2,3].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
  if(!manifest.tables||typeof manifest.tables!=='object'||!Array.isArray(manifest.photos))throw Error('備份內容結構不正確');
  const data=fresh(),ids=new Set();
  let total=0;
  for(const table of TABLES){
-  const rows=table==='health_observations'&&manifest.version===1&&manifest.tables[table]===undefined?[]:manifest.tables[table];
+  const rows=manifest.tables[table]===undefined&&(table==='health_observations'&&manifest.version===1||table==='care_routines'&&manifest.version<3)?[]:manifest.tables[table];
   if(!Array.isArray(rows)||rows.length>5000)throw Error(table+' 紀錄數量或格式不正確');
   if(table==='pets'&&rows.length>2)throw Error('目前最多支援兩隻毛孩');
   total+=rows.length;
@@ -1689,6 +1785,7 @@ function inspectGuestArchive(files){
    if(table==='media_assets'&&row.diary_id!=null&&diaryOwners.get(row.diary_id)!==row.pet_id)throw Error('照片與所屬日記的毛孩不一致');
   }
  }
+ for(const r of data.care_routines){validateRoutine(r);if(r.owner_id!=null)throw Error('例行照護格式不正確')}
  for(const r of data.health_observations){validateObservation(r);if(r.recorded_by!=null)throw Error('本機觀察不可夾帶雲端記錄者');}
  for(const key of Object.keys(manifest.tables))if(!TABLES.includes(key))throw Error('備份含此版本不支援的資料表，請先更新 App');
  // Validate V2.5 additions before committing any restored records or photo bytes.
@@ -1771,7 +1868,7 @@ async function restoreGuestArchive(file){
   if(previous){
    let old;
    try{old=JSON.parse(previous)}catch{throw Error('本機已經有其他資料，拒絕覆蓋')}
-   if(!old||!old.state||TABLES.some(t=>t==='health_observations'&&old.state[t]===undefined?false:!Array.isArray(old.state[t])||old.state[t].length))throw Error('已有本機資料，拒絕覆蓋');
+   if(!old||!old.state||TABLES.some(t=>['health_observations','care_routines'].includes(t)&&old.state[t]===undefined?false:!Array.isArray(old.state[t])||old.state[t].length))throw Error('已有本機資料，拒絕覆蓋');
   }
   const {data,restorePhotos}=await readGuestBackupFile(file);
   const content=JSON.stringify({state:data,currentPet:data.pets[0]?.id||null});
@@ -1828,6 +1925,13 @@ if(type==='fundPeriod'){if(v.scope!==trackerKey())throw Error('帳號或毛孩�
 if(type==='recordSearch'){if(v.scope!==JSON.stringify([meta.mode,meta.user?.id||'guest']))throw Error('帳號已切換，請重新搜尋');form._searchRows=recordSearchRows(v);form._searchLimit=20;renderRecordSearchResults(form);return}
 if(type==='dailyReminder'){if(v.reminder_key!==dailyReminderKey())throw Error('帳號或毛孩已切換，請重新開啟提醒設定');if(!currentPet()||!TIME_RE.test(v.reminder_time||''))throw Error('請選擇有效提醒時間');const key=dailyReminderKey(),value=JSON.stringify({enabled:v.enabled==='on',time:v.reminder_time});try{localStorage.setItem(key,value)}catch{throw Error('裝置無法保存提醒設定，設定未套用')}close();render();toast('裝置提醒設定已保存；系統通知尚未確認');return}
 if(type==='observationBatch')return saveObservationBatch(form);
+if(type==='routine'){if(!p)throw Error('請先建立毛孩');if(!routinesReady())throw Error('雲端例行照護尚待資料庫升級開通');const id=form.dataset.id||'',original=id?routineRows().find(r=>r.id===id):null;if(id&&!original)throw Error('找不到這個例行照護');const r=parseRoutineForm(v,original);if(original)await write('care_routines',r,'update',id);else await write('care_routines',inject({pet_id:p.id,...r}));await afterWrite(original?'例行照護已更新':'已排程：'+r.title+'，下次 '+mdText(r.next_due_on));return}
+if(type==='routineDone'){const r=routineRows().find(x=>x.id===form.dataset.id&&!x.paused);if(!r)throw Error('找不到這個例行照護');const done=String(v.done_on||'');if(!validRecordDate(done))throw Error('完成日期不可晚於今天');const note=clean('note');if(note.length>200)throw Error('備註請在 200 字內');
+ const next=routineNextAfterDone(r,done);
+ // History first: if the schedule update fails, the completion is still recorded and visible.
+ await write('health_records',inject({pet_id:p.id,kind:['vaccine','rabies'].includes(r.kind)?'vaccine':'other',occurred_on:done,note:('例行照護｜'+r.title+(note?'｜'+note:'')).slice(0,5000)}));
+ await write('care_routines',{last_done_on:done,next_due_on:next.next_due_on,paused:next.paused},'update',r.id);
+ await afterWrite(next.paused?r.title+' 已完成':r.title+' 已完成，下次 '+mdText(next.next_due_on));return}
 if(type==='observation'||type==='observationDelete'){
  const c=form._observationContext;
  if(!observationContextAlive(c))throw Error('帳號或毛孩已切換，請重新開啟觀察');
@@ -2258,6 +2362,12 @@ if(action==='editPet')return openModal('editPet',id);
 if(['editDiary','editHealth','editMedication','editFund'].includes(action))return openModal(action,id);
 if(action==='restoreGuest'||action==='verifyBackup')return openModal(action);
 if(action==='medCalendar')return openCalendarConfirm('med',id);
+if(action==='addRoutine')return routineForm();
+if(action==='editRoutine'){const r=routineRows().find(x=>x.id===id);if(!r)throw Error('找不到這個例行照護');return routineForm(r)}
+if(action==='routinePreset'){const form=document.querySelector('form[data-form=routine]');const k=ROUTINE_KINDS[id];if(!form||!k)return;form.elements.kind.value=id;form.elements.title.value=k[1];form.elements.repeat_every.value=k[2];form.elements.repeat_unit.value=k[3];form.querySelectorAll('[data-action=routinePreset]').forEach(b=>b.classList.toggle('on',b.dataset.id===id));if(id==='custom'){form.elements.title.value='';form.elements.title.focus()}return}
+if(action==='routineDone'){const r=routineRows().find(x=>x.id===id&&!x.paused);if(!r)throw Error('找不到這個例行照護');return routineDoneModal(r)}
+if(action==='routineCalendar')return openCalendarConfirm('routine',id);
+if(action==='routineDelete'){const r=routineRows().find(x=>x.id===id);if(!r)throw Error('找不到這個例行照護');const btn=document.querySelector('[data-action=routineDelete]');if(btn&&btn.dataset.confirm!=='1'){btn.dataset.confirm='1';btn.textContent='再按一次確認刪除「'+r.title+'」';return}await write('care_routines',{},'delete',r.id);await afterWrite('已刪除例行照護；完成紀錄保留');return}
 if(action==='medReminders'){
  const meds=owned('medications').filter(m=>m.active);if(!meds.length)throw Error('還沒有使用中的用藥');
  if(meds.length===1)return openCalendarConfirm('med',meds[0].id);

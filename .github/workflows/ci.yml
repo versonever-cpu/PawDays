@@ -128,6 +128,8 @@ jobs:
         run: python tests/test_grouped_observations.py
       - name: One-sheet diet batch and medication reminder entry
         run: python tests/test_batch_observations.py
+      - name: Routine care schedules
+        run: python tests/test_care_routines.py
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -238,3 +240,5 @@ jobs:
         run: |
           set +e; PAWDAYS_BROWSER=webkit python tests/test_batch_observations.py > /tmp/test_batch_observations.log 2>&1; s=$?; cat /tmp/test_batch_observations.log
           if [ $s -ne 0 ]; then echo "::error title=test_batch_observations::$(tail -c 1800 /tmp/test_batch_observations.log | tr '\n' ' ')"; fi; exit $s
+      - name: Routine care schedules on Safari engine
+        run: PAWDAYS_BROWSER=webkit python tests/test_care_routines.py

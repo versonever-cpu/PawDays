@@ -38,7 +38,7 @@ window.__testOversizedExport=async()=>{
         with p1.expect_download() as download:p1.locator('.backup-save-link').click()
         path=temp/'observations.zip';download.value.save_as(str(path))
         with zipfile.ZipFile(path) as z:manifest=json.loads(z.read('records.json'))
-        assert manifest['version']==2 and manifest['tables']['health_observations']==snapshot
+        assert manifest['version']==3 and manifest['tables']['care_routines']==[] and manifest['tables']['health_observations']==snapshot
         c2=browser.new_context(timezone_id='America/New_York');p2=c2.new_page();p2.goto(url)
         p2.locator('#account-btn').click();p2.locator('[data-action=restoreGuest]').click()
         form=p2.locator('form[data-form=restoreGuest]');form.locator('[name=archive]').set_input_files(str(path));form.locator('[name=accept]').check();form.locator('button[type=submit]').click()
