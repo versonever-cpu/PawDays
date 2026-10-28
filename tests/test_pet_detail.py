@@ -54,6 +54,10 @@ with sync_playwright() as pw:
     assert page.evaluate('healthAssessmentData(localDate(),localDate()).find(d=>d.kind==="energy").rows.length')==0
     page.locator('[name=assessment_from]').fill('2026-01-01');page.locator('[data-action=assessmentFilter]').click()
     assert '最多 31 天' in page.locator('#toast').inner_text()
+    page.evaluate("close();meta.state.pets.push({...currentPet(),id:'local-second-pet',name:'第二隻測試狗',profile_details:{}});openModal('pets')")
+    page.locator('[data-action=editPet][data-id=local-second-pet]').click();page.locator('[data-action=editJoinedLabel]').click();page.locator('#profile-label-draft').fill('第二隻收編日');page.locator('[data-action=applyProfileEditor]').click()
+    assert page.locator('[name=joined_label]').input_value()=='第二隻收編日'
+    assert page.evaluate('currentPet().id')!='local-second-pet'
     assert not errors,errors
     browser.close()
 print('PASS: grouped pet profile, personalization, freeze date and persisted readback')
