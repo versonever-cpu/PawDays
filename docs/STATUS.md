@@ -1,3 +1,14 @@
+## 2026-10-29｜今日待辦、手機操作與照護交易安全（Codex）
+
+- 接續 Claude `19a75a1`，保留一次多項觀察、用藥提醒、例行照護與基金分類。
+- 新增首頁今日待辦進度／清單，以當前毛孩的藥物時段、照護排程及啟用的六類觀察計算；未知／未觀察／略過不算完成，回診沒有完成狀態而獨立顯示。
+- 常用表單補上 44px 觸控範圍、標籤、焦點、儲存中關閉保護及未儲存離開提示；唯讀 ZIP 檢查可直接關閉。最大長度英文毛孩名字／品種在卡片內換行，不裁切。
+- 照護完成及復原改為本機雙表一次保存、雲端單筆 PostgreSQL 交易。部署 invoker RPC `pawdays_routine_transaction`；重試固定 ID、快照衝突保護，anon 不可呼叫。既有 4 筆健康紀錄、0 筆照護排程與 43 條政策摘要保持一致，未用真實紀錄測試完成／刪除。
+- 清單補上 25 項部分實作證據，仍為 24 模組／174 項；原驗收條件及推出前範圍保留。仍無完整真機驗收，未勾選全部完成。
+- 本機 57/57，後續手機邊界檢查通過；最終程式 `0e4984cc72c219b4d7c8e3839210a9fbd4578637` 的 [GitHub Actions 40733369631](https://github.com/versonever-cpu/PawDays/actions/runs/40733369631) success（Chromium/WebKit）。同 SHA Netlify deploy-preview success，Work 瀏覽器受 Netlify 私人站保護，部署端畫面未驗證。
+- PR #6 恢復草稿；main 不變、不公開發布、不購買服務。後續提交僅更新驗證文件。
+- 詳見 [實作、資料驗證與限制](TODAY_TASKS_AND_MOBILE_AUDIT.md)。
+
 ## 2026-10-29 00:40｜例行照護正式資料庫已套用；操作與版面整理（Claude）
 
 - **正式資料庫**：持有人於對話中同意「例行照護資料套用到正式資料庫」。以 migration `pawdays_v27_care_routines`（版本 20261028162844）套用 `supabase/patches/v27-care-routines-approval-required.sql`（將 `drop trigger if exists` 改為「不存在才建立」，避免破壞性語句；PGlite 重新驗證通過）。套用後讀回：RLS 啟用、4 條擁有者政策、1 個 trigger、anon 無權限、authenticated 可新增；其他資料表筆數不變（pets 3、diary 6、fund 8、observations 21、health 4、media 7、logs 3、meds 7、walks 4）；public 政策 36→40、storage 政策 3 不變；隨機身分可見 0 筆；Security advisor 仍只有既有的洩露密碼保護提示。家人共享依持有人指示暫緩、未套用。舊 Edge Function `pawdays-ics` 已由持有人處理。

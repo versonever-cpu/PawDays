@@ -35,7 +35,11 @@
 - `tests/check_routine_transactions_pglite.mjs`：可重跑部署、owner／匿名權限、重試去重、舊裝置衝突、修改後不可復原、交易中途失敗兩表回復。
 - `tests/test_routine_cloud_atomic.py`：RPC 參數固定、網路回覆遺失重試、換帳號／換毛孩、RPC 未開通時不走舊雙寫。
 - `tests/test_today_tasks_and_forms.py`：分母／狀態、毛孩隔離、本機交易失敗與重試、修改後復原保護、離開表單保留、常用 9 類表單三種手機寬度、標籤與觸控大小、鍵盤焦點。
-- 完整 Chromium 回歸與遠端 WebKit 結果待本輪完成後記錄；本機 WebKit 缺系統函式庫，不能假稱本機已驗證 Safari。
+- 本機完整回歸 **57/57**，後續長名稱／品種裁切補測與手機版檢查也通過。
+- 最終程式 SHA `0e4984cc72c219b4d7c8e3839210a9fbd4578637`：[GitHub Actions 40733369631](https://github.com/versonever-cpu/PawDays/actions/runs/40733369631) **completed/success**，Chromium 與 Safari 引擎 WebKit 全部通過，包含新待辦／表單與雲端交易模擬測試。
+- 同一 SHA 的 Netlify deploy-preview 回報 success；Work 瀏覽器實際停在私人站保護頁，未驗證部署端 App 畫面。真實 iPhone、正式登入寫入與跨帳號端對端仍待驗收。
+- 本機 WebKit 缺系統函式庫；WebKit 證據來自上述 GitHub 官方 Playwright 容器，不能稱為真實 iPhone。
+- PR #6 恢復草稿。後續只補文件，不更改已通過的程式。
 
 ## 清單重核與仍未完成
 
