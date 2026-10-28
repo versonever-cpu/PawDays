@@ -1061,39 +1061,48 @@
           "module": "回憶、相簿與月曆",
           "title": "事件與計畫分別顯示",
           "acceptance_criteria": "已發生紀錄與未完成未來排程有可理解區別，圖例不只用顏色。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/RECORD_SEARCH_AND_ANNIVERSARIES.md",
+            "tests/test_record_search.py"
+          ],
+          "notes": "搜尋、月曆篩選、可選紀念日倒數已實作；通知與真實 iPhone 驗收待完成。"
         },
         {
           "id": "PD-10-06",
           "module": "回憶、相簿與月曆",
           "title": "日期與篩選",
           "acceptance_criteria": "支援月份切換、指定日期、毛孩與事件類型篩選；結果能回到原紀錄。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/RECORD_SEARCH_AND_ANNIVERSARIES.md",
+            "tests/test_record_search.py"
+          ],
+          "notes": "搜尋、月曆篩選、可選紀念日倒數已實作；通知與真實 iPhone 驗收待完成。"
         },
         {
           "id": "PD-10-07",
           "module": "回憶、相簿與月曆",
           "title": "搜尋與查找",
           "acceptance_criteria": "搜尋日記、備註、食物及診所；可依日期與毛孩縮小範圍。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/RECORD_SEARCH_AND_ANNIVERSARIES.md",
+            "tests/test_record_search.py"
+          ],
+          "notes": "搜尋、月曆篩選、可選紀念日倒數已實作；通知與真實 iPhone 驗收待完成。"
         },
         {
           "id": "PD-10-08",
@@ -1198,13 +1207,16 @@
           "module": "毛孩資料與情感連結",
           "title": "生日與到家日倒數",
           "acceptance_criteria": "可選擇提醒及顯示，處理閏日；不強迫填寫或開啟通知。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 2,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/RECORD_SEARCH_AND_ANNIVERSARIES.md",
+            "tests/test_record_search.py"
+          ],
+          "notes": "搜尋、月曆篩選、可選紀念日倒數已實作；通知與真實 iPhone 驗收待完成。"
         }
       ]
     },

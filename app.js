@@ -520,19 +520,46 @@ function home(){
   '<button class="entry entry-button" data-tab="health"><div class="entry-emoji">💊</div><div class="entry-text"><strong>今天的用藥</strong><small>'+esc(due.length?'今天要吃 '+due.length+' 種，共 '+total+' 次，已打卡 '+done+' 次':'今天沒有排定的用藥')+'</small></div></button>'+
   '<div class="entry"><div class="entry-emoji">💚</div><div class="entry-text"><strong>毛孩基金</strong><small>'+esc(p.name)+' 的照護預備金</small></div><strong class="entry-end">'+formatMoney(moneyBalance())+'</strong></div>';
  const quick=section('快速記錄')+'<div class="grid2 quick-records">'+[['health','🩺','健康照護','看診、用藥、體重'],['walk','🌳','活動紀錄','散步、玩耍都記下'],['fund','🪙','醫療基金','記錄存入與支出'],['diary','📖','生活日記','收藏今天的心情']].map(([tab,em,name,desc])=>'<button class="panel panel-button" data-tab="'+tab+'"><span class="emoji">'+em+'</span><strong>'+name+'</strong><span class="desc">'+desc+'</span></button>').join('')+'</div>';
- return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro()+summary+todayDoseList()+observationToday()+quick+homeRecordShortcuts()+quickUndoNotice()+'<div class="card-note">🐾 這是測試版：健康紀錄屬飼主自行輸入，不能取代獸醫診療。用藥與回診可加入行事曆，請在 iPhone 確認行程及提醒。</div>';
+ return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro()+anniversaries()+summary+todayDoseList()+observationToday()+quick+homeRecordShortcuts()+quickUndoNotice()+'<div class="card-note">🐾 這是測試版：健康紀錄屬飼主自行輸入，不能取代獸醫診療。用藥與回診可加入行事曆，請在 iPhone 確認行程及提醒。</div>';
 }
 /* ---------- Memories: diary + photos + date timeline without migrating existing rows ---------- */
+const MEMORY_TYPES=[['','全部類型'],['observation','日常觀察'],['diary','日記'],['health','健康／回診'],['medication','用藥'],['activity','活動'],['fund','收支'],['photo','照片']];
+function eventCategory(e){return ({editObservation:'observation',editDiary:'diary',editHealth:'health',editMedication:'medication',editFund:'fund'})[e.action]||({walk:'activity',gallery:'photo'})[e.tab]||'health'}
+function filterMemoryEvents(date){return memoryEvents(date).filter(e=>(!meta.memoryType||eventCategory(e)===meta.memoryType)&&(!meta.memoryState||(meta.memoryState==='planned')===e.planned))}
+function recordSearchModal(){if(!currentPet())throw Error('請先建立毛孩');modal('搜尋紀錄','<form data-form="recordSearch"><input type="hidden" name="scope" value="'+esc(JSON.stringify([meta.mode,meta.user?.id||'guest']))+'">'+field('關鍵字（可留空）','query','search','maxlength="100" placeholder="日記、備註、食物、診所…"')+'<label class="field">毛孩</label><select class="input" name="search_pet">'+meta.state.pets.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===currentPet()?.id?' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><label class="field">類型</label><select class="input" name="search_type">'+editOptions(MEMORY_TYPES,'')+'</select><div class="time-row two"><div>'+field('開始日期','search_from','date')+'</div><div>'+field('結束日期','search_to','date')+'</div></div><button type="submit" class="button wide">搜尋</button></form><p class="smallprint">搜尋目前已載入的私人紀錄；不搜尋照片影像內容。先選毛孩，結果僅屬於該毛孩。</p><div id="record-search-results" aria-live="polite"></div>')}
+function recordSearchRows(v){
+ const pet=meta.state.pets.find(p=>p.id===v.search_pet);if(!pet)throw Error('找不到這隻毛孩');
+ const from=v.search_from||'',to=v.search_to||'';if(from&&!validDate(from)||to&&!validDate(to)||from&&to&&from>to)throw Error('請核對搜尋日期範圍');
+ if(!MEMORY_TYPES.some(([k])=>k===v.search_type))throw Error('搜尋類型不正確');
+ const q=String(v.query||'').trim().toLocaleLowerCase(),rows=[],add=(type,date,title,detail,action,id)=>{if((!v.search_type||type===v.search_type)&&(!from||date>=from)&&(!to||date<=to)&&(!q||(title+' '+detail).toLocaleLowerCase().includes(q)))rows.push({type,date,title,detail,action,id,petId:pet.id})};
+ const own=t=>meta.state[t].filter(r=>r.pet_id===pet.id);
+ own('diary_entries').forEach(r=>add('diary',r.occurred_on,r.note,'生活日記','editDiary',r.id));
+ own('health_records').forEach(r=>add('health',r.occurred_on,r.note||labelKind[r.kind],[r.clinic_name,r.clinic_phone,r.visit_reason,r.weight_kg?r.weight_kg+' kg':''].filter(Boolean).join(' · '),'editHealth',r.id));
+ own('health_observations').forEach(r=>add('observation',r.occurred_on,OBSERVATIONS[r.kind]?.label||'日常觀察',observationDetail(r),'editObservation',r.id));
+ own('fund_transactions').forEach(r=>add('fund',r.occurred_on,r.note,formatMoney(r.amount_minor),'editFund',r.id));
+ own('walk_sessions').forEach(r=>add('activity',localDate(new Date(r.started_at)),ACTIVITY[activityOf(r)][1],r.note||'活動紀錄','',r.id));
+ own('medications').forEach(r=>add('medication',r.start_on||String(r.created_at||'').slice(0,10),r.name,[r.instructions,r.dose].filter(Boolean).join(' · '),'editMedication',r.id));
+ own('media_assets').forEach(r=>add('photo',localDate(new Date(r.created_at)),'照片回憶','私人相簿','',r.id));
+ return rows.sort((a,b)=>b.date.localeCompare(a.date)||a.type.localeCompare(b.type)||String(a.id).localeCompare(String(b.id)));
+}
+function renderRecordSearchResults(form){const rows=form._searchRows||[],limit=form._searchLimit||20;document.getElementById('record-search-results').innerHTML='<p class="caption">找到 '+rows.length+' 筆，顯示 '+Math.min(limit,rows.length)+' 筆</p>'+rows.slice(0,limit).map((r,i)=>row('⌕',r.title,r.date+' · '+r.detail,'<button type="button" class="mini-button" data-action="searchOpen" data-id="'+i+'">開啟</button>')).join('')+(rows.length>limit?'<button type="button" class="button secondary wide" data-action="searchMore">載入更多</button>':'')+(!rows.length?empty('沒有符合條件的紀錄，請調整關鍵字或日期。'):'')}
+function nextAnniversary(date,today=localDate()){
+ if(!validDate(date))return null;const [y,m,d]=today.split('-').map(Number),parts=date.split('-').map(Number);let year=y;
+ const occurrence=n=>{const last=new Date(Date.UTC(n,parts[1],0)).getUTCDate();return n+'-'+String(parts[1]).padStart(2,'0')+'-'+String(Math.min(parts[2],last)).padStart(2,'0')};
+ if(occurrence(year)<today)year++;const next=occurrence(year);return {date:next,days:dayNumber(next)-dayNumber(today)};
+}
+function anniversaryKey(){return 'pawdays-anniversary:'+JSON.stringify([meta.mode,meta.user?.id||'guest',currentPet()?.id])}
+function anniversaries(){const p=currentPet();if(!p)return '';let enabled=false;try{enabled=localStorage.getItem(anniversaryKey())==='show'}catch{};return '<section>'+section('紀念日','anniversaryToggle',enabled?'隱藏倒數':'顯示倒數')+(enabled?[['🎂 生日',p.birthday],['🏡 '+petJoinedLabel(p),p.joined_on]].map(([label,date])=>{const next=nextAnniversary(date);return '<div class="entry"><div class="entry-text"><strong>'+esc(label)+'</strong><small>'+esc(next?next.date+' · '+(next.days===0?'就是今天': '還有 '+next.days+' 天'):'尚未填寫日期')+'</small></div></div>'}).join('')+'<p class="smallprint">2 月 29 日在非閏年以 2 月最後一天顯示；只顯示倒數，不會自行啟用通知。</p>':'<p class="smallprint">可自行選擇是否顯示生日與收編紀念日倒數。</p>')+'</section>'}
 function memoryNavigation(view){
  return '<div class="memory-nav" role="group" aria-label="回憶檢視">'+[['diary','📖 日記'],['gallery','📷 相簿'],['calendar','📆 月曆']].map(([key,label])=>'<button type="button" class="button '+(key===view?'':'secondary')+'" data-tab="'+key+'" aria-pressed="'+(key===view)+'">'+label+'</button>').join('')+'</div>';
 }
 function memoryEvents(date){
- const events=[],add=(emoji,title,detail,action='',id='',tab='')=>events.push({emoji,title,detail,action,id,tab});
+ const events=[],add=(emoji,title,detail,action='',id='',tab='',planned=false)=>events.push({emoji,title,detail,action,id,tab,planned});
  observationRows('',currentPet(),date).forEach(r=>add(OBSERVATIONS[r.kind].emoji,OBSERVATIONS[r.kind].label+' · '+observationDetail(r),observationTime(r)+' · 日常觀察','editObservation',r.id));
  owned('diary_entries').filter(r=>r.occurred_on===date).forEach(r=>add('📖',r.note,'生活日記','editDiary',r.id));
  owned('health_records').forEach(r=>{
   if(r.occurred_on===date)add(r.weight_kg?'⚖️':'🩺',(labelKind[r.kind]||'健康')+' · '+r.note,(r.weight_kg?weightNumber(r.weight_kg)+' kg':'健康紀錄'),'editHealth',r.id);
-  if(r.next_visit_at&&localDate(new Date(r.next_visit_at))===date)add('🏥',r.clinic_name||'回診安排',new Date(r.next_visit_at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+' · 計畫回診','editHealth',r.id);
+  if(r.next_visit_at&&localDate(new Date(r.next_visit_at))===date)add('🏥',r.clinic_name||'回診安排',new Date(r.next_visit_at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+' · 計畫回診','editHealth',r.id,'',true);
  });
  owned('walk_sessions').filter(r=>localDate(new Date(r.started_at))===date).forEach(r=>add('🌳',ACTIVITY[activityOf(r)][1],Math.ceil(Number(r.duration_seconds)/60)+' 分鐘'+(r.note?' · '+r.note:''),'','','walk'));
  owned('fund_transactions').filter(r=>r.occurred_on===date).forEach(r=>add('🪙',r.note,(r.kind==='deposit'?'存入 ':'支出 ')+formatMoney(r.amount_minor),'editFund',r.id));
@@ -545,7 +572,7 @@ function memoryEvents(date){
   logs.forEach(log=>{if([...entries.values()].some(e=>e.log?.id===log.id))return;const slot=String(log.dose_time||'').slice(0,5);if(!entries.has(slot))entries.set(slot,{slot,log})});
   entries.forEach(({slot,log})=>{
    const planned=!log?'依目前排程 · '+(date<localDate()?'未找到打卡':'待記錄'):log.status==='taken'?'已給藥紀錄':'已略過紀錄';
-   add('💊',m.name,(slot||'未指定時段')+' · '+planned,'editMedication',m.id);
+   add('💊',m.name,(slot||'未指定時段')+' · '+planned,'editMedication',m.id,'',!log);
   });
  });
  return events;
@@ -557,11 +584,12 @@ function calendarMemory(){
  const first=new Date(month+'-01T12:00:00'),start=new Date(first);start.setDate(1-first.getDay());
  const weekdays=['日','一','二','三','四','五','六'];let cells='';
  for(let i=0;i<42;i++){
-  const d=new Date(start);d.setDate(start.getDate()+i);const day=localDate(d),events=memoryEvents(day),inMonth=day.startsWith(month);
+  const d=new Date(start);d.setDate(start.getDate()+i);const day=localDate(d),events=filterMemoryEvents(day),inMonth=day.startsWith(month);
   cells+='<button type="button" class="calendar-day'+(inMonth?'':' other-month')+(day===now?' today':'')+'" data-action="memoryDay" data-id="'+day+'" aria-pressed="'+(day===selected)+'" aria-label="'+esc(day+(day===now?' 今天':'')+'，'+events.length+' 項紀錄或安排')+'"><span>'+d.getDate()+'</span><small aria-hidden="true">'+(events.length?events.length+' 項':'')+'</small></button>';
  }
- const events=memoryEvents(selected);
+ const events=filterMemoryEvents(selected);
  return heading('回憶月曆','紀錄與安排放在一起，隨時回頭找。')+memoryNavigation('calendar')+
+ '<label class="field">事件類型</label><select class="input" data-memory-type>'+editOptions(MEMORY_TYPES,meta.memoryType||'')+'</select><label class="field">紀錄或計畫</label><select class="input" data-memory-state>'+editOptions([['','全部'],['actual','已記錄'],['planned','依目前排程的計畫']],meta.memoryState||'')+'</select><p class="smallprint">已記錄：實際填報。計畫：回診安排或依目前用藥排程產生，未打卡不代表已完成。</p>'+
  '<div class="calendar-toolbar"><button type="button" class="mini-button" data-action="memoryMonth" data-id="-1" aria-label="上個月">‹</button><label for="memory-month">月份 <input class="input" id="memory-month" type="month" min="1900-01" max="2199-12" value="'+month+'" data-memory-month></label><button type="button" class="mini-button" data-action="memoryMonth" data-id="1" aria-label="下個月">›</button><button type="button" class="mini-button" data-action="memoryToday">今天</button></div>'+
  '<div class="calendar-weekdays" aria-hidden="true">'+weekdays.map(d=>'<span>'+d+'</span>').join('')+'</div><div class="calendar-grid" aria-label="'+esc(month)+' 月曆">'+cells+'</div><p class="smallprint">數字包含紀錄與計畫；用藥計畫依目前排程顯示，未打卡不等於沒給藥。</p>'+section(selected+' · '+events.length+' 項')+
  (events.length?events.map(e=>row(e.emoji,e.title,e.detail,e.action?editButton(e.action,e.id):e.tab?'<button type="button" class="mini-button" data-tab="'+esc(e.tab)+'">查看</button>':'')).join(''):empty('這天還沒有紀錄或安排。<br><button class="button secondary" data-action="addDiary">寫一篇日記</button>'));
@@ -572,7 +600,7 @@ function changeMemoryMonth(delta){
  meta.memoryMonth=localDate(date).slice(0,7);meta.memoryDate=meta.memoryMonth+'-01';render();
 }
 
-function diary(){if(!currentPet())return home();const items=owned('diary_entries').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));return heading('回憶日記','每天都有值得留下的一個瞬間。')+memoryNavigation('diary')+`<button class="button wide" data-action="addDiary">＋ 記錄今天的故事</button>`+section('回憶時間軸')+(items.length?items.map(d=>row(moodIcon[d.mood]||'🐾',d.note,d.occurred_on,editButton('editDiary',d.id))).join(''):empty('還沒有日記。<br>從今天的第一個小故事開始。'))}
+function diary(){if(!currentPet())return home();const items=owned('diary_entries').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));return heading('回憶日記','每天都有值得留下的一個瞬間。')+memoryNavigation('diary')+'<button type="button" class="button outline wide" data-action="recordSearch">⌕ 搜尋所有紀錄</button>'+`<button class="button wide" data-action="addDiary">＋ 記錄今天的故事</button>`+section('回憶時間軸')+(items.length?items.map(d=>row(moodIcon[d.mood]||'🐾',d.note,d.occurred_on,editButton('editDiary',d.id))).join(''):empty('還沒有日記。<br>從今天的第一個小故事開始。'))}
 function health(){if(!currentPet())return home();const rs=owned('health_records').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));const ms=owned('medications').slice().sort((a,b)=>Number(b.active)-Number(a.active));const logs=owned('medication_logs');const today=localDate();const visits=upcomingVisits();
 return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div>${section('用藥與提醒')}`+
 (ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong>${esc(m.name)}${m.dose?` <span class="dose">${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'已停用'}${m.instructions?' · '+esc(m.instructions):''}</small></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>新增後可加入 iPhone 行事曆提醒。'))+
@@ -1676,6 +1704,7 @@ if(type==='quickWeight'){
  meta.quickWeightUndo={...origin,row:{...row}};
  await afterWrite('體重已記錄，可按「復原這筆體重」撤回');return;
 }
+if(type==='recordSearch'){if(v.scope!==JSON.stringify([meta.mode,meta.user?.id||'guest']))throw Error('帳號已切換，請重新搜尋');form._searchRows=recordSearchRows(v);form._searchLimit=20;renderRecordSearchResults(form);return}
 if(type==='dailyReminder'){if(v.reminder_key!==dailyReminderKey())throw Error('帳號或毛孩已切換，請重新開啟提醒設定');if(!currentPet()||!TIME_RE.test(v.reminder_time||''))throw Error('請選擇有效提醒時間');const key=dailyReminderKey(),value=JSON.stringify({enabled:v.enabled==='on',time:v.reminder_time});try{localStorage.setItem(key,value)}catch{throw Error('裝置無法保存提醒設定，設定未套用')}close();render();toast('裝置提醒設定已保存；系統通知尚未確認');return}
 if(type==='observation'||type==='observationDelete'){
  const c=form._observationContext;
@@ -1911,6 +1940,10 @@ if(action==='assessmentFilter')return openHealthAssessment(document.querySelecto
 if(action==='dailyReminder')return dailyReminderModal();
 if(action==='dailyMissing')return dailyMissingModal();
 if(action==='dailyReminderCalendar')return openCalendarConfirm('daily');
+if(action==='recordSearch')return recordSearchModal();
+if(action==='searchMore'){const form=document.querySelector('form[data-form=recordSearch]');if(form){form._searchLimit=(form._searchLimit||20)+20;renderRecordSearchResults(form)}return}
+if(action==='searchOpen'){const form=document.querySelector('form[data-form=recordSearch]'),r=form?._searchRows?.[Number(id)];if(!r||form.elements.scope.value!==JSON.stringify([meta.mode,meta.user?.id||'guest']))throw Error('帳號已切換，請重新搜尋');changePet(r.petId);if(currentPet()?.id!==r.petId)throw Error('請先完成或取消活動，再切換毛孩');if(r.action)return r.action==='editObservation'?observationForm(meta.state.health_observations.find(x=>x.id===r.id).kind,r.id):openModal(r.action,r.id);close();meta.tab=r.type==='photo'?'gallery':'walk';render();if(r.type==='photo'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}return}
+if(action==='anniversaryToggle'){const key=anniversaryKey();try{localStorage.setItem(key,localStorage.getItem(key)==='show'?'hide':'show')}catch{throw Error('裝置無法保存顯示設定')}render();return}
 if(action==='petProfile')return openModal('editPet',id);
 if(action==='memoryDay'){if(!validDate(id))throw Error('日期格式不正確');meta.memoryDate=id;meta.memoryMonth=id.slice(0,7);render();return}
 if(action==='memoryMonth'){if(!['-1','1'].includes(id))throw Error('月份操作不正確');return changeMemoryMonth(Number(id))}
@@ -2126,6 +2159,8 @@ if(action==='confirmLogout'){const c=await getClient();const {error}=await c.aut
 document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
 document.addEventListener('input',event=>{const input=event.target,dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
 document.addEventListener('change',event=>{const t=event.target;
+if(t?.matches?.('[data-memory-type]')){meta.memoryType=t.value;render();return}
+if(t?.matches?.('[data-memory-state]')){meta.memoryState=t.value;render();return}
 if(t?.matches?.('[data-memory-month]')){
  const date=t.value+'-01';if(!validDate(date)||date<'1900-01-01'||date>'2199-12-31'){toast('請選擇 1900 至 2199 年的有效月份');return}
  meta.memoryMonth=t.value;meta.memoryDate=date;render();return;
