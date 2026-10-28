@@ -56,6 +56,10 @@ with sync_playwright() as pw:
  page.locator('[data-action=vetSummary]').click()
  summary=page.locator('#care-handoff-text').input_value()
  assert '咪咪' in summary and '已更新健康紀錄' in summary and '獸醫備忘' in summary
+ page.locator('#vet-from').fill('2026-10-28')
+ page.locator('[data-action=vetSummaryFilter]').click()
+ filtered=page.locator('#care-handoff-text').input_value()
+ assert '已更新健康紀錄' not in filtered and '獸醫備忘' in filtered
  page.locator('[data-action=close]').first.click()
  page.locator('[data-action=careHandoff]').click()
  card=page.locator('#care-handoff-text').input_value()
