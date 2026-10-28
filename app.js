@@ -1026,7 +1026,7 @@ function petAgeText(p){
  return months>=12?Math.floor(months/12)+' 歲'+(months%12?' '+months%12+' 個月':''):months+' 個月';
 }
 function profileLines(p){
- const tags=[p.species==='cat'?'貓':'狗',p.breed||'',p.sex==='male'?'男孩':p.sex==='female'?'女孩':'',p.neutered===true?'已結紮':p.neutered===false?'未結紮':''].filter(Boolean);
+ const tags=[p.species==='cat'?'貓':'狗',p.breed||'',p.sex==='male'?'公':p.sex==='female'?'母':'',p.neutered===true?'已結紮':p.neutered===false?'未結紮':''].filter(Boolean);
  const lines=['毛孩：'+p.name+'（'+tags.join('・')+'）'];
  const age=petAgeText(p);if(age)lines.push('年齡：'+age+'（生日 '+p.birthday+'）');
  if(p.microchip_no)lines.push('晶片號碼：'+p.microchip_no);
