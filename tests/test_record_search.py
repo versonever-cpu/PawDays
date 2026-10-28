@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     page.locator('[data-memory-state]').select_option('actual');assert page.locator('#screen .entry').count()==1
     assert page.evaluate("nextAnniversary('2020-02-29','2027-02-28').days")==0
     assert page.evaluate("nextAnniversary('2020-02-29','2027-03-01').date")=='2028-02-29'
-    page.evaluate("meta.tab='home';render()");page.locator('[data-action=anniversaryToggle]').click();assert '2 月 29 日' in page.locator('#screen').inner_text()
+    page.evaluate("meta.tab='diary';render()");page.locator('[data-action=anniversaryToggle]').click();assert '2 月 29 日' in page.locator('#screen').inner_text()
     assert not errors,errors
     browser.close()
 print('PASS: private search, pagination, original record, calendar type/state and leap anniversaries')

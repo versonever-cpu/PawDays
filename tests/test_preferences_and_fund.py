@@ -12,6 +12,7 @@ with sync_playwright() as pw:
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button').click()
     page.evaluate("currentPet().birthday='2020-02-29';saveGuest();render()")
+    page.locator('.tabbar [data-tab=diary]').click()
     page.locator('[data-action=anniversarySettings][data-id=birthday]').click()
     page.locator('[name=enabled]').check();page.locator('[name=ahead]').select_option('7');page.locator('[name=reminder_time]').fill('08:30');page.locator('form[data-form=anniversaryReminder] button[type=submit]').click()
     assert page.evaluate("anniversaryPrefs('birthday').enabled") is True
@@ -21,7 +22,7 @@ with sync_playwright() as pw:
     assert page.locator('a.calendar-go').count()==1
     payload=page.evaluate('window.ap');assert payload['events'][0]['alarmsMin']==[10080] and 'repeat' not in payload['events'][0]
     assert '觀察測試狗' not in str(payload)
-    page.evaluate('calendarRouteReady=window.oldRoute;prepareCalendarDraft=window.oldPrepare;close()')
+    page.evaluate('calendarRouteReady=window.oldRoute;prepareCalendarDraft=window.oldPrepare;close();meta.tab="home";render()')
     page.locator('[data-action=trackerSettings]').click();page.locator('[name=show_water]').uncheck();page.locator('[data-action=trackerMoveUp][data-id=energy]').click()
     page.locator('form[data-form=trackerSettings] button[type=submit]').click()
     assert page.locator('.observation-grid [data-id=water]').count()==0

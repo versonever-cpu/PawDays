@@ -58,7 +58,9 @@ with sync_playwright() as pw:
     assert page.locator('[data-action=medReminders]').count()>=2
     page.evaluate("""()=>{const p=currentPet();meta.state.medications.push({id:'m2',pet_id:p.id,name:'關節保健',dose:'1 顆',instructions:'',active:true,reminder_time:'08:00',repeat_kind:'daily',repeat_interval:1,dose_times:['08:00'],alarm_offsets:[10],created_at:new Date().toISOString()});saveGuest();render()}""")
     page.locator('[data-action=medReminders]').first.click()
-    assert page.locator('.modal [data-action=medCalendar]').count()==2
+    assert page.locator('.modal [data-action=medReminderEdit]').count()==2
+    page.locator('.modal [data-action=medReminderEdit]').first.click()
+    assert page.locator('form[data-form=medicationEdit] [name=name]').input_value() in ('心臟藥','關節保健') and page.locator('form[data-form=medicationEdit] [name=alarm]').count()==1
     page.evaluate('close()')
     # Optional notes: fund and health records save without typing a note.
     page.evaluate("handleAction('fundExpense')");page.locator('form[data-form=fund] [name=amount]').fill('5846');page.locator('form[data-form=fund] button:not([type=button])').first.click();page.locator('form[data-form=fund]').wait_for(state='detached')
@@ -67,7 +69,7 @@ with sync_playwright() as pw:
     assert page.evaluate('meta.state.health_records[0].note')=='疫苗'
     # Humane medication labels
     page.locator('.tabbar [data-tab=health]').click();t=page.locator('#screen').inner_text()
-    assert '設定吃藥提醒' in t and '吃好了' in t and '完成打卡' not in t and '加入行事曆' not in t
+    assert '⏰ 提醒' in t and '吃好了' in t and '完成打卡' not in t and '加入行事曆' not in t
     assert not errors,errors
     browser.close()
 print('PASS: one-sheet diet/elimination batch, toggle-off, custom food, shared time, batch undo, repeat, med reminder entry')

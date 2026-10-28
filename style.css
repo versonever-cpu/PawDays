@@ -170,3 +170,10 @@ details.visit-extra summary{min-height:44px;display:flex;align-items:center;font
 .entry.routine{flex-wrap:wrap}
 .entry.late .entry-text small{color:#a24b2b;font-weight:600}
 .entry.routine .med-actions{flex-basis:100%}
+/* Dose check: empty circle = not yet, filled green with tick = given */
+.dose-check{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#3f5f45;border:2px solid #9bb59f}
+.dose-check .check{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px solid #7d9c83;background:#fff;font-size:14px;font-weight:800;line-height:1;flex:0 0 22px}
+.dose-check.done{background:#3f6b49;border-color:#3f6b49;color:#fff}
+.dose-check.done .check{background:#fff;border-color:#fff;color:#3f6b49}
+.mini-button.dose-check{min-height:44px;padding:0 14px;border-radius:22px}
+.observation-group.grooming{background:#f3eefa;border-color:#cfc2e2}
