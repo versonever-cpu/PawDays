@@ -66,11 +66,11 @@ with sync_playwright() as pw:
     assert page.get_by_text('記第一筆體重',exact=True).count()==1
     # Home daily medication tasks count each time, with direct completion/undo.
     page.evaluate("""()=>{meta.currentPet=meta.state.pets[0].id;const p=currentPet();meta.state.medications.push({id:'med-test',pet_id:p.id,name:'測試藥物',active:true,dose_times:['08:00','14:00','20:00'],repeat_kind:'daily'});meta.tab='home';render()}""")
-    assert '用藥完成 0 / 3' in page.locator('.today-tasks').inner_text()
+    assert '今天已吃 0 / 3' in page.locator('.today-tasks').inner_text()
     page.locator('.today-tasks [data-action=dose]').first.click()
-    assert '用藥完成 1 / 3' in page.locator('.today-tasks').inner_text()
-    page.locator('.today-tasks').get_by_role('button',name='測試藥物 08:00 取消打卡').click()
-    assert '用藥完成 0 / 3' in page.locator('.today-tasks').inner_text()
+    assert '今天已吃 1 / 3' in page.locator('.today-tasks').inner_text()
+    page.locator('.today-tasks').get_by_role('button',name='測試藥物 08:00 取消已吃藥').click()
+    assert '今天已吃 0 / 3' in page.locator('.today-tasks').inner_text()
     for width in (320,390):
         page.set_viewport_size({'width':width,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

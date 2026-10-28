@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     assert '貓砂盆 1 筆' in summary and '偏紅／可見血色 1 筆' in summary
     assert '最新：' not in summary and '飯後（2 筆）' in summary
     assert page.evaluate("Object.keys(observationAttributes({kind:'vomit',note:'下午吐黃水'}).attrs).length")==0
-    page.locator('.tabbar [data-tab=health]').click();page.locator('[data-action=vetSummary]').click();assert '吐黃水 1 筆' in page.locator('#care-handoff-text').input_value()
+    page.locator('.tabbar [data-tab=health]').click();page.locator('[data-action=vetSummary]').click();pack=page.locator('#care-handoff-text').input_value();assert '吐黃水 1' in pack and '吐毛球／毛髮 1' in pack and '共 4 次' in pack and '已填 35.5 g' in pack, pack;assert '未填報日期' not in pack and len(pack.splitlines())<45, len(pack.splitlines())
     page.evaluate('close();meta.tab="home";render()');page.locator('[data-action=recordRecommendations]').click();page.locator('[data-action=groomingMenu]').click();page.locator('[data-action=groomingDiary][data-id=刷牙]').click()
     assert page.locator('form[data-form=diary] [name=note]').input_value().startswith('美容／護理｜刷牙')
     assert len(page.evaluate('meta.state.diary_entries'))==0

@@ -258,7 +258,7 @@ function observationBatchForm(group){
  const now=new Date(),time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
  const rowHtml=r=>{const s=OBSERVATIONS[r.kind],choices=s.choices.filter(([v])=>!['unobserved','unknown'].includes(v));
   return '<fieldset class="batch-row" data-batch-row="'+r.key+'"><legend>'+esc(r.label)+'</legend>'+
-  (r.custom?'<input class="input batch-food" name="food_'+r.key+'" maxlength="80" placeholder="食物名稱，例如 鮮食、雞胸肉" aria-label="其他食物名稱">':'')+
+  (r.custom?'<input class="input batch-food" name="food_'+r.key+'" maxlength="80" placeholder="食物名稱（可略過），例如 鮮食" aria-label="其他食物名稱（可略過）">':'')+
   '<div class="batch-chips">'+choices.map(([v,l])=>'<label><input type="radio" name="st_'+r.key+'" value="'+v+'" data-batch-chip><span>'+esc(l.replace('和平常差不多','正常').replace('比平常',''))+'</span></label>').join('')+'</div>'+
   '<details class="batch-more"><summary>份量、次數、備註（可略過）</summary>'+
   (s.unit?field((r.kind==='water'?'喝水量':'吃下的份量')+' '+s.unit,'amt_'+r.key,'number','inputmode="decimal" min="0.01" max="999999.99" step="0.01"'):'')+
@@ -297,7 +297,7 @@ function parseObservationBatch(form){
   const status=v['st_'+r.key];if(!status||b.saved[r.key])continue;
   const s=OBSERVATIONS[r.kind],amount=String(v['amt_'+r.key]||'').trim(),count=String(v['cnt_'+r.key]||'').trim();
   if(amount&&!/^\d+(?:\.\d{1,2})?$/.test(amount)||count&&!/^\d+$/.test(count))throw Error(r.label+'：份量最多兩位小數，次數需為整數');
-  const food=r.custom?String(v['food_'+r.key]||'').trim():(r.food||'');if(r.custom&&!food)throw Error('請填寫「其他食物」的名稱');
+  const food=r.custom?(String(v['food_'+r.key]||'').trim()||'其他食物'):(r.food||'');
   const headers=(OBS_ATTRIBUTES[r.kind]||[]).map(([key,label,values])=>{const x=v[key+'_'+r.key]||'';if(x&&!values.includes(x))throw Error('分類選項不正確');return x?label+'：'+x:''}).filter(Boolean);
   const note=[...headers,String(v['note_'+r.key]||'').trim()].filter(Boolean).join('\n');
   const zero=['none','refused'].includes(status);
@@ -371,7 +371,7 @@ function validateRoutine(r){
 function careRoutineSection(){
  if(!routinesReady())return section('例行照護')+'<p class="smallprint">雲端例行照護尚待資料庫升級開通；本機試用模式可先使用。</p>';
  const rows=routineRows();
- return '<section class="care-routines">'+section('例行照護','addRoutine','＋ 新增')+(rows.length?rows.map(routineEntry).join(''):'<div class="empty">驅蟲、心絲蟲、疫苗、洗澡、剪指甲…<br>設定一次，之後自動算下次日期。<button type="button" class="button" style="margin-top:12px" data-action="addRoutine">＋ 新增例行照護</button></div>')+routineUndoNotice()+'<p class="caption">頻率由你依獸醫建議設定；PawDays 不提供醫療或用藥建議。</p></section>';
+ return '<section class="care-routines">'+section('例行照護','addRoutine','＋ 新增')+(rows.length?rows.map(routineEntry).join(''):'<div class="empty">驅蟲、心絲蟲、疫苗、洗澡、剪指甲…<br>設定一次，之後自動算下次日期。<button type="button" class="button wide" style="margin-top:12px;display:block" data-action="addRoutine">＋ 新增例行照護</button></div>')+routineUndoNotice()+'<p class="caption">頻率由你依獸醫建議設定；PawDays 不提供醫療或用藥建議。</p></section>';
 }
 function routineEntry(r){
  const [em]=ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom,late=!r.paused&&r.next_due_on<localDate();
@@ -559,6 +559,31 @@ function observationHistory(){
  (rows.length?rows.map(r=>row(OBSERVATIONS[r.kind].emoji,OBSERVATIONS[r.kind].label+' · '+observationDetail(r),r.occurred_on+' '+observationTime(r)+' ('+observationZone(r.utc_offset_minutes)+') · '+(r.recorded_by?'本人記錄':'本機記錄'),editButton('editObservation',r.id))).join(''):empty('尚無這類觀察。從上方選一項記錄；沒有填報不會補成正常。'))+
  (rows.length<all.length?'<button type="button" class="button secondary wide" data-action="observationMore">查看更多（目前 '+rows.length+' / '+all.length+' 筆）</button>':'')+'</section>';
 }
+/* Vet-facing brief: one line per item, counts only. Full detail stays in history / assessment. */
+function observationBriefLines(from=addDays(localDate(),-6),to=localDate()){
+ const total=dayNumber(to)-dayNumber(from)+1,all=observationRows().filter(r=>r.occurred_on>=from&&r.occurred_on<=to);
+ const md=d=>Number(d.slice(5,7))+'/'+Number(d.slice(8,10)),lines=['【最近 '+total+' 天日常觀察（'+md(from)+'–'+md(to)+'）】'];
+ if(!observationsReady())return [...lines,'雲端日常觀察尚未開通。'];
+ const count=values=>{const m=new Map();values.filter(Boolean).forEach(v=>m.set(v,(m.get(v)||0)+1));return [...m].sort((a,b)=>b[1]-a[1]).map(([v,n])=>v+' '+n).join('、')};
+ const changes={appetite:['left','refused'],water:['less','more','none'],stool:['soft','liquid','hard','none'],urine:['less','more','none'],vomit:['happened'],energy:['tired']};
+ const empty=[],different=[];
+ Object.entries(OBSERVATIONS).forEach(([kind,spec])=>{
+  const rows=all.filter(r=>r.kind===kind);if(!rows.length){empty.push(spec.label);return}
+  const days=new Set(rows.map(r=>r.occurred_on)).size,known=rows.filter(observationKnown),parts=[days+'/'+total+' 天有記錄'];
+  if(kind==='appetite'){const foods=[...new Set(rows.map(r=>r.food_type||'未填食物'))];parts.push(foods.map(f=>f+' '+count(rows.filter(r=>(r.food_type||'未填食物')===f).map(observationStatus))).join('；'))}else parts.push(count(rows.map(observationStatus)))
+  if(spec.unit){const a=known.filter(r=>r.amount!=null);if(a.length)parts.push('已填 '+Number(a.reduce((n,r)=>n+Number(r.amount),0).toFixed(2))+' '+spec.unit)}
+  if(spec.count){const c=known.filter(r=>r.event_count!=null);if(c.length)parts.push('共 '+c.reduce((n,r)=>n+Number(r.event_count),0)+' 次')}
+  const attrs=(OBS_ATTRIBUTES[kind]||[]).map(([key])=>count(known.map(r=>observationAttributes(r).attrs[key]))).filter(Boolean);parts.push(...attrs);
+  lines.push('• '+spec.label+'：'+parts.filter(Boolean).join('｜'));
+  const dd=new Set(known.filter(r=>changes[kind].includes(r.status)).map(r=>r.occurred_on)).size;if(dd)different.push(spec.label+' '+dd+' 天');
+ });
+ if(empty.length)lines.push('• 沒有記錄：'+empty.join('、'));
+ if(different.length)lines.push('和平常不同的天數：'+different.join('、'));
+ const notes=all.map(r=>observationAttributes(r).note).filter(Boolean),top=[...new Set(notes)].slice(0,3);
+ if(top.length)lines.push('飼主備註：'+top.map(n=>n.slice(0,40)+(n.length>40?'…':'')).join('；'));
+ lines.push('（沒有記錄不代表正常；逐筆時間見 App「健康 → 觀察歷史」）');
+ return lines;
+}
 function observationSummaryLines(from=addDays(localDate(),-6),to=localDate()){
  const total=dayNumber(to)-dayNumber(from)+1,all=observationRows().filter(r=>r.occurred_on>=from&&r.occurred_on<=to),lines=['【日常觀察統計 '+from+' ～ '+to+'】','依事件原日期彙整；狀態以筆數統計，次數與份量僅加總已填數值，不推估全天總量。未填報、未觀察、不確定均不視為正常。'];
  if(!observationsReady())return [...lines,'雲端日常觀察尚未開通。'];
@@ -665,7 +690,7 @@ function todayDoseList(){
  if(!tasks.length)return '<div class="dose-head"><p class="smallprint">今天沒有排定用藥。</p>'+(owned('medications').some(m=>m.active)?'<button type="button" class="mini-button" data-action="medReminders">⏰ 用藥提醒</button>':'')+'</div>';
  const done=tasks.filter(t=>t.log?.status==='taken').length;
  const legacy=tasks.some(({m})=>medSlots(m).length>1&&meta.state.medication_logs.some(l=>l.medication_id===m.id&&l.pet_id===m.pet_id&&l.dose_on===date&&!l.dose_time));
- return '<div class="today-tasks"><div class="dose-head"><p class="caption" role="status">用藥完成 '+done+' / '+tasks.length+'</p><button type="button" class="mini-button" data-action="medReminders">⏰ 設定提醒</button></div>'+(legacy?'<p class="card-note">今天有舊版用藥紀錄，尚未對應時段；請先核對，避免重複給藥。</p>':'')+tasks.map(({m,slot,log})=>'<div class="entry"><div class="entry-text"><strong>'+esc(m.name)+'</strong><small>'+esc((slot||'未指定時間')+(log?.status==='taken'?' · 已給藥':log?.status==='skipped'?' · 已略過':' · 待記錄'))+'</small></div><button type="button" class="mini-button" data-action="dose" data-id="'+esc(m.id)+'" data-slot="'+esc(slot)+'" aria-label="'+esc(m.name+' '+slot+(log?.status==='taken'?' 取消打卡':' 完成打卡'))+'">'+(log?.status==='taken'?'復原':'完成')+'</button></div>').join('')+'</div>';
+ return '<div class="today-tasks"><div class="dose-head"><p class="caption" role="status">今天已吃 '+done+' / '+tasks.length+'</p><button type="button" class="mini-button" data-action="medReminders">⏰ 設定提醒</button></div>'+(legacy?'<p class="card-note">今天有舊版用藥紀錄，尚未對應時段；請先核對，避免重複給藥。</p>':'')+tasks.map(({m,slot,log})=>'<div class="entry"><div class="entry-text"><strong>'+esc(m.name)+'</strong><small>'+esc((slot||'未指定時間')+(log?.status==='taken'?' · 已給藥':log?.status==='skipped'?' · 已略過':' · 待記錄'))+'</small></div><button type="button" class="mini-button" data-action="dose" data-id="'+esc(m.id)+'" data-slot="'+esc(slot)+'" aria-label="'+esc(m.name+' '+slot+(log?.status==='taken'?' 取消已吃藥':' 記錄已吃藥'))+'">'+(log?.status==='taken'?'取消':'💊 吃好了')+'</button></div>').join('')+'</div>';
 }
 function homeRecordShortcuts(){
  const w=weightRecords().at(-1),last=table=>owned(table).slice().sort((a,b)=>String(b.occurred_on||b.started_at).localeCompare(String(a.occurred_on||a.started_at)))[0];
@@ -800,7 +825,7 @@ function diary(){if(!currentPet())return home();const items=owned('diary_entries
 function health(){if(!currentPet())return home();const rs=owned('health_records').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));const ms=owned('medications').slice().sort((a,b)=>Number(b.active)-Number(a.active));const logs=owned('medication_logs');const today=localDate();const visits=upcomingVisits();
 return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div>${section('用藥與提醒')}`+
 (ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong>${esc(m.name)}${m.dose?` <span class="dose">${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'已停用'}${m.instructions?' · '+esc(m.instructions):''}</small></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>新增後可加入 iPhone 行事曆提醒。'))+
-`<p class="caption">提醒由 iPhone 行事曆發出；用藥打卡僅供紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${r.weight_kg} kg`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
+`<p class="caption">提醒由 iPhone 行事曆發出；「吃好了」只是紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${r.weight_kg} kg`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
 function fund(){if(!currentPet())return home();const goal=Number(currentPet().fund_target_minor||0),balance=moneyBalance(),pct=goal?Math.max(0,Math.min(100,balance/goal*100)):0,rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。')+`<div class="panel"><p class="caption">目前記帳餘額</p><div class="figure">${formatMoney(balance)}</div><div class="stat" style="margin-top:11px"><small>儲蓄目標 ${formatMoney(goal)}</small><small>${pct.toFixed(0)}%</small></div><div class="progress"><span style="width:${pct}%"></span></div><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button></div><div class="two-buttons" style="margin-top:12px"><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button>${section('基金流水帳')}`+(rs.length?rs.map(x=>row(x.kind==='deposit'?'💚':'🧾',x.note,x.occurred_on,`<span style="color:${x.kind==='deposit'?'#417454':'#985b45'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)).join(''):empty('尚無收支紀錄'))+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
 function timerString(s){return [Math.floor(s/3600),Math.floor(s%3600/60),Math.floor(s%60)].map(x=>String(x).padStart(2,'0')).join(':')}
 function walkElapsed(){return meta.walkSeconds+(meta.activeWalk?Math.max(0,Math.floor((Date.now()-meta.activeWalk)/1000)):0)}
@@ -1071,8 +1096,8 @@ function medDoseCount(m,date){return medSlots(m).filter(slot=>doseLog(m,date,slo
 function medicationActions(m,date){
  const due=medDueOn(m,date),slots=medSlots(m);
  const legacy=slots.length>1&&meta.state.medication_logs.some(l=>l.medication_id===m.id&&l.dose_on===date&&!l.dose_time);
- return '<div class="med-actions"><button class="button secondary" data-action="medCalendar" data-id="'+esc(m.id)+'">📅 加入行事曆</button>'+
-  (due?slots.map(slot=>{const log=doseLog(m,date,slot),taken=log?.status==='taken';return '<button class="button '+(taken?'secondary':'')+'" data-action="dose" data-id="'+esc(m.id)+'" data-slot="'+esc(slot)+'" aria-label="'+esc(m.name+' '+slot+(taken?' 取消打卡':' 完成打卡'))+'">'+esc((slot?slot+' ':'')+(taken?'✓ 已記錄':'完成打卡'))+'</button>'}).join(''):'<span class="not-today">今天不用吃</span>')+
+ return '<div class="med-actions"><button class="button secondary" data-action="medCalendar" data-id="'+esc(m.id)+'">⏰ 設定吃藥提醒</button>'+
+  (due?slots.map(slot=>{const log=doseLog(m,date,slot),taken=log?.status==='taken';return '<button class="button '+(taken?'secondary':'')+'" data-action="dose" data-id="'+esc(m.id)+'" data-slot="'+esc(slot)+'" aria-label="'+esc(m.name+' '+slot+(taken?' 取消已吃藥':' 記錄已吃藥'))+'">'+esc(taken?'✓ '+(slot?slot+' ':'')+'已吃藥':'💊 '+(slot?slot+' ':'')+'吃好了')+'</button>'}).join(''):'<span class="not-today">今天不用吃</span>')+
   (legacy?'<small>舊版曾記錄今日用藥，未對應時段；不計入各次完成。</small>':'')+'</div>';
 }
 function medRepeat(m){return ['daily','every_n_days','weekly','once'].includes(m.repeat_kind)?m.repeat_kind:'daily'}
@@ -1093,7 +1118,7 @@ function alarmText(offsets){
 }
 function medScheduleText(m){
  const kind=medRepeat(m),times=medTimes(m).join('、')||'未設定時間';
- if(kind==='once')return (m.start_on?mdText(m.start_on)+' ':'')+times+'（一次）';
+ if(kind==='once')return '只吃一次 · '+(m.start_on?mdText(m.start_on)+' ':'')+times;
  const every=kind==='every_n_days'?'每 '+(Number(m.repeat_interval)||1)+' 天':kind==='weekly'?'每週'+(medWeekdays(m).map(d=>WEEKDAY_LABELS[d-1]).join('、')||'？'):'每天';
  const span=m.start_on?' · '+mdText(m.start_on)+' 起'+(m.end_on?'至 '+mdText(m.end_on):'（長期）'):'';
  return every+' '+times+span;
@@ -1251,7 +1276,7 @@ function calendarEventsForMed(m,pet){
  const sig=calendarSig([m.name,m.dose,times,kind,m.repeat_interval,weekdays,start,m.end_on,alarms]);
  return times.map((t,i)=>({uid:'med-'+safeUid(m.id)+'-'+sig+'-'+i,title:('💊 '+pet.name+'｜'+m.name+(m.dose?' '+m.dose:'')).slice(0,120),
   start:start+'T'+t,durationMin:10,alarmsMin:alarms,
-  description:((m.instructions?'獸醫指示：'+m.instructions+'\n':'')+'由 PawDays 建立。吃完記得回 App 打卡。').slice(0,1000),...(repeat?{repeat}:{})}));
+  description:((m.instructions?'獸醫指示：'+m.instructions+'\n':'')+'由 PawDays 建立。餵完藥記得回 App 按「吃好了」。').slice(0,1000),...(repeat?{repeat}:{})}));
 }
 function calendarEventForVisit(h,pet){
  const {date,time}=visitParts(h.next_visit_at);if(!date)throw Error('回診時間不正確');
@@ -1339,7 +1364,7 @@ function adherenceText(m){
  const due=[];for(let i=6;i>=0;i--){const d=localDate(new Date(Date.now()-i*86400000));if(medDueOn(m,d))due.push(d)}
  if(!due.length)return '';
  const taken=due.reduce((sum,d)=>sum+medDoseCount(m,d),0),total=due.length*medSlots(m).length;
- return '近 7 天打卡 '+taken+'/'+total+(medSlots(m).length>1?' 次':' 天');
+ return '近 7 天有吃 '+taken+'/'+total+(medSlots(m).length>1?' 次':' 天');
 }
 function medLine(m,withAdherence){
  const extra=withAdherence?adherenceText(m):'';
@@ -1428,14 +1453,14 @@ if(action==='editFund'){
  return modal('編輯基金紀錄','<form data-form="fundEdit"><input type="hidden" name="recordId" value="'+esc(t.id)+'">'+
  '<label class="field">交易類型</label><select name="kind" class="input">'+editOptions([['deposit','存入'],['expense','支出']],t.kind)+'</select>'+
  field('金額 NT$','amount','number','min="1" max="999999999" step="1" required value="'+esc(Number(t.amount_minor)/100)+'"')+
- field('備註','note','text','maxlength="300" required value="'+esc(t.note)+'"')+
+ field('備註（可略過）','note','text','maxlength="300" value="'+esc(t.note)+'"')+
  field('日期','occurred_on','date','required value="'+esc(t.occurred_on)+'"')+
  '<button class="button wide" type="submit">儲存修改</button></form>');
 }
 if(action==='addDiary')return modal('新增生活日記',`<form data-form="diary">${field('日期','occurred_on','date',`value="${localDate()}" required`)}<label class="field">今天的心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">今天發生的故事</label><textarea class="input" maxlength="5000" name="note" required placeholder="今天和毛孩做了什麼？"></textarea>${field('搭配照片（可略過，5 MB 以下）','photo','file','accept="image/jpeg,image/png,image/webp"')}<button class="button wide" type="submit">保存日記</button><p class="smallprint">圖片不會公開。請使用「完整 ZIP 備份」另存照片（只支援空白本機試用還原，雲端尚不支援）。</p></form>`);
-if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="health"><label class="field">紀錄類型</label><select class="input" name="kind"><option value="visit">就醫</option><option value="weight">體重</option><option value="vaccine">疫苗</option><option value="test">檢查</option><option value="other">其他</option></select>${field('日期','occurred_on','date',`value="${localDate()}" required`)}${field('體重 kg（可略過）','weight_kg','number','min="0.01" max="499.99" step="0.01"')}<label class="field">紀錄內容</label><textarea class="input" name="note" required maxlength="5000" placeholder="實際看診情況、檢查項目、獸醫說明……"></textarea>${visitFields(null)}<button class="button wide">保存健康紀錄</button></form>`);
+if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="health"><label class="field">紀錄類型</label><select class="input" name="kind"><option value="visit">就醫</option><option value="weight">體重</option><option value="vaccine">疫苗</option><option value="test">檢查</option><option value="other">其他</option></select>${field('日期','occurred_on','date',`value="${localDate()}" required`)}${field('體重 kg（可略過）','weight_kg','number','min="0.01" max="499.99" step="0.01"')}<label class="field">紀錄內容（可略過）</label><textarea class="input" name="note" maxlength="5000" placeholder="：實際看診情況、檢查項目、獸醫說明……"></textarea>${visitFields(null)}<button class="button wide">保存健康紀錄</button></form>`);
 if(action==='addMedication')return modal('新增用藥',medForm(null));
-if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field('金額 NT$','amount','number','min="1" max="999999999" step="1" required')}${field('備註','note','text','maxlength="300" required placeholder="例如：定期存入／回診費用"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
+if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field('金額 NT$','amount','number','min="1" max="999999999" step="1" required')}${field('備註（可略過）','note','text','maxlength="300" placeholder="例如：定期存入／回診費用"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
 if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal">${field('醫療預備金目標 NT$','goal','number',`min="0" max="999999999" step="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
 if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button>${googleLinkEnabled?`<button class="button outline wide" data-action="googleLinkConfirm">綁定 Google 帳號至目前的雲端帳號</button>`:`<p class="smallprint">其他登入方式的綁定尚未開通；不同 Email 或 Apple 隱藏信箱不可自動視為同一個帳號。</p>`}<button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button danger wide" data-action="logout">登出雲端帳號</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button>${googleLoginEnabled?`<div class="card-note"><strong>Google 帳號登入</strong>｜免收驗證信，可在原本的 PawDays App 完成驗證，不自動合併本機紀錄。</div><button class="button wide" data-action="googleSignin">使用 Google 帳號登入／註冊</button>`:`<div class="card-note">Google 登入準備中：需要 Google Cloud 網頁用戶端 ID，以及 Supabase 啟用 Google Provider。目前尚不能按下登入。</div>`}${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<div class="line"></div><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button>`);
 if(action==='installHelp')return modal('在 iPhone 加入主畫面',
@@ -2005,7 +2030,7 @@ if(type==='fundEdit'||type==='medicationEdit'){
  if(!row)throw Error('找不到目前毛孩的紀錄');
  let update;
  if(type==='fundEdit'){
-  const amount=Number(v.amount),note=clean('note');
+  const amount=Number(v.amount),note=clean('note')||(v.kind==='expense'?'支出':'存入');
   if(!Number.isSafeInteger(amount)||amount<1||amount>999999999||!note||note.length>300||!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on))throw Error('基金金額、類型或日期不正確');
   update={kind:v.kind,amount_minor:amount*100,note,occurred_on:v.occurred_on};
  }else{
@@ -2109,9 +2134,9 @@ if(type==='verifyEmailOtp'){
 }
 if(!p)throw Error('請先建立毛孩檔案');
 if(type==='diary'){if(!validRecordDate(v.occurred_on)||!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫有效的日記日期、心情和內容');const file=form.querySelector('[name=photo]').files[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))throw Error('照片需為 JPG、PNG 或 WebP 且小於 5 MB');const row=await write('diary_entries',inject({pet_id:p.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));if(!row)return;let warn='';if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存：'+(e?.message||'裝置拒絕保存此圖片，請確認手機儲存空間')}await afterWrite('日記已儲存'+warn);return}
-if(type==='health'){if(!validRecordDate(v.occurred_on)||!['visit','weight','vaccine','test','other'].includes(v.kind)||!clean('note')||clean('note').length>5000)throw Error('健康紀錄日期、類型或說明不正確');const w=clean('weight_kg')?parseWeight(clean('weight_kg')):null;if(v.kind==='weight'&&w===null)throw Error('體重紀錄需要填寫體重');if(w!==null)confirmWeightDifference(form,w,v.occurred_on);await write('health_records',inject({pet_id:p.id,kind:v.kind,occurred_on:v.occurred_on,note:clean('note'),weight_kg:w,...parseVisit(v)}));await afterWrite();return}
+if(type==='health'){if(!clean('note'))v.note=labelKind[v.kind]||'健康紀錄';if(!validRecordDate(v.occurred_on)||!['visit','weight','vaccine','test','other'].includes(v.kind)||!clean('note')||clean('note').length>5000)throw Error('健康紀錄日期、類型或說明不正確');const w=clean('weight_kg')?parseWeight(clean('weight_kg')):null;if(v.kind==='weight'&&w===null)throw Error('體重紀錄需要填寫體重');if(w!==null)confirmWeightDifference(form,w,v.occurred_on);await write('health_records',inject({pet_id:p.id,kind:v.kind,occurred_on:v.occurred_on,note:clean('note'),weight_kg:w,...parseVisit(v)}));await afterWrite();return}
 if(type==='medication'){const med=parseMedForm(v,form);const row=await write('medications',inject({pet_id:p.id,...med,active:true}));if(!row)return;await afterMedicationWrite(row.id,saveCalendar,saveOrigin);return}
-if(type==='fund'){if(!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on)||!clean('note')||clean('note').length>300)throw Error('基金紀錄日期、類型或備註不正確');const amt=Number(v.amount);if(!Number.isSafeInteger(amt)||amt<=0||amt>999999999)throw Error('請填寫正確金額');await write('fund_transactions',inject({pet_id:p.id,kind:v.kind,amount_minor:amt*100,note:clean('note'),occurred_on:v.occurred_on}));await afterWrite();return}
+if(type==='fund'){if(!clean('note'))v.note=v.kind==='expense'?'支出':'存入';if(!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on)||!clean('note')||clean('note').length>300)throw Error('基金紀錄日期、類型或備註不正確');const amt=Number(v.amount);if(!Number.isSafeInteger(amt)||amt<=0||amt>999999999)throw Error('請填寫正確金額');await write('fund_transactions',inject({pet_id:p.id,kind:v.kind,amount_minor:amt*100,note:clean('note'),occurred_on:v.occurred_on}));await afterWrite();return}
 if(type==='goal'){const amt=Number(v.goal);if(!Number.isSafeInteger(amt)||amt<0||amt>999999999)throw Error('目標必須為非負整數');await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
@@ -2243,16 +2268,18 @@ if(action==='vetSummary'||action==='vetSummaryFilter'){
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端資料尚未讀取完成');
  const records=owned('health_records').filter(h=>(!from||h.occurred_on>=from)&&(!to||h.occurred_on<=to)).slice().sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));
  const meds=owned('medications').filter(m=>m.active),visit=nextVisitLine(pet);
- const lines=['【看診準備包】',...profileLines(pet),...(visit?[visit]:[]),'','【這次想讓獸醫知道的事】','• 主要狀況：','• 從什麼時候開始：','• 次數／頻率：','• 食慾、喝水：','• 排便、排尿：','• 精神、活動力：','','【體重紀錄】',...weightLines(pet),'','【目前用藥】'];
+ const lines=['【看診準備包】',...profileLines(pet),...(visit?[visit]:[]),'','【這次的狀況】','• 主要狀況：','• 從什麼時候開始：'];
+ const observationTo=to||localDate(),observationFrom=from||addDays(observationTo,-6);
+ lines.push('',...observationBriefLines(observationFrom,observationTo),'','【體重】',...weightLines(pet),'','【目前用藥】');
  if(!meds.length)lines.push('尚無使用中的用藥。');
  meds.forEach(m=>lines.push(medLine(m,true)));
- const observationTo=to||localDate(),observationFrom=from||addDays(observationTo,-6);
- lines.push('',...observationSummaryLines(observationFrom,observationTo));
- lines.push('','【健康紀錄'+(from||to?'（'+(from||'最早')+' ～ '+(to||'今天')+'）':'')+'】');
+ const shown=from||to?records:records.slice(0,5);
+ lines.push('','【'+(from||to?'健康紀錄（'+(from||'最早')+' ～ '+(to||'今天')+'）':'最近健康紀錄')+'】');
  if(!records.length)lines.push('所選期間沒有健康紀錄。');
- records.forEach(h=>lines.push('• '+h.occurred_on+'｜'+(labelKind[h.kind]||'其他')+'｜'+h.note+(h.weight_kg?'｜'+h.weight_kg+' kg':'')+(h.clinic_name?'｜'+h.clinic_name:'')));
+ if(shown.length<records.length)lines.push('（顯示最近 '+shown.length+' 筆，共 '+records.length+' 筆；可用上方日期篩選）');
+ shown.forEach(h=>lines.push('• '+h.occurred_on+'｜'+(labelKind[h.kind]||'其他')+'｜'+h.note+(h.weight_kg?'｜'+h.weight_kg+' kg':'')+(h.clinic_name?'｜'+h.clinic_name:'')));
  lines.push('','【想問獸醫的問題】','• 需要回診嗎？什麼時候？','• 藥要吃到什麼時候？吃完要再檢查嗎？','• 飲食或活動需要調整嗎？','• 出現哪些狀況要馬上回來？','','此摘要由飼主自行紀錄，請與獸醫確認。');
- return modal('看診準備包','<label class="field" for="vet-from">健康紀錄從（可留空）</label><input class="input" id="vet-from" type="date" value="'+esc(from)+'"><label class="field" for="vet-to">到（可留空）</label><input class="input" id="vet-to" type="date" value="'+esc(to)+'"><button type="button" class="button secondary wide" data-action="vetSummaryFilter">依日期重新整理</button><p class="smallprint">先在下方補上這次的狀況、刪掉不想分享的內容，再分享或直接拿手機給獸醫看。觀察以統計呈現；完整時間與逐筆內容可到「健康 → 觀察歷史」查詢。重新整理會取代已修改的內容。日常觀察預設最近七天，指定日期後採相同範圍；用藥與體重不受日期篩選。</p><textarea id="care-handoff-text" class="input" rows="14" aria-label="看診準備包內容">'+esc(lines.join('\n'))+'</textarea><div class="two-buttons"><button type="button" class="button" data-action="shareCareText">📤 分享（LINE 等）</button><button type="button" class="button secondary" data-action="copyCareHandoff">複製文字</button></div>');
+ return modal('看診準備包','<details class="batch-more"'+(from||to?' open':'')+'><summary>指定日期範圍（可略過）</summary><label class="field" for="vet-from">從</label><input class="input" id="vet-from" type="date" value="'+esc(from)+'"><label class="field" for="vet-to">到</label><input class="input" id="vet-to" type="date" value="'+esc(to)+'"><button type="button" class="button secondary wide" data-action="vetSummaryFilter">依日期重新整理</button></details><p class="smallprint">補上「這次的狀況」後分享，或直接拿手機給獸醫看。日常觀察只列統計（預設最近 7 天）。</p><textarea id="care-handoff-text" class="input" rows="14" aria-label="看診準備包內容">'+esc(lines.join('\n'))+'</textarea><div class="two-buttons"><button type="button" class="button" data-action="shareCareText">📤 分享（LINE 等）</button><button type="button" class="button secondary" data-action="copyCareHandoff">複製文字</button></div>');
 }
 if(action==='careHandoff'){
  const pet=currentPet();if(!pet)throw Error('請先選擇毛孩');
@@ -2403,7 +2430,7 @@ if(action==='dose'){
   const values={pet_id:m.pet_id,medication_id:m.id,dose_on:date,status:'taken',...(v25Ready()?{dose_time:slot||null}:{})};
   await write('medication_logs',meta.user?{...values,owner_id:meta.user.id}:values);
  }
- return afterWrite(cancel?'已取消此時段打卡':'此時段已完成打卡');
+ return afterWrite(cancel?'已取消這次吃藥紀錄':'已記錄：吃好了');
 }
 if(action==='walkToggle'){if(meta.activeWalk){meta.walkSeconds=walkElapsed();meta.activeWalk=null}else meta.activeWalk=Date.now();render();return}
 if(action==='walkReset'){meta.activeWalk=null;meta.walkSeconds=0;render();toast('已取消未儲存的散步計時');return}

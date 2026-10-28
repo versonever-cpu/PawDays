@@ -26,8 +26,7 @@ with sync_playwright() as pw:
     assert btn.inner_text()=='儲存 3 項：喝水、乾糧、罐頭',btn.inner_text()
     page.locator('[data-batch-row=wet] summary').click();page.locator('[name=amt_wet]').fill('40');page.evaluate('document.activeElement?.blur()')
     # custom food requires a name
-    chip('other','finished').click();btn.click();page.wait_for_timeout(200)
-    assert '其他食物' in page.locator('#toast').inner_text() and len(rows())==0
+    chip('other','finished').click()
     page.locator('[name=food_other]').fill('雞胸肉');page.evaluate('document.activeElement?.blur()');btn.click();form.wait_for(state='detached')
     r=rows();assert len(r)==4,r
     foods=sorted(x['food_type'] for x in r if x['kind']=='appetite');assert foods==['乾糧','罐頭','雞胸肉'],foods
@@ -35,6 +34,9 @@ with sync_playwright() as pw:
     wet=[x for x in r if x['food_type']=='罐頭'][0];assert wet['amount']==40 and wet['unit']=='g' and wet['status']=='left'
     assert '已記錄 4 項' in page.locator('#toast').inner_text()
     # undo removes the whole batch
+    page.locator('[data-action=observationUndo]').click();page.wait_for_timeout(200);assert len(rows())==0
+    page.locator('[data-action=observationGroup][data-id=diet]').click();chip('other','left').click();page.locator('[data-batch-submit]').click();form.wait_for(state='detached')
+    assert [x['food_type'] for x in rows()]==['其他食物'],rows()
     page.locator('[data-action=observationUndo]').click();page.wait_for_timeout(200);assert len(rows())==0
     # repeat: record again then reopen and bring previous statuses
     page.locator('[data-action=observationGroup][data-id=diet]').click();chip('dry','left').click();page.locator('[data-batch-submit]').click();form.wait_for(state='detached')
@@ -57,6 +59,15 @@ with sync_playwright() as pw:
     page.evaluate("""()=>{const p=currentPet();meta.state.medications.push({id:'m2',pet_id:p.id,name:'關節保健',dose:'1 顆',instructions:'',active:true,reminder_time:'08:00',repeat_kind:'daily',repeat_interval:1,dose_times:['08:00'],alarm_offsets:[10],created_at:new Date().toISOString()});saveGuest();render()}""")
     page.locator('[data-action=medReminders]').first.click()
     assert page.locator('.modal [data-action=medCalendar]').count()==2
+    page.evaluate('close()')
+    # Optional notes: fund and health records save without typing a note.
+    page.evaluate("handleAction('fundExpense')");page.locator('form[data-form=fund] [name=amount]').fill('5846');page.locator('form[data-form=fund] button:not([type=button])').first.click();page.locator('form[data-form=fund]').wait_for(state='detached')
+    assert page.evaluate('meta.state.fund_transactions[0].note')=='支出'
+    page.evaluate("handleAction('addHealth')");page.locator('form[data-form=health] [name=kind]').select_option('vaccine');page.locator('form[data-form=health] button:not([type=button])').first.click();page.locator('form[data-form=health]').wait_for(state='detached')
+    assert page.evaluate('meta.state.health_records[0].note')=='疫苗'
+    # Humane medication labels
+    page.locator('.tabbar [data-tab=health]').click();t=page.locator('#screen').inner_text()
+    assert '設定吃藥提醒' in t and '吃好了' in t and '完成打卡' not in t and '加入行事曆' not in t
     assert not errors,errors
     browser.close()
 print('PASS: one-sheet diet/elimination batch, toggle-off, custom food, shared time, batch undo, repeat, med reminder entry')

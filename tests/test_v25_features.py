@@ -215,7 +215,7 @@ with tempfile.TemporaryDirectory() as td:
             assert [l['dose_time'] for l in state()['medication_logs']] == ['20:00']
             page.reload()
             page.locator('.tabbar [data-tab=health]').click()
-            assert '✓ 已記錄' in page.locator(f'[data-action=dose][data-slot="20:00"]').inner_text()
+            assert '✓ 20:00 已吃藥' in page.locator(f'[data-action=dose][data-slot="20:00"]').inner_text()
             page.evaluate("""med => {const key='pawdays-v2-guest',d=JSON.parse(localStorage.getItem(key));
               d.state.medication_logs.push({id:'legacy-daily-log',pet_id:med.pet_id,medication_id:med.id,dose_on:med.start_on,status:'taken'});
               localStorage.setItem(key,JSON.stringify(d))}""", med)
@@ -332,7 +332,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('.tabbar [data-tab=health]').click()
             page.locator('#screen [data-action=vetSummary]').last.click()
             pack = page.locator('#care-handoff-text').input_value()
-            for needle in ['【看診準備包】', '狗・米克斯・公・已結紮', '晶片號碼：900123456789012', '過敏／不能吃：雞肉', '下次回診', '8.2 kg', '心臟藥｜1 顆｜每 2 天 08:00、20:00', '近 7 天打卡 1/2 次', '【想問獸醫的問題】']:
+            for needle in ['【看診準備包】', '狗・米克斯・公・已結紮', '晶片號碼：900123456789012', '過敏／不能吃：雞肉', '下次回診', '8.2 kg', '心臟藥｜1 顆｜每 2 天 08:00、20:00', '近 7 天有吃 1/2 次', '【想問獸醫的問題】']:
                 assert needle in pack, (needle, pack)
             page.locator('[data-action=shareCareText]').click()
             page.wait_for_function("/已複製|長按選取/.test(document.getElementById('toast').textContent)")
