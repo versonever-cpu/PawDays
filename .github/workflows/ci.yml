@@ -122,6 +122,8 @@ jobs:
         run: python tests/test_pet_detail.py
       - name: Search, calendar filters and anniversary dates
         run: python tests/test_record_search.py
+      - name: Anniversary reminder, tracking preferences and fund summary
+        run: python tests/test_preferences_and_fund.py
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -220,3 +222,5 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_pet_detail.py
       - name: Search and calendar filters on WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_record_search.py
+      - name: Independent preferences and fund summary on WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_preferences_and_fund.py

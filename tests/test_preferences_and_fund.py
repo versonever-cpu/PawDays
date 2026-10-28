@@ -1,0 +1,36 @@
+"""PD-04/05: daily observations through mobile UI, failures, history and date semantics."""
+from pathlib import Path
+import os, shutil
+from playwright.sync_api import sync_playwright, expect
+ROOT=Path(__file__).resolve().parents[1]
+with sync_playwright() as pw:
+    browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+    page=browser.new_page(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
+    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
+    page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}});window.PAWDAYS_CONFIG={}}""")
+    page.add_script_tag(content=(ROOT/'app.js').read_text())
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button').click()
+    page.evaluate("currentPet().birthday='2020-02-29';saveGuest();render()")
+    page.locator('[data-action=anniversarySettings][data-id=birthday]').click()
+    page.locator('[name=enabled]').check();page.locator('[name=ahead]').select_option('7');page.locator('[name=reminder_time]').fill('08:30');page.locator('form[data-form=anniversaryReminder] button[type=submit]').click()
+    assert page.evaluate("anniversaryPrefs('birthday').enabled") is True
+    assert page.evaluate("anniversaryPrefs('joined').enabled") is False
+    assert page.evaluate("anniversaryPrefs('birthday').ahead")==7
+    page.evaluate("window.oldRoute=calendarRouteReady;window.oldPrepare=prepareCalendarDraft;calendarRouteReady=async()=>true;prepareCalendarDraft=async(payload)=>{window.ap=payload;return '11111111-1111-4111-8111-111111111111'};handleAction('anniversaryCalendar','birthday')")
+    assert page.locator('a.calendar-go').count()==1
+    payload=page.evaluate('window.ap');assert payload['events'][0]['alarmsMin']==[10080] and 'repeat' not in payload['events'][0]
+    assert '觀察測試狗' not in str(payload)
+    page.evaluate('calendarRouteReady=window.oldRoute;prepareCalendarDraft=window.oldPrepare;close()')
+    page.locator('[data-action=trackerSettings]').click();page.locator('[name=show_water]').uncheck();page.locator('[data-action=trackerMoveUp][data-id=energy]').click()
+    page.locator('form[data-form=trackerSettings] button[type=submit]').click()
+    assert page.locator('.observation-grid [data-id=water]').count()==0
+    assert page.evaluate("trackerPrefs().order.indexOf('energy')<trackerPrefs().order.indexOf('vomit')")
+    page.locator('[data-action=trackerSettings]').click();page.locator('[name=show_water]').check();page.locator('form[data-form=trackerSettings] button[type=submit]').click();assert page.locator('.observation-grid button').count()==6
+    page.evaluate("""()=>{const p=currentPet();meta.state.fund_transactions=[{id:'before',pet_id:p.id,occurred_on:'2026-01-01',kind:'deposit',amount_minor:100000,note:'期初'},{id:'in',pet_id:p.id,occurred_on:'2026-02-01',kind:'deposit',amount_minor:30000,note:'存入'},{id:'out',pet_id:p.id,occurred_on:'2026-02-02',kind:'expense',amount_minor:12000,note:'支出'},{id:'foreign',pet_id:'foreign',occurred_on:'2026-02-02',kind:'expense',amount_minor:999999,note:'不可顯示'}];fundPeriodSummary('2026-02-01','2026-02-28')}""")
+    summary=page.locator('.fund-period-summary').inner_text();assert '1,000' in summary and '300' in summary and '120' in summary and '1,180' in summary
+    assert '不可顯示' not in page.locator('.modal').inner_text()
+    page.locator('[name=period_from]').fill('2026-03-01');page.locator('form[data-form=fundPeriod] button[type=submit]').click();assert '起訖日期' in page.locator('#toast').inner_text()
+    assert not errors,errors
+    browser.close()
+print('PASS: independent anniversary intent/calendar, tracker visibility/order and exact scoped fund summary')

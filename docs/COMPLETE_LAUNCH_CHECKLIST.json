@@ -987,13 +987,13 @@
           "module": "系統提醒與原生能力",
           "title": "原生通知策略",
           "acceptance_criteria": "依已確認產品規格完成授權、排程、更新、撤銷及裝置限制說明；若採行事曆為唯一提醒亦須持有人確認。",
-          "status": "待規格定案",
+          "status": "待開發／待驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
           "owner": "待指派",
           "evidence": [],
-          "notes": ""
+          "notes": "持有人 2026-10-28 明確要求未來實作 App 背景通知；不能以行事曆替代。範圍見 docs/PREFERENCES_AND_FUND.md。"
         }
       ]
     },
@@ -1213,10 +1213,10 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/RECORD_SEARCH_AND_ANNIVERSARIES.md",
-            "tests/test_record_search.py"
+            "docs/PREFERENCES_AND_FUND.md",
+            "tests/test_preferences_and_fund.py"
           ],
-          "notes": "搜尋、月曆篩選、可選紀念日倒數已實作；通知與真實 iPhone 驗收待完成。"
+          "notes": "個別紀念日裝置提醒、卡片顯示排序及基金期間摘要已實作；背景通知、分類圖表與真機待完成。"
         }
       ]
     },
@@ -1243,13 +1243,16 @@
           "module": "模組化追蹤與設定",
           "title": "追蹤顯示管理",
           "acceptance_criteria": "可隱藏及排序不需要的項目，歷史資料保留且可再次開啟。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/PREFERENCES_AND_FUND.md",
+            "tests/test_preferences_and_fund.py"
+          ],
+          "notes": "個別紀念日裝置提醒、卡片顯示排序及基金期間摘要已實作；背景通知、分類圖表與真機待完成。"
         },
         {
           "id": "PD-12-03",
@@ -1570,13 +1573,16 @@
           "module": "基金與支出",
           "title": "存入與支出分開",
           "acceptance_criteria": "基金存入不算消費；餘額、支出總額及更正有一致計算規則。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/PREFERENCES_AND_FUND.md",
+            "tests/test_preferences_and_fund.py"
+          ],
+          "notes": "個別紀念日裝置提醒、卡片顯示排序及基金期間摘要已實作；背景通知、分類圖表與真機待完成。"
         },
         {
           "id": "PD-15-03",
@@ -1609,13 +1615,16 @@
           "module": "基金與支出",
           "title": "分類圓餅圖與統計",
           "acceptance_criteria": "依期間、毛孩及分類統計；無分類與共同支出列入分母且與明細相符。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/PREFERENCES_AND_FUND.md",
+            "tests/test_preferences_and_fund.py"
+          ],
+          "notes": "個別紀念日裝置提醒、卡片顯示排序及基金期間摘要已實作；背景通知、分類圖表與真機待完成。"
         },
         {
           "id": "PD-15-06",
