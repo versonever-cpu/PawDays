@@ -26,13 +26,13 @@ with sync_playwright() as pw:
  page.evaluate("window.__failWrites=true")
  page.locator('[data-action=pets]').click();page.locator('[data-action=editPet]').click()
  page.locator('form[data-form=petEdit] [name=name]').fill('不應被保存')
- page.locator('form[data-form=petEdit] button').click()
+ page.locator('form[data-form=petEdit] button[type=submit]').click()
  assert page.get_by_text('未能儲存',exact=False).count()>0
  assert page.evaluate('JSON.parse(window.__store["pawdays-v2-guest"]).state.pets[0].name')=='保護測試'
  assert page.evaluate('window.__currentName()')=='保護測試'
  assert page.locator('form[data-form=petEdit]').count()==1
  page.evaluate("window.__failWrites=false")
- page.locator('form[data-form=petEdit] button').click()
+ page.locator('form[data-form=petEdit] button[type=submit]').click()
  assert page.evaluate('window.__currentName()')=='不應被保存'
  assert page.evaluate('JSON.parse(window.__store["pawdays-v2-guest"]).state.pets[0].name')=='不應被保存'
  browser.close()

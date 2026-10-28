@@ -29,7 +29,7 @@ with sync_playwright() as pw:
  page.locator('form[data-form=petEdit] [name=name]').fill('麻糬')
  page.locator('form[data-form=petEdit] [name=species]').select_option('cat')
  page.locator('form[data-form=petEdit] [name=joined_on]').fill('2025-01-01')
- page.locator('form[data-form=petEdit] button').click()
+ page.locator('form[data-form=petEdit] button[type=submit]').click()
  page.wait_for_timeout(150)
  assert page.locator('.hero h2').inner_text()=='麻糬'
  page.locator('.tabbar [data-tab=diary]').click()
