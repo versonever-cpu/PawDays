@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Run the same checks as .github/workflows/ci.yml locally (Chromium job + available WebKit checks).
+set -u
+cd "$(dirname "$0")/.."
+fail=0; pass=0; failed=()
+run() { if "$@" >/tmp/pawdays_test.log 2>&1; then pass=$((pass+1)); echo "ok   $*"; else fail=$((fail+1)); failed+=("$*"); echo "FAIL $*"; tail -15 /tmp/pawdays_test.log | sed 's/^/     /'; fi; }
+for f in app.js backup.js sw.js config.js; do run node --check "$f"; done
+run node tests/test_cloud_pagination.cjs
+run node tests/test_email_cooldown.cjs
+run node tests/test_image_header.cjs
+run python3 tests/test_storage_policy_patch.py
+for t in test_local_ui test_mobile_layout test_offline_ui test_offline_pwa_shell test_corrupt_guest_rescue test_install_guidance \
+         test_record_editing test_storage_failclosed test_postsave_reporting test_cloud_mock test_cloud_races test_photo_account_switch \
+         test_profile_backup test_mobile_backup_share test_guest_restore test_logout_confirmation test_email_cooldown test_magic_link_in_app \
+         test_email_otp_flow test_google_social_auth test_real_indexeddb_restore test_legacy_blob_photos test_integrity_races; do
+  run python3 "tests/$t.py"
+done
+for extra in tests/test_v25_*.py; do [ -e "$extra" ] && run python3 "$extra"; done
+if [ "${WEBKIT:-0}" = 1 ]; then
+  run python3 tests/test_webkit_smoke.py
+  for t in test_real_indexeddb_restore test_offline_pwa_shell test_integrity_races test_magic_link_in_app test_email_otp_flow test_google_social_auth; do
+    run env PAWDAYS_BROWSER=webkit python3 "tests/$t.py"
+  done
+  for extra in tests/test_v25_*.py; do [ -e "$extra" ] && run env PAWDAYS_BROWSER=webkit python3 "$extra"; done
+fi
+echo "passed=$pass failed=$fail"; for f in "${failed[@]}"; do echo "  - $f"; done
+[ "$fail" = 0 ]

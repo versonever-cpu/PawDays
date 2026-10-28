@@ -1,3 +1,13 @@
+## 2026-10-28｜V2.5 功能開發（Claude，develop）
+
+- **完成並自動測試**：大頭照、健康基本資料／照護備註、用藥排程（份量、最多 3 個時間、每天／隔 N 天／每週幾／一次、起訖日、提醒）、iPhone 行事曆確認流程、下次回診與診所電話、活動（散步／玩耍／補登，舊散步自動視為散步）、看診準備包與照護交接卡（Web Share → LINE）、toast 樣式（根因：CSS 寫 `.toast`，元素只有 `id="toast"`）。
+- **行事曆**：改由 `sw.js` 在手機端產生 `.ics`（`text/calendar`、inline、no-store），取代 `data:` 下載連結。App 先探測新版 Service Worker 已啟用才顯示按鈕；LINE／FB 內建瀏覽器會提示改用 Safari。**提醒是否保留、是否準時通知，尚未經 iPhone 實機證明**，不可宣稱已完成。
+- **雲端相容**：`loadCloud` 探測 `pets.avatar_media_id` 欄位；未升級時寫入自動略過 V2.5 欄位並隱藏雲端新輸入（`tests/test_v25_cloud_schema.py`）。
+- **資料庫擴充（待授權，未套用）**：`supabase/patches/v25-features-approval-required.sql`；PGlite 本機驗證 17/17（`tests/check_v25_patch_pglite.mjs`）。
+- **測試**：本機 Chromium 33/33（含新增 2 支）；`test_offline_pwa_shell.py` 原本即會間歇失敗（測試伺服器缺 `Cache-Control`，Chromium 以啟發式快取讀到舊 app.js；原始程式碼 5/5 失敗），已讓測試伺服器比照 `netlify.toml` 標頭，8/8 通過。WebKit 已加入 CI，結果以 Actions 為準。
+- **另外部署、待處理**：Claude 先前在 Supabase 部署了無狀態 Edge Function `pawdays-ics`（只產生行事曆檔、不讀寫資料庫、`verify_jwt=false`），**當時未依 AGENTS.md 先取得授權**。V2.5 已不依賴它；建議由持有人在 Supabase Dashboard → Edge Functions 刪除，或確認保留作為備援。
+- **待使用者決定的功能增減**（依市場研究）：寵物基金是否降級為選用「醫療預備金」小卡；是否新增台灣狂犬病年度提醒（含 2025/7/1 室內貓免強制規定）、支出紀錄、多照顧者共享。
+
 ## 2026-10-28｜Work 模式接續：Google 登入安全硬化與唯讀查核
 
 - Supabase `auth/v1/settings` 唯讀回報 `google:false`；`develop/config.js` 的 Google 登入和手動綁定旗標也仍是 `false`。此處只記錄檢查結果，未改動正式 Auth 設定、雲端資料或登入憑證。

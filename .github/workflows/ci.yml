@@ -134,6 +134,10 @@ jobs:
         run: python tests/test_legacy_blob_photos.py
       - name: Reject mixed-pet ZIP data and stale gallery/backup races
         run: python tests/test_integrity_races.py
+      - name: V2.5 avatar, medication schedule, on-device calendar, vet visit, activities, prep pack, backup
+        run: python tests/test_v25_features.py
+      - name: V2.5 cloud writes stay compatible before and after the database patch
+        run: python tests/test_v25_cloud_schema.py
 
   webkit-mobile:
     name: Safari-engine mobile testing
@@ -161,3 +165,7 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_email_otp_flow.py
       - name: WebKit Google popup sign-in without redirect and linked-account guard
         run: PAWDAYS_BROWSER=webkit python tests/test_google_social_auth.py
+      - name: V2.5 features on Safari WebKit (avatar, calendar file, schedule, activities, backup)
+        run: PAWDAYS_BROWSER=webkit python tests/test_v25_features.py
+      - name: V2.5 cloud schema compatibility on Safari WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_v25_cloud_schema.py

@@ -12,6 +12,11 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 class QuietHandler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
+ def end_headers(self):
+  # Mirror netlify.toml: these files are always revalidated (no heuristic HTTP caching).
+  if self.path.split('?')[0].rstrip('/').rsplit('/',1)[-1] in ('','index.html','app.js','config.js','sw.js'):
+   self.send_header('Cache-Control','no-cache, max-age=0, must-revalidate')
+  super().end_headers()
 
 with tempfile.TemporaryDirectory() as td:
  root=Path(td)
@@ -38,6 +43,9 @@ with tempfile.TemporaryDirectory() as td:
    assert page.evaluate('window.__pwaBuildMarker')=='first'
    # Subsequent online opens must update the app shell instead of showing obsolete cache.
    (root/'app.js').write_text(script+"\nwindow.__pwaBuildMarker='second';\n")
+   # SimpleHTTPRequestHandler's Last-Modified has 1-second resolution: without moving the
+   # timestamp forward, a rewrite within the same second is answered 304 (stale) by revalidation.
+   bumped=(root/'app.js').stat().st_mtime+5;os.utime(root/'app.js',(bumped,bumped))
    page.reload(wait_until='domcontentloaded')
    assert page.evaluate('window.__pwaBuildMarker')=='second'
    page.locator('[data-action=addPet]').click()
@@ -47,7 +55,7 @@ with tempfile.TemporaryDirectory() as td:
    # Simulate an incomplete first install. An owner-tapped diagnostic repairs only
    # the missing public file; it must never overwrite IndexedDB or pet records.
    page.evaluate("""async () => {
-    const c=await caches.open('pawdays-app-shell-v2.4.0');
+    const c=await caches.open('pawdays-app-shell-v2.5.0');
     await c.delete(new URL('icons/icon-512.png',location.href).href);
    }""")
    page.locator('#account-btn').click()
@@ -56,7 +64,7 @@ with tempfile.TemporaryDirectory() as td:
    assert '公開程式檔快取 9/9' in page.locator('.modal').inner_text()
    assert '✅ 已備妥' in page.locator('.modal').inner_text()
    assert page.evaluate("""async () => {
-     const c=await caches.open('pawdays-app-shell-v2.4.0');
+     const c=await caches.open('pawdays-app-shell-v2.5.0');
      return Boolean(await c.match(new URL('icons/icon-512.png',location.href).href));
    }"""), 'The missing public file was not restored'
    page.locator('[data-action=close]').click()

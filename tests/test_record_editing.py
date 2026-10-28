@@ -53,14 +53,12 @@ with sync_playwright() as pw:
  page.locator('[data-action=addMedication]').click()
  page.locator('form[data-form=medication] [name=name]').fill('獸醫備忘')
  page.locator('form[data-form=medication] button').click()
+ # V2.5: calendar opens a confirmation sheet; without the PWA service worker it must not offer a broken link.
  page.locator('[data-action=medCalendar]').click()
- page.locator('form[data-form=medCalendar] [name=date]').fill('2026-10-29')
- page.locator('form[data-form=medCalendar] [name=time]').fill('20:00')
- page.locator('form[data-form=medCalendar] button[type=submit]').click()
- link=page.locator('a[download="pawdays-medication.ics"]').get_attribute('href')
- from urllib.parse import unquote
- calendar=unquote(link.split(',',1)[1])
- assert 'DTSTART:20261029T120000Z' in calendar and 'BEGIN:VALARM' in calendar and '獸醫備忘' in calendar
+ sheet=page.locator('.modal').inner_text()
+ assert '加入 iPhone 行事曆' in sheet and '獸醫備忘' in sheet and '每天 20:00' in sheet and '準時' in sheet,sheet
+ assert page.locator('a.calendar-go').count()==0 and '行事曆元件還沒準備好' in sheet
+ assert page.locator('a[href^="data:text/calendar"]').count()==0
  page.locator('[data-action=close]').first.click()
  page.locator('[data-action=vetSummary]').click()
  summary=page.locator('#care-handoff-text').input_value()
