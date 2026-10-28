@@ -1,3 +1,12 @@
+## 2026-10-28｜V2.5 正式資料庫補丁已授權套用
+
+- **授權與執行**：使用者明確回覆「授權套用 V2.5 資料庫補丁」。以 Supabase migration `20261028022055_pawdays_v25_features` 套用已審核的精確 SQL（來源程式 `a91218b`，SQL blob `e4fe1716cddd1747631ae15df5144510dfff06e7`），未擴充到其他 DDL／Auth／RLS 或資料操作。
+- **驗證**：22 個新欄位、22 項限制均有效；每時段唯一索引有效且 NULLS NOT DISTINCT，大頭照複合外鍵有效。authenticated 可讀／新增／更新所有新欄位。8 張表共 24 筆原紀錄的筆數和原欄位內容摘要完全一致；8 表 RLS 啟用、32 條資料表政策與 3 條照片政策定義保持一致。
+- **唯讀連線／隔離**：正式庫的 authenticated 模擬角色可查新欄位；無關身分在 5 張擴充表各看見 0 筆。匿名 Data API 5 表全部 HTTP 401／42501 拒絕；不存在欄位的負向對照為 400／42703。沒有放寬 anon，不將此檢查當成真實 Google Session 或雙帳號端到端測試。
+- **Advisors**：無新安全項目，仍是既有洩露密碼保護提示；9 項既有外鍵效能提示與 1 項新索引尚未使用提示，詳見 [完整執行紀錄與官方修復連結](V25_DATABASE_UPGRADE.md)。沒有刪除新索引以消除使用次數提示。
+- **程式／部署**：本輪只更新交接文件，App 資產維持已通過 [GitHub Actions 40619832875](https://github.com/versonever-cpu/PawDays/actions/runs/40619832875) 的 `a91218b`（Chromium／WebKit 均成功）；該版本 Netlify deploy-preview success。前端既有完整欄位探測會在重新讀取雲端後開放 V2.5 輸入。
+- **待驗收**：iPhone 真實新版寫入／讀回、行事曆匯入及提醒；Work 瀏覽器目前仍受 Netlify 私人站登入保護。main 保留不動，不新增費用、不清除任何真實資料。此次授權不延伸至其他正式資料庫修改、建立／刪除帳號或公開發行。
+
 ## 2026-10-28｜V2.5.1 接續驗證與修正（Codex，develop）
 
 - 核對 Claude 的來源提交 `faba6b1d72ef53e11ed5b5f576b0408c75c78613`；歷史 GitHub Actions `40615652695` 成功，Netlify 回報該 SHA 的開發預覽成功。這些歷史結果不代表後續提交已驗證。

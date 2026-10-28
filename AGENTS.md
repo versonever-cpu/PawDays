@@ -41,6 +41,8 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 Implement/test routine work directly when authorized. Report what was actually tested vs what is only configured. If blocked by third-party account setup, request only one narrowly scoped action.
 
 ## Authorization registry
+- 2026-10-28: owner explicitly authorized the exact V2.5 feature patch; applied as migration `20261028022055_pawdays_v25_features` (approved SQL blob `e4fe1716cddd1747631ae15df5144510dfff06e7`). Read-back confirmed 22 columns, unchanged 24 legacy rows and 35 policies. This one-time approval does not authorize future production changes or new test accounts. See `docs/V25_DATABASE_UPGRADE.md`.
 - Review private issue #4 for precise permissions; previous approval to fix three Storage RLS policies was one-time only.
 - Project development is authorized on `develop` with fake local data; production Supabase changes, paid services, data deletion, public release and domain/Auth redirect changes need additional explicit approval.
 - Never inject sensitive production records in GitHub CI. Keep Netlify production on `main` unchanged until billing and release authorization is resolved.
+

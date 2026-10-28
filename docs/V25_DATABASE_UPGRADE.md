@@ -1,6 +1,17 @@
-# V2.5 資料庫升級審核（尚未授權、尚未套用）
+# V2.5 資料庫升級紀錄（已授權並套用）
 
-更新：2026-10-28。目標專案 `hxcupkvuadxtdhmfrhbh`。精確 SQL：[v25-features-approval-required.sql](../supabase/patches/v25-features-approval-required.sql)。本文件不構成授權。
+更新：2026-10-28。目標專案 `hxcupkvuadxtdhmfrhbh`。精確 SQL：[v25-features-approval-required.sql](../supabase/patches/v25-features-approval-required.sql)。使用者在本對話明確回覆「授權套用 V2.5 資料庫補丁」，本次授權已執行，不延伸為未來 DDL 的通行授權。
+
+## 正式執行與驗證結果
+
+- 已套用來源提交 `a91218b483fea54f5110a55f40ac2fa3ed602c16` 的精確 SQL；檔案 Git blob `e4fe1716cddd1747631ae15df5144510dfff06e7`。
+- Supabase migration：`20261028022055_pawdays_v25_features`，工具回報成功，migration history 已讀回確認。
+- 22 個新欄位存在，authenticated 的讀／新增／更新欄位權限保留；22 項新增限制皆 validated，逐次打卡唯一索引為 valid／unique／NULLS NOT DISTINCT；大頭照外鍵只在刪照片時清空 avatar_media_id。
+- 8 張表共 24 筆既有紀錄，套用前後筆數及排除新欄位後的內容摘要完全一致；不將紀錄原文或摘要值放入原始碼。32 條資料表 RLS 與 3 條照片政策定義完全一致，8 張表 RLS 都保持啟用。
+- 正式資料庫唯讀角色檢查：authenticated 可解析並查詢新欄位；隨機無關身分在 5 張擴充表各看見 0 筆。這是資料庫角色模擬，不是真實 Google Session 或兩個真實帳號端到端驗收。
+- 真實 Data API 的 5 張表均拒絕匿名讀取（HTTP 401／42501）；故意查不存在欄位回 HTTP 400／42703。保留原權限，不為測試放寬 anon 存取。
+- Security advisor 沒有新項目，仍只有既有 [洩露密碼保護提示](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)。Performance advisor 仍有 9 個既有 [外鍵索引提示](https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys)，另新增 1 個 [新索引尚未使用提示](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index)；未為消除提示而刪除索引或改動授權外設定。
+- 前端程式未改：`a91218b` 已經通過 [Chromium／WebKit CI](https://github.com/versonever-cpu/PawDays/actions/runs/40619832875)。重新讀取雲端資料時會完整探測新欄位並開放 V2.5 表單；真正 iPhone 寫入／讀回與行事曆仍待驗收。
 
 ## 修改及保留
 
@@ -14,7 +25,7 @@
 
 沒有 DML、清空、資料搬移或收費操作；沒有修改 Auth、RLS、Storage 政策或公開範圍。新增一個大頭照外鍵索引。現有資料仍須通過新限制，不通過時整筆交易回滾，不會為了升級刪資料。
 
-## 套用與驗證
+## 本次採用的套用與驗證程序
 
 1. 得到針對這份精確 SQL 的明確授權後，先以唯讀查詢記錄每表筆數、既有欄位／限制／索引和 RLS 狀態；不輸出真實紀錄或帳號內容。
 2. 執行同一個 transaction；鎖定逾時 5 秒、statement 逾時 60 秒。任何失敗回滾，不關閉 RLS、不重跑一次性 001_init.sql。

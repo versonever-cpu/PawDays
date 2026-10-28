@@ -6,7 +6,7 @@
 
 - 私人 GitHub `versonever-cpu/PawDays`，僅在 `develop` 開發；[PR #6](https://github.com/versonever-cpu/PawDays/pull/6) 維持草稿，不能自行合併或修改 `main`。
 - 使用者要求繁體中文、手機操作優先、持續完成可自主執行的修正及隔離測試；需要正式帳號授權、機密、費用、正式資料庫或真實 iPhone 時，完成其他工作後一次給一個明確步驟。
-- Supabase ref `hxcupkvuadxtdhmfrhbh`。現有連接器可做唯讀查核；不得把前一次 Storage RLS 修正授權延伸成其他正式改動授權。[議題 #4](https://github.com/versonever-cpu/PawDays/issues/4) 是授權界線，勾選不是未來任意 DDL 授權。
+- Supabase ref `hxcupkvuadxtdhmfrhbh`。現有連接器可做唯讀查核。使用者已單次明確授權並套用 V2.5 補丁（migration `20261028022055_pawdays_v25_features`）；這不授權其他正式改動，也不能延用先前 Storage RLS 授權。[議題 #4](https://github.com/versonever-cpu/PawDays/issues/4) 是授權界線，勾選不是未來任意 DDL 授權。
 - 正式 Netlify `cosmic-fairy-b02808.netlify.app` 保持 main；開發預覽 `https://deploy-preview-6--cosmic-fairy-b02808.netlify.app/`。曾有免費 credits 用盡的紀錄，勿自行升級或建立付費服務。2026-10-28 Work 雲端瀏覽器實際顯示 Netlify 私人站登入保護；尚未通過該瀏覽器的部署端功能驗收。
 
 ## 已接續的程式
@@ -18,7 +18,7 @@ Claude V2.5 基底為 `faba6b1d72ef53e11ed5b5f576b0408c75c78613`：大頭照、�
 - 每個用藥時段獨立打卡及完成計數；舊版每日打卡保留，未對應時段時不冒充多次用藥完成。
 - 行事曆內容透過 MessageChannel 交給 SW，只在網址放五分鐘有效的隨機 UUID；關閉／換帳號時撤銷，不再把藥名／診所內容編碼進網址。提醒仍由使用者自行匯入行事曆並確認；修改／停藥不會自動更新舊行程。
 - 貓狗品種建議及自填、ZIP 保留品種與逐次打卡；拒絕錯誤欄位和重複時段。大頭照處理及行事曆準備中換帳號時拒絕舊操作。
-- 雲端是否升級：完整探測五張表的新欄位，部分升級時不開通寫入。正式資料庫目前尚未有 V2.5 欄位，新功能只可先在本機試用；[精確補丁與升級審核](V25_DATABASE_UPGRADE.md) 已完成，未套用。
+- 雲端是否升級：完整探測五張表的新欄位，部分升級時不開通寫入。正式資料庫的 22 個 V2.5 欄位已於 2026-10-28 授權套用並驗證，既有 24 筆紀錄和 35 條政策保留；重新讀取雲端後會開通表單。[精確補丁與執行紀錄](V25_DATABASE_UPGRADE.md)。
 - `config.js` Google 登入已 true；手動 Google 綁定 false；Email OTP false。不要重做已啟用的 Google 登入，或把不同 user.id 依 Email 自行合併。先前交接記錄有 iPhone Google 登入、刷新、日記／相簿、雙帳號切換成功；本輪沒有重新使用真實帳號驗證，不能宣稱新功能雲端已完成。
 
 ## 測試與目前下一步
@@ -26,8 +26,8 @@ Claude V2.5 基底為 `faba6b1d72ef53e11ed5b5f576b0408c75c78613`：大頭照、�
 - 本機完整 `bash tests/run_all_local.sh`：35 組檢查成功，包含 PGlite 的 28 項資料庫驗證。照片採真實 IndexedDB，行事曆使用實際 Service Worker；全部為隔離假資料，無正式登入憑證。
 - GitHub Actions 的 Chromium 和 Safari-engine WebKit 必須對應最新程式提交。此輪只標記一次 release candidate 執行完整驗證，之後回草稿，不合併 main。即時結果見 PR #6 checks。
 - 發佈仍只含 netlify.toml 十個公開 App 資產；SQL、套件、測試和交接文件不可部署到公開網站。前端不得放 service_role、secret 或任何登入 token。
-- 下一個重要門檻：擁有者逐案授權 [V2.5 SQL 補丁](../supabase/patches/v25-features-approval-required.sql)。先審核影響／回退／驗證方法，再修改正式庫；目前沒有授權。未授權前繼續可做的測試和程式工作。
-- 之後才做雲端新版寫入／重登入讀回、兩真實帳號隔離及 iPhone 行事曆匯入／提醒驗收。不能用 mock、SQL 結構或 WebKit 當成真實 iPhone 成功。已存在的 Brave／Safari／主畫面資料各自保存，不能清除以方便測試。
+- V2.5 SQL 補丁已依本對話明確授權完成。下一項需真實 iPhone：先重新整理開發預覽、保持原雲端帳號與紀錄，再驗收新版用藥／回診／頭像及行事曆。一次只請使用者操作一個步驟，不能清除資料。
+- 正式 SQL 角色唯讀測試與匿名 Data API 拒絕測試已通過；仍需雲端新版實際寫入／重登入讀回、兩真實帳號隔離及 iPhone 行事曆匯入／提醒驗收。不能用 mock、SQL 結構或 WebKit 當成真實 iPhone 成功。已存在的 Brave／Safari／主畫面資料各自保存，不能清除以方便測試。
 
 ## 仍未完成的發行範圍
 
