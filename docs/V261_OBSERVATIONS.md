@@ -57,7 +57,8 @@
 - `tests/test_observations.py`：手機 UI、六類輸入、未觀察與 0、同日多筆、帶入上次、補登、編輯／撤回／取消、配額回滾、原始秒數、跨毛孩與夏令時間。
 - `tests/test_observations_cloud.py`：舊 schema、讀取失敗、不能靜默降級、連點、寫入後回覆遺失、固定 ID 重試、衝突拒絕、刷新失敗與換帳號競態。全程 mock，沒有正式帳號或正式寫入。
 - `tests/test_observations_backup.py`：真實 HTTP／localStorage、ZIP 下載及檔案選擇器還原、重新載入、跨時區、v1 相容、v2 缺欄位／惡意內容與過大備份拒絕。
-- 已加入本機執行器及 Chromium／WebKit CI。最終候選的整批結果與部署對應提交另記於 STATUS.md；WebKit 引擎不等於真實 iPhone。
+- 本機最終候選 `tests/run_all_local.sh` **44/44 通過**。程式提交 `3990789695d70cdda91fa162cb32c7a3335511fb` 的 [GitHub Actions 40666406935](https://github.com/versonever-cpu/PawDays/actions/runs/40666406935) completed／success，Chromium 與 Safari-engine WebKit 工作均 success，新觀察三組流程皆通過；同 SHA 的 Netlify preview success。遠端 18 個提交檔案與本機 Git blob 一致，沒有額外刪檔。其後本次驗證文件提交不改 App 資產。
+- 已實際用 Work 雲端瀏覽器開啟預覽，仍顯示 Netlify 私人站登入保護，未登入或修改保護；本批沒有部署端瀏覽器／真實雲端 session 或 iPhone 驗收。WebKit 引擎不等於真實 iPhone。
 
 ## 尚未閉合
 

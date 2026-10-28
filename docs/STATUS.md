@@ -7,7 +7,7 @@
 - **本機驗證**：2026-10-28 最終候選完整 `tests/run_all_local.sh` **44/44 成功**，包含兩套隔離 PGlite、三組新觀察流程與所有既有 Chromium 檢查。320／390 px 無橫向溢出；另以繁中字型實際檢視 390 px 首頁／表單／捲動後儲存。測試環境重建後已重新驗證，不以缺套件的失敗批次算通過。WebKit 以本次遠端 CI 為準，尚非真實 iPhone。
 - **新正式 schema 仍未套用**：審核 SQL blob `7ec7a29446799492a03e032b489147b5c226c4bd`。只新增 health_observations、四條 owner RLS、索引及版本函式／trigger；不改既有八表／政策、Auth、Storage 或真實資料。正式唯讀核對新表與同名函式不存在，八表 RLS 啟用、既有 32 條資料表政策。舊 V2.5 授權不延伸至新補丁。
 - **詳細證據／待授權**：[V261_OBSERVATIONS.md](V261_OBSERVATIONS.md)。本批 19 項標為部分實作並附證據，沒有任何需求勾選已驗收完成。正式 session 新增／讀回、真實雙帳號、iPhone 與完整清單其餘模組仍未完成。
-- **遠端核對**：本候選提交、CI 與 Netlify 的最終結果待本輪完成後追加；不把前輪成功當成本候選證據。
+- **遠端核對完成**：程式提交 `3990789695d70cdda91fa162cb32c7a3335511fb`；[GitHub Actions 40666406935](https://github.com/versonever-cpu/PawDays/actions/runs/40666406935) completed／success，`browser-smoke` 與 `Safari-engine mobile testing` 均 success，新觀察三組流程也在兩引擎通過。相同 SHA 的 Netlify deploy-preview status success；18 個變更檔案逐一比對 Git blob 一致、沒有額外刪檔，Claude 文件保留。PR #6 已回草稿。Work 雲端瀏覽器實際仍顯示「This site is private / Sign in with an invited Netlify account」，沒有登入或變更站台保護；不能宣稱部署端 UI 已驗收。其後本次三份驗證文件提交不改 App 資產，功能測試仍對應上述程式 SHA。
 
 ## 2026-10-28｜V2.6.0 開發中：完整推出目標與第一批實作
 
