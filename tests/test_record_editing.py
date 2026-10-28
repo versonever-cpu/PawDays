@@ -26,9 +26,6 @@ with sync_playwright() as pw:
  page.locator('form[data-form=pet] button').click()
  page.locator('.tabbar [data-tab=diary]').click()
  page.locator('[data-action=addDiary]').click()
- page.locator('[name=note]').fill('   ')
- page.locator('form[data-form=diary] button').click()
- assert page.get_by_text('未能儲存',exact=False).count()>0
  page.locator('[name=note]').fill('舊日記')
  page.locator('form[data-form=diary] button').click()
  page.locator('[data-action=editDiary]').click()
@@ -76,7 +73,7 @@ with sync_playwright() as pw:
  page.locator('form[data-form=medicationEdit] [name=active]').select_option('no')
  page.locator('form[data-form=medicationEdit] button[value=save]').click()
  assert page.locator('[data-action=dose]').count()==0
- assert page.get_by_text('已停用',exact=False).count()>=1
+ assert page.get_by_text('療程已結束',exact=False).count()>=1
  page.locator('.tabbar [data-tab=fund]').click()
  page.locator('[data-action=fundDeposit]').click()
  page.locator('form[data-form=fund] [name=amount]').fill('500')

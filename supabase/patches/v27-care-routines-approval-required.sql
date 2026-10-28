@@ -67,8 +67,11 @@ begin
   new.updated_at := clock_timestamp();
   return new;
 end $$;
-drop trigger if exists care_routines_touch on public.care_routines;
-create trigger care_routines_touch before update on public.care_routines
-  for each row execute function public.pawdays_care_routine_touch();
+do $$ begin
+  if not exists (select 1 from pg_trigger where tgrelid = 'public.care_routines'::regclass and tgname = 'care_routines_touch') then
+    create trigger care_routines_touch before update on public.care_routines
+      for each row execute function public.pawdays_care_routine_touch();
+  end if;
+end $$;
 
 commit;

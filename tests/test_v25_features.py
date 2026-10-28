@@ -205,7 +205,7 @@ with tempfile.TemporaryDirectory() as td:
             logs = state()['medication_logs']
             assert len(logs) == 1 and logs[0]['dose_time'] == '08:00', logs
             page.locator('.tabbar [data-tab=home]').click()
-            assert '共 2 次，已吃 1 次' in page.locator('#screen').inner_text()
+            assert '已吃 1 / 2' in page.locator('#screen').inner_text()
             page.locator('.tabbar [data-tab=health]').click()
             page.locator(f'[data-action=dose][data-id="{med["id"]}"][data-slot="20:00"]').click()
             page.wait_for_function("document.querySelectorAll('[data-action=dose].done').length===2")
@@ -294,7 +294,7 @@ with tempfile.TemporaryDirectory() as td:
             assert '14:30' in card.inner_text() and '好朋友動物醫院' in card.inner_text()
             assert card.locator('a[href="tel:071234567"]').count() == 1
             page.locator('.tabbar [data-tab=home]').click()
-            assert page.locator('#screen .visit-card').count() == 1 and '今天要吃' in page.locator('#screen').inner_text()
+            assert page.locator('#screen .visit-card').count() == 1 and '今天的用藥' in page.locator('#screen').inner_text()
             page.locator('#screen [data-action=calendarVisit]').click()
             vev = events(page.evaluate("async h => (await fetch(h)).text()", page.locator('a.calendar-go').get_attribute('href')))[0]
             assert dtstart_of(vev) == datetime.combine(visit_day, datetime.min.time()).replace(hour=14, minute=30, tzinfo=TPE), vev

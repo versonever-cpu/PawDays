@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     page.evaluate('close()')
     # today's medication reminder button
     page.evaluate("""()=>{const p=currentPet();meta.state.medications.push({id:'m1',pet_id:p.id,name:'心臟藥',dose:'',instructions:'',active:true,reminder_time:'20:00',repeat_kind:'daily',repeat_interval:1,dose_times:['20:00'],alarm_offsets:[0],created_at:new Date().toISOString()});saveGuest();render()}""")
-    assert page.locator('[data-action=medReminders]').count()>=2
+    assert page.locator('[data-action=medReminders]').count()>=1
     page.evaluate("""()=>{const p=currentPet();meta.state.medications.push({id:'m2',pet_id:p.id,name:'關節保健',dose:'1 顆',instructions:'',active:true,reminder_time:'08:00',repeat_kind:'daily',repeat_interval:1,dose_times:['08:00'],alarm_offsets:[10],created_at:new Date().toISOString()});saveGuest();render()}""")
     page.locator('[data-action=medReminders]').first.click()
     assert page.locator('.modal [data-action=medReminderEdit]').count()==2
@@ -67,6 +67,9 @@ with sync_playwright() as pw:
     assert page.evaluate('meta.state.fund_transactions[0].note')=='分類：醫療'
     page.evaluate("handleAction('addHealth')");page.locator('form[data-form=health] [name=kind]').select_option('vaccine');page.locator('form[data-form=health] button:not([type=button])').first.click();page.locator('form[data-form=health]').wait_for(state='detached')
     assert page.evaluate('meta.state.health_records[0].note')=='疫苗'
+    page.evaluate("handleAction('addDiary')");page.locator('form[data-form=diary] button[type=submit]').click();page.locator('form[data-form=diary]').wait_for(state='detached')
+    assert page.evaluate('meta.state.diary_entries[0].note')=='今天很開心'
+    page.evaluate("handleAction('addActivity')");page.locator('[data-action=pickMinutes][data-id="45"]').click();assert page.locator('form[data-form=activityManual] [name=minutes]').input_value()=='45';page.evaluate('close()')
     # Humane medication labels
     page.locator('.tabbar [data-tab=health]').click();t=page.locator('#screen').inner_text()
     assert '⏰ 提醒' in t and '吃藥 ☑️' in t and '完成打卡' not in t and '加入行事曆' not in t

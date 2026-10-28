@@ -191,3 +191,9 @@ input[type=date].input::-webkit-date-and-time-value,input[type=time].input::-web
 .fund-bar-track span{display:block;height:100%;background:#985b45;border-radius:5px}
 .fund-bar-value{font-weight:700;color:#5c3d31}
 .fund-month-total{font-size:32px;font-weight:800;letter-spacing:-1px}
+.dose-title{margin:0;font-weight:700;font-size:16px;color:var(--ink)}.dose-title span{font-weight:500;font-size:13px;color:var(--muted);margin-left:6px}
+.dose-head{margin:14px 0 8px}
+.quick-minutes{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 4px}
+.chip-button.on{background:#4d7351;border-color:#4d7351;color:#fff}
+/* While a sheet is open the toast moves to the top so it never covers fields or the save button. */
+#overlay:has(.modal-backdrop) ~ .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
