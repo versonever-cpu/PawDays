@@ -51,3 +51,7 @@ Implement/test routine work directly when authorized. Report what was actually t
 - The owner requires the complete launch checklist before initial public release; do not redefine the goal as an MVP or postpone included features until after launch.
 - Canonical task catalog: docs/COMPLETE_LAUNCH_CHECKLIST.md and matching JSON (174 stable task IDs, 24 modules). Keep evidence and unfinished work explicit.
 - Development phases are dependency order, not permission to release a partial product. Existing production/main/billing/data-change authorization guardrails still apply.
+
+## Authorization update — 2026-10-28
+- Owner explicitly authorized V2.6.1 observations and all subsequent necessary authorization items to continue development. Reuse that authorization for scoped, non-destructive follow-up work; do not repeatedly request the same approval. Preserve no-main-change, no-real-data-deletion, no-paid-service guardrails and any platform-mandated action-time confirmation.
+- Approved SQL blob `7ec7a29446799492a03e032b489147b5c226c4bd` applied as `pawdays_v261_observations`; follow-up `pawdays_v261_observations_fk_index` adds only the new table FK index. All 27 legacy rows, legacy columns and existing table/Storage policy digests preserved. See docs/V261_OBSERVATIONS.md. Earlier one-time approval limits are historical; this update records the newer owner instruction.

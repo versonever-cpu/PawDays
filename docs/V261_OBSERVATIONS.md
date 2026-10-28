@@ -28,7 +28,7 @@
 - 已下載 ZIP 直接經檔案選擇器匯入空白訪客環境，跨時區重新開啟仍保留原內容。非空本機及雲端還原仍不支援。
 - 沿用現有限制：文字 2 MB、照片總量 50 MB、訪客每表最多 5,000 筆／合計 10,000 筆／兩隻毛孩。匯出先檢查文字與可恢復筆數上限，避免生成超出目前還原能力的備份；超限可先匯出文字 JSON。未加密 ZIP、雲端還原與完整災難恢復仍待後續項目。
 
-## 精確正式升級範圍（尚未授權、尚未套用）
+## 精確正式升級範圍（2026-10-28 已授權套用）
 
 審核 SQL：[v261-observations-approval-required.sql](../supabase/patches/v261-observations-approval-required.sql)。Git blob SHA：`7ec7a29446799492a03e032b489147b5c226c4bd`。
 
@@ -63,3 +63,13 @@
 ## 尚未閉合
 
 正式資料庫額外授權與套用、正式 session 新增／重讀、真實雙帳號存取、iPhone 表單／檔案操作、VoiceOver、系統行事曆／通知等仍未驗收。174 項完整推出清單維持有效；本批不標記任何項目為已驗收完成。
+
+## 2026-10-28 正式執行結果
+
+持有人明確授權「套用 V2.6.1 日常觀察補丁與所有後續需要授權項目，繼續開發」。後續必要、符合既有目標的設定與非破壞性變更可沿用授權，不再反覆要求同意；不改 main、不清除真實資料、不購買付費服務的限制仍保留。依法規／平台要求必須當下確認的動作另遵守其規則。
+
+精確 SQL blob `7ec7a29446799492a03e032b489147b5c226c4bd` 已套用為 `pawdays_v261_observations`。讀回確認 17 欄位、4 條 owner 政策、RLS、authenticated CRUD、anon 不可 SELECT、invoker 函式與一個更新 trigger；新表為空，沒有建立帳號或插入測試健康資料。八張既有業務表的 27 筆完整列內容摘要、欄位摘要及既有所有資料表／Storage 政策摘要均與套用前完全一致。
+
+依後續授權另套用 `pawdays_v261_observations_fk_index`，新增 `(pet_id,owner_id)` 外鍵順序索引，對應 [外鍵索引顧問](https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys) 指出的新表項目。原查詢索引保留，沒有為消除 [尚未使用索引提示](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index) 而移除索引。安全顧問無新增問題，仍是既有洩露密碼保護提示。
+
+authenticated 模擬無關身分可讀新欄位且可見零列。這不是實際 Google session、真實雙帳號寫入或 iPhone 驗收；使用者重新讀取雲端成功後，既有 capability probe 會開通觀察表單，無需改前端旗標。先前本文件內的「待授權」程序為審核歷史，已由本節執行結果取代。
