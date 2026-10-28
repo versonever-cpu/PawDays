@@ -414,9 +414,11 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
           ],
-          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
         },
         {
           "id": "PD-05-02",
@@ -429,9 +431,11 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
           ],
-          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
         },
         {
           "id": "PD-05-03",
@@ -444,9 +448,11 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
           ],
-          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
         },
         {
           "id": "PD-05-04",
@@ -459,9 +465,11 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
           ],
-          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
         },
         {
           "id": "PD-05-05",
@@ -474,9 +482,11 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
           ],
-          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
         },
         {
           "id": "PD-05-06",
@@ -519,9 +529,11 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
           ],
-          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
         }
       ]
     },
@@ -1230,13 +1242,16 @@
           "module": "模組化追蹤與設定",
           "title": "貓狗常用預設",
           "acceptance_criteria": "依物種提供可立即使用的項目，不要求首次建立大量追蹤欄位。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
         },
         {
           "id": "PD-12-02",
@@ -1298,13 +1313,16 @@
           "module": "模組化追蹤與設定",
           "title": "功能發現與說明",
           "acceptance_criteria": "首次使用就地提示可略過；說明與實際畫面一致。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
         }
       ]
     },
@@ -1670,22 +1688,28 @@
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": "既有看診包；新增六類七天觀察尚未完成。"
+          "owner": "Codex",
+          "evidence": [
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
         },
         {
           "id": "PD-16-02",
           "module": "看診準備包與照護交接",
           "title": "資料完整度標示",
           "acceptance_criteria": "顯示產生時間、涵蓋日期、缺漏及資訊來源，不以空白推論健康正常。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
         },
         {
           "id": "PD-16-03",

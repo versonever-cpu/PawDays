@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     page.locator('form[data-form=trackerSettings] button[type=submit]').click()
     assert page.locator('.observation-grid [data-id=water]').count()==0
     assert page.evaluate("trackerPrefs().order.indexOf('energy')<trackerPrefs().order.indexOf('vomit')")
-    page.locator('[data-action=trackerSettings]').click();page.locator('[name=show_water]').check();page.locator('form[data-form=trackerSettings] button[type=submit]').click();assert page.locator('.observation-grid button').count()==6
+    page.locator('[data-action=trackerSettings]').click();page.locator('[name=show_water]').check();page.locator('form[data-form=trackerSettings] button[type=submit]').click();assert page.locator('.observation-grid button').count()==4
     page.evaluate("""()=>{const p=currentPet();meta.state.fund_transactions=[{id:'before',pet_id:p.id,occurred_on:'2026-01-01',kind:'deposit',amount_minor:100000,note:'期初'},{id:'in',pet_id:p.id,occurred_on:'2026-02-01',kind:'deposit',amount_minor:30000,note:'存入'},{id:'out',pet_id:p.id,occurred_on:'2026-02-02',kind:'expense',amount_minor:12000,note:'支出'},{id:'foreign',pet_id:'foreign',occurred_on:'2026-02-02',kind:'expense',amount_minor:999999,note:'不可顯示'}];fundPeriodSummary('2026-02-01','2026-02-28')}""")
     summary=page.locator('.fund-period-summary').inner_text();assert '1,000' in summary and '300' in summary and '120' in summary and '1,180' in summary
     assert '不可顯示' not in page.locator('.modal').inner_text()

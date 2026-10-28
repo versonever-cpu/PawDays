@@ -1,3 +1,4 @@
+from observation_ui import open_observation
 """PD-04/05: daily observations through mobile UI, failures, history and date semantics."""
 from pathlib import Path
 import os, shutil
@@ -13,13 +14,13 @@ with sync_playwright() as pw:
     page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button').click()
     def rows():return page.evaluate('meta.state.health_observations')
     def begin(kind,status):
-        page.locator('[data-action=observation][data-id='+kind+']').first.click()
+        open_observation(page,kind)
         page.locator('input[name=status][value='+status+']').check()
     def save():page.locator('form[data-form=observation] button[type=submit]').click()
     def close():page.locator('.modal [data-action=close]').first.click()
-    assert page.locator('.observation-grid button').count()==6
+    assert page.locator('.observation-grid button').count()==4
     assert '今天已有填報 0 / 6' in page.locator('.daily-observations').inner_text()
-    page.locator('[data-action=observation][data-id=appetite]').click()
+    open_observation(page,'appetite')
     assert page.locator('[name=status]:checked').count()==0 # No default normal value.
     page.locator('[name=status][value=left]').check();page.locator('[name=food_type]').fill('罐頭')
     page.locator('[name=amount]').fill('35.25');page.locator('[name=note]').fill('剩一點');save()
@@ -82,7 +83,7 @@ with sync_playwright() as pw:
     # Summary gives coverage, explicit unknown, missing dates and same-day multiple events.
     page.locator('[data-action=vetSummary]').click();summary=page.locator('#care-handoff-text').input_value()
     assert '明確觀察 0/7 天' in summary and '不確定' in summary and '未填報' in summary
-    assert '便便：2 筆' in summary and '沒有排尿 · 0 次' in summary
+    assert '便便：2 筆' in summary and '沒有排尿 1 筆' in summary and '已記錄次數合計：0 次' in summary
     close();page.evaluate("meta.memoryDate=localDate();meta.tab='calendar';render()")
     assert page.locator('[data-action=editObservation]').count()==before-1 # One backdated row.
     # Editing a note alone preserves timestamp seconds and the original offset.

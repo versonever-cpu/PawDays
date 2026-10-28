@@ -1,3 +1,4 @@
+from observation_ui import open_observation
 """PD-05/20/23: real download, ZIP file picker, reload and strict legacy/new schema restore."""
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -28,7 +29,7 @@ window.__testOversizedExport=async()=>{
         url=f'http://127.0.0.1:{server.server_port}/index.html';p1.goto(url)
         p1.locator('[data-action=addPet]').click();p1.locator('[name=name]').fill('備份測試狗');p1.locator('form[data-form=pet] button').click()
         for kind,status in [('appetite','refused'),('water','unobserved'),('stool','none'),('urine','unknown'),('vomit','happened'),('energy','usual')]:
-            p1.locator('[data-action=observation][data-id='+kind+']').click();p1.locator('[name=status][value='+status+']').check()
+            open_observation(p1,kind);p1.locator('[name=status][value='+status+']').check()
             if kind=='vomit':p1.locator('[name=event_count]').fill('2')
             p1.locator('form[data-form=observation] button[type=submit]').click()
         snapshot=p1.evaluate('JSON.parse(localStorage.getItem("pawdays-v2-guest")).state.health_observations')

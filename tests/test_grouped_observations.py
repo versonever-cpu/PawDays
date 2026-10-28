@@ -1,0 +1,40 @@
+from observation_ui import open_observation
+"""PD-04/05: daily observations through mobile UI, failures, history and date semantics."""
+from pathlib import Path
+import os, shutil
+from playwright.sync_api import sync_playwright, expect
+ROOT=Path(__file__).resolve().parents[1]
+with sync_playwright() as pw:
+    browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+    page=browser.new_page(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
+    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
+    page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}});window.PAWDAYS_CONFIG={}}""")
+    page.add_script_tag(content=(ROOT/'app.js').read_text())
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button').click()
+    assert page.locator('.observation-grid button').count()==4
+    assert page.locator('[data-action=observationGroup][data-id=elimination]').inner_text().startswith('💩💧 黃金與泉水')
+    def save(): page.locator('form[data-form=observation] button[type=submit]').click()
+    page.locator('[data-action=observationGroup][data-id=diet]').click();page.locator('[data-action=foodObservation][data-id=乾糧]').click()
+    assert page.locator('[name=food_type]').input_value()=='乾糧'
+    page.locator('[name=status][value=finished]').check();page.locator('[name=amount]').fill('35.5');save()
+    open_observation(page,'water');page.locator('[name=status][value=usual]').check();page.locator('[name=amount]').fill('50');save()
+    open_observation(page,'stool');page.locator('[name=status][value=soft]').check();page.locator('[name=event_count]').fill('2');page.locator('[name=place]').select_option('貓砂盆');save()
+    open_observation(page,'urine');page.locator('[name=status][value=more]').check();page.locator('[name=urine_appearance]').select_option('偏紅／可見血色');page.locator('[name=event_count]').fill('3');save()
+    open_observation(page,'vomit');page.locator('[name=status][value=happened]').check();page.locator('[name=vomit_appearance]').select_option('吐毛球／毛髮');page.locator('[name=event_count]').fill('3');page.locator('[name=note]').fill('飯後');save()
+    open_observation(page,'vomit');page.locator('[data-action=observationRepeat]').click();assert page.locator('[name=vomit_appearance]').input_value()=='吐毛球／毛髮';assert page.locator('[name=note]').input_value()=='飯後'
+    page.locator('[name=vomit_appearance]').select_option('吐黃水');page.locator('[name=event_count]').fill('1');save()
+    page.evaluate('loadGuest();render()')
+    summary=page.evaluate('observationSummaryLines().join("\\n")')
+    assert '乾糧 1 筆，已填 35.5 g' in summary and '50 mL' in summary
+    assert '吐毛球／毛髮 1 筆' in summary and '吐黃水 1 筆' in summary and '已記錄次數合計：4 次' in summary
+    assert '貓砂盆 1 筆' in summary and '偏紅／可見血色 1 筆' in summary
+    assert '最新：' not in summary and '飯後（2 筆）' in summary
+    assert page.evaluate("Object.keys(observationAttributes({kind:'vomit',note:'下午吐黃水'}).attrs).length")==0
+    page.locator('.tabbar [data-tab=health]').click();page.locator('[data-action=vetSummary]').click();assert '吐黃水 1 筆' in page.locator('#care-handoff-text').input_value()
+    page.evaluate('close();meta.tab="home";render()');page.locator('[data-action=recordRecommendations]').click();page.locator('[data-action=groomingMenu]').click();page.locator('[data-action=groomingDiary][data-id=刷牙]').click()
+    assert page.locator('form[data-form=diary] [name=note]').input_value().startswith('美容／護理｜刷牙')
+    assert len(page.evaluate('meta.state.diary_entries'))==0
+    assert not errors,errors
+    browser.close()
+print('PASS: grouped entry, persisted classification, repeat, quantitative vet summary and recommendation routes')

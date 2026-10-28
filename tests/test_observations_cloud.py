@@ -1,3 +1,4 @@
+from observation_ui import open_observation
 """PD-04/05/21: simulated cloud schema gating, retry identities and conflict protection."""
 from pathlib import Path
 import os,shutil
@@ -49,7 +50,7 @@ with sync_playwright() as pw:
     assert page.evaluate("loadCloud().then(()=>false,()=>true)") # Never silently discard a module previously read.
     page.evaluate("window.schemaError='';loadCloud()")
     def begin(kind='appetite',status='finished'):
-        page.locator('[data-action=observation][data-id='+kind+']').first.click()
+        open_observation(page,kind)
         page.locator('[name=status][value='+status+']').check()
     def save():page.locator('form[data-form=observation] button[type=submit]').click()
     def count():return page.evaluate('rows.length')
