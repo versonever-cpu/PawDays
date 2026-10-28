@@ -14,6 +14,7 @@ with sync_playwright() as pw:
     p.add_script_tag(content=(ROOT/'app.js').read_text()); ev=p.evaluate
     p.locator('[data-action=addPet]').click(); p.locator('[name=name]').fill('手機操作貓'); p.locator('form[data-form=pet] button').click()
     assert p.locator('[data-action=todayTasks]').count()==0
+    assert p.locator('.today-overview [data-action=addMedication]').is_visible()
     # The real add flow immediately previews the new routine without a list sheet.
     p.locator('.today-overview [data-action=addRoutine]').click()
     p.locator('[data-action=routinePreset][data-id=brush]').click()
