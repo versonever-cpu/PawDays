@@ -354,10 +354,18 @@ function observationUndoNotice(){
  const u=meta.observationUndo;if(!u||!observationContextAlive(u)||!observationRows().some(r=>r.id===u.id))return '';
  return '<div class="card-note observation-saved" role="status">'+esc(OBSERVATIONS[u.kind].label)+'已記錄。<button class="mini-button" data-action="observationUndo">復原這筆觀察</button></div>';
 }
+/* Device-local reminders are separate from cloud records and system notifications. */
+function dailyReminderKey(){return 'pawdays-daily-reminder:'+JSON.stringify([meta.mode,meta.user?.id||'guest',currentPet()?.id||''])}
+function dailyReminderSettings(){try{const p=JSON.parse(localStorage.getItem(dailyReminderKey())||'null');return {enabled:p?.enabled===true,time:TIME_RE.test(p?.time||'')?p.time:'20:00'}}catch{return {enabled:false,time:'20:00'}}}
+function dailyMissing(){const rows=observationRows('',currentPet(),localDate());return Object.entries(OBSERVATIONS).filter(([kind])=>!rows.some(r=>r.kind===kind&&observationKnown(r)))}
+function dailyReminderDue(){const p=dailyReminderSettings(),now=new Date(),time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');return p.enabled&&time>=p.time&&dailyMissing().length>0}
+function dailyReminderBanner(){if(!dailyReminderDue())return '';return '<div class="card-note" role="status">🔔 今日仍有待觀察項目：'+dailyMissing().map(([,v])=>esc(v.label)).join('、')+'。<button type="button" class="mini-button" data-action="dailyMissing">前往記錄</button></div>'}
+function dailyReminderModal(){const p=dailyReminderSettings();modal('今日記錄提醒','<p class="smallprint">設定只保留在這台裝置，依帳號與毛孩分開。App 內提示只在開啟 PawDays 時顯示；尚未提供背景推播。</p><form data-form="dailyReminder"><input type="hidden" name="reminder_key" value="'+esc(dailyReminderKey())+'"><label class="reminder-toggle"><span>啟用 App 內提醒</span><input type="checkbox" role="switch" name="enabled"'+(p.enabled?' checked':'')+'></label>'+field('每日提醒時間','reminder_time','time','required value="'+p.time+'"')+'<button type="submit" class="button wide">儲存提醒設定</button></form><button type="button" class="button outline wide" data-action="dailyMissing">查看今日待觀察項目</button><button type="button" class="button outline wide" data-action="dailyReminderCalendar">📅 加入系統行事曆提醒（30 天）</button><p class="smallprint">先儲存提醒時間再加入行事曆。系統通知：未確認。需在行事曆預覽按加入，並檢查提醒與系統設定。行事曆無法依填報自動取消，已填完仍會提醒；修改時間、停用或重複匯入前，請先自行刪除舊行程。這不是唯一通知方案，背景推播仍在執行清單中。</p>')}
+function dailyMissingModal(){const missing=dailyMissing();return modal('今日待觀察項目','<p class="smallprint">未填報、未觀察或不確定仍會列在這裡；不表示異常，也不要求為了完成進度填入正常。</p>'+(missing.length?missing.map(([kind,spec])=>'<button type="button" class="button outline wide" data-action="observation" data-id="'+kind+'">'+spec.emoji+' '+spec.label+' · 前往記錄</button>').join(''):'<div class="card-note">今天六類都有明確觀察紀錄。</div>'))}
 function observationToday(){
  if(!observationsReady())return '<section class="daily-observations">'+section('日常觀察')+'<p class="smallprint">雲端日常觀察待升級開通；目前不會把未記錄顯示成正常。既有健康紀錄仍可使用。</p></section>';
  const today=localDate(),rows=observationRows().filter(r=>r.occurred_on===today),filled=new Set(rows.map(r=>r.kind));
- return '<section class="daily-observations" aria-label="今日觀察">'+section('日常觀察')+'<p class="caption">今天已有填報 '+filled.size+' / 6 類 · 這是記錄覆蓋，不是健康評分</p><div class="observation-grid">'+Object.entries(OBSERVATIONS).map(([kind,spec])=>{
+ return '<section class="daily-observations" aria-label="今日觀察">'+section('日常觀察','dailyReminder','🔔 提醒設定')+dailyReminderBanner()+'<p class="caption">今天已有填報 '+filled.size+' / 6 類 · 這是記錄覆蓋，不是健康評分</p><div class="observation-grid">'+Object.entries(OBSERVATIONS).map(([kind,spec])=>{
   const last=observationRows(kind)[0],latest=rows.find(r=>r.kind===kind);
   return '<button type="button" class="panel panel-button" data-action="observation" data-id="'+kind+'"><strong>'+spec.emoji+' '+spec.label+' <span class="record-plus" aria-hidden="true">＋</span></strong><span class="desc">'+esc(latest?observationStatus(latest)+' · '+observationTime(latest):'今日尚未記錄')+'</span>'+(last?'<span class="observation-last">上次 '+esc(last.occurred_on+' '+observationTime(last)+' · '+observationStatus(last)+(last.amount!=null?' · '+Number(last.amount)+' '+last.unit:'')+(last.event_count!=null?' · '+last.event_count+' 次':''))+'</span>':'')+'</button>';
  }).join('')+'</div><button type="button" class="button outline wide" data-action="healthAssessment">📋 健康評估表</button>'+observationUndoNotice()+'</section>';
@@ -1042,7 +1050,11 @@ async function openCalendarConfirm(kind,id,saved=false){
  const seq=calendarSeq,mode=meta.mode,owner=meta.user?.id;
  const alive=()=>seq===calendarSeq&&mode===meta.mode&&owner===meta.user?.id&&currentPet()?.id===pet.id;
  let events,summary;
- if(kind==='med'){
+ if(kind==='daily'){
+  const pref=dailyReminderSettings(),start=localDate(),end=addDays(start,29);
+  events=[{uid:'daily-'+calendarSig([meta.mode,meta.user?.id||'guest',pet.id,pref.time,start]),title:'PawDays｜今日毛孩觀察',start:start+'T'+pref.time,durationMin:5,alarmsMin:[0],repeat:{freq:'DAILY',interval:1,until:end},description:'打開 PawDays 查看今日待觀察項目。已填完仍會提醒；修改或停用請自行刪除行事曆舊行程。'}];
+  summary=[['提醒','每日 '+pref.time+'，共 30 天'],['範圍',start+' ～ '+end],['注意','不會依填報自動取消；內容不含毛孩名字或健康資料']];
+ }else if(kind==='med'){
   const m=owned('medications').find(x=>x.id===id&&x.active);if(!m)throw Error('找不到目前使用中的用藥');
   events=calendarEventsForMed(m,pet);
   summary=[['用藥',m.name+(m.dose?'（'+m.dose+'）':'')],['時間',medScheduleText(m)],['提醒',alarmText(m.alarm_offsets)]];
@@ -1664,6 +1676,7 @@ if(type==='quickWeight'){
  meta.quickWeightUndo={...origin,row:{...row}};
  await afterWrite('體重已記錄，可按「復原這筆體重」撤回');return;
 }
+if(type==='dailyReminder'){if(v.reminder_key!==dailyReminderKey())throw Error('帳號或毛孩已切換，請重新開啟提醒設定');if(!currentPet()||!TIME_RE.test(v.reminder_time||''))throw Error('請選擇有效提醒時間');const key=dailyReminderKey(),value=JSON.stringify({enabled:v.enabled==='on',time:v.reminder_time});try{localStorage.setItem(key,value)}catch{throw Error('裝置無法保存提醒設定，設定未套用')}close();render();toast('裝置提醒設定已保存；系統通知尚未確認');return}
 if(type==='observation'||type==='observationDelete'){
  const c=form._observationContext;
  if(!observationContextAlive(c))throw Error('帳號或毛孩已切換，請重新開啟觀察');
@@ -1895,6 +1908,9 @@ if(action==='profileColorPreset')return syncProfileColor(id);
 if(action==='clearRainbowDate'){const input=document.querySelector('form[data-form=petEdit] [name=stopped_on]');if(input){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));toast('已清除日期，請儲存修改')}return}
 if(action==='healthAssessment')return openHealthAssessment();
 if(action==='assessmentFilter')return openHealthAssessment(document.querySelector('[name=assessment_from]')?.value,document.querySelector('[name=assessment_to]')?.value);
+if(action==='dailyReminder')return dailyReminderModal();
+if(action==='dailyMissing')return dailyMissingModal();
+if(action==='dailyReminderCalendar')return openCalendarConfirm('daily');
 if(action==='petProfile')return openModal('editPet',id);
 if(action==='memoryDay'){if(!validDate(id))throw Error('日期格式不正確');meta.memoryDate=id;meta.memoryMonth=id.slice(0,7);render();return}
 if(action==='memoryMonth'){if(!['-1','1'].includes(id))throw Error('月份操作不正確');return changeMemoryMonth(Number(id))}
@@ -2142,3 +2158,5 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(error=>console.warn('Offline app shell unavailable',error));
 }
 
+
+let dailyReminderView='';setInterval(()=>{if(document.visibilityState!=='visible'||meta.modal||!currentPet()||!['home','health'].includes(meta.tab))return;const key=dailyReminderKey()+localDate()+dailyReminderDue();if(key!==dailyReminderView){dailyReminderView=key;render()}},30000);

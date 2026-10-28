@@ -881,52 +881,64 @@
           "module": "系統提醒與原生能力",
           "title": "iPhone 行事曆實機匯入",
           "acceptance_criteria": "使用者確認後匯入正確毛孩、事件時間與提醒；以真機證據驗收。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/DAILY_REMINDERS.md",
+            "tests/test_pet_detail.py"
+          ],
+          "notes": "裝置 App 內提醒與行事曆分開；真實 iPhone 與完整通知策略待驗收。"
         },
         {
           "id": "PD-09-02",
           "module": "系統提醒與原生能力",
           "title": "提醒狀態如實顯示",
           "acceptance_criteria": "分開顯示 App 任務、行事曆匯出／匯入結果及實際通知；無法確認的狀態不標已啟用。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/DAILY_REMINDERS.md",
+            "tests/test_pet_detail.py"
+          ],
+          "notes": "裝置 App 內提醒與行事曆分開；真實 iPhone 與完整通知策略待驗收。"
         },
         {
           "id": "PD-09-03",
           "module": "系統提醒與原生能力",
           "title": "重複與修改策略",
           "acceptance_criteria": "為重複匯入及編輯後行程訂定可驗證策略；避免靜默留下舊提醒。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/DAILY_REMINDERS.md",
+            "tests/test_pet_detail.py"
+          ],
+          "notes": "裝置 App 內提醒與行事曆分開；真實 iPhone 與完整通知策略待驗收。"
         },
         {
           "id": "PD-09-04",
           "module": "系統提醒與原生能力",
           "title": "拒絕權限與無行事曆",
           "acceptance_criteria": "拒絕、取消、內建瀏覽器、無可用行事曆時有清楚恢復步驟。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/DAILY_REMINDERS.md",
+            "tests/test_pet_detail.py"
+          ],
+          "notes": "裝置 App 內提醒與行事曆分開；真實 iPhone 與完整通知策略待驗收。"
         },
         {
           "id": "PD-09-05",
