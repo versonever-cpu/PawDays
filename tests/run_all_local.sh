@@ -13,7 +13,7 @@ run node tests/check_v25_patch_pglite.mjs
 run node tests/check_observations_pglite.mjs
 run python3 tests/test_storage_policy_patch.py
 for t in test_local_ui test_mobile_layout test_offline_ui test_offline_pwa_shell test_corrupt_guest_rescue test_install_guidance \
-         test_daily_weight test_daily_weight_cloud test_memories_calendar test_observations test_observations_cloud test_observations_backup test_pet_detail test_record_search test_preferences_and_fund test_grouped_observations test_record_editing test_storage_failclosed test_postsave_reporting test_cloud_mock test_cloud_races test_photo_account_switch \
+         test_daily_weight test_daily_weight_cloud test_memories_calendar test_observations test_observations_cloud test_observations_backup test_pet_detail test_record_search test_preferences_and_fund test_grouped_observations test_batch_observations test_record_editing test_storage_failclosed test_postsave_reporting test_cloud_mock test_cloud_races test_photo_account_switch \
          test_profile_backup test_mobile_backup_share test_guest_restore test_logout_confirmation test_email_cooldown test_magic_link_in_app \
          test_email_otp_flow test_google_social_auth test_real_indexeddb_restore test_legacy_blob_photos test_integrity_races; do
   run python3 "tests/$t.py"

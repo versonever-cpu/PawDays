@@ -15,10 +15,11 @@ with sync_playwright() as pw:
     assert page.locator('.observation-grid button').count()==4
     assert page.locator('[data-action=observationGroup][data-id=elimination]').inner_text().startswith('💩💧 黃金與泉水')
     def save(): page.locator('form[data-form=observation] button[type=submit]').click()
-    page.locator('[data-action=observationGroup][data-id=diet]').click();page.locator('[data-action=foodObservation][data-id=乾糧]').click()
-    assert page.locator('[name=food_type]').input_value()=='乾糧'
-    page.locator('[name=status][value=finished]').check();page.locator('[name=amount]').fill('35.5');save()
-    open_observation(page,'water');page.locator('[name=status][value=usual]').check();page.locator('[name=amount]').fill('50');save()
+    # Diet uses one sheet: several items, one save.
+    page.locator('[data-action=observationGroup][data-id=diet]').click()
+    page.locator('[data-batch-row=dry] label:has([value=finished])').click();page.locator('[data-batch-row=dry] summary').click();page.locator('[name=amt_dry]').fill('35.5')
+    page.locator('[data-batch-row=water] label:has([value=usual])').click();page.locator('[data-batch-row=water] summary').click();page.locator('[name=amt_water]').fill('50')
+    page.locator('[data-batch-submit]').click();page.wait_for_selector('form[data-form=observationBatch]',state='detached')
     open_observation(page,'stool');page.locator('[name=status][value=soft]').check();page.locator('[name=event_count]').fill('2');page.locator('[name=place]').select_option('貓砂盆');save()
     open_observation(page,'urine');page.locator('[name=status][value=more]').check();page.locator('[name=urine_appearance]').select_option('偏紅／可見血色');page.locator('[name=event_count]').fill('3');save()
     open_observation(page,'vomit');page.locator('[name=status][value=happened]').check();page.locator('[name=vomit_appearance]').select_option('吐毛球／毛髮');page.locator('[name=event_count]').fill('3');page.locator('[name=note]').fill('飯後');save()
