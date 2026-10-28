@@ -78,6 +78,14 @@ with sync_playwright() as pw:
     assert p.locator('[data-draft-warning]').count()==1
     p.locator('[data-action=keepDraft]').click(); assert form.locator('[name=title]').input_value()=='剪指甲兩週一次'
     ev('close()')
+    # Updating a long full list does not throw the user back to its top.
+    ev("""()=>{const base=meta.state.care_routines[0];for(let n=0;n<8;n++)meta.state.care_routines.push({...base,id:'extra-'+n,title:'其他照護 '+n,last_done_on:null,next_due_on:localDate()});render()}""")
+    p.locator('[data-action=todayTasks]').click()
+    ev("document.querySelector('.modal').scrollTop=150")
+    p.locator('.modal [data-action=dose][data-slot="12:00"]').evaluate('(b)=>b.click()')
+    p.wait_for_function('doseLog(meta.state.medications[0],localDate(),"12:00")?.status==="taken"')
+    assert p.locator('.modal').evaluate('(n)=>n.scrollTop')==150
+    ev("close();meta.state.care_routines=meta.state.care_routines.filter(r=>!r.id.startsWith('extra-'));render()")
     # Narrow phones: touch areas, long titles, no clipped controls or horizontal scroll.
     for width in (320,390,430):
         p.set_viewport_size({'width':width,'height':844})

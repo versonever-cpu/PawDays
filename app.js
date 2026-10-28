@@ -505,7 +505,7 @@ async function showRoutineCompletion(c,{next,result},sheet){
   meta.state.health_records=[...meta.state.health_records.filter(r=>r.id!==result.record.id),{...result.record}];
  }
  const keepTasks=sheet&&sheet===document.querySelector('.modal')&&meta.modal==='今日待辦';
- if(sheet&&sheet===document.querySelector('.modal')&&!keepTasks)close();render();if(keepTasks)todayTasksModal();
+ if(sheet&&sheet===document.querySelector('.modal')&&!keepTasks)close();render();if(keepTasks)refreshTodayTasksModal();
  toast(next.paused?c.original.title+' 已完成':c.original.title+' 已完成，下次 '+mdText(next.next_due_on));
  if(c.mode==='cloud')try{await loadCloud()}catch{if(routineContextAlive(c))toast(c.original.title+' 已保存完成，但畫面重新讀取失敗；請稍後同步')}
 }
@@ -521,7 +521,7 @@ async function completeRoutineToday(id){
  try{
   const saved=await commitRoutineCompletion(a.context,a.done,'');a.busy=false;routineQuickAttempts.delete(key);
   await showRoutineCompletion(a.context,saved,sheet);
- }catch(error){a.busy=false;a.error=error.message||'未能確認保存';if(routineContextAlive(a.context)){render();if(sheet&&sheet===document.querySelector('.modal')&&meta.modal==='今日待辦')todayTasksModal()}throw error}
+ }catch(error){a.busy=false;a.error=error.message||'未能確認保存';if(routineContextAlive(a.context)){render();if(sheet&&sheet===document.querySelector('.modal')&&meta.modal==='今日待辦')refreshTodayTasksModal()}throw error}
 }
 function calendarEventForRoutine(r,pet){
  const freq={day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'}[r.repeat_unit],time=String(r.reminder_time||'09:00').slice(0,5);
@@ -869,6 +869,12 @@ function todayTasksModal(){
  modal('今日待辦','<p class="caption">'+esc(currentPet()?.name)+' · '+localDate()+' · 共 '+tasks.length+' 項</p><div class="all-tasks">'+
  (tasks.length?tasks.map(todayTaskEntry).join(''):'<div class="empty">今天沒有排定待辦。<button type="button" class="button wide" data-action="addRoutine">＋ 建立例行照護</button></div>')+'</div>'+routineUndoNotice()+
  '<details class="batch-more"><summary>待辦進度怎麼算</summary><p class="smallprint">每個用藥時段算一項；每個照護排程今天最多算一項。每日觀察提醒納入你勾選的項目；不確定、未觀察與略過不算完成。進度表示已記錄，不是健康分數。回診另列在首頁。</p></details>');
+}
+function refreshTodayTasksModal(){
+ const sheet=document.querySelector('.modal'),top=sheet?.scrollTop||0,active=document.activeElement,task=active?.closest('[data-task-id]')?.dataset.taskId,action=active?.dataset.action;
+ todayTasksModal();const next=document.querySelector('.modal');next.scrollTop=top;
+ const target=task&&[...next.querySelectorAll('[data-task-id] button')].find(b=>b.closest('[data-task-id]').dataset.taskId===task&&b.dataset.action===action);
+ if(target){const r=target.getBoundingClientRect(),s=next.getBoundingClientRect();if(r.top>=s.top+60&&r.bottom<=s.bottom)target.focus({preventScroll:true})}
 }
 function home(){
  const p=currentPet();if(!p)return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro();
@@ -1835,7 +1841,7 @@ async function write(table,values,mode='insert',matchId){
  }finally{meta.busy=false}
 }
 async function afterWrite(success='已保存',taskSheet=null,scope=null){
- const finish=message=>{if(scope&&JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;if(taskSheet&&taskSheet===document.querySelector('.modal')&&meta.modal==='今日待辦')todayTasksModal();else if(!taskSheet)close();toast(message)};
+ const finish=message=>{if(scope&&JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;if(taskSheet&&taskSheet===document.querySelector('.modal')&&meta.modal==='今日待辦')refreshTodayTasksModal();else if(!taskSheet)close();toast(message)};
  if(meta.mode==='cloud'){try{await loadCloud()}catch(e){finish('已寫入雲端，但畫面重新讀取失敗；請勿重複新增，稍後重新同步');return}}else render();finish(success);
 }
 async function verifyImageHeader(file){
@@ -2684,7 +2690,7 @@ if(action==='dose'||action==='doseOn'){
   if(meta.mode==='cloud'){
    if(cancel)meta.state.medication_logs=meta.state.medication_logs.filter(r=>r.id!==record.id);
    else if(saved?.id)meta.state.medication_logs=[...meta.state.medication_logs.filter(r=>r.id!==saved.id),saved];
-   render();if(taskSheet&&taskSheet===document.querySelector('.modal'))todayTasksModal();
+   render();if(taskSheet&&taskSheet===document.querySelector('.modal'))refreshTodayTasksModal();
   }
   return await afterWrite(cancel?'已取消這次吃藥紀錄':action==='doseOn'?'已補記 '+mdText(date)+' 吃藥':'已記錄：吃藥 ✅',taskSheet?document.querySelector('.modal'):null,scope);
  }finally{previous.forEach(([b,disabled,label])=>{if(b.isConnected){b.disabled=disabled;b.removeAttribute('aria-busy');b.textContent=label}})}
