@@ -63,3 +63,8 @@ Implement/test routine work directly when authorized. Report what was actually t
 ## 2026-10-29 brushing / fixed calendar origin
 - Owner continuing authorization covers applied `pawdays_brushing_and_fixed_care_anchor`. New optional `care_routines.schedule_anchor_on` and kind `brush` are supported; retain the origin across clamped month/year completions and atomic undo. No backfill or policy changes. See docs/BRUSHING_REMINDERS_ACTIVITY.md.
 - Monthly/yearly care calendar exports use bounded explicit dates matching the App (at most 12 occurrences / 5 years), because naive RRULEs skip nonexistent dates. Do not claim device notification delivery or old calendar removal is verified.
+
+## 2026-10-29 video feedback: direct mobile tasks
+- Home shows the first three current-pet tasks with names and direct actions. Show the full-list entry only when there are more than three; do not restore duplicate medication/care task lists below it. Preserve the medication-reminder entry and legacy ambiguous-dose warning.
+- Pending medication says `待吃藥`; taken says `已吃藥 ✅` with a light-green background. Routine care completes today with one tap and no mandatory confirmation form. A pencil beside the care title opens editing/replacement; date/note backfill remains a separate optional action there.
+- Keep same-day care completion visibly done and non-repeatable, atomic undo available, and cloud retries on the original record ID/snapshot. A confirmed response can update the UI before refresh; never mark an unconfirmed write done. Replacing a care kind clears that schedule's old last-done date without rewriting history.

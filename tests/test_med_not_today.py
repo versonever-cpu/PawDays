@@ -18,7 +18,7 @@ with sync_playwright() as pw:
      meta.state.medications.push({...b,id:'daily',name:'每天藥',repeat_kind:'daily',dose_times:['08:00']});saveGuest();meta.tab='health';render()}""")
     screen=page.locator('#screen').inner_text()
     assert '今天不用吃' not in screen
-    assert page.locator('[data-action=dose][data-id=daily]').inner_text().strip()=='08:00 吃藥 ☑️'
+    assert page.locator('[data-action=dose][data-id=daily]').inner_text().strip()=='08:00 待吃藥'
     # weekly: next due Saturday 10/31 with an adjust button that opens the editable form
     nxt=page.locator('[data-action=medReminderEdit][data-id=wk]');assert '10/31' in nxt.inner_text()
     # once on 10/28, not logged: backfill + finish
@@ -39,4 +39,4 @@ with sync_playwright() as pw:
     assert page.evaluate("[...document.querySelectorAll('.modal input')].every(i=>i.getBoundingClientRect().right<=document.querySelector('.modal').getBoundingClientRect().right+1)")
     assert not errors,errors
     browser.close()
-print('PASS: not-due meds offer next-date adjust, backfill within 14 days, finish course; labels 吃藥 ☑️ / 已吃藥 ✅')
+print('PASS: not-due meds offer next-date adjust, backfill within 14 days, finish course; labels 待吃藥 / 已吃藥 ✅')

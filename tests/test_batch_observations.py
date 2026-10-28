@@ -72,7 +72,7 @@ with sync_playwright() as pw:
     page.evaluate("handleAction('addActivity')");page.locator('[data-action=pickMinutes][data-id="45"]').click();assert page.locator('form[data-form=activityManual] [name=minutes]').input_value()=='45';page.evaluate('close()')
     # Humane medication labels
     page.locator('.tabbar [data-tab=health]').click();t=page.locator('#screen').inner_text()
-    assert '⏰ 提醒' in t and '吃藥 ☑️' in t and '完成打卡' not in t and '加入行事曆' not in t
+    assert '⏰ 提醒' in t and '待吃藥' in t and '完成打卡' not in t and '加入行事曆' not in t
     assert not errors,errors
     browser.close()
 print('PASS: one-sheet diet/elimination batch, toggle-off, custom food, shared time, batch undo, repeat, med reminder entry')

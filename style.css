@@ -173,7 +173,7 @@ details.visit-extra summary{min-height:44px;display:flex;align-items:center;font
 /* Dose check: empty circle = not yet, filled green with tick = given */
 .dose-check{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#3f5f45;border:2px solid #9bb59f}
 .dose-check .check{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px solid #7d9c83;background:#fff;font-size:14px;font-weight:800;line-height:1;flex:0 0 22px}
-.dose-check.done{background:#3f6b49;border-color:#3f6b49;color:#fff}
+.dose-check.done{background:#e2f2e3;border-color:#94b89a;color:#285b37}
 .dose-check.done .check{background:#fff;border-color:#fff;color:#3f6b49}
 .mini-button.dose-check{min-height:44px;padding:0 14px;border-radius:22px}
 .observation-group.grooming{background:#f3eefa;border-color:#cfc2e2}
@@ -231,3 +231,21 @@ button{overflow-wrap:anywhere}
 .sheet-savebar{position:sticky;bottom:0;z-index:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:var(--paper);padding:8px 0 max(8px,env(safe-area-inset-bottom));box-shadow:0 -6px 16px var(--paper)}
 .sheet-savebar .button{min-width:0;margin-top:0;min-height:50px;font-size:14px;padding:10px 7px}
 .sheet-savebar .form-error{grid-column:1/-1}
+/* One shared task list: the first three are usable directly on Home. */
+.task-preview{margin-top:10px}
+.task-entry{flex-wrap:wrap;gap:8px}
+.task-entry .entry-text{flex:1 1 110px}
+.task-entry>.mini-button,.task-entry>.task-state{max-width:100%;min-height:44px}
+.task-entry .routine-error{flex-basis:100%;margin:0;padding:10px;border-radius:8px}
+.task-name{display:flex;align-items:center;gap:3px;min-width:0}
+.task-name strong{flex:0 1 auto;min-width:0}
+.task-name .edit-pencil{display:inline-flex;align-items:center;justify-content:center;background:transparent;min-width:44px;width:44px;height:44px;padding:0;font-size:22px;border-radius:12px}
+.today-tasks .edit-pencil{min-width:44px}
+.task-state{display:inline-flex;align-items:center;justify-content:center;padding:10px 12px;border:1px solid #94b89a;border-radius:14px;font-size:13px;font-weight:700}
+.task-state.done{background:#e2f2e3;color:#285b37}
+.routine-error{width:100%;padding:10px;border-radius:8px}
+.task-more{min-height:44px;margin-top:4px}
+.today-overview .entry{padding:10px;margin:8px 0}
+.all-tasks .entry{padding:12px}
+.all-tasks .dose-check{margin-top:0}
+.all-tasks+.card-note{margin-bottom:8px}

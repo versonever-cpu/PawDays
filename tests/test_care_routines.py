@@ -33,11 +33,11 @@ with sync_playwright() as pw:
     assert '超出範圍' in page.locator('#toast').inner_text() and len(ev('meta.state.care_routines'))==1
     page.locator('[data-action=routinePreset][data-id=bath]').click();f.locator('[name=next_due_on]').fill('2026-10-29');f.locator('button[type=submit]:has-text("只儲存")').click();f.wait_for(state='detached')
     # home shows both (overdue + tomorrow)
-    page.locator('.tabbar [data-tab=home]').click();t=page.locator('.routine-today').inner_text()
+    page.locator('.tabbar [data-tab=home]').click();t=page.locator('.today-overview').inner_text()+page.locator('.routine-today').inner_text()
     assert '心絲蟲預防' in t and '洗澡' in t and '明天' in t
     # mark fixed routine done late: next stays on fixed cadence → 11/25
     hw=[x for x in ev('meta.state.care_routines') if x['kind']=='heartworm'][0]['id']
-    page.locator('.routine-today [data-action=routineDone][data-id="'+hw+'"]').click()
+    page.locator('.today-overview [data-action=editRoutine][data-id="'+hw+'"]').click();page.locator('[data-action=routineBackfill]').click()
     page.locator('form[data-form=routineDone] [name=note]').fill('口服錠');page.locator('form[data-form=routineDone] button').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
     h=[x for x in ev('meta.state.care_routines') if x['id']==hw][0];assert h['next_due_on']=='2026-11-25' and h['last_done_on']=='2026-10-28',h
     rec=ev('meta.state.health_records');assert rec[-1]['note']=='例行照護｜心絲蟲預防｜口服錠' and rec[-1]['kind']=='other'
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     page.locator('[data-action=routineUndo]').first.click();page.wait_for_timeout(150)
     h=[x for x in ev('meta.state.care_routines') if x['id']==hw][0];assert h['next_due_on']=='2026-10-25' and h['last_done_on'] is None,h
     assert len(ev('meta.state.health_records'))==0
-    ev("handleAction('routineDone','"+hw+"')");page.locator('form[data-form=routineDone] [name=note]').fill('口服錠');page.locator('form[data-form=routineDone] button').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
+    ev("handleAction('routineBackfill','"+hw+"')");page.locator('form[data-form=routineDone] [name=note]').fill('口服錠');page.locator('form[data-form=routineDone] button').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
     # save-with-calendar path opens the calendar confirmation for routines
     ev("window.calendarRouteReady=async()=>true;window.prepareCalendarDraft=async p=>{window.__cal=p;return '11111111-1111-4111-8111-111111111111'};window.launchCalendarDraft=()=>{window.__launched=true}")
     page.locator('.tabbar [data-tab=health]').click();page.locator('.care-routines [data-action=addRoutine]').first.click();page.locator('[data-action=routinePreset][data-id=rabies]').click()
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     ev("handleAction('editRoutine','"+rab+"')");page.locator('[data-action=routineDelete]').click();page.locator('[data-action=routineDelete]').click();page.wait_for_timeout(150);ev("meta.tab='home';render()")
     # after_done routine: bath done today → +2 weeks from done date
     bath=[x for x in ev('meta.state.care_routines') if x['kind']=='bath'][0]['id']
-    ev("handleAction('routineDone','"+bath+"')");page.locator('form[data-form=routineDone] button').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
+    ev("handleAction('routineBackfill','"+bath+"')");page.locator('form[data-form=routineDone] button').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
     assert [x for x in ev('meta.state.care_routines') if x['id']==bath][0]['next_due_on']=='2026-11-11'
     # end date stops the series; once ends after one completion
     ev("""(()=>{const r=meta.state.care_routines.find(x=>x.kind==='bath');return routineNextAfterDone({...r,end_on:'2026-11-20'},'2026-11-11')})()""")

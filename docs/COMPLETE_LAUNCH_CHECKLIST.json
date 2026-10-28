@@ -1,6 +1,6 @@
 {
   "document_title": "PawDays 完整推出執行清單",
-  "version": "1.3",
+  "version": "1.4",
   "date": "2026-10-29",
   "language": "zh-TW",
   "release_policy": "所有納入規格在首次公開推出前完成；階段只代表開發依賴順序，不代表上架後補功能。",
@@ -220,7 +220,8 @@
           "owner": "Codex",
           "evidence": [
             "2026-10-29：今日待辦彙整用藥各時段、照護排程與已啟用提醒的六類觀察；回診仍獨立顯示，未提供完成狀態，因此不混入分母。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
-            "2026-10-29：今日觀察待辦依使用者勾選的提醒項目產生，不強迫六類都納入。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+            "2026-10-29：今日觀察待辦依使用者勾選的提醒項目產生，不強迫六類都納入。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：首頁直接預覽前三項名稱／時段，超過三項才顯示完整清單；移除重複用藥／照護卡，保留用藥提醒與舊紀錄核對。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
           ],
           "notes": ""
         },
@@ -236,7 +237,8 @@
           "owner": "Codex",
           "evidence": [
             "2026-10-29：分母依排程逐時段計算、照護每日最多一項；略過／未知／未觀察不算完成，進度不作健康分數。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
-            "2026-10-29：進度分母跟隨選項，未知／未觀察不算完成；原用藥／照護規則保留。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+            "2026-10-29：進度分母跟隨選項，未知／未觀察不算完成；原用藥／照護規則保留。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：直接打卡及復原即時更新同一份進度；沿用逐用藥時段與每日照護一項的分母規則。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
           ],
           "notes": ""
         },
@@ -251,7 +253,8 @@
           "dependencies": [],
           "owner": "Codex／Claude",
           "evidence": [
-            "2026-10-29：待辦區分已到時間、待做、已略過、已完成；依狀態、時間、固定 ID 穩定排序，停用排程不納入待辦。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+            "2026-10-29：待辦區分已到時間、待做、已略過、已完成；依狀態、時間、固定 ID 穩定排序，停用排程不納入待辦。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29 錄影回饋：預覽與全清單共用狀態／時間排序，待吃藥與淺綠已吃藥一致；完成照護不再重複顯示可按的明日完成。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
           ],
           "notes": ""
         },
@@ -266,7 +269,8 @@
           "dependencies": [],
           "owner": "Codex／Claude",
           "evidence": [
-            "2026-10-29：清單前往用藥既有打卡區、照護完成視窗與觀察表單；照護完成／復原新增雲端整筆交易與本機雙表一起保存。用藥前往不直接給藥打卡。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+            "2026-10-29：清單前往用藥既有打卡區、照護完成視窗與觀察表單；照護完成／復原新增雲端整筆交易與本機雙表一起保存。用藥前往不直接給藥打卡。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29 錄影回饋：更新原分流操作：首頁及清單直接完成用藥／照護，照護免必經確認表單；復原及固定 ID 重試保留。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
           ],
           "notes": ""
         },
@@ -698,7 +702,8 @@
           "owner": "Codex",
           "evidence": [
             "2026-10-29：Claude 例行照護已實作並開通資料表；可建立、編輯、暫停、計算下次、整合首頁／月曆與匯出提醒。本輪補上完成／復原交易安全。月底／閏日／跨時區完整驗收仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
-            "2026-10-29：新增梳毛類型，可保存、重讀、完成、復原與備份。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+            "2026-10-29：新增梳毛類型，可保存、重讀、完成、復原與備份。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：照護名稱旁鉛筆可編輯或更換既有項目；更換類型重設該排程上次完成日，不改寫舊歷史。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
           ],
           "notes": ""
         },
@@ -762,7 +767,8 @@
           "owner": "Codex",
           "evidence": [
             "2026-10-29：Claude 例行照護已實作並開通資料表；可建立、編輯、暫停、計算下次、整合首頁／月曆與匯出提醒。本輪補上完成／復原交易安全。月底／閏日／跨時區完整驗收仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
-            "2026-10-29：原子完成／復原同時保存固定日期基準，保留既有失敗回復與衝突保護。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+            "2026-10-29：原子完成／復原同時保存固定日期基準，保留既有失敗回復與衝突保護。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：一鍵完成今天照護，同日不重複完成；保存確認先於雲端重讀呈現，原子完成／復原及固定月年日期測試保留。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
           ],
           "notes": ""
         },
@@ -807,7 +813,8 @@
           "owner": "Codex",
           "evidence": [
             "2026-10-29：Claude 例行照護已實作並開通資料表；可建立、編輯、暫停、計算下次、整合首頁／月曆與匯出提醒。本輪補上完成／復原交易安全。月底／閏日／跨時區完整驗收仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
-            "2026-10-29：表單預覽固定照護後續日期，月曆顯示未來計畫，不當作完成紀錄。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+            "2026-10-29：表單預覽固定照護後續日期，月曆顯示未來計畫，不當作完成紀錄。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：首頁直接預覽到期照護，未來三天另列名稱與日期；已完成不再以明日卡重複顯示，月曆資料同源。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
           ],
           "notes": ""
         },
@@ -2400,7 +2407,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "2026-10-29：照護與提醒儲存列捲動時可見，320/390/430px 按鈕／選項與間距驗證。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+            "2026-10-29：照護與提醒儲存列捲動時可見，320/390/430px 按鈕／選項與間距驗證。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：鉛筆與直接打卡的觸控區至少 44px，320/390/430px 長名稱及按鈕不橫向溢出；完成使用淺綠與文字狀態。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
           ],
           "notes": ""
         },
@@ -2441,7 +2449,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "2026-10-29：表單錯誤持續可見並保留輸入；日曆準備失敗清楚區分已保存資料與未完成匯入。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+            "2026-10-29：表單錯誤持續可見並保留輸入；日曆準備失敗清楚區分已保存資料與未完成匯入。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：照護快打失敗持續顯示原因與同 ID 重試入口；回應遺失不誤報完成，已保存但重讀失敗正確區分。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
           ],
           "notes": ""
         },

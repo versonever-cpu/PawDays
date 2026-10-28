@@ -21,7 +21,7 @@ with sync_playwright() as pw:
  f.locator('button[type=submit]:has-text("只儲存")').click();f.wait_for(state='detached')
  rid=ev('meta.state.care_routines[0].id');r=ev('meta.state.care_routines[0]');assert r['kind']=='brush' and r['schedule_anchor_on']=='2027-01-31'
  def done():
-  ev('(id)=>handleAction("routineDone",id)',rid);p.locator('form[data-form=routineDone] button').click();p.locator('form[data-form=routineDone]').wait_for(state='detached')
+  ev('(id)=>handleAction("routineDone",id)',rid);assert p.locator('form[data-form=routineDone]').count()==0
  done();assert ev('meta.state.care_routines[0].next_due_on')=='2027-02-28'
  p.clock.set_fixed_time('2027-02-28T10:00:00+08:00');done()
  assert ev('meta.state.care_routines[0].next_due_on')=='2027-03-31' and ev('meta.state.care_routines[0].schedule_anchor_on')=='2027-01-31'

@@ -377,13 +377,22 @@ function careRoutineSection(){
 }
 function routineEntry(r){
  const [em]=ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom,late=!r.paused&&r.next_due_on<localDate();
- return '<div class="entry routine'+(late?' late':'')+(r.paused?' inactive':'')+'"><div class="entry-emoji">'+em+'</div><div class="entry-text"><strong>'+esc(r.title)+'</strong><small>'+esc((r.paused?'':'下次 '+mdText(r.next_due_on)+'（'+routineDueText(r)+'）· ')+(r.paused?routineDueText(r)+' · ':'')+routineEveryText(r)+(r.last_done_on?' · 上次 '+mdText(r.last_done_on):''))+'</small></div>'+
- editButton('editRoutine',r.id)+(r.paused?'':'<div class="med-actions"><button type="button" class="button outline" data-action="routineCalendar" data-id="'+esc(r.id)+'">⏰ 提醒</button><button type="button" class="button" data-action="routineDone" data-id="'+esc(r.id)+'">✓ 完成</button></div>')+'</div>';
+ return '<div class="entry routine'+(late?' late':'')+(r.paused?' inactive':'')+'"><div class="entry-emoji">'+em+'</div><div class="entry-text">'+routineName(r)+'<small>'+esc((r.paused?'':'下次 '+mdText(r.next_due_on)+'（'+routineDueText(r)+'）· ')+(r.paused?routineDueText(r)+' · ':'')+routineEveryText(r)+(r.last_done_on?' · 上次 '+mdText(r.last_done_on):''))+'</small></div>'+
+ ((!r.paused||r.last_done_on===localDate())?'<div class="med-actions">'+(!r.paused?'<button type="button" class="button outline" data-action="routineCalendar" data-id="'+esc(r.id)+'">⏰ 提醒</button>':'')+routineDoneControl(r,'button')+'</div>':'')+routineQuickError(r)+'</div>';
 }
-function routineUndoNotice(){const u=meta.routineUndo;if(!u||u.mode!==meta.mode||u.owner!==(meta.user?.id||null)||u.petId!==currentPet()?.id||!routineRows().some(r=>r.id===u.routineId))return '';return '<div class="card-note observation-saved" role="status">'+esc(u.title)+' 已記錄完成。<button type="button" class="mini-button" data-action="routineUndo">復原這次完成</button></div>'}
+function routineName(r){return '<div class="task-name"><strong>'+esc(r.title)+'</strong><button type="button" class="mini-button edit-pencil" data-action="editRoutine" data-id="'+esc(r.id)+'" aria-label="編輯'+esc(r.title)+'或更換照護項目"'+(routineQuickAttempts.get(routineQuickKey(r))?.busy?' disabled':'')+'><span aria-hidden="true">✎</span></button></div>'}
+function routineQuickKey(r){return JSON.stringify([meta.mode,meta.user?.id||null,r.pet_id,r.id])}
+const routineQuickAttempts=new Map();
+function routineDoneControl(r,cls='mini-button'){
+ const attempt=routineQuickAttempts.get(routineQuickKey(r)),done=r.last_done_on===localDate(),labels={brush:['待梳毛','已梳毛 ✅'],bath:['待洗澡','已洗澡 ✅'],nail:['待剪指甲','已剪指甲 ✅'],dental:['待清潔','已清潔 ✅']},label=labels[r.kind]||['待完成','已完成 ✅'];
+ if(done&&!attempt)return '<span class="'+cls+' task-state done" role="status">'+label[1]+'</span>';
+ return '<button type="button" class="'+cls+' routine-check" data-action="routineDone" data-id="'+esc(r.id)+'" aria-label="'+esc(r.title+'：'+(attempt?.error?'重試原本的完成紀錄':'記錄今天完成'))+'"'+(attempt?.busy?' disabled aria-busy="true"':'')+'>'+(attempt?.busy?'儲存中…':attempt?.error?'重試完成':r.next_due_on>localDate()?'提前完成':label[0])+'</button>';
+}
+function routineQuickError(r){const a=routineQuickAttempts.get(routineQuickKey(r));return a?.error?'<p class="smallprint form-error routine-error" role="alert">'+esc(r.title+'：'+a.error)+'。按「重試完成」會沿用同一筆紀錄。</p>':''}
+function routineUndoNotice(){const u=meta.routineUndo;if(!u||u.mode!==meta.mode||u.owner!==(meta.user?.id||null)||u.petId!==currentPet()?.id||!routineRows().some(r=>r.id===u.routineId&&sameRoutine(r,u.after)))return '';return '<div class="card-note observation-saved" role="status">'+esc(u.title)+' 已記錄完成。<button type="button" class="mini-button" data-action="routineUndo">復原這次完成</button></div>'}
 function routineToday(){
- if(!routinesReady())return '';const due=routineDueSoon(3);if(!due.length)return routineUndoNotice();
- return '<div class="today-tasks routine-today"><p class="caption">例行照護：'+due.length+' 項快到了</p>'+due.map(r=>'<div class="entry'+(r.next_due_on<localDate()?' late':'')+'"><div class="entry-emoji">'+(ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom)[0]+'</div><div class="entry-text"><strong>'+esc(r.title)+'</strong><small>'+esc(mdText(r.next_due_on)+' · '+routineDueText(r))+'</small></div><button type="button" class="mini-button" data-action="routineDone" data-id="'+esc(r.id)+'">✓ 完成</button></div>').join('')+routineUndoNotice()+'</div>';
+ if(!routinesReady())return '';const due=routineDueSoon(3).filter(r=>r.next_due_on>localDate()&&r.last_done_on!==localDate());if(!due.length)return '';
+ return '<section class="routine-today" aria-label="接下來的照護">'+section('接下來的照護','careSchedules','查看排程 →')+due.slice(0,3).map(r=>'<div class="entry"><div class="entry-emoji">'+(ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom)[0]+'</div><div class="entry-text">'+routineName(r)+'<small>'+esc(mdText(r.next_due_on)+' · '+routineDueText(r))+'</small></div></div>').join('')+'</section>';
 }
 function routineForm(r=null){
  if(!routinesReady())throw Error('雲端例行照護尚待資料庫升級開通');
@@ -391,7 +400,7 @@ function routineForm(r=null){
  const kind=r?.kind||'deworm',[,label,every,unit]=ROUTINE_KINDS[kind];
  modal(r?'編輯例行照護':'新增例行照護','<form novalidate data-form="routine"'+(r?' data-id="'+esc(r.id)+'"':'')+'>'+
   (r?'':'<p class="field">常用項目（點選帶入，可再修改）</p><div class="routine-presets">'+Object.entries(ROUTINE_KINDS).map(([k,[em,l]])=>'<button type="button" class="chip-button'+(k===kind?' on':'')+'" data-action="routinePreset" data-id="'+k+'">'+em+' '+esc(l.replace('（跳蚤／壁蝨）',''))+'</button>').join('')+'</div>')+
-  '<input type="hidden" name="kind" value="'+esc(kind)+'">'+field('名稱','title','text','required maxlength="40" value="'+esc(r?.title||label)+'"')+
+  (r?'<label class="field">照護項目（可更換）</label><select class="input" name="kind" data-routine-kind>'+editOptions(Object.entries(ROUTINE_KINDS).map(([k,[em,l]])=>[k,em+' '+l]),kind)+'</select>':'<input type="hidden" name="kind" value="'+esc(kind)+'">')+field('名稱','title','text','required maxlength="40" value="'+esc(r?.title||label)+'"')+
   '<label class="field">多久一次</label><div class="time-row two"><div><input class="input" type="number" name="repeat_every" inputmode="numeric" min="1" max="90" step="1" required value="'+esc(r?.repeat_every||every)+'" aria-label="間隔數字"></div><div><select class="input" name="repeat_unit" aria-label="間隔單位">'+editOptions(Object.entries(ROUTINE_UNITS).map(([k,l])=>[k,l]),r?.repeat_unit||unit)+'</select></div></div>'+
   field(r?'下次日期':'第一次（下次）日期','next_due_on','date','required value="'+esc(r?.next_due_on||localDate())+'"')+
   '<label class="field">下次日期怎麼算</label><select class="input" name="anchor">'+editOptions([['after_done','從完成那天往後算（晚做就順延）'],['fixed','固定日期（例如每月 1 號）']],r?.anchor||'after_done')+'</select>'+
@@ -399,18 +408,18 @@ function routineForm(r=null){
   '<details class="batch-more"'+(r?.end_on||r?.note||r?.paused?' open':'')+'><summary>結束日期、暫停、備註（可略過）</summary>'+field('結束日期','end_on','date','value="'+esc(r?.end_on||'')+'"')+
   '<label class="reminder-toggle"><span>暫停這個提醒</span><input type="checkbox" role="switch" name="paused"'+(r?.paused?' checked':'')+'></label>'+field('備註','note','text','maxlength="500" value="'+esc(r?.note||'')+'"')+'</details>'+
   '<details class="batch-more routine-preview"><summary>預覽接下來的日期</summary><div data-routine-preview role="status"></div></details><p class="smallprint">照護頻率可自行調整；醫療項目請依獸醫建議。</p><div class="sheet-savebar"><button type="submit" class="button wide">只儲存</button><button type="submit" class="button outline wide" data-with-calendar="1">儲存並加入行事曆</button></div>'+
-  (r?'<button type="button" class="button danger wide" data-action="routineDelete" data-id="'+esc(r.id)+'">刪除這個例行照護</button><p class="smallprint">刪除只移除排程；已完成的紀錄保留在醫療時間軸。</p>':'')+'</form>');
+  (r?(!r.paused?'<button type="button" class="button outline wide" data-action="routineBackfill" data-id="'+esc(r.id)+'">補記完成日期與備註</button>':'')+'<button type="button" class="button danger wide" data-action="routineDelete" data-id="'+esc(r.id)+'">刪除這個例行照護</button><p class="smallprint">刪除只移除排程；已完成的紀錄保留在醫療時間軸。</p>':'')+'</form>');
  const form=document.querySelector('form[data-form=routine]');form._routineOriginal=r?{...r}:null;form._routineScope=[meta.mode,meta.user?.id||null,pet.id];syncRoutineForm(form);
 }
 function parseRoutineForm(v,original=null){
  const unit=String(v.repeat_unit||''),every=unit==='once'?1:Number(v.repeat_every);
- const changed=!original||['next_due_on','repeat_unit','repeat_every','anchor'].some(k=>String(original[k])!==String(k==='repeat_every'?every:v[k]));
+ const changed=!original||['kind','next_due_on','repeat_unit','repeat_every','anchor'].some(k=>String(original[k])!==String(k==='repeat_every'?every:v[k]));
  const schedule_anchor_on=v.anchor==='fixed'?(changed?v.next_due_on:original.schedule_anchor_on||original.next_due_on):null;
  return validateRoutine({schedule_anchor_on,kind:String(v.kind||''),title:String(v.title||'').trim(),repeat_unit:unit,repeat_every:every,anchor:String(v.anchor||''),next_due_on:String(v.next_due_on||''),
-  end_on:v.end_on?String(v.end_on):null,last_done_on:original?.last_done_on||null,reminder_time:String(v.reminder_time||''),paused:v.paused==='on',note:String(v.note||'').trim()});
+  end_on:v.end_on?String(v.end_on):null,last_done_on:original?.kind===v.kind?original.last_done_on||null:null,reminder_time:String(v.reminder_time||''),paused:v.paused==='on',note:String(v.note||'').trim()});
 }
 function routineDoneModal(r){
- modal('完成：'+r.title,'<form data-form="routineDone" data-id="'+esc(r.id)+'">'+field('完成日期','done_on','date','required value="'+localDate()+'" max="'+localDate()+'"')+field('備註（可略過，例如藥名）','note','text','maxlength="200"')+
+ modal('補記：'+r.title,'<form data-form="routineDone" data-id="'+esc(r.id)+'">'+field('完成日期','done_on','date','required value="'+localDate()+'" max="'+localDate()+'"')+field('備註（可略過）','note','text','maxlength="200"')+
   '<p class="smallprint">'+(r.repeat_unit==='once'?'完成後這個項目會結束。':(r.anchor==='fixed'?'固定日期：下次仍依原排程（'+routineEveryText(r)+'）。':'下次日期會從完成日期起算（'+routineEveryText(r)+'）。'))+'完成會記錄到醫療時間軸。</p><button type="submit" class="button wide">✓ 記錄完成</button></form>');
  document.querySelector('form[data-form=routineDone]')._routineContext={mode:meta.mode,owner:meta.user?.id||null,petId:r.pet_id,original:{...r},recordId:uuid()};
 }
@@ -476,6 +485,43 @@ async function writeRoutineTransaction(c,changes,record,operation){
   }catch(error){meta.state.care_routines=routines;meta.state.health_records=history;throw error}
   return {routine:{...target},record:saved?{...saved}:null};
  }finally{meta.busy=false}
+}
+async function commitRoutineCompletion(c,done,note){
+ if(!routineContextAlive(c))throw Error('帳號或毛孩已切換，未送出完成紀錄');
+ if(!validRecordDate(done))throw Error('完成日期不可晚於今天');if(note.length>200)throw Error('備註請在 200 字內');
+ const candidate=JSON.stringify([done,note]);if(c.candidate&&c.candidate!==candidate)throw Error('上次保存結果尚待確認，請先以原內容重試或重新同步');
+ if(c.mode==='cloud')c.candidate=candidate;
+ const next={last_done_on:done,schedule_anchor_on:c.original.anchor==='fixed'?(c.original.schedule_anchor_on||c.original.next_due_on):null,...routineNextAfterDone(c.original,done)};
+ const record={id:c.recordId,pet_id:c.petId,...(c.owner?{owner_id:c.owner}:{}),kind:['vaccine','rabies'].includes(c.original.kind)?'vaccine':'other',occurred_on:done,note:'例行照護｜'+c.original.title+(note?'｜'+note:'')};
+ const result=await writeRoutineTransaction(c,next,record,'complete');return {next,result};
+}
+async function showRoutineCompletion(c,{next,result},sheet){
+ if(!routineContextAlive(c))return;
+ meta.routineUndo={...c,routineId:c.original.id,title:c.original.title,recordId:result.record.id,record:{...result.record},before:{...c.original},after:{...result.routine}};
+ // Render the authoritative atomic response immediately; a slow refresh must not
+ // leave a successfully completed task looking tappable for several more seconds.
+ if(c.mode==='cloud'){
+  meta.state.care_routines=meta.state.care_routines.map(r=>r.id===c.original.id&&r.pet_id===c.petId?{...result.routine}:r);
+  meta.state.health_records=[...meta.state.health_records.filter(r=>r.id!==result.record.id),{...result.record}];
+ }
+ const keepTasks=sheet&&sheet===document.querySelector('.modal')&&meta.modal==='今日待辦';
+ if(sheet&&sheet===document.querySelector('.modal')&&!keepTasks)close();render();if(keepTasks)todayTasksModal();
+ toast(next.paused?c.original.title+' 已完成':c.original.title+' 已完成，下次 '+mdText(next.next_due_on));
+ if(c.mode==='cloud')try{await loadCloud()}catch{if(routineContextAlive(c))toast(c.original.title+' 已保存完成，但畫面重新讀取失敗；請稍後同步')}
+}
+async function completeRoutineToday(id){
+ const r=routineRows().find(x=>x.id===id);if(!r)throw Error('找不到這個例行照護');
+ const key=routineQuickKey(r);let a=routineQuickAttempts.get(key);
+ if(a?.busy||meta.busy)return;
+ if(!a&&(r.paused||r.last_done_on===localDate()))return;
+ if(!a){a={context:{mode:meta.mode,owner:meta.user?.id||null,petId:r.pet_id,original:{...r},recordId:uuid()},done:localDate(),busy:false,error:''};routineQuickAttempts.set(key,a)}
+ const sheet=document.querySelector('.modal');a.busy=true;a.error='';
+ document.querySelectorAll('[data-action=routineDone]').forEach(b=>{if(b.dataset.id===id){b.disabled=true;b.setAttribute('aria-busy','true');b.textContent='儲存中…'}});
+ document.querySelectorAll('[data-action=editRoutine]').forEach(b=>{if(b.dataset.id===id)b.disabled=true});
+ try{
+  const saved=await commitRoutineCompletion(a.context,a.done,'');a.busy=false;routineQuickAttempts.delete(key);
+  await showRoutineCompletion(a.context,saved,sheet);
+ }catch(error){a.busy=false;a.error=error.message||'未能確認保存';if(routineContextAlive(a.context)){render();if(sheet&&sheet===document.querySelector('.modal')&&meta.modal==='今日待辦')todayTasksModal()}throw error}
 }
 function calendarEventForRoutine(r,pet){
  const freq={day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'}[r.repeat_unit],time=String(r.reminder_time||'09:00').slice(0,5);
@@ -760,14 +806,6 @@ function weightTrend(){
  return top+'<div class="panel"><strong>最近 '+esc(weightNumber(rows.at(-1).weight_kg))+' kg</strong><p class="smallprint">'+esc(rows.length===1?'已有第一筆，下一筆會自動連成趨勢。':desc)+'</p>'+graph+
  '<details><summary>查看 '+rows.length+' 筆數值</summary><ol class="weight-values">'+rows.map(r=>'<li>'+esc(r.occurred_on)+' · '+esc(weightNumber(r.weight_kg))+' kg</li>').join('')+'</ol></details></div></section>';
 }
-function todayDoseList(){
- const date=localDate(),tasks=owned('medications').filter(m=>medDueOn(m,date)).flatMap(m=>medSlots(m).map(slot=>({m,slot,log:doseLog(m,date,slot)})))
-  .sort((a,b)=>Number(a.log?.status==='taken')-Number(b.log?.status==='taken')||a.slot.localeCompare(b.slot)||a.m.name.localeCompare(b.m.name));
- if(!tasks.length)return '<div class="dose-head"><p class="dose-title">💊 今天沒有排定用藥</p>'+(owned('medications').some(m=>m.active)?'<button type="button" class="mini-button" data-action="medReminders">⏰ 提醒</button>':'<button type="button" class="mini-button" data-action="addMedication">＋ 用藥</button>')+'</div>';
- const done=tasks.filter(t=>t.log?.status==='taken').length;
- const legacy=tasks.some(({m})=>medSlots(m).length>1&&meta.state.medication_logs.some(l=>l.medication_id===m.id&&l.pet_id===m.pet_id&&l.dose_on===date&&!l.dose_time));
- return '<div class="today-tasks"><div class="dose-head"><p class="dose-title" role="status">💊 今天的用藥 <span>已吃 '+done+' / '+tasks.length+'</span></p><button type="button" class="mini-button" data-action="medReminders">⏰ 提醒</button></div>'+(legacy?'<p class="card-note">今天有舊版用藥紀錄，尚未對應時段；請先核對，避免重複給藥。</p>':'')+tasks.map(({m,slot,log})=>'<div class="entry"><div class="entry-text"><strong>'+esc(m.name)+'</strong><small>'+esc((slot||'未指定時間')+(log?.status==='taken'?' · 已吃':log?.status==='skipped'?' · 已略過':' · 還沒吃'))+'</small></div><button type="button" data-action="dose" data-id="'+esc(m.id)+'" data-slot="'+esc(slot)+'" aria-pressed="'+(log?.status==='taken')+'" aria-label="'+esc(m.name+' '+slot+(log?.status==='taken'?' 取消已吃藥':' 記錄已吃藥'))+'"'+' class="mini-button dose-check'+(log?.status==='taken'?' done':'')+'">'+(log?.status==='taken'?'已吃藥 ✅':'吃藥 ☑️')+'</button></div>').join('')+'</div>';
-}
 function homeRecordShortcuts(){
  const w=weightRecords().at(-1),last=table=>owned(table).slice().sort((a,b)=>String(b.occurred_on||b.started_at).localeCompare(String(a.occurred_on||a.started_at)))[0];
  const diary=last('diary_entries'),fund=last('fund_transactions'),activity=last('walk_sessions');
@@ -815,21 +853,28 @@ function todayTasks(){
 }
 function todayTaskOverview(){
  const tasks=todayTasks(),done=tasks.filter(t=>t.state==='done').length,late=tasks.filter(t=>t.state==='overdue').length,skip=tasks.filter(t=>t.state==='skipped').length;
- return '<section class="today-overview" aria-label="今日待辦進度"><div class="dose-head"><strong>今日待辦 '+done+' / '+tasks.length+'</strong><button type="button" class="mini-button" data-action="todayTasks">查看清單 →</button></div>'+
- (tasks.length?'<progress max="'+tasks.length+'" value="'+done+'" aria-label="今天已完成 '+done+'，共 '+tasks.length+' 項"></progress><p class="caption">'+(tasks.length-done)+' 項未完成'+(late?' · '+late+' 項已到時間':'')+(skip?' · '+skip+' 項已略過':'')+'</p>':'<p class="caption">今天沒有排定待辦。</p><button type="button" class="button outline wide" data-action="addRoutine">＋ 建立例行照護</button>')+'</section>';
+ const legacy=owned('medications').some(m=>medDueOn(m,localDate())&&medSlots(m).length>1&&meta.state.medication_logs.some(l=>l.medication_id===m.id&&l.pet_id===m.pet_id&&l.dose_on===localDate()&&!l.dose_time));
+ return '<section class="today-overview today-tasks" aria-label="今日待辦進度"><div class="dose-head"><strong>今日待辦 '+done+' / '+tasks.length+'</strong>'+(tasks.length?'<button type="button" class="mini-button" data-action="addRoutine">＋ 新增照護</button>':'')+'</div>'+
+ (tasks.length?'<progress max="'+tasks.length+'" value="'+done+'" aria-label="今天已完成 '+done+'，共 '+tasks.length+' 項"></progress><p class="caption">'+(tasks.length-done)+' 項待完成'+(late?' · '+late+' 項已到時間':'')+(skip?' · '+skip+' 項已略過':'')+'</p>'+(legacy?'<p class="card-note">今天有舊版用藥紀錄，尚未對應時段；請先核對，避免重複給藥。</p>':'')+'<div class="task-preview">'+tasks.slice(0,3).map(todayTaskEntry).join('')+'</div>'+(tasks.length>3?'<button type="button" class="button outline wide task-more" data-action="todayTasks">查看全部 '+tasks.length+' 項（還有 '+(tasks.length-3)+' 項）→</button>':''):'<p class="caption">今天沒有排定待辦。</p><button type="button" class="button outline wide" data-action="addRoutine">＋ 建立例行照護</button>')+(owned('medications').some(m=>m.active)?'<button type="button" class="mini-button wide task-more" data-action="medReminders">⏰ 用藥提醒</button>':'')+routineUndoNotice()+'</section>';
+}
+function todayTaskEntry(t){
+ const routine=t.id.startsWith('routine:')?routineRows().find(r=>r.id===t.recordId):null,med=t.id.startsWith('med:'),done=t.state==='done';let control;
+ if(routine)control=routineDoneControl(routine);
+ else if(med)control='<button type="button" class="mini-button dose-check'+(done?' done':'')+'" data-action="dose" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot)+'" aria-pressed="'+done+'" aria-label="'+esc(t.label+' '+t.slot+(done?' 取消已吃藥':' 記錄已吃藥'))+'">'+(done?'已吃藥 ✅':'待吃藥')+'</button>';
+ else control='<button type="button" class="mini-button'+(done?' task-state done':'')+'" data-action="todayTaskOpen" data-id="'+esc(t.id)+'">'+(done?'已記錄 ✅':'待觀察')+'</button>';
+ return '<div class="entry task-entry '+t.state+'" data-task-id="'+esc(t.id)+'"><div class="entry-text">'+(routine?routineName(routine):'<strong>'+esc(t.label)+'</strong>')+'<small>'+esc(t.detail+(t.state==='overdue'?' · 已到時間':t.state==='skipped'?' · 已略過':''))+'</small></div>'+control+(routine?routineQuickError(routine):'')+'</div>';
 }
 function todayTasksModal(){
- const tasks=todayTasks(),labels={done:'已完成',pending:'待做',overdue:'已到時間',skipped:'已略過'};
- modal('今日待辦','<p class="smallprint">'+esc(currentPet()?.name)+' · '+localDate()+'。每個用藥時段算一項；每個照護排程今天最多算一項。開啟每日觀察提醒後，納入你勾選的觀察項目；不確定、未觀察不算完成。略過不算完成。</p>'+
- (tasks.length?tasks.map(t=>'<div class="entry task-entry '+t.state+'"><div class="entry-text"><strong>'+esc(t.label)+'</strong><small>'+esc(t.detail+' · '+labels[t.state])+'</small></div><button type="button" class="mini-button" data-action="todayTaskOpen" data-id="'+esc(t.id)+'">'+(t.state==='done'?'查看':'前往')+'</button></div>').join(''):'<div class="empty">今天沒有排定待辦。<button type="button" class="button wide" data-action="addRoutine">＋ 建立例行照護</button></div>')+
- '<p class="smallprint">進度只表示記錄完成，不是健康分數。回診資訊另列在首頁；目前沒有看診完成狀態，不計入分母。</p>');
+ const tasks=todayTasks();
+ modal('今日待辦','<p class="caption">'+esc(currentPet()?.name)+' · '+localDate()+' · 共 '+tasks.length+' 項</p><div class="all-tasks">'+
+ (tasks.length?tasks.map(todayTaskEntry).join(''):'<div class="empty">今天沒有排定待辦。<button type="button" class="button wide" data-action="addRoutine">＋ 建立例行照護</button></div>')+'</div>'+routineUndoNotice()+
+ '<details class="batch-more"><summary>待辦進度怎麼算</summary><p class="smallprint">每個用藥時段算一項；每個照護排程今天最多算一項。每日觀察提醒納入你勾選的項目；不確定、未觀察與略過不算完成。進度表示已記錄，不是健康分數。回診另列在首頁。</p></details>');
 }
 function home(){
  const p=currentPet();if(!p)return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro();
- const due=owned('medications').filter(m=>medDueOn(m,localDate())),total=due.reduce((n,m)=>n+medSlots(m).length,0),done=due.reduce((n,m)=>n+medDoseCount(m,localDate()),0);
  const summary=section('今天的摘要')+todayTaskOverview()+(upcomingVisits()[0]?visitCard(upcomingVisits()[0]):'');
  const quick=section('快速記錄')+homeRecordShortcuts();
- return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro()+summary+todayDoseList()+routineToday()+observationToday()+quick+quickUndoNotice()+'<div class="card-note">🐾 這是測試版：健康紀錄屬飼主自行輸入，不能取代獸醫診療。用藥與回診可加入行事曆，請在 iPhone 確認行程及提醒。</div>';
+ return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro()+summary+routineToday()+observationToday()+quick+quickUndoNotice()+'<div class="card-note">🐾 這是測試版：健康紀錄屬飼主自行輸入，不能取代獸醫診療。用藥與回診可加入行事曆，請在 iPhone 確認行程及提醒。</div>';
 }
 /* ---------- Memories: diary + photos + date timeline without migrating existing rows ---------- */
 const MEMORY_TYPES=[['','全部類型'],['observation','日常觀察'],['diary','日記'],['health','健康／回診'],['medication','用藥'],['activity','活動'],['fund','收支'],['photo','照片']];
@@ -927,7 +972,7 @@ function diary(){if(!currentPet())return home();const items=owned('diary_entries
 function health(){if(!currentPet())return home();const rs=owned('health_records').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));const ms=owned('medications').slice().sort((a,b)=>Number(b.active)-Number(a.active));const logs=owned('medication_logs');const today=localDate();const visits=upcomingVisits();
 return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div>${section('用藥與提醒')}`+
 (ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong>${esc(m.name)}${m.dose?` <span class="dose">${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'✔ 療程已結束'}${m.instructions?' · '+esc(m.instructions):''}</small></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>新增後可加入 iPhone 行事曆提醒。'))+
-`<p class="caption">提醒由 iPhone 行事曆發出；「吃藥 ☑️」只是紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${r.weight_kg} kg`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
+`<p class="caption">提醒由 iPhone 行事曆發出；打卡按鈕只用來保存紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${r.weight_kg} kg`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
 /* Expense categories ride in a controlled first note line ("分類：醫療") so no schema change is needed. */
 const FUND_CATS=[['醫療','🩺'],['飼料零食','🥣'],['用品','🧺'],['美容','✂️'],['保險','🛡️'],['寄宿保母','🏠'],['其他','🧾']];
 function fundParts(t){const lines=String(t.note||'').split('\n'),m=/^分類：(.+)$/.exec(lines[0]||''),cat=m&&FUND_CATS.some(([c])=>c===m[1])?m[1]:'';const note=(cat?lines.slice(1):lines).join('\n').trim();return {cat,note}}
@@ -1232,7 +1277,7 @@ function doseLog(m,date,slot){
 }
 function medDoseCount(m,date){return medSlots(m).filter(slot=>doseLog(m,date,slot)?.status==='taken').length}
 function shortMd(d){return Number(d.slice(5,7))+'/'+Number(d.slice(8,10))}
-function doseLabel(slot,taken){return (slot?slot+' ':'')+(taken?'已吃藥 ✅':'吃藥 ☑️')}
+function doseLabel(slot,taken){return (slot?slot+' ':'')+(taken?'已吃藥 ✅':'待吃藥')}
 function medNextDue(m,from){for(let i=1;i<=400;i++){const d=addDays(from,i);if(m.end_on&&d>m.end_on)return null;if(medDueOn(m,d))return d}return null}
 function medLastMissed(m,today){for(let i=1;i<=14;i++){const d=addDays(today,-i);if(medDueOn(m,d)&&medSlots(m).some(slot=>doseLog(m,d,slot)?.status!=='taken'))return d}return null}
 function medicationActions(m,date){
@@ -1789,7 +1834,10 @@ async function write(table,values,mode='insert',matchId){
   return data;
  }finally{meta.busy=false}
 }
-async function afterWrite(success='已保存'){if(meta.mode==='cloud'){try{await loadCloud()}catch(e){close();toast('已寫入雲端，但畫面重新讀取失敗；請勿重複新增，稍後重新同步');return}}else render();toast(success);close()}
+async function afterWrite(success='已保存',taskSheet=null,scope=null){
+ const finish=message=>{if(scope&&JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;if(taskSheet&&taskSheet===document.querySelector('.modal')&&meta.modal==='今日待辦')todayTasksModal();else if(!taskSheet)close();toast(message)};
+ if(meta.mode==='cloud'){try{await loadCloud()}catch(e){finish('已寫入雲端，但畫面重新讀取失敗；請勿重複新增，稍後重新同步');return}}else render();finish(success);
+}
 async function verifyImageHeader(file){
  const data=new Uint8Array(await file.slice(0,12).arrayBuffer());
  const png=data.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v);
@@ -2129,15 +2177,8 @@ if(type==='dailyReminder'){
 if(type==='observationBatch')return handleAction('observationBatchSave');
 if(type==='routine'){if(form._routineScope&&JSON.stringify(form._routineScope)!==JSON.stringify([meta.mode,meta.user?.id||null,p?.id]))throw Error('帳號或毛孩已切換，請重新開啟照護設定');if(!p)throw Error('請先建立毛孩');if(!routinesReady())throw Error('雲端例行照護尚待資料庫升級開通');const id=form.dataset.id||'',original=id?routineRows().find(r=>r.id===id):null;if(id&&!original)throw Error('找不到這個例行照護');const r=parseRoutineForm(v,original);const row=original?await write('care_routines',r,'update',id):await write('care_routines',inject({pet_id:p.id,...r}));await afterWrite(original?'例行照護已更新':'已排程：'+r.title+'，下次 '+mdText(r.next_due_on));if(submitter?.dataset.withCalendar==='1'&&!r.paused){const saved=routineRows().find(x=>x.id===(row?.id||id));if(saved){try{await openCalendarConfirm('routine',saved.id,true)}catch{toast('例行照護已保存，但行事曆未準備完成；請從該項目的提醒按鈕重試')}}}return}
 if(type==='routineDone'){
- const c=form._routineContext;if(!routineContextAlive(c))throw Error('帳號或毛孩已切換，未送出完成紀錄');
- const done=String(v.done_on||''),note=clean('note');if(!validRecordDate(done))throw Error('完成日期不可晚於今天');if(note.length>200)throw Error('備註請在 200 字內');
- const candidate=JSON.stringify([done,note]);if(c.candidate&&c.candidate!==candidate)throw Error('上次保存結果尚待確認，請先以原內容重試或重新同步');
- if(c.mode==='cloud')c.candidate=candidate;
- const next={last_done_on:done,schedule_anchor_on:c.original.anchor==='fixed'?(c.original.schedule_anchor_on||c.original.next_due_on):null,...routineNextAfterDone(c.original,done)};
- const record={id:c.recordId,pet_id:c.petId,...(c.owner?{owner_id:c.owner}:{}),kind:['vaccine','rabies'].includes(c.original.kind)?'vaccine':'other',occurred_on:done,note:'例行照護｜'+c.original.title+(note?'｜'+note:'')};
- const result=await writeRoutineTransaction(c,next,record,'complete');if(!routineContextAlive(c))return;
- meta.routineUndo={...c,routineId:c.original.id,title:c.original.title,recordId:result.record.id,record:{...result.record},before:{...c.original},after:{...result.routine}};
- await afterWrite(next.paused?c.original.title+' 已完成':c.original.title+' 已完成，下次 '+mdText(next.next_due_on));return;
+ const c=form._routineContext,sheet=form.closest('.modal'),saved=await commitRoutineCompletion(c,String(v.done_on||''),clean('note'));
+ await showRoutineCompletion(c,saved,sheet);return;
 }
 if(type==='observation'||type==='observationDelete'){
  const c=form._observationContext;
@@ -2320,7 +2361,7 @@ if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','
 if(type==='goal'){const amt=Number(v.goal);if(!Number.isSafeInteger(amt)||amt<0||amt>999999999)throw Error('目標必須為非負整數');await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.1-dev-brushing-activities';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.1-dev-inline-tasks';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
@@ -2589,7 +2630,9 @@ if(action==='pickMinutes'){const input=document.querySelector('form[data-form=ac
 if(action==='addRoutine')return routineForm();
 if(action==='editRoutine'){const r=routineRows().find(x=>x.id===id);if(!r)throw Error('找不到這個例行照護');return routineForm(r)}
 if(action==='routinePreset'){const form=document.querySelector('form[data-form=routine]');const k=ROUTINE_KINDS[id];if(!form||!k)return;form.elements.kind.value=id;form.elements.title.value=k[1];form.elements.repeat_every.value=k[2];form.elements.repeat_unit.value=k[3];form.querySelectorAll('[data-action=routinePreset]').forEach(b=>b.classList.toggle('on',b.dataset.id===id));if(id==='custom'){form.elements.title.value='';form.elements.title.focus()}syncRoutineForm(form);return}
-if(action==='routineDone'){const r=routineRows().find(x=>x.id===id&&!x.paused);if(!r)throw Error('找不到這個例行照護');return routineDoneModal(r)}
+if(action==='routineDone')return completeRoutineToday(id);
+if(action==='routineBackfill'){const r=routineRows().find(x=>x.id===id&&!x.paused);if(!r)throw Error('請先恢復這個照護排程再補記');if(routineQuickAttempts.has(routineQuickKey(r)))throw Error('這個照護的完成結果尚待確認，請先重試原本的完成紀錄');return routineDoneModal(r)}
+if(action==='careSchedules'){close();meta.tab='health';render();document.querySelector('.care-routines')?.scrollIntoView({block:'start'});return}
 if(action==='routineCalendar')return openCalendarConfirm('routine',id);
 if(action==='routineUndo'){
  const u=meta.routineUndo;if(!u||!routineContextAlive(u))throw Error('找不到可復原的完成紀錄');
@@ -2610,7 +2653,7 @@ if(action==='doseBackfill'){
  if(!m?.active||!validDate(date)||date>=localDate()||dayNumber(localDate())-dayNumber(date)>14||!medDueOn(m,date))throw Error('只能補記最近 14 天內排定的用藥');
  const slots=medSlots(m),open=slots.filter(t=>doseLog(m,date,t)?.status!=='taken');
  if(!open.length)throw Error('這天已經記錄過了');
- return modal('補記吃藥','<p class="smallprint">'+esc(m.name)+' · '+esc(mdText(date))+'。只補記確定有吃的時段。</p>'+open.map(t=>'<button type="button" class="button dose-check wide" data-action="doseOn" data-id="'+esc(m.id)+'" data-slot="'+esc(date+'|'+t)+'">'+esc((t?t+' ':'')+'有吃 ☑️')+'</button>').join(''));
+ return modal('補記吃藥','<p class="smallprint">'+esc(m.name)+' · '+esc(mdText(date))+'。只補記確定有吃的時段。</p>'+open.map(t=>'<button type="button" class="button dose-check wide" data-action="doseOn" data-id="'+esc(m.id)+'" data-slot="'+esc(date+'|'+t)+'">'+esc((t?t+' ':'')+'補記已吃藥')+'</button>').join(''));
 }
 if(action==='medFinish'){
  const m=owned('medications').find(x=>x.id===id&&x.active);if(!m)throw Error('找不到這個用藥');
@@ -2620,20 +2663,31 @@ if(action==='medFinish'){
  return afterWrite('✔「'+m.name+'」療程已結束；紀錄保留');
 }
 if(action==='dose'||action==='doseOn'){
+ if(meta.busy)return;
  let date=localDate();if(action==='doseOn'){const parts=String(slot||'').split('|');date=parts[0];slot=parts[1]??'';if(!validDate(date)||date>localDate()||dayNumber(localDate())-dayNumber(date)>14)throw Error('補記日期不正確')}
  const m=owned('medications').find(x=>x.id===id);
  if(!m?.active||!medDueOn(m,date))throw Error(action==='doseOn'?'那天沒有排定這項用藥':'今天沒有排定這項用藥，未變更打卡');
  const slots=medSlots(m);if(slot===undefined&&slots.length===1)slot=slots[0];
  if(!slots.includes(slot))throw Error('請選擇正確的用藥時段');
- const record=doseLog(m,date,slot);
- const cancel=record?.status==='taken';
- if(cancel)await write('medication_logs',{},'delete',record.id);
- else if(record)await write('medication_logs',{status:'taken'},'update',record.id);
- else{
-  const values={pet_id:m.pet_id,medication_id:m.id,dose_on:date,status:'taken',...(v25Ready()?{dose_time:slot||null}:{})};
-  await write('medication_logs',meta.user?{...values,owner_id:meta.user.id}:values);
- }
- return afterWrite(cancel?'已取消這次吃藥紀錄':action==='doseOn'?'已補記 '+mdText(date)+' 吃藥':'已記錄：吃藥 ✅');
+ const record=doseLog(m,date,slot),cancel=record?.status==='taken',scope=[meta.mode,meta.user?.id||null,m.pet_id],taskSheet=meta.modal==='今日待辦'?document.querySelector('.modal'):null;
+ const buttons=[...document.querySelectorAll('[data-action=dose],[data-action=doseOn]')].filter(b=>b.dataset.id===id&&(action==='doseOn'?b.dataset.slot===date+'|'+slot:b.dataset.slot===slot)),previous=buttons.map(b=>[b,b.disabled,b.textContent]);
+ buttons.forEach(b=>{b.disabled=true;b.setAttribute('aria-busy','true');b.textContent='儲存中…'});
+ try{
+  let saved;
+  if(cancel)saved=await write('medication_logs',{},'delete',record.id);
+  else if(record)saved=await write('medication_logs',{status:'taken'},'update',record.id);
+  else{
+   const values={pet_id:m.pet_id,medication_id:m.id,dose_on:date,status:'taken',...(v25Ready()?{dose_time:slot||null}:{})};
+   saved=await write('medication_logs',meta.user?{...values,owner_id:meta.user.id}:values);
+  }
+  if(JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;
+  if(meta.mode==='cloud'){
+   if(cancel)meta.state.medication_logs=meta.state.medication_logs.filter(r=>r.id!==record.id);
+   else if(saved?.id)meta.state.medication_logs=[...meta.state.medication_logs.filter(r=>r.id!==saved.id),saved];
+   render();if(taskSheet&&taskSheet===document.querySelector('.modal'))todayTasksModal();
+  }
+  return await afterWrite(cancel?'已取消這次吃藥紀錄':action==='doseOn'?'已補記 '+mdText(date)+' 吃藥':'已記錄：吃藥 ✅',taskSheet?document.querySelector('.modal'):null,scope);
+ }finally{previous.forEach(([b,disabled,label])=>{if(b.isConnected){b.disabled=disabled;b.removeAttribute('aria-busy');b.textContent=label}})}
 }
 if(action==='walkToggle'){if(meta.activeWalk){meta.walkSeconds=walkElapsed();meta.activeWalk=null}else meta.activeWalk=Date.now();render();return}
 if(action==='walkReset'){meta.activeWalk=null;meta.walkSeconds=0;render();toast('已取消未儲存的散步計時');return}
@@ -2663,13 +2717,13 @@ document.addEventListener('keydown',event=>{
  const first=nodes[0],last=nodes.at(-1);if(!first){event.preventDefault();sheet.focus();return}
  if(event.shiftKey&&(document.activeElement===first||!sheet.contains(document.activeElement))){event.preventDefault();last.focus()}else if(!event.shiftKey&&(document.activeElement===last||!sheet.contains(document.activeElement))){event.preventDefault();first.focus()}
 });
-document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','recordSearch'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
+document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
 document.addEventListener('input',event=>{const input=event.target;if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
 document.addEventListener('click',event=>{const t=event.target;if(!t?.matches?.('input[data-batch-chip]'))return;const form=t.form,b=form?._batch;if(!b)return;
  // Tapping the selected chip again clears that item, so one sheet can be corrected without reopening.
  if(b.chips[t.name]===t.value){t.checked=false;b.chips[t.name]=''}else b.chips[t.name]=t.value;syncObservationBatch(form)});
 document.addEventListener('change',event=>{const t=event.target;
-if(t.form?.dataset.form==='routine')syncRoutineForm(t.form);
+if(t.form?.dataset.form==='routine'){if(t.matches('[data-routine-kind]'))handleAction('routinePreset',t.value);else syncRoutineForm(t.form)}
 if(t?.matches?.('[data-file-label]')){const f=t.files?.[0],lab=t.closest('label');if(lab&&lab.firstChild?.nodeType===3)lab.firstChild.textContent=f?'📷 已選：'+(f.name.length>18?f.name.slice(0,16)+'…':f.name):'📷 加入照片（可略過）'}
 if(t?.matches?.('[data-batch-chip],[name^=amt_],[name^=cnt_]'))syncObservationBatch(t.form);
 if(t?.matches?.('[data-memory-type]')){meta.memoryType=t.value;render();return}

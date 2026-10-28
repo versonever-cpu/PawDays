@@ -138,6 +138,8 @@ jobs:
         run: python tests/test_brushing_schedules.py
       - name: Reminder choices and activity reports
         run: python tests/test_reminder_choices_activity.py
+      - name: Home previews, direct care and safe mobile task actions
+        run: python tests/test_inline_tasks.py
       - name: RPC retries and account isolation
         run: python tests/test_routine_cloud_atomic.py
       - name: Daily task progress, mobile form safety and atomic guest care
@@ -262,6 +264,8 @@ jobs:
       - name: Daily task progress, mobile form safety and atomic guest care (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_today_tasks_and_forms.py
 
+      - name: Home previews, direct care and safe mobile task actions (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_inline_tasks.py
       - name: RPC retries and account isolation (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_routine_cloud_atomic.py
 
