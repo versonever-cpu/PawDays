@@ -21,8 +21,11 @@ with sync_playwright() as pw:
     assert '相遇日' in page.locator('.pet-date-grid').inner_text() and '奔向彩虹的日子' in page.locator('.pet-date-grid').inner_text()
     page.evaluate('loadGuest();render()');assert page.evaluate('currentPet().profile_details.memo')=='喜歡陪玩'
     assert page.locator('.rainbow-memorial').inner_text()==page.evaluate("'🌈 在彩虹橋畔悠遊 '+Math.max(0,dayNumber(localDate())-dayNumber('2026-10-01')).toLocaleString('zh-TW')+' 天'")
-    page.locator('[data-action=petProfile]').click();page.locator('[name=stopped_on]').fill('');page.locator('form[data-form=petEdit] button[type=submit]').click()
-    expect(page.locator('form[data-form=petEdit]')).to_have_count(0)
+    page.locator('[data-action=petProfile]').click();page.locator('[data-action=clearRainbowDate]').click();assert page.locator('[name=stopped_on]').input_value()=='';page.locator('form[data-form=petEdit] button[type=submit]').click()
+    try: expect(page.locator('form[data-form=petEdit]')).to_have_count(0)
+    except Exception:
+        print(page.evaluate("({busy:meta.busy,toast:document.querySelector('#toast').textContent,fields:[...document.querySelector('form[data-form=petEdit]').elements].map(e=>({name:e.name,value:e.value,valid:e.checkValidity(),message:e.validationMessage}))})"))
+        raise
     expect(page.locator('.rainbow-memorial')).to_have_count(0)
     page.locator('[data-action=healthAssessment]').click()
     assert page.locator('.assessment-table tbody tr').count()==6
