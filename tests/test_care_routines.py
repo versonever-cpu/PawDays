@@ -24,13 +24,14 @@ with sync_playwright() as pw:
     page.locator('[data-action=routinePreset][data-id=heartworm]').click()
     assert f.locator('[name=title]').input_value()=='心絲蟲預防' and f.locator('[name=repeat_every]').input_value()=='1'
     f.locator('[name=next_due_on]').fill('2026-10-25');f.locator('[name=anchor]').select_option('fixed')
-    f.locator('button[type=submit]').click();f.wait_for(state='detached')
+    assert f.locator('button[type=submit]').count()==2
+    f.locator('button[type=submit]:has-text("只儲存")').click();f.wait_for(state='detached')
     r=ev('meta.state.care_routines');assert len(r)==1 and r[0]['kind']=='heartworm' and r[0]['anchor']=='fixed' and r[0]['next_due_on']=='2026-10-25'
     assert '已過 3 天' in page.locator('.care-routines').inner_text()
     # invalid interval rejected
-    page.locator('.care-routines [data-action=addRoutine]').first.click();f.locator('[name=repeat_unit]').select_option('year');f.locator('[name=repeat_every]').fill('9');f.locator('button[type=submit]').click();page.wait_for_timeout(150)
+    page.locator('.care-routines [data-action=addRoutine]').first.click();f.locator('[name=repeat_unit]').select_option('year');f.locator('[name=repeat_every]').fill('9');f.locator('button[type=submit]:has-text("只儲存")').click();page.wait_for_timeout(150)
     assert '超出範圍' in page.locator('#toast').inner_text() and len(ev('meta.state.care_routines'))==1
-    page.locator('[data-action=routinePreset][data-id=bath]').click();f.locator('[name=next_due_on]').fill('2026-10-29');f.locator('button[type=submit]').click();f.wait_for(state='detached')
+    page.locator('[data-action=routinePreset][data-id=bath]').click();f.locator('[name=next_due_on]').fill('2026-10-29');f.locator('button[type=submit]:has-text("只儲存")').click();f.wait_for(state='detached')
     # home shows both (overdue + tomorrow)
     page.locator('.tabbar [data-tab=home]').click();t=page.locator('.routine-today').inner_text()
     assert '心絲蟲預防' in t and '洗澡' in t and '明天' in t
@@ -40,6 +41,18 @@ with sync_playwright() as pw:
     page.locator('form[data-form=routineDone] [name=note]').fill('口服錠');page.locator('form[data-form=routineDone] button').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
     h=[x for x in ev('meta.state.care_routines') if x['id']==hw][0];assert h['next_due_on']=='2026-11-25' and h['last_done_on']=='2026-10-28',h
     rec=ev('meta.state.health_records');assert rec[-1]['note']=='例行照護｜心絲蟲預防｜口服錠' and rec[-1]['kind']=='other'
+    # undo completion restores the schedule and removes the history row
+    page.locator('[data-action=routineUndo]').first.click();page.wait_for_timeout(150)
+    h=[x for x in ev('meta.state.care_routines') if x['id']==hw][0];assert h['next_due_on']=='2026-10-25' and h['last_done_on'] is None,h
+    assert len(ev('meta.state.health_records'))==0
+    ev("handleAction('routineDone','"+hw+"')");page.locator('form[data-form=routineDone] [name=note]').fill('口服錠');page.locator('form[data-form=routineDone] button').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
+    # save-with-calendar path opens the calendar confirmation for routines
+    ev("window.calendarRouteReady=async()=>true;window.prepareCalendarDraft=async p=>{window.__cal=p;return '11111111-1111-4111-8111-111111111111'};window.launchCalendarDraft=()=>{window.__launched=true}")
+    page.locator('.tabbar [data-tab=health]').click();page.locator('.care-routines [data-action=addRoutine]').first.click();page.locator('[data-action=routinePreset][data-id=rabies]').click()
+    page.locator('form[data-form=routine] [data-with-calendar]').click();page.wait_for_function('window.__launched===true')
+    cal=ev('window.__cal');assert cal['events'][0]['title'].endswith('狂犬病疫苗') and '例行照護已保存' in page.locator('.modal').inner_text()
+    rab=[x for x in ev('meta.state.care_routines') if x['kind']=='rabies'][0]['id'];ev('close()')
+    ev("handleAction('editRoutine','"+rab+"')");page.locator('[data-action=routineDelete]').click();page.locator('[data-action=routineDelete]').click();page.wait_for_timeout(150);ev("meta.tab='home';render()")
     # after_done routine: bath done today → +2 weeks from done date
     bath=[x for x in ev('meta.state.care_routines') if x['kind']=='bath'][0]['id']
     ev("handleAction('routineDone','"+bath+"')");page.locator('form[data-form=routineDone] button').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
@@ -53,7 +66,7 @@ with sync_playwright() as pw:
     e=ev("calendarEventForRoutine(meta.state.care_routines.find(x=>x.kind==='bath'),currentPet())");assert 'repeat' not in e
     # edit: pause hides from home
     page.locator('.tabbar [data-tab=health]').click();page.locator('[data-action=editRoutine][data-id="'+bath+'"]').click()
-    page.locator('form[data-form=routine] summary').click();page.locator('form[data-form=routine] [name=paused]').check();page.locator('form[data-form=routine] button[type=submit]').click();page.locator('form[data-form=routine]').wait_for(state='detached')
+    page.locator('form[data-form=routine] summary').click();page.locator('form[data-form=routine] [name=paused]').check();page.locator('form[data-form=routine] button[type=submit]:has-text("只儲存")').click();page.locator('form[data-form=routine]').wait_for(state='detached')
     assert '已暫停' in page.locator('.care-routines').inner_text()
     # memories calendar shows planned due date
     assert any(x['title']=='心絲蟲預防' and x['planned'] for x in ev("memoryEvents('2026-11-25')"))
