@@ -1,7 +1,7 @@
 """PD-04/05: daily observations through mobile UI, failures, history and date semantics."""
 from pathlib import Path
 import os, shutil
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
@@ -22,7 +22,8 @@ with sync_playwright() as pw:
     page.evaluate('loadGuest();render()');assert page.evaluate('currentPet().profile_details.memo')=='喜歡陪玩'
     assert page.locator('.rainbow-memorial').inner_text()==page.evaluate("'🌈 在彩虹橋畔悠遊 '+Math.max(0,dayNumber(localDate())-dayNumber('2026-10-01')).toLocaleString('zh-TW')+' 天'")
     page.locator('[data-action=petProfile]').click();page.locator('[name=stopped_on]').fill('');page.locator('form[data-form=petEdit] button[type=submit]').click()
-    assert page.locator('.rainbow-memorial').count()==0
+    expect(page.locator('form[data-form=petEdit]')).to_have_count(0)
+    expect(page.locator('.rainbow-memorial')).to_have_count(0)
     page.locator('[data-action=healthAssessment]').click()
     assert page.locator('.assessment-table tbody tr').count()==6
     assert '尚無資料' in page.locator('.assessment-table').inner_text()
