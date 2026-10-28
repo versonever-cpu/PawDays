@@ -1,11 +1,11 @@
 {
   "document_title": "PawDays 完整推出執行清單",
-  "version": "1.0",
+  "version": "1.1",
   "date": "2026-10-28",
   "language": "zh-TW",
   "release_policy": "所有納入規格在首次公開推出前完成；階段只代表開發依賴順序，不代表上架後補功能。",
   "scope_change": "原後續及暫緩功能改為推出前範圍；原明確不做／禁止項保留排除或需明確決策。",
-  "baseline": "V2.5.2 develop；歷史 CI 與本機測試不等於本清單完成。",
+  "baseline": "V2.6.1 develop 開發候選；既有功能與新日常觀察的隔離測試不等於正式雲端／iPhone 或完整清單完成。",
   "task_count": 174,
   "status_values": [
     "待規格定案",
@@ -298,26 +298,30 @@
           "module": "極速快速記錄",
           "title": "上次數值與時間",
           "acceptance_criteria": "卡片顯示同隻毛孩上次內容、單位與日期；沒有紀錄時不顯示假數據。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-04-02",
           "module": "極速快速記錄",
           "title": "一鍵同上次",
           "acceptance_criteria": "只複用適合欄位，時間用本次；不複製舊完成狀態、藥物劑量或過期排程。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-04-03",
@@ -337,52 +341,60 @@
           "module": "極速快速記錄",
           "title": "飲食三選一",
           "acceptance_criteria": "吃完、剩一些、沒吃可直接點選，份量與食物種類分欄。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-04-05",
           "module": "極速快速記錄",
           "title": "原頁保存回饋",
           "acceptance_criteria": "點選後原頁顯示儲存中、已記錄、錯誤；失敗保留輸入並可重試。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-04-06",
           "module": "極速快速記錄",
           "title": "真實復原",
           "acceptance_criteria": "復原撤回該筆紀錄及相關進度；需同步時等待結果，不能只移除畫面。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-04-07",
           "module": "極速快速記錄",
           "title": "防重複與切換保護",
           "acceptance_criteria": "連點、重試、慢網路、切毛孩及換帳號不重複、不串資料。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         }
       ]
     },
@@ -396,104 +408,120 @@
           "module": "日常健康觀察",
           "title": "食慾觀察",
           "acceptance_criteria": "可記吃完、剩一些、沒吃及備註；沒有觀察與沒吃分開。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-05-02",
           "module": "日常健康觀察",
           "title": "喝水觀察",
           "acceptance_criteria": "可記主觀狀態及選填數量與單位；不把未填當成零。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-05-03",
           "module": "日常健康觀察",
           "title": "便便觀察",
           "acceptance_criteria": "可記次數、狀態與備註；一天可記多次，不提供疾病診斷。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-05-04",
           "module": "日常健康觀察",
           "title": "尿尿觀察",
           "acceptance_criteria": "可記次數與狀態；未觀察、沒有及未知分開。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-05-05",
           "module": "日常健康觀察",
           "title": "嘔吐觀察",
           "acceptance_criteria": "可記事件時間、次數與備註；無嘔吐與沒有填報分開。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-05-06",
           "module": "日常健康觀察",
           "title": "精神觀察",
           "acceptance_criteria": "使用清楚可理解的點選選項及備註；不以選項判斷病名。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-05-07",
           "module": "日常健康觀察",
           "title": "事件編輯刪除補登",
           "acceptance_criteria": "可修改、撤回及補登，保留正確發生時間與記錄者。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-05-08",
           "module": "日常健康觀察",
           "title": "最近七天彙整",
           "acceptance_criteria": "看診包自動彙整六類觀察；附日期範圍、記錄覆蓋與缺漏，不把空白補成正常。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         }
       ]
     },
@@ -1006,13 +1034,15 @@
           "module": "回憶、相簿與月曆",
           "title": "月曆時間軸",
           "acceptance_criteria": "同頁查看日記、照片、健康、就醫、活動、支出與到期事項。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-10-05",
@@ -2017,13 +2047,15 @@
           "module": "離線、備份與恢復",
           "title": "免費完整 ZIP 備份",
           "acceptance_criteria": "包含所有記錄、照片、文件與關聯；匯出不以付費攔阻，失敗有可恢復處理。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-20-05",
@@ -2034,9 +2066,11 @@
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": "既有 ZIP 格式與損毀檢查；新增文件及模組要升級。"
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "既有 ZIP 格式與損毀檢查；新增文件及模組要升級。；V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-20-06",
@@ -2047,9 +2081,11 @@
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": "現有恢復僅訪客空狀態；非空合併未完成。"
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "現有恢復僅訪客空狀態；非空合併未完成。；V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-20-07",
@@ -2069,13 +2105,15 @@
           "module": "離線、備份與恢復",
           "title": "跨版本與跨裝置恢復",
           "acceptance_criteria": "使用舊版備份及新裝置實測，確認原數值、時區、排程與附件可用。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
         {
           "id": "PD-20-09",

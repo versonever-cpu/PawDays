@@ -112,6 +112,12 @@ jobs:
         run: python tests/test_daily_weight_cloud.py
       - name: Memories integration and calendar timeline
         run: python tests/test_memories_calendar.py
+      - name: Daily observation states, dates, editing and safe withdrawal
+        run: python tests/test_observations.py
+      - name: Observation schema compatibility, retry identity and account races
+        run: python tests/test_observations_cloud.py
+      - name: Observation ZIP download, file-picker recovery and legacy compatibility
+        run: python tests/test_observations_backup.py
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -198,3 +204,10 @@ jobs:
 
       - name: Memories and month timeline on Safari WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_memories_calendar.py
+
+      - name: Daily observations on Safari WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_observations.py
+      - name: Observation cloud retries and account isolation on Safari WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_observations_cloud.py
+      - name: Observation ZIP picker and cross-zone recovery on Safari WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_observations_backup.py

@@ -1,6 +1,8 @@
 ## 2026-10-28 最新持有人指示與開發進度
 
-完整推出才上架；不得改成 MVP 或把納入功能排到上架後。完整可匯入規格見 COMPLETE_LAUNCH_CHECKLIST.md／JSON（174 項）。本輪接續 Claude 最新文件提交 7c40a375，保留其改動。V2.6.0 開發中已實作快速體重／單位精度／人工差距確認／條件復原、自動趨勢、首頁逐次用藥待辦及五分頁回憶月曆；程式候選 b712879 的本機 40 組及 GitHub Actions 40628404928 兩引擎皆通過，Netlify 同 SHA 預覽 success；19 檔案比對一致。本節為其後文件更新，不改 App 程式。具體變更與待辦看 STATUS.md 第一節。尚未完成整份清單，不得宣稱產品已完工或可上架。正式資料庫與 main 不變。
+完整推出才上架；完整規格為 COMPLETE_LAUNCH_CHECKLIST.md／JSON（174 個固定 ID）。目前 V2.6.1 開發候選接續遠端 `c4c3d41`，新增六類日常觀察、歷史編輯／撤回／補登、七天看診摘要、月曆及 ZIP v2。最終候選本機完整 44/44 檢查成功，19 項需求補上部分實作與證據，未有任務標成已驗收完成。遠端提交／CI／預覽以 STATUS.md 最新追加為準；前輪 b712879 的成功只屬歷史。
+
+正式觀察資料表尚未開通。已準備審核 SQL blob `7ec7a29446799492a03e032b489147b5c226c4bd`，範圍、隔離測試、讀回程序與保留資料回退見 V261_OBSERVATIONS.md。下一個必要關卡是持有人對這份精確補丁的額外授權，V2.5 單次授權不可延伸。沒有修改正式 schema／Auth／Storage／真實資料或 main。登入後未開通時如實說明，不能將訪客或 mock 成功稱作真實雲端驗收。
 
 # PawDays｜目前開發交接
 
@@ -13,7 +15,7 @@
 - Supabase ref `hxcupkvuadxtdhmfrhbh`。現有連接器可做唯讀查核。使用者已單次明確授權並套用 V2.5 補丁（migration `20261028022055_pawdays_v25_features`）；這不授權其他正式改動，也不能延用先前 Storage RLS 授權。[議題 #4](https://github.com/versonever-cpu/PawDays/issues/4) 是授權界線，勾選不是未來任意 DDL 授權。
 - 正式 Netlify `cosmic-fairy-b02808.netlify.app` 保持 main；開發預覽 `https://deploy-preview-6--cosmic-fairy-b02808.netlify.app/`。曾有免費 credits 用盡的紀錄，勿自行升級或建立付費服務。2026-10-28 Work 雲端瀏覽器實際顯示 Netlify 私人站登入保護；尚未通過該瀏覽器的部署端功能驗收。
 
-## 目前最新：V2.5.2 手機操作修正
+## 歷史基準：V2.5.2 手機操作修正
 
 使用者已確認 V2.5.1 iPhone 雲端帳號仍保持登入，並回饋大頭照置中自動裁切會切掉頭、需要現拍和手動調整；用藥應在儲存時選擇加入行事曆；首頁摘要優先。
 
