@@ -12,12 +12,30 @@ with sync_playwright() as pw:
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button').click()
     page.locator('[data-action=petProfile]').first.click()
+    assert page.locator('[name=breed]').get_attribute('list') is None
+    assert page.locator('[name=joined_label]').input_value()=='收編日'
     page.locator('[name=joined_on]').fill('2026-01-01');page.locator('[name=birthday]').fill('2020-01-01')
     page.locator('[name=profile_color]').fill('#a855aa');page.locator('[name=joined_label]').fill('相遇日');page.locator('[name=profile_memo]').fill('喜歡陪玩')
     page.locator('[name=stopped_on]').fill('2026-10-01');page.locator('form[data-form=petEdit] button[type=submit]').click()
     data=page.evaluate('meta.state.pets[0].profile_details');assert data['color']=='#a855aa' and data['memo']=='喜歡陪玩'
-    assert '相遇日' in page.locator('.pet-date-grid').inner_text() and '停止更新日期' in page.locator('.pet-date-grid').inner_text()
+    assert '相遇日' in page.locator('.pet-date-grid').inner_text() and '奔向彩虹的日子' in page.locator('.pet-date-grid').inner_text()
     page.evaluate('loadGuest();render()');assert page.evaluate('currentPet().profile_details.memo')=='喜歡陪玩'
+    assert page.locator('.rainbow-memorial').inner_text()==page.evaluate("'🌈 在彩虹橋畔悠遊 '+Math.max(0,dayNumber(localDate())-dayNumber('2026-10-01')).toLocaleString('zh-TW')+' 天'")
+    page.locator('[data-action=petProfile]').click();page.locator('[name=stopped_on]').fill('');page.locator('form[data-form=petEdit] button[type=submit]').click()
+    assert page.locator('.rainbow-memorial').count()==0
+    page.locator('[data-action=healthAssessment]').click()
+    assert page.locator('.assessment-table tbody tr').count()==6
+    assert '尚無資料' in page.locator('.assessment-table').inner_text()
+    assert '未填報日期' in page.locator('#care-handoff-text').input_value()
+    page.evaluate("""()=>{const p=currentPet(),today=localDate(),base={pet_id:p.id,occurred_on:today,occurred_at:new Date().toISOString(),utc_offset_minutes:480};meta.state.health_observations=[{...base,id:'a',kind:'vomit',status:'happened',event_count:2,note:'飯後'},{...base,id:'b',kind:'vomit',status:'none',occurred_at:new Date(Date.now()+1000).toISOString()},{...base,id:'c',kind:'water',status:'unknown'},{...base,id:'d',pet_id:'another-pet',kind:'energy',status:'tired'}]}""")
+    page.locator('[data-action=assessmentFilter]').click()
+    text=page.locator('.assessment-table').inner_text()
+    assert '有嘔吐 1 筆' in text and '沒有嘔吐 1 筆' in text
+    assert '飯後' in page.locator('#care-handoff-text').input_value()
+    assert page.evaluate('healthAssessmentData(localDate(),localDate()).find(d=>d.kind==="water").known.length')==0
+    assert page.evaluate('healthAssessmentData(localDate(),localDate()).find(d=>d.kind==="energy").rows.length')==0
+    page.locator('[name=assessment_from]').fill('2026-01-01');page.locator('[data-action=assessmentFilter]').click()
+    assert '最多 31 天' in page.locator('#toast').inner_text()
     assert not errors,errors
     browser.close()
 print('PASS: grouped pet profile, personalization, freeze date and persisted readback')

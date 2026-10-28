@@ -105,7 +105,7 @@ with tempfile.TemporaryDirectory() as td:
             # --- create a dog; toast must be styled, above the tab bar, then disappear ---
             page.locator('[data-action=addPet]').click()
             page.locator('form[data-form=pet] [name=species]').select_option('cat')
-            assert page.locator('#breed-options option[value="布偶貓"]').count() == 1
+            assert page.locator('[name=breed]').get_attribute('list') is None
             page.locator('form[data-form=pet] [name=species]').select_option('dog')
             page.locator('form[data-form=pet] [name=name]').fill('小黑')
             page.locator('form[data-form=pet] button').click()

@@ -194,9 +194,10 @@ function validRecordDate(date){const stamp=typeof date==='string'?Date.parse(dat
 function editOptions(choices,current){return choices.map(([value,label])=>'<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(label)+'</option>').join('')}
 function editButton(action,id){return `<button class="mini-button" data-action="${esc(action)}" data-id="${esc(id)}" aria-label="編輯紀錄">編輯</button>`}
 function moneyBalance(){return owned('fund_transactions').reduce((s,r)=>s+(r.kind==='deposit'?Number(r.amount_minor):-Number(r.amount_minor)),0)}
-function petIntro(){const p=currentPet();if(!p)return `<div class="empty">🐾 從建立第一隻毛孩開始吧。<button class="button" data-action="addPet">＋ 建立毛孩檔案</button></div>`;const d=p.profile_details||{},end=d.stopped_on||localDate(),days=Math.max(1,dayNumber(end)-dayNumber(p.joined_on)+1);return '<section class="pet-overview"><div class="hero" style="--pet-accent:'+esc(d.color||'#416b54')+'"><button type="button" class="avatar avatar-button" data-action="avatarMenu" aria-label="更換 '+esc(p.name)+' 的大頭照">'+petFace(p)+'<span class="avatar-edit">📷</span></button><div><h2>'+esc(p.name)+'</h2><p>'+esc([p.breed|| (p.species==='cat'?'貓咪':'狗狗'),petAgeText(p),p.sex==='male'?'男孩':p.sex==='female'?'女孩':'性別未填'].filter(Boolean).join(' · '))+'</p><button class="mini-button" data-action="petProfile" data-id="'+esc(p.id)+'">編輯毛孩資料</button></div></div><div class="pet-date-grid"><div><small>生日</small><strong>'+esc(p.birthday||'尚未填寫')+'</strong></div><div><small>'+esc(d.joined_label||'到家日')+'</small><strong>'+esc(p.joined_on)+'</strong></div><div><small>我們相伴</small><strong>'+days.toLocaleString('zh-TW')+' 天</strong></div><div><small>'+ (d.stopped_on?'停止更新日期':'年齡')+'</small><strong>'+esc(d.stopped_on||petAgeText(p)||'生日未知')+'</strong></div></div></section>'}
-function profileExtraFields(p){if(meta.mode==='cloud'&&!meta.profileSchema)return '';const d=p.profile_details||{};return '<fieldset class="profile-group"><legend>個人化與備忘</legend>'+field('識別色','profile_color','color','value="'+esc(d.color||'#416b54')+'"')+field('到家日名稱','joined_label','text','maxlength="20" value="'+esc(d.joined_label||'到家日')+'" placeholder="例如：領養日、相遇日"')+'<label class="field" for="profile-memo">毛孩備忘錄</label><textarea id="profile-memo" class="input" name="profile_memo" maxlength="2000">'+esc(d.memo||'')+'</textarea>'+field('停止更新日期（可留空）','stopped_on','date','max="'+localDate()+'" value="'+esc(d.stopped_on||'')+'"')+'<p class="smallprint">設定後，年齡與相伴天數停在該日。歷史紀錄保留；用藥提醒需另外確認或停用。</p></fieldset>'}
-function parseProfileExtra(v){if(!Object.hasOwn(v,'profile_memo'))return {};const color=String(v.profile_color||''),label=String(v.joined_label||'到家日').trim(),memo=String(v.profile_memo||'').trim(),stop=String(v.stopped_on||'');if(!/^#[0-9a-f]{6}$/i.test(color)||!label||label.length>20||memo.length>2000||stop&&(!validRecordDate(stop)||stop<v.joined_on||v.birthday&&stop<v.birthday))throw Error('請核對識別色、備忘與停止日期');return {profile_details:{color,joined_label:label,memo,stopped_on:stop||null}}}
+function petJoinedLabel(p){const label=p.profile_details?.joined_label;return !label||label==='到家日'?'收編日':label}
+function petIntro(){const p=currentPet();if(!p)return `<div class="empty">🐾 從建立第一隻毛孩開始吧。<button class="button" data-action="addPet">＋ 建立毛孩檔案</button></div>`;const d=p.profile_details||{},end=d.stopped_on||localDate(),days=Math.max(1,dayNumber(end)-dayNumber(p.joined_on)+1);return '<section class="pet-overview"><div class="hero" style="--pet-accent:'+esc(d.color||'#416b54')+'"><button type="button" class="avatar avatar-button" data-action="avatarMenu" aria-label="更換 '+esc(p.name)+' 的大頭照">'+petFace(p)+'<span class="avatar-edit">📷</span></button><div><h2>'+esc(p.name)+'</h2><p>'+esc([p.breed|| (p.species==='cat'?'貓咪':'狗狗'),petAgeText(p),p.sex==='male'?'男孩':p.sex==='female'?'女孩':'性別未填'].filter(Boolean).join(' · '))+'</p><button class="mini-button" data-action="petProfile" data-id="'+esc(p.id)+'">編輯毛孩資料</button></div></div><div class="pet-date-grid"><div><small>生日</small><strong>'+esc(p.birthday||'尚未填寫')+'</strong></div><div><small>'+esc(petJoinedLabel(p))+'</small><strong>'+esc(p.joined_on)+'</strong></div><div><small>我們相伴</small><strong>'+days.toLocaleString('zh-TW')+' 天</strong></div><div><small>'+ (d.stopped_on?'奔向彩虹的日子':'年齡')+'</small><strong>'+esc(d.stopped_on||petAgeText(p)||'生日未知')+'</strong></div></div>'+(d.stopped_on?'<p class="rainbow-memorial">🌈 在彩虹橋畔悠遊 '+Math.max(0,dayNumber(localDate())-dayNumber(d.stopped_on)).toLocaleString('zh-TW')+' 天</p>':'')+'</section>'}
+function profileExtraFields(p){if(meta.mode==='cloud'&&!meta.profileSchema)return '';const d=p.profile_details||{};return '<fieldset class="profile-group"><legend>個人化與備忘</legend>'+field('識別色','profile_color','color','value="'+esc(d.color||'#416b54')+'"')+field('收編日名稱（可自行編輯）','joined_label','text','maxlength="20" value="'+esc(petJoinedLabel(p))+'" placeholder="例如：領養日、相遇日"')+'<label class="field" for="profile-memo">毛孩備忘錄</label><textarea id="profile-memo" class="input" name="profile_memo" maxlength="2000">'+esc(d.memo||'')+'</textarea>'+field('奔向彩虹的日子（可留空）','stopped_on','date','max="'+localDate()+'" value="'+esc(d.stopped_on||'')+'"')+'<p class="smallprint">設定後，年齡與相伴天數留在那一天，首頁會顯示在彩虹橋畔悠遊的天數。歷史紀錄保留；用藥提醒需另外確認或停用。</p></fieldset>'}
+function parseProfileExtra(v){if(!Object.hasOwn(v,'profile_memo'))return {};const color=String(v.profile_color||''),label=String(v.joined_label||'收編日').trim(),memo=String(v.profile_memo||'').trim(),stop=String(v.stopped_on||'');if(!/^#[0-9a-f]{6}$/i.test(color)||!label||label.length>20||memo.length>2000||stop&&(!validRecordDate(stop)||stop<v.joined_on||v.birthday&&stop<v.birthday))throw Error('請核對識別色、備忘與彩虹日期');return {profile_details:{color,joined_label:label,memo,stopped_on:stop||null}}}
 /* ---------- Daily observations (PD-04-04, PD-05-01..08) ---------- */
 const OBSERVATIONS={
  appetite:{label:'食慾',emoji:'🍽️',choices:[['finished','吃完'],['left','剩一些'],['refused','沒吃'],['unobserved','未觀察'],['unknown','不確定']],unit:'g'},
@@ -334,7 +335,7 @@ function observationToday(){
  return '<section class="daily-observations" aria-label="今日觀察">'+section('日常觀察')+'<p class="caption">今天已有填報 '+filled.size+' / 6 類 · 這是記錄覆蓋，不是健康評分</p><div class="observation-grid">'+Object.entries(OBSERVATIONS).map(([kind,spec])=>{
   const last=observationRows(kind)[0],latest=rows.find(r=>r.kind===kind);
   return '<button type="button" class="panel panel-button" data-action="observation" data-id="'+kind+'"><strong>'+spec.emoji+' '+spec.label+' <span class="record-plus" aria-hidden="true">＋</span></strong><span class="desc">'+esc(latest?observationStatus(latest)+' · '+observationTime(latest):'今日尚未記錄')+'</span>'+(last?'<span class="observation-last">上次 '+esc(last.occurred_on+' '+observationTime(last)+' · '+observationStatus(last)+(last.amount!=null?' · '+Number(last.amount)+' '+last.unit:'')+(last.event_count!=null?' · '+last.event_count+' 次':''))+'</span>':'')+'</button>';
- }).join('')+'</div>'+observationUndoNotice()+'</section>';
+ }).join('')+'</div><button type="button" class="button outline wide" data-action="healthAssessment">📋 健康評估表</button>'+observationUndoNotice()+'</section>';
 }
 function observationHistory(){
  if(!observationsReady())return '';
@@ -354,6 +355,34 @@ function observationSummaryLines(from=addDays(localDate(),-6),to=localDate()){
   rows.slice().reverse().forEach(r=>lines.push('  '+r.occurred_on+' '+observationTime(r)+' ('+observationZone(r.utc_offset_minutes)+')｜'+observationDetail(r)));
  });
  return lines;
+}
+
+/* Descriptive owner observations only; never a diagnostic score. */
+function healthAssessmentData(from,to){
+ const total=dayNumber(to)-dayNumber(from)+1;
+ const changes={appetite:['left','refused'],water:['less','more','none'],stool:['soft','liquid','hard','none'],urine:['less','more','none'],vomit:['happened'],energy:['tired']};
+ return Object.entries(OBSERVATIONS).map(([kind,spec])=>{
+  const rows=observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to),known=rows.filter(observationKnown),days=new Set(rows.map(r=>r.occurred_on));
+  const changed=known.filter(r=>changes[kind].includes(r.status)),missing=[];
+  for(let i=0;i<total;i++){const day=addDays(from,i);if(!days.has(day))missing.push(day)}
+  const counts=spec.choices.map(([value,label])=>{const n=rows.filter(r=>r.status===value).length;return n?label+' '+n+' 筆':''}).filter(Boolean).join('、');
+  return {kind,spec,rows,known,changed,missing,days:days.size,total,counts};
+ });
+}
+function openHealthAssessment(from=addDays(localDate(),-6),to=localDate()){
+ if(!currentPet())throw Error('請先選擇毛孩');
+ if(!observationsReady())throw Error('日常觀察尚未開通');
+ if(!validRecordDate(from)||!validRecordDate(to)||from>to||dayNumber(to)-dayNumber(from)>30)throw Error('請選擇今天以前、最多 31 天的有效範圍');
+ const data=healthAssessmentData(from,to),intro='依飼主填報整理，不是診斷或健康分數；未填報、未觀察與不確定不代表正常。有變化紀錄僅列出未吃完／沒吃、飲水或排尿改變／沒有、便便形態改變／沒有、嘔吐及疲倦，請連同備註向獸醫說明。';
+ const lines=['【'+currentPet().name+'｜健康評估表】',from+' ～ '+to,intro];
+ const body=data.map(d=>{
+  const latest=d.rows[0];
+  lines.push('• '+d.spec.label+'：填報 '+d.days+'/'+d.total+' 天；明確觀察 '+d.known.length+' 筆；未觀察／不確定 '+(d.rows.length-d.known.length)+' 筆',d.counts||'尚無資料','未填報日期：'+(d.missing.join('、')||'無'));
+  d.changed.slice().reverse().forEach(r=>lines.push('有變化紀錄：'+r.occurred_on+' '+observationTime(r)+'｜'+observationDetail(r)));
+  if(latest)lines.push('最新：'+latest.occurred_on+' '+observationTime(latest)+'｜'+observationDetail(latest));
+  return '<tr><th scope="row">'+d.spec.emoji+' '+d.spec.label+'</th><td>'+d.days+'/'+d.total+' 天<small>明確 '+d.known.length+' 筆<br>未觀察／不確定 '+(d.rows.length-d.known.length)+' 筆</small></td><td>'+esc(d.counts||'尚無資料')+'<small>有變化紀錄 '+d.changed.length+' 筆</small></td></tr>';
+ }).join('');
+ return modal('健康評估表','<p class="smallprint">'+esc(currentPet().name)+' · '+esc(intro)+'</p><div class="time-row two"><div>'+field('開始日期','assessment_from','date','value="'+from+'" max="'+localDate()+'"')+'</div><div>'+field('結束日期','assessment_to','date','value="'+to+'" max="'+localDate()+'"')+'</div></div><button type="button" class="button secondary wide" data-action="assessmentFilter">依日期整理</button><div class="assessment-table" tabindex="0" role="region" aria-label="六類日常觀察評估表"><table><caption>'+from+' ～ '+to+'（按事件原日期）</caption><thead><tr><th scope="col">項目</th><th scope="col">記錄涵蓋</th><th scope="col">填報狀態</th></tr></thead><tbody>'+body+'</tbody></table></div><details><summary>查看缺漏日期、變化與最新紀錄／分享文字</summary><textarea id="care-handoff-text" class="input" rows="14" aria-label="健康評估表內容">'+esc(lines.join('\n'))+'</textarea><div class="two-buttons"><button type="button" class="button" data-action="shareCareText">分享</button><button type="button" class="button secondary" data-action="copyCareHandoff">複製文字</button></div></details>');
 }
 
 /* ---------- Daily dashboard and fast weight entry (no schema change) ---------- */
@@ -755,12 +784,9 @@ function petProfileFields(p){
   '<label class="field" for="field-care_notes">照護備註（餵食、習性、注意事項）</label><textarea class="input" id="field-care_notes" name="care_notes" maxlength="2000" placeholder="例如：早晚各半碗乾糧、怕打雷、散步不能放繩">'+esc(p.care_notes||'')+'</textarea>'+
   '<p class="smallprint">這些會自動帶入「看診準備包」和「照護交接卡」。</p></details>';
 }
-function breedOptions(species){return species==='cat'?['米克斯','台灣短毛貓','英國短毛貓','美國短毛貓','布偶貓','緬因貓','暹羅貓','波斯貓']:['米克斯','台灣犬','柴犬','貴賓犬','博美犬','馬爾濟斯','黃金獵犬','拉布拉多','柯基犬','臘腸犬','雪納瑞']}
 function breedField(p={}){
  if(!v25Ready())return '';
- const breeds=breedOptions(p.species);
- return field('品種（可選擇或自行輸入）','breed','text','list="breed-options" maxlength="80" value="'+esc(p.breed||'')+'" placeholder="例如：米克斯；也可自行填寫"')+
-  '<datalist id="breed-options">'+breeds.map(b=>'<option value="'+esc(b)+'"></option>').join('')+'</datalist>';
+ return field('品種','breed','text','maxlength="80" value="'+esc(p.breed||'')+'" placeholder="請自行輸入，例如：米克斯"');
 }
 function parsePetProfile(v){
  if(!v25Ready())return {};
@@ -1095,13 +1121,13 @@ if(action==='editPet'){
  '<label class="field">種類</label><select class="input" name="species">'+
  '<option value="dog"'+(e.species==='dog'?' selected':'')+'>🐕 狗狗</option>'+
  '<option value="cat"'+(e.species==='cat'?' selected':'')+'>🐈 貓咪</option></select>'+
- field('加入家庭日期','joined_on','date','value="'+esc(e.joined_on)+'" max="'+localDate()+'" required')+
+ field(petJoinedLabel(e),'joined_on','date','value="'+esc(e.joined_on)+'" max="'+localDate()+'" required')+
  field('生日（可略過）','birthday','date','value="'+esc(e.birthday||'')+'" max="'+localDate()+'"')+
  breedField(e)+petProfileFields(e)+profileExtraFields(e)+
  '<button class="button wide" type="submit">儲存修改</button>'+
  '<p class="smallprint">只更新這隻毛孩的基本資料，原有日記、健康及基金紀錄都會保留。</p></form>');
 }
-if(action==='addPet')return modal('新增毛孩',`<form data-form="pet">${field('毛孩名字','name','text','maxlength="60" required placeholder="例如：麻糬"')}<label class="field">種類</label><select class="input" name="species"><option value="dog">🐕 狗狗</option><option value="cat">🐈 貓咪</option></select>${breedField({species:'dog'})}${field('加入家庭日期','joined_on','date',`value="${localDate()}" required`)}${field('生日（可略過）','birthday','date')}<button class="button wide" type="submit">建立毛孩檔案</button><p class="smallprint">免費測試版最多先建立兩隻；正式付費權限尚未開通。</p></form>`);
+if(action==='addPet')return modal('新增毛孩',`<form data-form="pet">${field('毛孩名字','name','text','maxlength="60" required placeholder="例如：麻糬"')}<label class="field">種類</label><select class="input" name="species"><option value="dog">🐕 狗狗</option><option value="cat">🐈 貓咪</option></select>${breedField({species:'dog'})}${field('收編日','joined_on','date',`value="${localDate()}" required`)}${field('生日（可略過）','birthday','date')}<button class="button wide" type="submit">建立毛孩檔案</button><p class="smallprint">免費測試版最多先建立兩隻；正式付費權限尚未開通。</p></form>`);
 if(action==='editDiary'){
  const d=meta.state.diary_entries.find(x=>x.id===id&&x.pet_id===p?.id);
  if(!d)throw Error('日記不存在或不屬於目前毛孩');
@@ -1699,12 +1725,12 @@ if(type==='petEdit'){
  const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;
  if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');
  if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');
- if(!validRecordDate(joined))throw Error('加入家庭日期不可晚於今天');
- if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於加入家庭日期');
+ if(!validRecordDate(joined))throw Error('收編日不可晚於今天');
+ if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於收編日');
  await write('pets',{name,species:v.species,joined_on:joined,birthday,...parsePetProfile(v)},'update',editing.id);
  await afterWrite('毛孩檔案已更新');return;
 }
-if(type==='pet'){if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');if(!validRecordDate(joined))throw Error('加入家庭日期不可晚於今天');if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於加入家庭日期');const row=await write('pets',inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000,...parsePetProfile(v)}));if(row){meta.currentPet=row.id;await afterWrite('毛孩檔案已建立')}return}
+if(type==='pet'){if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');if(!validRecordDate(joined))throw Error('收編日不可晚於今天');if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於收編日');const row=await write('pets',inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000,...parsePetProfile(v)}));if(row){meta.currentPet=row.id;await afterWrite('毛孩檔案已建立')}return}
 function pawDaysMagicToken(link){
  // Paste-only workaround for Supabase's redirect allowlist or cross-browser iOS
  // handoff. The pasted secret never goes into a URL, storage, log or analytics.
@@ -1836,6 +1862,8 @@ async function checkOfflineShell(){
  return tests;
 }
 async function handleAction(action,id,slot){
+if(action==='healthAssessment')return openHealthAssessment();
+if(action==='assessmentFilter')return openHealthAssessment(document.querySelector('[name=assessment_from]')?.value,document.querySelector('[name=assessment_to]')?.value);
 if(action==='petProfile')return openModal('editPet',id);
 if(action==='memoryDay'){if(!validDate(id))throw Error('日期格式不正確');meta.memoryDate=id;meta.memoryMonth=id.slice(0,7);render();return}
 if(action==='memoryMonth'){if(!['-1','1'].includes(id))throw Error('月份操作不正確');return changeMemoryMonth(Number(id))}
@@ -2061,7 +2089,7 @@ if(t?.matches?.('[data-weight-unit]')){
 }
 if(t?.matches?.('[data-observation-filter]')){meta.observationKindFilter=t.value;meta.observationLimit=20;render()}
 if(t?.matches?.('input[name=status]')&&t.form?.dataset.form==='observation')syncObservationInputs(t.form);
-if(t?.matches?.('select[name=species]')){const list=t.form?.querySelector('#breed-options');if(list)list.innerHTML=breedOptions(t.value).map(b=>'<option value="'+esc(b)+'"></option>').join('')}if(t?.matches?.('select[name=active]')){const button=t.form?.querySelector('[data-med-calendar]');if(button)button.disabled=t.value!=='yes'}if(t?.matches?.('[data-repeat-select]')){const form=t.closest('form');form?.querySelectorAll('[data-show-for]').forEach(el=>{el.hidden=!el.dataset.showFor.split(' ').includes(t.value)});const label=form?.querySelector('label[for=field-start_on]');if(label)label.textContent=t.value==='once'?'日期':'開始日期'}if(t?.matches?.('[data-autosubmit]')&&t.files?.length)t.form?.requestSubmit()});
+if(t?.matches?.('select[name=active]')){const button=t.form?.querySelector('[data-med-calendar]');if(button)button.disabled=t.value!=='yes'}if(t?.matches?.('[data-repeat-select]')){const form=t.closest('form');form?.querySelectorAll('[data-show-for]').forEach(el=>{el.hidden=!el.dataset.showFor.split(' ').includes(t.value)});const label=form?.querySelector('label[for=field-start_on]');if(label)label.textContent=t.value==='once'?'日期':'開始日期'}if(t?.matches?.('[data-autosubmit]')&&t.files?.length)t.form?.requestSubmit()});
 document.addEventListener('submit',async event=>{
  const form=event.target.closest('form[data-form]');if(!form)return;event.preventDefault();
  if(meta.busy||form.dataset.saving==='true')return;
