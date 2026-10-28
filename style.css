@@ -216,3 +216,5 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #53
 .mini-link{min-height:44px;min-width:44px;touch-action:manipulation}
 button{overflow-wrap:anywhere}
 .calendar-toolbar button{min-width:44px}
+/* Long names/breeds must wrap inside the profile card instead of being clipped. */
+.pet-overview .hero>div{flex:1;min-width:0;overflow-wrap:anywhere}

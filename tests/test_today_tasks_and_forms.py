@@ -72,8 +72,14 @@ with sync_playwright() as pw:
    assert ev("document.activeElement.matches('.modal .close')"),(action,'focus')
    page.keyboard.press('Shift+Tab');assert ev("document.querySelector('.modal').contains(document.activeElement)")
    ev('close()')
+ # A document with no horizontal scrollbar can still silently clip a long profile.
+ for width in (320,390,430):
+  page.set_viewport_size({'width':width,'height':844})
+  ev("currentPet().name='A'.repeat(60);currentPet().breed='B'.repeat(80);meta.tab='home';render()")
+  assert ev("(()=>{const h=document.querySelector('.hero'),t=h.querySelector('div');return t.getBoundingClientRect().right<=h.getBoundingClientRect().right-15})()"),width
+ ev("currentPet().name='待辦貓';currentPet().breed='';render()")
  page.set_viewport_size({'width':390,'height':844})
- ev("meta.tab='home';render()")
+ ev("meta.tab='home';render();document.getElementById('screen').scrollTop=0")
  page.screenshot(path='/tmp/pawdays-today-mobile.png')
  page.locator('[data-action=todayTasks]').click()
  page.screenshot(path='/tmp/pawdays-tasks-sheet-mobile.png')
