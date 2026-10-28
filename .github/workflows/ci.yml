@@ -229,6 +229,12 @@ jobs:
       - name: Independent preferences and fund summary on WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_preferences_and_fund.py
       - name: Grouped observations and vet statistics on WebKit
-        run: PAWDAYS_BROWSER=webkit python tests/test_grouped_observations.py
+        shell: bash
+        run: |
+          set +e; PAWDAYS_BROWSER=webkit python tests/test_grouped_observations.py > /tmp/test_grouped_observations.log 2>&1; s=$?; cat /tmp/test_grouped_observations.log
+          if [ $s -ne 0 ]; then echo "::error title=test_grouped_observations::$(tail -c 1800 /tmp/test_grouped_observations.log | tr '\n' ' ')"; fi; exit $s
       - name: One-sheet diet batch on Safari engine
-        run: PAWDAYS_BROWSER=webkit python tests/test_batch_observations.py
+        shell: bash
+        run: |
+          set +e; PAWDAYS_BROWSER=webkit python tests/test_batch_observations.py > /tmp/test_batch_observations.log 2>&1; s=$?; cat /tmp/test_batch_observations.log
+          if [ $s -ne 0 ]; then echo "::error title=test_batch_observations::$(tail -c 1800 /tmp/test_batch_observations.log | tr '\n' ' ')"; fi; exit $s
