@@ -9,6 +9,7 @@ run node tests/test_cloud_pagination.cjs
 run node tests/test_email_cooldown.cjs
 run node tests/test_image_header.cjs
 run node tests/test_calendar_privacy.cjs
+run node tests/check_checklist_trace.mjs
 run node tests/check_v25_patch_pglite.mjs
 run node tests/check_observations_pglite.mjs
 run node tests/check_routines_pglite.mjs
