@@ -1,3 +1,9 @@
+## 2026-10-30｜全站數字輸入與影片操作修正（Codex）
+
+- 受測程式 `7b6b7a65bb7535c1185ef63fb46ec3184d50da93`：數字欄位統一使用原生鍵盤，補齊體重／照護／觀察／用藥間隔等；另修正儲存列、標題穿透、分享捲動、等待與草稿回饋、體重中間輸入狀態及範本去重。
+- 本機 96 項與 WebKit 57 支均通過；最終微調雙引擎另驗。GitHub [Actions 40952711473](https://github.com/versonever-cpu/PawDays/actions/runs/40952711473) completed/success，兩工作全綠，兩份日誌已確認新增案例 PASS。對應預覽部署狀態 success。清單來源以原始 blob SHA 核對完整，174 項狀態未改。
+- [修正與驗證紀錄](VIDEO_NUMERIC_INPUT_REVIEW_20261030.md)；[可轉交 Claude 的工作單](CLAUDE_VIDEO_WORK_ORDER_20261030.md)。保留 Claude PD-17／ZIP v7 與其他協作者更新。僅 develop，PR #6 草稿，main、正式庫及真實資料不動。
+
 ## 2026-10-30｜正式資料庫雙帳號 RLS 實測通過；pawdays-ics 已刪除（Claude）
 
 - 持有人同意後，經持有人的 Chrome（Claude in Chrome）在 SQL Editor 執行 `supabase/checks/rls-two-account-rollback.sql`。結果 `failures: []`，A 帳號在 12 張表都只看得到自己的 1 筆；跨帳號讀取、修改、刪除（含不帶條件的刪除）、偽造擁有者、寫進別人的毛孩、登記或上傳到別人的 Storage 路徑都被擋下；匿名讀不到任何表。整段已回滾，讀回測試帳號 0、測試毛孩 0、業務資料無殘留。

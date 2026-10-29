@@ -1,3 +1,9 @@
+## 2026-10-30 最新：完整手機影片與全站數字輸入
+
+受測程式 `7b6b7a65bb7535c1185ef63fb46ec3184d50da93`，承接 `14ddbeeb39c02a24ce90c520df8a863b6c1f2bf8`，保留 Claude PD-17／ZIP v7。所有數字輸入均可點欄位使用原生鍵盤；另修儲存列、固定標題、分享長文、等待及草稿警告。完整本機 96 項、WebKit 57 支通過；最終微調已雙引擎另驗，GitHub [Actions 40952711473](https://github.com/versonever-cpu/PawDays/actions/runs/40952711473) completed/success，兩工作全綠，兩份日誌已確認新增案例 PASS。對應預覽部署狀態 success。
+
+先讀 [本輪驗證](VIDEO_NUMERIC_INPUT_REVIEW_20261030.md) 及 [最新 Claude 交接](CLAUDE_VIDEO_WORK_ORDER_20261030.md)，再查 develop 即時 HEAD 與 Actions。僅 develop、PR #6 草稿，不改 main／正式庫／真實資料。真機驗收一次一個步驟，不能以自動化測試代替。
+
 ## 2026-10-29 最新：V2.6.2 九項功能
 
 最新持有人要求已執行：未完成往前、完成收合與綠色再次還原，首頁／健康頁一致；照護一天兩次／三天四次，用藥可明確跨天排程。完成三組九項新功能及每組驗證，63組本機回歸通過。具體九項、授權資料庫補丁、原資料／43政策不變、測試與最終CI SHA見 [V2.6.2紀錄](MOBILE_FREQUENCY_NINE_FEATURES.md)。不要依下方歷史段落重新要求已給過的後續必要授權，也不要恢復不可重按的完成鍵。
