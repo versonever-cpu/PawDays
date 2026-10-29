@@ -93,6 +93,13 @@ with sync_playwright() as pw:
         p.set_viewport_size({'width':width,'height':844});p.evaluate("fitSharePreview(document.querySelector('.modal'))")
         assert box.evaluate('(e)=>e.scrollHeight<=e.clientHeight+2')
         assert p.locator('.modal').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+    p.set_viewport_size({'width':390,'height':844});p.evaluate("fitSharePreview(document.querySelector('.modal'))")
+    box.focus();box.evaluate('(e)=>e.setSelectionRange(e.value.length,e.value.length)')
+    p.locator('.modal').evaluate('(e)=>e.scrollTop=e.scrollHeight')
+    before=p.locator('.modal').evaluate('(e)=>[e.scrollTop,e.scrollHeight]');p.keyboard.type('x')
+    after=p.locator('.modal').evaluate('(e)=>[e.scrollTop,e.scrollHeight]')
+    assert before[1]==after[1] and abs(before[0]-after[0])<10,(before,after)
+    assert box.input_value().endswith('x')
     box.fill('手動修改\n第二行');assert box.input_value()=='手動修改\n第二行'
     p.locator('.modal .close').click();expect(p.locator('[data-draft-warning]')).to_be_visible()
     box.fill('繼續修改\n第二行');assert p.locator('[data-draft-warning]').count()==0
