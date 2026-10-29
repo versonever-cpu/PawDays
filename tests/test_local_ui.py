@@ -1,7 +1,7 @@
 """Browser smoke test for guest UI only. Does NOT test deployed Supabase or mobile device.
 Running: python tests/test_local_ui.py (requires playwright + Chromium)"""
 from pathlib import Path
-import shutil
+import shutil, os, tempfile
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / 'index.html').read_text()
@@ -97,7 +97,8 @@ with sync_playwright() as pw:
     assert page3.evaluate("window.__debugSnapshot().pets") == [], 'Guest data leaked into cloud session'
     assert page3.evaluate("window.__switchAccountForTest('test-user-b')") is True
     assert page3.evaluate("window.__debugSnapshot().pets") == [], 'Previous-account data leaked across sessions'
-    page2.screenshot(path=str(ROOT/'preview_v2_1.png'),full_page=True)
+    # Write the preview outside the repo so a test run never dirties the tracked preview_v2_1.png.
+    page2.screenshot(path=os.environ.get('PAWDAYS_PREVIEW_PATH') or str(Path(tempfile.gettempdir())/'pawdays_preview_v2_1.png'),full_page=True)
     assert not errors,errors
     print('PASS: pet creation, diary, health, medication, fund, persistent guest records and JS error check')
     print('NOT TESTED: actual Supabase auth/RLS/storage, guest photo persistence, native notifications and StoreKit')
