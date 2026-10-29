@@ -2174,7 +2174,7 @@
           "module": "離線、備份與恢復",
           "title": "登入帳號離線佇列",
           "acceptance_criteria": "可安全保存待同步紀錄，重開仍在；換帳號隔離，具操作 ID 與重試去重。",
-          "status": "草案已有本機驗證／尚未接上 App",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
