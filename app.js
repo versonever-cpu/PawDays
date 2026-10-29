@@ -1260,12 +1260,63 @@ function observationToday(){
  return '<section class="daily-observations" aria-label="今日觀察">'+section('日常觀察','dailyReminder','⏰ 提醒設定')+dailyReminderBanner()+'<p class="caption">今天已有填報 '+filled.size+' / 6 項</p><div class="observation-grid">'+groups.map(([key,g])=>{const latest=rows.find(r=>g.kinds.includes(r.kind));return '<button type="button" class="panel panel-button observation-group '+key+'" data-action="observationGroup" data-id="'+key+'"><strong>'+g.emoji+' '+g.label+' <span class="record-plus" aria-hidden="true">＋</span></strong><span class="desc">'+esc(latest?OBSERVATIONS[latest.kind].label+' · '+observationStatus(latest)+' · '+observationTime(latest):'今日尚未記錄')+'</span><span class="observation-last">'+esc(key==='diet'?'喝水、乾糧、罐頭、零食':key==='elimination'?'便便、尿尿與排泄狀態':'嘔吐（毛球、黃水…）與精神')+'</span></button>'}).join('')+groomingTile()+'</div><button type="button" class="button outline wide" data-action="recordRecommendations">＋ 新增紀錄 · 常用推薦</button><div class="two-buttons"><button type="button" class="button outline" data-action="trackerSettings">⚙️ 管理卡片</button><button type="button" class="button outline" data-action="healthAssessment">📋 健康評估表</button></div>'+'<button type="button" class="button outline wide" data-action="observationTrends">📊 日常觀察趨勢</button>'+observationUndoNotice()+'</section>';
 }
 
+function observationHistoryContext(){
+ const scope=trackerKey();
+ if(meta.observationHistoryScope!==scope){
+  meta.observationHistoryScope=scope;meta.observationHistoryMode='all';
+  meta.observationHistoryDate=localDate();meta.observationHistoryHour='';
+  meta.observationKindFilter='';meta.observationLimit=20;
+ }
+ return {mode:meta.observationHistoryMode||'all',date:meta.observationHistoryDate||localDate(),hour:meta.observationHistoryHour||''};
+}
+// Sum only recorded values from the same observation kind, food and physical unit.
+// Unknown/unobserved/blank entries never become numeric zero.
+function observationDailyTotals(rows){
+ const groups=new Map();
+ for(const r of rows){
+  if(!observationKnown(r))continue;
+  const unit=r.amount!=null?r.unit:(r.event_count!=null?'次':null);
+  const value=unit==='次'?Number(r.event_count):Number(r.amount);
+  if(!unit||!Number.isFinite(value)||value<0)continue;
+  const label=OBSERVATIONS[r.kind].label+(r.kind==='appetite'?' · '+(r.food_type||'未分類'):'');
+  const key=JSON.stringify([r.kind,r.kind==='appetite'?r.food_type||'':null,unit]);
+  const total=groups.get(key)||{label,unit,value:0,count:0};
+  total.value+=value;total.count++;groups.set(key,total);
+ }
+ if(!groups.size)return '<p class="caption">本日沒有可加總的已填份量或次數；未知資料不補零。</p>';
+ return '<div class="observation-daily-totals" aria-label="本日已填紀錄小計">'+
+  [...groups.values()].map(g=>'<p class="caption" data-observation-total>'+esc(g.label)+'：'+esc(Number(g.value.toFixed(2)))+' '+esc(g.unit)+'（'+g.count+' 筆已填）</p>').join('')+
+  '<p class="caption">僅合計已填數值；不同項目、食物、單位分開，不推估全天總量。</p></div>';
+}
 function observationHistory(){
  if(!observationsReady())return '';
- const kind=meta.observationKindFilter||'',all=observationRows(kind),rows=all.slice(0,meta.observationLimit||20);
- return '<section class="observation-history">'+section('觀察歷史')+'<label class="field" for="observation-filter">觀察類型</label><select class="input" id="observation-filter" data-observation-filter>'+editOptions([['','全部觀察'],...Object.entries(OBSERVATIONS).map(([k,v])=>[k,v.label])],kind)+'</select>'+
- (rows.length?rows.map(r=>row(OBSERVATIONS[r.kind].emoji,OBSERVATIONS[r.kind].label+' · '+observationDetail(r),r.occurred_on+' '+observationTime(r)+' ('+observationZone(r.utc_offset_minutes)+') · '+(r.recorded_by?'本人記錄':'本機記錄'),editButton('editObservation',r.id))).join(''):empty('尚無這類觀察。從上方選一項記錄；沒有填報不會補成正常。'))+
- (rows.length<all.length?'<button type="button" class="button secondary wide" data-action="observationMore">查看更多（目前 '+rows.length+' / '+all.length+' 筆）</button>':'')+'</section>';
+ const view=observationHistoryContext(),kind=meta.observationKindFilter||'';
+ const source=observationRows(kind),byDate=view.mode==='all'?source:source.filter(r=>r.occurred_on===view.date);
+ const all=view.mode==='hour'&&view.hour?byDate.filter(r=>observationTime(r).slice(0,2)===view.hour):byDate;
+ const rows=all.slice(0,meta.observationLimit||20);
+ const details=r=>row(OBSERVATIONS[r.kind].emoji,OBSERVATIONS[r.kind].label+' · '+observationDetail(r),
+  r.occurred_on+' '+observationTime(r)+' ('+observationZone(r.utc_offset_minutes)+') · '+(r.recorded_by?'本人記錄':'本機記錄'),
+  editButton('editObservation',r.id));
+ let history='';
+ if(view.mode==='day'){
+  history='<div data-obs-day="'+esc(view.date)+'">'+observationDailyTotals(byDate)+rows.map(details).join('')+'</div>';
+ }else if(view.mode==='hour'){
+  const buckets=new Map();
+  for(const r of rows){const hour=observationTime(r).slice(0,2),items=buckets.get(hour)||[];items.push(r);buckets.set(hour,items)}
+  history=observationDailyTotals(byDate)+[...buckets].map(([hour,items])=>
+   '<div data-obs-hour="'+esc(hour)+'"><h4>'+esc(hour)+':00–'+esc(hour)+':59</h4>'+items.map(details).join('')+'</div>').join('');
+ }else history=rows.map(details).join('');
+ return '<section class="observation-history">'+section('觀察歷史')+
+  '<label class="field" for="observation-filter">觀察類型</label><select class="input" id="observation-filter" data-observation-filter>'+
+  editOptions([['','全部觀察'],...Object.entries(OBSERVATIONS).map(([k,v])=>[k,v.label])],kind)+'</select>'+
+  '<div class="segmented" aria-label="觀察歷史瀏覽方式">'+
+  [['all','全部紀錄'],['day','按日期'],['hour','按小時']].map(([mode,label])=>'<button type="button" class="'+(view.mode===mode?'on':'')+'" aria-pressed="'+(view.mode===mode)+'" data-action="observationHistoryMode" data-id="'+mode+'">'+label+'</button>').join('')+'</div>'+
+  (view.mode==='all'?'':'<label class="field" for="observation-history-date">紀錄日期</label><input class="input" type="date" id="observation-history-date" data-observation-date max="'+localDate()+'" value="'+esc(view.date)+'">')+
+  (view.mode==='hour'?'<label class="field" for="observation-history-hour">時段</label><select class="input" id="observation-history-hour" data-observation-hour>'+
+    editOptions([['','全部時段'],...Array.from({length:24},(_,h)=>[String(h).padStart(2,'0'),String(h).padStart(2,'0')+':00–'+String(h).padStart(2,'0')+':59'])],view.hour)+'</select>':'')+
+  '<p class="caption" data-observation-count>符合條件 '+all.length+' 筆'+(view.mode==='all'?'':' · '+esc(view.date))+'</p>'+
+  (rows.length?history:empty('這個條件沒有觀察紀錄；未填報不會補成正常。'))+
+  (rows.length<all.length?'<button type="button" class="button secondary wide" data-action="observationMore">查看更多（目前 '+rows.length+' / '+all.length+' 筆）</button>':'')+'</section>';
 }
 /* Vet-facing brief: one line per item, counts only. Full detail stays in history / assessment. */
 function observationBriefLines(from=addDays(localDate(),-6),to=localDate()){
@@ -3376,6 +3427,10 @@ if(action==='editObservation'){
  const row=observationRows().find(r=>r.id===id);if(!row)throw Error('找不到目前毛孩的觀察');
  return observationForm(row.kind,id);
 }
+if(action==='observationHistoryMode'){
+ if(!['all','day','hour'].includes(id))throw Error('瀏覽方式不正確');
+ observationHistoryContext();meta.observationHistoryMode=id;meta.observationHistoryHour='';meta.observationLimit=20;render();return
+}
 if(action==='observationMore'){meta.observationLimit=(meta.observationLimit||20)+20;render();return}
 if(action==='observationRepeat'){
  const form=document.querySelector('form[data-form=observation]'),c=form?._observationContext;
@@ -3668,6 +3723,8 @@ if(t?.matches?.('[data-weight-unit]')){
  t.form?.querySelector('[data-weight-confirmation]')?.remove();if(t.form)syncWeightPreview(t.form);refreshNumpad(t.form?.closest('.modal'));
 }
 if(t?.matches?.('[data-observation-filter]')){meta.observationKindFilter=t.value;meta.observationLimit=20;render()}
+ if(t?.matches?.('[data-observation-date]')){if(!validDate(t.value)||t.value>localDate())throw Error('請選擇有效的觀察日期');observationHistoryContext();meta.observationHistoryDate=t.value;meta.observationHistoryHour='';meta.observationLimit=20;render()}
+ if(t?.matches?.('[data-observation-hour]')){if(t.value!==''&&!/^(?:[01][0-9]|2[0-3])$/.test(t.value))throw Error('時段不正確');observationHistoryContext();meta.observationHistoryHour=t.value;meta.observationLimit=20;render()}
 if(t?.matches?.('input[name=status]')&&t.form?.dataset.form==='observation')syncObservationInputs(t.form);
 if(t?.matches?.('select[name=active]')){const button=t.form?.querySelector('[data-med-calendar]');if(button)button.disabled=t.value!=='yes'}if(t?.matches?.('[data-repeat-select]')){const form=t.closest('form');syncMedicationCycle(form);form?.querySelectorAll('[data-show-for]').forEach(el=>{el.hidden=!el.dataset.showFor.split(' ').includes(t.value)});const label=form?.querySelector('label[for=field-start_on]');if(label)label.textContent=t.value==='once'?'日期':'開始日期'}refreshNumpad(t.closest?.('.modal'));if(t?.matches?.('[data-autosubmit]')&&t.files?.length)t.form?.requestSubmit()});
 document.addEventListener('submit',async event=>{
