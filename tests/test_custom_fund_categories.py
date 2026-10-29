@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     form.locator('input[value=特別營養]').check()
     form.locator('[name=amount]').fill('300')
     form.locator('[name=note]').fill('家庭購買')
-    form.locator('button[type=submit]').click()
+    form.locator('button:not([type=button])').click()
     page.locator('form[data-form=fund]').wait_for(state='detached')
     original=page.evaluate('meta.state.fund_transactions[0]')
     assert original['note']=='分類：特別營養\n家庭購買',original
