@@ -801,7 +801,7 @@ function syncRetentionForm(form,force=false){
  form.querySelector('[data-retention-review]').textContent=off?'儲存：保留全部紀錄':'下一步：啟用前確認';
  // WebKit can dispatch a delayed change on blur after submit. Invalidate consent
  // only when an option actually changes, not when its unchanged value is repeated.
- form.querySelector('[data-retention-confirm]').replaceChildren();delete form._retentionPending;form.querySelector('[data-retention-review]').hidden=false;refreshNumpad(form.closest('.modal'));
+ form.querySelector('[data-retention-confirm]').replaceChildren();delete form._retentionPending;form.querySelector('[data-retention-review]').hidden=false;refreshNumericInputs(form.closest('.modal'));
 }
 function retentionSelection(form){
  if(form.elements.scope.value!==retentionScope()||!currentPet())throw Error('帳號或毛孩已切換，請重新開啟保留設定');
@@ -934,8 +934,7 @@ function observationBatchForm(group){
   rows.map(rowHtml).join('')+
   '<button type="button" class="button secondary wide" data-action="observationBatchRepeat">帶入上次狀態</button>'+
   '<p class="smallprint observation-feedback" data-observation-feedback role="status" aria-live="polite"></p>'+
-  '<button type="button" class="button wide sticky-save" data-batch-submit data-action="observationBatchSave">儲存（尚未選擇）</button>'+
-  '<p class="smallprint batch-detail-links">需要「未觀察／不確定」或單項詳細欄位：'+[...new Set(rows.map(r=>r.kind))].map(k=>'<button type="button" class="mini-button" data-action="observation" data-id="'+k+'">'+OBSERVATIONS[k].emoji+' '+OBSERVATIONS[k].label+'</button>').join(' ')+'</p></form>');
+  '<p class="smallprint batch-detail-links">需要「未觀察／不確定」或單項詳細欄位：'+[...new Set(rows.map(r=>r.kind))].map(k=>'<button type="button" class="mini-button" data-action="observation" data-id="'+k+'">'+OBSERVATIONS[k].emoji+' '+OBSERVATIONS[k].label+'</button>').join(' ')+'</p><div class="sheet-savebar batch-savebar"><button type="button" class="button wide" data-batch-submit data-action="observationBatchSave">儲存（尚未選擇）</button></div></form>');
  const form=document.querySelector('form[data-form=observationBatch]');
  form._batch={mode:meta.mode,owner:meta.user?.id||null,petId:pet.id,group,ids:Object.fromEntries(rows.map(r=>[r.key,uuid()])),saved:{},chips:{}};
  syncObservationBatch(form);
@@ -1417,11 +1416,12 @@ function observationTemplateValues(r){
 function observationTemplateSave(recordId){
  const source=observationRows().find(r=>r.id===recordId);
  if(!source)throw Error('找不到目前毛孩的原紀錄');
- const templates=observationTemplates();
+ const templates=observationTemplates(),values=observationTemplateValues(source);
+ if(templates.some(item=>JSON.stringify(observationTemplateValues(item.values))===JSON.stringify(values))){toast('這個常用範本已經存在');return}
  if(templates.length>=20)throw Error('常用範本已達上限，請先移除不用的範本');
  const label=(OBSERVATIONS[source.kind].label+(source.food_type?' · '+source.food_type:'')+
   (foodBrandParts(source).brand?' · '+foodBrandParts(source).brand:'')).slice(0,60);
- saveObservationTemplates([...templates,{id:uuid(),label,values:observationTemplateValues(source)}]);
+ saveObservationTemplates([...templates,{id:uuid(),label,values}]);
  toast('已存成此裝置的常用範本；原紀錄沒有改動');
 }
 function observationTemplateManage(){
@@ -1620,7 +1620,7 @@ function weightNumber(kg){return Number(kg).toLocaleString('zh-TW',{maximumFract
 function weightLabel(kg){return weightNumber(kg)+' kg（'+Math.round(Number(kg)*1000)+' g）'}
 function weightAxisPrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-weight-axis:'+trackerKey())||'null');if(p?.mode==='custom'&&Number.isFinite(p.low)&&Number.isFinite(p.high)&&p.low>=0&&p.high<=500&&p.high>p.low)return p}catch{}return {mode:'auto'}}
 function weightAxisBounds(rows){const values=rows.map(r=>Number(r.weight_kg)),min=Math.min(...values),max=Math.max(...values),pad=Math.max((max-min)*.15,max*.02,.01),p=weightAxisPrefs();return p.mode==='custom'?{low:Math.min(p.low,min),high:Math.max(p.high,max),expanded:min<p.low||max>p.high,prefs:p}:{low:Math.max(0,min-pad),high:max+pad,expanded:false,prefs:p}}
-function syncWeightAxis(form){const custom=form.elements.axis_mode.value==='custom';for(const n of ['axis_low','axis_high'])form.elements[n].disabled=!custom;form.querySelector('.time-row').hidden=!custom;refreshNumpad(form.closest('.modal'))}
+function syncWeightAxis(form){const custom=form.elements.axis_mode.value==='custom';for(const n of ['axis_low','axis_high'])form.elements[n].disabled=!custom;form.querySelector('.time-row').hidden=!custom;refreshNumericInputs(form.closest('.modal'))}
 function weightAxisModal(){const p=weightAxisPrefs();return modal('體重圖表界線','<p class="caption">'+esc(currentPet().name)+' · 只調整這台裝置的圖表，不改變原始體重。界線是顯示範圍，不是健康標準。</p><form data-form="weightAxis"><input type="hidden" name="scope" value="'+esc(trackerKey())+'"><label class="field">顯示方式</label><select class="input" name="axis_mode"><option value="auto"'+(p.mode==='auto'?' selected':'')+'>自動依資料調整</option><option value="custom"'+(p.mode==='custom'?' selected':'')+'>自訂上下限</option></select><div class="time-row two"><div>'+field('下限 kg','axis_low','number','min="0" max="499.99" step="0.01" inputmode="decimal" value="'+(p.low??'')+'"')+'</div><div>'+field('上限 kg','axis_high','number','min="0.01" max="500" step="0.01" inputmode="decimal" value="'+(p.high??'')+'"')+'</div></div><p class="smallprint">有資料超出自訂範圍時，圖表會註明並擴展範圍，保留全部點位。</p><button type="submit" class="button wide">儲存圖表設定</button></form>')}
 function parseWeight(value,unit='kg'){
  if(!['kg','g'].includes(unit)||!/^\d+(?:\.\d+)?$/.test(String(value).trim()))throw Error(t('weight.invalid'));
@@ -1640,7 +1640,7 @@ function convertWeightUnit(value,toGrams){
 function syncWeightPreview(form){
  const slot=form?.querySelector('[data-weight-preview]');if(!slot)return;
  const value=String(form.elements.weight_value?.value||'').trim(),unit=form.elements.weight_unit?.value||'kg';
- if(!value){slot.textContent='';return}
+ if(!value||/^\d+\.$/.test(value)){slot.textContent='';return}
  try{const kg=parseWeight(value,unit);slot.textContent=t('weight.preview.ok',{kg:weightNumber(kg),g:String(Math.round(kg*1000))})}catch(error){slot.textContent=error.message||''}
 }
 function confirmWeightDifference(form,kg,date,excludeId){
@@ -2689,7 +2689,7 @@ function lockShareButtons(sheet,locked){sheet.querySelectorAll('[data-action=sha
 function applyShareSelection(sheet){
  if(!shareSheetAlive(sheet))throw Error('帳號或毛孩已切換');const state=sheet._share,chosen=shareSelection(sheet),parts=state.parts.filter((p,i)=>chosen.includes(String(i))).map(p=>p.lines.join('\n'));
  let text=parts.join('\n');if(!chosen.includes('chip'))text=text.split('\n').filter(l=>!/^晶片號碼[：:]/.test(l)).join('\n');
- sheet.querySelector('#care-handoff-text').value=text;state.generated=text;state.applied=chosen;state.pending=false;sheet.querySelector('[data-share-warning]')?.remove();lockShareButtons(sheet,!text.trim());clearCareDocument(sheet);
+ sheet.querySelector('#care-handoff-text').value=text;fitSharePreview(sheet);state.generated=text;state.applied=chosen;state.pending=false;sheet.querySelector('[data-share-warning]')?.remove();lockShareButtons(sheet,!text.trim());clearCareDocument(sheet);
 }
 function changeShareSelection(sheet){
  if(!shareSheetAlive(sheet))throw Error('帳號或毛孩已切換');clearCareDocument(sheet);const state=sheet._share,box=sheet.querySelector('#care-handoff-text'),chosen=shareSelection(sheet);
@@ -2698,12 +2698,18 @@ function changeShareSelection(sheet){
  state.pending=true;lockShareButtons(sheet,true);
  if(!sheet.querySelector('[data-share-warning]')){const warning=document.createElement('div');warning.dataset.shareWarning='';warning.className='card-note';warning.setAttribute('role','alert');warning.innerHTML='<p>預覽有手動修改，篩選尚未套用。請選擇如何保留內容，再分享。</p><button type="button" class="button outline wide" data-action="keepShareEdits">保留手動內容與原分享項目</button><button type="button" class="button wide" data-action="applyShareFilter">重新產生預覽（取代手動修改）</button>';box.before(warning)}
 }
+function fitSharePreview(sheet){
+ const box=sheet?.querySelector('#care-handoff-text');if(!box)return;
+ if(!box.getClientRects().length)return;
+ box.style.height='auto';box.style.height=Math.max(280,box.scrollHeight+2)+'px';
+ box.style.overflowY='hidden';box.style.resize='none';
+}
 function enhanceShareSheet(sheet){
  const box=sheet.querySelector('#care-handoff-text');if(!box)return;const lines=box.value.split('\n'),parts=[];
  for(const line of lines){if(/^【.*】$/.test(line)||!parts.length)parts.push({title:/^【.*】$/.test(line)?line.slice(1,-1):'內容',lines:[]});parts.at(-1).lines.push(line)}
  const containsChip=lines.some(l=>/^晶片號碼[：:]/.test(l)),options=document.createElement('details');options.className='share-options';options.innerHTML='<summary>選擇分享內容</summary><p class="caption">'+esc(currentPet()?.name||'')+' · 勾選要保留的段落，確認下方預覽再分享。</p><fieldset><legend>分享哪些資訊</legend>'+parts.map((part,i)=>'<label><input type="checkbox" data-share-part="'+i+'" checked> '+esc(part.title)+'</label>').join('')+(containsChip?'<label><input type="checkbox" data-share-part="chip" checked> 包含晶片號碼（敏感資訊）</label>':'')+'</fieldset>';
  box.before(options);const tools=document.createElement('div');tools.innerHTML='<button type="button" class="button outline wide" data-action="prepareCareDocument">準備列印／文件</button><div data-care-document></div>';const after=box.nextElementSibling;after?.matches('.two-buttons')?after.after(tools):box.after(tools);
- sheet._share={scope:[meta.mode,meta.user?.id||null,currentPet()?.id],parts,generated:box.value,applied:shareSelection(sheet),pending:false};
+ sheet._share={scope:[meta.mode,meta.user?.id||null,currentPet()?.id],parts,generated:box.value,applied:shareSelection(sheet),pending:false};if(after?.matches('.two-buttons'))after.classList.add('share-savebar');fitSharePreview(sheet);
 }
 function prepareCareDocument(){
  const sheet=assertShareSheet(),text=sheet.querySelector('#care-handoff-text').value;if(!text.trim())throw Error('請保留至少一段要輸出的內容');clearCareDocument(sheet);
@@ -2716,51 +2722,54 @@ function discardPreparedBackup(){
  if(meta.preparedBackup?.url)URL.revokeObjectURL(meta.preparedBackup.url);
  meta.preparedBackup=null;
 }
-function numpadIsDecimal(input){const step=input?.dataset.numStep||input?.getAttribute('step')||'1';return step==='any'||step.includes('.')||Number(step)<1}
 function numericFieldVisible(input){return input?.isConnected&&!input.matches(':disabled')&&input.getClientRects().length>0}
-function refreshNumpad(sheet){
- const pad=sheet?.querySelector('.numpad');if(!pad)return;
- const inputs=[...sheet.querySelectorAll('[data-numpad="1"]')],input=numericFieldVisible(sheet._numpadTarget)?sheet._numpadTarget:inputs.find(numericFieldVisible);
- sheet._numpadTarget=input||null;pad.hidden=!input||Boolean(sheet._numpadDismissed);inputs.forEach(n=>n.classList.toggle('numpad-target',n===input));if(!input)return;
- const saving=input.form?.dataset.saving==='true'||meta.busy;pad.querySelectorAll('[data-numkey]').forEach(b=>b.disabled=Boolean(saving));
- const decimal=pad.querySelector('[data-numkey="."]');decimal.disabled=Boolean(saving)||!numpadIsDecimal(input);decimal.setAttribute('aria-disabled',String(decimal.disabled));
- pad.querySelector('[data-numpad-context]').textContent=t('numpad.editing',{field:input.labels?.[0]?.textContent.trim()||input.name});pad.querySelector('[data-numpad-value]').textContent=input.value||'—';
-}
-function ensureNumpad(sheet){
- // Native fund keyboard is handled by Safari/Chromium; retain the custom pad for weight and observations.
- const inputs=[...sheet.querySelectorAll('input[type=number]:not([data-native-keypad="1"]),input[data-numpad="1"]')];if(!inputs.length)return;
- for(const input of inputs){if(input.dataset.numpad==='1')continue;input.dataset.numpad='1';input.dataset.numStep=input.getAttribute('step')||'1';input.setAttribute('inputmode','none');input.setAttribute('autocomplete','off');input.setAttribute('autocorrect','off');input.spellcheck=false;if(input.type==='number')input.type='text'}
- if(!sheet.querySelector('.numpad')){
-  const pad=document.createElement('div');pad.className='numpad';pad.setAttribute('role','group');pad.setAttribute('aria-label',t('numpad.label'));
-  pad.innerHTML='<div class="numpad-caption"><span data-numpad-context></span><output data-numpad-value aria-live="polite"></output><button type="button" class="numpad-key numpad-clear" data-numkey="clear">'+esc(t('numpad.clear'))+'</button><button type="button" class="numpad-key numpad-done" data-numkey="done">'+esc(t('numpad.done'))+'</button></div>'+['1','2','3','4','5','6','7','8','9','.','0','back'].map(k=>'<button type="button" class="numpad-key" data-numkey="'+k+'"'+(k==='back'?' aria-label="'+esc(t('numpad.back'))+'"':'')+'>'+(k==='back'?'⌫':k)+'</button>').join('');
-  const form=sheet.querySelector('form');if(form)form.after(pad);else sheet.append(pad);
+function enhanceNumericInputs(sheet){
+ if(!sheet)return;
+ // Existing native fund inputs remain native. Every other numeric control uses
+ // the system keyboard at the focused field; text preserves caret and partial decimals.
+ sheet.querySelectorAll('.numpad').forEach(pad=>pad.remove());
+ for(const input of sheet.querySelectorAll('input[type=number]:not([data-native-keypad="1"]),input[data-numeric-input="1"],input[data-numpad="1"]')){
+  const step=input.getAttribute('step')||'1',decimal=step==='any'||Number(step)<1||step.includes('.');
+  input.type='text';input.dataset.numericInput='1';input.dataset.nativeKeypad='1';input.dataset.numStep=step;
+  delete input.dataset.numpad;input.classList.remove('numpad-target');
+  input.inputMode=decimal?'decimal':'numeric';input.enterKeyHint='done';input.autocomplete='off';
+  input.setAttribute('autocorrect','off');input.spellcheck=false;
  }
- refreshNumpad(sheet);
 }
-function applyNumkey(key){
- const sheet=key.closest('.modal'),input=sheet?._numpadTarget;if(!numericFieldVisible(input)||key.disabled||meta.busy||input.form?.dataset.saving==='true')return;
- if(key.dataset.numkey==='done'){sheet._numpadDismissed=true;refreshNumpad(sheet);const save=input.form?.querySelector('button[type=submit],button:not([type])');save?.scrollIntoView({block:'center'});save?.focus({preventScroll:true});return}
- const k=key.dataset.numkey,old=String(input.value||''),start=input.selectionStart??old.length,end=input.selectionEnd??start;let value,caret;
- if(k==='clear'){value='';caret=0}
- else if(k==='back'){const from=start===end?Math.max(0,start-1):start;value=old.slice(0,from)+old.slice(end);caret=from}
- else{
-  if(!/^(?:[0-9]|\.)$/.test(k)||k==='.'&&!numpadIsDecimal(input))return;
-  value=old.slice(0,start)+k+old.slice(end);caret=start+1;
-  if(value==='.') {value='0.';caret=2}
-  if(!/^\d*(?:\.\d*)?$/.test(value)||value.replace('.','').length>16)return;
-  const step=input.dataset.numStep||'1',precision=step==='any'?8:(step.split('.')[1]?.length||0);if((value.split('.')[1]?.length||0)>precision)return;
- }
- input.value=value;input.setSelectionRange(caret,caret);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));refreshNumpad(sheet);
-}
-function validateNumpadFields(form){
+function refreshNumericInputs(sheet){enhanceNumericInputs(sheet)}
+function validateNumericFields(form){
  if(form.noValidate||form.dataset.form==='quickWeight')return;
- for(const input of form.querySelectorAll('[data-numpad="1"]')){
+ for(const input of form.querySelectorAll('[data-numeric-input="1"]')){
   if(!numericFieldVisible(input)||!input.value.trim())continue;
-  // A pasted or hardware-keyboard value such as 1e3 or 0x10 passes <input type=number> parsing; only plain decimals are allowed.
-  if(!/^\d+(?:\.\d+)?$/.test(input.value)){input.focus();throw Error(t('number.invalid',{field:input.labels?.[0]?.textContent.trim()||input.name,min:input.min||'−∞',max:input.max||'∞',step:input.getAttribute('step')||'1'}))}
-  const probe=document.createElement('input');probe.type='number';for(const name of ['min','max','step'])if(input.hasAttribute(name))probe.setAttribute(name,input.getAttribute(name));probe.value=input.value;
-  if(!probe.value||!probe.checkValidity()){input.focus();throw Error(t('number.invalid',{field:input.labels?.[0]?.textContent.trim()||input.name,min:input.min||'−∞',max:input.max||'∞',step:input.getAttribute('step')||'1'}))}
+  const invalid=()=>{input.focus();throw Error(t('number.invalid',{field:input.labels?.[0]?.textContent.trim()||input.name,min:input.min||'−∞',max:input.max||'∞',step:input.getAttribute('step')||'1'}))};
+  if(!/^\d+(?:\.\d+)?$/.test(input.value))invalid();
+  const probe=document.createElement('input');probe.type='number';
+  for(const name of ['min','max','step'])if(input.hasAttribute(name))probe.setAttribute(name,input.getAttribute(name));
+  probe.value=input.value;if(!probe.value||!probe.checkValidity())invalid();
  }
+}
+function syncUsableViewport(){
+ const viewport=window.visualViewport,height=viewport?.height||window.innerHeight;
+ document.documentElement.style.setProperty('--usable-viewport-height',Math.max(120,Math.round(height))+'px');
+ document.documentElement.style.setProperty('--usable-viewport-top',Math.max(0,Math.round(viewport?.offsetTop||0))+'px');
+ const sheet=document.querySelector('.modal');if(sheet)fitSharePreview(sheet);
+}
+function resumeDraftEditing(source){
+ const sheet=source?.closest('.modal');if(!sheet?.querySelector('[data-draft-warning]'))return;
+ sheet._pendingAction=null;sheet.querySelector('[data-draft-warning]').remove();
+}
+function startFormProgress(form,button){
+ const original=button?.textContent;
+ const label=form.dataset.form==='verifyBackup'?'檢查中…':form.dataset.form==='restoreGuest'?'還原中…':
+  ['login','verifyEmailOtp','verifyMagicLink','avatarUpload'].includes(form.dataset.form)?'處理中…':'儲存中…';
+ if(button)button.textContent=label;
+ let status=form.querySelector('[data-observation-feedback]'),created=false;
+ if(!status){
+  status=document.createElement('p');status.className='smallprint form-progress';status.dataset.formProgress='';status.setAttribute('role','status');
+  status.textContent=label;button?.before(status);created=true;
+ }
+ const timer=setTimeout(()=>{if(status?.isConnected&&form.dataset.saving==='true')status.textContent='仍在處理，請先保留這個畫面。';},8000);
+ return ()=>{clearTimeout(timer);if(created)status?.remove();if(button?.isConnected)button.textContent=original;};
 }
 let modalReturnFocus=null;
 function modal(title,content){
@@ -2774,7 +2783,7 @@ function modal(title,content){
  meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="關閉">✕</button></div>${content}</div></div>`;
  const sheet=$('overlay').querySelector('.modal');sheet.tabIndex=-1;
  sheet.querySelectorAll('label.field:not([for])').forEach((label,i)=>{let input=label.nextElementSibling;if(!input?.matches('input,select,textarea'))input=input?.querySelector('input,select,textarea');if(input){if(!input.id)input.id='sheet-field-'+i;label.htmlFor=input.id}});
- enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);ensureNumpad(sheet);sheet._initial=modalDraftSnapshot(sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
+ enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);enhanceNumericInputs(sheet);sheet._initial=modalDraftSnapshot(sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
 }
 function modalDraftSnapshot(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))}
 function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','activityManual','trackerSettings','dailyReminder','anniversaryReminder','weightAxis','appearance','locale','retention'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
@@ -3871,7 +3880,7 @@ if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','
 if(type==='goal'){const amt=fundWholeAmount(v.goal,true);await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-verified-groups-fund-cents-20261030';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-native-numbers-video-20261030';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
@@ -3972,8 +3981,8 @@ if(action==='observationBatchRepeat')return observationBatchRepeat();
 if(action==='observationBatchSave'){
  // Explicit button (not native submit): saving never depends on browser form-validation quirks.
  const form=document.querySelector('form[data-form=observationBatch]'),btn=form?.querySelector('[data-batch-submit]');if(!form||form.dataset.saving==='true')return;
- form.dataset.saving='true';if(btn)btn.disabled=true;
- try{await saveObservationBatch(form)}finally{if(form.isConnected){form.dataset.saving='false';if(btn)btn.disabled=false;syncObservationBatch(form)}}
+ form.dataset.saving='true';if(btn)btn.disabled=true;const stopProgress=startFormProgress(form,btn);
+ try{await saveObservationBatch(form)}finally{stopProgress();if(form.isConnected){form.dataset.saving='false';if(btn)btn.disabled=false;syncObservationBatch(form)}}
  return;
 }
 if(action==='foodObservation'){if(!['乾糧','罐頭','零食','其他食物'].includes(id))throw Error('食物分類不正確');return observationForm('appetite','',id)}
@@ -4278,7 +4287,7 @@ if(action==='medCalendar')return openCalendarConfirm('med',id);
 if(action==='pickMinutes'){const input=document.querySelector('form[data-form=activityManual] [name=minutes]');if(input){input.value=String(Number(id));document.querySelectorAll('[data-action=pickMinutes]').forEach(b=>b.classList.toggle('on',b.dataset.id===id))}return}
 if(action==='addRoutine')return routineForm();
 if(action==='editRoutine'){const r=routineRows().find(x=>x.id===id);if(!r)throw Error('找不到這個例行照護');return routineForm(r)}
-if(action==='routinePreset'){const form=document.querySelector('form[data-form=routine]');const k=ROUTINE_KINDS[id];if(!form||!k)return;form.elements.kind.value=id;form.elements.title.value=k[1];form.elements.repeat_every.value=k[2];form.elements.repeat_unit.value=k[3];form.querySelectorAll('[data-action=routinePreset]').forEach(b=>b.classList.toggle('on',b.dataset.id===id));if(id==='custom'){form.elements.title.value='';form.elements.title.focus()}syncRoutineForm(form);return}
+if(action==='routinePreset'){const form=document.querySelector('form[data-form=routine]');const k=ROUTINE_KINDS[id];if(!form||!k)return;resumeDraftEditing(form);form.elements.kind.value=id;form.elements.title.value=k[1];form.elements.repeat_every.value=k[2];form.elements.repeat_unit.value=k[3];form.querySelectorAll('[data-action=routinePreset]').forEach(b=>b.classList.toggle('on',b.dataset.id===id));if(id==='custom'){form.elements.title.value='';form.elements.title.focus()}syncRoutineForm(form);return}
 if(action==='routineDone')return completeRoutineToday(id,Number(slot||0));
 if(action==='routineBackfill'){const r=routineRows().find(x=>x.id===id&&!x.paused);if(!r)throw Error('請先恢復這個照護排程再補記');if(routineQuickAttempts.has(routineQuickKey(r)))throw Error('這個照護的完成結果尚待確認，請先重試原本的完成紀錄');return routineDoneModal(r)}
 if(action==='careSchedules'){close();meta.tab='health';render();document.querySelector('.care-routines')?.scrollIntoView({block:'start'});return}
@@ -4381,20 +4390,20 @@ if(action==='logout')return modal('確認登出雲端帳號','<div class="card-n
 if(action==='confirmLogout'){const c=await getClient();const {error}=await c.auth.signOut();if(error)throw error;if(meta.mode==='cloud')returnToGuest();toast('已登出雲端帳號；已切回本機資料')}}
 document.addEventListener('keydown',event=>{
  const sheet=$('overlay').querySelector('.modal');if(!sheet||document.querySelector('dialog[open]'))return;
+ if(event.key==='Enter'&&event.target.matches?.('[data-native-keypad="1"]')){event.preventDefault();event.target.blur();return;}
  if(event.key==='Escape'){event.preventDefault();handleAction('close').catch(e=>toast(e.message));return}
  if(event.key!=='Tab')return;
  const nodes=[...sheet.querySelectorAll('button:not(:disabled),input:not(:disabled):not([type=hidden]),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex="0"]')].filter(e=>e.getClientRects().length);
  const first=nodes[0],last=nodes.at(-1);if(!first){event.preventDefault();sheet.focus();return}
  if(event.shiftKey&&(document.activeElement===first||!sheet.contains(document.activeElement))){event.preventDefault();last.focus()}else if(!event.shiftKey&&(document.activeElement===last||!sheet.contains(document.activeElement))){event.preventDefault();first.focus()}
 });
-document.addEventListener('focusin',event=>{const input=event.target,sheet=input.closest?.('.modal');if(sheet&&!input.matches('[data-native-keypad="1"]')&&input.matches('input[type=number],input[data-numpad="1"]')){sheet._numpadDismissed=false;ensureNumpad(sheet);sheet._numpadTarget=input;refreshNumpad(sheet)}});
-document.addEventListener('mousedown',event=>{if(event.target.closest?.('[data-numkey]'))event.preventDefault()});
-document.addEventListener('click',async event=>{const key=event.target.closest?.('[data-numkey]');if(key){event.preventDefault();applyNumkey(key);return}const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;const savedFocus=rememberTaskControl(),taskRoot=document.querySelector('.modal .all-tasks'),savedSheetFocus=taskRoot?rememberTaskControl(taskRoot,taskViewKey(),meta.tab):null;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance','language'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'),'error')}finally{restoreTaskControl(savedFocus);const taskRoot=document.querySelector('.modal .all-tasks');if(taskRoot)restoreTaskControl(savedSheetFocus,taskRoot)}});
-document.addEventListener('input',event=>{const input=event.target;if(input.form?.dataset.form==='quickWeight'&&input.name==='weight_value')syncWeightPreview(input.form);if(input.matches?.('[data-numpad="1"]'))refreshNumpad(input.closest('.modal'));if(input.matches?.('[data-retention-choice]')&&input.form?.dataset.form==='retention')syncRetentionForm(input.form);if(input.id==='care-handoff-text'){const sheet=input.closest('.modal');clearCareDocument(sheet);if(sheet?._share)lockShareButtons(sheet,sheet._share.pending||!input.value.trim())}if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);if(input.form?.dataset.form==='petGroupFund')syncGroupFundPreview(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
+document.addEventListener('focusin',event=>{const sheet=event.target.closest?.('.modal');if(sheet)enhanceNumericInputs(sheet)});
+document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;const savedFocus=rememberTaskControl(),taskRoot=document.querySelector('.modal .all-tasks'),savedSheetFocus=taskRoot?rememberTaskControl(taskRoot,taskViewKey(),meta.tab):null;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance','language'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'),'error')}finally{restoreTaskControl(savedFocus);const taskRoot=document.querySelector('.modal .all-tasks');if(taskRoot)restoreTaskControl(savedSheetFocus,taskRoot)}});
+document.addEventListener('input',event=>{const input=event.target;if(input.form?.dataset.form==='quickWeight'&&input.name==='weight_value')syncWeightPreview(input.form);resumeDraftEditing(input.form||input);if(input.matches?.('[data-retention-choice]')&&input.form?.dataset.form==='retention')syncRetentionForm(input.form);if(input.id==='care-handoff-text'){const sheet=input.closest('.modal');fitSharePreview(sheet);clearCareDocument(sheet);if(sheet?._share)lockShareButtons(sheet,sheet._share.pending||!input.value.trim())}if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);if(input.form?.dataset.form==='petGroupFund')syncGroupFundPreview(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
 document.addEventListener('click',event=>{const t=event.target;if(!t?.matches?.('input[data-batch-chip]'))return;const form=t.form,b=form?._batch;if(!b)return;
  // Tapping the selected chip again clears that item, so one sheet can be corrected without reopening.
  if(b.chips[t.name]===t.value){t.checked=false;b.chips[t.name]=''}else b.chips[t.name]=t.value;syncObservationBatch(form)});
-document.addEventListener('change',event=>{const t=event.target;if(t.matches('[data-retention-choice]')&&t.form?.dataset.form==='retention')syncRetentionForm(t.form);if(t.matches('[data-share-part]')){try{changeShareSelection(t.closest('.modal'))}catch(e){toast(e.message)}return}
+document.addEventListener('change',event=>{const t=event.target;resumeDraftEditing(t.form||t);if(t.matches('[data-retention-choice]')&&t.form?.dataset.form==='retention')syncRetentionForm(t.form);if(t.matches('[data-share-part]')){try{changeShareSelection(t.closest('.modal'))}catch(e){toast(e.message)}return}
 if(t.form?.matches('form[data-form=medication],form[data-form=medicationEdit]')&&(t.matches('[data-repeat-select]')||['cycle_days','cycle_times'].includes(t.name)))syncMedicationCycle(t.form);
 if(t.form?.dataset.form==='weightAxis'&&t.name==='axis_mode')syncWeightAxis(t.form);
 if(t.form?.dataset.form==='observationTrends'&&t.name==='trend_kind'){const select=t.form.elements.trend_metric,options=trendMetrics(t.value);select.innerHTML=editOptions(options,options.some(([k])=>k===select.value)?select.value:'records')}
@@ -4410,27 +4419,29 @@ if(t?.matches?.('[data-memory-month]')){
 if(t?.matches?.('[data-weight-unit]')){
  const input=t.form?.elements.weight_value;
  if(input){const toGrams=t.value==='g',before=Number(input.value);if(input.value&&Number.isFinite(before))input.value=convertWeightUnit(input.value,toGrams);const step=toGrams?'10':'0.01';input.dataset.numStep=step;input.setAttribute('min',toGrams?'10':'0.01');input.setAttribute('max',toGrams?'499990':'499.99');input.setAttribute('step',step);input.placeholder=toGrams?tr('weight.placeholder.g'):tr('weight.placeholder.kg')}
- t.form?.querySelector('[data-weight-confirmation]')?.remove();if(t.form)syncWeightPreview(t.form);refreshNumpad(t.form?.closest('.modal'));
+ t.form?.querySelector('[data-weight-confirmation]')?.remove();if(t.form)syncWeightPreview(t.form);refreshNumericInputs(t.form?.closest('.modal'));
 }
 if(t?.matches?.('[data-observation-filter]')){meta.observationKindFilter=t.value;meta.observationLimit=20;render()}
  if(t?.matches?.('[data-observation-date]')){if(!validDate(t.value)||t.value>localDate())throw Error('請選擇有效的觀察日期');observationHistoryContext();meta.observationHistoryDate=t.value;meta.observationHistoryHour='';meta.observationLimit=20;render()}
  if(t?.matches?.('[data-observation-hour]')){if(t.value!==''&&!/^(?:[01][0-9]|2[0-3])$/.test(t.value))throw Error('時段不正確');observationHistoryContext();meta.observationHistoryHour=t.value;meta.observationLimit=20;render()}
 if(t?.matches?.('input[name=status]')&&t.form?.dataset.form==='observation')syncObservationInputs(t.form);
-if(t?.matches?.('select[name=active]')){const button=t.form?.querySelector('[data-med-calendar]');if(button)button.disabled=t.value!=='yes'}if(t?.matches?.('[data-repeat-select]')){const form=t.closest('form');syncMedicationCycle(form);form?.querySelectorAll('[data-show-for]').forEach(el=>{el.hidden=!el.dataset.showFor.split(' ').includes(t.value)});const label=form?.querySelector('label[for=field-start_on]');if(label)label.textContent=t.value==='once'?'日期':'開始日期'}refreshNumpad(t.closest?.('.modal'));if(t?.matches?.('[data-autosubmit]')&&t.files?.length)t.form?.requestSubmit()});
+if(t?.matches?.('select[name=active]')){const button=t.form?.querySelector('[data-med-calendar]');if(button)button.disabled=t.value!=='yes'}if(t?.matches?.('[data-repeat-select]')){const form=t.closest('form');syncMedicationCycle(form);form?.querySelectorAll('[data-show-for]').forEach(el=>{el.hidden=!el.dataset.showFor.split(' ').includes(t.value)});const label=form?.querySelector('label[for=field-start_on]');if(label)label.textContent=t.value==='once'?'日期':'開始日期'}refreshNumericInputs(t.closest?.('.modal'));if(t?.matches?.('[data-autosubmit]')&&t.files?.length)t.form?.requestSubmit()});
 document.addEventListener('submit',async event=>{
  const form=event.target.closest('form[data-form]');if(!form)return;event.preventDefault();
  if(meta.busy||form.dataset.saving==='true')return;
  form.querySelector('[data-form-error]')?.remove();form.setAttribute('aria-busy','true');
  form.dataset.saving='true';const submitter=event.submitter,buttons=[...form.querySelectorAll('button[type=submit],button:not([type])')],disabled=buttons.map(b=>b.disabled);
- buttons.forEach(b=>b.disabled=true);refreshNumpad(form.closest('.modal'));
- try{validateNumpadFields(form);await handleSubmit(form,submitter)}catch(error){
+ buttons.forEach(b=>b.disabled=true);const stopProgress=startFormProgress(form,submitter||buttons.find((b,i)=>!disabled[i]));refreshNumericInputs(form.closest('.modal'));
+ try{validateNumericFields(form);await handleSubmit(form,submitter)}catch(error){
   if(form.isConnected){const feedback=document.createElement('p');feedback.dataset.formError='';feedback.className='card-note form-error';feedback.setAttribute('role','alert');feedback.textContent=error.message||'這次尚未確認保存，請檢查輸入後重試';const save=form.querySelector('button[type=submit],button:not([type])');if(save)save.before(feedback);else form.append(feedback);feedback.scrollIntoView({block:'nearest'})}
 
   if(['observation','observationDelete'].includes(form.dataset.form)){if(observationContextAlive(form._observationContext)){observationFeedback(form,'未能儲存：'+(error.message||'請稍後重試')+'。輸入已保留。');toast(error.message||'未能儲存，請重試','error')}}
   else if(['verifyMagicLink','verifyEmailOtp'].includes(form.dataset.form))toast('登入未完成：'+(error.message||'驗證失敗'),'error');
   else{console.error(error);toast((form.dataset.form==='verifyBackup'?'檢查失敗：':form.dataset.form==='avatarUpload'?'照片無法開啟：':'未能儲存：')+(error.message||'未知錯誤'),'error')}
- }finally{form.removeAttribute('aria-busy');delete form.dataset.saving;buttons.forEach((button,i)=>{if(button.isConnected)button.disabled=disabled[i]});refreshNumpad(form.closest('.modal'))}
+ }finally{stopProgress();form.removeAttribute('aria-busy');delete form.dataset.saving;buttons.forEach((button,i)=>{if(button.isConnected)button.disabled=disabled[i]});refreshNumericInputs(form.closest('.modal'))}
 });
+window.visualViewport?.addEventListener('resize',syncUsableViewport);window.visualViewport?.addEventListener('scroll',syncUsableViewport);window.addEventListener('resize',syncUsableViewport);syncUsableViewport();
+document.addEventListener('toggle',event=>{if(event.target.matches?.('details[open]'))fitSharePreview(event.target.closest('.modal'));},true);
 let renderedLocalDay=localDate();
 setInterval(()=>{const day=localDate();if(day!==renderedLocalDay&&!meta.modal){renderedLocalDay=day;render()}const n=$('timer');if(n)n.textContent=timerString(walkElapsed())},500);
 window.addEventListener('offline',()=>{updateConnectionUI();toast('目前離線；雲端資料不會自動保存')});

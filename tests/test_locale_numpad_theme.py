@@ -48,7 +48,7 @@ with sync_playwright() as pw:
  expect(p.locator('.tabbar [data-tab=home] small')).to_have_text('ホーム')
  ev("handleAction('quickWeight')")
  assert p.locator('[data-weight-unit] option').nth(1).inner_text()=='g グラム'
- assert p.locator('.numpad').is_visible()
+ assert p.locator('.numpad').count()==0 and p.locator('[name=weight_value]').get_attribute('inputmode')=='decimal'
  p.locator('[data-action=close]').click()
  ev("handleAction('language')");p.locator('[name=locale_id][value=zh-TW]').check();p.locator('form[data-form=locale] button[type=submit]').click()
  expect(p.locator('.tabbar [data-tab=health] small')).to_have_text('健康')
@@ -60,14 +60,13 @@ with sync_playwright() as pw:
  ev("meta.mode='guest';meta.user=null;applyChrome();meta.tab='home';render()")
  # Food grams accept two decimal places from the same pad. Counts stay whole numbers.
  ev("handleAction('observation','appetite')");p.locator('[name=status][value=finished]').check();p.locator('[name=amount]').click()
- assert p.locator('.numpad [data-numkey="."]').is_enabled()
- for key in ['8','0','.','2','5']:
-  p.locator('.numpad [data-numkey="%s"]'%key).click()
+ assert p.locator('[name=amount]').get_attribute('inputmode')=='decimal'
+ p.keyboard.type('80.25')
  assert p.locator('[name=amount]').input_value()=='80.25'
  p.locator('form[data-form=observation] button[type=submit]').click()
  assert ev('meta.state.health_observations.at(-1).amount')==80.25 and ev("meta.state.health_observations.at(-1).unit")=='g'
  ev("handleAction('observation','stool')");p.locator('[name=event_count]').click()
- assert p.locator('.numpad [data-numkey="."]').is_disabled()
+ assert p.locator('[name=event_count]').get_attribute('inputmode')=='numeric' and p.locator('.numpad').count()==0
  p.locator('[data-action=close]').click()
  # Optional dark backgrounds and accents keep text, buttons, options and the pad readable.
  ev("""()=>{const id=currentPet().id;meta.state.medications=[{id:'med-theme',pet_id:id,name:'顏色藥',active:true,dose_times:['08:00'],repeat_kind:'daily'}];meta.tab='home'}""")
@@ -84,7 +83,7 @@ with sync_playwright() as pw:
   assert contrast(body[0],body[1])>=4.5,(mode,surface,accent,body)
   ev("handleAction('appearance')");readable((mode,surface,accent,'appearance'))
   p.locator('[data-action=close]').click()
-  ev("handleAction('quickWeight')");readable((mode,surface,accent,'weight'));heights=p.locator('.numpad-key').evaluate_all('ns=>ns.map(n=>n.getBoundingClientRect().height)');assert heights and min(heights)>=52,(mode,surface,accent,heights)
+  ev("handleAction('quickWeight')");readable((mode,surface,accent,'weight'));assert p.locator('[name=weight_value]').bounding_box()['height']>=44 and p.locator('.numpad').count()==0
   p.locator('[data-action=close]').click()
  ev("localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:'system',accent:'forest',surface:'black'}));applyAppearance()")
  p.emulate_media(color_scheme='dark');expect(p.locator('html')).to_have_attribute('data-theme','dark')
@@ -95,4 +94,4 @@ with sync_playwright() as pw:
   assert all(v=={'bg':'rgb(208, 245, 172)','fg':'rgb(36, 79, 46)'} for v in done.evaluate_all('ns=>ns.map(n=>({bg:getComputedStyle(n).backgroundColor,fg:getComputedStyle(n).color}))'))
  assert not errors,errors
  b.close()
-print('PASS locale drafts, yue-Hant, gram pad, black and warm surfaces, contrast')
+print('PASS locale drafts, yue-Hant, native gram input, black and warm surfaces, contrast')

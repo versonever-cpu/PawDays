@@ -129,8 +129,8 @@ with sync_playwright() as pw:
     qty = page.locator("form[data-form=observation] [name=amount]")
     qty.click()
     assert qty.get_attribute("type") == "text"
-    assert qty.get_attribute("inputmode") == "none"
-    assert page.locator(".modal .numpad").is_visible()
+    assert qty.get_attribute("inputmode") == "decimal"
+    assert page.locator(".modal .numpad").count() == 0
     assert not errors, errors
     browser.close()
 print("PASS fund native numeric focus, guest save/edit/goal and custom keypad isolation")

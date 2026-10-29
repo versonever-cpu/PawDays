@@ -20,12 +20,12 @@ def exact_unit_conversion(p):
   assert p.evaluate("v=>{try{parseWeight(v);return false}catch{return true}}",value),value
  assert p.evaluate("convertWeightUnit('4.2500000001',true)")=='4250.0000001'
 
-def keypad_caret(p):
- p.evaluate("handleAction('quickWeight')");i=p.locator('[name=weight_value]');i.fill('4.25');i.evaluate('(n)=>{n.focus();n.setSelectionRange(0,n.value.length)}');p.locator('[data-numkey="3"]').click();assert i.input_value()=='3','Selected value was not replaced'
- i.fill('4.25');i.evaluate('(n)=>{n.focus();n.setSelectionRange(2,3)}');p.locator('[data-numkey="9"]').click();assert i.input_value()=='4.95'
- i.evaluate('(n)=>n.setSelectionRange(2,3)');p.locator('[data-numkey=back]').click();assert i.input_value()=='4.5'
- p.locator('[data-numkey=done]').click();assert p.locator('.numpad').is_hidden();i.click();assert p.locator('.numpad').is_visible()
- p.locator('[data-numkey=clear]').click();assert i.input_value()==''
+def native_caret(p):
+ p.evaluate("handleAction('quickWeight')");i=p.locator('[name=weight_value]');i.fill('4.25');i.evaluate('(n)=>{n.focus();n.setSelectionRange(0,n.value.length)}');p.keyboard.type('3');assert i.input_value()=='3','Selected value was not replaced'
+ i.fill('4.25');i.evaluate('(n)=>{n.focus();n.setSelectionRange(2,3)}');p.keyboard.type('9');assert i.input_value()=='4.95'
+ i.evaluate('(n)=>n.setSelectionRange(2,3)');p.keyboard.press('Backspace');assert i.input_value()=='4.5'
+ assert i.get_attribute('inputmode')=='decimal' and p.locator('.numpad').count()==0
+ i.fill('');assert i.input_value()==''
 
 def retention_reset(p):
  p.evaluate('retentionModal()');f=p.locator('form[data-form=retention]');assert f.locator('[name=days]').input_value()=='180'
@@ -37,10 +37,11 @@ def numeric_bounds(p):
  p.evaluate("handleAction('addActivity')");f=p.locator('form[data-form=activityManual]');f.locator('[name=minutes]').fill('0.5');f.locator('button[type=submit]').click();expect(f.locator('[data-form-error]')).to_be_visible();assert p.evaluate('meta.state.walk_sessions.length')==0
  p.evaluate('close();weightAxisModal()');f=p.locator('form[data-form=weightAxis]');f.locator('[name=axis_mode]').select_option('custom');f.locator('[name=axis_low]').fill('0.001');f.locator('[name=axis_high]').fill('2');f.locator('button[type=submit]').click();expect(f.locator('[data-form-error]')).to_contain_text('0.01')
 
-def hidden_pad(p):
- p.evaluate('weightAxisModal()');assert p.locator('.numpad').is_hidden(),'No editable numeric field is visible, but keypad is still shown'
- p.locator('[name=axis_mode]').select_option('custom');p.locator('[name=axis_low]').click();assert p.locator('.numpad').is_visible();p.locator('[data-numkey="1"]').click();assert p.locator('[name=axis_low]').input_value()=='1'
- p.locator('[name=axis_mode]').select_option('auto');assert p.locator('.numpad').is_hidden()
+def native_axis_visibility(p):
+ p.evaluate('weightAxisModal()');assert p.locator('.numpad').count()==0
+ assert not p.locator('[name=axis_low]').is_visible()
+ p.locator('[name=axis_mode]').select_option('custom');i=p.locator('[name=axis_low]');i.fill('');i.tap();assert i.get_attribute('inputmode')=='decimal';p.keyboard.type('1');assert i.input_value()=='1'
+ p.locator('[name=axis_mode]').select_option('auto');assert not i.is_visible() and p.locator('.numpad').count()==0
 
 def task_theme_roundtrip(p):
  p.evaluate("""()=>{meta.state.medications=[{id:'m',pet_id:'p',name:'自驗用藥',active:true,repeat_kind:'daily',dose_times:['08:00','20:00']}];meta.state.care_routines=[{id:'r',pet_id:'p',title:'梳毛',kind:'brush',repeat_unit:'day',repeat_every:1,repeat_times:1,next_due_on:localDate(),last_done_on:null,reminder_time:'09:00',anchor:'after_done',paused:false,note:''}]}""")
@@ -66,20 +67,20 @@ def six_language_layout(p):
   for width in [320,390,430]:
    p.set_viewport_size({'width':width,'height':844});p.evaluate("id=>{close();localStorage.setItem('pawdays-locale:'+appearanceScope(),id);render();quickWeightForm()}",locale)
    assert p.locator('.modal h3').inner_text()==p.evaluate("t('weight.title')")
-   for key in ['4','.','2','5']:p.locator('[data-numkey="'+key+'"]').click()
+   i=p.locator('[name=weight_value]');i.tap();p.keyboard.type('4.25')
    expect(p.locator('[data-weight-preview]')).to_contain_text('4250 g')
    assert p.locator('.modal').evaluate('(n)=>n.scrollWidth<=n.clientWidth+1'),(locale,width)
-   assert min(p.locator('.numpad-key').evaluate_all('ns=>ns.map(n=>n.getBoundingClientRect().height)'))>=56
-   p.locator('[data-numkey=done]').click();assert p.locator('.numpad').is_hidden()
+   assert i.get_attribute('inputmode')=='decimal' and p.locator('.numpad').count()==0
+   assert i.bounding_box()['height']>=44
    assert p.evaluate('JSON.stringify(meta.state)')==before
 
 with sync_playwright() as pw:
  b=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
  failed=[]
- for test in [exact_unit_conversion,keypad_caret,retention_reset,numeric_bounds,hidden_pad,task_theme_roundtrip,six_language_layout]:
+ for test in [exact_unit_conversion,native_caret,retention_reset,numeric_bounds,native_axis_visibility,task_theme_roundtrip,six_language_layout]:
   p=setup(b)
   try:test(p);print('PASS',test.__name__,flush=True)
   except Exception as e:failed.append(test.__name__);print('FAIL',test.__name__,str(e).split('Call log:')[0][:500],flush=True)
   finally:p.close()
  b.close();assert not failed,failed
-print('PASS handoff regression: exact units, cursor editing, 180-day reset, numeric constraints and only-visible keypad targets')
+print('PASS handoff regression: exact units, cursor editing, 180-day reset, numeric constraints and visible native numeric fields')

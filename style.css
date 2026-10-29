@@ -432,3 +432,19 @@ button[aria-busy=true]:disabled{opacity:1;background:var(--green2);color:var(--g
 .toast[data-tone=error]{background:var(--error-bg);color:var(--error-ink);border-color:var(--error-line)}
 .toast:before{display:inline-block;margin-right:6px;font-weight:800}
 .toast[data-tone=success]:before{content:'✓'}.toast[data-tone=warning]:before,.toast[data-tone=error]:before{content:'!'}
+
+/* Native keyboard sheets fit the visible viewport; no in-page number pad. */
+@media(max-width:820px){
+ .modal-backdrop{top:var(--usable-viewport-top,0px);bottom:auto;height:var(--usable-viewport-height,100dvh)}
+ .modal{max-height:min(90dvh,calc(var(--usable-viewport-height,100dvh) - env(safe-area-inset-top) - 8px))}
+ .modal .input,.modal select,.modal textarea{scroll-margin-top:80px;scroll-margin-bottom:90px}
+}
+.modal{padding-top:0}
+.modal>.modal-top{top:0;margin:0 -22px 17px;padding:22px 22px 13px}
+.time-row[hidden]{display:none}
+.draft-warning{position:static}
+.sheet-savebar.batch-savebar{grid-template-columns:minmax(0,1fr)}
+.batch-savebar .button{margin:0;min-height:48px}
+.share-savebar{position:sticky;bottom:0;z-index:3;background:var(--paper);padding:8px 0 max(8px,env(safe-area-inset-bottom));box-shadow:0 -6px 16px var(--paper)}
+.modal .share-savebar .button{margin:0;min-height:48px}
+.form-progress{margin:12px 0 4px;color:var(--ink)}

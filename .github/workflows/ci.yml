@@ -143,6 +143,8 @@ jobs:
         run: python tests/test_fund_categories.py
       - name: Direct iPhone numeric fund entry (synthetic guest)
         run: python tests/test_fund_native_keyboard.py
+      - name: Native numeric fields and recorded mobile regressions (synthetic data)
+        run: python tests/test_video_mobile_numeric.py
       - name: Keep custom expense categories and historical entries on rename
         run: python tests/test_custom_fund_categories.py
       - name: Fund paging uses full totals and account/pet isolation
@@ -322,6 +324,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_fund_categories.py
       - name: Direct numeric fund input on Safari engine
         run: PAWDAYS_BROWSER=webkit python tests/test_fund_native_keyboard.py
+      - name: Native numeric fields and recorded mobile regressions (synthetic data)
+        run: PAWDAYS_BROWSER=webkit python tests/test_video_mobile_numeric.py
       - name: Custom expense category isolation on Safari engine
         run: PAWDAYS_BROWSER=webkit python tests/test_custom_fund_categories.py
       - name: Fund pagination on Safari engine
