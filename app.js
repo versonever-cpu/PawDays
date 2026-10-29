@@ -184,7 +184,7 @@ function saveGuest(){if(meta.mode!=='guest')return;if(meta.guestError)throw Erro
 function toast(message){const n=$('toast');n.textContent=message;n.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),Math.min(3300,1800+String(message).length*40))}
 function owned(table){const p=currentPet();return p?meta.state[table].filter(row=>row.pet_id===p.id):[]}
 function currentPet(){return meta.state.pets.find(p=>p.id===meta.currentPet)||meta.state.pets[0]||null}
-function changePet(id){if(id!==meta.currentPet&&(meta.activeWalk||meta.walkSeconds>0)){toast('請先完成或取消目前的活動計時，再切換毛孩');return}meta.currentPet=id;meta.activityType=null;if(meta.mode==='guest')saveGuest();meta.tab='home';meta.photoReadSeq++;render()}
+function changePet(id){if(id!==meta.currentPet&&(meta.activeWalk||meta.walkSeconds>0)){toast('請先完成或取消目前的活動計時，再切換毛孩');return}meta.currentPet=id;meta.activityType=null;meta.observationHourOn=null;if(meta.mode==='guest')saveGuest();meta.tab='home';meta.photoReadSeq++;render()}
 function chooseValidPet(){if(!meta.state.pets.some(p=>p.id===meta.currentPet))meta.currentPet=meta.state.pets[0]?.id||null}
 function section(name, action='', label=''){return `<div class="section-row"><h3>${esc(name)}</h3>${action?`<button class="mini-link" data-action="${action}">${esc(label||'新增 ＋')}</button>`:''}</div>`}
 function heading(name,desc,btn=''){return `<div class="heading"><div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>${btn?`<button class="pet-switch" data-action="${btn}">${btn==='pets'?'切換毛孩':'新增 ＋'}</button>`:''}</div>`}
@@ -805,13 +805,15 @@ function observationToday(){
 
 function observationEntry(r){return row(OBSERVATIONS[r.kind].emoji,OBSERVATIONS[r.kind].label+' · '+observationDetail(r),r.occurred_on+' '+observationTime(r)+' ('+observationZone(r.utc_offset_minutes)+') · '+(r.recorded_by?'本人記錄':'本機記錄'),editButton('editObservation',r.id))}
 function observationBrowseMode(){return ['list','day','hour'].includes(meta.observationBrowse)?meta.observationBrowse:'list'}
-function observationDayStats(rows){const by=new Map();for(const r of rows){if(!by.has(r.occurred_on))by.set(r.occurred_on,[]);by.get(r.occurred_on).push(r)}return [...by].map(([date,list])=>{const known=list.filter(observationKnown),amounts=known.filter(r=>r.amount!=null),counts=known.filter(r=>r.event_count!=null);return {date,list,known:known.length,amount:amounts.reduce((n,r)=>n+Number(r.amount),0),amountN:amounts.length,count:counts.reduce((n,r)=>n+Number(r.event_count),0),countN:counts.length}}).sort((a,b)=>b.date.localeCompare(a.date))}
-function observationSumText(stat){return [stat.list.length+' 筆',stat.amountN?'份量 '+Number(stat.amount.toFixed(2)):'',stat.countN?'次數 '+stat.count:'',stat.list.length-stat.known?'未確定 '+(stat.list.length-stat.known):''].filter(Boolean).join(' · ')}
+function observationDayStats(rows){const by=new Map();for(const r of rows){if(!by.has(r.occurred_on))by.set(r.occurred_on,[]);by.get(r.occurred_on).push(r)}return [...by].map(([date,list])=>{const known=list.filter(observationKnown),amountBy=new Map(),countBy=new Map();for(const r of known){const spec=OBSERVATIONS[r.kind];if(r.amount!=null){const unit=String(r.unit||spec?.unit||'');const key=r.kind+'|'+unit,g=amountBy.get(key)||{label:spec?.label||r.kind,unit,sum:0};g.sum+=Number(r.amount);amountBy.set(key,g)}if(spec?.count&&r.event_count!=null){const g=countBy.get(r.kind)||{label:spec.label,sum:0};g.sum+=Number(r.event_count);countBy.set(r.kind,g)}}return {date,list,known:known.length,amounts:[...amountBy.values()].sort((a,b)=>a.label.localeCompare(b.label,'zh-Hant')||a.unit.localeCompare(b.unit)),counts:[...countBy.values()].sort((a,b)=>a.label.localeCompare(b.label,'zh-Hant'))}}).sort((a,b)=>b.date.localeCompare(a.date))}
+function observationSumText(stat){return [stat.list.length+' 筆',...stat.amounts.map(a=>a.label+' '+Number(a.sum.toFixed(2))+' '+a.unit),...stat.counts.map(c=>c.label+' '+c.sum+' 次'),stat.list.length-stat.known?'未確定 '+(stat.list.length-stat.known):''].filter(Boolean).join(' · ')}
+const quickLogGate=new Map();
 function quickLogKey(){return 'pawdays-quick-log:'+trackerKey()}
 function quickLogs(){try{const p=JSON.parse(localStorage.getItem(quickLogKey())||'[]');if(!Array.isArray(p))return [];return p.filter(t=>t&&typeof t.id==='string'&&Object.hasOwn(OBSERVATIONS,t.kind)&&OBSERVATIONS[t.kind].choices.some(([s])=>s===t.status)&&typeof t.label==='string'&&t.label.length<=40).slice(0,6)}catch{return []}}
 function quickLogBar(){const logs=quickLogs();return '<div class="quick-log-bar"><button type="button" class="mini-button" data-action="quickLogSaveLatest">把最近一筆存成快速紀錄</button>'+(logs.length?logs.map(t=>'<button type="button" class="chip-button" data-action="quickLogApply" data-id="'+esc(t.id)+'">再記 '+esc(t.label)+'</button><button type="button" class="mini-button" data-action="quickLogDelete" data-id="'+esc(t.id)+'" aria-label="移除快速紀錄 '+esc(t.label)+'">✕</button>').join(''):'<p class="caption">存一筆之後，可在這裡一鍵再記同樣內容。快速紀錄只留在這台裝置，可立刻復原。</p>')+'</div>'}
-function foodBreakdown(from,to){const groups=new Map();for(const r of observationRows('appetite').filter(x=>x.occurred_on>=from&&x.occurred_on<=to&&observationKnown(x))){const key=r.food_type||'未填食物',g=groups.get(key)||{label:key,count:0,amount:0,amountN:0};g.count++;if(r.amount!=null){g.amount+=Number(r.amount);g.amountN++}groups.set(key,g)}return [...groups.values()].sort((a,b)=>b.amount-a.amount||b.count-a.count||a.label.localeCompare(b.label,'zh-Hant'))}
-function foodBreakdownHtml(kind,from,to){if(kind!=='appetite')return kind==='stool'||kind==='urine'||kind==='vomit'?'<p class="caption">每一格是那一天已填次數的加總，方便看整天；未填次數不會補成零，也不是診斷。</p>':'<p class="caption">每一格是那一天的筆數或已填數量加總。</p>';const groups=foodBreakdown(from,to);if(!groups.length)return '<p class="caption">這段期間還沒有可分成乾糧、罐頭／濕食或零食的飲食紀錄。</p>';const max=Math.max(...groups.map(g=>g.amountN?g.amount:g.count));return '<section class="food-breakdown"><h4>飲食分類加總</h4>'+groups.map(g=>{const value=g.amountN?g.amount:g.count;return '<div class="fund-bar"><span class="fund-bar-label">'+esc(g.label)+'</span><span class="fund-bar-track"><span style="width:'+Math.max(4,Math.round(value/max*100))+'%"></span></span><span class="fund-bar-value">'+esc(g.amountN?Number(g.amount.toFixed(2))+' g · '+g.count+' 筆':g.count+' 筆')+'</span></div>'}).join('')+'<p class="caption">乾糧、罐頭／濕食、零食與自訂名稱分開加總。沒填份量的筆數仍算一筆，不會變成 0 g。</p></section>'}
+function foodBreakdown(from,to){const groups=new Map();for(const r of observationRows('appetite').filter(x=>x.occurred_on>=from&&x.occurred_on<=to&&observationKnown(x))){const unit=r.amount!=null?String(r.unit||OBSERVATIONS.appetite.unit||''):'';const key=(r.food_type||'未填食物')+'\\0'+unit,g=groups.get(key)||{label:r.food_type||'未填食物',unit,count:0,amount:0,amountN:0};g.count++;if(r.amount!=null){g.amount+=Number(r.amount);g.amountN++;g.unit=unit}groups.set(key,g)}return [...groups.values()].sort((a,b)=>b.amount-a.amount||b.count-a.count||a.label.localeCompare(b.label,'zh-Hant')||a.unit.localeCompare(b.unit))}
+function foodAmountLabel(g){if(!g.amountN)return g.count+' 筆';const unit=g.unit||OBSERVATIONS.appetite.unit||'';return Number(g.amount.toFixed(2))+(unit?' '+unit:'')+' · '+g.count+' 筆'}
+function foodBreakdownHtml(kind,from,to){if(kind!=='appetite')return kind==='stool'||kind==='urine'||kind==='vomit'?'<p class="caption">每一格是那一天已填次數的加總，方便看整天；未填次數不會補成零，也不是診斷。</p>':'<p class="caption">每一格是那一天的筆數或已填數量加總。</p>';const groups=foodBreakdown(from,to),unit=OBSERVATIONS.appetite.unit||'';if(!groups.length)return '<p class="caption">這段期間還沒有可分成乾糧、罐頭／濕食或零食的飲食紀錄。</p>';const max=Math.max(...groups.map(g=>g.amountN?g.amount:g.count));return '<section class="food-breakdown"><h4>飲食分類加總</h4>'+groups.map(g=>{const value=g.amountN?g.amount:g.count;return '<div class="fund-bar"><span class="fund-bar-label">'+esc(g.label)+'</span><span class="fund-bar-track"><span style="width:'+Math.max(4,Math.round(value/max*100))+'%"></span></span><span class="fund-bar-value">'+esc(foodAmountLabel(g))+'</span></div>'}).join('')+'<p class="caption">同一食物名稱、同一單位才加總。沒填份量的筆數仍算一筆，不會變成 0'+(unit?' '+esc(unit):'')+'。</p></section>'}
 function observationHistory(){
  if(!observationsReady())return '';
  const kind=meta.observationKindFilter||'',mode=observationBrowseMode(),all=observationRows(kind),limit=meta.observationLimit||20;
@@ -2719,7 +2721,7 @@ if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','
 if(type==='goal'){const amt=Number(v.goal);if(!Number.isSafeInteger(amt)||amt<0||amt>999999999)throw Error('目標必須為非負整數');await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-observe';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-observe2';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
@@ -2840,14 +2842,23 @@ if(action==='quickLogSaveLatest'){
 }
 if(action==='quickLogDelete'){const logs=quickLogs().filter(t=>t.id!==id);try{localStorage.setItem(quickLogKey(),JSON.stringify(logs))}catch{throw Error('快速紀錄未能更新')}render();return}
 if(action==='quickLogApply'){
+ const nowMs=Date.now(),gate=quickLogGate.get(id);
+ if(gate?.busy){toast('正在再記這一筆，請勿連點');return}
+ if(gate&&nowMs-gate.doneAt<1500){toast('剛剛已再記一筆；若要再一筆，請稍候再按');return}
  const t=quickLogs().find(x=>x.id===id);if(!t||!currentPet())throw Error('找不到這筆快速紀錄');
- const spec=OBSERVATIONS[t.kind],now=new Date(),offset=-now.getTimezoneOffset(),known=observationKnown({status:t.status});
- const amount=known&&spec.unit&&t.amount!=null&&t.status!=='none'&&t.status!=='refused'?Number(t.amount):null;
- const event_count=spec.count?(t.status==='none'?0:known&&t.event_count!=null?Number(t.event_count):null):null;
- const c={mode:meta.mode,owner:meta.user?.id||null,petId:currentPet().id,id:uuid(),original:null,kind:t.kind};
- const values=validateObservation({kind:t.kind,status:t.status,occurred_at:now.toISOString(),occurred_on:localDate(now),utc_offset_minutes:offset,amount,unit:amount?spec.unit:null,event_count,food_type:t.kind==='appetite'?String(t.food_type||''):'',note:String(t.note||''),revision:1});
- const saved=await writeObservation(c,values,'insert');meta.observationUndo={...c,original:{...saved}};
- await afterObservationWrite(c,null,'已依快速紀錄新增'+OBSERVATIONS[t.kind].label+'，可按復原');return;
+ quickLogGate.set(id,{busy:true,doneAt:0});
+ document.querySelectorAll('[data-action=quickLogApply]').forEach(b=>{if(b.dataset.id===id){b.disabled=true;b.setAttribute('aria-busy','true')}});
+ try{
+  const spec=OBSERVATIONS[t.kind],now=new Date(),offset=-now.getTimezoneOffset(),known=observationKnown({status:t.status});
+  const amount=known&&spec.unit&&t.amount!=null&&t.status!=='none'&&t.status!=='refused'?Number(t.amount):null;
+  const event_count=spec.count?(t.status==='none'?0:known&&t.event_count!=null?Number(t.event_count):null):null;
+  const c={mode:meta.mode,owner:meta.user?.id||null,petId:currentPet().id,id:uuid(),original:null,kind:t.kind};
+  const values=validateObservation({kind:t.kind,status:t.status,occurred_at:now.toISOString(),occurred_on:localDate(now),utc_offset_minutes:offset,amount,unit:amount?spec.unit:null,event_count,food_type:t.kind==='appetite'?String(t.food_type||''):'',note:String(t.note||''),revision:1});
+  const saved=await writeObservation(c,values,'insert');meta.observationUndo={...c,original:{...saved}};
+  quickLogGate.set(id,{busy:false,doneAt:Date.now()});
+  await afterObservationWrite(c,null,'已依快速紀錄新增'+OBSERVATIONS[t.kind].label+'，可按復原');
+ }catch(error){quickLogGate.delete(id);throw error}
+ return;
 }
 if(action==='observationRepeat'){
  const form=document.querySelector('form[data-form=observation]'),c=form?._observationContext;

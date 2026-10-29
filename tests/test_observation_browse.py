@@ -15,37 +15,46 @@ with sync_playwright() as pw:
   {id:'dry',pet_id:id,kind:'appetite',status:'finished',food_type:'乾糧',amount:30,unit:'g',note:'早餐備註',occurred_on:'2026-10-28',occurred_at:'2026-10-28T00:30:00Z',utc_offset_minutes:480,event_count:null,revision:1},
   {id:'wet',pet_id:id,kind:'appetite',status:'finished',food_type:'罐頭／濕食',amount:20,unit:'g',note:'',occurred_on:'2026-10-28',occurred_at:'2026-10-28T10:15:00Z',utc_offset_minutes:480,event_count:null,revision:1},
   {id:'poop',pet_id:id,kind:'stool',status:'formed',food_type:'',amount:null,unit:null,note:'',occurred_on:'2026-10-28',occurred_at:'2026-10-28T01:00:00Z',utc_offset_minutes:480,event_count:2,revision:1},
-  {id:'pee',pet_id:id,kind:'urine',status:'usual',food_type:'',amount:null,unit:null,note:'',occurred_on:'2026-10-28',occurred_at:'2026-10-28T02:00:00Z',utc_offset_minutes:480,event_count:1,revision:1}];
+  {id:'pee',pet_id:id,kind:'urine',status:'usual',food_type:'',amount:null,unit:null,note:'',occurred_on:'2026-10-28',occurred_at:'2026-10-28T02:00:00Z',utc_offset_minutes:480,event_count:1,revision:1},
+  {id:'water',pet_id:id,kind:'water',status:'usual',food_type:'',amount:200,unit:'mL',note:'',occurred_on:'2026-10-28',occurred_at:'2026-10-28T03:00:00Z',utc_offset_minutes:480,event_count:null,revision:1},
+  {id:'vomit',pet_id:id,kind:'vomit',status:'happened',food_type:'',amount:null,unit:null,note:'',occurred_on:'2026-10-28',occurred_at:'2026-10-28T04:00:00Z',utc_offset_minutes:480,event_count:1,revision:1}];
   meta.state.pets.push({id:'other',name:'另一隻',species:'cat',joined_on:localDate()});
   meta.tab='health';saveGuest();render()}""")
  p.locator('[data-action=observationBrowse][data-id=day]').click()
- assert '2026-10-28' in p.locator('.day-browse summary').first.inner_text() and '份量 50' in p.locator('.day-browse summary').first.inner_text() and '次數' in p.locator('.day-browse summary').first.inner_text()
+ day=p.locator('.day-browse summary').first.inner_text()
+ assert '2026-10-28' in day and '喝水 200 mL' in day and '食慾 50 g' in day and '便便 2 次' in day and '嘔吐 1 次' in day
+ assert '250' not in day and '次數 3' not in day and '次數 4' not in day
  p.locator('[data-action=observationBrowse][data-id=hour]').click()
  p.locator('[data-observation-hour]').fill('2026-10-28');p.locator('[data-observation-hour]').dispatch_event('change')
  assert p.locator('.hour-heading').count()>=2 and '08:30' in p.locator('.observation-history').inner_text()
  p.locator('[data-action=observationBrowse][data-id=list]').click()
  p.locator('[data-observation-filter]').select_option('appetite')
  p.locator('[data-action=quickLogSaveLatest]').click()
+ qid=ev("quickLogs()[0].id")
  before=ev("meta.state.health_observations.filter(r=>r.pet_id===currentPet().id).length")
+ ev("(id)=>Promise.all([handleAction('quickLogApply', id), handleAction('quickLogApply', id)])", qid)
+ assert ev("meta.state.health_observations.filter(r=>r.pet_id===currentPet().id).length")==before+1
  p.locator('[data-action=quickLogApply]').click()
- assert ev("meta.state.health_observations.filter(r=>r.pet_id===currentPet().id&&r.food_type==='罐頭／濕食').length")==2
- assert ev("meta.state.health_observations.filter(r=>r.pet_id==='other').length")==0
+ assert ev("meta.state.health_observations.filter(r=>r.pet_id===currentPet().id).length")==before+1
  p.locator('[data-action=observationUndo]').click()
  assert ev("meta.state.health_observations.filter(r=>r.pet_id===currentPet().id).length")==before
+ ev("meta.observationHourOn='2026-10-28';handleAction('choosePet','other')")
+ assert ev('meta.observationHourOn') is None and p.locator('[data-action=quickLogApply]').count()==0
+ ev("handleAction('choosePet', meta.state.pets[0].id)")
  p.locator('[data-action=observation]').count()
  p.locator('[data-action=observationTrends]').click()
  p.locator('[name=trend_kind]').select_option('appetite');p.locator('[name=trend_metric]').select_option('amount')
  p.locator('form[data-form=observationTrends] button[type=submit]').click()
  food=p.locator('.food-breakdown').inner_text()
- assert '乾糧' in food and '罐頭／濕食' in food and '30' in food and '20' in food
+ assert '乾糧' in food and '罐頭／濕食' in food and '30 g' in food and '20 g' in food
+ ev("OBSERVATIONS.appetite.unit='公克';meta.state.health_observations.forEach(r=>{if(r.kind==='appetite')r.unit='公克'});openObservationTrends('2026-10-23',localDate(),'appetite','amount')")
+ assert '公克' in p.locator('.food-breakdown').inner_text() and ' g' not in p.locator('.food-breakdown').inner_text().replace('公克','')
  ev('close()')
  p.locator('[data-action=observationTrendPreset][data-id=stool]').click()
  assert '每一格是那一天已填次數的加總' in p.locator('.modal').inner_text()
  ev('close()')
  p.locator('[data-action=observationTrendPreset][data-id=urine]').click()
  assert p.locator('[name=trend_kind]').input_value()=='urine' and p.locator('[name=trend_metric]').input_value()=='events'
- ev('close()')
- p.locator('[data-action=addHealth]').click()
  ev('close()')
  p.locator('.tabbar [data-tab=diary]').click();p.locator('[data-action=recordSearch]').click()
  p.locator('[name=query]').fill('早餐備註');p.locator('form[data-form=recordSearch] button').click()
