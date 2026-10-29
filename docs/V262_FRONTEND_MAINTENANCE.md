@@ -38,6 +38,8 @@
 {"version":1,"enabled":false,"method":"archive","keep_days":90,"kinds":["medication","care"],"revision":1}
 ```
 
+WebKit 初輪自驗另抓到：自訂天數輸入框延遲發出 `change`，會在送出時重寫按鈕／清除剛建立的確認區。已改為只有實際選項改變時才更新畫面及撤銷舊同意，返回修改則明確強制重設。新增延遲 `change` 回歸案例，修正前可重現、修正後本機通過；仍保留真實變更必須重新同意的檢查。範圍文字同步改為「只處理超過 N 天」，及「仍可按綠色按鈕還原的項目」。
+
 ## SQL 停止點（Claude 接手）
 
 已寫草稿保留在 `supabase/patches/completed-retention-review-only.sql`，沒有繼續修改、套用或接上前端。SHA-256：`ab6773bc882377295775fe43408a2dd3e1e23ccd473027dce9c28554942eb5db`。
@@ -52,6 +54,6 @@
 - `tests/test_reports_themes.py`：既有基金圖、分享欄位與列印文件、六種明暗／主題的完成／提醒語意及對比維持。
 - 手機畫面以本機 Chromium 檢視首頁、健康、外觀與保留確認；WebKit 引擎由 CI 執行。這不是實體 iPhone 驗收，也沒有要求持有人現在按按鈕。
 - Deploy Preview 的入口為 `https://deploy-preview-6--cosmic-fairy-b02808.netlify.app`。雲端瀏覽器被 Netlify **Team protection** 導向登入牆；沒有嘗試登入或要求持有人處理。來源頁名／頁首均為 V2.6.2，部署端實際顯示仍無法核實。
-- CI 使用 PR #6／develop／同一儲存庫且 PR 內明確一次性標記的條件，全程維持草稿；完成後移除標記，避免每次協作提交自動啟動完整驗證。
+- CI 使用 PR #6／develop／同一儲存庫且 PR 內明確一次性標記的條件，全程維持草稿；兩工作啟動後移除標記，避免每次協作提交自動啟動完整驗證。
 
-最終 CI 與提交證據於驗證完成後補記。
+初輪 [Actions 40865580516](https://github.com/versonever-cpu/PawDays/actions/runs/40865580516)：Chromium 通過，WebKit 維護／對比通過，保留設定的自訂輸入 blur 案例失敗，已修正上述事件處理；最終 CI 與提交證據於驗證完成後補記。

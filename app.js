@@ -212,14 +212,19 @@ function retentionModal(){
  '<fieldset class="retention-options" data-retention-options><legend>處理範圍</legend><label class="field" for="retention-days">只處理多久以前的完成紀錄</label><select id="retention-days" class="input" name="days" data-retention-choice>'+editOptions([['30','超過 30 天'],['90','超過 90 天'],['180','超過 180 天'],['365','超過 365 天'],['custom','自訂天數']],days)+'</select>'+
  '<div data-retention-custom>'+field('保留天數（30～3650 天）','keep_days','number','min="30" max="3650" step="1" inputmode="numeric" data-retention-choice value="'+p.keep_days+'" required')+'</div>'+
  '<label class="retention-check"><input type="checkbox" name="kind_medication" data-retention-choice'+(p.kinds.includes('medication')?' checked':'')+'> 已吃藥紀錄</label><label class="retention-check"><input type="checkbox" name="kind_care" data-retention-choice'+(p.kinds.includes('care')?' checked':'')+'> 已完成的例行照護（含梳毛）</label>'+
- '<p class="smallprint" data-retention-method-note></p><p class="smallprint">預定保護：待辦、尚未完成的工作、仍可還原的完成憑據，以及體重、就醫、觀察、照片與基金。實際可處理筆數須待後端核對；現在不會處理資料。</p></fieldset>'+
+ '<p class="smallprint" data-retention-method-note></p><p class="smallprint">預定保護：待辦、尚未完成的工作、仍可按綠色按鈕還原的項目，以及體重、就醫、觀察、照片與基金。實際可處理筆數須待後端核對；現在不會處理資料。</p></fieldset>'+
  '<div data-retention-confirm aria-live="polite"></div><button type="submit" class="button wide" data-retention-review>檢查設定</button><button type="button" class="button outline wide" data-action="close">取消</button></form>');
  const form=document.querySelector('form[data-form=retention]');form._retentionBaseline=raw;syncRetentionForm(form);form.closest('.modal')._initial=modalDraftSnapshot(form.closest('.modal'));
 }
-function syncRetentionForm(form){
+function syncRetentionForm(form,force=false){
+ const choices=JSON.stringify([...form.querySelectorAll('[data-retention-choice]')].map(n=>[n.name,n.type==='checkbox'?n.checked:n.value])),changed=form._retentionChoices!==choices;
+ // Rewriting the pressed button during an unchanged blur can also cancel its click.
+ if(!changed&&!force)return;form._retentionChoices=choices;
  const off=form.elements.method.value==='off',options=form.querySelector('[data-retention-options]'),custom=form.querySelector('[data-retention-custom]');options.hidden=off;options.disabled=off;custom.hidden=form.elements.days.value!=='custom';form.elements.keep_days.disabled=off||custom.hidden;
  form.querySelector('[data-retention-method-note]').textContent=form.elements.method.value==='delete'?'刪除會永久移除原始完成紀錄，可能影響歷史統計；啟用前需先備份。':'封存的目標是保留長期歷史、減少日常清單顯示；不等於釋出資料庫容量，也不保證減少同步流量。';
  form.querySelector('[data-retention-review]').textContent=off?'儲存：保留全部紀錄':'下一步：啟用前確認';
+ // WebKit can dispatch a delayed change on blur after submit. Invalidate consent
+ // only when an option actually changes, not when its unchanged value is repeated.
  form.querySelector('[data-retention-confirm]').replaceChildren();delete form._retentionPending;form.querySelector('[data-retention-review]').hidden=false;
 }
 function retentionSelection(form){
@@ -240,7 +245,7 @@ function saveRetentionPlan(form,selection){
 function reviewRetentionPlan(form){
  const selection=retentionSelection(form);if(selection.method==='off')return saveRetentionPlan(form,selection);
  const day=localDate(),cutoff=addDays(day,-selection.keep_days),box=form.querySelector('[data-retention-confirm]');form._retentionPending={selection,day,scope:retentionScope()};
- box.innerHTML='<div class="card-note retention-review"><h4 tabindex="-1">確認待啟用設定</h4><p>毛孩：'+esc(currentPet().name)+'<br>方式：'+(selection.method==='archive'?'封存到長期資料庫':'永久刪除')+'<br>範圍：'+esc(selection.kinds.map(k=>k==='medication'?'已吃藥':'已完成例行照護').join('、'))+'<br>保留最近 '+selection.keep_days+' 天；以今天預覽為 '+esc(cutoff)+' 之前（不含當日）。</p>'+
+ box.innerHTML='<div class="card-note retention-review"><h4 tabindex="-1">確認待啟用設定</h4><p>毛孩：'+esc(currentPet().name)+'<br>方式：'+(selection.method==='archive'?'封存到長期資料庫':'永久刪除')+'<br>範圍：'+esc(selection.kinds.map(k=>k==='medication'?'已吃藥':'已完成例行照護').join('、'))+'<br>只處理超過 '+selection.keep_days+' 天的紀錄；以今天預覽為 '+esc(cutoff)+' 之前（不含當日）。</p>'+
  '<p><strong>影響筆數：待後端核對。目前只儲存設定，自動處理仍為關閉。</strong>不會開始封存或刪除。後端完成後必須再次顯示實際範圍、筆數並確認。</p>'+
  (selection.method==='delete'?'<p>永久刪除可能影響歷史統計，無法透過保留設定復原。正式啟用前需先完成備份。</p>':'<p>封存的目標是保留長期歷史，並減少日常清單顯示。容量、同步與歷史查閱方式仍待後端確認。</p>')+
  '<label class="retention-check"><input type="checkbox" name="retention_ack"> 我了解這是待啟用設定，目前不會處理資料；正式啟用前還需確認'+(selection.method==='delete'?'刪除範圍與備份':'封存範圍')+'。</label><button type="button" class="button wide" data-action="confirmRetentionPlan">確認儲存待啟用設定</button><button type="button" class="button outline wide" data-action="editRetentionPlan">返回修改</button></div>';
@@ -2715,7 +2720,7 @@ if(action==='weightAxis')return weightAxisModal();
 if(action==='appearance')return appearanceModal();
 if(action==='retentionSettings')return retentionModal();
 if(action==='confirmRetentionPlan')return confirmRetentionPlan();
-if(action==='editRetentionPlan'){const form=document.querySelector('form[data-form=retention]');if(form){syncRetentionForm(form);form.elements.method.focus()}return}
+if(action==='editRetentionPlan'){const form=document.querySelector('form[data-form=retention]');if(form){syncRetentionForm(form,true);form.elements.method.focus()}return}
 if(action==='assessmentFilter')return openHealthAssessment(document.querySelector('[name=assessment_from]')?.value,document.querySelector('[name=assessment_to]')?.value);
 if(action==='dailyReminder')return dailyReminderModal();
 if(action==='dailyMissing')return dailyMissingModal();

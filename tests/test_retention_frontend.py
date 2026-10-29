@@ -36,6 +36,9 @@ with sync_playwright() as pw:
  f=open_settings();assert f.locator('[name=method]').input_value()=='archive';expect(p.locator('.modal')).to_contain_text('目前仍為關閉')
  # Edits invalidate consent; return-to-edit keeps all the entered choices.
  f.locator('[name=method]').select_option('delete');f.locator('[name=days]').select_option('custom');f.locator('[name=keep_days]').fill('45');f.locator('[data-retention-review]').click()
+ # WebKit may deliver number-input change on blur after submit. An unchanged
+ # value must not erase the confirmation that has just been reviewed.
+ f.locator('[name=keep_days]').dispatch_event('change')
  expect(f.locator('.retention-review')).to_contain_text('永久刪除可能影響歷史統計')
  f.locator('[data-action=editRetentionPlan]').click();assert f.locator('[name=keep_days]').input_value()=='45';assert f.locator('.retention-review').count()==0
  f.locator('[data-retention-review]').click();f.locator('[name=kind_care]').uncheck();assert f.locator('.retention-review').count()==0
