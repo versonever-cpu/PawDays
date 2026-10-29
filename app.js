@@ -458,8 +458,8 @@ function parseRoutineForm(v,original=null){
   repeat_times:times,completion_log:changed?null:original?.completion_log||null,end_on:v.end_on?String(v.end_on):null,last_done_on:!changed&&original?.kind===v.kind?original.last_done_on||null:null,reminder_time:String(v.reminder_time||''),paused:v.paused==='on',note:String(v.note||'').trim()});
 }
 function routineDoneModal(r){
- modal('補記：'+r.title,'<form data-form="routineDone" data-id="'+esc(r.id)+'">'+field('完成日期','done_on','date','required value="'+localDate()+'" max="'+localDate()+'"')+field('備註（可略過）','note','text','maxlength="200"')+
-  '<p class="smallprint">'+(r.repeat_unit==='once'?'完成後這個項目會結束。':(r.anchor==='fixed'?'固定日期：下次仍依原排程（'+routineEveryText(r)+'）。':'下次日期會從完成日期起算（'+routineEveryText(r)+'）。'))+'完成會記錄到醫療時間軸。</p><button type="submit" class="button wide">✓ 記錄完成</button></form>');
+ modal('補記：'+r.title,'<form data-form="routineDone" data-id="'+esc(r.id)+'">'+field('完成日期','done_on','date','required value="'+localDate()+'" max="'+localDate()+'"'+(r.last_done_on?' min="'+esc(r.last_done_on)+'"':''))+field('備註（可略過）','note','text','maxlength="200"')+
+  '<p class="smallprint">'+(r.repeat_unit==='once'?'完成後這個項目會結束。':(r.anchor==='fixed'?'固定日期：下次仍依原排程（'+routineEveryText(r)+'）。':'下次日期會從完成日期起算（'+routineEveryText(r)+'）。'))+'這裡補記目前這一期；早於上一筆完成的歷史請至健康紀錄新增。完成會記錄到醫療時間軸。</p><button type="submit" class="button wide">✓ 記錄完成</button></form>');
  document.querySelector('form[data-form=routineDone]')._routineContext={mode:meta.mode,owner:meta.user?.id||null,petId:r.pet_id,original:{...r},recordId:uuid()};
 }
 function routineCycleIndex(r,date){
@@ -529,6 +529,7 @@ async function writeRoutineTransaction(c,changes,record,operation){
 async function commitRoutineCompletion(c,done,note){
  if(!routineContextAlive(c))throw Error('帳號或毛孩已切換，未送出完成紀錄');
  if(!validRecordDate(done))throw Error('完成日期不可晚於今天');if(note.length>200)throw Error('備註請在 200 字內');
+ if(c.original.last_done_on&&done<c.original.last_done_on)throw Error('補記日期早於上一筆完成，請至健康紀錄新增歷史；本期排程未更動');
  const candidate=JSON.stringify([done,note]);if(c.candidate&&c.candidate!==candidate)throw Error('上次保存結果尚待確認，請先以原內容重試或重新同步');
  if(c.mode==='cloud')c.candidate=candidate;
  const period=routinePeriod(c.original),target=Number(c.original.repeat_times||1),slot=c.slot??Array.from({length:target},(_,i)=>i).find(i=>!period.entries.some(e=>e.slot===i));

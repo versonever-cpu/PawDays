@@ -24,6 +24,10 @@ with sync_playwright() as pw:
  p.locator('.task-preview [data-action=routineDone][data-slot="0"]').click()
  assert ev('meta.state.care_routines[0].next_due_on')=='2026-10-29'
  assert p.locator('.task-preview [data-task-id]').count()==1 and p.locator('[data-completed]').get_attribute('open') is None
+ # Backfilling an earlier historical event cannot move this period's last completion backwards.
+ err=ev("(()=>{const r=meta.state.care_routines[0],c={mode:meta.mode,owner:null,petId:r.pet_id,original:structuredClone(r),recordId:uuid(),slot:1};return commitRoutineCompletion(c,'2026-10-28','').then(()=>'',e=>e.message)})()")
+ assert '早於上一筆' in err and ev('meta.state.health_records.length')==1 and ev('meta.state.care_routines[0].last_done_on')=='2026-10-29'
+
  p.locator('.task-preview [data-action=routineDone][data-slot="1"]').click()
  assert ev('meta.state.care_routines[0].next_due_on')=='2026-10-30' and ev('meta.state.health_records.length')==2
  assert p.locator('.task-preview [data-task-id]').count()==0
