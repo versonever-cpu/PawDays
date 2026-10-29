@@ -1,12 +1,12 @@
 {
   "document_title": "PawDays 完整推出執行清單",
-  "version": "1.5",
+  "version": "1.6",
   "date": "2026-10-29",
   "language": "zh-TW",
   "release_policy": "所有納入規格在首次公開推出前完成；階段只代表開發依賴順序，不代表上架後補功能。",
   "scope_change": "原後續及暫緩功能改為推出前範圍；原明確不做／禁止項保留排除或需明確決策。",
   "baseline": "V2.6.2 develop 開發候選；九項新功能及手機操作隔離測試不等於正式雲端／iPhone 或完整清單完成。",
-  "task_count": 174,
+  "task_count": 178,
   "status_values": [
     "待規格定案",
     "待開發／待驗收",
@@ -2522,6 +2522,75 @@
           "owner": "待指派",
           "evidence": [],
           "notes": ""
+        },
+        {
+          "id": "PD-22-09",
+          "module": "易用性、效能與商業體驗",
+          "title": "進場時長規格",
+          "acceptance_criteria": "定案進場動畫與音效的秒數；可跳過、可關閉；超過 3 秒不採用。",
+          "status": "待規格定案",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [
+            "docs/LANE_SPLASH_SOUND.md"
+          ],
+          "notes": "2026-10-29 建議預設／待持有人確認：預設落在 1.5–2.5 秒，可跳過、可關閉，超過 3 秒不宜。發行前／最後驗收。尚未定案，未勾選完成。"
+        },
+        {
+          "id": "PD-22-10",
+          "module": "易用性、效能與商業體驗",
+          "title": "進場動畫",
+          "acceptance_criteria": "開啟 App 播放進場動畫，時長與定案秒數一致；可跳過；不阻擋登入與記錄。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [
+            "PD-22-09"
+          ],
+          "owner": "待指派",
+          "evidence": [
+            "features/splash-sound.js",
+            "docs/LANE_SPLASH_SOUND.md"
+          ],
+          "notes": "2026-10-29：僅有未接入畫面的時長骨架，沒有動畫。發行前／最後驗收。未勾選完成。"
+        },
+        {
+          "id": "PD-22-11",
+          "module": "易用性、效能與商業體驗",
+          "title": "自錄進場音效",
+          "acceptance_criteria": "設定頁可錄製自家寵物聲音；錄音上限等於動畫秒數；只存本機；可重錄與刪除。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [
+            "PD-22-09"
+          ],
+          "owner": "待指派",
+          "evidence": [
+            "features/splash-sound.js",
+            "docs/LANE_SPLASH_SOUND.md"
+          ],
+          "notes": "2026-10-29：骨架會拒絕長過動畫的錄音，尚未接到設定頁，也未向正式站開放麥克風。發行前／最後驗收。未勾選完成。"
+        },
+        {
+          "id": "PD-22-12",
+          "module": "易用性、效能與商業體驗",
+          "title": "進場略過、靜音與關閉",
+          "acceptance_criteria": "當次可跳過；靜音與完全關閉會記住；關閉後不再佔進場時間。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [
+            "PD-22-09"
+          ],
+          "owner": "待指派",
+          "evidence": [
+            "features/splash-sound.js",
+            "docs/LANE_SPLASH_SOUND.md"
+          ],
+          "notes": "2026-10-29：骨架有靜音與關閉開關，尚未接到 App 設定頁。發行前／最後驗收。未勾選完成。"
         }
       ]
     },
@@ -2817,6 +2886,10 @@
             "PD-22-06",
             "PD-22-07",
             "PD-22-08",
+            "PD-22-09",
+            "PD-22-10",
+            "PD-22-11",
+            "PD-22-12",
             "PD-23-01",
             "PD-23-02",
             "PD-23-03",
