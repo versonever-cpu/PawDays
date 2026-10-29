@@ -139,6 +139,8 @@ jobs:
         run: python tests/test_fund_categories.py
       - name: Fund paging uses full totals and account/pet isolation
         run: python tests/test_fund_pagination.py
+      - name: CSV export preview and formula injection protection
+        run: python tests/test_csv_export.py
       - name: Brushing and fixed schedule dates
         run: python tests/test_brushing_schedules.py
       - name: Reminder choices and activity reports
@@ -290,6 +292,10 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_med_not_today.py
       - name: Fund expense categories on Safari engine
         run: PAWDAYS_BROWSER=webkit python tests/test_fund_categories.py
+      - name: Fund pagination on Safari engine
+        run: PAWDAYS_BROWSER=webkit python tests/test_fund_pagination.py
+      - name: CSV export on Safari engine
+        run: PAWDAYS_BROWSER=webkit python tests/test_csv_export.py
 
       - name: Daily task progress, mobile form safety and atomic guest care (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_today_tasks_and_forms.py
