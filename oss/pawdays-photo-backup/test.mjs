@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const scope = { window:{}, Blob, TextEncoder, TextDecoder, Uint8Array, DataView, URL, setTimeout };
+runInNewContext(readFileSync(new URL('./backup.js', import.meta.url),'utf8'),scope);
+const api=scope.window.PawDaysBackup;
+assert.equal(typeof api.zip,'function');
+assert.equal(typeof api.readZip,'function');
+const text=new TextEncoder().encode('{"pets":[]}');
+const archive=await api.zip([{name:'records.json',data:text},{name:'photos/pet1.jpg',data:new Uint8Array([255,216,255,217])}]).arrayBuffer();
+const read=api.readZip(new Uint8Array(archive));
+assert.equal(new TextDecoder().decode(read.get('records.json')),'{"pets":[]}');
+assert.deepEqual([...read.get('photos/pet1.jpg')],[255,216,255,217]);
+const corrupt=new Uint8Array(archive);corrupt[40]^=1;
+assert.throws(()=>api.readZip(corrupt),/校驗失敗|損毀|格式/);
+const bad=await api.zip([{name:'records.json',data:text},{name:'secrets.txt',data:new Uint8Array([42])}]).arrayBuffer();
+assert.throws(()=>api.readZip(new Uint8Array(bad)),/不允許/);
+console.log('PawDays ZIP backup candidate: 4 assertions passed');
