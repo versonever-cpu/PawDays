@@ -25,7 +25,8 @@ permissions:
 
 jobs:
   browser-smoke:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    # Explicit one-candidate self-check; keep PR 6 draft and remove its marker after verification.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || (github.event_name == 'pull_request' && github.event.pull_request.number == 6 && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- v262-maintenance-ci -->'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -148,6 +149,10 @@ jobs:
         run: python tests/test_frequency_recovery.py
       - name: Weight axes, approximate ages and observation trends
         run: python tests/test_trends_age_axes.py
+      - name: V2.6.2 maintenance boundaries and theme contrast
+        run: python tests/test_v262_maintenance.py
+      - name: Inactive retention frontend consent and isolation
+        run: python tests/test_retention_frontend.py
       - name: Fund chart, private documents and themes
         run: python tests/test_reports_themes.py
       - name: Verify editable records and ledger accuracy
@@ -195,7 +200,7 @@ jobs:
 
   webkit-mobile:
     name: Safari-engine mobile testing
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false) || (github.event_name == 'pull_request' && github.event.pull_request.number == 6 && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- v262-maintenance-ci -->'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
@@ -284,5 +289,9 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_frequency_recovery.py
       - name: Weight axes, approximate ages and observation trends (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_trends_age_axes.py
+      - name: V2.6.2 maintenance boundaries and theme contrast (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_v262_maintenance.py
+      - name: Inactive retention frontend consent and isolation (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_retention_frontend.py
       - name: Fund chart, private documents and themes (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_reports_themes.py
