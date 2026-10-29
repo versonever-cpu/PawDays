@@ -20,6 +20,7 @@ run node tests/check_pet_groups_pglite.mjs
 run node tests/check_safe_deletion_pglite.mjs
 run node tests/check_media_diary_index_pglite.mjs
 run node tests/check_rls_rollback_script_pglite.mjs
+run node tests/check_archive_snapshot_pglite.mjs
 run python3 tests/check_checklist_consistency.py
 run python3 tests/test_storage_policy_patch.py
 for t in test_local_ui test_mobile_layout test_offline_ui test_offline_pwa_shell test_corrupt_guest_rescue test_install_guidance \

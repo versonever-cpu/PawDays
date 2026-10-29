@@ -1,6 +1,6 @@
 {
   "name": "pawdays-development-checks",
   "private": true,
-  "scripts": {"test:database": "node tests/check_v25_patch_pglite.mjs && node tests/check_observations_pglite.mjs && node tests/check_routines_pglite.mjs && node tests/check_sharing_pglite.mjs && node tests/check_routine_transactions_pglite.mjs && node tests/check_record_archive_pglite.mjs && node tests/check_offline_ops_pglite.mjs && node tests/check_pet_groups_pglite.mjs && node tests/check_safe_deletion_pglite.mjs && node tests/check_media_diary_index_pglite.mjs && node tests/check_rls_rollback_script_pglite.mjs"},
+  "scripts": {"test:database": "node tests/check_v25_patch_pglite.mjs && node tests/check_observations_pglite.mjs && node tests/check_routines_pglite.mjs && node tests/check_sharing_pglite.mjs && node tests/check_routine_transactions_pglite.mjs && node tests/check_record_archive_pglite.mjs && node tests/check_offline_ops_pglite.mjs && node tests/check_pet_groups_pglite.mjs && node tests/check_safe_deletion_pglite.mjs && node tests/check_media_diary_index_pglite.mjs && node tests/check_rls_rollback_script_pglite.mjs && node tests/check_archive_snapshot_pglite.mjs"},
   "devDependencies": {"@electric-sql/pglite": "0.3.14"}
 }

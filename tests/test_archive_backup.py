@@ -15,12 +15,19 @@ with sync_playwright() as pw:
  page.evaluate((ROOT/'backup.js').read_text())
  page.evaluate((ROOT/'app.js').read_text()+"""
  window.__archive=[];window.__archiveError=null;window.__archiveCalls=[];
- const q=(table)=>{const st={orders:[]};const api={select:()=>api,order:(col)=>{st.orders.push(col);return api},limit:async()=>({data:[],error:null}),
+ window.__rpc='missing';window.__retentionEnabled=false;window.__snapTables=null;window.__snapOwner=null;
+ const q=(table)=>{const st={orders:[]};const api={select:()=>api,eq:()=>api,order:(col)=>{st.orders.push(col);return api},limit:async()=>(table==='completed_record_retention'?{data:window.__retentionEnabled?[{pet_id:'p1'}]:[],error:null}:{data:[],error:null}),
   range:async(a,b)=>{ if(table!=='record_archive')return {data:[],error:null};
    window.__archiveCalls.push({orders:[...st.orders],a,b});
    if(window.__archiveError)return {data:null,error:window.__archiveError};
    return {data:window.__archive.slice(a,b+1),error:null}}};return api};
- getClient=async()=>({from:q,storage:{from:()=>({download:async()=>({data:null,error:{message:'no photos expected'}})})}});
+ const rpc=async(name)=>{
+  if(name!=='pawdays_backup_snapshot')return {data:null,error:{message:'unexpected rpc'}};
+  if(window.__rpc==='missing')return {data:null,error:{code:'PGRST202',message:'Could not find the function'}};
+  if(window.__rpc==='too_large')return {data:null,error:{code:'54000',message:'SNAPSHOT_TOO_LARGE'}};
+  const tables=window.__snapTables||Object.fromEntries(TABLES.map(t=>[t,meta.state[t]]));
+  return {data:{format:'pawdays-backup-snapshot',version:1,owner_id:window.__snapOwner||meta.user.id,pet_id:null,taken_at:'2026-10-30T00:00:00Z',tables,missing_tables:[],archive:{status:'included',rows:window.__archive},counts:{},bytes:1},error:null}};
+ getClient=async()=>({from:q,rpc,storage:{from:()=>({download:async()=>({data:null,error:{message:'no photos expected'}})})}});
  window.__setup=()=>{discardPreparedBackup?.();meta.mode='cloud';meta.user={id:'%A%',email:'a@example.invalid'};meta.cloudStatus='ready';
   meta.state=fresh();meta.state.pets.push({id:'p1',owner_id:'%A%',name:'雲端狗',species:'dog',joined_on:'2025-01-01'});
   meta.state.medication_logs.push({id:'live-log',owner_id:'%A%',pet_id:'p1',medication_id:'m1',dose_on:'2026-10-01',status:'taken'});meta.currentPet='p1';render()};
@@ -38,15 +45,31 @@ with sync_playwright() as pw:
  ev("""()=>{window.__archive=Array.from({length:520},(_,i)=>__row('a'+String(i).padStart(4,'0')));
   window.__archive[0]={...__row('a0000'),restored_at:'2026-10-29T01:00:00Z',row_data:{id:'a0000',pet_id:'p1',owner_id:'%A%'}};
   window.__archive[1]={...__row('a0001'),purge_after:'2026-11-28T00:00:00Z'}}""".replace('%A%',A))
+ ev("()=>{window.__rpc='snapshot';window.__snapTables={...Object.fromEntries(['pets','diary_entries','health_records','medications','medication_logs','fund_transactions','walk_sessions','media_assets','health_observations','care_routines'].map(t=>[t,[]])),pets:[{id:'p1',owner_id:'%A%',name:'雲端狗',species:'dog',joined_on:'2025-01-01'}],medication_logs:[{id:'live-log',owner_id:'%A%',pet_id:'p1',medication_id:'m1',dose_on:'2026-10-01',status:'taken'}],diary_entries:[{id:'only-in-snapshot',owner_id:'%A%',pet_id:'p1',occurred_on:'2026-10-30',mood:'happy',note:'快照才有'}]}}".replace('%A%',A))
  r=ev('() => __export()')
  assert r['err'] is None and r['manifest'],r
  m=r['manifest']
+ assert [d['id'] for d in m['tables']['diary_entries']]==['only-in-snapshot'],'main tables must come from the consistent snapshot, not stale meta.state'
+ assert ev('__archiveCalls')==[],'snapshot path must not page the archive separately'
  assert m['version']==5 and m['archive']['status']=='included' and len(m['archive']['rows'])==520,(m['version'],m.get('archive',{}).get('status'))
  assert m['archive']['rows'][1]['purge_after'] and m['archive']['rows'][0]['restored_at'],'purge/restore markers kept'
  assert '520' in r['note'],r['note']
- calls=ev('__archiveCalls');assert len(calls)==2 and calls[0]['orders']==['source_table','id'] and calls[1]['a']==500,calls
- assert m['tables']['medication_logs'][0]['id']=='live-log','main tables unchanged'
- print('ok   cloud ZIP includes all archive rows across pages (v5)')
+ assert m['tables']['medication_logs'][0]['id']=='live-log'
+ print('ok   consistent snapshot: main tables + 520 archive rows from one server read (v5)')
+
+ # 1b. Snapshot errors and owner mismatch fail closed.
+ ev("()=>{window.__rpc='too_large'}");r=ev('() => __export()')
+ assert r['manifest'] is None and '2 MB' in (r['err'] or r['toast'] or ''),r
+ ev("()=>{window.__rpc='snapshot';window.__snapOwner='someone-else'}");r=ev('() => __export()')
+ assert r['manifest'] is None and '快照格式不正確' in (r['err'] or r['toast'] or ''),r
+ ev("()=>{window.__snapOwner=null;window.__snapTables={...window.__snapTables,walk_sessions:[{id:'w-x',owner_id:'intruder',pet_id:'p1'}]}}");r=ev('() => __export()')
+ assert r['manifest'] is None and '快照資料不正確' in (r['err'] or r['toast'] or ''),r
+ print('ok   snapshot size error, owner mismatch and foreign rows stop the backup')
+
+ # 1c. Server without the snapshot function: archive rows present -> refuse rather than risk gaps.
+ ev("()=>{window.__rpc='missing';window.__snapTables=null;window.__archiveCalls=[]}");r=ev('() => __export()')
+ assert r['manifest'] is None and '尚未提供一致備份功能' in (r['err'] or r['toast'] or ''),r
+ print('ok   legacy fallback refuses when archive rows exist')
 
  # 2. v29 not installed: explicit label, old manifest version.
  ev("()=>{window.__archiveCalls=[];window.__archive=[];window.__archiveError={code:'PGRST205',message:'relation not found'}}")
@@ -57,7 +80,11 @@ with sync_playwright() as pw:
  # 3. Installed but empty: status included, version unchanged.
  ev("()=>{window.__archiveError=null;window.__archive=[]}")
  r=ev('() => __export()');m=r['manifest'];assert m['archive']=={'status':'included','rows':[]} and m['version'] in (3,4),m['version']
- print('ok   empty archive keeps backward-compatible version')
+ print('ok   empty archive keeps backward-compatible version (legacy fallback allowed: nothing can move)')
+ ev("()=>{window.__retentionEnabled=true}");r=ev('() => __export()')
+ assert r['manifest'] is None and '尚未提供一致備份功能' in (r['err'] or r['toast'] or ''),r
+ ev("()=>{window.__retentionEnabled=false}")
+ print('ok   legacy fallback refuses once any pet has retention enabled')
 
  # 4. Any other archive error fails closed: no ZIP prepared, no photos fetched.
  ev("()=>{window.__archiveError={code:'500',message:'timeout'}}")
@@ -72,8 +99,8 @@ with sync_playwright() as pw:
 
  # 6. Stale snapshot: same record in main table and live archive -> ask to resync.
  ev("()=>{window.__archive=[{...__row('live-log'),record_on:'2026-10-01'}]}")
- r=ev('() => __export()');assert r['manifest'] is None and '重新讀取雲端' in (r['err'] or r['toast'] or ''),r
- print('ok   stale snapshot overlapping archive is refused')
+ r=ev('() => __export()');assert r['manifest'] is None and any(x in (r['err'] or r['toast'] or '') for x in ('重新讀取雲端','尚未提供一致備份功能')),r
+ print('ok   stale main data overlapping archive is refused')
 
  # 7. Guest restore/inspect refuses a ZIP whose archive would be dropped; tolerates not_installed.
  def guest_zip(manifest):

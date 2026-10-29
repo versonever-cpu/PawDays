@@ -2826,6 +2826,34 @@ async function readArchiveForBackup(client,petIds){
  throw Error('封存區分頁讀取未正常結束');
 }
 
+// 一致備份快照（review-only 草案 supabase/drafts/v29-backup-snapshot-review-only.sql）。
+// 回傳 null＝伺服器尚未提供此函式；其他錯誤一律停止備份。
+const SNAPSHOT_ERRORS={SNAPSHOT_LOGIN_REQUIRED:'請先登入再備份',SNAPSHOT_PET_DENIED:'找不到這隻毛孩，或你沒有權限',SNAPSHOT_TABLE_TOO_LARGE:'有一類紀錄超過單次備份上限，請先匯出純文字 JSON',SNAPSHOT_ARCHIVE_TOO_LARGE:'封存紀錄超過單次備份上限',SNAPSHOT_TOO_LARGE:'文字紀錄超過單次 ZIP 的 2 MB 上限，請先匯出純文字 JSON',SNAPSHOT_INCONSISTENT:'資料正在變動，請稍後再試'};
+async function readBackupSnapshot(client,ownerId){
+ if(typeof client.rpc!=='function')return null;
+ const r=await client.rpc('pawdays_backup_snapshot',{p_pet_id:null});
+ if(r.error){
+  if(['PGRST202','42883'].includes(r.error.code))return null;
+  const key=Object.keys(SNAPSHOT_ERRORS).find(k=>String(r.error.message||'').includes(k));
+  throw Error(key?SNAPSHOT_ERRORS[key]:'雲端備份快照讀取失敗，已停止備份：'+(r.error.message||''));
+ }
+ const d=r.data;
+ if(!d||d.format!=='pawdays-backup-snapshot'||d.version!==1||d.owner_id!==ownerId||!d.tables||typeof d.tables!=='object'||!d.archive||!Array.isArray(d.archive.rows)||!['included','not_installed'].includes(d.archive.status))throw Error('雲端備份快照格式不正確，已停止備份');
+ const tables=fresh();
+ for(const t of TABLES){
+  const rows=d.tables[t]??[];
+  if(!Array.isArray(rows)||rows.length>10000||rows.some(row=>!row||typeof row!=='object'||typeof row.id!=='string'||row.owner_id!==ownerId))throw Error('雲端備份快照資料不正確，已停止備份');
+  tables[t]=rows.map(row=>({...row}));
+ }
+ const petIds=new Set(tables.pets.map(p=>p.id));
+ return {tables,archive:{status:d.archive.status,rows:d.archive.rows.map(row=>validateArchiveRow(row,petIds))},takenAt:d.taken_at};
+}
+async function retentionEverEnabled(client){
+ const r=await client.from('completed_record_retention').select('pet_id').eq('enabled',true).limit(1);
+ if(r.error){if(['42P01','PGRST205'].includes(r.error.code))return false;throw Error('保留設定讀取失敗，已停止備份')}
+ return (r.data||[]).length>0;
+}
+
 async function refreshGalleryPhotos(){
  if(meta.mode!=='cloud'||meta.cloudStatus!=='ready'||meta.tab!=='gallery')return;
  if(Date.now()<meta.photoLinksExpiresAt&&owned('media_assets').every(m=>Boolean(meta.photoUrls[m.id])))return;
@@ -3111,14 +3139,25 @@ async function exportPhotosAndRecords(){
   const sourceMode=meta.mode,ownerId=meta.user?.id||null;
   // Freeze the exported data before asynchronous photo reads. A cloud refresh,
   // login change or other update must not silently mix two points in time.
-  const snapshot=Object.fromEntries(TABLES.map(table=>[table,meta.state[table].map(row=>({...row}))]));
+  let snapshot=Object.fromEntries(TABLES.map(table=>[table,meta.state[table].map(row=>({...row}))]));
   if(sourceMode==='guest'&&(snapshot.pets.length>2||TABLES.some(t=>snapshot[t].length>5000)||TABLES.reduce((n,t)=>n+snapshot[t].length,0)>10000))throw Error('紀錄筆數超過目前 ZIP 還原上限，請先匯出純文字 JSON');
   const stillOriginal=()=>meta.mode===sourceMode&&(meta.user?.id||null)===ownerId;
   const c=sourceMode==='cloud'?await getClient():null;
   if(!stillOriginal())throw Error('帳號已切換，已停止備份');
-  // 封存區在照片之前讀取：失敗就不浪費時間下載照片。
-  const archived=sourceMode==='cloud'?await readArchiveForBackup(c,new Set(snapshot.pets.map(p=>p.id))):null;
-  if(!stillOriginal())throw Error('封存區讀取期間帳號已切換，已停止備份');
+  // 雲端：優先用一致快照（主表＋封存區同一時間點，見 docs/CLAUDE_ARCHIVE_SNAPSHOT_PLAN_20261030.md）。
+  // 快照函式尚未套用時，只有在不可能發生封存搬移的情況下才沿用舊讀法，否則停止，避免漏資料。
+  let archived=null;
+  if(sourceMode==='cloud'){
+   const cloudSnap=await readBackupSnapshot(c,ownerId);
+   if(!stillOriginal())throw Error('讀取雲端快照期間帳號已切換，已停止備份');
+   if(cloudSnap){snapshot=cloudSnap.tables;archived=cloudSnap.archive}
+   else{
+    // 封存區在照片之前讀取：失敗就不浪費時間下載照片。
+    archived=await readArchiveForBackup(c,new Set(snapshot.pets.map(p=>p.id)));
+    if(!stillOriginal())throw Error('封存區讀取期間帳號已切換，已停止備份');
+    if(archived.status==='included'&&(archived.rows.length||await retentionEverEnabled(c)))throw Error('雲端已有封存資料，但伺服器尚未提供一致備份功能；為避免漏掉紀錄已停止備份，請稍後更新後再試');
+   }
+  }
   if(archived){
    // 快照較舊時，同一筆可能同時在主表與封存區；這種備份還原時會衝突，要求先重新讀取雲端。
    const live=new Set(ARCHIVE_SOURCES.flatMap(t=>snapshot[t].map(r=>t+':'+r.id)));
