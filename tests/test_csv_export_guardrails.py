@@ -35,6 +35,48 @@ with sync_playwright() as pw:
     page.locator("[name=name]").fill("CSV 邊界測試")
     page.locator("form[data-form=pet] button").click()
 
+    # Preserve raw notes while exposing category/brand as independent, portable columns.
+    # Other pets must not leak into either CSV table; derived formula text stays inert.
+    fields = page.evaluate("""() => {
+      const pet=currentPet();
+      meta.state.pets.push({...pet,id:'csv-other-pet',name:'別隻毛孩'});
+      meta.state.fund_transactions.push(
+        {id:'csv-fund',pet_id:pet.id,kind:'expense',occurred_on:'2026-10-30',
+         amount_minor:12345,note:'分類：醫療\\n=SUM(1,2)'},
+        {id:'csv-fund-other',pet_id:'csv-other-pet',kind:'expense',
+         occurred_on:'2026-10-30',amount_minor:999,note:'不應外洩'}
+      );
+      meta.state.health_observations.push(
+        {id:'csv-obs',pet_id:pet.id,kind:'appetite',status:'finished',
+         occurred_on:'2026-10-30',occurred_at:'2026-10-30T10:30:00+08:00',
+         utc_offset_minutes:480,food_type:'乾糧',amount:50,unit:'g',
+         event_count:null,note:'品牌：皇家\\n=HYPERLINK("https://invalid.example")'},
+        {id:'csv-obs-other',pet_id:'csv-other-pet',kind:'appetite',
+         status:'finished',note:'不應外洩',food_type:'秘密品牌'}
+      );
+      const fundRows=csvRowsForTable('fund_transactions');
+      const obsRows=csvRowsForTable('health_observations');
+      const funds=Object.fromEntries(CSV_SCHEMAS.fund_transactions.map((k,i)=>[k,fundRows[0][i]]));
+      const obs=Object.fromEntries(CSV_SCHEMAS.health_observations.map((k,i)=>[k,obsRows[0][i]]));
+      return {fundCount:fundRows.length,obsCount:obsRows.length,funds,obs,
+        fundCsv:csvGenerate('fund_transactions',fundRows),
+        obsCsv:csvGenerate('health_observations',obsRows),
+        rawFundNote:meta.state.fund_transactions[0].note,
+        rawObsNote:meta.state.health_observations[0].note
+      };
+    }""")
+    assert fields['fundCount'] == 1 and fields['obsCount'] == 1, fields
+    assert fields['funds']['category'] == '醫療', fields
+    assert fields['funds']['memo'] == '=SUM(1,2)', fields
+    assert fields['funds']['note'] == '分類：醫療\\n=SUM(1,2)', fields
+    assert fields['funds']['note'] == fields['rawFundNote'], fields
+    assert fields['obs']['food_brand'] == '皇家', fields
+    assert fields['obs']['note_text'] == '=HYPERLINK("https://invalid.example")', fields
+    assert fields['obs']['note'] == fields['rawObsNote'], fields
+    assert "'=SUM(1,2)" in fields['fundCsv'], fields
+    assert "'=HYPERLINK" in fields['obsCsv'], fields
+    assert '不應外洩' not in fields['fundCsv'] + fields['obsCsv'], fields
+
     cases = [
       '=1+1', "+SUM(1,2)",
       "-10+20", "@SUM(A1:A2)", " \t=1+1", "\n@SUM(1)",
