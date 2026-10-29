@@ -53,7 +53,10 @@ with sync_playwright() as pw:
     assert page.get_by_text('獸醫處方 A').count()==1
     page.locator('[data-action=dose]').click()
     page.wait_for_timeout(80)
-    assert page.get_by_text('已吃藥').count()==1
+    assert page.locator('[data-action=dose].done').count()==1
+    assert not page.locator('[data-action=dose].done').is_visible()
+    page.locator('[data-collapse-key^="med:"] summary').click()
+    assert '已吃藥 ✅' in page.locator('[data-action=dose].done').inner_text()
     page.locator('.tabbar [data-tab=fund]').click()
     page.locator('[data-action=fundDeposit]').click()
     page.locator('[name=amount]').fill('500')
@@ -74,7 +77,9 @@ with sync_playwright() as pw:
     page2.locator('.tabbar [data-tab=diary]').click()
     assert page2.get_by_text('今天的第一篇日記。').count()==1
     page2.locator('.tabbar [data-tab=health]').click()
-    assert page2.get_by_text('已吃藥').count()==1
+    assert page2.locator('[data-action=dose].done').count()==1
+    page2.locator('[data-collapse-key^="med:"] summary').click()
+    assert page2.locator('[data-action=dose].done').is_visible()
     page2.locator('.tabbar [data-tab=fund]').click()
     assert 'NT$500' in page2.locator('.figure').inner_text()
     page2.locator('.tabbar [data-tab=home]').click()

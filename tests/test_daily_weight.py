@@ -70,6 +70,7 @@ with sync_playwright() as pw:
     assert '今日待辦 0 / 3' in page.locator('.today-tasks').inner_text()
     page.locator('.today-tasks [data-action=dose]').first.click()
     assert '今日待辦 1 / 3' in page.locator('.today-tasks').inner_text()
+    page.locator('.today-tasks [data-completed] summary').click()
     page.locator('.today-tasks').get_by_role('button',name='測試藥物 08:00 取消已吃藥').click()
     assert '今日待辦 0 / 3' in page.locator('.today-tasks').inner_text()
     for width in (320,390):

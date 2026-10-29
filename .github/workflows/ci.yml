@@ -144,6 +144,12 @@ jobs:
         run: python tests/test_routine_cloud_atomic.py
       - name: Daily task progress, mobile form safety and atomic guest care
         run: python tests/test_today_tasks_and_forms.py
+      - name: Frequency, reversible care and durable activity recovery
+        run: python tests/test_frequency_recovery.py
+      - name: Weight axes, approximate ages and observation trends
+        run: python tests/test_trends_age_axes.py
+      - name: Fund chart, private documents and themes
+        run: python tests/test_reports_themes.py
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -273,3 +279,10 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_brushing_schedules.py
       - name: Reminder choices and activity reports (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_reminder_choices_activity.py
+
+      - name: Frequency, reversible care and durable activity recovery (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_frequency_recovery.py
+      - name: Weight axes, approximate ages and observation trends (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_trends_age_axes.py
+      - name: Fund chart, private documents and themes (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_reports_themes.py

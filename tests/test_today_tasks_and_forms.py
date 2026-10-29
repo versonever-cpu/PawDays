@@ -19,8 +19,8 @@ with sync_playwright() as pw:
  # skipped remains incomplete, taken counts once per exact slot
  ev("""()=>{meta.state.medication_logs.push({id:'l1',pet_id:currentPet().id,medication_id:'med1',dose_on:localDate(),dose_time:'08:00',status:'taken'},{id:'l2',pet_id:currentPet().id,medication_id:'med1',dose_on:localDate(),dose_time:'12:00',status:'skipped'});render()}""")
  assert '1 / 4' in page.locator('.today-overview').inner_text()
- page.locator('[data-action=todayTasks]').click()
- page.locator('.modal [data-action=editRoutine][data-id="r1"]').click();page.locator('[data-action=routineBackfill]').click()
+ assert page.locator('[data-action=todayTasks]').count()==0  # Only three pending tasks; completed is collapsed.
+ page.locator('.task-preview [data-action=editRoutine][data-id="r1"]').click();page.locator('[data-action=routineBackfill]').click()
  f=page.locator('form[data-form=routineDone]');f.locator('[name=note]').fill('泡泡浴')
  # Guest transaction must restore BOTH tables on quota failure, then allow edited retry.
  ev('window.failSave=true');f.locator('button').click();page.wait_for_timeout(100)

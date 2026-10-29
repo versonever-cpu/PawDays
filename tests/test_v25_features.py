@@ -122,7 +122,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('[data-action=editPet]').first.click()
             form = page.locator('form[data-form=petEdit]')
             form.locator('[name=breed]').fill('米克斯')
-            if form.locator('details').first.get_attribute('open') is None:form.locator('summary').click()
+            if form.locator('details:has([name=sex])').get_attribute('open') is None:form.locator('details:has([name=sex]) summary').click()
             form.locator('[name=sex]').select_option('male')
             form.locator('[name=neutered]').select_option('yes')
             form.locator('[name=microchip_no]').fill('900123456789012')
@@ -134,7 +134,7 @@ with tempfile.TemporaryDirectory() as td:
             assert pet['sex'] == 'male' and pet['neutered'] is True and pet['microchip_no'] == '900123456789012' and pet['care_notes'].startswith('早晚'), pet
             page.locator('[data-action=pets]').first.click()
             page.locator('[data-action=editPet]').first.click()
-            assert page.locator('form[data-form=petEdit] details').get_attribute('open') is not None  # filled → opens itself
+            assert page.locator('form[data-form=petEdit] details:has([name=sex])').get_attribute('open') is not None  # filled → opens itself
             chip = page.locator('form[data-form=petEdit] [name=microchip_no]')
             chip.fill('12AB')
             assert chip.evaluate('e => e.validity.patternMismatch')  # the phone blocks it before saving
@@ -211,11 +211,14 @@ with tempfile.TemporaryDirectory() as td:
             page.locator(f'[data-action=dose][data-id="{med["id"]}"][data-slot="20:00"]').click()
             page.wait_for_function("document.querySelectorAll('[data-action=dose].done').length===2")
             assert sorted(l['dose_time'] for l in state()['medication_logs']) == ['08:00', '20:00']
+            page.locator('[data-collapse-key="med:'+med['id']+'"] summary').click()
             page.locator(f'[data-action=dose][data-id="{med["id"]}"][data-slot="08:00"]').click()
             page.wait_for_function("document.querySelectorAll('[data-action=dose].done').length===1")
             assert [l['dose_time'] for l in state()['medication_logs']] == ['20:00']
             page.reload()
             page.locator('.tabbar [data-tab=health]').click()
+            assert not page.locator('[data-action=dose][data-slot="20:00"]').is_visible()
+            page.locator('[data-collapse-key="med:'+med['id']+'"] summary').click()
             assert '20:00 已吃藥' in page.locator(f'[data-action=dose][data-slot="20:00"]').inner_text() and page.locator(f'[data-action=dose][data-slot="20:00"]').get_attribute('aria-pressed')=='true'
             page.evaluate("""med => {const key='pawdays-v2-guest',d=JSON.parse(localStorage.getItem(key));
               d.state.medication_logs.push({id:'legacy-daily-log',pet_id:med.pet_id,medication_id:med.id,dose_on:med.start_on,status:'taken'});

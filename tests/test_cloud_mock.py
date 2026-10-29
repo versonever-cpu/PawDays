@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  const diaryRows=Array.from({length:1201},(_,i)=>({id:'d'+String(i).padStart(5,'0'),pet_id:'p1',occurred_on:'2026-01-01',mood:'calm',note:'日記 '+i}));
  window.__tables={pets:[pet],diary_entries:diaryRows};
  window.__client={
-  from:(table)=>({select:()=>({order:()=>({range:async(start,end)=>(
+  from:(table)=>({select:()=>({limit:async()=>({data:[],error:null}),order:()=>({range:async(start,end)=>(
    window.__failTable===table?{error:{message:'network down'}}:{data:(window.__tables[table]||[]).slice(start,end+1),error:null}
   )})})}),
   storage:{from:()=>({createSignedUrl:async()=>{

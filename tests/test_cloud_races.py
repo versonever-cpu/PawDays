@@ -15,7 +15,7 @@ const requestLog=[];
 window.__staleTests=async()=>{
  let current='alice',pending=true;
  const client={
-  from:(table)=>({select:()=>({order:()=>({range:async(start,end)=>{
+  from:(table)=>({select:()=>({limit:async()=>({data:[],error:null}),order:()=>({range:async(start,end)=>{
    requestLog.push([current,table,start,end]);
    if(current==='alice'&&table==='pets'&&pending){
     pending=false;

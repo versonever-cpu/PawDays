@@ -32,6 +32,8 @@ with sync_playwright() as pw:
     assert '補記日期' in page.evaluate('window.__err||""')
     # dose toggle labels
     page.locator('[data-action=dose][data-id=daily]').click();page.wait_for_timeout(150)
+    assert not page.locator('[data-action=dose][data-id=daily]').is_visible()
+    page.locator('[data-collapse-key="med:daily"] summary').click()
     assert page.locator('[data-action=dose][data-id=daily]').inner_text().strip()=='08:00 已吃藥 ✅'
     # end date label in the form, and date inputs fit the sheet at 390px
     page.locator('[data-action=editMedication]').first.click()

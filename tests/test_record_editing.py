@@ -60,7 +60,7 @@ with sync_playwright() as pw:
  page.locator('[data-action=vetSummary]').click()
  summary=page.locator('#care-handoff-text').input_value()
  assert '咪咪' in summary and '已更新健康紀錄' in summary and '獸醫備忘' in summary
- page.locator('.modal details summary').click();page.locator('#vet-from').fill('2026-10-28')
+ page.get_by_text('指定日期範圍（可略過）',exact=True).click();page.locator('#vet-from').fill('2026-10-28')
  page.locator('[data-action=vetSummaryFilter]').click()
  filtered=page.locator('#care-handoff-text').input_value()
  assert '已更新健康紀錄' not in filtered and '獸醫備忘' in filtered
