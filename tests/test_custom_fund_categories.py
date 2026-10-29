@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     page.locator('#screen [data-action=fundExpense]').click()
     form=page.locator('form[data-form=fund]')
     assert form.locator('input[value=特別營養]').count()==1
-    form.locator('input[value=特別營養]').check()
+    form.locator('.fund-cats label:has([value="特別營養"])').click()
     form.locator('[name=amount]').fill('300')
     form.locator('[name=note]').fill('家庭購買')
     form.locator('button:not([type=button])').click()
