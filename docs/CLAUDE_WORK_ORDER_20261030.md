@@ -68,4 +68,13 @@ PGlite 無法代表真實 PostgreSQL 多連線競爭；若無法測試 MVCC 併�
 
 ## Codex 本輪收尾狀態
 
-本節會在 Codex 實際驗證完成後更新受測 SHA、CI 與仍有的限制。收到此文件時請再拉最新 develop，以遠端來源及可重現證據為準，不以對話摘要取代原始碼。
+Codex 本輪程式 `16dee8e723ae8a3e54e8e8fffdebde921789a2f0` 已更新 develop，PR #6 仍是草稿；之後僅補驗證文件。
+
+- 修好完整今日待辦完成吃藥後綠色還原鍵可能永遠停用；首頁／清單內吃藥與梳毛完成、收合、展開、還原皆有偽資料測試。
+- 精修柔和深色、五主題、全黑／暖夜活動卡、分頁、日期範圍／活動選中、忙碌及成功／還原／警告／失敗回饋；覆核採納 PR #17 的暖杏色待辦，鮮淺綠完成與暖黃提醒保留。
+- 本機完整 76/76，後續兩項 Claude 新 PGlite 檢查與清單一致性另驗通過；WebKit CI 對應的 41 支瀏覽器腳本全數通過。
+- [Actions 40914944163](https://github.com/versonever-cpu/PawDays/actions/runs/40914944163) completed/success；browser-smoke／Safari-engine 兩工作全綠，日誌確認新增完整清單還原與視覺測試實際執行，沒有跳過。
+- 本輪沒有新增／修改正式 SQL、沒有套用正式庫、沒有啟用離線／家庭／封存自動處理。main 仍為 `bc9a1deb6a887c5035c5e396243a0d47fd0c1ef1`。
+- Deploy Preview 狀態 success，但實際瀏覽仍顯示 Netlify Team protection／This site is private，遠端 App 畫面未驗；真實 iPhone／分享／列印、正式兩帳號與照片仍有原先限制，不要求持有人現在按按鈕。
+
+往後每一輪 Codex 背景開發也須附同類可轉交 Claude 的工作單；已寫進 AGENTS.md。收到此文件時再拉最新 develop，核對是否有後續提交；程式實際證據見 `docs/V262_VISUAL_FEEDBACK.md`，以遠端來源及可重現證據為準，不以對話摘要取代原始碼。

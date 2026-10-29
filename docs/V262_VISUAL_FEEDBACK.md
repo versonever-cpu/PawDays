@@ -29,7 +29,13 @@
 
 ## 最終驗證
 
-本機整合 0ee3876 後 76/76；最新 7d900d8 的兩項 PGlite 隔離檢查與清單一致性另跑通過。WebKit 依 CI 工作實際列出的 41 支瀏覽器腳本全部通過；本輪新增視覺／焦點與 PR #17 顏色測試均有執行。正式候選 SHA 與 Actions 結果待 CI 收尾補入。
+本機整合 0ee3876 後 76/76；最新 7d900d8 的兩項 PGlite 隔離檢查與清單一致性另跑通過。WebKit 依 CI 工作實際列出的 41 支瀏覽器腳本全部通過；本輪新增視覺／焦點與 PR #17 顏色測試均有執行。受測程式 SHA：`16dee8e723ae8a3e54e8e8fffdebde921789a2f0`。
+
+- [Actions 40914944163](https://github.com/versonever-cpu/PawDays/actions/runs/40914944163)：completed/success，browser-smoke 與 Safari-engine mobile testing 兩工作均成功。
+- 兩份實際日誌均確認 `PASS task_sheet_keyboard`、`PASS sheet_refresh_isolation`、完整視覺回饋及暖杏色待辦測試通過，沒有用 skipped 當成功。
+- 此 SHA 的 Netlify deploy-preview 狀態 success；重新以瀏覽器開啟，仍顯示 Team protection／This site is private／需要受邀帳號登入，因此不能確認遠端 App 畫面顯示版本。來源及本機頁首均為 V2.6.2，沒有嘗試登入或請持有人處理。
+- 相對最新 parent 7d900d8 僅 10 個前端／測試／文件路徑，SQL 變更數 0；Claude 的新增草案、索引／RLS 隔離檢查與清單保留。沒有操作正式資料庫。
+- PR #6 全程草稿，一次性 CI 標記已移除；main 仍為 `bc9a1deb6a887c5035c5e396243a0d47fd0c1ef1`。後續僅補驗證文件與分工規則，程式及測試與受測 SHA 相同。
 
 ## 分工與限制
 
