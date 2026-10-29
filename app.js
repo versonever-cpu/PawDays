@@ -3088,9 +3088,9 @@ function idb(){
 const CSV_SCHEMAS={
  diary_entries:['id','pet_id','occurred_on','mood','note','created_at'],
  health_records:['id','pet_id','occurred_on','kind','weight_kg','next_visit_at','clinic_name','note'],
- fund_transactions:['id','pet_id','occurred_on','kind','amount_minor','note'],
+ fund_transactions:['id','pet_id','occurred_on','kind','amount_minor','note','category','memo'],
  walk_sessions:['id','pet_id','started_at','duration_seconds','activity_type','entry_mode','note'],
- health_observations:['id','pet_id','occurred_on','occurred_at','utc_offset_minutes','kind','status','food_type','amount','unit','event_count','note'],
+ health_observations:['id','pet_id','occurred_on','occurred_at','utc_offset_minutes','kind','status','food_type','amount','unit','event_count','note','food_brand','note_text'],
  care_routines:['id','pet_id','kind','title','next_due_on','last_done_on','note'],
  medications:['id','pet_id','name','active','dose','start_on','end_on','dose_times','note'],
  medication_logs:['id','pet_id','medication_id','dose_on','dose_time','status','note']
@@ -3107,7 +3107,18 @@ function csvExportReady(){
 }
 function csvRowsForTable(table){
  if(!Object.hasOwn(CSV_SCHEMAS,table))throw Error('CSV 資料類型不正確');
- return owned(table).map(r=>CSV_SCHEMAS[table].map(key=>r[key]??''));
+ return owned(table).map(r=>CSV_SCHEMAS[table].map(key=>csvRowCell(table,r,key)));
+}
+// Extra CSV columns are derived at export-time; original notes are preserved.
+function csvRowCell(table,r,key){
+ if(table==='fund_transactions'&&(key==='category'||key==='memo')){
+  const parts=fundParts(r);return key==='category'?parts.cat:parts.note;
+ }
+ if(table==='health_observations'&&(key==='food_brand'||key==='note_text')){
+  const parts=foodBrandParts(r);
+  return key==='food_brand'?parts.brand:observationAttributes({...r,note:parts.note}).note;
+ }
+ return r[key]??'';
 }
 function csvSafeCell(value){
  const raw=typeof value==='object'?JSON.stringify(value):String(value??'');
