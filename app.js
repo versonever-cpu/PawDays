@@ -2011,6 +2011,35 @@ async function readCloudTable(client,table){
  throw Error(table+' 分頁讀取未正常結束');
 }
 
+// v29 封存長期庫（record_archive）只存在雲端。完整 ZIP 必須一起帶走，否則已封存紀錄會從備份消失。
+// 表不存在＝尚未安裝（正式庫未套用 v29），明確標示；其他錯誤一律停止備份，不產生缺漏的 ZIP。
+const ARCHIVE_SOURCES=['medication_logs','health_records'];
+function validateArchiveRow(row,petIds){
+ const ok=row&&typeof row==='object'&&!Array.isArray(row)&&ARCHIVE_SOURCES.includes(row.source_table)
+  &&typeof row.id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(row.id)&&petIds.has(row.pet_id)
+  &&typeof row.record_on==='string'&&validDate(row.record_on)
+  &&row.row_data&&typeof row.row_data==='object'&&!Array.isArray(row.row_data)
+  &&row.row_data.id===row.id&&row.row_data.pet_id===row.pet_id&&row.row_data.owner_id===row.owner_id
+  &&(row.restored_at==null||typeof row.restored_at==='string')&&(row.purge_after==null||typeof row.purge_after==='string')
+  &&!(row.restored_at!=null&&row.purge_after!=null);
+ if(!ok)throw Error('封存區資料格式不正確，已停止備份');
+ return row;
+}
+async function readArchiveForBackup(client,petIds){
+ const rows=[],batch=500,max=10000;
+ for(let offset=0;offset<=max;offset+=batch){
+  const r=await client.from('record_archive').select('*').order('source_table',{ascending:true}).order('id',{ascending:true}).range(offset,offset+batch-1);
+  if(r.error){
+   if(offset===0&&['42P01','PGRST205'].includes(r.error.code))return {status:'not_installed',rows:[]};
+   throw Error('封存區讀取失敗，已停止備份以免漏掉封存紀錄：'+r.error.message);
+  }
+  const page=r.data||[];rows.push(...page.map(row=>validateArchiveRow(row,petIds)));
+  if(rows.length>max)throw Error('封存紀錄超出目前單次備份上限，已停止備份以避免缺漏');
+  if(page.length<batch)return {status:'included',rows};
+ }
+ throw Error('封存區分頁讀取未正常結束');
+}
+
 async function refreshGalleryPhotos(){
  if(meta.mode!=='cloud'||meta.cloudStatus!=='ready'||meta.tab!=='gallery')return;
  if(Date.now()<meta.photoLinksExpiresAt&&owned('media_assets').every(m=>Boolean(meta.photoUrls[m.id])))return;
@@ -2236,6 +2265,14 @@ async function exportPhotosAndRecords(){
   const stillOriginal=()=>meta.mode===sourceMode&&(meta.user?.id||null)===ownerId;
   const c=sourceMode==='cloud'?await getClient():null;
   if(!stillOriginal())throw Error('帳號已切換，已停止備份');
+  // 封存區在照片之前讀取：失敗就不浪費時間下載照片。
+  const archived=sourceMode==='cloud'?await readArchiveForBackup(c,new Set(snapshot.pets.map(p=>p.id))):null;
+  if(!stillOriginal())throw Error('封存區讀取期間帳號已切換，已停止備份');
+  if(archived){
+   // 快照較舊時，同一筆可能同時在主表與封存區；這種備份還原時會衝突，要求先重新讀取雲端。
+   const live=new Set(ARCHIVE_SOURCES.flatMap(t=>snapshot[t].map(r=>t+':'+r.id)));
+   if(archived.rows.some(a=>a.restored_at==null&&live.has(a.source_table+':'+a.id)))throw Error('畫面上的紀錄比封存區舊，請先「立即重新讀取雲端紀錄」再備份');
+  }
   for(const m of snapshot.media_assets){
    if(!stillOriginal())throw Error('登入帳號或模式已改變，請重新開始備份');
    let blob;
@@ -2256,7 +2293,10 @@ async function exportPhotosAndRecords(){
    entries.push({name:filename,data:new Uint8Array(await blob.arrayBuffer())});
   }
   if(!stillOriginal())throw Error('帳號已切換，已停止備份');
-  const manifest={schema:'pawdays-v2-full-backup',version:snapshot.medications.some(m=>m.dose_pattern)||snapshot.care_routines.some(r=>r.completion_log||Number(r.repeat_times||1)>1)?4:3,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
+  const baseVersion=snapshot.medications.some(m=>m.dose_pattern)||snapshot.care_routines.some(r=>r.completion_log||Number(r.repeat_times||1)>1)?4:3;
+  // 有封存紀錄才升到 v5：舊版 App 會拒絕 v5，而不是靜默丟掉封存資料。
+  const manifest={schema:'pawdays-v2-full-backup',version:archived?.rows.length?5:baseVersion,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
+  if(archived)manifest.archive={status:archived.status,rows:archived.rows};
   const recordBytes=encoder.encode(JSON.stringify(manifest,null,2));
   if(recordBytes.length>2*1024*1024)throw Error('文字紀錄超過目前 ZIP 還原的 2 MB 上限，未產生無法還原的備份；請先匯出純文字 JSON');
   entries.unshift({name:'records.json',data:recordBytes});
@@ -2272,6 +2312,7 @@ async function exportPhotosAndRecords(){
   const size=(archive.size/1024/1024).toFixed(2);
   modal('完整備份已準備好',
    '<div class="card-note">✅ 毛孩紀錄與 '+photoFiles.length+' 張照片已打包完成（'+size+' MB）。請點下方按鈕，將檔案存到手機。</div>'+
+   (archived?'<p class="smallprint" data-archive-backup="'+archived.status+'">'+(archived.status==='included'?'封存區：已包含 '+archived.rows.length+' 筆封存紀錄。':'封存區：此帳號的雲端尚未啟用封存功能，沒有封存紀錄可備份。')+'</p>':'')+
    (shareable?'<button class="button wide" data-action="sharePreparedBackup">📱 用 iPhone 分享功能儲存到「檔案」</button>':'')+
    '<a class="button wide backup-save-link" href="'+esc(url)+'" download="'+esc(filename)+'">⬇️ 下載完整備份 ZIP</a>'+
    '<p class="smallprint">iPhone 可用內建「檔案」App 查看 ZIP。需要還原時，直接在 PawDays 選取 ZIP，不必先解壓縮。<strong>請確認檔案確實出現在「檔案」或下載項目，備份才算完成。</strong></p>'+
@@ -2285,7 +2326,14 @@ function inspectGuestArchive(files){
  if(!bytes)throw Error('備份缺少 records.json');
  let manifest;
  try{manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw Error('無法讀取備份紀錄 JSON')}
- if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2,3,4].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
+ if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2,3,4,5].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
+ if(manifest.archive!==undefined){
+  const a=manifest.archive;
+  if(!a||typeof a!=='object'||!['included','not_installed'].includes(a.status)||!Array.isArray(a.rows)||a.rows.length>10000||a.status==='not_installed'&&a.rows.length)throw Error('備份的封存區格式不正確');
+  // 本機試用沒有封存區；寧可拒絕，也不默默丟掉封存紀錄。
+  if(a.rows.length)throw Error('此備份含 '+a.rows.length+' 筆封存紀錄，本機試用目前無法還原封存區。請保留這個 ZIP，不要刪除。');
+ }
+ if(manifest.version===5&&!manifest.archive?.rows?.length)throw Error('備份版本與封存區內容不一致');
  if(!manifest.tables||typeof manifest.tables!=='object'||!Array.isArray(manifest.photos))throw Error('備份內容結構不正確');
  const data=fresh(),ids=new Set();
  let total=0;

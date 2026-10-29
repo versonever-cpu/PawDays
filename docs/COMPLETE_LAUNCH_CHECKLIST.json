@@ -2206,7 +2206,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-29 Claude：雲端完整 ZIP 分頁納入 v29 record_archive，未安裝時明示、讀取失敗即停止。證據：docs/V29_RECORD_ARCHIVE.md；tests/test_archive_backup.py。正式庫未套用 v29，真實 session／iPhone 待驗收。"
           ],
           "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
@@ -2222,7 +2223,8 @@
           "owner": "Codex",
           "evidence": [
             "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
-            "2026-10-29 V2.6.2：有頻率／持久照護憑據時升v4，保留v1–v3讀取；校驗週期與憑據關聯；雲端恢復仍不支援。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+            "2026-10-29 V2.6.2：有頻率／持久照護憑據時升v4，保留v1–v3讀取；校驗週期與憑據關聯；雲端恢復仍不支援。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。",
+            "2026-10-29 Claude：格式 v5＝含封存區；v5 與封存內容須一致；封存列逐筆驗證身分及毛孩歸屬；本機還原拒絕會遺失封存的 ZIP。證據：tests/test_archive_backup.py。雲端恢復仍不支援。"
           ],
           "notes": "既有 ZIP 格式與損毀檢查；新增文件及模組要升級。；V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },

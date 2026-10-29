@@ -174,12 +174,12 @@
 - [ ] **PD-04-01｜上次數值與時間**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：卡片顯示同隻毛孩上次內容、單位與日期；沒有紀錄時不顯示假數據。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
 - [ ] **PD-04-02｜一鍵同上次**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：只複用適合欄位，時間用本次；不複製舊完成狀態、藥物劑量或過期排程。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
 - [ ] **PD-04-03｜體重數字鍵盤**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
@@ -191,26 +191,26 @@
 - [ ] **PD-04-04｜飲食三選一**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：吃完、剩一些、沒吃可直接點選，份量與食物種類分欄。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
 - [ ] **PD-04-05｜原頁保存回饋**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：點選後原頁顯示儲存中、已記錄、錯誤；失敗保留輸入並可重試。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
   - 2026-10-29 核對：Claude 多項觀察同張表單最後儲存；關閉／轉至單項時保留未存表單，可繼續編輯或明確放棄。 [實作與驗證](TODAY_TASKS_AND_MOBILE_AUDIT.md)。真機待驗收，未勾選完成。
 
 - [ ] **PD-04-06｜真實復原**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：復原撤回該筆紀錄及相關進度；需同步時等待結果，不能只移除畫面。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
   - 2026-10-29 核對：照護完成／復原採整筆交易，原始排程與完成紀錄任一被修改即拒絕舊復原；現有體重及批次觀察復原仍保留。 [實作與驗證](TODAY_TASKS_AND_MOBILE_AUDIT.md)。真機待驗收，未勾選完成。
 
 - [ ] **PD-04-07｜防重複與切換保護**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：連點、重試、慢網路、切毛孩及換帳號不重複、不串資料。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
   - 2026-10-29 核對：照護保存綁定原帳號／毛孩／固定紀錄 ID；網路回覆遺失可原內容重試；資料不同或帳號切換即停止。 [實作與驗證](TODAY_TASKS_AND_MOBILE_AUDIT.md)。真機待驗收，未勾選完成。
 
@@ -244,12 +244,12 @@
 - [ ] **PD-05-06｜精神觀察**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：使用清楚可理解的點選選項及備註；不以選項判斷病名。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
 - [ ] **PD-05-07｜事件編輯刪除補登**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：可修改、撤回及補登，保留正確發生時間與記錄者。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
 - [ ] **PD-05-08｜最近七天彙整**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
@@ -526,7 +526,7 @@
 - [ ] **PD-10-04｜月曆時間軸**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：4。
   - 驗收：同頁查看日記、照片、健康、就醫、活動、支出與到期事項。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
 - [ ] **PD-10-05｜事件與計畫分別顯示**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：4。
@@ -933,13 +933,13 @@
 - [ ] **PD-20-04｜免費完整 ZIP 備份**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
   - 驗收：包含所有記錄、照片、文件與關聯；匯出不以付費攔阻，失敗有可恢復處理。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
 - [ ] **PD-20-05｜備份版本與完整性**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
   - 驗收：有格式版本、清單、校驗值及遷移規則；惡意路徑、損毀及容量超限拒絕匯入。
-  - 目前基準：既有 ZIP 格式與損毀檢查；新增文件及模組要升級。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 目前基準：既有 ZIP 格式與損毀檢查；新增文件及模組要升級。Claude 2026-10-29：格式 v5＝含封存區，v5 與封存內容須一致，封存列逐筆驗證身分／毛孩歸屬，本機還原拒絕會遺失封存的 ZIP。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
   - 2026-10-29 V2.6.2：有頻率／持久照護憑據時升v4，保留v1–v3讀取；校驗週期與憑據關聯；雲端恢復仍不支援。 [九項功能與驗證](MOBILE_FREQUENCY_NINE_FEATURES.md)。真實 iPhone／正式 session 端對端待驗收，未勾選完成。
 
@@ -947,7 +947,7 @@
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
   - 驗收：全新及空資料狀態可恢復全部關聯；非空資料有安全合併或明確阻擋。
   - 目前基準：現有恢復僅訪客空狀態；非空合併未完成。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
 - [ ] **PD-20-07｜雲端安全恢復**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：5。
@@ -957,7 +957,7 @@
 - [ ] **PD-20-08｜跨版本與跨裝置恢復**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
   - 驗收：使用舊版備份及新裝置實測，確認原數值、時區、排程與附件可用。
-  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
 - [ ] **PD-20-09｜備份加密與說明**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：5。

@@ -1,3 +1,10 @@
+## 2026-10-29｜完整 ZIP 備份納入 v29 封存區（Claude）
+
+- 雲端「備份全部資料」會以 500 筆為一頁讀取 `record_archive`，寫入 `records.json` 的 `archive`。有封存紀錄時格式升為 v5，舊版 App 遇到 v5 會拒絕，而不是靜默丟掉封存資料。沒有封存紀錄時維持 v3／v4，舊檔照常可讀。
+- 正式庫目前還沒裝 v29，備份會標示 `not_installed`，完成畫面也會說明。其他讀取錯誤、格式錯誤、跨毛孩的列，或主表與封存區重疊（代表畫面資料過舊）都會停止備份，不產生有缺漏的 ZIP。
+- 本機還原遇到含封存紀錄的 ZIP 會直接拒絕，並提示保留檔案。雲端 ZIP 匯入仍未開通。
+- 新增 `tests/test_archive_backup.py`，已加入 CI（Chromium／WebKit）與 `run_all_local.sh`。本機 Chromium 通過；WebKit 本機未安裝，交給 CI 驗證。既有備份測試 8 支本機重跑通過。清單 PD-20-04／05 已補證據（md＋json），未勾選完成。只推 develop，未併 main，未碰正式庫。
+
 ## 2026-10-29｜v29 完成紀錄封存長期庫 SQL 草案、保留預設 180 天（Claude）
 
 - 新增 `supabase/patches/v29-record-archive-approval-required.sql`，取代並刪除 ChatGPT 的 `completed-retention-review-only.sql`，repo 只保留一套。**未套用正式庫**，需持有人明確同意。
