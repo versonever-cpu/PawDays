@@ -1,4 +1,4 @@
-// v31 (PD-24-01): pet groups. Isolated Postgres/WASM only — never production.
+// v32 (PD-24-01): pet groups. Isolated Postgres/WASM only — never production.
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
@@ -22,7 +22,7 @@ await db.exec(`insert into auth.users values('${A}'),('${B}');
 insert into public.pets(id,owner_id,name,species,joined_on) values('${P1}','${A}','大橘','cat','2025-01-01'),('${P2}','${A}','小黑','cat','2025-01-01'),('${P3}','${A}','旺財','dog','2025-01-01'),('${PB}','${B}','別人的狗','dog','2025-01-01');`);
 const snap=async()=>JSON.stringify((await db.query(`select (select jsonb_agg(to_jsonb(x) order by id) from public.pets x) p,(select count(*) from public.fund_transactions) f`)).rows);
 const before=await snap(),oldPolicies=JSON.stringify((await db.query('select * from pg_policies order by schemaname,tablename,policyname')).rows);
-const patch=read('supabase/patches/v31-pet-groups-approval-required.sql');await db.exec(patch);await db.exec(patch);
+const patch=read('supabase/patches/v32-pet-groups-approval-required.sql');await db.exec(patch);await db.exec(patch);
 const one=async(sql,params)=>(await db.query(sql,params)).rows[0];
 const check=(name,ok)=>{assert.ok(ok,name);console.log('ok   '+name)};
 const fails=async fn=>{try{await fn();return false}catch{return true}};
@@ -105,4 +105,4 @@ await db.exec(`delete from public.pet_groups where id='${G}'`);
 check('deleting a group keeps every record',await cnt('health_observations')+await cnt('fund_transactions')+await cnt('walk_sessions')===recordsBefore&&await cnt('pet_group_members',`group_id='${G}'`)===0);
 await db.exec(`delete from public.pets where id='30000000-0000-0000-0000-000000000000'`);
 check('deleting a pet removes only its membership',await cnt('pet_group_members',`group_id='${G2}'`)===9&&await cnt('pet_groups',`id='${G2}'`)===1);
-console.log('v31 pet groups PGlite checks passed');
+console.log('v32 pet groups PGlite checks passed');

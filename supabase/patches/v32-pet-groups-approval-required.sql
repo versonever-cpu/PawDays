@@ -1,4 +1,4 @@
--- PawDays v31｜寵物群組（PD-24-01，APPROVAL REQUIRED）
+-- PawDays v32｜寵物群組（PD-24-01，APPROVAL REQUIRED）
 -- 狀態：草案。只可在本機 PGlite 驗證（tests/check_pet_groups_pglite.mjs）。
 --       未經持有人在對話中明確同意，不得套用到正式 Supabase。
 -- 前置：001_init、v25-features、v261-observations。不依賴 v28／v29／v30。

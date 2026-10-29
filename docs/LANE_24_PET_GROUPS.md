@@ -4,7 +4,7 @@
 
 | 部分 | 檔案 |
 |---|---|
-| SQL 草案 | `supabase/patches/v31-pet-groups-approval-required.sql`（只依賴 001、v25、v261，不依賴 v28／v29／v30） |
+| SQL 草案 | `supabase/patches/v32-pet-groups-approval-required.sql`（只依賴 001、v25、v261，不依賴 v28／v29／v30／家庭版 v31）。編號 v31 保留給 PR #13 的家庭版，避免再撞名 |
 | 驗證 | `tests/check_pet_groups_pglite.mjs`，40 項，已加入 `npm run test:database`；反向測試 3 種都抓得到 |
 
 ## 1. 群組是什麼、不是什麼
