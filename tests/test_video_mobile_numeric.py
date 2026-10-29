@@ -124,6 +124,20 @@ with sync_playwright() as pw:
     p.evaluate('()=>{write=__originalWrite}')
     f.locator('button').last.click();f.wait_for(state='detached')
     assert p.evaluate('meta.state.fund_transactions.length')==1 and p.evaluate('meta.state.fund_transactions[0].amount_minor')==12500
+
+    # Pending feedback must keep a two-action save row aligned and reachable.
+    open_action('addRoutine');routine=p.locator('form[data-form=routine]')
+    p.evaluate("()=>{write=async()=>{await new Promise((ok,bad)=>{window.__rejectRoutine=bad})}}")
+    buttons=routine.locator('button[type=submit]');assert buttons.count()==2
+    buttons.first.click();expect(routine.locator('[data-form-progress]')).to_be_visible()
+    boxes=[buttons.nth(i).bounding_box() for i in range(2)]
+    assert abs(boxes[0]['y']-boxes[1]['y'])<=1,boxes
+    assert all(box['y']+box['height']<=844 for box in boxes),boxes
+    assert buttons.evaluate_all('ns=>ns.every(n=>n.disabled)')
+    p.evaluate("__rejectRoutine(Error('測試未儲存'))")
+    expect(routine.locator('[data-form-error]')).to_contain_text('測試未儲存')
+    assert p.evaluate('meta.state.care_routines.length')==0
+    p.evaluate('()=>{write=__originalWrite}')
     assert not errors,errors
     b.close()
 print('PASS video numeric coverage, keyboard viewport, single save row, share scroll, safe pending writes and template dedupe')

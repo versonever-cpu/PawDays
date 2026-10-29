@@ -447,4 +447,5 @@ button[aria-busy=true]:disabled{opacity:1;background:var(--green2);color:var(--g
 .batch-savebar .button{margin:0;min-height:48px}
 .share-savebar{position:sticky;bottom:0;z-index:3;background:var(--paper);padding:8px 0 max(8px,env(safe-area-inset-bottom));box-shadow:0 -6px 16px var(--paper)}
 .modal .share-savebar .button{margin:0;min-height:48px}
-.form-progress{margin:12px 0 4px;color:var(--ink)}
+.modal .sheet-savebar .button{margin:0}
+.form-progress{grid-column:1/-1;margin:12px 0 4px;color:var(--ink)}
