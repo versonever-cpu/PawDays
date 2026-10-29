@@ -1255,7 +1255,7 @@ function applyControlColors(root=document){root.querySelectorAll('[data-action],
  const base=[meta.mode,meta.user?.id||null,currentPet()?.id],a=b.dataset.action;
  if(['routineDone','editRoutine'].includes(a)&&routineReverts.has(JSON.stringify([...base,b.dataset.id]))||['dose','doseOn'].includes(a)&&doseActions.has(JSON.stringify([...base,b.dataset.id,a==='doseOn'?b.dataset.slot.split('|')[0]:localDate(),a==='doseOn'?b.dataset.slot.split('|')[1]:b.dataset.slot]))){b.disabled=true;b.setAttribute('aria-busy','true')}
  })}
-function render(){applyAppearance();const oldCompleted=document.querySelector('#screen [data-completed]'),completedOpen=Boolean(oldCompleted?.open&&oldCompleted.dataset.viewKey===taskViewKey()),openGroups=new Set([...document.querySelectorAll('#screen [data-collapse-key][open]')].map(n=>n.dataset.collapseKey));updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',(x.dataset.tab===meta.tab||x.dataset.tab==='diary'&&['gallery','calendar'].includes(meta.tab))&&x.closest('.tabbar')!==null));$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':meta.guestError?' error':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):(meta.guestError?'⚠️ '+meta.guestError:'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失');$('screen').innerHTML=({home,diary,health,fund,walk,gallery,calendar:calendarMemory}[meta.tab]||home)();applyControlColors();if(completedOpen&&document.querySelector('#screen [data-completed]'))document.querySelector('#screen [data-completed]').open=true;document.querySelectorAll('#screen [data-collapse-key]').forEach(n=>n.open=openGroups.has(n.dataset.collapseKey));}
+function render(){applyAppearance();const oldCompleted=document.querySelector('#screen [data-completed]'),completedOpen=Boolean(oldCompleted?.open&&oldCompleted.dataset.viewKey===taskViewKey()),openGroups=new Set([...document.querySelectorAll('#screen [data-collapse-key][open]')].map(n=>n.dataset.collapseKey));updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',(x.dataset.tab===meta.tab||x.dataset.tab==='diary'&&['gallery','calendar'].includes(meta.tab))&&x.closest('.tabbar')!==null));$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':meta.guestError?' error':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):(meta.guestError?'⚠️ '+meta.guestError:'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失');$('screen').innerHTML=(window.PawDaysDocuments?.renderScreen?.(meta.tab))||(({home,diary,health,fund,walk,gallery,calendar:calendarMemory}[meta.tab]||home)());applyControlColors();window.PawDaysDocuments?.afterRender?.();if(completedOpen&&document.querySelector('#screen [data-completed]'))document.querySelector('#screen [data-completed]').open=true;document.querySelectorAll('#screen [data-collapse-key]').forEach(n=>n.open=openGroups.has(n.dataset.collapseKey));}
 function field(label,name,type='text',extra=''){return `<label class="field" for="field-${name}">${label}</label><input class="input" id="field-${name}" name="${name}" type="${type}" ${extra}>`}
 /* ================= V2.5: pet avatar, medication schedule, vet visits, activities, iPhone calendar, prep pack ================= */
 // Columns added by supabase/patches/v25-features-approval-required.sql. Until the cloud database has them,
@@ -1878,7 +1878,7 @@ function modal(title,content){
  enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);sheet._initial=modalDraftSnapshot(sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
 }
 function modalDraftSnapshot(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))}
-function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','activityManual','trackerSettings','dailyReminder','anniversaryReminder','weightAxis','appearance','retention'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
+function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','activityManual','trackerSettings','dailyReminder','anniversaryReminder','weightAxis','appearance','retention','documentUpload','documentEdit'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
 function requestModalClose(pendingAction=null){
  const sheet=$('overlay').querySelector('.modal');if(!sheet)return;
  if(meta.busy||sheet.querySelector('form[data-saving=true]')||sheet.querySelector('form')?._batchSaving){toast('正在儲存，請稍候再關閉');return}
@@ -2256,7 +2256,10 @@ async function exportPhotosAndRecords(){
    entries.push({name:filename,data:new Uint8Array(await blob.arrayBuffer())});
   }
   if(!stillOriginal())throw Error('帳號已切換，已停止備份');
-  const manifest={schema:'pawdays-v2-full-backup',version:snapshot.medications.some(m=>m.dose_pattern)||snapshot.care_routines.some(r=>r.completion_log||Number(r.repeat_times||1)>1)?4:3,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
+  let backupVersion=snapshot.medications.some(m=>m.dose_pattern)||snapshot.care_routines.some(r=>r.completion_log||Number(r.repeat_times||1)>1)?4:3;
+  const docBackup=await window.PawDaysDocuments?.appendBackup?.({entries,total,limit,sourceMode,ownerId,stillOriginal,snapshot});
+  if(docBackup?.count){backupVersion=5;total=docBackup.total}
+  const manifest={schema:'pawdays-v2-full-backup',version:backupVersion,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。'+(docBackup?.count?' 此檔另含文件原檔與中繼資料。':''),tables:snapshot,photos:photoFiles,...(docBackup?.manifest||{})};
   const recordBytes=encoder.encode(JSON.stringify(manifest,null,2));
   if(recordBytes.length>2*1024*1024)throw Error('文字紀錄超過目前 ZIP 還原的 2 MB 上限，未產生無法還原的備份；請先匯出純文字 JSON');
   entries.unshift({name:'records.json',data:recordBytes});
@@ -2271,7 +2274,7 @@ async function exportPhotosAndRecords(){
   meta.preparedBackup={url,file,filename,shareable,ownerId,mode:sourceMode};
   const size=(archive.size/1024/1024).toFixed(2);
   modal('完整備份已準備好',
-   '<div class="card-note">✅ 毛孩紀錄與 '+photoFiles.length+' 張照片已打包完成（'+size+' MB）。請點下方按鈕，將檔案存到手機。</div>'+
+   '<div class="card-note">✅ 毛孩紀錄與 '+photoFiles.length+' 張照片'+(docBackup?.count?'、'+docBackup.count+' 份文件':'')+'已打包完成（'+size+' MB）。請點下方按鈕，將檔案存到手機。</div>'+
    (shareable?'<button class="button wide" data-action="sharePreparedBackup">📱 用 iPhone 分享功能儲存到「檔案」</button>':'')+
    '<a class="button wide backup-save-link" href="'+esc(url)+'" download="'+esc(filename)+'">⬇️ 下載完整備份 ZIP</a>'+
    '<p class="smallprint">iPhone 可用內建「檔案」App 查看 ZIP。需要還原時，直接在 PawDays 選取 ZIP，不必先解壓縮。<strong>請確認檔案確實出現在「檔案」或下載項目，備份才算完成。</strong></p>'+
@@ -2285,7 +2288,7 @@ function inspectGuestArchive(files){
  if(!bytes)throw Error('備份缺少 records.json');
  let manifest;
  try{manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw Error('無法讀取備份紀錄 JSON')}
- if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2,3,4].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
+ if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||manifest.mode!=='guest'||!([1,2,3,4].includes(manifest.version)||window.PawDaysDocuments?.acceptsBackupVersion?.(manifest.version)===true))throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
  if(!manifest.tables||typeof manifest.tables!=='object'||!Array.isArray(manifest.photos))throw Error('備份內容結構不正確');
  const data=fresh(),ids=new Set();
  let total=0;
@@ -2363,8 +2366,9 @@ function inspectGuestArchive(files){
   if(!(m.mime_type==='image/png'&&png||m.mime_type==='image/jpeg'&&jpeg||m.mime_type==='image/webp'&&webp))throw Error('照片格式與副檔名不符');
   restorePhotos.push({id:m.id,blob:new Blob([b],{type:m.mime_type})});
  }
- if(files.size!==restorePhotos.length+1)throw Error('ZIP 包含多餘的非備份檔案');
- return {data,restorePhotos};
+ const restoreDocuments=window.PawDaysDocuments?.inspectBackup?.(manifest,files,data)||[];
+ if(files.size!==restorePhotos.length+1+restoreDocuments.length)throw Error('ZIP 包含多餘的非備份檔案');
+ return {data,restorePhotos,restoreDocuments};
 
 }
 
@@ -2393,7 +2397,7 @@ async function readGuestBackupFile(file){
 async function restoreGuestArchive(file){
  if(meta.mode!=='guest'||meta.user)throw Error('只能在本機試用模式匯入；雲端帳號不會受到影響');
  if(meta.restoring)throw Error('正在執行備份還原');
- if(TABLES.some(t=>meta.state[t].length)||meta.activeWalk||meta.walkSeconds)throw Error('為保護現有紀錄，只能還原到沒有任何紀錄的空白本機試用環境');
+ if(TABLES.some(t=>meta.state[t].length)||meta.activeWalk||meta.walkSeconds||window.PawDaysDocuments?.hasLocalRows?.())throw Error('為保護現有紀錄，只能還原到沒有任何紀錄的空白本機試用環境');
  meta.restoring=true;
  const previous=localStorage.getItem(STORE_KEY);
  try{
@@ -2402,23 +2406,27 @@ async function restoreGuestArchive(file){
    try{old=JSON.parse(previous)}catch{throw Error('本機已經有其他資料，拒絕覆蓋')}
    if(!old||!old.state||TABLES.some(t=>['health_observations','care_routines'].includes(t)&&old.state[t]===undefined?false:!Array.isArray(old.state[t])||old.state[t].length))throw Error('已有本機資料，拒絕覆蓋');
   }
-  const {data,restorePhotos}=await readGuestBackupFile(file);
+  const {data,restorePhotos,restoreDocuments=[]}=await readGuestBackupFile(file);
   const content=JSON.stringify({state:data,currentPet:data.pets[0]?.id||null});
   if(content.length>2*1024*1024)throw Error('紀錄過大，無法安全還原');
   if(meta.mode!=='guest'||meta.user||TABLES.some(t=>meta.state[t].length)||localStorage.getItem(STORE_KEY)!==previous)throw Error('本機資料已變更，為避免覆蓋而停止匯入');
-  let photosSaved=false;
+  let photosSaved=false,docsSaved=false;
   try{
    if(restorePhotos.length){await photosTransaction(restorePhotos,'add');photosSaved=true}
+   if(restoreDocuments.length){await window.PawDaysDocuments.commitRestore(restoreDocuments);docsSaved=true}
    if(meta.mode!=='guest'||meta.user||TABLES.some(t=>meta.state[t].length)||localStorage.getItem(STORE_KEY)!==previous)throw Error('本機資料或帳號狀態在匯入時改變');
    localStorage.setItem(STORE_KEY,content);
   }catch(error){
+   if(docsSaved){
+    try{await window.PawDaysDocuments.rollbackRestore(restoreDocuments)}catch{throw Error('還原中斷且文件清理失敗，請勿繼續操作，先保留 ZIP 備份')}
+   }
    if(photosSaved){
     try{await photosTransaction(restorePhotos,'delete')}catch{throw Error('還原中斷且照片清理失敗，請勿繼續操作，先保留 ZIP 備份')}
    }
    throw error;
   }
   meta.state=data;meta.currentPet=data.pets[0]?.id||null;meta.tab='home';
-  close();render();loadLocalAvatars();toast('本機紀錄和 '+restorePhotos.length+' 張照片已還原');
+  close();render();loadLocalAvatars();toast('本機紀錄和 '+restorePhotos.length+' 張照片已還原'+(restoreDocuments.length?'，文件 '+restoreDocuments.length+' 份':''));
  }finally{meta.restoring=false}
 }
 
@@ -2438,6 +2446,7 @@ async function renderLocalPhotos(){
  if(meta.mode==='guest'&&meta.photoReadSeq===seq&&meta.tab==='gallery'&&currentPet()?.id===petId)render();
 }
 async function handleSubmit(form,submitter=null){const v=Object.fromEntries(new FormData(form));const type=form.dataset.form,p=currentPet();const clean=(k)=>String(v[k]||'').trim();const owner_id=meta.user?.id;const inject=(r)=>owner_id?{...r,owner_id}:r;
+if(window.PawDaysDocuments?.ownsForm?.(type))return window.PawDaysDocuments.handleSubmit(form);
 const saveCalendar=submitter?.name==='save_intent'&&submitter.value==='calendar';
 const saveOrigin={mode:meta.mode,owner:meta.user?.id,petId:p?.id,intent:calendarSeq};
 if(type==='retention')return reviewRetentionPlan(form);
@@ -2508,7 +2517,7 @@ if(type==='activityManual'){
 }
 if(type==='verifyBackup'){
   if(meta.mode!=='guest'||meta.user)throw Error('僅限本機試用模式檢查這類備份');
-  const {data,restorePhotos}=await readGuestBackupFile(v.archive);
+  const {data,restorePhotos,restoreDocuments=[]}=await readGuestBackupFile(v.archive);
   if(meta.mode!=='guest'||meta.user)throw Error('帳號已切換，請重新檢查備份');
   const count=TABLES.reduce((sum,t)=>sum+data[t].length,0);
   modal('備份檔案檢查通過',
@@ -2516,6 +2525,7 @@ if(type==='verifyBackup'){
    '<div class="entry"><strong>毛孩：'+data.pets.length+' 隻</strong></div>'+
    '<div class="entry"><strong>紀錄：'+count+' 筆（包含毛孩及照片索引）</strong></div>'+
    '<div class="entry"><strong>照片：'+restorePhotos.length+' 張</strong></div>'+
+   '<div class="entry"><strong>文件：'+(restoreDocuments?.length||0)+' 份</strong></div>'+
    '<p class="smallprint">檢查通過不等於已經成功還原，也無法保證檔案永久安全保存。請保留原始 ZIP，實際還原必須在沒有任何紀錄的本機試用環境進行。</p>');
   return;
  }
@@ -2701,6 +2711,7 @@ async function checkOfflineShell(){
  return tests;
 }
 async function handleAction(action,id,slot,viewDay){
+if(window.PawDaysDocuments?.ownsAction?.(action))return window.PawDaysDocuments.handleAction(action,id,slot);
 if(viewDay&&viewDay!==localDate()&&['dose','routineDone'].includes(action)){render();if(meta.modal==='今日待辦')refreshTodayTasksModal();toast('日期已改變，已更新今天的待辦；請核對後再操作');return}
 if(['shareCareText','copyCareHandoff','prepareCareDocument'].includes(action))assertShareSheet();
 if(action==='prepareCareDocument')return prepareCareDocument();
@@ -3032,7 +3043,7 @@ document.addEventListener('keydown',event=>{
  const first=nodes[0],last=nodes.at(-1);if(!first){event.preventDefault();sheet.focus();return}
  if(event.shiftKey&&(document.activeElement===first||!sheet.contains(document.activeElement))){event.preventDefault();last.focus()}else if(!event.shiftKey&&(document.activeElement===last||!sheet.contains(document.activeElement))){event.preventDefault();first.focus()}
 });
-document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
+document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance','addDocument','documentEdit'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
 document.addEventListener('input',event=>{const input=event.target;if(input.matches?.('[data-retention-choice]')&&input.form?.dataset.form==='retention')syncRetentionForm(input.form);if(input.id==='care-handoff-text'){const sheet=input.closest('.modal');clearCareDocument(sheet);if(sheet?._share)lockShareButtons(sheet,sheet._share.pending||!input.value.trim())}if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
 document.addEventListener('click',event=>{const t=event.target;if(!t?.matches?.('input[data-batch-chip]'))return;const form=t.form,b=form?._batch;if(!b)return;
  // Tapping the selected chip again clears that item, so one sheet can be corrected without reopening.
@@ -3078,6 +3089,7 @@ window.addEventListener('offline',()=>{updateConnectionUI();toast('目前離線�
 window.addEventListener('online',()=>{updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(appearancePrefs().mode==='system')applyAppearance()});
 window.addEventListener('pagehide',checkpointWalk);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')checkpointWalk()});setInterval(()=>{if(meta.activeWalk)checkpointWalk()},10000);
+window.PawDaysDocuments?.install?.({meta,esc,uuid,localDate,toast,modal,close,render,currentPet,validDate});
 loadGuest();render();loadLocalAvatars();if(configured)initializeCloud();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(error=>console.warn('Offline app shell unavailable',error));

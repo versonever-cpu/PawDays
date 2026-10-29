@@ -52,7 +52,7 @@ function readZip(bytes){
   const flags=u16(position+8),method=u16(position+10),crc=u32(position+16),compressed=u32(position+20),expanded=u32(position+24),n=u16(position+28),extra=u16(position+30),comment=u16(position+32),local=u32(position+42);
   if(flags!==0x0800||method!==0||compressed!==expanded||!valid(position,46+n+extra+comment))throw Error('僅接受 PawDays 產生的未壓縮 ZIP');
   const name=decoder.decode(bytes.subarray(position+46,position+46+n));
-  if(names.has(name)||!(name==='records.json'||/^photos\/[a-zA-Z0-9-]{1,128}\.(jpg|png|webp)$/.test(name)))throw Error('包含重複或不允許的備份路徑');
+  if(names.has(name)||!(name==='records.json'||/^photos\/[a-zA-Z0-9-]{1,128}\.(jpg|png|webp)$/.test(name)||window.PawDaysDocuments?.backupNameOk?.(name)===true))throw Error('包含重複或不允許的備份路徑');
   names.add(name);
   if(!valid(local,30)||u32(local)!==0x04034b50||u16(local+6)!==flags||u16(local+8)!==method)throw Error('照片區塊格式不一致');
   const ln=u16(local+26),le=u16(local+28),start=local+30+ln+le;
@@ -60,7 +60,8 @@ function readZip(bytes){
   const payload=bytes.subarray(start,start+expanded);
   if(crc32(payload)!==crc)throw Error('備份檔 CRC 校驗失敗，可能已損毀');
   if(name==='records.json'&&expanded>2*1024*1024)throw Error('文字紀錄超過 2 MB 安全上限');
-  if(name!=='records.json'&&expanded>5*1024*1024)throw Error('單張照片超過 5 MB 安全上限');
+  if(name.startsWith('documents/')){const cap=window.PawDaysDocuments?.backupFileCap?.(name);if(typeof cap!=='number'||expanded>cap||expanded<1)throw Error('單一文件超過安全上限')}
+  else if(name!=='records.json'&&expanded>5*1024*1024)throw Error('單張照片超過 5 MB 安全上限');
   total+=expanded;
   if(total>52*1024*1024)throw Error('解壓縮總量超過安全上限');
   entries.set(name,payload);
