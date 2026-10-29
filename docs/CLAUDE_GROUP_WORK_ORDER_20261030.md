@@ -3,6 +3,14 @@
 **狀態**：供持有人轉交 Claude，非自動派工。**基準**：`develop` commit `4112328d0f0ce3e09c174eb99aef32e1d0fe3fd3`，PR #6 Draft；執行前務必重新讀取最新 develop（本 SHA 會變）。
 規範：`AGENTS.md`、`docs/COMPLETE_LAUNCH_CHECKLIST.md`、`docs/LANE_24_PET_GROUPS.md`、`docs/SECURITY_REVIEW_ACTIONS_20261030.md`。所有偽資料留本機或 CI；只推 develop；不動 main、真實資料、不套未授權正式 SQL、不花錢、不自動發布。
 
+## 2026-10-30 整合驗證節點（後續開發請先讀）
+
+- 截至程式提交 `20309b4ef560c93ecda101e07da3ef18e5a7b615`，GitHub Actions [40939992636](https://github.com/versonever-cpu/PawDays/actions/runs/40939992636) 的 **browser-smoke** 與 **Safari-engine mobile testing** 均回報 `success`。是模擬瀏覽器與本機／隔離 schema 檢查，**不是實機 iPhone 或正式 Supabase RLS 的實測**。
+- Claude 已提交群組 ZIP v6、共同活動／觀察、首頁群組摘要、群組共同支出備註不截斷，及 v30/v32/v33 的受審 SQL 草案與負向測試。這些項目應以最新程式碼回歸為主，勿重複開發已完成的部分；正式 v30/v32/v33 **尚未套用**。
+- GPT/Codex 已提交 CSV 額外可攜欄位（基金分類／純備註、飲食品牌／純備註）、觀察趨勢未知與零值區分、PWA 快取同步更新；基金原生數字鍵盤／整數檢查也已納入此 CI 驗證節點。
+- 後續上線仍需可信 Storage 殘留物件清理者、正式 RLS／跨帳號驗證、OAuth 帳號綁定安全與 iPhone 真機流程。PR #6 保持 Draft；main、不含測試的正式資料及付費服務均不可更改。
+- 這份文件是協作交接，不會自動將工作派送至另一個 Claude 會話。持有人可提供同一 GitHub 文件連結。
+
 ## Claude 獨立負責（依依賴順序，不因「看過測試」就宣稱功能完成）
 
 1. **PD-24 群組 ZIP**：將群組與成員寫入完整 guest ZIP，明確版本與 manifest；ZIP 還原先校驗所有群組中的 pet_id 均屬於備份，超限／重複名稱／破損／不完整 ZIP 全部拒絕且整批不覆寫。不可影響 v1–v4 舊備份、照片或已存在個別紀錄。不要把冪等批次 ledger 寫進 ZIP。
