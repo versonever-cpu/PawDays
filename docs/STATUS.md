@@ -4,7 +4,7 @@
 - 九項新增：照護每期多次、用藥跨天時段、活動中斷恢復、自訂體重界線、約略年齡、六類觀察趨勢、基金期間分類圖、分享欄位／可列印文件、深淺／系統及主題色。每三項驗證；後續整組63/63通過，補驗主題間完成／提醒顏色及單次完成不變淡。
 - 延伸原子invoker RPC與持久完成憑據；授權套用 pawdays_frequency_and_reversible_care，3欄位讀回，7用藥／3照護／7健康紀錄原欄位及43政策摘要一致，未用真實資料測試修改。固定ID重試、快照衝突、舊紀錄保留、跨帳號阻擋維持。
 - 修正連按取消又完成、跨天次數change重設時間、計時重試換帳號與重複事件註冊；擴充手機儲存列、小字及深色對比。ZIP新頻率使用v4，舊v1–v3相容；雲端恢復／離線佇列未開通。
-- 24模組／174固定ID及原驗收條件保留，20項補部分實作證據，不勾完整推出完成。最終CI／部署SHA另於 [實作與驗證](MOBILE_FREQUENCY_NINE_FEATURES.md) 補登；只更新develop、PR #6草稿、不合併main、不公開發行。真實iPhone／正式session端對端仍待驗收。
+- 24模組／174固定ID及原驗收條件保留，20項補部分實作證據，不勾完整推出完成。最終 `4e95cf2338aba298b19f1e91898bb61351a86a0c` 的 [Actions 40856678326](https://github.com/versonever-cpu/PawDays/actions/runs/40856678326) Chromium／WebKit completed/success，三組新測試兩引擎實際通過；同SHA Netlify預覽success。詳見 [實作與驗證](MOBILE_FREQUENCY_NINE_FEATURES.md)；只更新develop、PR #6草稿、不合併main、不公開發行。真實iPhone／正式session端對端仍待驗收。
 
 ## 2026-10-29｜逐幀錄影回饋：首頁前三項與照護直接完成（Codex）
 

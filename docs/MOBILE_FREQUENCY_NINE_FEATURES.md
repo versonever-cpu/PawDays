@@ -54,3 +54,10 @@
 ## 仍需實機的範圍
 
 真實 iPhone Safari／Brave 的鍵盤、鎖屏與計時恢復、原生分享／列印、行事曆匯入及通知，及真實 Auth session 寫入／讀回和雙帳號端對端驗收，不能由 Playwright／SQL／部署成功替代。沒有合併 main、公開發行、原生通知、雲端恢復或離線背景上傳宣稱。清單僅補部分實作證據，不把九項新增誤稱完整推出完成。
+
+## 最終候選驗證｜2026-10-29
+
+- 最終程式提交 `4e95cf2338aba298b19f1e91898bb61351a86a0c` 的 [GitHub Actions 40856678326](https://github.com/versonever-cpu/PawDays/actions/runs/40856678326) completed/success；Chromium `browser-smoke` 與 `Safari-engine mobile testing` 均成功，兩引擎確實執行三組九項新功能及既有回歸。第一次候選 `29531cb7f01da9d47ff66be08f8f8e5e5779db16` 的 Actions 40856003929 亦成功；最後補登日期防倒退後再驗完整最新程式，沒有以舊綠燈代替。
+- 本機完整63/63，後續主題完成色／提醒色／單次完成不變淡、補登日期防倒退及三組相關操作補測通過。320／390／430px、深淺畫面及實際儲存列已視覺檢查。
+- 同最終程式SHA的Netlify deploy-preview success：[開發預覽](https://deploy-preview-6--cosmic-fairy-b02808.netlify.app)。這只證明部署成功，不代替部署端畫面、真實iPhone或正式Auth/RLS端對端。
+- 29個變更路徑逐blob讀回匹配，其餘原檔案保持，發布白名單仍十資產。PR #6已回草稿，main仍 `bc9a1deb6a887c5035c5e396243a0d47fd0c1ef1`；後續提交僅驗證文件，瀏覽器程式保持最終測試內容。
