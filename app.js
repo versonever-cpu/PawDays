@@ -1269,7 +1269,73 @@ function groomingTile(){
 function observationToday(){
  if(!observationsReady())return '<section class="daily-observations">'+section('日常觀察')+'<p class="smallprint">雲端日常觀察待升級開通；既有健康紀錄仍可使用。</p></section>';
  const rows=observationRows('',currentPet(),localDate()),filled=new Set(rows.map(r=>r.kind)),prefs=trackerPrefs(),groups=Object.entries(OBS_GROUPS).filter(([,g])=>g.kinds.some(k=>!prefs.hidden.includes(k))).sort((a,b)=>Math.min(...a[1].kinds.map(k=>prefs.order.indexOf(k)))-Math.min(...b[1].kinds.map(k=>prefs.order.indexOf(k))));
- return '<section class="daily-observations" aria-label="今日觀察">'+section('日常觀察','dailyReminder','⏰ 提醒設定')+dailyReminderBanner()+'<p class="caption">今天已有填報 '+filled.size+' / 6 項</p><div class="observation-grid">'+groups.map(([key,g])=>{const latest=rows.find(r=>g.kinds.includes(r.kind));return '<button type="button" class="panel panel-button observation-group '+key+'" data-action="observationGroup" data-id="'+key+'"><strong>'+g.emoji+' '+g.label+' <span class="record-plus" aria-hidden="true">＋</span></strong><span class="desc">'+esc(latest?OBSERVATIONS[latest.kind].label+' · '+observationStatus(latest)+' · '+observationTime(latest):'今日尚未記錄')+'</span><span class="observation-last">'+esc(key==='diet'?'喝水、乾糧、罐頭、零食':key==='elimination'?'便便、尿尿與排泄狀態':'嘔吐（毛球、黃水…）與精神')+'</span></button>'}).join('')+groomingTile()+'</div><button type="button" class="button outline wide" data-action="recordRecommendations">＋ 新增紀錄 · 常用推薦</button><div class="two-buttons"><button type="button" class="button outline" data-action="trackerSettings">⚙️ 管理卡片</button><button type="button" class="button outline" data-action="healthAssessment">📋 健康評估表</button></div>'+'<button type="button" class="button outline wide" data-action="observationTrends">📊 日常觀察趨勢</button>'+observationUndoNotice()+'</section>';
+ return '<section class="daily-observations" aria-label="今日觀察">'+section('日常觀察','dailyReminder','⏰ 提醒設定')+dailyReminderBanner()+'<p class="caption">今天已有填報 '+filled.size+' / 6 項</p><div class="observation-grid">'+groups.map(([key,g])=>{const latest=rows.find(r=>g.kinds.includes(r.kind));return '<button type="button" class="panel panel-button observation-group '+key+'" data-action="observationGroup" data-id="'+key+'"><strong>'+g.emoji+' '+g.label+' <span class="record-plus" aria-hidden="true">＋</span></strong><span class="desc">'+esc(latest?OBSERVATIONS[latest.kind].label+' · '+observationStatus(latest)+' · '+observationTime(latest):'今日尚未記錄')+'</span><span class="observation-last">'+esc(key==='diet'?'喝水、乾糧、罐頭、零食':key==='elimination'?'便便、尿尿與排泄狀態':'嘔吐（毛球、黃水…）與精神')+'</span></button>'}).join('')+groomingTile()+'</div><button type="button" class="button outline wide" data-action="recordRecommendations">＋ 新增紀錄 · 常用推薦</button><div class="two-buttons"><button type="button" class="button outline" data-action="trackerSettings">⚙️ 管理卡片</button><button type="button" class="button outline" data-action="healthAssessment">📋 健康評估表</button></div>'+'<button type="button" class="button outline wide" data-action="observationTrends">📊 日常觀察趨勢</button><button type="button" class="button outline wide" data-action="observationTemplateManage">★ 常用觀察範本</button>'+observationUndoNotice()+'</section>';
+}
+
+/* Quick observation templates are device-local, per account and pet. They do not change history. */
+function observationTemplateKey(){
+ return 'pawdays-observation-templates:'+JSON.stringify([meta.mode,meta.user?.id||'guest',currentPet()?.id||'']);
+}
+function observationTemplates(){
+ try{
+  const values=JSON.parse(localStorage.getItem(observationTemplateKey())||'[]');
+  if(!Array.isArray(values)||values.length>20)return [];
+  return values.filter(t=>t&&typeof t.id==='string'&&typeof t.label==='string'&&
+   t.values&&Object.hasOwn(OBSERVATIONS,t.values.kind)&&
+   OBSERVATIONS[t.values.kind].choices.some(([status])=>status===t.values.status));
+ }catch{return []}
+}
+function saveObservationTemplates(templates){
+ if(!currentPet())throw Error('請先選擇毛孩');
+ if(templates.length>20)throw Error('每隻毛孩最多保存 20 個常用範本');
+ try{localStorage.setItem(observationTemplateKey(),JSON.stringify(templates))}
+ catch{throw Error('裝置無法保存常用範本，請先檢查空間')}
+}
+function observationTemplateValues(r){
+ return {kind:r.kind,status:r.status,food_type:r.food_type||'',amount:r.amount??null,
+  unit:r.unit??null,event_count:r.event_count??null,note:r.note||''};
+}
+function observationTemplateSave(recordId){
+ const source=observationRows().find(r=>r.id===recordId);
+ if(!source)throw Error('找不到目前毛孩的原紀錄');
+ const templates=observationTemplates();
+ if(templates.length>=20)throw Error('常用範本已達上限，請先移除不用的範本');
+ const label=(OBSERVATIONS[source.kind].label+(source.food_type?' · '+source.food_type:'')+
+  (foodBrandParts(source).brand?' · '+foodBrandParts(source).brand:'')).slice(0,60);
+ saveObservationTemplates([...templates,{id:uuid(),label,values:observationTemplateValues(source)}]);
+ toast('已存成此裝置的常用範本；原紀錄沒有改動');
+}
+function observationTemplateManage(){
+ const templates=observationTemplates();
+ modal('常用觀察範本','<p class="smallprint">範本只儲存在目前裝置、帳號與毛孩。點「再記一次」會使用現在時間建立新紀錄，成功後可撤回，不會修改舊紀錄。</p>'+
+  (templates.length?templates.map(t=>'<div class="entry"><div class="entry-text"><strong>'+
+   esc(t.label)+'</strong><small>'+esc(observationStatus(t.values))+'</small></div>'+
+   '<div class="entry-end"><button type="button" class="mini-button" data-action="observationTemplateRepeat" data-id="'+esc(t.id)+'">再記一次</button>'+
+   '<button type="button" class="mini-button" data-action="observationTemplateRemove" data-id="'+esc(t.id)+'">移除</button></div></div>').join(''):
+   '<p class="caption">尚未保存範本。可到下方「觀察歷史」，從既有紀錄直接加入。</p>'));
+}
+async function observationQuickRecord(data,key){
+ const p=currentPet();if(!p)throw Error('請先選擇毛孩');
+ if(meta.quickObservationWorking)return;
+ const scope=JSON.stringify([meta.mode,meta.user?.id||null,p.id]);
+ let pending=meta.quickObservationPending;
+ if(!pending||pending.scope!==scope||pending.key!==key){
+  const now=new Date();
+  const values={...data,occurred_at:now.toISOString(),occurred_on:localDate(now),
+   utc_offset_minutes:-now.getTimezoneOffset(),revision:1};
+  validateObservation(values);
+  pending={scope,key,values,context:{mode:meta.mode,owner:meta.user?.id||null,petId:p.id,
+    id:uuid(),original:null,kind:data.kind}};
+  meta.quickObservationPending=pending;
+ }
+ meta.quickObservationWorking=true;
+ try{
+  const saved=await writeObservation(pending.context,pending.values,'insert');
+  if(!observationContextAlive(pending.context))return;
+  meta.quickObservationPending=null;
+  meta.observationUndo={...pending.context,original:{...saved}};
+  await afterObservationWrite(pending.context,null,'已再記一筆'+OBSERVATIONS[data.kind].label+'；可從日常觀察復原');
+ }finally{meta.quickObservationWorking=false}
 }
 
 function observationHistoryContext(){
@@ -1309,7 +1375,9 @@ function observationHistory(){
  const rows=all.slice(0,meta.observationLimit||20);
  const details=r=>row(OBSERVATIONS[r.kind].emoji,OBSERVATIONS[r.kind].label+' · '+observationDetail(r),
   r.occurred_on+' '+observationTime(r)+' ('+observationZone(r.utc_offset_minutes)+') · '+(r.recorded_by?'本人記錄':'本機記錄'),
-  editButton('editObservation',r.id));
+  editButton('editObservation',r.id)+
+  '<button type="button" class="mini-button" data-action="observationTemplateSave" data-id="'+esc(r.id)+'">存範本</button>'+
+  '<button type="button" class="mini-button" data-action="observationQuickRepeat" data-id="'+esc(r.id)+'">再記</button>');
  let history='';
  if(view.mode==='day'){
   history='<div data-obs-day="'+esc(view.date)+'">'+observationDailyTotals(byDate)+rows.map(details).join('')+'</div>';
@@ -3586,6 +3654,23 @@ if(action==='editObservation'){
 if(action==='observationHistoryMode'){
  if(!['all','day','hour'].includes(id))throw Error('瀏覽方式不正確');
  observationHistoryContext();meta.observationHistoryMode=id;meta.observationHistoryHour='';meta.observationLimit=20;render();return
+}
+if(action==='observationTemplateManage')return observationTemplateManage();
+if(action==='observationTemplateSave')return observationTemplateSave(id);
+if(action==='observationTemplateRemove'){
+ const current=observationTemplates(),next=current.filter(t=>t.id!==id);
+ if(next.length===current.length)throw Error('範本已不存在，請重新整理');
+ saveObservationTemplates(next);return observationTemplateManage();
+}
+if(action==='observationTemplateRepeat'){
+ const selected=observationTemplates().find(t=>t.id===id);
+ if(!selected)throw Error('範本已不存在，請重新整理');
+ return observationQuickRecord(selected.values,'template:'+id);
+}
+if(action==='observationQuickRepeat'){
+ const selected=observationRows().find(r=>r.id===id);
+ if(!selected)throw Error('原紀錄已不存在或毛孩已切換');
+ return observationQuickRecord(observationTemplateValues(selected),'history:'+id);
 }
 if(action==='observationMore'){meta.observationLimit=(meta.observationLimit||20)+20;render();return}
 if(action==='observationRepeat'){
