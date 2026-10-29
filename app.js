@@ -1684,17 +1684,83 @@ return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一�
 `<p class="caption">提醒由 iPhone 行事曆發出；打卡按鈕只用來保存紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${weightLabel(r.weight_kg)}`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
 /* Expense categories ride in a controlled first note line ("分類：醫療") so no schema change is needed. */
 const FUND_CATS=[['醫療','🩺'],['飼料零食','🥣'],['用品','🧺'],['美容','✂️'],['保險','🛡️'],['寄宿保母','🏠'],['其他','🧾']];
-function fundParts(t){const lines=String(t.note||'').split('\n'),m=/^分類：(.+)$/.exec(lines[0]||''),cat=m&&FUND_CATS.some(([c])=>c===m[1])?m[1]:'';const note=(cat?lines.slice(1):lines).join('\n').trim();return {cat,note}}
-function fundNote(kind,cat,note){note=String(note||'').trim();if(kind!=='expense'||!cat)return note||(kind==='expense'?'支出':'存入');if(!FUND_CATS.some(([c])=>c===cat))throw Error('支出分類不正確');return ('分類：'+cat+(note?'\n'+note:'')).slice(0,300)}
+function fundCategoryKey(){return 'pawdays-fund-cats:'+JSON.stringify([meta.mode,meta.user?.id||'guest',currentPet()?.id||''])}
+function fundCategoryName(raw){
+ const name=String(raw||'').normalize('NFKC').trim();
+ if(!name||name.length>24||/[\u0000-\u001f\u007f]/u.test(name)||name.startsWith('分類：'))throw Error('分類名稱請填 1–24 個字，不能包含換行或控制字元');
+ return name;
+}
+function customFundCategories(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(fundCategoryKey())||'[]');
+  if(!Array.isArray(raw)||raw.length>50)return [];
+  return raw.filter(c=>c&&typeof c.name==='string'&&typeof c.active==='boolean'&&c.name.length<=24&&c.name.length>0&&!/[\u0000-\u001f\u007f]/u.test(c.name)).map(c=>({name:c.name,active:c.active}));
+ }catch{return []}
+}
+function allFundCategories(){return [...FUND_CATS.map(([name,emoji])=>({name,emoji,active:true,builtin:true})),...customFundCategories().map(c=>({...c,emoji:'🧾',builtin:false}))]}
+function saveFundCategories(values){
+ if(!currentPet())throw Error('請先選擇毛孩');
+ if(values.length>50)throw Error('自訂分類已達上限 50 個，請先停用不使用的分類');
+ try{localStorage.setItem(fundCategoryKey(),JSON.stringify(values))}
+ catch{throw Error('裝置無法保存分類設定，請檢查儲存空間')}
+}
+function addFundCategory(raw){
+ const name=fundCategoryName(raw),all=allFundCategories();
+ if(all.some(c=>c.name.toLocaleLowerCase()===name.toLocaleLowerCase()))throw Error('已經有同名的支出分類');
+ const custom=customFundCategories();saveFundCategories([...custom,{name,active:true}]);
+}
+function renameFundCategory(index,oldName,newName){
+ const cats=customFundCategories(),entry=cats[index];
+ if(!entry||!entry.active||entry.name!==oldName)throw Error('分類已變更，請重新開啟管理');
+ const name=fundCategoryName(newName);
+ if(allFundCategories().some(c=>c.name.toLocaleLowerCase()===name.toLocaleLowerCase()))throw Error('已經有同名分類');
+ // Do not rewrite past transactions: the old name remains archived and readable.
+ cats[index]={...entry,active:false};cats.push({name,active:true});saveFundCategories(cats);
+}
+function fundCategoryManage(){
+ const list=customFundCategories();
+ modal('管理支出分類','<p class="smallprint">自訂分類只在這台裝置保存，依帳號和毛孩隔離。重新命名或停用不會更改歷史紀錄；雲端跨裝置分類設定尚未同步。</p>'+
+  '<form data-form="fundCategoryAdd"><input type="hidden" name="scope" value="'+esc(fundCategoryKey())+'">'+
+  field('新增分類名稱','category_name','text','required maxlength="24"')+
+  '<button class="button wide" type="submit">新增分類</button></form>'+
+  (list.length?'<div class="line"></div>'+list.map((c,i)=>
+    '<div class="entry"><div class="entry-text"><strong>'+esc(c.name)+'</strong><small>'+(c.active?'可選擇':'已停用 · 歷史仍保留')+'</small></div>'+
+    (c.active?'<button type="button" class="mini-button" data-action="fundCategoryRename" data-id="'+i+'">改名</button>':'')+
+    '<button type="button" class="mini-button" data-action="fundCategoryToggle" data-id="'+i+'">'+(c.active?'停用':'啟用')+'</button></div>').join(''):'<p class="caption">尚未新增自訂分類，仍可直接使用原有的七種分類。</p>'));
+}
+function fundCategoryRenameModal(index){
+ const cats=customFundCategories(),entry=cats[index];
+ if(!entry?.active)throw Error('分類已變更，請重新開啟管理');
+ modal('重新命名支出分類',
+  '<p class="smallprint">舊紀錄不會被改寫。改名後的舊分類會保留，方便查看歷史。</p>'+
+  '<form data-form="fundCategoryRename"><input type="hidden" name="scope" value="'+esc(fundCategoryKey())+'">'+
+  '<input type="hidden" name="index" value="'+index+'"><input type="hidden" name="old_name" value="'+esc(entry.name)+'">'+
+  field('新的分類名稱','category_name','text','required maxlength="24" value="'+esc(entry.name)+'"')+
+  '<button type="submit" class="button wide">儲存新名稱</button></form>');
+}
+function fundParts(t){
+ const lines=String(t.note||'').split('\n'),m=/^分類：([^\n]{1,24})$/u.exec(lines[0]||'');
+ const cat=m?m[1]:'';return {cat,note:(cat?lines.slice(1):lines).join('\n').trim()};
+}
+function fundNote(kind,cat,note){
+ note=String(note||'').trim();if(kind!=='expense'||!cat)return note||(kind==='expense'?'支出':'存入');
+ cat=fundCategoryName(cat);
+ return ('分類：'+cat+(note?'\n'+note:'')).slice(0,300);
+}
 function fundText(r){const f=fundParts(r);return f.cat?f.cat+(f.note?' · '+f.note:''):(f.note||r.note)}
 function fundCatEmoji(cat){return (FUND_CATS.find(([c])=>c===cat)||[,'🧾'])[1]}
-function fundCatChips(current=''){return '<label class="field">支出分類</label><div class="batch-chips fund-cats">'+FUND_CATS.map(([c,e])=>'<label><input type="radio" name="category" value="'+c+'"'+(c===current?' checked':'')+'><span>'+e+' '+c+'</span></label>').join('')+'</div>'}
+function fundCatChips(current=''){
+ const options=allFundCategories().filter(c=>c.active||c.name===current);
+ if(current&&!options.some(c=>c.name===current))options.push({name:current,emoji:'🧾',active:false});
+ return '<label class="field">支出分類</label><div class="batch-chips fund-cats">'+options.map(c=>
+  '<label><input type="radio" name="category" value="'+esc(c.name)+'"'+(c.name===current?' checked':'')+'><span>'+c.emoji+' '+esc(c.name)+(c.active?'':'（舊分類）')+'</span></label>').join('')+'</div>';
+}
 function fundMonthSummary(){
  const month=localDate().slice(0,7),prev=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7))-2,1)).toISOString().slice(0,7);
  const exp=owned('fund_transactions').filter(r=>r.kind==='expense'),cur=exp.filter(r=>r.occurred_on.startsWith(month)),last=exp.filter(r=>r.occurred_on.startsWith(prev));
  const sum=rs=>rs.reduce((n,r)=>n+Number(r.amount_minor),0),total=sum(cur),lastTotal=sum(last);
  if(!total&&!lastTotal)return '';
- const by=FUND_CATS.map(([c,e])=>[c,e,sum(cur.filter(r=>(fundParts(r).cat||'其他')===c))]).filter(x=>x[2]>0).sort((a,b)=>b[2]-a[2]);
+ const by=[...new Set(cur.map(r=>fundParts(r).cat||'其他'))].map(c=>[c,fundCatEmoji(c),sum(cur.filter(r=>(fundParts(r).cat||'其他')===c))]).filter(x=>x[2]>0).sort((a,b)=>b[2]-a[2]);
  const diff=total-lastTotal;
  return '<div class="panel fund-month"><p class="caption">本月支出</p><div class="fund-month-total">'+formatMoney(total)+'</div><small class="fund-diff">'+(lastTotal?'比上月'+(diff>=0?'多 ':'少 ')+formatMoney(Math.abs(diff)):'上月沒有支出紀錄')+'</small>'+
   by.map(([c,e,v])=>'<div class="fund-bar"><span class="fund-bar-label">'+e+' '+esc(c)+'</span><span class="fund-bar-track"><span style="width:'+Math.max(4,Math.round(v/total*100))+'%"></span></span><span class="fund-bar-value">'+formatMoney(v)+'</span></div>').join('')+'</div>';
@@ -1705,7 +1771,7 @@ function fundPageLimit(){
  if(meta.fundPageScope!==scope){meta.fundPageScope=scope;meta.fundPageLimit=20}
  return meta.fundPageLimit;
 }
-function fund(){if(!currentPet())return home();const goal=Number(currentPet().fund_target_minor||0),balance=moneyBalance(),pct=goal?Math.max(0,Math.min(100,balance/goal*100)):0,rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id))),limit=fundPageLimit(),visible=rs.slice(0,limit);return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。')+`<div class="panel"><p class="caption">目前記帳餘額</p><div class="figure">${formatMoney(balance)}</div><div class="stat" style="margin-top:11px"><small>儲蓄目標 ${formatMoney(goal)}</small><small>${pct.toFixed(0)}%</small></div><div class="progress"><span style="width:${pct}%"></span></div><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button></div><div class="two-buttons" style="margin-top:12px"><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button>${fundMonthSummary()}${section('基金流水帳')}`+(rs.length?'<p class="caption">共 '+rs.length+' 筆，顯示 '+visible.length+' 筆；餘額和統計包含全部紀錄。</p>'+visible.map(x=>{const f=fundParts(x);return row(x.kind==='deposit'?'💚':fundCatEmoji(f.cat),f.cat?(f.cat+(f.note?' · '+f.note:'')):f.note||'支出',x.occurred_on,`<span class="fund-amount ${x.kind==='deposit'?'deposit':'expense'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)}).join('')+(visible.length<rs.length?'<button type="button" class="button secondary wide" data-action="fundMore">查看更多（目前 '+visible.length+' / '+rs.length+' 筆）</button>':''):empty('尚無收支紀錄'))+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
+function fund(){if(!currentPet())return home();const goal=Number(currentPet().fund_target_minor||0),balance=moneyBalance(),pct=goal?Math.max(0,Math.min(100,balance/goal*100)):0,rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id))),limit=fundPageLimit(),visible=rs.slice(0,limit);return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。')+`<div class="panel"><p class="caption">目前記帳餘額</p><div class="figure">${formatMoney(balance)}</div><div class="stat" style="margin-top:11px"><small>儲蓄目標 ${formatMoney(goal)}</small><small>${pct.toFixed(0)}%</small></div><div class="progress"><span style="width:${pct}%"></span></div><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button></div><div class="two-buttons" style="margin-top:12px"><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button><button type="button" class="button outline wide" data-action="fundCategoryManage">⚙️ 管理支出分類</button>${fundMonthSummary()}${section('基金流水帳')}`+(rs.length?'<p class="caption">共 '+rs.length+' 筆，顯示 '+visible.length+' 筆；餘額和統計包含全部紀錄。</p>'+visible.map(x=>{const f=fundParts(x);return row(x.kind==='deposit'?'💚':fundCatEmoji(f.cat),f.cat?(f.cat+(f.note?' · '+f.note:'')):f.note||'支出',x.occurred_on,`<span class="fund-amount ${x.kind==='deposit'?'deposit':'expense'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)}).join('')+(visible.length<rs.length?'<button type="button" class="button secondary wide" data-action="fundMore">查看更多（目前 '+visible.length+' / '+rs.length+' 筆）</button>':''):empty('尚無收支紀錄'))+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
 function timerString(s){return [Math.floor(s/3600),Math.floor(s%3600/60),Math.floor(s%60)].map(x=>String(x).padStart(2,'0')).join(':')}
 function walkElapsed(){return meta.walkSeconds+(meta.activeWalk?Math.max(0,Math.floor((Date.now()-meta.activeWalk)/1000)):0)}
 function walkDraftKey(){return 'pawdays-activity-draft:'+JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id])}
@@ -3378,6 +3444,12 @@ if(!p)throw Error('請先建立毛孩檔案');
 if(type==='diary'){if(!clean('note'))v.note=(form.querySelector('[name=photo]')?.files?.[0]?'📷 照片回憶':({happy:'今天很開心',calm:'平靜的一天',playful:'活力滿滿的一天',tired:'有點累的一天',other:'今天的小日子'})[v.mood]||'今天的小日子');if(!validRecordDate(v.occurred_on)||!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫有效的日記日期、心情和內容');const file=form.querySelector('[name=photo]').files[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))throw Error('照片需為 JPG、PNG 或 WebP 且小於 5 MB');const row=await write('diary_entries',inject({pet_id:p.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));if(!row)return;let warn='';if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存：'+(e?.message||'裝置拒絕保存此圖片，請確認手機儲存空間')}await afterWrite('日記已儲存'+warn);return}
 if(type==='health'){if(!clean('note'))v.note=labelKind[v.kind]||'健康紀錄';if(!validRecordDate(v.occurred_on)||!['visit','weight','vaccine','test','other'].includes(v.kind)||!clean('note')||clean('note').length>5000)throw Error('健康紀錄日期、類型或說明不正確');const w=clean('weight_kg')?parseWeight(clean('weight_kg')):null;if(v.kind==='weight'&&w===null)throw Error('體重紀錄需要填寫體重');if(w!==null)confirmWeightDifference(form,w,v.occurred_on);await write('health_records',inject({pet_id:p.id,kind:v.kind,occurred_on:v.occurred_on,note:clean('note'),weight_kg:w,...parseVisit(v)}));await afterWrite();return}
 if(type==='medication'){const med=parseMedForm(v,form);const row=await write('medications',inject({pet_id:p.id,...med,active:true}));if(!row)return;await afterMedicationWrite(row.id,saveCalendar,saveOrigin);return}
+if(type==='fundCategoryAdd'||type==='fundCategoryRename'){
+ if(v.scope!==fundCategoryKey())throw Error('帳號或毛孩已切換，請重新開啟分類管理');
+ if(type==='fundCategoryAdd')addFundCategory(v.category_name);
+ else renameFundCategory(Number(v.index),v.old_name,v.category_name);
+ fundCategoryManage();return;
+}
 if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on)||!clean('note')||clean('note').length>300)throw Error('基金紀錄日期、類型或備註不正確');const amt=Number(v.amount);if(!Number.isSafeInteger(amt)||amt<=0||amt>999999999)throw Error('請填寫正確金額');await write('fund_transactions',inject({pet_id:p.id,kind:v.kind,amount_minor:amt*100,note:clean('note'),occurred_on:v.occurred_on}));await afterWrite();return}
 if(type==='goal'){const amt=Number(v.goal);if(!Number.isSafeInteger(amt)||amt<0||amt>999999999)throw Error('目標必須為非負整數');await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
@@ -3456,6 +3528,12 @@ if(action==='anniversarySettings')return anniversarySettings(id);
 if(action==='anniversaryCalendar'){anniversarySpec(id);return openCalendarConfirm('anniversary-'+id)}
 if(action==='trackerSettings')return trackerSettings();
 if(action==='trackerMoveUp'||action==='trackerMoveDown'){const form=document.querySelector('form[data-form=trackerSettings]'),row=form?.querySelector('[data-tracker-row="'+id+'"]');if(!row)return;if(action==='trackerMoveUp'&&row.previousElementSibling?.dataset.trackerRow)row.previousElementSibling.before(row);else if(action==='trackerMoveDown'&&row.nextElementSibling?.dataset.trackerRow)row.nextElementSibling.after(row);return}
+if(action==='fundCategoryManage')return fundCategoryManage();
+if(action==='fundCategoryRename')return fundCategoryRenameModal(Number(id));
+if(action==='fundCategoryToggle'){
+ const index=Number(id),cats=customFundCategories();if(!Number.isSafeInteger(index)||!cats[index])throw Error('分類已變更，請重新開啟管理');
+ cats[index].active=!cats[index].active;saveFundCategories(cats);return fundCategoryManage();
+}
 if(action==='fundPeriod')return fundPeriodSummary();
 if(action==='fundMore'){if(meta.tab!=='fund'||!currentPet())return;meta.fundPageLimit=fundPageLimit()+20;render();return}
 if(action==='anniversaryToggle'){const key=anniversaryKey();try{localStorage.setItem(key,localStorage.getItem(key)==='hide'?'show':'hide')}catch{throw Error('裝置無法保存顯示設定')}render();return}
