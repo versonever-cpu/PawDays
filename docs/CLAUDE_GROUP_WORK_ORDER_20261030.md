@@ -16,6 +16,11 @@
 9. **v29 封存一致快照收尾**：現有 `docs/CLAUDE_ARCHIVE_SNAPSHOT_PLAN_20261030.md`、`supabase/drafts/v29-backup-snapshot-review-only.sql`、`tests/check_archive_snapshot_pglite.mjs` 已存在，先對照現況做差異及反向測試，不要重新產生重複草案；正式跨連線 MVCC 待核實。
 10. **回歸與交接**：實際跑完整 `tests/run_all_local.sh`，包含新群組、備份、同步、舊資料、照片，並取得新提交對應 GitHub Chromium／Safari WebKit 的通過證據。提交 README/文件紀錄 SHA、幾項測試、哪些未做；直到 iPhone 必要驗收才把手機步驟交持有人。
 
+## 補充靜態檢視發現（請 Claude 在群組工作內自驗）
+
+- `app.js` 的 `fundNote()` 目前對含「分類：」的整段備註使用 `.slice(0,300)`。群組共同支出又在備註前加群組名稱／總額；長備註有被**靜默截斷**的潛在路徑。請測試接近 300 字的群組支出，不得只儲存部分文字；若超過上限，儲存前清楚拒絕並保留表單輸入。共有 helper 若需改動，先與 GPT 的基金區段協調，不要以整支舊版 app.js 覆蓋。
+- 群組 ZIP 還原應額外盤點目前只存 localStorage 的自訂基金分類及常用觀察範本：歷史紀錄雖在 ZIP，其管理偏好未必完整復原。先提交可驗證的缺口／資料契約，避免擅自把不同帳號裝置偏好導入別人帳號。
+
 ## 與 GPT/Codex 的不可重疊邊界
 
 - **Claude 占用**：寵物群組 UI/資料行為（`app.js` 中 `petGroup`／`group` 專屬區段）、`backup.js`、群組相關測試與文件、v29/v30/v32/v33 SQL 草案及 PGlite 安全測試。必要時新增獨立模組。若修改共用 `app.js`，先拉最新 develop 並只動群組功能，不整支替換舊版。
