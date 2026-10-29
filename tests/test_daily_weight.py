@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     begin('1.111')
     # Invoke application validation as well as native step validation.
     result=page.evaluate("""async()=>{try{await handleSubmit(document.querySelector('form[data-form=quickWeight]'));return ''}catch(e){return e.message}}""")
-    assert '精度' in result and len(state()['health_records'])==3
+    assert '10 g' in result and len(state()['health_records'])==3
     page.locator('[data-action=close]').first.click()
     page.locator('[data-action=discardDraft]').click()
     # Quota failure must retain input and roll state back.
@@ -59,8 +59,32 @@ with sync_playwright() as pw:
     page.evaluate("meta.state.health_records.at(-1).note='updated elsewhere'")
     page.locator('[data-action=weightUndo]').click()
     assert len(state()['health_records'])==4 and '已被修改' in page.locator('#toast').inner_text()
+    # Calculator pad: kilograms keep a decimal key; grams are whole numbers and are not rounded.
+    page.locator('[data-action=quickWeight]').first.click()
+    assert page.locator('.numpad').is_visible() and page.locator('[name=weight_value]').get_attribute('inputmode')=='none'
+    assert page.locator('.numpad [data-numkey="."]').is_enabled()
+    for key in ['4','.','7']:
+        page.locator('.numpad [data-numkey="%s"]'%key).click()
+    assert page.locator('[name=weight_value]').input_value()=='4.7'
+    assert '4700' in page.locator('[data-weight-preview]').inner_text()
+    save();assert state()['health_records'][-1]['weight_kg']==4.7
+    page.locator('[data-action=quickWeight]').first.click()
+    page.locator('[data-weight-unit]').select_option('g')
+    assert page.locator('.numpad [data-numkey="."]').is_disabled()
+    assert page.locator('[name=weight_value]').get_attribute('placeholder')=='例如 4250'
+    for digit in '4250':
+        page.locator('.numpad [data-numkey="%s"]'%digit).click()
+    assert page.locator('[name=weight_value]').input_value()=='4250' and '4.25' in page.locator('[data-weight-preview]').inner_text()
+    save();assert state()['health_records'][-1]['weight_kg']==4.25
+    page.locator('[data-action=quickWeight]').first.click()
+    page.locator('[data-weight-unit]').select_option('g')
+    for digit in '4255':
+        page.locator('.numpad [data-numkey="%s"]'%digit).click()
+    rejected=page.evaluate("""async()=>{try{await handleSubmit(document.querySelector('form[data-form=quickWeight]'));return ''}catch(e){return e.message}}""")
+    assert '10 g' in rejected and page.locator('[name=weight_value]').input_value()=='4255' and state()['health_records'][-1]['weight_kg']==4.25
+    page.locator('[data-action=close]').first.click();page.locator('[data-action=discardDraft]').click()
     # Real persisted snapshot should contain weights; no extra table/schema needed.
-    assert len(page.evaluate('JSON.parse(window.__store["pawdays-v2-guest"]).state.health_records'))==4
+    assert len(page.evaluate('JSON.parse(window.__store["pawdays-v2-guest"]).state.health_records'))==6
     page.evaluate("meta.quickWeightUndo=null;meta.state.pets.push({id:'other-pet',name:'另一隻',species:'cat',joined_on:localDate()});meta.currentPet='other-pet';render()")
     page.locator('.tabbar [data-tab=health]').click()
     assert page.locator('.weight-svg').count()==0
@@ -81,4 +105,4 @@ with sync_playwright() as pw:
     assert page.locator('[data-action=weightUndo]').count()==0
     assert not errors,errors
     browser.close()
-print('PASS: fast weight entry, chart, conversion, stale-confirmation, quota rollback, undo and daily dose tasks')
+print('PASS: fast weight entry, chart, conversion, gram numpad, stale-confirmation, quota rollback, undo and daily dose tasks')

@@ -18,7 +18,7 @@ run node tests/check_record_archive_pglite.mjs
 run node tests/check_offline_ops_pglite.mjs
 run python3 tests/test_storage_policy_patch.py
 for t in test_local_ui test_mobile_layout test_offline_ui test_offline_pwa_shell test_corrupt_guest_rescue test_install_guidance \
-         test_daily_weight test_daily_weight_cloud test_memories_calendar test_observations test_observations_cloud test_observations_backup test_pet_detail test_record_search test_preferences_and_fund test_grouped_observations test_batch_observations test_care_routines test_brushing_schedules test_reminder_choices_activity test_today_tasks_and_forms test_inline_tasks test_routine_cloud_atomic test_frequency_recovery test_trends_age_axes test_reports_themes test_v262_maintenance test_retention_frontend test_archive_backup test_offline_queue test_med_not_today test_fund_categories test_record_editing test_storage_failclosed test_postsave_reporting test_cloud_mock test_cloud_races test_photo_account_switch \
+         test_daily_weight test_daily_weight_cloud test_locale_numpad_theme test_frontend_handoff test_memories_calendar test_observations test_observations_cloud test_observations_backup test_pet_detail test_record_search test_preferences_and_fund test_grouped_observations test_batch_observations test_care_routines test_brushing_schedules test_reminder_choices_activity test_today_tasks_and_forms test_inline_tasks test_routine_cloud_atomic test_frequency_recovery test_trends_age_axes test_reports_themes test_v262_maintenance test_retention_frontend test_archive_backup test_offline_queue test_med_not_today test_fund_categories test_record_editing test_storage_failclosed test_postsave_reporting test_cloud_mock test_cloud_races test_photo_account_switch \
          test_profile_backup test_mobile_backup_share test_guest_restore test_logout_confirmation test_email_cooldown test_magic_link_in_app \
          test_email_otp_flow test_google_social_auth test_real_indexeddb_restore test_legacy_blob_photos test_integrity_races; do
   run python3 "tests/$t.py"
@@ -26,7 +26,7 @@ done
 for extra in tests/test_v25*.py; do [ -e "$extra" ] && run python3 "$extra"; done
 if [ "${WEBKIT:-0}" = 1 ]; then
   run python3 tests/test_webkit_smoke.py
-  for t in test_real_indexeddb_restore test_offline_pwa_shell test_integrity_races test_magic_link_in_app test_email_otp_flow test_google_social_auth test_memories_calendar test_observations test_observations_cloud test_observations_backup test_frequency_recovery test_trends_age_axes test_reports_themes test_v262_maintenance test_retention_frontend; do
+  for t in test_real_indexeddb_restore test_offline_pwa_shell test_integrity_races test_magic_link_in_app test_email_otp_flow test_google_social_auth test_memories_calendar test_observations test_observations_cloud test_observations_backup test_frequency_recovery test_trends_age_axes test_reports_themes test_locale_numpad_theme test_frontend_handoff test_v262_maintenance test_retention_frontend; do
     run env PAWDAYS_BROWSER=webkit python3 "tests/$t.py"
   done
   for extra in tests/test_daily_weight*.py; do [ -e "$extra" ] && run env PAWDAYS_BROWSER=webkit python3 "$extra"; done

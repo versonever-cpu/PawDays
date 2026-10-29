@@ -190,9 +190,466 @@ function section(name, action='', label=''){return `<div class="section-row"><h3
 function heading(name,desc,btn=''){return `<div class="heading"><div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>${btn?`<button class="pet-switch" data-action="${btn}">${btn==='pets'?'切換毛孩':'新增 ＋'}</button>`:''}</div>`}
 function empty(message){return `<div class="empty">${message}</div>`}
 function appearanceScope(){return JSON.stringify([meta.mode,meta.user?.id||null])}
-function appearancePrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-appearance:'+appearanceScope())||'null');if(['system','light','dark'].includes(p?.mode)&&['forest','blue','plum'].includes(p.accent))return p}catch{}return {mode:'system',accent:'forest'}}
-function applyAppearance(){const p=appearancePrefs(),dark=p.mode==='dark'||p.mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.accent=p.accent;document.documentElement.style.colorScheme=dark?'dark':'light';document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?'#28362f':'#f7f4ed')}
-function appearanceModal(){const p=appearancePrefs();return modal('外觀與顯示','<p class="caption">保存在這台裝置，依帳號分開；切換不改變紀錄、金額或提醒。完成維持鮮淺綠色，提醒使用暖黃色。</p><form data-form="appearance"><input type="hidden" name="appearance_scope" value="'+esc(appearanceScope())+'"><label class="field">畫面明暗</label><select class="input" name="appearance_mode">'+editOptions([['system','跟隨手機系統'],['light','淺色'],['dark','深色']],p.mode)+'</select><fieldset class="appearance-accents"><legend>主題色</legend>'+[['forest','森林綠','#416b54'],['blue','湖水藍','#315d86'],['plum','柔和紫','#6b4b78']].map(([k,l,c])=>'<label><input type="radio" name="appearance_accent" value="'+k+'"'+(p.accent===k?' checked':'')+'><span class="accent-swatch" style="background:'+c+'" aria-hidden="true"></span>'+l+'</label>').join('')+'</fieldset><button type="submit" class="button wide">儲存外觀設定</button></form>')}
+/* Core UI copy only. zh-TW is the current product wording. The other five are drafts and need native review.
+   Missing keys fall back to zh-TW. User-entered names, notes, amounts and stored dates are never translated. */
+const LOCALES={
+ "zh-TW": {
+  "autonym": "繁體中文",
+  "html": "zh-Hant",
+  "review": "source",
+  "badge": "原文",
+  "strings": {
+   "brand.tagline": "毛孩日子 · V2.6.2 開發版",
+   "tab.home": "首頁",
+   "tab.diary": "回憶",
+   "tab.health": "健康",
+   "tab.walk": "活動",
+   "tab.fund": "基金",
+   "nav.language": "🌐 語言",
+   "nav.appearance": "🎨 外觀與顯示",
+   "locale.title": "顯示語言",
+   "locale.note": "目前已翻譯分頁、外觀設定與快速體重，其他內容仍以繁體中文顯示。翻譯持續校對中。",
+   "locale.cantonese": "粵語介面採用繁體字口語寫法。",
+   "locale.legend": "選擇語言",
+   "locale.save": "使用這個語言",
+   "locale.saved": "顯示語言已更新。其餘畫面仍待翻譯與母語覆核。",
+   "locale.partial": "部分說明尚未翻譯，仍以繁體中文顯示。",
+   "locale.invalid": "語言選項不正確",
+   "locale.switched": "帳號已切換，請重新開啟語言設定",
+   "appearance.title": "外觀與顯示",
+   "appearance.note": "保存在這台裝置，依帳號分開；切換不改變紀錄、金額或提醒。完成維持鮮淺綠色，提醒使用暖黃色。",
+   "appearance.mode": "畫面明暗",
+   "appearance.mode.system": "跟隨手機系統",
+   "appearance.mode.light": "淺色",
+   "appearance.mode.dark": "深色",
+   "appearance.surface": "深色底色",
+   "appearance.surface.soft": "柔和深色",
+   "appearance.surface.black": "全黑",
+   "appearance.surface.warm": "暖夜",
+   "appearance.surface.hint": "全黑與暖夜只在深色，或手機系統為深色時出現。淺色模式仍用淺底。",
+   "appearance.accent": "主題色",
+   "appearance.save": "儲存外觀設定",
+   "appearance.saved": "外觀已更新",
+   "appearance.invalid": "外觀選項不正確",
+   "appearance.scope": "帳號已切換，請重新開啟外觀設定",
+   "appearance.quota": "外觀設定未能保存",
+   "accent.forest": "森林綠",
+   "accent.blue": "湖水藍",
+   "accent.plum": "柔和紫",
+   "accent.clay": "暖陶",
+   "accent.tide": "潮青",
+   "weight.title": "快速記體重",
+   "weight.date": "日期",
+   "weight.unit": "單位",
+   "weight.unit.kg": "kg 公斤",
+   "weight.unit.g": "g 公克",
+   "weight.value": "體重",
+   "weight.save": "保存體重",
+   "weight.precision": "體重以 0.01 kg（10 g）為單位保存；日期請填本次測量日。",
+   "weight.placeholder.kg": "例如 4.25",
+   "weight.placeholder.g": "例如 4250",
+   "weight.repeat": "同上次 {kg} kg",
+   "weight.none": "還沒有體重，從第一筆開始。",
+   "weight.last": "上次 {date}：{kg} kg",
+   "weight.invalid": "請輸入有效體重數字",
+   "weight.range": "體重需介於 0.01 kg 與 499.99 kg；請核對單位與輸入",
+   "weight.precisionError": "體重需以 0.01 kg（10 g）為單位，請核對輸入值。",
+   "weight.preview.ok": "{kg} kg · {g} g",
+   "weight.confirmBody": "這次 {kg} kg 與 {date} 的 {prev} kg 差距較大。請核對小數點、單位與數字；這只是輸入確認，不是健康判斷。",
+   "weight.confirmCheck": "我已核對，這次數字正確",
+   "weight.confirmError": "請核對體重並勾選確認，再儲存",
+   "weight.pet": "請先建立毛孩",
+   "numpad.done": "完成輸入",
+   "numpad.label": "數字鍵盤",
+   "numpad.back": "退格",
+   "numpad.clear": "清除",
+   "numpad.editing": "正在輸入：{field}",
+   "number.invalid": "請核對「{field}」的數值（範圍 {min}～{max}，間隔 {step}）。"
+  }
+ },
+ "zh-CN": {
+  "autonym": "简体中文",
+  "html": "zh-Hans",
+  "review": "needs-native-review",
+  "badge": "部分界面",
+  "strings": {
+   "brand.tagline": "毛孩日子 · V2.6.2 开发版",
+   "tab.home": "首页",
+   "tab.diary": "回忆",
+   "tab.health": "健康",
+   "tab.walk": "活动",
+   "tab.fund": "养宠账本",
+   "nav.language": "🌐 语言",
+   "nav.appearance": "🎨 外观与显示",
+   "locale.title": "显示语言",
+   "locale.note": "目前已翻译导航、外观设置和体重记录，其他内容仍显示繁体中文。翻译正在持续校对。",
+   "locale.cantonese": "粤语界面使用繁体字，按粤语口语书写。",
+   "locale.legend": "选择语言",
+   "locale.save": "使用此语言",
+   "locale.saved": "显示语言已更新。其他画面还要翻译，并请母语者复核。",
+   "locale.partial": "部分说明尚未翻译，仍显示繁体中文。",
+   "locale.invalid": "语言选项不正确",
+   "locale.switched": "账号已切换，请重新打开语言设置",
+   "appearance.title": "外观与显示",
+   "appearance.note": "保存在这台设备上，按账号分开。更改外观不会改记录、金额或提醒。完成仍用浅绿色，提醒仍用暖黄色。",
+   "appearance.mode": "显示模式",
+   "appearance.mode.system": "跟随系统",
+   "appearance.mode.light": "浅色",
+   "appearance.mode.dark": "深色",
+   "appearance.surface": "深色背景",
+   "appearance.surface.soft": "柔和深色",
+   "appearance.surface.black": "纯黑",
+   "appearance.surface.warm": "暖夜",
+   "appearance.surface.hint": "纯黑和暖夜只在深色，或手机系统为深色时使用。浅色模式仍是浅底。",
+   "appearance.accent": "主题色",
+   "appearance.save": "保存外观设置",
+   "appearance.saved": "外观已更新",
+   "appearance.invalid": "外观选项不正确",
+   "appearance.scope": "账号已切换，请重新打开外观设置",
+   "appearance.quota": "无法保存外观设置，请重试。",
+   "accent.forest": "森林绿",
+   "accent.blue": "湖水蓝",
+   "accent.plum": "柔和紫",
+   "accent.clay": "暖陶",
+   "accent.tide": "潮青",
+   "weight.title": "记体重",
+   "weight.date": "日期",
+   "weight.unit": "单位",
+   "weight.unit.kg": "kg 千克",
+   "weight.unit.g": "g 克",
+   "weight.value": "体重",
+   "weight.save": "保存体重",
+   "weight.precision": "体重按 0.01 kg（10 g）记录，请填写本次测量日期。",
+   "weight.placeholder.kg": "例如 4.25",
+   "weight.placeholder.g": "例如 4250",
+   "weight.repeat": "同上次 {kg} kg",
+   "weight.none": "还没有体重记录，记下第一笔吧。",
+   "weight.last": "上次 {date}：{kg} kg",
+   "weight.invalid": "请输入有效的体重数字",
+   "weight.range": "体重需在 0.01 kg 到 499.99 kg 之间，请核对单位和数字",
+   "weight.precisionError": "体重需为 0.01 kg（10 g）的整数倍，请检查输入值。",
+   "weight.preview.ok": "{kg} kg · {g} g",
+   "weight.confirmBody": "这次 {kg} kg 和 {date} 的 {prev} kg 相差较大。请核对小数点、单位和数字。这只是输入确认，不是健康判断。",
+   "weight.confirmCheck": "我已核对，这次数字正确",
+   "weight.confirmError": "请核对体重并勾选确认，再保存",
+   "weight.pet": "请先建立宠物档案",
+   "numpad.done": "完成输入",
+   "numpad.label": "数字键盘",
+   "numpad.back": "退格",
+   "numpad.clear": "清除",
+   "numpad.editing": "正在输入：{field}",
+   "number.invalid": "请检查“{field}”的数值（范围 {min}～{max}，步长 {step}）。"
+  }
+ },
+ "yue-Hant": {
+  "autonym": "粵語",
+  "html": "yue-Hant",
+  "review": "needs-native-review",
+  "badge": "部分介面",
+  "strings": {
+   "brand.tagline": "毛孩日子 · V2.6.2 開發版",
+   "tab.home": "首頁",
+   "tab.diary": "回憶",
+   "tab.health": "健康",
+   "tab.walk": "活動",
+   "tab.fund": "基金",
+   "nav.language": "🌐 語言",
+   "nav.appearance": "🎨 外觀同顯示",
+   "locale.title": "顯示語言",
+   "locale.note": "分頁、外觀設定同體重紀錄已經有翻譯，其他內容暫時仍用繁體中文。翻譯仲校對緊。",
+   "locale.cantonese": "粵語介面用繁體字，按廣東話口語寫法顯示。",
+   "locale.legend": "揀語言",
+   "locale.save": "用呢種語言",
+   "locale.saved": "顯示語言已更新。其他畫面仲要翻譯同母語覆核。",
+   "locale.partial": "部分說明未翻譯，暫時仍用繁體中文。",
+   "locale.invalid": "語言選項唔正確",
+   "locale.switched": "你已經轉咗帳戶，請重新開啟語言設定。",
+   "appearance.title": "外觀同顯示",
+   "appearance.note": "儲存喺呢部裝置，每個帳號分開。轉外觀唔會改紀錄、金額或者提醒。完成維持淺綠色，提醒用暖黃色。",
+   "appearance.mode": "顯示模式",
+   "appearance.mode.system": "跟隨系統",
+   "appearance.mode.light": "淺色",
+   "appearance.mode.dark": "深色",
+   "appearance.surface": "深色底",
+   "appearance.surface.soft": "柔和深色",
+   "appearance.surface.black": "全黑",
+   "appearance.surface.warm": "暖夜",
+   "appearance.surface.hint": "全黑同暖夜只會喺深色，或者手機系統係深色嗰陣先出現。淺色模式仍然用淺底。",
+   "appearance.accent": "主題色",
+   "appearance.save": "儲存外觀設定",
+   "appearance.saved": "外觀已更新",
+   "appearance.invalid": "外觀選項唔正確",
+   "appearance.scope": "你已經轉咗帳戶，請重新開啟外觀設定。",
+   "appearance.quota": "外觀設定儲存唔到",
+   "accent.forest": "森林綠",
+   "accent.blue": "湖水藍",
+   "accent.plum": "柔和紫",
+   "accent.clay": "暖陶",
+   "accent.tide": "潮青",
+   "weight.title": "快速記體重",
+   "weight.date": "日期",
+   "weight.unit": "單位",
+   "weight.unit.kg": "kg 公斤",
+   "weight.unit.g": "g 克",
+   "weight.value": "體重",
+   "weight.save": "儲存體重",
+   "weight.precision": "體重以 0.01 公斤（10 克）為單位記錄，日期請填今次量度嗰日。",
+   "weight.placeholder.kg": "例如 4.25",
+   "weight.placeholder.g": "例如 4250",
+   "weight.repeat": "跟上次 {kg} kg",
+   "weight.none": "仲未有體重紀錄，記低第一筆啦。",
+   "weight.last": "上次 {date}：{kg} kg",
+   "weight.invalid": "請輸入有效嘅體重數字",
+   "weight.range": "體重要喺 0.01 kg 到 499.99 kg 之間，請核對單位同數字",
+   "weight.precisionError": "體重要以 0.01 公斤（10 克）為單位，請核對輸入嘅數值。",
+   "weight.preview.ok": "{kg} kg · {g} g",
+   "weight.confirmBody": "今次係 {kg} kg，同 {date} 記錄嘅 {prev} kg 相差較大。請核對小數點、單位同數字。呢個只係核對輸入，唔係評估健康。",
+   "weight.confirmCheck": "我核對過，今次數字正確",
+   "weight.confirmError": "請先核對體重，再剔選確認同儲存。",
+   "weight.pet": "請先建立寵物檔案。",
+   "numpad.done": "完成輸入",
+   "numpad.label": "數字鍵盤",
+   "numpad.back": "刪除",
+   "numpad.clear": "清除",
+   "numpad.editing": "輸入緊：{field}",
+   "number.invalid": "請核對「{field}」嘅數字（範圍 {min}～{max}，每格 {step}）。"
+  }
+ },
+ "en": {
+  "autonym": "English",
+  "html": "en",
+  "review": "needs-native-review",
+  "badge": "Partial translation",
+  "strings": {
+   "brand.tagline": "PawDays · V2.6.2 preview",
+   "tab.home": "Home",
+   "tab.diary": "Memories",
+   "tab.health": "Health",
+   "tab.walk": "Activity",
+   "tab.fund": "Care fund",
+   "nav.language": "🌐 Language",
+   "nav.appearance": "🎨 Appearance",
+   "locale.title": "Display language",
+   "locale.note": "Navigation, appearance settings and weight entry are translated. Other content is still in Traditional Chinese. Translations are being reviewed.",
+   "locale.cantonese": "Cantonese is written in traditional characters using Cantonese wording.",
+   "locale.legend": "Choose a language",
+   "locale.save": "Use this language",
+   "locale.saved": "Display language updated. Some content is still in Traditional Chinese.",
+   "locale.partial": "Some instructions are still in Traditional Chinese.",
+   "locale.invalid": "That language is not available",
+   "locale.switched": "The account changed. Open language settings again.",
+   "appearance.title": "Appearance",
+   "appearance.note": "Saved on this device for this account. Your records and reminders stay the same. Completed items use light green; reminders use yellow.",
+   "appearance.mode": "Display mode",
+   "appearance.mode.system": "Use system setting",
+   "appearance.mode.light": "Light",
+   "appearance.mode.dark": "Dark",
+   "appearance.surface": "Dark background",
+   "appearance.surface.soft": "Soft dark",
+   "appearance.surface.black": "Black",
+   "appearance.surface.warm": "Warm dark",
+   "appearance.surface.hint": "The dark background applies only in dark mode. Light mode keeps a light background.",
+   "appearance.accent": "Accent color",
+   "appearance.save": "Save appearance",
+   "appearance.saved": "Appearance updated",
+   "appearance.invalid": "Those appearance choices are not available",
+   "appearance.scope": "The account changed. Open appearance settings again.",
+   "appearance.quota": "Appearance settings could not be saved",
+   "accent.forest": "Forest",
+   "accent.blue": "Lake blue",
+   "accent.plum": "Soft plum",
+   "accent.clay": "Clay",
+   "accent.tide": "Tide",
+   "weight.title": "Log weight",
+   "weight.date": "Date",
+   "weight.unit": "Unit",
+   "weight.unit.kg": "kg · Kilograms",
+   "weight.unit.g": "g · Grams",
+   "weight.value": "Weight",
+   "weight.save": "Save weight",
+   "weight.precision": "Record weight in steps of 0.01 kg (10 g). Use the date of this measurement.",
+   "weight.placeholder.kg": "Example: 4.25",
+   "weight.placeholder.g": "Example: 4250",
+   "weight.repeat": "Same as last time, {kg} kg",
+   "weight.none": "No weight yet. Start with the first entry.",
+   "weight.last": "Last time {date}: {kg} kg",
+   "weight.invalid": "Enter a valid weight",
+   "weight.range": "Weight must be from 0.01 kg to 499.99 kg. Check the unit and the number.",
+   "weight.precisionError": "Enter weight in steps of 0.01 kg (10 g).",
+   "weight.preview.ok": "{kg} kg · {g} g",
+   "weight.confirmBody": "This entry ({kg} kg) differs significantly from the weight recorded on {date} ({prev} kg). Check the decimal point, unit and value. This checks your entry, not your pet’s health.",
+   "weight.confirmCheck": "I have checked this weight",
+   "weight.confirmError": "Check the weight and select the confirmation before saving.",
+   "weight.pet": "Add a pet first",
+   "numpad.done": "Done",
+   "numpad.label": "Number pad",
+   "numpad.back": "Delete",
+   "numpad.clear": "Clear",
+   "numpad.editing": "Entering: {field}",
+   "number.invalid": "Check {field}: enter a number from {min} to {max} in steps of {step}."
+  }
+ },
+ "ja": {
+  "autonym": "日本語",
+  "html": "ja",
+  "review": "needs-native-review",
+  "badge": "一部のみ翻訳",
+  "strings": {
+   "brand.tagline": "PawDays · V2.6.2 開発版",
+   "tab.home": "ホーム",
+   "tab.diary": "思い出",
+   "tab.health": "健康",
+   "tab.walk": "活動",
+   "tab.fund": "ケア費用",
+   "nav.language": "🌐 言語",
+   "nav.appearance": "🎨 外観",
+   "locale.title": "表示言語",
+   "locale.note": "タブ、外観設定、体重入力は翻訳済みです。それ以外は繁体字中国語で表示されます。翻訳は引き続き確認中です。",
+   "locale.cantonese": "広東語は、話し言葉に合わせた表現を繁体字で表記します。",
+   "locale.legend": "言語を選ぶ",
+   "locale.save": "この言語を使う",
+   "locale.saved": "表示言語を変更しました。一部の内容は繁体字中国語で表示されます。",
+   "locale.partial": "未翻訳の説明は繁体字中国語で表示されます。",
+   "locale.invalid": "その言語は選べません",
+   "locale.switched": "アカウントが変わっています。言語設定を開き直してください",
+   "appearance.title": "外観",
+   "appearance.note": "この端末に、アカウントごとに保存します。記録や通知は変わりません。完了は薄い緑色、リマインダーは黄色で表示します。",
+   "appearance.mode": "外観モード",
+   "appearance.mode.system": "端末の設定に合わせる",
+   "appearance.mode.light": "ライト",
+   "appearance.mode.dark": "ダーク",
+   "appearance.surface": "ダークモードの背景",
+   "appearance.surface.soft": "ソフトダーク",
+   "appearance.surface.black": "ブラック",
+   "appearance.surface.warm": "ウォームダーク",
+   "appearance.surface.hint": "背景色の設定はダークモードでのみ適用されます。ライトモードでは明るい背景になります。",
+   "appearance.accent": "テーマカラー",
+   "appearance.save": "外観設定を保存",
+   "appearance.saved": "外観設定を変更しました",
+   "appearance.invalid": "その表示の組み合わせは選べません",
+   "appearance.scope": "アカウントが変わっています。表示設定を開き直してください",
+   "appearance.quota": "表示設定を保存できませんでした",
+   "accent.forest": "フォレスト",
+   "accent.blue": "レイクブルー",
+   "accent.plum": "やわらかい紫",
+   "accent.clay": "クレイ",
+   "accent.tide": "タイド",
+   "weight.title": "体重を記録",
+   "weight.date": "日付",
+   "weight.unit": "単位",
+   "weight.unit.kg": "kg キログラム",
+   "weight.unit.g": "g グラム",
+   "weight.value": "体重",
+   "weight.save": "体重を保存",
+   "weight.precision": "体重は 0.01 kg（10 g）単位で記録できます。今回の測定日を入力してください。",
+   "weight.placeholder.kg": "例：4.25",
+   "weight.placeholder.g": "例：4250",
+   "weight.repeat": "前回と同じ {kg} kg",
+   "weight.none": "体重の記録はまだありません。最初の記録を追加しましょう。",
+   "weight.last": "前回 {date}：{kg} kg",
+   "weight.invalid": "体重の数字を確認してください",
+   "weight.range": "体重は 0.01 kg から 499.99 kg までです。単位と数字を確認してください。",
+   "weight.precisionError": "体重は 0.01 kg（10 g）単位で入力してください。",
+   "weight.preview.ok": "{kg} kg · {g} g",
+   "weight.confirmBody": "今回の体重（{kg} kg）は、前回の記録（{date}、{prev} kg）と大きく異なります。小数点、単位、数値を確認してください。入力内容の確認であり、健康状態の判断ではありません。",
+   "weight.confirmCheck": "入力した体重を確認しました",
+   "weight.confirmError": "体重を確認し、確認欄にチェックを入れてから保存してください。",
+   "weight.pet": "先にペットを登録してください",
+   "numpad.done": "完了",
+   "numpad.label": "数字キーパッド",
+   "numpad.back": "1文字削除",
+   "numpad.clear": "クリア",
+   "numpad.editing": "入力中：{field}",
+   "number.invalid": "「{field}」は {min}～{max} の範囲で、{step} 刻みで入力してください。"
+  }
+ },
+ "ko": {
+  "autonym": "한국어",
+  "html": "ko",
+  "review": "needs-native-review",
+  "badge": "일부 번역",
+  "strings": {
+   "brand.tagline": "PawDays · V2.6.2 개발판",
+   "tab.home": "홈",
+   "tab.diary": "추억",
+   "tab.health": "건강",
+   "tab.walk": "활동",
+   "tab.fund": "돌봄 자금",
+   "nav.language": "🌐 언어",
+   "nav.appearance": "🎨 화면 모드",
+   "locale.title": "표시 언어",
+   "locale.note": "탭, 화면 설정, 체중 입력은 번역되었습니다. 나머지 내용은 번체 중국어로 표시됩니다. 번역은 계속 검토 중입니다.",
+   "locale.cantonese": "광둥어는 구어체 표현을 번체자로 표기합니다.",
+   "locale.legend": "언어 선택",
+   "locale.save": "이 언어 사용",
+   "locale.saved": "표시 언어를 변경했습니다. 일부 내용은 번체 중국어로 표시됩니다.",
+   "locale.partial": "번역되지 않은 안내는 번체 중국어로 표시됩니다.",
+   "locale.invalid": "선택할 수 없는 언어입니다",
+   "locale.switched": "계정이 변경되었습니다. 언어 설정을 다시 열어 주세요.",
+   "appearance.title": "화면 모드",
+   "appearance.note": "이 기기에 계정별로 저장됩니다. 기록과 알림은 변경되지 않습니다. 완료한 항목은 연한 초록색, 알림은 노란색으로 표시됩니다.",
+   "appearance.mode": "화면 모드",
+   "appearance.mode.system": "기기 설정 따르기",
+   "appearance.mode.light": "라이트",
+   "appearance.mode.dark": "다크",
+   "appearance.surface": "다크 모드 배경",
+   "appearance.surface.soft": "소프트 다크",
+   "appearance.surface.black": "블랙",
+   "appearance.surface.warm": "웜 다크",
+   "appearance.surface.hint": "배경색 설정은 다크 모드에서만 적용됩니다. 라이트 모드에서는 밝은 배경이 유지됩니다.",
+   "appearance.accent": "테마색",
+   "appearance.save": "화면 설정 저장",
+   "appearance.saved": "화면 설정을 변경했습니다",
+   "appearance.invalid": "선택할 수 없는 화면 설정입니다",
+   "appearance.scope": "계정이 변경되었습니다. 화면 설정을 다시 열어 주세요.",
+   "appearance.quota": "화면 설정을 저장하지 못했습니다",
+   "accent.forest": "포레스트",
+   "accent.blue": "레이크 블루",
+   "accent.plum": "부드러운 보라",
+   "accent.clay": "클레이",
+   "accent.tide": "타이드",
+   "weight.title": "체중 기록",
+   "weight.date": "날짜",
+   "weight.unit": "단위",
+   "weight.unit.kg": "kg 킬로그램",
+   "weight.unit.g": "g 그램",
+   "weight.value": "체중",
+   "weight.save": "체중 저장",
+   "weight.precision": "체중은 0.01 kg(10 g) 단위로 기록됩니다. 이번 측정일을 입력해 주세요.",
+   "weight.placeholder.kg": "예: 4.25",
+   "weight.placeholder.g": "예: 4250",
+   "weight.repeat": "지난번과 같음 {kg} kg",
+   "weight.none": "아직 체중 기록이 없습니다. 첫 기록을 남겨 보세요.",
+   "weight.last": "지난번 {date}: {kg} kg",
+   "weight.invalid": "몸무게 숫자를 확인해 주세요",
+   "weight.range": "몸무게는 0.01 kg에서 499.99 kg까지입니다. 단위와 숫자를 확인해 주세요.",
+   "weight.precisionError": "체중은 0.01 kg(10 g) 단위로 입력해 주세요.",
+   "weight.preview.ok": "{kg} kg · {g} g",
+   "weight.confirmBody": "입력한 체중({kg} kg)이 이전 기록({date}, {prev} kg)과 차이가 큽니다. 소수점, 단위, 숫자를 확인해 주세요. 입력 내용을 확인하는 절차이며 건강 상태를 판단하는 것은 아닙니다.",
+   "weight.confirmCheck": "입력한 체중을 확인했습니다",
+   "weight.confirmError": "체중을 확인하고 확인란을 선택한 후 저장해 주세요.",
+   "weight.pet": "먼저 반려동물을 등록해 주세요",
+   "numpad.done": "완료",
+   "numpad.label": "숫자 키패드",
+   "numpad.back": "지우기",
+   "numpad.clear": "지우기",
+   "numpad.editing": "입력 중: {field}",
+   "number.invalid": "{field}에 {min}~{max} 범위의 숫자를 {step} 단위로 입력해 주세요."
+  }
+ }
+};
+function localePack(id){return Object.hasOwn(LOCALES,id)?LOCALES[id]:LOCALES['zh-TW']}
+function currentLocale(){try{const id=localStorage.getItem('pawdays-locale:'+appearanceScope());if(Object.hasOwn(LOCALES,id))return id}catch{}return 'zh-TW'}
+function t(key,vars){let text=localePack(currentLocale()).strings[key]??LOCALES['zh-TW'].strings[key]??key;if(vars)for(const [name,value] of Object.entries(vars))text=text.split('{'+name+'}').join(String(value));return text}
+const tr=t; // event listeners often bind the target to t; use tr there so the translator stays reachable.
+function applyChrome(){const id=currentLocale(),pack=localePack(id);document.documentElement.lang=pack.html;document.documentElement.dataset.locale=id;const tabs={home:t('tab.home'),diary:t('tab.diary'),health:t('tab.health'),walk:t('tab.walk'),fund:t('tab.fund')};document.querySelectorAll('.tabbar [data-tab]').forEach(btn=>{const label=btn.querySelector('small');if(label&&tabs[btn.dataset.tab])label.textContent=tabs[btn.dataset.tab]});const brand=document.querySelector('.identity small');if(brand)brand.textContent=t('brand.tagline')}
+const ACCENTS=[['forest','accent.forest','#416b54'],['blue','accent.blue','#315d86'],['plum','accent.plum','#6b4b78'],['clay','accent.clay','#7a4032'],['tide','accent.tide','#1e5c64']];
+const SURFACES=[['soft','appearance.surface.soft'],['black','appearance.surface.black'],['warm','appearance.surface.warm']];
+const APPEARANCE_MODES=['system','light','dark'];
+function appearancePrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-appearance:'+appearanceScope())||'null');if(APPEARANCE_MODES.includes(p?.mode)&&ACCENTS.some(([k])=>k===p.accent))return {mode:p.mode,accent:p.accent,surface:SURFACES.some(([k])=>k===p.surface)?p.surface:'soft'}}catch{}return {mode:'system',accent:'forest',surface:'soft'}}
+function applyAppearance(){const p=appearancePrefs(),dark=p.mode==='dark'||p.mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.accent=p.accent;document.documentElement.dataset.surface=p.surface;document.documentElement.style.colorScheme=dark?'dark':'light';const colors={light:'#f7f4ed',soft:'#28362f',black:'#000000',warm:'#1c1612'};document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?(colors[p.surface]||colors.soft):colors.light)}
+function appearanceModal(){const p=appearancePrefs();return modal(t('appearance.title'),'<p class="caption">'+esc(t('appearance.note'))+'</p><form data-form="appearance"><input type="hidden" name="appearance_scope" value="'+esc(appearanceScope())+'"><label class="field">'+esc(t('appearance.mode'))+'</label><select class="input" name="appearance_mode">'+editOptions(APPEARANCE_MODES.map(k=>[k,t('appearance.mode.'+k)]),p.mode)+'</select><fieldset class="appearance-accents"><legend>'+esc(t('appearance.surface'))+'</legend>'+SURFACES.map(([k,label])=>'<label><input type="radio" name="appearance_surface" value="'+k+'"'+(p.surface===k?' checked':'')+'>'+esc(t(label))+'</label>').join('')+'</fieldset><p class="smallprint">'+esc(t('appearance.surface.hint'))+'</p><fieldset class="appearance-accents"><legend>'+esc(t('appearance.accent'))+'</legend>'+ACCENTS.map(([k,label,color])=>'<label><input type="radio" name="appearance_accent" value="'+k+'"'+(p.accent===k?' checked':'')+'><span class="accent-swatch" style="background:'+color+'" aria-hidden="true"></span>'+esc(t(label))+'</label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('appearance.save'))+'</button></form>')}
+function languageModal(){const id=currentLocale();return modal(t('locale.title'),'<p class="caption">'+esc(t('locale.note'))+'</p><p class="smallprint">'+esc(t('locale.cantonese'))+'</p><form data-form="locale"><input type="hidden" name="locale_scope" value="'+esc(appearanceScope())+'"><fieldset class="locale-choices"><legend>'+esc(t('locale.legend'))+'</legend>'+Object.entries(LOCALES).map(([k,pack])=>'<label><input type="radio" name="locale_id" value="'+k+'"'+(k===id?' checked':'')+'><span>'+esc(pack.autonym)+'</span><small>'+esc(pack.badge)+'</small></label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('locale.save'))+'</button></form>')}
 // Front-end plan only. No retention executor or database API is connected here.
 // A saved request must never become active merely because a future backend appears.
 function retentionScope(){return JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id||null])}
@@ -205,14 +662,14 @@ function retentionPrefs(raw){
 function retentionModal(){
  if(!currentPet())return modal('完成紀錄保留設定','<p class="card-note">請先建立毛孩檔案，再設定這隻毛孩的紀錄保留方式。</p><button type="button" class="button wide" data-action="addPet">建立毛孩檔案</button>');
  const raw=retentionRaw(),p=retentionPrefs(raw),days=[30,90,180,365].includes(p.keep_days)?String(p.keep_days):'custom';
- modal('完成紀錄保留設定','<div class="card-note retention-status" role="status"><strong>自動處理：關閉</strong><p>封存／刪除尚未開通。此處只儲存待啟用設定，不會移動或刪除任何紀錄。後端就緒後，仍需重新確認才可啟用。</p></div>'+
+ modal('完成紀錄保留設定','<div class="card-note retention-status" role="status"><strong>自動處理：關閉</strong><p>封存／刪除尚未開通。此處只儲存待啟用設定，不會移動或刪除任何紀錄。功能開通前，仍需重新確認才可啟用。</p></div>'+
  '<p class="caption">毛孩：'+esc(currentPet().name)+' · 僅保存於這台裝置，依帳號與毛孩分開，不會套用至其他裝置。</p>'+
  (p.method!=='off'?'<p class="card-note">已保存待啟用設定：'+(p.method==='archive'?'封存':'刪除')+'超過 '+p.keep_days+' 天的完成紀錄；目前仍為關閉。</p>':'')+
  '<form data-form="retention" novalidate><input type="hidden" name="scope" value="'+esc(retentionScope())+'"><label class="field" for="retention-method">保留方式</label><select id="retention-method" class="input" name="method" data-retention-choice>'+editOptions([['off','保留全部紀錄（預設，不自動處理）'],['archive','封存較早的完成紀錄（待啟用）'],['delete','刪除較早的完成紀錄（待啟用）']],p.method)+'</select>'+
  '<fieldset class="retention-options" data-retention-options><legend>處理範圍</legend><label class="field" for="retention-days">只處理多久以前的完成紀錄</label><select id="retention-days" class="input" name="days" data-retention-choice>'+editOptions([['30','超過 30 天'],['90','超過 90 天'],['180','超過 180 天'],['365','超過 365 天'],['custom','自訂天數']],days)+'</select>'+
  '<div data-retention-custom>'+field('保留天數（30～3650 天）','keep_days','number','min="30" max="3650" step="1" inputmode="numeric" data-retention-choice value="'+p.keep_days+'" required')+'</div>'+
  '<label class="retention-check"><input type="checkbox" name="kind_medication" data-retention-choice'+(p.kinds.includes('medication')?' checked':'')+'> 已吃藥紀錄</label><label class="retention-check"><input type="checkbox" name="kind_care" data-retention-choice'+(p.kinds.includes('care')?' checked':'')+'> 已完成的例行照護（含梳毛）</label>'+
- '<p class="smallprint" data-retention-method-note></p><p class="smallprint">預定保護：待辦、尚未完成的工作、仍可按綠色按鈕還原的項目，以及體重、就醫、觀察、照片與基金。實際可處理筆數須待後端核對；現在不會處理資料。</p></fieldset>'+
+ '<p class="smallprint" data-retention-method-note></p><p class="smallprint">預定保護：待辦、尚未完成的工作、仍可按綠色按鈕還原的項目，以及體重、就醫、觀察、照片與基金。實際可處理筆數會在功能開通前核對；現在不會處理資料。</p></fieldset>'+
  '<div data-retention-confirm aria-live="polite"></div><button type="submit" class="button wide" data-retention-review>檢查設定</button><button type="button" class="button outline wide" data-action="close">取消</button></form>');
  const form=document.querySelector('form[data-form=retention]');form._retentionBaseline=raw;syncRetentionForm(form);form.closest('.modal')._initial=modalDraftSnapshot(form.closest('.modal'));
 }
@@ -221,11 +678,11 @@ function syncRetentionForm(form,force=false){
  // Rewriting the pressed button during an unchanged blur can also cancel its click.
  if(!changed&&!force)return;form._retentionChoices=choices;
  const off=form.elements.method.value==='off',options=form.querySelector('[data-retention-options]'),custom=form.querySelector('[data-retention-custom]');options.hidden=off;options.disabled=off;custom.hidden=form.elements.days.value!=='custom';form.elements.keep_days.disabled=off||custom.hidden;
- form.querySelector('[data-retention-method-note]').textContent=form.elements.method.value==='delete'?'刪除會永久移除原始完成紀錄，可能影響歷史統計；啟用前需先備份。':'封存的目標是保留長期歷史、減少日常清單顯示；不等於釋出資料庫容量，也不保證減少同步流量。';
+ form.querySelector('[data-retention-method-note]').textContent=form.elements.method.value==='delete'?'依目前方案，刪除會先封存，保留 30 天供還原；緩衝期滿後在下次處理時才永久刪除。功能尚未開通，正式啟用前需再次確認並先備份。':'封存的目標是保留長期歷史、減少日常清單顯示；不等於釋出資料庫容量，也不保證減少同步流量。';
  form.querySelector('[data-retention-review]').textContent=off?'儲存：保留全部紀錄':'下一步：啟用前確認';
  // WebKit can dispatch a delayed change on blur after submit. Invalidate consent
  // only when an option actually changes, not when its unchanged value is repeated.
- form.querySelector('[data-retention-confirm]').replaceChildren();delete form._retentionPending;form.querySelector('[data-retention-review]').hidden=false;
+ form.querySelector('[data-retention-confirm]').replaceChildren();delete form._retentionPending;form.querySelector('[data-retention-review]').hidden=false;refreshNumpad(form.closest('.modal'));
 }
 function retentionSelection(form){
  if(form.elements.scope.value!==retentionScope()||!currentPet())throw Error('帳號或毛孩已切換，請重新開啟保留設定');
@@ -233,7 +690,7 @@ function retentionSelection(form){
  if(!['off','archive','delete'].includes(method))throw Error('請選擇有效的保留方式');
  if(method!=='off'&&(!Number.isInteger(keep_days)||keep_days<30||keep_days>3650))throw Error('保留天數請填寫 30～3650 的整數');
  if(method!=='off'&&!kinds.length)throw Error('請至少選擇一種已完成紀錄');
- return {method,keep_days:method==='off'?90:keep_days,kinds:method==='off'?['medication','care']:kinds};
+ return {method,purge_grace_days:30,keep_days:method==='off'?180:keep_days,kinds:method==='off'?['medication','care']:kinds};
 }
 function saveRetentionPlan(form,selection){
  retentionSelection(form);if(retentionRaw()!==form._retentionBaseline)throw Error('設定已在其他視窗更新，請重新開啟後核對');
@@ -246,8 +703,8 @@ function reviewRetentionPlan(form){
  const selection=retentionSelection(form);if(selection.method==='off')return saveRetentionPlan(form,selection);
  const day=localDate(),cutoff=addDays(day,-selection.keep_days),box=form.querySelector('[data-retention-confirm]');form._retentionPending={selection,day,scope:retentionScope()};
  box.innerHTML='<div class="card-note retention-review"><h4 tabindex="-1">確認待啟用設定</h4><p>毛孩：'+esc(currentPet().name)+'<br>方式：'+(selection.method==='archive'?'封存到長期資料庫':'永久刪除')+'<br>範圍：'+esc(selection.kinds.map(k=>k==='medication'?'已吃藥':'已完成例行照護').join('、'))+'<br>只處理超過 '+selection.keep_days+' 天的紀錄；以今天預覽為 '+esc(cutoff)+' 之前（不含當日）。</p>'+
- '<p><strong>影響筆數：待後端核對。目前只儲存設定，自動處理仍為關閉。</strong>不會開始封存或刪除。後端完成後必須再次顯示實際範圍、筆數並確認。</p>'+
- (selection.method==='delete'?'<p>永久刪除可能影響歷史統計，無法透過保留設定復原。正式啟用前需先完成備份。</p>':'<p>封存的目標是保留長期歷史，並減少日常清單顯示。容量、同步與歷史查閱方式仍待後端確認。</p>')+
+ '<p><strong>影響筆數：功能開通前需先核對。目前只儲存設定，自動處理仍為關閉。</strong>不會開始封存或刪除。啟用時會再次顯示實際範圍、筆數並確認。</p>'+
+ (selection.method==='delete'?'<p>依目前方案會先封存，保留 30 天供還原，期滿後在下次處理時才永久刪除。永久刪除可能影響歷史統計，且無法再還原。這項功能仍未開通；正式啟用前需再次確認並先完成備份。</p>':'<p>封存的目標是保留長期歷史，並減少日常清單顯示。封存的查閱與同步方式會在功能開通時說明。</p>')+
  '<label class="retention-check"><input type="checkbox" name="retention_ack"> 我了解這是待啟用設定，目前不會處理資料；正式啟用前還需確認'+(selection.method==='delete'?'刪除範圍與備份':'封存範圍')+'。</label><button type="button" class="button wide" data-action="confirmRetentionPlan">確認儲存待啟用設定</button><button type="button" class="button outline wide" data-action="editRetentionPlan">返回修改</button></div>';
  form.querySelector('[data-retention-review]').hidden=true;box.querySelector('h4').focus();
 }
@@ -900,16 +1357,31 @@ function weightRecords(pet=currentPet()){
   .slice().sort((a,b)=>a.occurred_on.localeCompare(b.occurred_on)||String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id).localeCompare(String(b.id))):[];
 }
 function weightNumber(kg){return Number(kg).toLocaleString('zh-TW',{maximumFractionDigits:2})}
+function weightLabel(kg){return weightNumber(kg)+' kg（'+Math.round(Number(kg)*1000)+' g）'}
 function weightAxisPrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-weight-axis:'+trackerKey())||'null');if(p?.mode==='custom'&&Number.isFinite(p.low)&&Number.isFinite(p.high)&&p.low>=0&&p.high<=500&&p.high>p.low)return p}catch{}return {mode:'auto'}}
 function weightAxisBounds(rows){const values=rows.map(r=>Number(r.weight_kg)),min=Math.min(...values),max=Math.max(...values),pad=Math.max((max-min)*.15,max*.02,.01),p=weightAxisPrefs();return p.mode==='custom'?{low:Math.min(p.low,min),high:Math.max(p.high,max),expanded:min<p.low||max>p.high,prefs:p}:{low:Math.max(0,min-pad),high:max+pad,expanded:false,prefs:p}}
-function syncWeightAxis(form){const custom=form.elements.axis_mode.value==='custom';for(const n of ['axis_low','axis_high'])form.elements[n].disabled=!custom;form.querySelector('.time-row').hidden=!custom}
+function syncWeightAxis(form){const custom=form.elements.axis_mode.value==='custom';for(const n of ['axis_low','axis_high'])form.elements[n].disabled=!custom;form.querySelector('.time-row').hidden=!custom;refreshNumpad(form.closest('.modal'))}
 function weightAxisModal(){const p=weightAxisPrefs();return modal('體重圖表界線','<p class="caption">'+esc(currentPet().name)+' · 只調整這台裝置的圖表，不改變原始體重。界線是顯示範圍，不是健康標準。</p><form data-form="weightAxis"><input type="hidden" name="scope" value="'+esc(trackerKey())+'"><label class="field">顯示方式</label><select class="input" name="axis_mode"><option value="auto"'+(p.mode==='auto'?' selected':'')+'>自動依資料調整</option><option value="custom"'+(p.mode==='custom'?' selected':'')+'>自訂上下限</option></select><div class="time-row two"><div>'+field('下限 kg','axis_low','number','min="0" max="499.99" step="0.01" inputmode="decimal" value="'+(p.low??'')+'"')+'</div><div>'+field('上限 kg','axis_high','number','min="0.01" max="500" step="0.01" inputmode="decimal" value="'+(p.high??'')+'"')+'</div></div><p class="smallprint">有資料超出自訂範圍時，圖表會註明並擴展範圍，保留全部點位。</p><button type="submit" class="button wide">儲存圖表設定</button></form>')}
 function parseWeight(value,unit='kg'){
- if(!['kg','g'].includes(unit)||!/^\d+(?:\.\d+)?$/.test(String(value).trim()))throw Error('請輸入有效體重數字');
- const kg=Number(value)/(unit==='g'?1000:1),ticks=Math.round(kg*100);
- if(!Number.isFinite(kg)||kg<0.01||kg>=500)throw Error('體重需介於 0.01 kg 與 499.99 kg；請核對單位與輸入');
- if(Math.abs(kg*100-ticks)>1e-7)throw Error('目前體重精度為 0.01 kg（10 g）；請輸入可保存的精度');
+ if(!['kg','g'].includes(unit)||!/^\d+(?:\.\d+)?$/.test(String(value).trim()))throw Error(t('weight.invalid'));
+ const raw=String(value).trim(),fraction=raw.split('.')[1]||'';
+ if((unit==='kg'?fraction.slice(2):fraction).replace(/0/g,'')||unit==='g'&&Number(raw)%10!==0)throw Error(t('weight.precisionError'));
+ const kg=Number(raw)/(unit==='g'?1000:1),ticks=Math.round(kg*100);
+ if(!Number.isFinite(kg)||kg<0.01||kg>=500)throw Error(t('weight.range'));
+ if(Math.abs(kg*100-ticks)>1e-7)throw Error(t('weight.precisionError'));
  return ticks/100;
+}
+function convertWeightUnit(value,toGrams){
+ const raw=String(value).trim();if(!/^\d+(?:\.\d*)?$/.test(raw))return raw;
+ const [whole,fraction='']=raw.split('.'),digits=whole+fraction,index=whole.length+(toGrams?3:-3);
+ let left=index<=0?'0':digits.slice(0,index).padEnd(index,'0'),right=index<=0?'0'.repeat(-index)+digits:digits.slice(index);
+ left=left.replace(/^0+(?=\d)/,'');right=right.replace(/0+$/,'');return left+(right?'.'+right:'');
+}
+function syncWeightPreview(form){
+ const slot=form?.querySelector('[data-weight-preview]');if(!slot)return;
+ const value=String(form.elements.weight_value?.value||'').trim(),unit=form.elements.weight_unit?.value||'kg';
+ if(!value){slot.textContent='';return}
+ try{const kg=parseWeight(value,unit);slot.textContent=t('weight.preview.ok',{kg:weightNumber(kg),g:String(Math.round(kg*1000))})}catch(error){slot.textContent=error.message||''}
 }
 function confirmWeightDifference(form,kg,date,excludeId){
  const previous=weightRecords().filter(r=>r.id!==excludeId&&r.occurred_on<=date).at(-1);
@@ -920,20 +1392,22 @@ function confirmWeightDifference(form,kg,date,excludeId){
  if(slot?.dataset.candidate===key&&slot.querySelector('input')?.checked)return;
  if(slot)slot.remove();
  const box=document.createElement('div');box.className='card-note weight-warning';box.dataset.weightConfirmation='';box.dataset.candidate=key;
- box.innerHTML='<p>這次 '+esc(weightNumber(kg))+' kg 與 '+esc(previous.occurred_on)+' 的 '+esc(weightNumber(previous.weight_kg))+' kg 差距較大。請核對小數點、單位與數字；這只是輸入確認，不是健康判斷。</p><label class="weight-ack"><input type="checkbox" name="weight_confirm">我已核對，這次數字正確</label>';
+ box.innerHTML='<p>'+esc(t('weight.confirmBody',{kg:weightNumber(kg),date:previous.occurred_on,prev:weightNumber(previous.weight_kg)}))+'</p><label class="weight-ack"><input type="checkbox" name="weight_confirm">'+esc(t('weight.confirmCheck'))+'</label>';
  form.querySelector('button[type="submit"],button:not([type])')?.before(box);
  box.querySelector('input').focus();
- throw Error('請核對體重並勾選確認，再儲存');
+ throw Error(t('weight.confirmError'));
 }
 function quickWeightForm(){
- const pet=currentPet();if(!pet)throw Error('請先建立毛孩');
+ const pet=currentPet();if(!pet)throw Error(t('weight.pet'));
  const last=weightRecords().at(-1);
- return modal('快速記體重','<p class="smallprint">'+esc(pet.name)+' · '+(last?'上次 '+esc(last.occurred_on)+'：'+esc(weightNumber(last.weight_kg))+' kg':'還沒有體重，從第一筆開始。')+'</p><form data-form="quickWeight">'+
- '<input type="hidden" name="petId" value="'+esc(pet.id)+'">'+field('日期','occurred_on','date','required max="'+localDate()+'" value="'+localDate()+'"')+
- '<label class="field" for="weight-unit">單位</label><select class="input" id="weight-unit" name="weight_unit" data-weight-unit><option value="kg">公斤 kg</option><option value="g">公克 g</option></select>'+
- field('體重','weight_value','number','required inputmode="decimal" min="0.01" max="499.99" step="0.01" autocomplete="off" placeholder="例如 4.25"')+
- (last?'<button type="button" class="button secondary wide" data-action="weightRepeat">同上次 '+esc(weightNumber(last.weight_kg))+' kg</button>':'')+
- '<p class="smallprint">精度為 0.01 kg（10 g）。日期為本次記錄，不會複製上次日期。</p><button type="submit" class="button wide">保存體重</button></form>');
+ const intro=last?t('weight.last',{date:last.occurred_on,kg:weightNumber(last.weight_kg)}):t('weight.none');
+ return modal(t('weight.title'),'<p class="smallprint">'+esc(pet.name)+(last?' · '+esc(intro):'')+'</p><form data-form="quickWeight">'+
+ '<input type="hidden" name="petId" value="'+esc(pet.id)+'"><div class="time-row two weight-date-unit"><div>'+field(t('weight.date'),'occurred_on','date','required max="'+localDate()+'" value="'+localDate()+'"')+'</div><div>'+
+ '<label class="field" for="weight-unit">'+esc(t('weight.unit'))+'</label><select class="input" id="weight-unit" name="weight_unit" data-weight-unit><option value="kg">'+esc(t('weight.unit.kg'))+'</option><option value="g">'+esc(t('weight.unit.g'))+'</option></select></div></div>'+
+ field(t('weight.value'),'weight_value','number','required inputmode="decimal" min="0.01" max="499.99" step="0.01" autocomplete="off" placeholder="'+esc(t('weight.placeholder.kg'))+'"')+
+ '<p class="smallprint" data-weight-preview></p>'+
+ (last?'<button type="button" class="button secondary wide" data-action="weightRepeat">'+esc(t('weight.repeat',{kg:weightNumber(last.weight_kg)}))+'</button>':'')+
+ '<p class="smallprint">'+esc(t('weight.precision'))+'</p><button type="submit" class="button wide">'+esc(t('weight.save'))+'</button></form>');
 }
 function quickUndoVisible(){
  const u=meta.quickWeightUndo;return u&&u.mode===meta.mode&&u.owner===(meta.user?.id||null)&&u.petId===currentPet()?.id&&meta.state.health_records.some(r=>r.id===u.row.id);
@@ -952,17 +1426,17 @@ function weightTrend(){
  const graph='<svg class="weight-svg" viewBox="0 0 330 190" role="img" aria-label="'+esc(desc)+'"><title>體重趨勢，單位公斤</title><line x1="44" y1="148" x2="310" y2="148" class="weight-axis"/>'+
  '<text x="2" y="24">'+esc(weightNumber(hi))+'</text><text x="2" y="151">'+esc(weightNumber(lo))+'</text>'+
  (coords.length>1?'<polyline points="'+coords.map(p=>p.join(',')).join(' ')+'" class="weight-line"/>':'')+
- coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="4" class="weight-dot"><title>'+esc(rows[i].occurred_on+'：'+weightNumber(rows[i].weight_kg)+' kg')+'</title></circle>').join('')+
+ coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="4" class="weight-dot"><title>'+esc(rows[i].occurred_on+'：'+weightLabel(rows[i].weight_kg))+'</title></circle>').join('')+
  '<text x="44" y="177">'+esc(rows[0].occurred_on)+'</text>'+(span?'<text x="310" y="177" text-anchor="end">'+esc(rows.at(-1).occurred_on)+'</text>':'')+'</svg>';
- return top+'<div class="panel"><strong>最近 '+esc(weightNumber(rows.at(-1).weight_kg))+' kg</strong><p class="smallprint">'+esc(rows.length===1?'已有第一筆，下一筆會自動連成趨勢。':desc)+'</p>'+(bounds.prefs.mode==='custom'?'<p class="caption">自訂 '+bounds.prefs.low+'～'+bounds.prefs.high+' kg'+(bounds.expanded?'；部分資料超出範圍，已擴展圖表保留全部點位。':'')+'</p>':'')+graph+
- '<details><summary>查看 '+rows.length+' 筆數值</summary><ol class="weight-values">'+rows.map(r=>'<li>'+esc(r.occurred_on)+' · '+esc(weightNumber(r.weight_kg))+' kg</li>').join('')+'</ol></details></div></section>';
+ return top+'<div class="panel"><strong>最近 '+esc(weightLabel(rows.at(-1).weight_kg))+'</strong><p class="smallprint">'+esc(rows.length===1?'已有第一筆，下一筆會自動連成趨勢。':desc)+'</p>'+(bounds.prefs.mode==='custom'?'<p class="caption">自訂 '+bounds.prefs.low+'～'+bounds.prefs.high+' kg'+(bounds.expanded?'；部分資料超出範圍，已擴展圖表保留全部點位。':'')+'</p>':'')+graph+
+ '<details><summary>查看 '+rows.length+' 筆數值</summary><ol class="weight-values">'+rows.map(r=>'<li>'+esc(r.occurred_on)+' · '+esc(weightLabel(r.weight_kg))+'</li>').join('')+'</ol></details></div></section>';
 }
 function homeRecordShortcuts(){
  const w=weightRecords().at(-1),last=table=>owned(table).slice().sort((a,b)=>String(b.occurred_on||b.started_at).localeCompare(String(a.occurred_on||a.started_at)))[0];
  const diary=last('diary_entries'),fund=last('fund_transactions'),activity=last('walk_sessions');
  const tile=(action,title,desc)=>'<button type="button" class="panel panel-button" data-action="'+action+'"><strong>'+title+' <span aria-hidden="true">＋</span></strong><span class="desc">'+esc(desc)+'</span></button>';
  return '<div class="daily-shortcuts" aria-label="直接記錄">'+
-  tile('quickWeight','⚖️ 體重',w?'上次 '+weightNumber(w.weight_kg)+' kg · '+shortMd(w.occurred_on):'記第一筆體重')+
+  tile('quickWeight','⚖️ 體重',w?'上次 '+weightLabel(w.weight_kg)+' · '+shortMd(w.occurred_on):'記第一筆體重')+
   tile('addDiary','📖 日記',diary?'上次 '+shortMd(diary.occurred_on):'留下今天的故事')+
   tile('addActivity',(currentPet()?.species==='cat'?'🧶 玩耍':'🌳 散步'),activity?'上次 '+shortMd(localDate(new Date(activity.started_at)))+' · '+Math.ceil(Number(activity.duration_seconds)/60)+' 分':'補登一次活動')+
   tile('fundExpense','🧾 支出',fund?'上次 '+shortMd(fund.occurred_on)+' · '+formatMoney(fund.amount_minor):'記一筆花費')+'</div>';
@@ -1102,7 +1576,7 @@ function memoryEvents(date){
  observationRows('',currentPet(),date).forEach(r=>add(OBSERVATIONS[r.kind].emoji,OBSERVATIONS[r.kind].label+' · '+observationDetail(r),observationTime(r)+' · 日常觀察','editObservation',r.id));
  owned('diary_entries').filter(r=>r.occurred_on===date).forEach(r=>add('📖',r.note,'生活日記','editDiary',r.id));
  owned('health_records').forEach(r=>{
-  if(r.occurred_on===date)add(r.weight_kg?'⚖️':'🩺',(labelKind[r.kind]||'健康')+' · '+r.note,(r.weight_kg?weightNumber(r.weight_kg)+' kg':'健康紀錄'),'editHealth',r.id);
+  if(r.occurred_on===date)add(r.weight_kg?'⚖️':'🩺',(labelKind[r.kind]||'健康')+' · '+r.note,(r.weight_kg?weightLabel(r.weight_kg):'健康紀錄'),'editHealth',r.id);
   if(r.next_visit_at&&localDate(new Date(r.next_visit_at))===date)add('🏥',r.clinic_name||'回診安排',new Date(r.next_visit_at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+' · 計畫回診','editHealth',r.id,'',true);
  });
  routineRows().filter(r=>routineOccursOn(r,date)).forEach(r=>add((ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom)[0],r.title,'例行照護 · '+(date<localDate()?'未找到完成紀錄':'依目前排程預定'),'editRoutine',r.id,'',true));
@@ -1149,7 +1623,7 @@ function diary(){if(!currentPet())return home();const items=owned('diary_entries
 function health(){if(!currentPet())return home();const rs=owned('health_records').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));const ms=owned('medications').slice().sort((a,b)=>medicationPriority(a)-medicationPriority(b)||String(a.id).localeCompare(String(b.id)));const logs=owned('medication_logs');const today=localDate();const visits=upcomingVisits();
 return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div>${section('用藥與提醒')}`+
 (ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong>${esc(m.name)}${m.dose?` <span class="dose">${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'✔ 療程已結束'}${m.instructions?' · '+esc(m.instructions):''}</small></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>新增後可加入 iPhone 行事曆提醒。'))+
-`<p class="caption">提醒由 iPhone 行事曆發出；打卡按鈕只用來保存紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${r.weight_kg} kg`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
+`<p class="caption">提醒由 iPhone 行事曆發出；打卡按鈕只用來保存紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${weightLabel(r.weight_kg)}`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
 /* Expense categories ride in a controlled first note line ("分類：醫療") so no schema change is needed. */
 const FUND_CATS=[['醫療','🩺'],['飼料零食','🥣'],['用品','🧺'],['美容','✂️'],['保險','🛡️'],['寄宿保母','🏠'],['其他','🧾']];
 function fundParts(t){const lines=String(t.note||'').split('\n'),m=/^分類：(.+)$/.exec(lines[0]||''),cat=m&&FUND_CATS.some(([c])=>c===m[1])?m[1]:'';const note=(cat?lines.slice(1):lines).join('\n').trim();return {cat,note}}
@@ -1255,7 +1729,7 @@ function applyControlColors(root=document){root.querySelectorAll('[data-action],
  const base=[meta.mode,meta.user?.id||null,currentPet()?.id],a=b.dataset.action;
  if(['routineDone','editRoutine'].includes(a)&&routineReverts.has(JSON.stringify([...base,b.dataset.id]))||['dose','doseOn'].includes(a)&&doseActions.has(JSON.stringify([...base,b.dataset.id,a==='doseOn'?b.dataset.slot.split('|')[0]:localDate(),a==='doseOn'?b.dataset.slot.split('|')[1]:b.dataset.slot]))){b.disabled=true;b.setAttribute('aria-busy','true')}
  })}
-function render(){applyAppearance();const oldCompleted=document.querySelector('#screen [data-completed]'),completedOpen=Boolean(oldCompleted?.open&&oldCompleted.dataset.viewKey===taskViewKey()),openGroups=new Set([...document.querySelectorAll('#screen [data-collapse-key][open]')].map(n=>n.dataset.collapseKey));updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',(x.dataset.tab===meta.tab||x.dataset.tab==='diary'&&['gallery','calendar'].includes(meta.tab))&&x.closest('.tabbar')!==null));$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':meta.guestError?' error':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):(meta.guestError?'⚠️ '+meta.guestError:'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失');$('screen').innerHTML=({home,diary,health,fund,walk,gallery,calendar:calendarMemory}[meta.tab]||home)();applyControlColors();if(completedOpen&&document.querySelector('#screen [data-completed]'))document.querySelector('#screen [data-completed]').open=true;document.querySelectorAll('#screen [data-collapse-key]').forEach(n=>n.open=openGroups.has(n.dataset.collapseKey));}
+function render(){applyAppearance();applyChrome();const oldCompleted=document.querySelector('#screen [data-completed]'),completedOpen=Boolean(oldCompleted?.open&&oldCompleted.dataset.viewKey===taskViewKey()),openGroups=new Set([...document.querySelectorAll('#screen [data-collapse-key][open]')].map(n=>n.dataset.collapseKey));updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',(x.dataset.tab===meta.tab||x.dataset.tab==='diary'&&['gallery','calendar'].includes(meta.tab))&&x.closest('.tabbar')!==null));$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':meta.guestError?' error':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):(meta.guestError?'⚠️ '+meta.guestError:'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失');$('screen').innerHTML=({home,diary,health,fund,walk,gallery,calendar:calendarMemory}[meta.tab]||home)();applyControlColors();if(completedOpen&&document.querySelector('#screen [data-completed]'))document.querySelector('#screen [data-completed]').open=true;document.querySelectorAll('#screen [data-collapse-key]').forEach(n=>n.open=openGroups.has(n.dataset.collapseKey));}
 function field(label,name,type='text',extra=''){return `<label class="field" for="field-${name}">${label}</label><input class="input" id="field-${name}" name="${name}" type="${type}" ${extra}>`}
 /* ================= V2.5: pet avatar, medication schedule, vet visits, activities, iPhone calendar, prep pack ================= */
 // Columns added by supabase/patches/v25-features-approval-required.sql. Until the cloud database has them,
@@ -1863,10 +2337,53 @@ function discardPreparedBackup(){
  if(meta.preparedBackup?.url)URL.revokeObjectURL(meta.preparedBackup.url);
  meta.preparedBackup=null;
 }
+function numpadIsDecimal(input){const step=input?.dataset.numStep||input?.getAttribute('step')||'1';return step==='any'||step.includes('.')||Number(step)<1}
+function numericFieldVisible(input){return input?.isConnected&&!input.matches(':disabled')&&input.getClientRects().length>0}
+function refreshNumpad(sheet){
+ const pad=sheet?.querySelector('.numpad');if(!pad)return;
+ const inputs=[...sheet.querySelectorAll('[data-numpad="1"]')],input=numericFieldVisible(sheet._numpadTarget)?sheet._numpadTarget:inputs.find(numericFieldVisible);
+ sheet._numpadTarget=input||null;pad.hidden=!input||Boolean(sheet._numpadDismissed);inputs.forEach(n=>n.classList.toggle('numpad-target',n===input));if(!input)return;
+ const saving=input.form?.dataset.saving==='true'||meta.busy;pad.querySelectorAll('[data-numkey]').forEach(b=>b.disabled=Boolean(saving));
+ const decimal=pad.querySelector('[data-numkey="."]');decimal.disabled=Boolean(saving)||!numpadIsDecimal(input);decimal.setAttribute('aria-disabled',String(decimal.disabled));
+ pad.querySelector('[data-numpad-context]').textContent=t('numpad.editing',{field:input.labels?.[0]?.textContent.trim()||input.name});pad.querySelector('[data-numpad-value]').textContent=input.value||'—';
+}
+function ensureNumpad(sheet){
+ const inputs=[...sheet.querySelectorAll('input[type=number],input[data-numpad="1"]')];if(!inputs.length)return;
+ for(const input of inputs){if(input.dataset.numpad==='1')continue;input.dataset.numpad='1';input.dataset.numStep=input.getAttribute('step')||'1';input.setAttribute('inputmode','none');input.setAttribute('autocomplete','off');input.setAttribute('autocorrect','off');input.spellcheck=false;if(input.type==='number')input.type='text'}
+ if(!sheet.querySelector('.numpad')){
+  const pad=document.createElement('div');pad.className='numpad';pad.setAttribute('role','group');pad.setAttribute('aria-label',t('numpad.label'));
+  pad.innerHTML='<div class="numpad-caption"><span data-numpad-context></span><output data-numpad-value aria-live="polite"></output><button type="button" class="numpad-key numpad-clear" data-numkey="clear">'+esc(t('numpad.clear'))+'</button><button type="button" class="numpad-key numpad-done" data-numkey="done">'+esc(t('numpad.done'))+'</button></div>'+['1','2','3','4','5','6','7','8','9','.','0','back'].map(k=>'<button type="button" class="numpad-key" data-numkey="'+k+'"'+(k==='back'?' aria-label="'+esc(t('numpad.back'))+'"':'')+'>'+(k==='back'?'⌫':k)+'</button>').join('');
+  const form=sheet.querySelector('form');if(form)form.after(pad);else sheet.append(pad);
+ }
+ refreshNumpad(sheet);
+}
+function applyNumkey(key){
+ const sheet=key.closest('.modal'),input=sheet?._numpadTarget;if(!numericFieldVisible(input)||key.disabled||meta.busy||input.form?.dataset.saving==='true')return;
+ if(key.dataset.numkey==='done'){sheet._numpadDismissed=true;refreshNumpad(sheet);const save=input.form?.querySelector('button[type=submit],button:not([type])');save?.scrollIntoView({block:'center'});save?.focus({preventScroll:true});return}
+ const k=key.dataset.numkey,old=String(input.value||''),start=input.selectionStart??old.length,end=input.selectionEnd??start;let value,caret;
+ if(k==='clear'){value='';caret=0}
+ else if(k==='back'){const from=start===end?Math.max(0,start-1):start;value=old.slice(0,from)+old.slice(end);caret=from}
+ else{
+  if(!/^(?:[0-9]|\.)$/.test(k)||k==='.'&&!numpadIsDecimal(input))return;
+  value=old.slice(0,start)+k+old.slice(end);caret=start+1;
+  if(value==='.') {value='0.';caret=2}
+  if(!/^\d*(?:\.\d*)?$/.test(value)||value.replace('.','').length>16)return;
+  const step=input.dataset.numStep||'1',precision=step==='any'?8:(step.split('.')[1]?.length||0);if((value.split('.')[1]?.length||0)>precision)return;
+ }
+ input.value=value;input.setSelectionRange(caret,caret);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));refreshNumpad(sheet);
+}
+function validateNumpadFields(form){
+ if(form.noValidate||form.dataset.form==='quickWeight')return;
+ for(const input of form.querySelectorAll('[data-numpad="1"]')){
+  if(!numericFieldVisible(input)||!input.value.trim())continue;
+  const probe=document.createElement('input');probe.type='number';for(const name of ['min','max','step'])if(input.hasAttribute(name))probe.setAttribute(name,input.getAttribute(name));probe.value=input.value;
+  if(!probe.value||!probe.checkValidity()){input.focus();throw Error(t('number.invalid',{field:input.labels?.[0]?.textContent.trim()||input.name,min:input.min||'−∞',max:input.max||'∞',step:input.getAttribute('step')||'1'}))}
+ }
+}
 let modalReturnFocus=null;
 function modal(title,content){
  clearCareDocument();
- if(title==='帳號與資料安全')content='<button type="button" class="button outline wide" data-action="appearance">🎨 外觀與顯示</button><button type="button" class="button outline wide" data-action="retentionSettings">完成紀錄保留設定（目前關閉）</button>'+content;
+ if(title==='帳號與資料安全')content='<button type="button" class="button outline wide" data-action="language">'+esc(t('nav.language'))+'</button><button type="button" class="button outline wide" data-action="appearance">'+esc(t('nav.appearance'))+'</button><button type="button" class="button outline wide" data-action="retentionSettings">完成紀錄保留設定（目前關閉）</button>'+content;
  clearTimeout(toast.t);$('toast')?.classList.remove('show');
  if(!meta.modal)modalReturnFocus=document.activeElement;
  if(title!=='調整大頭照')discardAvatarCrop();
@@ -1875,10 +2392,10 @@ function modal(title,content){
  meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="關閉">✕</button></div>${content}</div></div>`;
  const sheet=$('overlay').querySelector('.modal');sheet.tabIndex=-1;
  sheet.querySelectorAll('label.field:not([for])').forEach((label,i)=>{let input=label.nextElementSibling;if(!input?.matches('input,select,textarea'))input=input?.querySelector('input,select,textarea');if(input){if(!input.id)input.id='sheet-field-'+i;label.htmlFor=input.id}});
- enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);sheet._initial=modalDraftSnapshot(sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
+ enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);ensureNumpad(sheet);sheet._initial=modalDraftSnapshot(sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
 }
 function modalDraftSnapshot(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))}
-function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','activityManual','trackerSettings','dailyReminder','anniversaryReminder','weightAxis','appearance','retention'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
+function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','activityManual','trackerSettings','dailyReminder','anniversaryReminder','weightAxis','appearance','locale','retention'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
 function requestModalClose(pendingAction=null){
  const sheet=$('overlay').querySelector('.modal');if(!sheet)return;
  if(meta.busy||sheet.querySelector('form[data-saving=true]')||sheet.querySelector('form')?._batchSaving){toast('正在儲存，請稍候再關閉');return}
@@ -2502,8 +3019,13 @@ if(type==='quickWeight'){
 }
 if(type==='anniversaryReminder'){if(v.scope!==anniversaryKey())throw Error('帳號或毛孩已切換');anniversarySpec(v.kind);const ahead=Number(v.ahead);if(!TIME_RE.test(v.reminder_time)||![0,1,3,7].includes(ahead))throw Error('提醒時間或提前天數無效');if(v.enabled&&!anniversarySchedule(v.kind))throw Error('請先填寫紀念日日期');try{localStorage.setItem(anniversaryKey()+':'+v.kind,JSON.stringify({enabled:v.enabled==='on',time:v.reminder_time,ahead}))}catch{throw Error('提醒設定未能保存')}close();render();toast('此紀念日設定已保存；背景通知尚未開通');return}
 if(type==='trackerSettings'){if(v.scope!==trackerKey())throw Error('帳號或毛孩已切換');const order=[...form.querySelectorAll('[data-tracker-row]')].map(r=>r.dataset.trackerRow);if(order.length!==6||new Set(order).size!==6||order.some(k=>!Object.hasOwn(OBSERVATIONS,k)))throw Error('卡片順序無效');try{localStorage.setItem(trackerKey(),JSON.stringify({order,hidden:order.filter(k=>!v['show_'+k])}))}catch{throw Error('卡片設定未能保存')}close();render();toast('已保存卡片顯示與順序，歷史紀錄保留');return}
+if(type==='locale'){
+ if(v.locale_scope!==appearanceScope())throw Error(t('locale.switched'));if(!Object.hasOwn(LOCALES,v.locale_id))throw Error(t('locale.invalid'));
+ try{localStorage.setItem('pawdays-locale:'+appearanceScope(),v.locale_id)}catch{throw Error(t('appearance.quota'))}
+ close();render();toast(t('locale.saved'));return;
+}
 if(type==='appearance'){
- if(v.appearance_scope!==appearanceScope())throw Error('帳號已切換，請重新開啟外觀設定');if(!['system','light','dark'].includes(v.appearance_mode)||!['forest','blue','plum'].includes(v.appearance_accent))throw Error('外觀選項不正確');try{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:v.appearance_mode,accent:v.appearance_accent}))}catch{throw Error('外觀設定未能保存')};close();render();toast('外觀已更新');return;
+ if(v.appearance_scope!==appearanceScope())throw Error(t('appearance.scope'));if(!APPEARANCE_MODES.includes(v.appearance_mode)||!ACCENTS.some(([k])=>k===v.appearance_accent)||!SURFACES.some(([k])=>k===v.appearance_surface))throw Error(t('appearance.invalid'));try{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:v.appearance_mode,accent:v.appearance_accent,surface:v.appearance_surface}))}catch{throw Error(t('appearance.quota'))};close();render();toast(t('appearance.saved'));return;
 }
 if(type==='weightAxis'){
  if(v.scope!==trackerKey())throw Error('帳號或毛孩已切換');const custom=v.axis_mode==='custom',low=Number(v.axis_low),high=Number(v.axis_high);if(!['auto','custom'].includes(v.axis_mode)||custom&&(!v.axis_low||!v.axis_high||!Number.isFinite(low)||!Number.isFinite(high)||low<0||high>500||high<=low))throw Error('下限需為 0 以上，上限需大於下限，最多 500 kg');
@@ -2707,7 +3229,7 @@ if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','
 if(type==='goal'){const amt=Number(v.goal);if(!Number.isSafeInteger(amt)||amt<0||amt>999999999)throw Error('目標必須為非負整數');await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-frequency';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-locale';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
@@ -2765,6 +3287,7 @@ if(action==='healthAssessment')return openHealthAssessment();
 if(action==='observationTrends')return openObservationTrends();
 if(action==='observationTrendRange'){const f=document.querySelector('form[data-form=observationTrends]');if(!['7','30'].includes(id)||f?.elements.scope.value!==trackerKey())throw Error('請重新開啟趨勢');return openObservationTrends(addDays(localDate(),1-Number(id)),localDate(),f.elements.trend_kind.value,f.elements.trend_metric.value)}
 if(action==='weightAxis')return weightAxisModal();
+if(action==='language')return languageModal();
 if(action==='appearance')return appearanceModal();
 if(action==='retentionSettings')return retentionModal();
 if(action==='confirmRetentionPlan')return confirmRetentionPlan();
@@ -2791,7 +3314,7 @@ if(action==='weightRange'){if(!['7','30','all'].includes(id))throw Error('日期
 if(action==='weightRepeat'){
  const form=document.querySelector('form[data-form=quickWeight]'),last=weightRecords().at(-1);
  if(!form||!last||form.elements.petId.value!==currentPet()?.id)throw Error('找不到上次體重');
- form.elements.weight_value.value=Number(last.weight_kg)*(form.elements.weight_unit.value==='g'?1000:1);
+ const kg=Number(last.weight_kg);form.elements.weight_value.value=form.elements.weight_unit.value==='g'?String(Math.round(kg*1000)):String(kg);syncWeightPreview(form);
  form.querySelector('[data-weight-confirmation]')?.remove();return;
 }
 if(action==='weightUndo')return undoQuickWeight();
@@ -3080,8 +3603,10 @@ document.addEventListener('keydown',event=>{
  const first=nodes[0],last=nodes.at(-1);if(!first){event.preventDefault();sheet.focus();return}
  if(event.shiftKey&&(document.activeElement===first||!sheet.contains(document.activeElement))){event.preventDefault();last.focus()}else if(!event.shiftKey&&(document.activeElement===last||!sheet.contains(document.activeElement))){event.preventDefault();first.focus()}
 });
-document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
-document.addEventListener('input',event=>{const input=event.target;if(input.matches?.('[data-retention-choice]')&&input.form?.dataset.form==='retention')syncRetentionForm(input.form);if(input.id==='care-handoff-text'){const sheet=input.closest('.modal');clearCareDocument(sheet);if(sheet?._share)lockShareButtons(sheet,sheet._share.pending||!input.value.trim())}if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
+document.addEventListener('focusin',event=>{const input=event.target,sheet=input.closest?.('.modal');if(sheet&&input.matches('input[type=number],input[data-numpad="1"]')){sheet._numpadDismissed=false;ensureNumpad(sheet);sheet._numpadTarget=input;refreshNumpad(sheet)}});
+document.addEventListener('mousedown',event=>{if(event.target.closest?.('[data-numkey]'))event.preventDefault()});
+document.addEventListener('click',async event=>{const key=event.target.closest?.('[data-numkey]');if(key){event.preventDefault();applyNumkey(key);return}const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance','language'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
+document.addEventListener('input',event=>{const input=event.target;if(input.form?.dataset.form==='quickWeight'&&input.name==='weight_value')syncWeightPreview(input.form);if(input.matches?.('[data-numpad="1"]'))refreshNumpad(input.closest('.modal'));if(input.matches?.('[data-retention-choice]')&&input.form?.dataset.form==='retention')syncRetentionForm(input.form);if(input.id==='care-handoff-text'){const sheet=input.closest('.modal');clearCareDocument(sheet);if(sheet?._share)lockShareButtons(sheet,sheet._share.pending||!input.value.trim())}if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
 document.addEventListener('click',event=>{const t=event.target;if(!t?.matches?.('input[data-batch-chip]'))return;const form=t.form,b=form?._batch;if(!b)return;
  // Tapping the selected chip again clears that item, so one sheet can be corrected without reopening.
  if(b.chips[t.name]===t.value){t.checked=false;b.chips[t.name]=''}else b.chips[t.name]=t.value;syncObservationBatch(form)});
@@ -3100,25 +3625,25 @@ if(t?.matches?.('[data-memory-month]')){
 }
 if(t?.matches?.('[data-weight-unit]')){
  const input=t.form?.elements.weight_value;
- if(input){const toGrams=t.value==='g',before=Number(input.value);if(input.value&&Number.isFinite(before))input.value=Number((before*(toGrams?1000:.001)).toPrecision(12));input.min=toGrams?'10':'0.01';input.max=toGrams?'499990':'499.99';input.step=toGrams?'10':'0.01';input.placeholder=toGrams?'例如 4250':'例如 4.25'}
- t.form?.querySelector('[data-weight-confirmation]')?.remove();
+ if(input){const toGrams=t.value==='g',before=Number(input.value);if(input.value&&Number.isFinite(before))input.value=convertWeightUnit(input.value,toGrams);const step=toGrams?'10':'0.01';input.dataset.numStep=step;input.setAttribute('min',toGrams?'10':'0.01');input.setAttribute('max',toGrams?'499990':'499.99');input.setAttribute('step',step);input.placeholder=toGrams?tr('weight.placeholder.g'):tr('weight.placeholder.kg')}
+ t.form?.querySelector('[data-weight-confirmation]')?.remove();if(t.form)syncWeightPreview(t.form);refreshNumpad(t.form?.closest('.modal'));
 }
 if(t?.matches?.('[data-observation-filter]')){meta.observationKindFilter=t.value;meta.observationLimit=20;render()}
 if(t?.matches?.('input[name=status]')&&t.form?.dataset.form==='observation')syncObservationInputs(t.form);
-if(t?.matches?.('select[name=active]')){const button=t.form?.querySelector('[data-med-calendar]');if(button)button.disabled=t.value!=='yes'}if(t?.matches?.('[data-repeat-select]')){const form=t.closest('form');syncMedicationCycle(form);form?.querySelectorAll('[data-show-for]').forEach(el=>{el.hidden=!el.dataset.showFor.split(' ').includes(t.value)});const label=form?.querySelector('label[for=field-start_on]');if(label)label.textContent=t.value==='once'?'日期':'開始日期'}if(t?.matches?.('[data-autosubmit]')&&t.files?.length)t.form?.requestSubmit()});
+if(t?.matches?.('select[name=active]')){const button=t.form?.querySelector('[data-med-calendar]');if(button)button.disabled=t.value!=='yes'}if(t?.matches?.('[data-repeat-select]')){const form=t.closest('form');syncMedicationCycle(form);form?.querySelectorAll('[data-show-for]').forEach(el=>{el.hidden=!el.dataset.showFor.split(' ').includes(t.value)});const label=form?.querySelector('label[for=field-start_on]');if(label)label.textContent=t.value==='once'?'日期':'開始日期'}refreshNumpad(t.closest?.('.modal'));if(t?.matches?.('[data-autosubmit]')&&t.files?.length)t.form?.requestSubmit()});
 document.addEventListener('submit',async event=>{
  const form=event.target.closest('form[data-form]');if(!form)return;event.preventDefault();
  if(meta.busy||form.dataset.saving==='true')return;
  form.querySelector('[data-form-error]')?.remove();form.setAttribute('aria-busy','true');
  form.dataset.saving='true';const submitter=event.submitter,buttons=[...form.querySelectorAll('button[type=submit],button:not([type])')],disabled=buttons.map(b=>b.disabled);
- buttons.forEach(b=>b.disabled=true);
- try{await handleSubmit(form,submitter)}catch(error){
+ buttons.forEach(b=>b.disabled=true);refreshNumpad(form.closest('.modal'));
+ try{validateNumpadFields(form);await handleSubmit(form,submitter)}catch(error){
   if(form.isConnected){const feedback=document.createElement('p');feedback.dataset.formError='';feedback.className='card-note form-error';feedback.setAttribute('role','alert');feedback.textContent=error.message||'這次尚未確認保存，請檢查輸入後重試';const save=form.querySelector('button[type=submit],button:not([type])');if(save)save.before(feedback);else form.append(feedback);feedback.scrollIntoView({block:'nearest'})}
 
   if(['observation','observationDelete'].includes(form.dataset.form)){if(observationContextAlive(form._observationContext)){observationFeedback(form,'未能儲存：'+(error.message||'請稍後重試')+'。輸入已保留。');toast(error.message||'未能儲存，請重試')}}
   else if(['verifyMagicLink','verifyEmailOtp'].includes(form.dataset.form))toast('登入未完成：'+(error.message||'驗證失敗'));
   else{console.error(error);toast((form.dataset.form==='verifyBackup'?'檢查失敗：':form.dataset.form==='avatarUpload'?'照片無法開啟：':'未能儲存：')+(error.message||'未知錯誤'))}
- }finally{form.removeAttribute('aria-busy');delete form.dataset.saving;buttons.forEach((button,i)=>{if(button.isConnected)button.disabled=disabled[i]})}
+ }finally{form.removeAttribute('aria-busy');delete form.dataset.saving;buttons.forEach((button,i)=>{if(button.isConnected)button.disabled=disabled[i]});refreshNumpad(form.closest('.modal'))}
 });
 let renderedLocalDay=localDate();
 setInterval(()=>{const day=localDate();if(day!==renderedLocalDay&&!meta.modal){renderedLocalDay=day;render()}const n=$('timer');if(n)n.textContent=timerString(walkElapsed())},500);
