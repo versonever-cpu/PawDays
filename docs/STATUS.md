@@ -1,3 +1,12 @@
+## 2026-10-30｜唯讀資安盤點、RLS 回滾腳本、v34 索引草案（Claude）
+
+- 詳見 [SECURITY_AUDIT_2026-10-30.md](SECURITY_AUDIT_2026-10-30.md)。正式庫與正式服務全程唯讀，沒有任何寫入。
+- ⚠️ `pawdays-ics` Edge Function 仍 ACTIVE 且免登入，App 已不使用。本檔先前「已由持有人處理」的紀錄與實況不符，建議持有人在 Dashboard 刪除。
+- 祕密掃描：develop 全部 379 個 commit 與根目錄 ZIP 都沒有外洩，前端只有公開金鑰。
+- 雙帳號 RLS：正式庫回滾測試被確認視窗取消，沒有執行；那段臨時 SQL 本身有錯，修正後存成 `supabase/checks/rls-two-account-rollback.sql`，PGlite 演練含外洩 SELECT／DELETE 政策反向測試，待核准後執行。
+- Advisor：12 個「未索引外鍵」中 11 個為誤報（EXPLAIN 證實有用到既有索引）；真正缺的 `media_assets.diary_id` 寫成 `v34-media-diary-index-approval-required.sql`（只加索引），未套用。
+- 新測試加入 test:database；清單 PD-21-02／07／08 補證據（md＋json），未勾選。
+
 ## 2026-10-30｜清單一致性自動檢查（Claude）
 
 - 新增 `tests/check_checklist_consistency.py`，已加入 CI 與 `run_all_local.sh`：檢查清單 md／json 的 174 項 id、標題、狀態一致；狀態必須是 `status_values` 其中之一；只有「已驗收完成」才能打勾；`task_count` 正確；證據引用的檔案路徑存在；docs 內所有相對連結都能開啟。

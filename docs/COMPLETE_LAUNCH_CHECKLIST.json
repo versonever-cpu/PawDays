@@ -2329,7 +2329,9 @@
           "sequence": 1,
           "dependencies": [],
           "owner": "待指派",
-          "evidence": [],
+          "evidence": [
+            "2026-10-30 Claude：雙帳號 RLS 回滾腳本 supabase/checks/rls-two-account-rollback.sql；PGlite 演練 tests/check_rls_rollback_script_pglite.mjs；待持有人核准於正式庫執行。證據：docs/SECURITY_AUDIT_2026-10-30.md。"
+          ],
           "notes": ""
         },
         {
@@ -2398,7 +2400,9 @@
           "sequence": 1,
           "dependencies": [],
           "owner": "待指派",
-          "evidence": [],
+          "evidence": [
+            "2026-10-30 Claude：develop 全歷史與根目錄 ZIP 祕密掃描無外洩，前端僅公開金鑰。證據：docs/SECURITY_AUDIT_2026-10-30.md。依賴更新流程未定。"
+          ],
           "notes": ""
         },
         {
@@ -2411,7 +2415,9 @@
           "sequence": 1,
           "dependencies": [],
           "owner": "待指派",
-          "evidence": [],
+          "evidence": [
+            "2026-10-30 Claude：pawdays-ics 仍 ACTIVE、verify_jwt=false、App 未使用，建議持有人刪除。證據：docs/SECURITY_AUDIT_2026-10-30.md。"
+          ],
           "notes": ""
         }
       ]

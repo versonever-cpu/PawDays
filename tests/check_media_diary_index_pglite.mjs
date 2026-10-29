@@ -1,0 +1,22 @@
+// v34: media_assets diary FK index. Isolated PGlite only.
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+const root=new URL('..',import.meta.url),db=new PGlite();
+const read=p=>readFileSync(new URL(p,root),'utf8');
+await db.exec(`create role anon nologin;create role authenticated nologin;create schema auth;create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner uuid);alter table storage.objects enable row level security;
+create function storage.foldername(name text) returns text[] language sql immutable as $$select string_to_array(name,'/')$$;`);
+await db.exec(read('supabase/001_init.sql').replace(/create extension if not exists pgcrypto;/i,''));
+const policies=JSON.stringify((await db.query('select * from pg_policies order by 1,2,3')).rows);
+const patch=read('supabase/patches/v34-media-diary-index-approval-required.sql');await db.exec(patch);await db.exec(patch);
+const one=async q=>(await db.query(q)).rows[0];
+const check=(n,ok)=>{assert.ok(ok,n);console.log('ok   '+n)};
+check('index exists, re-runnable',(await one("select count(*)::int c from pg_indexes where indexname='media_assets_diary_idx'")).c===1);
+check('policies untouched',JSON.stringify((await db.query('select * from pg_policies order by 1,2,3')).rows)===policies);
+await db.exec('set enable_seqscan=off');
+const plan=(await db.query("explain select 1 from public.media_assets where diary_id='00000000-0000-0000-0000-000000000001' and pet_id='00000000-0000-0000-0000-000000000002' and owner_id='00000000-0000-0000-0000-000000000003'")).rows.map(r=>r['QUERY PLAN']).join(' ');
+check('cascade lookup by diary uses the new index',plan.includes('media_assets_diary_idx'));
+console.log('v34 media diary index PGlite checks passed');
