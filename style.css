@@ -170,7 +170,7 @@ details.visit-extra summary{min-height:44px;display:flex;align-items:center;font
 .entry.routine{flex-wrap:wrap}
 .entry.late .entry-text small{color:#a24b2b;font-weight:600}
 .entry.routine .med-actions{flex-basis:100%}
-/* Dose check: empty circle = not yet, filled green with tick = given */
+/* Dose check: warm open frame = not yet, lime fill = given. The open color is set below. */
 .dose-check{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#3f5f45;border:2px solid #9bb59f}
 .dose-check .check{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px solid #7d9c83;background:#fff;font-size:14px;font-weight:800;line-height:1;flex:0 0 22px}
 .dose-check.done{background:#e2f2e3;border-color:#94b89a;color:#285b37}
@@ -249,7 +249,7 @@ button{overflow-wrap:anywhere}
 .all-tasks .entry{padding:12px}
 .all-tasks .dose-check{margin-top:0}
 .all-tasks+.card-note{margin-bottom:8px}
-:root{--success-bg:#d0f5ac;--success-ink:#244f2e;--success-line:#80bf59;--reminder-bg:#fff0d3;--reminder-ink:#76521c;--reminder-line:#dcbb80}
+:root{--success-bg:#d0f5ac;--success-ink:#244f2e;--success-line:#80bf59;--reminder-bg:#fff0d3;--reminder-ink:#76521c;--reminder-line:#dcbb80;--pending-bg:#ffc87a;--pending-ink:#4a2c0c;--pending-line:#a85609}
 .dose-check.done,.routine-check.done,.task-state.done{background:var(--success-bg);color:var(--success-ink);border:2px solid var(--success-line)}
 .button.reminder-button,.mini-button.reminder-button,.mini-link.reminder-button{background:var(--reminder-bg);color:var(--reminder-ink);border:1px solid var(--reminder-line);border-radius:12px}
 .completed-tasks{margin:12px 0;border:1px solid var(--line);border-radius:14px;padding:0 10px}
@@ -288,11 +288,12 @@ button{overflow-wrap:anywhere}
 .button{background:var(--action-bg);color:var(--action-ink)}
 .button.secondary{background:var(--green2);color:var(--green)}.button.outline{background:var(--paper);color:var(--green)}
 .button.danger{background:#f8e8e1;color:var(--danger)}.chip-button.on{background:var(--action-bg);color:var(--action-ink);border-color:var(--action-bg)}
-.dose-check:not(.done),.routine-check:not(.done){background:var(--paper);color:var(--green);border:2px solid #86a28a}
+/* Open tasks use a warm apricot frame so they stay distinct from the fixed lime completed state. */
+.dose-check:not(.done),.routine-check:not(.done),.task-state:not(.done){background:var(--pending-bg);color:var(--pending-ink);border:2px solid var(--pending-line)}
 .appearance-accents{border:1px solid var(--line);border-radius:14px;margin:18px 0;padding:6px 12px}
 .appearance-accents legend{font-size:14px;font-weight:700}.appearance-accents label{display:flex;align-items:center;gap:10px;min-height:50px}
 .appearance-accents input{width:20px;height:20px;accent-color:var(--green)}.accent-swatch{width:22px;height:22px;border-radius:50%;flex-shrink:0}
-[data-theme=dark]{--bg:#28362f;--paper:#34463c;--ink:#f3f6ef;--muted:#c5d5c9;--green:#c0e4cb;--green2:#425b4b;--line:#78917f;--peach:#5b5140;--danger:#f2b29a;--action-bg:#b3dfc5;--action-ink:#1d3527}
+[data-theme=dark]{--bg:#28362f;--paper:#34463c;--ink:#f3f6ef;--muted:#c5d5c9;--green:#c0e4cb;--green2:#425b4b;--line:#78917f;--peach:#5b5140;--danger:#f2b29a;--action-bg:#b3dfc5;--action-ink:#1d3527;--pending-bg:#e0a86a;--pending-ink:#3a2410;--pending-line:#8d4f12}
 [data-theme=dark][data-accent=blue]{--green:#c3def8;--green2:#40586b;--action-bg:#b8d6f1;--action-ink:#152536}
 [data-theme=dark][data-accent=plum]{--green:#e6d0f3;--green2:#584a64;--action-bg:#d9c0eb;--action-ink:#251833}
 [data-theme=dark] body{background:var(--bg);color:var(--ink)}

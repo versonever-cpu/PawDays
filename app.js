@@ -192,7 +192,7 @@ function empty(message){return `<div class="empty">${message}</div>`}
 function appearanceScope(){return JSON.stringify([meta.mode,meta.user?.id||null])}
 function appearancePrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-appearance:'+appearanceScope())||'null');if(['system','light','dark'].includes(p?.mode)&&['forest','blue','plum'].includes(p.accent))return p}catch{}return {mode:'system',accent:'forest'}}
 function applyAppearance(){const p=appearancePrefs(),dark=p.mode==='dark'||p.mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.accent=p.accent;document.documentElement.style.colorScheme=dark?'dark':'light';document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?'#28362f':'#f7f4ed')}
-function appearanceModal(){const p=appearancePrefs();return modal('外觀與顯示','<p class="caption">保存在這台裝置，依帳號分開；切換不改變紀錄、金額或提醒。完成維持鮮淺綠色，提醒使用暖黃色。</p><form data-form="appearance"><input type="hidden" name="appearance_scope" value="'+esc(appearanceScope())+'"><label class="field">畫面明暗</label><select class="input" name="appearance_mode">'+editOptions([['system','跟隨手機系統'],['light','淺色'],['dark','深色']],p.mode)+'</select><fieldset class="appearance-accents"><legend>主題色</legend>'+[['forest','森林綠','#416b54'],['blue','湖水藍','#315d86'],['plum','柔和紫','#6b4b78']].map(([k,l,c])=>'<label><input type="radio" name="appearance_accent" value="'+k+'"'+(p.accent===k?' checked':'')+'><span class="accent-swatch" style="background:'+c+'" aria-hidden="true"></span>'+l+'</label>').join('')+'</fieldset><button type="submit" class="button wide">儲存外觀設定</button></form>')}
+function appearanceModal(){const p=appearancePrefs();return modal('外觀與顯示','<p class="caption">保存在這台裝置，依帳號分開；切換不改變紀錄、金額或提醒。未完成待辦是暖杏色框，完成維持鮮淺綠色，提醒使用暖黃色。</p><form data-form="appearance"><input type="hidden" name="appearance_scope" value="'+esc(appearanceScope())+'"><label class="field">畫面明暗</label><select class="input" name="appearance_mode">'+editOptions([['system','跟隨手機系統'],['light','淺色'],['dark','深色']],p.mode)+'</select><fieldset class="appearance-accents"><legend>主題色</legend>'+[['forest','森林綠','#416b54'],['blue','湖水藍','#315d86'],['plum','柔和紫','#6b4b78']].map(([k,l,c])=>'<label><input type="radio" name="appearance_accent" value="'+k+'"'+(p.accent===k?' checked':'')+'><span class="accent-swatch" style="background:'+c+'" aria-hidden="true"></span>'+l+'</label>').join('')+'</fieldset><button type="submit" class="button wide">儲存外觀設定</button></form>')}
 // Front-end plan only. No retention executor or database API is connected here.
 // A saved request must never become active merely because a future backend appears.
 function retentionScope(){return JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id||null])}
@@ -1020,7 +1020,7 @@ function todayTaskEntry(t){
  const routine=t.id.startsWith('routine:')?routineRows().find(r=>r.id===t.recordId):null,med=t.id.startsWith('med:'),done=t.state==='done';let control;
  if(routine)control=routineDoneControl(routine,'mini-button',t.slot);
  else if(med)control='<button type="button" class="mini-button dose-check'+(done?' done':'')+'" data-action="dose" data-view-day="'+localDate()+'" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot)+'" aria-pressed="'+done+'" aria-label="'+esc(t.label+' '+t.slot+(done?' 取消已吃藥':' 記錄已吃藥'))+'">'+(done?'已吃藥 ✅':'待吃藥')+'</button>';
- else control='<button type="button" class="mini-button'+(done?' task-state done':'')+'" data-action="todayTaskOpen" data-id="'+esc(t.id)+'">'+(done?'已記錄 ✅ · 編輯':'待觀察')+'</button>';
+ else control='<button type="button" class="mini-button task-state'+(done?' done':'')+'" data-action="todayTaskOpen" data-id="'+esc(t.id)+'">'+(done?'已記錄 ✅ · 編輯':'待觀察')+'</button>';
  return '<div class="entry task-entry '+t.state+'" data-task-id="'+esc(t.id)+'"><div class="entry-text">'+(routine?routineName(routine):'<strong>'+esc(t.label)+'</strong>')+'<small>'+esc(t.detail+(t.state==='overdue'?' · 已到時間':t.state==='skipped'?' · 已略過':''))+'</small></div>'+control+(routine?routineQuickError(routine):'')+'</div>';
 }
 function todayTasksModal(){
@@ -2659,7 +2659,7 @@ if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','
 if(type==='goal'){const amt=Number(v.goal);if(!Number.isSafeInteger(amt)||amt<0||amt>999999999)throw Error('目標必須為非負整數');await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-frequency';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-pending-box';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
