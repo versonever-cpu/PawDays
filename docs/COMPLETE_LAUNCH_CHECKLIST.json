@@ -62,7 +62,7 @@
           "dependencies": [],
           "owner": "待指派",
           "evidence": [],
-          "notes": "現有預設繁中／TWD；完整新模組及多語仍待驗收。"
+          "notes": "現有預設繁中／TWD。2026-10-29 首發語言已定案，見 PD-19-03；翻譯、完整新模組及其他語言仍待驗收。未勾選完成。"
         },
         {
           "id": "PD-01-04",
@@ -258,7 +258,7 @@
             "2026-10-29 錄影回饋：預覽與全清單共用狀態／時間排序，待吃藥與淺綠已吃藥一致；完成照護不再重複顯示可按的明日完成。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。",
             "2026-10-29 V2.6.2：首頁／健康頁待辦優先，已吃藥與完成照護下移收合；更新保留已展開區域。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
           ],
-          "notes": ""
+          "notes": "2026-10-29 規格補記：待辦未完成框須以顏色區分，並保留文字狀態，不可只靠顏色。顏色區分尚未當作本項驗收完成。"
         },
         {
           "id": "PD-03-05",
@@ -275,7 +275,7 @@
             "2026-10-29 錄影回饋：更新原分流操作：首頁及清單直接完成用藥／照護，照護免必經確認表單；復原及固定 ID 重試保留。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。",
             "2026-10-29 V2.6.2：綠色用藥／照護再次點擊可還原；持久照護憑據可跨重載撤回，舊無憑據狀態保留歷史重新開啟。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
           ],
-          "notes": ""
+          "notes": "2026-10-29 規格補記：可用偽資料自驗完成與未完成按鈕。偽資料不得顯示成真實紀錄，也不得代替本項驗收。未勾選完成。"
         },
         {
           "id": "PD-03-06",
@@ -357,7 +357,7 @@
           "evidence": [
             "2026-10-29：既有快速體重 kg／g、數字鍵盤與精度驗證，tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
           ],
-          "notes": ""
+          "notes": "2026-10-29 規格補記：體重等數值須能輸入詳細克數，並提供計算機式大數字鍵盤。既有數字鍵盤尚未涵蓋此鍵盤，未勾選完成。"
         },
         {
           "id": "PD-04-04",
@@ -612,7 +612,7 @@
           "evidence": [
             "2026-10-29：既有 kg／g 轉換，以 kg 固定 0.01 精度保存，不接受無法往返精度；tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
           ],
-          "notes": ""
+          "notes": "2026-10-29 規格補記：體重等數值須能以克詳細輸入，顯示及匯出往返不失真。詳細克數與大數字鍵盤尚未作為本項完成證據，未勾選完成。"
         },
         {
           "id": "PD-06-04",
@@ -642,7 +642,7 @@
           "evidence": [
             "2026-10-29：既有體重拒絕非法、負數、零與超出精度；tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
           ],
-          "notes": ""
+          "notes": "2026-10-29 規格補記：克數等詳細輸入仍須通過有效性規則，並搭配計算機式大數字鍵盤。大鍵盤尚未實作驗收，未勾選完成。"
         },
         {
           "id": "PD-06-06",
@@ -2078,7 +2078,7 @@
           "evidence": [
             "2026-10-29 V2.6.2：跟隨系統／淺／深色實作，手機頁面、表單及圖表同步，文字對比與窄螢幕自動及視覺檢查；實機待驗收。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
           ],
-          "notes": ""
+          "notes": "2026-10-29 規格補記：深色須可另選全黑及其他色，不限目前調亮的深色底。淺色與深色的按鈕、文字對比須舒適。全黑與其他色尚未實作驗收，未勾選完成。"
         },
         {
           "id": "PD-19-02",
@@ -2093,20 +2093,20 @@
           "evidence": [
             "2026-10-29 V2.6.2：森林綠／湖水藍／柔和紫，依裝置帳號保存；完成鮮淺綠、提醒暖黃並保留文字狀態。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
           ],
-          "notes": ""
+          "notes": "2026-10-29 規格補記：深色可選全黑及其他色。淺色／深色按鈕與對比須舒適，且不改變完成／提醒的狀態意義。全黑與其他色尚未實作驗收，未勾選完成。"
         },
         {
           "id": "PD-19-03",
           "module": "主題、多語系與幣別",
           "title": "語言範圍定案",
           "acceptance_criteria": "列出首發支援的每種語言並完成翻譯與驗收；繁中台灣必備，其他語言不可只做切換空殼。",
-          "status": "待規格定案",
+          "status": "待開發／待驗收",
           "release_required": true,
           "sequence": 6,
           "dependencies": [],
-          "owner": "待指派",
+          "owner": "Grok",
           "evidence": [],
-          "notes": ""
+          "notes": "2026-10-29 規格定案：首發先做 zh-TW、zh-CN、粵語（yue／zh-HK）、en、ja、ko。文案須母語級並經多方查證。尚未翻譯、尚未驗收，未勾選完成。"
         },
         {
           "id": "PD-19-04",
@@ -2121,7 +2121,7 @@
           ],
           "owner": "待指派",
           "evidence": [],
-          "notes": ""
+          "notes": "2026-10-29 規格補記：依已定六語實作。內建文案須母語級多方查證；使用者自訂內容不擅自翻譯。尚未開發，未勾選完成。"
         },
         {
           "id": "PD-19-05",
@@ -2147,7 +2147,7 @@
           "dependencies": [],
           "owner": "待指派",
           "evidence": [],
-          "notes": ""
+          "notes": "2026-10-29 規格補記：在已定六語之間切換也適用本項。尚未開發，未勾選完成。"
         }
       ]
     },

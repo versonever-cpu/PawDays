@@ -24,8 +24,8 @@ with sync_playwright() as pw:
  assert '自動處理：關閉' in p.locator('.retention-status').inner_text()
  assert ev('Object.keys(__store).filter(k=>k.startsWith("pawdays-retention-plan:")).length')==0
  # Checking settings alone cannot enable or save anything. Consent is explicit.
- f.locator('[name=method]').select_option('archive');f.locator('[data-retention-review]').click()
- expect(f.locator('.retention-review')).to_contain_text('2026-07-31 之前（不含當日）')
+ f.locator('[name=method]').select_option('archive');assert f.locator('[name=days]').input_value()=='180';f.locator('[data-retention-review]').click()
+ expect(f.locator('.retention-review')).to_contain_text('2026-05-02 之前（不含當日）')
  assert '<家人>' in f.locator('.retention-review').inner_text()
  assert f.locator('.retention-review script').count()==0
  assert ev('Object.keys(__store).filter(k=>k.startsWith("pawdays-retention-plan:")).length')==0
@@ -64,10 +64,10 @@ with sync_playwright() as pw:
  ev("__store[retentionStorageKey()]=JSON.stringify({version:1,enabled:true,method:'archive',keep_days:90,kinds:['care'],revision:1})")
  assert ev('retentionPrefs(retentionRaw()).enabled') is False
  f=open_settings();expect(p.locator('.retention-status')).to_contain_text('關閉')
- ev("__store[retentionStorageKey()]='bad JSON'");f=open_settings();assert f.locator('[name=method]').input_value()=='off'
+ ev("__store[retentionStorageKey()]='bad JSON'");f=open_settings();assert f.locator('[name=method]').input_value()=='off' and ev('retentionPrefs(retentionRaw()).keep_days')==180
  # Saving off is immediate, and ignores hidden invalid/incomplete fields.
  f.locator('[name=method]').select_option('delete');f.locator('[name=days]').select_option('custom');f.locator('[name=keep_days]').fill('1');f.locator('[name=kind_care]').uncheck();f.locator('[name=kind_medication]').uncheck();f.locator('[name=method]').select_option('off');f.locator('[data-retention-review]').click()
- assert ev('JSON.parse(retentionRaw()).method')=='off'
+ assert ev('JSON.parse(retentionRaw()).method')=='off' and ev('JSON.parse(retentionRaw()).keep_days')==180
  # Unsaved changes are recoverable via close, then discarded without writes.
  f=open_settings();raw=ev('retentionRaw()');f.locator('[name=method]').select_option('delete');p.locator('.modal-top .close').click();expect(p.locator('[data-draft-warning]')).to_be_visible();p.locator('[data-action=keepDraft]').click();assert f.locator('[name=method]').input_value()=='delete'
  p.locator('.modal-top .close').click();p.locator('[data-action=discardDraft]').click();assert ev('retentionRaw()')==raw

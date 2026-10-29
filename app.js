@@ -199,7 +199,7 @@ function retentionScope(){return JSON.stringify([meta.mode,meta.user?.id||null,c
 function retentionStorageKey(){return 'pawdays-retention-plan:'+retentionScope()}
 function retentionRaw(){try{return localStorage.getItem(retentionStorageKey())}catch{throw Error('無法讀取此裝置的保留設定，已維持關閉')}}
 function retentionPrefs(raw){
- const fallback={version:1,enabled:false,method:'off',keep_days:90,kinds:['medication','care'],revision:0};
+ const fallback={version:1,enabled:false,method:'off',keep_days:180,kinds:['medication','care'],revision:0};
  try{const v=JSON.parse(raw);if(v?.version!==1||!['off','archive','delete'].includes(v.method)||!Number.isInteger(v.keep_days)||v.keep_days<30||v.keep_days>3650||!Array.isArray(v.kinds)||!v.kinds.length||v.kinds.length>2||new Set(v.kinds).size!==v.kinds.length||v.kinds.some(k=>!['medication','care'].includes(k))||!Number.isSafeInteger(v.revision)||v.revision<0)return fallback;return {...v,enabled:false}}catch{return fallback}
 }
 function retentionModal(){
@@ -233,7 +233,7 @@ function retentionSelection(form){
  if(!['off','archive','delete'].includes(method))throw Error('請選擇有效的保留方式');
  if(method!=='off'&&(!Number.isInteger(keep_days)||keep_days<30||keep_days>3650))throw Error('保留天數請填寫 30～3650 的整數');
  if(method!=='off'&&!kinds.length)throw Error('請至少選擇一種已完成紀錄');
- return {method,keep_days:method==='off'?90:keep_days,kinds:method==='off'?['medication','care']:kinds};
+ return {method,keep_days:method==='off'?180:keep_days,kinds:method==='off'?['medication','care']:kinds};
 }
 function saveRetentionPlan(form,selection){
  retentionSelection(form);if(retentionRaw()!==form._retentionBaseline)throw Error('設定已在其他視窗更新，請重新開啟後核對');
