@@ -12,7 +12,9 @@ grant usage on schema auth to anon,authenticated;grant execute on function auth.
 create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
 create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner uuid);
 alter table storage.objects enable row level security;
-create function storage.foldername(name text) returns text[] language sql immutable as $$select string_to_array(name,'/')$$;`);
+create function storage.foldername(name text) returns text[] language sql immutable as $$select string_to_array(name,'/')$$;
+-- Mirror Supabase: new public tables are granted ALL to anon/authenticated by default.
+alter default privileges in schema public grant all on tables to anon, authenticated;`);
 await db.exec(read('supabase/001_init.sql').replace(/create extension if not exists pgcrypto;/i,''));
 for(const p of ['v27-care-routines-approval-required','routine-atomic-transactions','care-brushing-fixed-anchor','v25-features-approval-required','frequency-and-care-reversal'])await db.exec(read(`supabase/patches/${p}.sql`));
 
@@ -150,3 +152,5 @@ await su();
 await db.exec(`delete from public.pets where id='${P}'`);
 check('deleting the pet cascades archive and settings',(await one(`select (select count(*) from public.record_archive)+(select count(*) from public.completed_record_retention) n`)).n==0);
 console.log('v29 record archive PGlite checks passed');
+for(const t of ['completed_record_retention','record_archive'])for(const priv of ['truncate','references','trigger'])check(`${t}: authenticated has no ${priv} despite Supabase default grants`,!(await one(`select has_table_privilege('authenticated','public.${t}','${priv}') p`)).p);
+check('settings: authenticated cannot delete directly',!(await one(`select has_table_privilege('authenticated','public.completed_record_retention','delete') p`)).p);

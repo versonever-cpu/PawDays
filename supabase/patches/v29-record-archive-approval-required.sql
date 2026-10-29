@@ -88,11 +88,11 @@ begin
     end if;
   end loop;
 end$$;
-revoke all on public.completed_record_retention, public.record_archive from public, anon;
+-- Supabase 的預設權限會把新表 ALL（含 TRUNCATE）給 anon/authenticated；先全部收回再明確授權。
+revoke all on public.completed_record_retention, public.record_archive from public, anon, authenticated;
 -- 專案慣例為 security invoker RPC，因此使用者需要自己列的 select/insert/update 權限
 -- （select ... for update 也需要 update 權限）。RLS 限制只能動自己的毛孩；
 -- 繞過 RPC 直接改設定只會影響自己的資料，前端一律走 RPC。不授予 delete（刪毛孩時 cascade）。
-revoke delete on public.completed_record_retention from authenticated;
 grant select, insert, update on public.completed_record_retention to authenticated;
 -- invoker RPC 需要以使用者身分搬移資料；RLS 仍限制只能動自己的列。
 grant select, insert, update, delete on public.record_archive to authenticated;

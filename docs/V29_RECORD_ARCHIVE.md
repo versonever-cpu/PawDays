@@ -1,6 +1,6 @@
 # V29｜完成紀錄封存長期庫與延後刪除（設計草案，approval-required）
 
-狀態：**草案，只在本機 PGlite 驗證，未套用正式 Supabase。** 2026-10-29（Claude）。
+狀態：**已套用正式庫**（2026-10-29，migration `pawdays_v29_record_archive`，持有人核准）。前端尚未接上封存功能，所有毛孩預設關閉。2026-10-29（Claude）。
 SQL：`supabase/patches/v29-record-archive-approval-required.sql`
 驗證：`tests/check_record_archive_pglite.mjs`（已加入 `npm run test:database` 與 `tests/run_all_local.sh`）
 取代：ChatGPT `709ac3c` 的 `completed-retention-review-only.sql`，該檔已刪除，repo 只保留這一套。

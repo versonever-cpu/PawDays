@@ -1,3 +1,12 @@
+## 2026-10-29｜正式庫套用 v29（封存）；v30 待確認重試（Claude）
+
+- 持有人於對話中核准套用 v29＋v30。**v29 已套用**：migration `pawdays_v29_record_archive`（版本 20261029140913），來源檔 sha256 `112ad94a…`，只移除 begin/commit 外框，另加 `notify pgrst`。
+- 套用前修正一個風險：Supabase 預設會把新表 ALL（含 TRUNCATE、UPDATE）授予 anon/authenticated。v29、v30 改為先 `revoke all … from authenticated` 再明確授權；PGlite 測試已模擬 Supabase 預設權限，並驗證舊寫法會被測試抓到。
+- 套用後讀回：兩張新表都啟用 RLS、新增 8 條擁有者政策；原有 43 條政策 md5 不變（`39e8ad42…`）。authenticated 對封存表沒有 TRUNCATE，對設定表沒有 DELETE；anon 沒有任何權限。6 個 RPC 都是 invoker，anon 不可執行。
+- Smoke（不寫入任何資料，整段 rollback）：隨機身分呼叫 preview／run／restore／save 都回 42501，看得到的毛孩、封存、設定都是 0 筆；anon 呼叫 RPC 和讀取封存表都被拒。10 張業務表筆數與套用前相同（pets 3、diary 6、health 9、meds 7、logs 4、fund 8、walks 6、media 8、observations 31、care 4）。Security advisor 只有既有的洩露密碼保護提示；Performance 只有 INFO（新表的複合 FK 無獨立索引，和既有表相同）。
+- **v30 尚未套用**：Supabase 連接器套用時要求確認（函式內含 delete 語句），等待逾時未獲回答，該 migration 沒有執行；讀回確認 `client_operations` 與 `pawdays_apply_op` 都不存在。需持有人再次下令後重試。
+- 未套用 v28 家人共享。回退方式：兩檔檔尾都有註解形式的回退 SQL；v29 目前封存表為 0 筆，可安全回退。
+
 ## 2026-10-29｜PD-20-02 登入帳號離線佇列草案（Claude）
 
 - `supabase/patches/v30-offline-op-ledger-approval-required.sql`：`client_operations` 帳本＋`pawdays_apply_op`。同一 op_id 只套用一次，重送回傳相同結果。修改和刪除要附上 base，雲端內容已變時回 conflict，不覆寫。同一用藥時段衝突也會回報。只開放 6 張簡單表。**未套用正式庫。**

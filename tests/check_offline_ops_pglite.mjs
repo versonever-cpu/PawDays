@@ -11,7 +11,9 @@ grant usage on schema auth to anon,authenticated;grant execute on function auth.
 create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
 create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner uuid);
 alter table storage.objects enable row level security;
-create function storage.foldername(name text) returns text[] language sql immutable as $$select string_to_array(name,'/')$$;`);
+create function storage.foldername(name text) returns text[] language sql immutable as $$select string_to_array(name,'/')$$;
+-- Mirror Supabase: new public tables are granted ALL to anon/authenticated by default.
+alter default privileges in schema public grant all on tables to anon, authenticated;`);
 await db.exec(read('supabase/001_init.sql').replace(/create extension if not exists pgcrypto;/i,''));
 for(const p of ['v25-features-approval-required','v261-observations-approval-required'])await db.exec(read(`supabase/patches/${p}.sql`));
 const A='00000000-0000-0000-0000-00000000000a',B='00000000-0000-0000-0000-00000000000b',P='10000000-0000-0000-0000-000000000001',PB='20000000-0000-0000-0000-000000000001',M='50000000-0000-0000-0000-000000000001';
@@ -106,3 +108,4 @@ check('ledger entries older than 30 days pruned',(await one(`select count(*)::in
 
 await db.exec('reset role');await db.exec(`delete from auth.users where id='${A}'`).catch(()=>{});
 console.log('v30 offline op ledger PGlite checks passed');
+for(const priv of ['update','truncate','references','trigger'])check(`client_operations: authenticated has no ${priv} despite Supabase default grants`,!(await one(`select has_table_privilege('authenticated','public.client_operations','${priv}') p`)).p);

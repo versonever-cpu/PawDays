@@ -43,7 +43,8 @@ begin
     create policy client_operations_delete_own on public.client_operations for delete to authenticated using (owner_id = (select auth.uid()));
   end if;
 end$$;
-revoke all on public.client_operations from public, anon;
+-- Supabase 的預設權限會把新表 ALL（含 TRUNCATE、UPDATE）給 anon/authenticated；先全部收回再明確授權。
+revoke all on public.client_operations from public, anon, authenticated;
 -- 帳本不可修改：只有新增、讀取、以及清理自己 30 天前的舊紀錄。
 grant select, insert, delete on public.client_operations to authenticated;
 
