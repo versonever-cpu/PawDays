@@ -10,7 +10,7 @@ node tests/audit_frontend_privacy.cjs --self-test
 node tests/audit_frontend_privacy.cjs
 ```
 
-2026-10-29 上述三項皆通過。腳本只讀公開程式檔，不開啟瀏覽器，不連 Supabase、Google、esm.sh 或 Netlify，也不印出完整金鑰。
+2026-10-29 上述三項皆通過。腳本只讀公開程式檔，不開啟瀏覽器，不連 Supabase、Google、esm.sh 或 Netlify，也不印出完整金鑰。它尚未寫進 `.github/workflows/ci.yml`，因此這份草稿 pull request 不會啟動整份瀏覽器 CI；若要把它變成合併門檻，之後再加一步即可。
 
 ## 範圍與沒有做的事
 讀取並比對：`index.html`、`app.js`、`backup.js`、`sw.js`、`style.css`、`config.js`、`manifest.webmanifest`，以及草案、`docs/隱私與資料生命週期設計.md`。
