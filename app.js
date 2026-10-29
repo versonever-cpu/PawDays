@@ -1124,6 +1124,11 @@ function recordRecommendations(){return modal('新增紀錄','<p class="smallpri
 function observationStatus(r){return OBSERVATIONS[r.kind]?.choices.find(([s])=>s===r.status)?.[1]||'未知狀態'}
 function observationTime(r){return new Date(Date.parse(r.occurred_at)+Number(r.utc_offset_minutes)*60000).toISOString().slice(11,16)}
 function observationZone(offset){return 'UTC'+(offset>=0?'+':'−')+String(Math.floor(Math.abs(offset)/60)).padStart(2,'0')+':'+String(Math.abs(offset)%60).padStart(2,'0')}
+function foodBrandParts(r){
+ if(r?.kind!=='appetite')return {brand:'',note:String(r?.note||'')};
+ const lines=String(r.note||'').split('\n'),match=/^品牌：([^\n]{1,80})$/u.exec(lines[0]||'');
+ return match?{brand:match[1],note:lines.slice(1).join('\n')}:{brand:'',note:String(r.note||'')};
+}
 function observationDetail(r){
  const decoded=observationAttributes(r);return [observationStatus(r),...Object.values(decoded.attrs),r.food_type||'',r.amount!=null?Number(r.amount)+' '+r.unit:'',r.event_count!=null?r.event_count+' 次':'',decoded.note||''].filter(Boolean).join(' · ');
 }
@@ -1154,10 +1159,11 @@ function observationForm(kind,id='',preset=''){
  field('事件日期','occurred_on','date','required value="'+esc(date)+'"')+field('事件時間','event_time','time','required value="'+esc(time)+'"')+
  (original&&original.utc_offset_minutes!==-new Date(Date.parse(original.occurred_at)).getTimezoneOffset()?'<p class="smallprint" data-observation-zone>保留原事件時區 '+observationZone(original.utc_offset_minutes)+'</p>':'')+
  '<fieldset class="observation-choices"><legend>'+esc(spec.label)+'狀態（請選一項）</legend>'+spec.choices.map(([value,label])=>'<label><input type="radio" name="status" value="'+value+'" required'+(original?.status===value?' checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</fieldset>'+
- (kind==='appetite'?field('食物種類（可略過）','food_type','text','maxlength="80" value="'+esc(original?.food_type||preset||'')+'" placeholder="例如 乾糧、罐頭"'):'')+
+ (kind==='appetite'?field('食物分類／種類（可略過）','food_type','text','maxlength="80" value="'+esc(original?.food_type||preset||'')+'" placeholder="例如 乾糧、罐頭、鮮食"')+
+ field('品牌（可略過）','food_brand','text','maxlength="80" value="'+esc(original?foodBrandParts(original).brand:'')+'" placeholder="例如 皇家、希爾思"'):'')+
  (spec.unit?field((kind==='appetite'?'實際吃下的份量':'觀察到的喝水量')+' '+spec.unit+'（可略過）','amount','number','inputmode="decimal" min="0.01" max="999999.99" step="0.01" value="'+esc(original?.amount??'')+'"'):'')+
  (spec.count?field('這次觀察到的次數（可略過）','event_count','number','inputmode="numeric" min="1" max="100" step="1" value="'+esc(original?.event_count??'')+'"'):'')+
- observationAttributeFields(kind,original||{})+(kind==='vomit'?'<p class="smallprint">外觀分類只是描述，不代表診斷。</p>':'')+'<label class="field" for="observation-note">備註（可略過）</label><textarea class="input" id="observation-note" name="note" maxlength="2000">'+esc(observationAttributes(original||{kind}).note)+'</textarea>'+
+ observationAttributeFields(kind,original||{})+(kind==='vomit'?'<p class="smallprint">外觀分類只是描述，不代表診斷。</p>':'')+'<label class="field" for="observation-note">備註（可略過）</label><textarea class="input" id="observation-note" name="note" maxlength="2000">'+esc(observationAttributes(original?{...original,note:foodBrandParts(original).note}:{kind}).note)+'</textarea>'+
  (!original&&last?'<button type="button" class="button secondary wide" data-action="observationRepeat">帶入上次內容（保留本次時間）</button>':'')+
  '<p class="smallprint observation-feedback" data-observation-feedback role="status" aria-live="polite"></p><button type="submit" class="button wide">'+(original?'儲存修改':'儲存觀察')+'</button>'+
  (original?'<button type="button" class="button danger wide" data-action="observationDelete" data-id="'+esc(id)+'">撤回這筆紀錄</button><p class="smallprint">記錄者：'+(original.recorded_by?'本人（雲端帳號）':'本機記錄')+'；修改不改寫原記錄者。</p>':'')+'</form>';
@@ -1184,7 +1190,10 @@ function parseObservationForm(form,c){
   stamp=d.getTime();offset=-d.getTimezoneOffset();
  }
  if(!Number.isFinite(stamp)||stamp>Date.now())throw Error('觀察事件不可填未來時間');
- let note=String(v.note||'').trim();const headers=(OBS_ATTRIBUTES[c.kind]||[]).map(([key,label,values])=>{const value=v[key]||'';if(value&&!values.includes(value))throw Error('分類選項不正確');return value?label+'：'+value:''}).filter(Boolean);note=[...headers,note].filter(Boolean).join('\n');
+ let note=String(v.note||'').trim();
+ const brand=c.kind==='appetite'?String(v.food_brand||'').trim():'';
+ if(brand&&(brand.length>80||/[\r\n\u0000-\u001f]/u.test(brand)))throw Error('品牌名稱格式不正確');
+ const headers=(OBS_ATTRIBUTES[c.kind]||[]).map(([key,label,values])=>{const value=v[key]||'';if(value&&!values.includes(value))throw Error('分類選項不正確');return value?label+'：'+value:''}).filter(Boolean);note=[...(brand?['品牌：'+brand]:[]),...headers,note].filter(Boolean).join('\n');
  const amount=String(v.amount||'').trim(),count=String(v.event_count||'').trim();
  if(amount&&!/^\d+(?:\.\d{1,2})?$/.test(amount)||count&&!/^\d+$/.test(count))throw Error('數量最多兩位小數，次數需為整數');
  return validateObservation({kind:c.kind,status:v.status,occurred_at:new Date(stamp).toISOString(),occurred_on:date,utc_offset_minutes:offset,
