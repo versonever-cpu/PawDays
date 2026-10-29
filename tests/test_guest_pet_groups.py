@@ -63,6 +63,15 @@ with sync_playwright() as pw:
     ev(f"()=>{{close();handleAction('petGroupFund','{gid}')}}");p.wait_for_timeout(100)
     f=p.locator('form[data-form=petGroupFund]')
     assert f.locator('[name=split]:checked').count()==0
+    amt=f.locator('[name=amount]')
+    assert amt.get_attribute('type')=='number' and amt.get_attribute('inputmode')=='numeric' and amt.get_attribute('data-native-keypad')=='1' and amt.get_attribute('enterkeyhint')=='done'
+    amt.click();assert amt.evaluate("e=>document.activeElement===e") and p.locator('.modal .numpad').count()==0
+    print('ok   shared-expense amount uses the native iPhone number keyboard (no keypad appended below the form)')
+    for bad in ['1e3','12.5','0x10']:
+        amt.evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}",bad);f.locator('input[name=split][value=even]').check()
+        msg=submit(f);assert ev("()=>meta.state.fund_transactions.length")==0,(bad,msg)
+    f.locator('input[name=split]').evaluate_all("els=>els.forEach(e=>e.checked=false)")
+    print('ok   shared-expense amount rejects scientific, decimal and hex input')
     f.locator('[name=amount]').evaluate("(e)=>{e.value='1000';e.dispatchEvent(new Event('input',{bubbles:true}))}")
     msg=submit(f);assert ev("()=>meta.state.fund_transactions.length")==0,msg
     f.locator('input[name=split][value=even]').check();p.wait_for_timeout(50)

@@ -3616,7 +3616,7 @@ if(type==='petGroupDiary'||type==='petGroupFund'||type==='petGroupObs'){
   if(!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫心情和內容');
   table='diary_entries';rows=ps.map(x=>({pet_id:x.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));
  }else{
-  const {split,shares}=groupFundShares(form);if(!['even','first'].includes(split))throw Error('請選擇平均分攤或整筆記在第一隻');
+  fundWholeAmount(v.amount);const {split,shares}=groupFundShares(form);if(!['even','first'].includes(split))throw Error('請選擇平均分攤或整筆記在第一隻');
   if(!shares)throw Error('請填寫正確金額；平均分攤時總額不能少於每隻 0.01 元');
   // fundNote() 會把超過 300 字的備註截斷；群組支出先自行檢查，超長就拒絕並保留表單，不靜默存一半。
   const body='群組「'+g.name+'」共同支出 '+formatMoney(Number(v.amount)*100)+(clean('note')?'・'+clean('note'):''),note=fundNote('expense',v.category||'',body);
@@ -4123,7 +4123,7 @@ if(['petGroupRecord','petGroupDiary','petGroupFund','petGroupWalk','petGroupObs'
    (spec.count?field('次數（可略過；選「沒有」會記為 0 次）','event_count','number','min="1" max="100" step="1" inputmode="numeric"'):'')+
    '<label class="field">備註（可略過）</label><textarea class="input" name="note" maxlength="2000"></textarea><button class="button wide" type="submit">為每隻各記一筆</button></form>')}
  if(action==='petGroupDiary')return modal('共同日記：'+g.name,'<form data-form="petGroupDiary">'+hidden+who+field('日期','occurred_on','date','value="'+localDate()+'" required')+'<label class="field">心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">一起做了什麼</label><textarea class="input" maxlength="5000" name="note" required placeholder="例如：一起去公園"></textarea><button class="button wide" type="submit">為每隻各存一篇</button></form>');
- return modal('共同支出：'+g.name,'<form data-form="petGroupFund">'+hidden+who+field('總金額 NT$','amount','number','min="1" max="999999999" step="1" inputmode="numeric" required')+fundCatChips('')+
+ return modal('共同支出：'+g.name,'<form data-form="petGroupFund">'+hidden+who+field('總金額 NT$','amount','number','min="1" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required')+fundCatChips('')+
   '<label class="field">怎麼記</label><div class="batch-chips"><label><input type="radio" name="split" value="even" required><span>平均分攤</span></label><label><input type="radio" name="split" value="first"><span>整筆記在「'+esc(ps[0].name)+'」</span></label></div><p class="card-note" data-group-fund-preview aria-live="polite">請先選擇分攤方式</p>'+
   field('備註（可略過）','note','text','maxlength="200" placeholder="例如：一起買的飼料"')+field('日期','occurred_on','date','value="'+localDate()+'" required')+'<button class="button wide" type="submit">保存共同支出</button></form>')}
 if(action==='deletePetStart'){
