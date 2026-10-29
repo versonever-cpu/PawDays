@@ -1334,6 +1334,7 @@ async function observationQuickRecord(data,key){
   if(!observationContextAlive(pending.context))return;
   meta.quickObservationPending=null;
   meta.observationUndo={...pending.context,original:{...saved}};
+  if(key.startsWith('template:')&&meta.modal==='常用觀察範本')close();
   await afterObservationWrite(pending.context,null,'已再記一筆'+OBSERVATIONS[data.kind].label+'；可從日常觀察復原');
  }finally{meta.quickObservationWorking=false}
 }
