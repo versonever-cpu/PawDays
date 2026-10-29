@@ -1,0 +1,28 @@
+# PawDays｜Claude 分工工作單：寵物群組後續與資料安全（2026-10-30）
+
+**狀態**：供持有人轉交 Claude，非自動派工。**基準**：`develop` commit `4112328d0f0ce3e09c174eb99aef32e1d0fe3fd3`，PR #6 Draft；執行前務必重新讀取最新 develop（本 SHA 會變）。
+規範：`AGENTS.md`、`docs/COMPLETE_LAUNCH_CHECKLIST.md`、`docs/LANE_24_PET_GROUPS.md`、`docs/SECURITY_REVIEW_ACTIONS_20261030.md`。所有偽資料留本機或 CI；只推 develop；不動 main、真實資料、不套未授權正式 SQL、不花錢、不自動發布。
+
+## Claude 獨立負責（依依賴順序，不因「看過測試」就宣稱功能完成）
+
+1. **PD-24 群組 ZIP**：將群組與成員寫入完整 guest ZIP，明確版本與 manifest；ZIP 還原先校驗所有群組中的 pet_id 均屬於備份，超限／重複名稱／破損／不完整 ZIP 全部拒絕且整批不覆寫。不可影響 v1–v4 舊備份、照片或已存在個別紀錄。不要把冪等批次 ledger 寫進 ZIP。
+2. **共同散步**：一個群組操作為每隻成員建立獨立散步紀錄；明確開始／暫停／結束、時間來源，防重新整理或跨帳號／毛孩誤歸屬；與既有單隻散步計時器共存。
+3. **共同觀察**：類型、食量／飲水、排泄、嘔吐等對每隻成員分別落筆；依現有記錄 schema 驗證，保留未知單位不填零；醫療／用藥不得群組一鍵打卡。
+4. **首頁群組切換**：明確顯示對幾隻毛孩執行，完成中的已存紀錄歸屬清楚；今日待辦／提醒只能聚合展示，不能重複建立群組提醒。
+5. **群組身份與競態**：本機 guest key、切換帳號清理、刪寵後成員引用、連續點擊同 batch、開表單後成員改變、寫入失敗回滾、重新登入不混帳號。所有流程需 Chromium 與 WebKit 負向測試。
+6. **雲端 v32 規格與串接預備**：SQL 草案、RLS、同主人群組／成員驗證與全有或全無 RPC 繼續隔離測試；正式庫未獲操作確認前不得套用 v32，也不可把 guest 資料默默搬到帳號。用清楚文字呈現雲端尚未開通。
+7. **v30 ledger 安全**：`supabase/patches/v30-offline-op-ledger-approval-required.sql` 目前「client_operations 可由 authenticated 直接 INSERT/DELETE」是待修風險；修補須維持 RPC 的可用性、冪等與雙連線競態，新增直接假造／刪除 ledger 必須失敗的測試。僅在草案及 PGlite，不套正式庫。
+8. **v33 安全刪除風險**：`supabase/patches/v33-safe-deletion-approval-required.sql` 同筆數內容變更使預覽指紋不失效、`storage_cleanup_queue` 由 authenticated 直接 DELETE 的風險；建立內容／媒體版本競態測試與可信清理執行者設計，不能把排入 queue 當已刪 Storage。僅隔離環境。
+9. **v29 封存一致快照收尾**：現有 `docs/CLAUDE_ARCHIVE_SNAPSHOT_PLAN_20261030.md`、`supabase/drafts/v29-backup-snapshot-review-only.sql`、`tests/check_archive_snapshot_pglite.mjs` 已存在，先對照現況做差異及反向測試，不要重新產生重複草案；正式跨連線 MVCC 待核實。
+10. **回歸與交接**：實際跑完整 `tests/run_all_local.sh`，包含新群組、備份、同步、舊資料、照片，並取得新提交對應 GitHub Chromium／Safari WebKit 的通過證據。提交 README/文件紀錄 SHA、幾項測試、哪些未做；直到 iPhone 必要驗收才把手機步驟交持有人。
+
+## 與 GPT/Codex 的不可重疊邊界
+
+- **Claude 占用**：寵物群組 UI/資料行為（`app.js` 中 `petGroup`／`group` 專屬區段）、`backup.js`、群組相關測試與文件、v29/v30/v32/v33 SQL 草案及 PGlite 安全測試。必要時新增獨立模組。若修改共用 `app.js`，先拉最新 develop 並只動群組功能，不整支替換舊版。
+- **GPT/Codex 占用**：十項既有功能：觀察日期／小時、每日／品牌統計、快速範本及再記／撤回、基金分頁與分類、CSV 安全匯出；相關 `tests/test_observation_history_browse.py`、`tests/test_diet_brand.py`、`tests/test_quick_observation_templates.py`、`tests/test_fund_pagination.py`、`tests/test_custom_fund_categories.py`、`tests/test_csv_export.py`、`tests/test_csv_export_guardrails.py` 和前端 UI 對應區段。
+- **共用檔保護**：每次改動前比對最新 develop／commit SHA；不同 commit 只提交自己需要的 hunk。不能以較早的 `app.js`、`tests/run_all_local.sh`、CI、`docs/STATUS.md` 覆蓋新版本；可先交新測試及單獨 patch 再整合。保留 PR #6 Draft，不做強制推送／合 main。
+- **測試口徑**：最新 `4112328` 已有成功 GitHub Actions，但不能當作未來修改或真實 iPhone／雲端 RLS 的驗收證據。群組 guest 已做共同日記、共同支出；不要重做已完成項目，應以負向測試補洞。
+
+## 交付物格式
+
+請回覆：「新的 develop SHA／修改檔案與 commit／逐項結果及失敗重現／Chromium、WebKit、PGlite 實際測試結果／未通過及未獲批准事項」。切勿宣稱已替持有人核准正式資料庫修改、已實測 iPhone，或已派送這份文件給其他 AI。
