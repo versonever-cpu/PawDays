@@ -181,7 +181,7 @@ function loadGuest(){
  }
 }
 function saveGuest(){if(meta.mode!=='guest')return;if(meta.guestError)throw Error(meta.guestError);try{localStorage.setItem(STORE_KEY,JSON.stringify({state:meta.state,currentPet:meta.currentPet}))}catch(e){throw Error('本機儲存空間不足，這次修改未成功保存；請先備份後清出空間')}}
-function toast(message){const n=$('toast');n.textContent=message;n.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),Math.min(3300,1800+String(message).length*40))}
+function toast(message,tone='info'){const n=$('toast');n.dataset.tone=['info','success','warning','error'].includes(tone)?tone:'info';n.textContent=message;n.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),Math.min(3300,1800+String(message).length*40))}
 function owned(table){const p=currentPet();return p?meta.state[table].filter(row=>row.pet_id===p.id):[]}
 function currentPet(){return meta.state.pets.find(p=>p.id===meta.currentPet)||meta.state.pets[0]||null}
 function changePet(id){if(id!==meta.currentPet&&(meta.activeWalk||meta.walkSeconds>0)){toast('請先完成或取消目前的活動計時，再切換毛孩');return}meta.currentPet=id;meta.activityType=null;if(meta.mode==='guest')saveGuest();meta.tab='home';meta.photoReadSeq++;render()}
@@ -647,7 +647,7 @@ const ACCENTS=[['forest','accent.forest','#416b54'],['blue','accent.blue','#315d
 const SURFACES=[['soft','appearance.surface.soft'],['black','appearance.surface.black'],['warm','appearance.surface.warm']];
 const APPEARANCE_MODES=['system','light','dark'];
 function appearancePrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-appearance:'+appearanceScope())||'null');if(APPEARANCE_MODES.includes(p?.mode)&&ACCENTS.some(([k])=>k===p.accent))return {mode:p.mode,accent:p.accent,surface:SURFACES.some(([k])=>k===p.surface)?p.surface:'soft'}}catch{}return {mode:'system',accent:'forest',surface:'soft'}}
-function applyAppearance(){const p=appearancePrefs(),dark=p.mode==='dark'||p.mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.accent=p.accent;document.documentElement.dataset.surface=p.surface;document.documentElement.style.colorScheme=dark?'dark':'light';const colors={light:'#f7f4ed',soft:'#28362f',black:'#000000',warm:'#1c1612'};document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?(colors[p.surface]||colors.soft):colors.light)}
+function applyAppearance(){const p=appearancePrefs(),dark=p.mode==='dark'||p.mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.accent=p.accent;document.documentElement.dataset.surface=p.surface;document.documentElement.style.colorScheme=dark?'dark':'light';const colors={light:'#f7f4ed',soft:'#2c3832',black:'#000000',warm:'#1c1612'};document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?(colors[p.surface]||colors.soft):colors.light)}
 function appearanceModal(){const p=appearancePrefs();return modal(t('appearance.title'),'<p class="caption">'+esc(t('appearance.note'))+'</p><form data-form="appearance"><input type="hidden" name="appearance_scope" value="'+esc(appearanceScope())+'"><label class="field">'+esc(t('appearance.mode'))+'</label><select class="input" name="appearance_mode">'+editOptions(APPEARANCE_MODES.map(k=>[k,t('appearance.mode.'+k)]),p.mode)+'</select><fieldset class="appearance-accents"><legend>'+esc(t('appearance.surface'))+'</legend>'+SURFACES.map(([k,label])=>'<label><input type="radio" name="appearance_surface" value="'+k+'"'+(p.surface===k?' checked':'')+'>'+esc(t(label))+'</label>').join('')+'</fieldset><p class="smallprint">'+esc(t('appearance.surface.hint'))+'</p><fieldset class="appearance-accents"><legend>'+esc(t('appearance.accent'))+'</legend>'+ACCENTS.map(([k,label,color])=>'<label><input type="radio" name="appearance_accent" value="'+k+'"'+(p.accent===k?' checked':'')+'><span class="accent-swatch" style="background:'+color+'" aria-hidden="true"></span>'+esc(t(label))+'</label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('appearance.save'))+'</button></form>')}
 function languageModal(){const id=currentLocale();return modal(t('locale.title'),'<p class="caption">'+esc(t('locale.note'))+'</p><p class="smallprint">'+esc(t('locale.cantonese'))+'</p><form data-form="locale"><input type="hidden" name="locale_scope" value="'+esc(appearanceScope())+'"><fieldset class="locale-choices"><legend>'+esc(t('locale.legend'))+'</legend>'+Object.entries(LOCALES).map(([k,pack])=>'<label><input type="radio" name="locale_id" value="'+k+'"'+(k===id?' checked':'')+'><span>'+esc(pack.autonym)+'</span><small>'+esc(pack.badge)+'</small></label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('locale.save'))+'</button></form>')}
 // Front-end plan only. No retention executor or database API is connected here.
@@ -1073,10 +1073,10 @@ async function showRoutineCompletion(c,{next,result},sheet){
   meta.state.care_routines=meta.state.care_routines.map(r=>r.id===c.original.id&&r.pet_id===c.petId?{...result.routine}:r);
   meta.state.health_records=[...meta.state.health_records.filter(r=>r.id!==result.record.id),{...result.record}];
  }
- const keepTasks=sheet&&sheet===document.querySelector('.modal')&&meta.modal==='今日待辦';
+ const keepTasks=taskSheetIsCurrent(sheet);
  if(sheet&&sheet===document.querySelector('.modal')&&!keepTasks)close();render();if(keepTasks)refreshTodayTasksModal();
- toast(next.completion_log.entries.length<Number(c.original.repeat_times||1)?c.original.title+' 已記錄 '+next.completion_log.entries.length+' / '+c.original.repeat_times+' 次':next.paused?c.original.title+' 已完成':c.original.title+' 已完成，下次 '+mdText(next.next_due_on));
- if(c.mode==='cloud')try{await loadCloud()}catch{if(routineContextAlive(c))toast(c.original.title+' 已保存完成，但畫面重新讀取失敗；請稍後同步')}
+ toast(next.completion_log.entries.length<Number(c.original.repeat_times||1)?c.original.title+' 已記錄 '+next.completion_log.entries.length+' / '+c.original.repeat_times+' 次':next.paused?c.original.title+' 已完成':c.original.title+' 已完成，下次 '+mdText(next.next_due_on),'success');
+ if(c.mode==='cloud')try{await loadCloud()}catch{if(routineContextAlive(c))toast(c.original.title+' 已保存完成，但畫面重新讀取失敗；請稍後同步','warning')}
 }
 async function completeRoutineToday(id,slot=0){
  const r=routineRows().find(x=>x.id===id);if(!r)throw Error('找不到這個例行照護');
@@ -1087,7 +1087,7 @@ async function completeRoutineToday(id,slot=0){
   const scope={mode:meta.mode,owner:meta.user?.id||null,petId:r.pet_id},sheet=meta.modal==='今日待辦'?document.querySelector('.modal'):null;
   routineReverts.add(key);
   document.querySelectorAll('[data-action=routineDone],[data-action=editRoutine]').forEach(b=>{if(b.dataset.id===id){b.disabled=true;b.setAttribute('aria-busy','true')}});
-  try{return await revertRoutineSlot(r,slot)}finally{routineReverts.delete(key);if(routineContextAlive(scope)){render();if(sheet&&sheet===document.querySelector('.modal'))refreshTodayTasksModal()}}
+  try{return await revertRoutineSlot(r,slot)}finally{routineReverts.delete(key);if(routineContextAlive(scope)){render();if(taskSheetIsCurrent(sheet))refreshTodayTasksModal()}}
  }
  if(!a&&r.paused)return;
  if(!a){a={context:{mode:meta.mode,owner:meta.user?.id||null,petId:r.pet_id,original:structuredClone(r),recordId:uuid(),slot},done:localDate(),busy:false,error:''};routineQuickAttempts.set(key,a)}
@@ -1097,7 +1097,7 @@ async function completeRoutineToday(id,slot=0){
  try{
   const saved=await commitRoutineCompletion(a.context,a.done,'');a.busy=false;routineQuickAttempts.delete(key);
   await showRoutineCompletion(a.context,saved,sheet);
- }catch(error){a.busy=false;a.error=error.message||'未能確認保存';if(routineContextAlive(a.context)){render();if(sheet&&sheet===document.querySelector('.modal')&&meta.modal==='今日待辦')refreshTodayTasksModal()}throw error}
+ }catch(error){a.busy=false;a.error=error.message||'未能確認保存';if(routineContextAlive(a.context)){render();if(taskSheetIsCurrent(sheet))refreshTodayTasksModal()}throw error}
 }
 async function revertRoutineSlot(r,slot){
  if(meta.busy)return;const period=routinePeriod(r),receipt=period.entries.find(e=>e.slot===slot),c={mode:meta.mode,owner:meta.user?.id||null,petId:r.pet_id,original:structuredClone(r)},sheet=meta.modal==='今日待辦'?document.querySelector('.modal'):null;
@@ -1106,8 +1106,8 @@ async function revertRoutineSlot(r,slot){
  else{if(r.last_done_on!==localDate())throw Error('找不到今天的完成狀態');record={id:uuid(),pet_id:r.pet_id,...(c.owner?{owner_id:c.owner}:{}),occurred_on:localDate()};changes={last_done_on:null,next_due_on:localDate(),paused:false,schedule_anchor_on:r.schedule_anchor_on&&r.schedule_anchor_on<=localDate()?r.schedule_anchor_on:null,completion_log:null};op='reopen'}
  const result=await writeRoutineTransaction(c,changes,record,op);if(!routineContextAlive(c))return;
  if(c.mode==='cloud'){meta.state.care_routines=meta.state.care_routines.map(x=>x.id===r.id?result.routine:x);if(op==='undo')meta.state.health_records=meta.state.health_records.filter(h=>h.id!==record.id)}
- meta.routineUndo=null;render();if(sheet&&sheet===document.querySelector('.modal'))refreshTodayTasksModal();toast(op==='reopen'?'已改回待完成；舊版歷史紀錄保留':r.title+' 已改回待完成');
- if(c.mode==='cloud')try{await loadCloud()}catch{if(routineContextAlive(c))toast('已取消完成，但重新讀取失敗；請稍後同步')}
+ meta.routineUndo=null;render();if(taskSheetIsCurrent(sheet))refreshTodayTasksModal();toast(op==='reopen'?'已改回待完成；舊版歷史紀錄保留':r.title+' 已改回待完成','info');
+ if(c.mode==='cloud')try{await loadCloud()}catch{if(routineContextAlive(c))toast('已取消完成，但重新讀取失敗；請稍後同步','warning')}
 }
 function calendarEventForRoutine(r,pet){
  const freq={day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'}[r.repeat_unit],time=String(r.reminder_time||'09:00').slice(0,5);
@@ -1494,20 +1494,27 @@ function todayTaskEntry(t){
  const routine=t.id.startsWith('routine:')?routineRows().find(r=>r.id===t.recordId):null,med=t.id.startsWith('med:'),done=t.state==='done';let control;
  if(routine)control=routineDoneControl(routine,'mini-button',t.slot);
  else if(med)control='<button type="button" class="mini-button dose-check'+(done?' done':'')+'" data-action="dose" data-view-day="'+localDate()+'" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot)+'" aria-pressed="'+done+'" aria-label="'+esc(t.label+' '+t.slot+(done?' 取消已吃藥':' 記錄已吃藥'))+'">'+(done?'已吃藥 ✅':'待吃藥')+'</button>';
- else control='<button type="button" class="mini-button'+(done?' task-state done':'')+'" data-action="todayTaskOpen" data-id="'+esc(t.id)+'">'+(done?'已記錄 ✅ · 編輯':'待觀察')+'</button>';
+ else control='<button type="button" class="mini-button task-state'+(done?' done':'')+'" data-action="todayTaskOpen" data-id="'+esc(t.id)+'">'+(done?'已記錄 ✅ · 編輯':'待觀察')+'</button>';
  return '<div class="entry task-entry '+t.state+'" data-task-id="'+esc(t.id)+'"><div class="entry-text">'+(routine?routineName(routine):'<strong>'+esc(t.label)+'</strong>')+'<small>'+esc(t.detail+(t.state==='overdue'?' · 已到時間':t.state==='skipped'?' · 已略過':''))+'</small></div>'+control+(routine?routineQuickError(routine):'')+'</div>';
 }
-function todayTasksModal(){
+// A refresh replaces the sheet element, but it is still the same user-opened
+// task view. Preserve that identity so finalizers can unlock the current buttons.
+function taskSheetIsCurrent(sheet){
+ const current=document.querySelector('.modal'),session=sheet?._taskSession;
+ return Boolean(session&&meta.modal==='今日待辦'&&current?._taskSession===session&&session.viewKey===taskViewKey());
+}
+function todayTasksModal(session=null){
  const tasks=todayTasks(),pending=tasks.filter(t=>t.state!=='done');
  modal('今日待辦','<p class="caption">'+esc(currentPet()?.name)+' · '+localDate()+' · '+pending.length+' 項待完成</p><div class="all-tasks">'+
  (pending.length?pending.map(todayTaskEntry).join(''):'<p class="card-note">目前的待辦已全部完成 ✅</p>')+completedTasksSection(tasks)+'</div>'+routineUndoNotice()+
  '<details class="batch-more"><summary>待辦進度怎麼算</summary><p class="smallprint">用藥按各次時段計算；照護依本期每次次數分開列出，跨天項目會標示本期與完成日期。未知、未觀察及略過不算完成。回診另列在首頁。</p></details>');
+ document.querySelector('.modal')._taskSession=session?.viewKey===taskViewKey()?session:{viewKey:taskViewKey()};
 }
 function refreshTodayTasksModal(){
  const sheet=document.querySelector('.modal'),expanded=Boolean(sheet?.querySelector('[data-completed]')?.open&&sheet.querySelector('[data-completed]').dataset.viewKey===taskViewKey()),top=sheet?.scrollTop||0,active=document.activeElement,task=active?.closest('[data-task-id]')?.dataset.taskId,action=active?.dataset.action;
- todayTasksModal();const next=document.querySelector('.modal');if(expanded&&next.querySelector('[data-completed]'))next.querySelector('[data-completed]').open=true;next.scrollTop=top;
+ todayTasksModal(sheet?._taskSession);const next=document.querySelector('.modal');if(expanded&&next.querySelector('[data-completed]'))next.querySelector('[data-completed]').open=true;next.scrollTop=top;
  const target=task&&[...next.querySelectorAll('[data-task-id] button')].find(b=>b.closest('[data-task-id]').dataset.taskId===task&&b.dataset.action===action);
- if(target){const r=target.getBoundingClientRect(),s=next.getBoundingClientRect();if(r.top>=s.top+60&&r.bottom<=s.bottom)target.focus({preventScroll:true})}
+ if(target){const visible=target.closest('details:not([open])')?.querySelector('summary')||target,r=visible.getBoundingClientRect(),s=next.getBoundingClientRect();if(r.top>=s.top+60&&r.bottom<=s.bottom)focusControlOrDisclosure(target)}
 }
 function home(){
  const p=currentPet();if(!p)return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro();
@@ -1729,7 +1736,31 @@ function applyControlColors(root=document){root.querySelectorAll('[data-action],
  const base=[meta.mode,meta.user?.id||null,currentPet()?.id],a=b.dataset.action;
  if(['routineDone','editRoutine'].includes(a)&&routineReverts.has(JSON.stringify([...base,b.dataset.id]))||['dose','doseOn'].includes(a)&&doseActions.has(JSON.stringify([...base,b.dataset.id,a==='doseOn'?b.dataset.slot.split('|')[0]:localDate(),a==='doseOn'?b.dataset.slot.split('|')[1]:b.dataset.slot]))){b.disabled=true;b.setAttribute('aria-busy','true')}
  })}
-function render(){applyAppearance();applyChrome();const oldCompleted=document.querySelector('#screen [data-completed]'),completedOpen=Boolean(oldCompleted?.open&&oldCompleted.dataset.viewKey===taskViewKey()),openGroups=new Set([...document.querySelectorAll('#screen [data-collapse-key][open]')].map(n=>n.dataset.collapseKey));updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',(x.dataset.tab===meta.tab||x.dataset.tab==='diary'&&['gallery','calendar'].includes(meta.tab))&&x.closest('.tabbar')!==null));$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':meta.guestError?' error':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):(meta.guestError?'⚠️ '+meta.guestError:'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失');$('screen').innerHTML=({home,diary,health,fund,walk,gallery,calendar:calendarMemory}[meta.tab]||home)();applyControlColors();if(completedOpen&&document.querySelector('#screen [data-completed]'))document.querySelector('#screen [data-completed]').open=true;document.querySelectorAll('#screen [data-collapse-key]').forEach(n=>n.open=openGroups.has(n.dataset.collapseKey));}
+// Keep keyboard/switch-control users at the task they just changed. A completed
+// task may now live in a closed disclosure; focus its summary without opening it.
+function focusControlOrDisclosure(button){
+ if(!button)return;
+ const closed=button.closest('details:not([open])'),target=closed?closed.querySelector('summary'):button;
+ if(target&&!target.disabled)target.focus({preventScroll:true});
+}
+function rememberTaskControl(screen=$('screen'),scope=screen.dataset.focusScope,tab=screen.dataset.focusTab){
+ const active=document.activeElement,session=screen.closest('.modal')?._taskSession;
+ if(!screen.contains(active))return null;
+ const group=active.matches('summary')?active.parentElement:null;
+ if(group?.matches('[data-completed],[data-collapse-key]'))return {scope,tab,session,group:group.hasAttribute('data-completed')?'completed':group.dataset.collapseKey};
+ if(!active.matches('[data-action=dose],[data-action=routineDone],[data-action=weightRange],[data-action=activityType]'))return null;
+ return {scope,tab,session,action:active.dataset.action,id:active.dataset.id,slot:active.dataset.slot};
+}
+function restoreTaskControl(saved,screen=$('screen')){
+ const sheet=screen.closest('.modal'),active=document.activeElement;
+ if(!saved||saved.scope!==taskViewKey()||saved.tab!==meta.tab||
+  (sheet?meta.modal!=='今日待辦'||saved.session!==sheet._taskSession:document.querySelector('.app-layout').inert)||
+  (active!==document.body&&!(sheet&&active.matches('.modal .close'))))return;
+ if(saved.group){const group=[...screen.querySelectorAll('[data-completed],[data-collapse-key]')].find(n=>saved.group==='completed'?n.hasAttribute('data-completed'):n.dataset.collapseKey===saved.group);group?.querySelector('summary')?.focus({preventScroll:true});return}
+ const button=[...screen.querySelectorAll('[data-action]')].find(n=>n.dataset.action===saved.action&&n.dataset.id===saved.id&&n.dataset.slot===saved.slot);
+ focusControlOrDisclosure(button);
+}
+function render(){const savedFocus=rememberTaskControl();applyAppearance();applyChrome();const oldCompleted=document.querySelector('#screen [data-completed]'),completedOpen=Boolean(oldCompleted?.open&&oldCompleted.dataset.viewKey===taskViewKey()),openGroups=new Set([...document.querySelectorAll('#screen [data-collapse-key][open]')].map(n=>n.dataset.collapseKey));updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>{const selected=(x.dataset.tab===meta.tab||x.dataset.tab==='diary'&&['gallery','calendar'].includes(meta.tab))&&x.closest('.tabbar')!==null;x.classList.toggle('selected',selected);if(selected)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':meta.guestError?' error':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):(meta.guestError?'⚠️ '+meta.guestError:'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失');$('screen').innerHTML=({home,diary,health,fund,walk,gallery,calendar:calendarMemory}[meta.tab]||home)();applyControlColors();if(completedOpen&&document.querySelector('#screen [data-completed]'))document.querySelector('#screen [data-completed]').open=true;document.querySelectorAll('#screen [data-collapse-key]').forEach(n=>n.open=openGroups.has(n.dataset.collapseKey));$('screen').dataset.focusScope=taskViewKey();$('screen').dataset.focusTab=meta.tab;restoreTaskControl(savedFocus);}
 function field(label,name,type='text',extra=''){return `<label class="field" for="field-${name}">${label}</label><input class="input" id="field-${name}" name="${name}" type="${type}" ${extra}>`}
 /* ================= V2.5: pet avatar, medication schedule, vet visits, activities, iPhone calendar, prep pack ================= */
 // Columns added by supabase/patches/v25-features-approval-required.sql. Until the cloud database has them,
@@ -2668,9 +2699,9 @@ async function write(table,values,mode='insert',matchId){
   return data;
  }finally{meta.busy=false}
 }
-async function afterWrite(success='已保存',taskSheet=null,scope=null){
- const finish=message=>{if(scope&&JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;if(taskSheet&&taskSheet===document.querySelector('.modal')&&meta.modal==='今日待辦')refreshTodayTasksModal();else if(!taskSheet)close();toast(message)};
- if(meta.mode==='cloud'){try{await loadCloud()}catch(e){finish('已寫入雲端，但畫面重新讀取失敗；請勿重複新增，稍後重新同步');return}}else render();finish(success);
+async function afterWrite(success='已保存',taskSheet=null,scope=null,successTone='success'){
+ const finish=(message,tone=successTone)=>{if(scope&&JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;if(taskSheetIsCurrent(taskSheet))refreshTodayTasksModal();else if(!taskSheet)close();toast(message,tone)};
+ if(meta.mode==='cloud'){try{await loadCloud()}catch(e){finish('已寫入雲端，但畫面重新讀取失敗；請勿重複新增，稍後重新同步','warning');return}}else render();finish(success);
 }
 async function verifyImageHeader(file){
  const data=new Uint8Array(await file.slice(0,12).arrayBuffer());
@@ -3229,7 +3260,7 @@ if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','
 if(type==='goal'){const amt=Number(v.goal);if(!Number.isSafeInteger(amt)||amt<0||amt>999999999)throw Error('目標必須為非負整數');await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-locale';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-visual-feedback';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
@@ -3568,10 +3599,11 @@ if(action==='dose'||action==='doseOn'){
   if(meta.mode==='cloud'){
    if(cancel)meta.state.medication_logs=meta.state.medication_logs.filter(r=>r.id!==record.id);
    else if(saved?.id)meta.state.medication_logs=[...meta.state.medication_logs.filter(r=>r.id!==saved.id),saved];
-   render();if(taskSheet&&taskSheet===document.querySelector('.modal'))refreshTodayTasksModal();
+   render();if(taskSheetIsCurrent(taskSheet))refreshTodayTasksModal();
   }
-  return await afterWrite(cancel?'已取消這次吃藥紀錄':action==='doseOn'?'已補記 '+mdText(date)+' 吃藥':'已記錄：吃藥 ✅',taskSheet?document.querySelector('.modal'):null,scope);
- }finally{doseActions.delete(actionKey);previous.forEach(([b,disabled,label])=>{if(b.isConnected){b.disabled=disabled;b.removeAttribute('aria-busy');b.textContent=label}});if(JSON.stringify(scope)===JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id])){render();if(taskSheet&&taskSheet===document.querySelector('.modal'))refreshTodayTasksModal()}}
+  const label=m.name+(slot?' · '+slot:'');
+  return await afterWrite(cancel?'已還原：'+label+'，待吃藥':action==='doseOn'?'已補記：'+label+'（'+mdText(date)+'）已吃藥 ✅':'已記錄：'+label+' 已吃藥 ✅',taskSheet?document.querySelector('.modal'):null,scope,cancel?'info':'success');
+ }finally{doseActions.delete(actionKey);previous.forEach(([b,disabled,label])=>{if(b.isConnected){b.disabled=disabled;b.removeAttribute('aria-busy');b.textContent=label}});if(JSON.stringify(scope)===JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id])){render();if(taskSheetIsCurrent(taskSheet))refreshTodayTasksModal()}}
 }
 if(action==='resumeWalkDraft')return restoreWalkDraft();
 if(action==='discardWalkDraft'){if(meta.activeWalk||meta.walkSeconds)throw Error('請先取消目前計時');clearWalkDraft();render();return}
@@ -3605,7 +3637,7 @@ document.addEventListener('keydown',event=>{
 });
 document.addEventListener('focusin',event=>{const input=event.target,sheet=input.closest?.('.modal');if(sheet&&input.matches('input[type=number],input[data-numpad="1"]')){sheet._numpadDismissed=false;ensureNumpad(sheet);sheet._numpadTarget=input;refreshNumpad(sheet)}});
 document.addEventListener('mousedown',event=>{if(event.target.closest?.('[data-numkey]'))event.preventDefault()});
-document.addEventListener('click',async event=>{const key=event.target.closest?.('[data-numkey]');if(key){event.preventDefault();applyNumkey(key);return}const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance','language'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
+document.addEventListener('click',async event=>{const key=event.target.closest?.('[data-numkey]');if(key){event.preventDefault();applyNumkey(key);return}const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;const savedFocus=rememberTaskControl(),taskRoot=document.querySelector('.modal .all-tasks'),savedSheetFocus=taskRoot?rememberTaskControl(taskRoot,taskViewKey(),meta.tab):null;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance','language'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'),'error')}finally{restoreTaskControl(savedFocus);const taskRoot=document.querySelector('.modal .all-tasks');if(taskRoot)restoreTaskControl(savedSheetFocus,taskRoot)}});
 document.addEventListener('input',event=>{const input=event.target;if(input.form?.dataset.form==='quickWeight'&&input.name==='weight_value')syncWeightPreview(input.form);if(input.matches?.('[data-numpad="1"]'))refreshNumpad(input.closest('.modal'));if(input.matches?.('[data-retention-choice]')&&input.form?.dataset.form==='retention')syncRetentionForm(input.form);if(input.id==='care-handoff-text'){const sheet=input.closest('.modal');clearCareDocument(sheet);if(sheet?._share)lockShareButtons(sheet,sheet._share.pending||!input.value.trim())}if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
 document.addEventListener('click',event=>{const t=event.target;if(!t?.matches?.('input[data-batch-chip]'))return;const form=t.form,b=form?._batch;if(!b)return;
  // Tapping the selected chip again clears that item, so one sheet can be corrected without reopening.
@@ -3640,9 +3672,9 @@ document.addEventListener('submit',async event=>{
  try{validateNumpadFields(form);await handleSubmit(form,submitter)}catch(error){
   if(form.isConnected){const feedback=document.createElement('p');feedback.dataset.formError='';feedback.className='card-note form-error';feedback.setAttribute('role','alert');feedback.textContent=error.message||'這次尚未確認保存，請檢查輸入後重試';const save=form.querySelector('button[type=submit],button:not([type])');if(save)save.before(feedback);else form.append(feedback);feedback.scrollIntoView({block:'nearest'})}
 
-  if(['observation','observationDelete'].includes(form.dataset.form)){if(observationContextAlive(form._observationContext)){observationFeedback(form,'未能儲存：'+(error.message||'請稍後重試')+'。輸入已保留。');toast(error.message||'未能儲存，請重試')}}
-  else if(['verifyMagicLink','verifyEmailOtp'].includes(form.dataset.form))toast('登入未完成：'+(error.message||'驗證失敗'));
-  else{console.error(error);toast((form.dataset.form==='verifyBackup'?'檢查失敗：':form.dataset.form==='avatarUpload'?'照片無法開啟：':'未能儲存：')+(error.message||'未知錯誤'))}
+  if(['observation','observationDelete'].includes(form.dataset.form)){if(observationContextAlive(form._observationContext)){observationFeedback(form,'未能儲存：'+(error.message||'請稍後重試')+'。輸入已保留。');toast(error.message||'未能儲存，請重試','error')}}
+  else if(['verifyMagicLink','verifyEmailOtp'].includes(form.dataset.form))toast('登入未完成：'+(error.message||'驗證失敗'),'error');
+  else{console.error(error);toast((form.dataset.form==='verifyBackup'?'檢查失敗：':form.dataset.form==='avatarUpload'?'照片無法開啟：':'未能儲存：')+(error.message||'未知錯誤'),'error')}
  }finally{form.removeAttribute('aria-busy');delete form.dataset.saving;buttons.forEach((button,i)=>{if(button.isConnected)button.disabled=disabled[i]});refreshNumpad(form.closest('.modal'))}
 });
 let renderedLocalDay=localDate();

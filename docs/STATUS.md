@@ -7,6 +7,14 @@
 - Advisor：12 個「未索引外鍵」中 11 個為誤報（EXPLAIN 證實有用到既有索引）；真正缺的 `media_assets.diary_id` 寫成 `v34-media-diary-index-approval-required.sql`（只加索引），未套用。
 - 新測試加入 test:database；清單 PD-21-02／07／08 補證據（md＋json），未勾選。
 
+## 2026-10-30｜待辦還原與主題操作回饋（Codex）
+
+- 完整清單完成吃藥後綠鍵可能一直 disabled；已在 b0ed7a9 原碼重現並修正視窗重繪後的鎖定狀態，補上首頁／完整清單吃藥與梳毛完成→收合→展開→還原。
+- 覆核採納 PR #17 的暖杏色待辦按鈕；保留完成鮮淺綠、提醒暖黃及原列邊界對比，不合併舊版 app.js。精修五主題漸層、柔和深色、分頁及選中按鈕；操作成功、還原、重讀警告與失敗有清楚回饋與焦點。
+- 本機原基準完整 73/73、WebKit 41/41 通過；新測試沒有跳過。整合前同步並保留 Claude 0ee3876 的 15 個路徑，CI／runner 三方合併無衝突，新增 v32／v33／清單檢查另跑通過。整合後完整 76/76，之後再保留 7d900d8 的 10 個安全稽核／索引草案與檢查路徑；兩項新增 PGlite 與更新清單另驗通過。最新整合候選的完整 CI 結果待收尾補入。
+- 分工可直接交給 Claude：[CLAUDE_WORK_ORDER_20261030.md](CLAUDE_WORK_ORDER_20261030.md)；本輪細節與試錯：[V262_VISUAL_FEEDBACK.md](V262_VISUAL_FEEDBACK.md)。僅既有封存備份一致性草案與隔離測試，不接新模組、不套正式庫。
+- 以下 v30 決策歸屬文字已更正：取消回應不等於能判定誰按了取消；家庭版 v31 是建議命名，尚未實際改名。本輪未查正式庫、未重送 SQL。PR #6 持續草稿、main 不變。
+
 ## 2026-10-30｜清單一致性自動檢查（Claude）
 
 - 新增 `tests/check_checklist_consistency.py`，已加入 CI 與 `run_all_local.sh`：檢查清單 md／json 的 174 項 id、標題、狀態一致；狀態必須是 `status_values` 其中之一；只有「已驗收完成」才能打勾；`task_count` 正確；證據引用的檔案路徑存在；docs 內所有相對連結都能開啟。
@@ -20,8 +28,8 @@
 
 ## 2026-10-30｜v30 套用被取消；寵物群組 v32 草案；GPT 前端回歸檢查（Claude）
 
-- **v30 仍未套用**：持有人下令後重送 `pawdays_v30_offline_op_ledger`，Supabase 連接器回傳 cancelled（確認視窗被取消）。讀回確認 `client_operations`、`pawdays_apply_op` 都不存在，業務資料筆數不變。等持有人再確認後重送。
-- **命名撞車**：PR #13 另有 `v30-family-actor-approval-required.sql`（家庭共享增補，前置 v28）。和本專案的離線佇列 v30 是不同檔案。未套用 v28 和家庭版；持有人 2026-10-30 定案：**離線 v30 維持未套用**；家庭版改名 v31 草稿（由 GPT 核對 PR #13 並寫進分工檔），v28 與正式套用依原分工暫緩。寵物群組因此改名為 **v32**。
+- **v30 仍未套用**：持有人下令後重送 `pawdays_v30_offline_op_ledger`，Supabase 連接器回傳 cancelled（單憑此回應不能判定持有人是否實際按了取消）。讀回確認 `client_operations`、`pawdays_apply_op` 都不存在，業務資料筆數不變。等持有人再確認後重送。
+- **命名撞車**：PR #13 另有 `v30-family-actor-approval-required.sql`（家庭共享增補，前置 v28）。和本專案的離線佇列 v30 是不同檔案。未套用 v28 和家庭版；依先前分工，v28 與正式套用仍暫緩。Codex 2026-10-30 已讀 PR #13 原 SQL，建議離線 v30 先維持未套用、家庭版由原作者改名 v31 並更新引用；這是 Codex 的建議，**不是持有人另一次正式套用決定，也不代表檔案已改名**。寵物群組草案已使用 **v32**。
 - **寵物群組（PD-24-01）**：新增 [LANE_24_PET_GROUPS.md](LANE_24_PET_GROUPS.md) 與 `supabase/patches/v32-pet-groups-approval-required.sql`：群組、成員、`pawdays_group_record`（一起記錄全有或全無、batch 冪等、支出平均分攤或整筆歸第一隻、用藥排除）。`check_pet_groups_pglite.mjs` 40 項，加入 test:database；反向測試 3 種都抓得到。未套用正式庫、前端未做。
 - **GPT 前端檢查**：在最新 develop `b0ed7a9`（含 GPT `c71150e`）跑 `tests/run_all_local.sh`：71/71 通過。
 

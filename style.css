@@ -97,7 +97,7 @@ details.visit-extra summary{min-height:44px;display:flex;align-items:center;font
 .daily-shortcuts button{min-width:0;text-align:left}.daily-shortcuts .desc{overflow-wrap:anywhere}
 .today-tasks .entry{gap:8px}.today-tasks .mini-button{min-width:64px;min-height:44px;flex-shrink:0}
 .weight-ranges{display:flex;gap:8px;margin:8px 0 12px}.weight-ranges button{min-height:44px}
-.weight-ranges [aria-pressed=true]{background:var(--green);color:white}
+.weight-ranges [aria-pressed=true]{background:var(--action-bg);color:var(--action-ink);box-shadow:inset 0 -3px 0 currentColor}
 .weight-svg{display:block;width:100%;height:auto;overflow:visible;margin:16px 0 5px}
 .weight-svg text{fill:var(--muted);font-size:10px}.weight-axis{stroke:var(--line);stroke-width:1}
 .weight-line{fill:none;stroke:var(--green);stroke-width:2.5}.weight-dot{fill:var(--green);stroke:var(--paper);stroke-width:1.5}
@@ -292,11 +292,12 @@ button{overflow-wrap:anywhere}
 .button{background:var(--action-bg);color:var(--action-ink)}
 .button.secondary{background:var(--green2);color:var(--green)}.button.outline{background:var(--paper);color:var(--green)}
 .button.danger{background:#f8e8e1;color:var(--danger)}.chip-button.on{background:var(--action-bg);color:var(--action-ink);border-color:var(--action-bg)}
-.dose-check:not(.done),.routine-check:not(.done){background:var(--paper);color:var(--green);border:2px solid #86a28a}
+/* PR #17: keep the apricot control border separate from the task-row boundary. */
+.dose-check:not(.done),.routine-check:not(.done),.task-state:not(.done){background:var(--pending-bg);color:var(--pending-ink);border:2px solid var(--pending-control-line)}
 .appearance-accents{border:1px solid var(--line);border-radius:14px;margin:18px 0;padding:6px 12px}
 .appearance-accents legend{font-size:14px;font-weight:700}.appearance-accents label{display:flex;align-items:center;gap:10px;min-height:50px}
 .appearance-accents input{width:20px;height:20px;accent-color:var(--green)}.accent-swatch{width:22px;height:22px;border-radius:50%;flex-shrink:0}
-[data-theme=dark]{--bg:#28362f;--paper:#34463c;--ink:#f3f6ef;--muted:#c5d5c9;--green:#c0e4cb;--green2:#425b4b;--line:#78917f;--peach:#5b5140;--danger:#f2b29a;--action-bg:#b3dfc5;--action-ink:#1d3527}
+[data-theme=dark]{--bg:#2c3832;--paper:#3a4b40;--ink:#f3f6ef;--muted:#cedbd0;--green:#c0e4cb;--green2:#425b4b;--line:#869e8c;--peach:#5b5140;--danger:#f2b29a;--action-bg:#b3dfc5;--action-ink:#1d3527}
 [data-theme=dark][data-accent=blue]{--green:#c3def8;--green2:#40586b;--action-bg:#b8d6f1;--action-ink:#152536}
 [data-theme=dark][data-accent=plum]{--green:#e6d0f3;--green2:#584a64;--action-bg:#d9c0eb;--action-ink:#251833}
 [data-theme=dark][data-accent=clay]{--green:#f6d2c4;--green2:#5c4038;--action-bg:#f0c2b2;--action-ink:#3a221c}
@@ -399,3 +400,35 @@ summary{min-height:44px;padding-block:8px;line-height:1.7;cursor:pointer}
 .numpad-clear{grid-column:2;grid-row:1/3;font-size:14px;padding:8px}
 
 .numpad-done{grid-column:3;grid-row:1/3;font-size:14px;padding:8px}
+
+/* Quiet surfaces, visible selection and feedback that does not depend on hue alone. */
+:root{--hero-start:#deeddf;--hero-end:#f7ebdb;--hero-muted:#506858;--notice-bg:#25392d;--notice-ink:#fff;--notice-line:#9db5a4;--error-bg:#fff0e7;--error-ink:#813f29;--error-line:#a85d40;--pending-bg:#ffc87a;--pending-ink:#4a2c0c;--pending-control-line:#a85609}
+[data-accent=blue]{--hero-start:#e3edf8;--hero-end:#eef1f6;--hero-muted:#405d74}
+[data-accent=plum]{--hero-start:#eee5f2;--hero-end:#f5ece8;--hero-muted:#68526e}
+[data-accent=clay]{--hero-start:#f4e3d8;--hero-end:#f4eddf;--hero-muted:#77533f}
+[data-accent=tide]{--hero-start:#dcf0ee;--hero-end:#e8eee4;--hero-muted:#375f5e}
+[data-theme=dark]{--hero-start:#415e4b;--hero-end:#514f3d;--hero-muted:#edf3e8;--notice-bg:#dce9df;--notice-ink:#20372a;--notice-line:#9db5a4;--error-bg:#4c3027;--error-ink:#ffd2bf;--error-line:#e8a18a;--pending-bg:#e0a86a;--pending-ink:#3a2410;--pending-control-line:#8d4f12}
+[data-theme=dark][data-accent=blue]{--hero-start:#344f64;--hero-end:#434e5b;--hero-muted:#e4eff8}
+[data-theme=dark][data-accent=plum]{--hero-start:#51415e;--hero-end:#554a53;--hero-muted:#f3eaf8}
+[data-theme=dark][data-accent=clay]{--hero-start:#5c4339;--hero-end:#5c4a3c;--hero-muted:#f9ece4}
+[data-theme=dark][data-accent=tide]{--hero-start:#2c5355;--hero-end:#3e4f50;--hero-muted:#e2f4f2}
+[data-theme=dark][data-surface=black]{--hero-start:#141414;--hero-end:#242424;--hero-muted:#f4f6f2}
+[data-theme=dark][data-surface=warm]{--hero-start:#3a2c24;--hero-end:#4a382c;--hero-muted:#f8f1e8}
+.hero,.visit-card,.walk-circle,[data-theme=dark] :is(.hero,.visit-card,.walk-circle){background:linear-gradient(135deg,var(--hero-start),var(--hero-end))}
+.hero small,.hero p,.pet-overview .hero p,.visit-when small,[data-theme=dark] :is(.hero small,.hero p,.visit-when small){color:var(--hero-muted)}
+.avatar-edit{background:var(--paper);color:var(--green);border:1px solid var(--pending-line)}
+.tabbar{gap:4px}
+.tabbar button{position:relative;color:var(--muted);border-radius:12px;padding:9px 2px 5px}
+.tabbar button small{font-size:12px}
+.tabbar button.selected{background:var(--green2);color:var(--green)}
+.tabbar button.selected:before{content:'';position:absolute;top:3px;left:calc(50% - 11px);width:22px;height:3px;border-radius:3px;background:currentColor}
+.segmented button.on,[data-theme=dark] .segmented button.on{background:var(--action-bg);color:var(--action-ink);box-shadow:inset 0 -3px 0 currentColor}
+button:focus-visible,a:focus-visible,summary:focus-visible,.backup-save-link:focus-visible{outline-color:var(--green)}
+button:not(:disabled):active,.backup-save-link:active{box-shadow:inset 0 0 0 2px currentColor}
+button[aria-busy=true]:disabled{opacity:1;background:var(--green2);color:var(--green);cursor:progress}
+.toast{background:var(--notice-bg);color:var(--notice-ink);border:1px solid var(--notice-line)}
+.toast[data-tone=success]{background:var(--success-bg);color:var(--success-ink);border-color:var(--success-line)}
+.toast[data-tone=warning]{background:var(--reminder-bg);color:var(--reminder-ink);border-color:var(--reminder-line)}
+.toast[data-tone=error]{background:var(--error-bg);color:var(--error-ink);border-color:var(--error-line)}
+.toast:before{display:inline-block;margin-right:6px;font-weight:800}
+.toast[data-tone=success]:before{content:'✓'}.toast[data-tone=warning]:before,.toast[data-tone=error]:before{content:'!'}

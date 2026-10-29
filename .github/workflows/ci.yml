@@ -162,7 +162,10 @@ jobs:
       - name: Fund chart, private documents and themes
         run: python tests/test_reports_themes.py
       - name: Reviewed frontend handoff boundaries
-        run: python tests/test_frontend_handoff.py
+        run: |
+          python tests/test_frontend_handoff.py
+          python tests/test_visual_feedback.py
+          python tests/test_pending_task_color.py
       - name: Locale drafts, gram keypad and optional dark colors
         run: python tests/test_locale_numpad_theme.py
       - name: Verify editable records and ledger accuracy
@@ -300,7 +303,10 @@ jobs:
       - name: Weight axes, approximate ages and observation trends (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_trends_age_axes.py
       - name: Reviewed frontend handoff boundaries (WebKit)
-        run: PAWDAYS_BROWSER=webkit python tests/test_frontend_handoff.py
+        run: |
+          PAWDAYS_BROWSER=webkit python tests/test_frontend_handoff.py
+          PAWDAYS_BROWSER=webkit python tests/test_visual_feedback.py
+          PAWDAYS_BROWSER=webkit python tests/test_pending_task_color.py
       - name: V2.6.2 maintenance boundaries and theme contrast (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_v262_maintenance.py
       - name: Inactive retention frontend consent and isolation (WebKit)
