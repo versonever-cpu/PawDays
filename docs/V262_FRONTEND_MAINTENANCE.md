@@ -1,5 +1,7 @@
 # V2.6.2 前端維護、自驗與分工交接
 
+此為前一輪的歷史紀錄。`f5749fb` 的最終 Chromium／WebKit 已全綠，見文末。後續 Claude 的 v29 已取代並刪除舊 `completed-retention-review-only.sql`，其最新狀態依 `V29_RECORD_ARCHIVE.md`；本輪整合、180 天、六語與手機鍵盤覆核見 [V262_HANDOFF_REVIEW.md](V262_HANDOFF_REVIEW.md)。
+
 本輪只處理既有 V2.6.2、自動保留的前端設定與深色對比。僅 develop，PR #6 全程草稿；沒有合併 main、正式部署、付費設定或正式資料修改。競品回饋的報表／範本／分類／搜尋等實作交由 Grok，封存 SQL／RLS 草案交由 Claude。
 
 ## 已修正的既有問題
@@ -58,4 +60,4 @@ WebKit 初輪自驗另抓到：自訂天數輸入框延遲發出 `change`，會�
 - Deploy Preview 的入口為 `https://deploy-preview-6--cosmic-fairy-b02808.netlify.app`。雲端瀏覽器被 Netlify **Team protection** 導向登入牆；沒有嘗試登入或要求持有人處理。來源頁名／頁首均為 V2.6.2，部署端實際顯示仍無法核實。
 - CI 使用 PR #6／develop／同一儲存庫且 PR 內明確一次性標記的條件，全程維持草稿；兩工作啟動後移除標記，避免每次協作提交自動啟動完整驗證。
 
-初輪 [Actions 40865580516](https://github.com/versonever-cpu/PawDays/actions/runs/40865580516)：Chromium 通過，WebKit 維護／對比通過，保留設定的自訂輸入 blur 案例失敗，已修正上述事件處理；最終 CI 與提交證據於驗證完成後補記。
+初輪 [Actions 40865580516](https://github.com/versonever-cpu/PawDays/actions/runs/40865580516)：Chromium 通過，WebKit 維護／對比通過，保留設定的自訂輸入 blur 案例失敗，已修正上述事件處理；最終修正 `f5749fbe6e0bdae7893ebb567d0f70f7815ace14` 的 [Actions 40866478052](https://github.com/versonever-cpu/PawDays/actions/runs/40866478052) completed/success，browser-smoke／Safari-engine 兩工作與新增維護／保留測試皆實際成功。

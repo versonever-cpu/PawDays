@@ -30,6 +30,17 @@ WebKit blur 修正 `f5749fbe6e0bdae7893ebb567d0f70f7815ace14`：[Actions 4086647
 
 ## 本輪驗證紀錄
 
-本機第一輪 70/71：ZIP 恢復的既有瀏覽器 click timeout；單獨同來源重跑通過，未改產品或放寬測試。六語全尺寸測試初次亦在長表單 click timeout；精簡排版後完整往返通過。最終前端本機整組 71/71 通過；其後追加損壞語言設定的安全回退檢查。同步 84929fb 後，兩項新增權限 PGlite 測試另跑通過。CI 待補。
+本機第一輪 70/71：ZIP 恢復的既有瀏覽器 click timeout；單獨同來源重跑通過，未改產品或放寬測試。六語全尺寸測試初次亦在長表單 click timeout；精簡排版後完整往返通過。最終前端本機整組 71/71 通過；其後追加損壞語言設定的安全回退檢查。同步 84929fb 後，兩項新增權限 PGlite 測試另跑通過。CI 已通過，詳見下方最終證據。
 
 測試均為隔離偽資料，沒有正式帳號資料改寫。沒有要求持有人按 iPhone 按鈕。
+
+
+## 最終證據
+
+- 受測程式 SHA：`c71150ee965a61ffe2ec8c815296b63028410054`。
+- [Actions 40893470403](https://github.com/versonever-cpu/PawDays/actions/runs/40893470403)：completed/success；`browser-smoke` 與 `Safari-engine mobile testing` 兩工作均成功。
+- 兩引擎的 `Reviewed frontend handoff boundaries`、`Locale drafts, gram keypad and optional dark colors`、既有 V2.6.2 維護與保留設定測試確實執行成功，未以 skipped 當通過。
+- 本機 71/71；追加損壞語言設定的安全回退檢查成功。同步 Claude 84929fb 的兩項權限 PGlite 檢查亦成功，沒有修改 SQL。
+- 本輪遠端 diff 僅 11 個前端／測試／文件路徑，SQL 變更數為 0；新來源的 11 個 blob 與本機一致，Claude 的 SQL 與測試保持原樣。main 仍為 `bc9a1deb6a887c5035c5e396243a0d47fd0c1ef1`。
+- 相同 SHA 的 Netlify deploy-preview 狀態 success。瀏覽器實際顯示 Netlify Team protection／私人站，要求受邀帳號登入，無法進入 App 畫面；沒有嘗試登入或請持有人處理。來源頁首為 V2.6.2，不能把部署成功狀態當成部署畫面已驗證。
+- PR #6 全程草稿；一次性 CI 標記已在兩工作啟動後移除。後續僅補本節等驗證文件，瀏覽器程式與已測 SHA 一致。
