@@ -1436,9 +1436,17 @@ function observationSummaryLines(from=addDays(localDate(),-6),to=localDate()){
   lines.push('  狀態分布：'+(frequencies(rows.map(observationStatus))||'尚無資料'));
   if(spec.unit){const amounts=known.filter(r=>r.amount!=null),sum=amounts.reduce((n,r)=>n+Number(r.amount),0);lines.push('  已記錄份量合計：'+(amounts.length?Number(sum.toFixed(2))+' '+spec.unit:'未知')+'（有填份量 '+amounts.length+' / '+known.length+' 筆明確觀察）')}
   if(spec.count){const counts=known.filter(r=>r.event_count!=null),sum=counts.reduce((n,r)=>n+Number(r.event_count),0);lines.push('  已記錄次數合計：'+(counts.length?sum+' 次':'未知')+'（有填次數 '+counts.length+' / '+known.length+' 筆明確觀察）')}
-  if(kind==='appetite'){const foods=[...new Set(rows.map(r=>r.food_type||'未分類'))];lines.push('  食物分布：'+(foods.map(food=>{const rs=rows.filter(r=>(r.food_type||'未分類')===food),quant=rs.filter(r=>r.amount!=null);return food+' '+rs.length+' 筆'+(quant.length?'，已填 '+Number(quant.reduce((n,r)=>n+Number(r.amount),0).toFixed(2))+' g':'，份量未知')}).join('；')||'無'))}
+  if(kind==='appetite'){
+   const groups=new Map();
+   for(const r of rows){const food=r.food_type||'未分類',brand=foodBrandParts(r).brand,label=food+(brand?' · '+brand:''),group=groups.get(label)||[];
+    group.push(r);groups.set(label,group)}
+   lines.push('  食物／品牌分布：'+([...groups].map(([label,rs])=>{
+    const quant=rs.filter(r=>observationKnown(r)&&r.amount!=null&&r.unit==='g');
+    return label+' '+rs.length+' 筆'+(quant.length?'，已填 '+Number(quant.reduce((n,r)=>n+Number(r.amount),0).toFixed(2))+' g':'，份量未知');
+   }).join('；')||'無'));
+  }
   (OBS_ATTRIBUTES[kind]||[]).forEach(([key,label])=>{lines.push('  '+label+'：'+(frequencies(known.map(r=>observationAttributes(r).attrs[key]||'未分類'))||'尚無資料'))});
-  const notes=rows.map(r=>observationAttributes(r).note).filter(Boolean),distinct=[...new Set(notes)];if(distinct.length)lines.push('  飼主備註重點：'+distinct.slice(0,5).map(note=>note.slice(0,160)+(note.length>160?'…':'')+'（'+notes.filter(n=>n===note).length+' 筆）').join('；')+(distinct.length>5?'；另 '+(distinct.length-5)+' 種備註請查觀察歷史':''));
+  const notes=rows.map(r=>observationAttributes({...r,note:foodBrandParts(r).note}).note).filter(Boolean),distinct=[...new Set(notes)];if(distinct.length)lines.push('  飼主備註重點：'+distinct.slice(0,5).map(note=>note.slice(0,160)+(note.length>160?'…':'')+'（'+notes.filter(n=>n===note).length+' 筆）').join('；')+(distinct.length>5?'；另 '+(distinct.length-5)+' 種備註請查觀察歷史':''));
  });return lines;
 }
 
