@@ -2494,7 +2494,7 @@ function requestModalClose(pendingAction=null){
  }close();
 }
 function close(){clearCareDocument();document.querySelector('.app-layout').inert=false;const focus=modalReturnFocus;modalReturnFocus=null;discardAvatarCrop();discardCalendarDraft();discardPreparedBackup();googleIntentSeq++;if(googleFlow)googleFlow.rawNonce=null;googleFlow=null;meta.modal='';$('overlay').innerHTML='';if(focus?.isConnected)focus.focus({preventScroll:true})}
-function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji pet-face">${petFace(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>相伴第 ${daysTogether(x.joined_on)} 天</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button></div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>`);
+function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji pet-face">${petFace(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>相伴第 ${daysTogether(x.joined_on)} 天</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button></div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>`);
 if(action==='verifyBackup')return modal('檢查已下載的 ZIP 備份',
  '<div class="card-note">此功能只在手機本機讀取 ZIP，檢查紀錄、照片、大小與完整性；不會上傳、還原或覆寫目前任何資料。請選擇 PawDays 原始 ZIP，不要選解壓縮後的資料夾。</div>'+
  '<form data-form="verifyBackup"><label class="field" for="verify-archive">從 iPhone「檔案」選取 ZIP</label>'+
@@ -2567,7 +2567,7 @@ if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="heal
 if(action==='addMedication')return modal('新增用藥',medForm(null));
 if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field('金額 NT$','amount','number','min="1" max="999999999" step="1" inputmode="numeric" required')}${action==='fundExpense'?fundCatChips('醫療'):''}${field('備註（可略過）','note','text','maxlength="250" placeholder="'+(action==='fundExpense'?'例如：回診、飼料':'例如：每月存入')+'"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
 if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal">${field('醫療預備金目標 NT$','goal','number',`min="0" max="999999999" step="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
-if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button>${googleLinkEnabled?`<button class="button outline wide" data-action="googleLinkConfirm">綁定 Google 帳號至目前的雲端帳號</button>`:`<p class="smallprint">其他登入方式的綁定尚未開通；不同 Email 或 Apple 隱藏信箱不可自動視為同一個帳號。</p>`}<button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button danger wide" data-action="logout">登出雲端帳號</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button>${googleLoginEnabled?`<div class="card-note"><strong>Google 帳號登入</strong>｜免收驗證信，可在原本的 PawDays App 完成驗證，不自動合併本機紀錄。</div><button class="button wide" data-action="googleSignin">使用 Google 帳號登入／註冊</button>`:`<div class="card-note">Google 登入準備中：需要 Google Cloud 網頁用戶端 ID，以及 Supabase 啟用 Google Provider。目前尚不能按下登入。</div>`}${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<div class="line"></div><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button>`);
+if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button>${googleLinkEnabled?`<button class="button outline wide" data-action="googleLinkConfirm">綁定 Google 帳號至目前的雲端帳號</button>`:`<p class="smallprint">其他登入方式的綁定尚未開通；不同 Email 或 Apple 隱藏信箱不可自動視為同一個帳號。</p>`}<button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button danger wide" data-action="logout">登出雲端帳號</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button>${googleLoginEnabled?`<div class="card-note"><strong>Google 帳號登入</strong>｜免收驗證信，可在原本的 PawDays App 完成驗證，不自動合併本機紀錄。</div><button class="button wide" data-action="googleSignin">使用 Google 帳號登入／註冊</button>`:`<div class="card-note">Google 登入準備中：需要 Google Cloud 網頁用戶端 ID，以及 Supabase 啟用 Google Provider。目前尚不能按下登入。</div>`}${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<div class="line"></div><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button>`);
 if(action==='installHelp')return modal('在 iPhone 加入主畫面',
  '<div class="card-note"><strong>這是 PawDays 測試版 Web App，還不是 App Store 的原生 App。</strong>加入主畫面可以像 App 一樣開啟，但仍依賴瀏覽器及網路服務，沒有保證離線運作。</div>'+
  '<div class="entry"><strong>① 用 Safari 開啟 PawDays 網址</strong></div>'+
@@ -2851,6 +2851,71 @@ function idb(){
   req.onerror=()=>reject(req.error||Error('無法開啟本機照片資料庫'));
  });
 }
+
+/* Portable per-pet CSV. This is a convenience export, not a restorable ZIP backup. */
+const CSV_SCHEMAS={
+ diary_entries:['id','pet_id','occurred_on','mood','note','created_at'],
+ health_records:['id','pet_id','occurred_on','kind','weight_kg','next_visit_at','clinic_name','note'],
+ fund_transactions:['id','pet_id','occurred_on','kind','amount_minor','note'],
+ walk_sessions:['id','pet_id','started_at','duration_seconds','activity_type','entry_mode','note'],
+ health_observations:['id','pet_id','occurred_on','occurred_at','utc_offset_minutes','kind','status','food_type','amount','unit','event_count','note'],
+ care_routines:['id','pet_id','kind','title','next_due_on','last_done_on','note'],
+ medications:['id','pet_id','name','active','dose','start_on','end_on','dose_times','note'],
+ medication_logs:['id','pet_id','medication_id','dose_on','dose_time','status','note']
+};
+const CSV_NAMES={diary_entries:'日記',health_records:'健康與就醫',fund_transactions:'基金流水帳',
+ walk_sessions:'活動',health_observations:'日常觀察',care_routines:'例行照護',medications:'用藥',
+ medication_logs:'用藥執行'};
+function csvExportScope(){return [meta.mode,meta.user?.id||null,currentPet()?.id||null]}
+function csvExportReady(){
+ if(!currentPet())throw Error('請先選擇一隻毛孩');
+ if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端紀錄尚未完整讀取，請先重新同步');
+ if(meta.mode==='guest'&&meta.guestError)throw Error('本機資料讀取異常，請先救援原始紀錄');
+ if(meta.exporting||meta.restoring)throw Error('備份或還原進行中，請稍後再試');
+}
+function csvRowsForTable(table){
+ if(!Object.hasOwn(CSV_SCHEMAS,table))throw Error('CSV 資料類型不正確');
+ return owned(table).map(r=>CSV_SCHEMAS[table].map(key=>r[key]??''));
+}
+function csvSafeCell(value){
+ const raw=typeof value==='object'?JSON.stringify(value):String(value??'');
+ // Quoting alone does not prevent spreadsheet formula execution.
+ // Prefix an apostrophe even when dangerous leaders are hidden after whitespace.
+ const safe=/^[\u0000-\u0020\uFEFF]*[=+\-@]/u.test(raw)?"'"+raw:raw;
+ return '"'+safe.replace(/"/g,'""')+'"';
+}
+function csvGenerate(table,rows){
+ const lines=[CSV_SCHEMAS[table],...rows].map(r=>r.map(csvSafeCell).join(','));
+ const csv='\ufeff'+lines.join('\r\n')+'\r\n';
+ if(new TextEncoder().encode(csv).byteLength>2*1024*1024)throw Error('CSV 超過 2 MB，請分批整理後再匯出；原始資料未受影響');
+ return csv;
+}
+function csvExportModal(table=''){
+ csvExportReady();
+ const choices=Object.keys(CSV_SCHEMAS),selected=choices.includes(table)?table:'';
+ const records=selected?csvRowsForTable(selected):null;
+ const csv=selected?csvGenerate(selected,records):null;
+ const preview=selected?(records.length?records.slice(0,3).map(r=>r.map(v=>String(v??'').slice(0,80)).join(' | ')).join('\n'):'目前沒有這類紀錄'):'';
+ modal('匯出 CSV（目前毛孩）',
+  '<p class="smallprint">僅匯出「'+esc(currentPet().name)+'」的指定類別文字資料，不含照片。CSV 可用試算表開啟，但不可取代完整 ZIP 備份。請妥善保管私人資料。</p>'+
+  '<label class="field" for="csv-table">資料類型</label><select class="input" id="csv-table" data-csv-table>'+
+   editOptions([['','請選擇'],...choices.map(key=>[key,CSV_NAMES[key]])],selected)+'</select>'+
+  '<button type="button" class="button outline wide" data-action="csvReview">檢查匯出預覽</button>'+
+  (selected?'<div class="card-note" data-csv-preview><strong>'+esc(CSV_NAMES[selected])+' · '+records.length+' 筆</strong><p class="caption">欄位：'+esc(CSV_SCHEMAS[selected].join('、'))+'</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto">'+esc(preview)+'</pre><p class="caption">預覽前三筆；下載包含此毛孩的全部 '+records.length+' 筆。遇到公式文字會安全轉為一般文字。</p></div>'+
+  '<button type="button" class="button wide" data-action="csvDownload">下載此份 CSV</button>'+
+  (typeof navigator.share==='function'&&typeof File!=='undefined'?'<button type="button" class="button outline wide" data-action="csvShare">使用手機分享 CSV</button>':''):''));
+ if(selected){const sheet=document.querySelector('.modal');sheet._csv={scope:csvExportScope(),table,rowsJson:JSON.stringify(records),csv};}
+}
+function checkedCsvSheet(){
+ const sheet=document.querySelector('.modal'),job=sheet?._csv;
+ csvExportReady();
+ if(!job||JSON.stringify(job.scope)!==JSON.stringify(csvExportScope()))throw Error('帳號或毛孩已變更，請重新預覽');
+ if(job.table!==sheet.querySelector('[data-csv-table]')?.value)throw Error('請重新確認所選匯出類型');
+ if(JSON.stringify(csvRowsForTable(job.table))!==job.rowsJson)throw Error('紀錄已變更，請重新檢查 CSV 預覽');
+ return job;
+}
+function csvExportBlob(job){return new Blob([job.csv],{type:'text/csv;charset=utf-8'})}
+function csvFilename(job){return 'PawDays_'+job.table+'_'+localDate()+'.csv'}
 
 async function exportPhotosAndRecords(){
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端紀錄尚未讀取完整，請先重新同步');
@@ -3683,6 +3748,23 @@ if(action==='sharePreparedBackup'){
  }catch(error){
   if(error?.name!=='AbortError')toast('分享選單無法完成，請改用下方「下載完整備份 ZIP」');
  }
+ return;
+}
+if(action==='csvExport')return csvExportModal();
+if(action==='csvReview'){const table=document.querySelector('.modal [data-csv-table]')?.value;return csvExportModal(table)}
+if(action==='csvDownload'){
+ const job=checkedCsvSheet(),blob=csvExportBlob(job),url=URL.createObjectURL(blob);
+ const link=document.createElement('a');link.href=url;link.download=csvFilename(job);document.body.append(link);
+ try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+ toast('已準備 CSV 下載；請確認儲存在 iPhone「檔案」或下載項目');
+ return;
+}
+if(action==='csvShare'){
+ const job=checkedCsvSheet();if(typeof navigator.share!=='function'||typeof File==='undefined')throw Error('此裝置不支援檔案分享');
+ const file=new File([job.csv],csvFilename(job),{type:'text/csv;charset=utf-8'});
+ if(navigator.canShare&&!navigator.canShare({files:[file]}))throw Error('此裝置無法直接分享 CSV，請改用下載');
+ try{await navigator.share({title:'PawDays 私人紀錄 CSV',files:[file]})}
+ catch(error){if(error?.name!=='AbortError')throw Error('分享未完成，請使用下載 CSV')}
  return;
 }
 if(action==='exportFull')return exportPhotosAndRecords();
