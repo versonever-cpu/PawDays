@@ -46,7 +46,7 @@ with sync_playwright() as pw:
  p.locator('[name=trend_kind]').select_option('appetite');p.locator('[name=trend_metric]').select_option('amount')
  p.locator('form[data-form=observationTrends] button[type=submit]').click()
  food=p.locator('.food-breakdown').inner_text()
- assert '乾糧' in food and '罐頭／濕食' in food and '30 g' in food and '20 g' in food
+ assert '乾糧' in food and '濕食／罐頭' in food and '30 g' in food and '20 g' in food
  ev("OBSERVATIONS.appetite.unit='公克';meta.state.health_observations.forEach(r=>{if(r.kind==='appetite')r.unit='公克'});openObservationTrends('2026-10-23',localDate(),'appetite','amount')")
  assert '公克' in p.locator('.food-breakdown').inner_text() and ' g' not in p.locator('.food-breakdown').inner_text().replace('公克','')
  ev('close()')
@@ -60,12 +60,22 @@ with sync_playwright() as pw:
  p.locator('[name=query]').fill('早餐備註');p.locator('form[data-form=recordSearch] button').click()
  assert '早餐備註' in p.locator('#record-search-results').inner_text()
  # Food dropdown fills the free-text name without removing custom text support.
- ev('close()');ev("meta.tab='health';render()")
+ ev('close()');ev("OBSERVATIONS.appetite.unit='g';meta.state.health_observations.forEach(r=>{if(r.kind==='appetite')r.unit='g'});meta.tab='health';render()")
  ev("handleAction('observation','appetite')")
- p.locator('[data-food-preset]').select_option('乾糧')
- assert p.locator('[name=food_type]').input_value()=='乾糧'
- p.locator('[name=food_type]').fill('自訂鮮食')
- assert p.locator('[name=food_type]').input_value()=='自訂鮮食'
+ p.locator('[name=food_form]').select_option('dry')
+ p.locator('[name=food_type]').fill('皇家幼貓')
+ assert p.locator('[name=food_type]').input_value()=='皇家幼貓' and p.locator('[name=food_form]').input_value()=='dry'
+ p.locator('[name=status][value=finished]').check()
+ p.locator('[name=amount]').fill('40')
+ p.locator('form[data-form=observation] button[type=submit]').click()
+ p.locator('form[data-form=observation]').wait_for(state='detached')
+ saved=ev("meta.state.health_observations.find(r=>r.food_type==='皇家幼貓')")
+ assert saved['food_form']=='dry' and saved['food_type']=='皇家幼貓'
+ legacy=ev("foodFormOf(meta.state.health_observations.find(r=>r.id==='dry'))")
+ assert legacy=='dry' and ev("meta.state.health_observations.find(r=>r.id==='dry').food_type")=='乾糧'
+ ev("openObservationTrends('2026-10-23',localDate(),'appetite','amount')")
+ grouped=p.locator('.food-breakdown').inner_text()
+ assert '乾糧' in grouped and '皇家幼貓' in grouped and '70 g' in grouped
  ev('close()')
  for width in (320,390):
   p.set_viewport_size({'width':width,'height':844})
