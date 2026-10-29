@@ -46,8 +46,11 @@ with sync_playwright() as pw:
  data=ev("observationTrendData('vomit','2026-10-26','2026-10-29','events')")
  assert [d['value'] for d in data['days']]==[None,0,None,2] and data['total']==2 and data['covered']==2
  ev("openObservationTrends('2026-10-26','2026-10-29','vomit','events')")
+ assert '已填合計 2 次' in p.locator('.modal [role=status]').inner_text()
  assert p.locator('.observation-trend-chart .trend-missing').count()==2
  p.locator('.trend-details summary').click();assert '未填／未確定' in p.locator('.trend-details').inner_text()
+ ev("openObservationTrends('2026-10-26','2026-10-29','water','amount')")
+ assert '沒有明確紀錄可加總（未知，不當作 0）' in p.locator('.modal [role=status]').inner_text()
  f=p.locator('form[data-form=observationTrends]');f.locator('[name=trend_kind]').select_option('water');assert f.locator('[name=trend_metric] option[value=amount]').count()==1
  f.locator('[name=trend_kind]').select_option('energy');assert f.locator('[name=trend_metric] option[value=amount]').count()==0
  # Precise old records and backup roundtrip remain unchanged.
