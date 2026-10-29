@@ -360,3 +360,8 @@ summary{min-height:44px;padding-block:8px;line-height:1.7;cursor:pointer}
 .retention-status p,.retention-review p{margin:8px 0;line-height:1.8}
 .retention-review{margin-top:16px;overflow-wrap:anywhere}.retention-review h4{margin:0;font-size:17px}
 .retention-options[hidden],[data-retention-custom][hidden],[data-retention-review][hidden]{display:none}
+.health-cues{margin:12px 0}
+.health-cues .entry{flex-wrap:wrap}
+.health-cue-actions{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}
+.health-cue-actions .mini-button,.health-cues .section-row .mini-button{min-height:44px;min-width:44px}
+.task-entry.delayed{border-left:3px solid #c4a15a;padding-left:10px}

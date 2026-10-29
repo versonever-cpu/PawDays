@@ -1,6 +1,6 @@
 {
   "name": "pawdays-development-checks",
   "private": true,
-  "scripts": {"test:database": "node tests/check_v25_patch_pglite.mjs && node tests/check_observations_pglite.mjs && node tests/check_routines_pglite.mjs && node tests/check_sharing_pglite.mjs && node tests/check_routine_transactions_pglite.mjs && node tests/check_record_archive_pglite.mjs"},
+  "scripts": {"test:database": "node tests/check_v25_patch_pglite.mjs && node tests/check_observations_pglite.mjs && node tests/check_routines_pglite.mjs && node tests/check_sharing_pglite.mjs && node tests/check_routine_transactions_pglite.mjs && node tests/check_record_archive_pglite.mjs && node tests/check_dose_actual_pglite.mjs && node tests/check_dose_actual_logic.mjs && node tests/check_health_cues_logic.mjs"},
   "devDependencies": {"@electric-sql/pglite": "0.3.14"}
 }

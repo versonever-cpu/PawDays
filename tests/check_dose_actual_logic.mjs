@@ -1,0 +1,25 @@
+import { createRequire } from 'node:module';
+const api = createRequire(import.meta.url)('../features/dose-actual.js');
+const check = (name, ok) => { if (!ok) { console.error('FAIL', name); process.exitCode = 1; } else console.log('ok  ', name); };
+
+const taken = {status:'taken', dose_time:'08:00', actual_time:'10:05', recorder_label:'本機記錄'};
+check('home button keeps 待吃藥 / 已吃藥', api.buttonLabel(null,'08:00',{withSlot:false})==='待吃藥' && api.buttonLabel(taken,'08:00',{withSlot:false})==='已吃藥 ✅');
+check('card button keeps the scheduled slot', api.buttonLabel({status:'skipped'},'12:00',{withSlot:true})==='12:00 已略過' && api.buttonLabel({status:'delayed'},'18:00',{withSlot:true})==='18:00 已延後');
+check('detail separates scheduled and actual', api.taskDetail(taken,'08:00')==='預定 08:00 · 已服 · 實際 10:05 · 本機記錄');
+check('missing log is unconfirmed', api.taskState(null,'08:00','10:00')==='overdue' && api.taskDetail(null,'08:00').includes('未確認'));
+check('states', api.taskState({status:'taken'},'08:00','10:00')==='done' && api.taskState({status:'skipped'},'08:00','10:00')==='skipped' && api.taskState({status:'delayed'},'08:00','10:00')==='delayed');
+check('postgres time is trimmed', api.taskDetail({status:'delayed', actual_time:'11:30:00', owner_id:'u'},'08:00').includes('實際 11:30') && api.taskDetail({status:'delayed', actual_time:'11:30:00', owner_id:'u'},'08:00').includes('雲端紀錄'));
+check('recorded_by displays as 本人記錄 without the id', api.recorderLabel({recorded_by:'00000000-0000-0000-0000-000000000001', owner_id:'x'})==='本人記錄');
+const guest = api.quickFields({mode:'guest', schemaReady:false, date:'2026-10-29', today:'2026-10-29', now:'10:05'});
+check('guest one-tap stores now, not the slot', guest.actual_time==='10:05' && guest.recorder_label==='本機記錄');
+const past = api.quickFields({mode:'guest', schemaReady:true, date:'2026-10-28', today:'2026-10-29', now:'10:05'});
+check('backfill does not pretend the slot was the actual time', past.actual_time===undefined);
+const cloud = api.quickFields({mode:'cloud', schemaReady:false, date:'2026-10-29', today:'2026-10-29', now:'10:05'});
+check('cloud without the column omits the clock', cloud.actual_time===undefined && cloud.recorder_label===undefined);
+check('editor rejects a future taken time', (()=>{try{api.parseEditor({dose_status:'taken', dose_on:'2026-10-29', actual_time:'11:00'},{today:'2026-10-29', now:'10:05'});return false}catch(e){return e.message.includes('不可晚於現在')}})());
+check('skipped clears the clock', api.parseEditor({dose_status:'skipped', dose_on:'2026-10-29', actual_time:'09:00', actual_note:'吐掉'},{today:'2026-10-29', now:'10:05'}).actual_time===null);
+check('delayed may be later today', api.parseEditor({dose_status:'delayed', dose_on:'2026-10-29', actual_time:'11:30'},{today:'2026-10-29', now:'10:05'}).status==='delayed');
+check('backup rejects skipped-with-time and cloud recorder on guest', api.validateStoredLog({status:'skipped', actual_time:'09:00'})==='略過不記錄實際服藥時刻' && api.validateStoredLog({status:'taken', recorded_by:'x'})==='本機用藥紀錄不可夾帶雲端記錄者');
+check('backup accepts delayed actual time', api.validateStoredLog({status:'delayed', actual_time:'09:40', actual_note:'晚點', recorder_label:'本機記錄'})===null);
+if (process.exitCode) process.exit(process.exitCode);
+console.log('PASS dose actual logic');

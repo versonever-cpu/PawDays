@@ -1,6 +1,6 @@
 # Only release browser assets: no ZIP archives, SQL, tests, repository docs, or private metadata.
 [build]
-  command = "mkdir -p dist/icons && cp index.html app.js backup.js sw.js style.css config.js manifest.webmanifest dist/ && cp icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png dist/icons/"
+  command = "mkdir -p dist/icons && { cat features/dose-actual.js features/health-cues.js app.js; } > dist/app.js && cp index.html backup.js sw.js style.css config.js manifest.webmanifest dist/ && cp icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png dist/icons/"
   publish = "dist"
 
 [[headers]]
