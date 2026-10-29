@@ -1042,9 +1042,11 @@
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "持有人",
+          "evidence": [
+            "docs/LANE_09_NATIVE_AND_TRACE.md"
+          ],
+          "notes": "2026-10-29 持有人定案路線 B：Capacitor 殼＋必要 Widget 擴充。只選定架構，尚未實作；僅包殼仍不算完成。本機預排或推播伺服器、鎖定畫面件數或藥名、小工具舊資料當天結束提示，均待持有人後續決定。未勾選驗收完成。"
         },
         {
           "id": "PD-09-06",
@@ -1058,9 +1060,11 @@
             "PD-09-05",
             "PD-13-10"
           ],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "持有人",
+          "evidence": [
+            "docs/LANE_09_NATIVE_AND_TRACE.md"
+          ],
+          "notes": "2026-10-29 架構跟隨 PD-09-05 路線 B。鎖定畫面顯示件數或藥名，以及小工具舊資料是否於當天結束後改提示「請開啟 App」，待持有人後續決定。小工具尚未實作，未勾選驗收完成。"
         },
         {
           "id": "PD-09-07",
@@ -1071,9 +1075,11 @@
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "持有人",
+          "evidence": [
+            "docs/LANE_09_NATIVE_AND_TRACE.md"
+          ],
+          "notes": "2026-10-29 刷新限制沿用路線 B 的 WidgetKit 預算說明，尚未在 iPhone 實測。小工具舊資料於當天結束後改提示，待持有人後續決定。未勾選驗收完成。"
         },
         {
           "id": "PD-09-08",
@@ -1084,9 +1090,12 @@
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": "持有人 2026-10-28 明確要求未來實作 App 背景通知；不能以行事曆替代。範圍見 docs/PREFERENCES_AND_FUND.md。"
+          "owner": "持有人",
+          "evidence": [
+            "docs/LANE_09_NATIVE_AND_TRACE.md",
+            "docs/PREFERENCES_AND_FUND.md"
+          ],
+          "notes": "持有人 2026-10-28 明確要求未來實作 App 背景通知；不能以行事曆替代。2026-10-29 App 架構定案為路線 B。本機預排或推播伺服器待持有人後續決定。通知通道尚未實作，未勾選驗收完成。"
         }
       ]
     },
