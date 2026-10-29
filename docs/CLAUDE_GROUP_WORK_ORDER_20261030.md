@@ -28,6 +28,10 @@
 - **共用檔保護**：每次改動前比對最新 develop／commit SHA；不同 commit 只提交自己需要的 hunk。不能以較早的 `app.js`、`tests/run_all_local.sh`、CI、`docs/STATUS.md` 覆蓋新版本；可先交新測試及單獨 patch 再整合。保留 PR #6 Draft，不做強制推送／合 main。
 - **測試口徑**：最新 `4112328` 已有成功 GitHub Actions，但不能當作未來修改或真實 iPhone／雲端 RLS 的驗收證據。群組 guest 已做共同日記、共同支出；不要重做已完成項目，應以負向測試補洞。
 
+## 2026-10-30 iPhone 金額鍵盤追加要求
+
+持有人提供真實 Safari 截圖：基金支出點擊畫面上方金額欄時，原自製數字鍵盤被附加在表單最下方，必須向下滑才可輸入。GPT 已在一般基金的新增／編輯／存入／目標欄位修正為原生 `type=number`＋`inputmode=numeric`，透過 `data-native-keypad=1` 讓 `ensureNumpad()` 排除這類欄位；另補純整數輸入檢查。**Claude 在處理共同支出表單 `petGroupFund` 時，也請採同一體驗與對應測試**，勿重新帶入底部自製鍵盤；只能修改群組專屬欄位與測試，先 rebase 最新 develop。請勿觸碰 GPT 的一般基金邏輯或改動正式資料。
+
 ## 交付物格式
 
 請回覆：「新的 develop SHA／修改檔案與 commit／逐項結果及失敗重現／Chromium、WebKit、PGlite 實際測試結果／未通過及未獲批准事項」。切勿宣稱已替持有人核准正式資料庫修改、已實測 iPhone，或已派送這份文件給其他 AI。
