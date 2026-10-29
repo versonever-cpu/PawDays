@@ -1,10 +1,19 @@
+## 2026-10-29｜v29 完成紀錄封存長期庫 SQL 草案、保留預設 180 天（Claude）
+
+- 新增 `supabase/patches/v29-record-archive-approval-required.sql`，取代並刪除 ChatGPT 的 `completed-retention-review-only.sql`，repo 只保留一套。**未套用正式庫**，需持有人明確同意。
+- 模型：每隻毛孩一列保留設定；封存＝整列搬到 `record_archive`，主畫面不必改查詢；刪除＝先封存，30 天緩衝內可還原，過期才清除。只處理已吃藥與例行照護完成紀錄；仍可還原的照護憑據、體重、就醫等永不處理。
+- RPC：預覽、儲存（指紋＋確認、confirmation_id 重試、revision 衝突保護）、執行（每批 250 筆、run_id 回放、has_more）、還原（逐筆回報 conflict／missing）。全部 invoker、anon 不可呼叫。
+- `app.js` 保留設定後備值 90 → 180；`tests/test_retention_frontend.py` 預設截止日期望值改為 2026-05-02（只改測試預期，不改 UI）。
+- 驗證：`tests/check_record_archive_pglite.mjs` 68 項通過，並加入 `npm run test:database`（CI 會跑）；全部 PGlite 套件、`test_retention_frontend`、`test_v262_maintenance`、`test_v252_mobile_flows` 本機通過。反向測試確認檢查有效。
+- 啟用前阻擋條件：ZIP 備份需一併包含封存庫；沒有伺服器排程；invoker 權限取捨。詳見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)。只更新 develop，未併 main，未部署。
+
 ## 2026-10-29｜V2.6.2 前端維護與分工校正（Codex）
 
 - 本輪僅既有 V2.6.2 自驗修 bug、深色調亮與保留／封存前端設定；SQL／RLS 停止，由 Claude 接手，競品方向由 Grok 實作。
 - 六個已重現 bug 已修：跨午夜用藥／照護舊按鈕、跨毛孩收合狀態、遠期單次療程、未恢復活動被覆蓋、深色基金字色。深色背景／卡片／欄位與小字對比調整，完成綠／提醒黃維持。
 - 保留前端預設關，非關閉需檢視及勾選確認，只保存 `enabled:false` 的待啟用設定；不呼叫封存／刪除 API，不處理任何紀錄。後端未接通與需再確認均明示。
 - 本機 65/65，新測試涵蓋錯誤／重試／日期與帳號隔離、18 組手機主題版面。WebKit 初輪抓到自訂天數離焦事件清除確認區，已修正並補重現案例，最終 CI 待補；私人預覽受 Netlify Team protection 阻擋，來源顯示 V2.6.2，部署畫面未確認。沒有要求持有人真機操作。
-- `supabase/patches/completed-retention-review-only.sql` 保留為未驗證草案，未套用、未繼續修改。僅 develop，PR #6 全程草稿，main／正式資料維持。詳見 [維護與交接證據](V262_FRONTEND_MAINTENANCE.md)。
+- `supabase/patches/completed-retention-review-only.sql` 保留為未驗證草案，未套用、未繼續修改（後已由 Claude v29 取代並刪除，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)）。僅 develop，PR #6 全程草稿，main／正式資料維持。詳見 [維護與交接證據](V262_FRONTEND_MAINTENANCE.md)。
 
 ## 2026-10-29｜V2.6.2 三組九項功能、完成收合與可逆操作（Codex）
 

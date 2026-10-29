@@ -199,7 +199,7 @@ function retentionScope(){return JSON.stringify([meta.mode,meta.user?.id||null,c
 function retentionStorageKey(){return 'pawdays-retention-plan:'+retentionScope()}
 function retentionRaw(){try{return localStorage.getItem(retentionStorageKey())}catch{throw Error('無法讀取此裝置的保留設定，已維持關閉')}}
 function retentionPrefs(raw){
- const fallback={version:1,enabled:false,method:'off',keep_days:90,kinds:['medication','care'],revision:0};
+ const fallback={version:1,enabled:false,method:'off',keep_days:180,kinds:['medication','care'],revision:0};
  try{const v=JSON.parse(raw);if(v?.version!==1||!['off','archive','delete'].includes(v.method)||!Number.isInteger(v.keep_days)||v.keep_days<30||v.keep_days>3650||!Array.isArray(v.kinds)||!v.kinds.length||v.kinds.length>2||new Set(v.kinds).size!==v.kinds.length||v.kinds.some(k=>!['medication','care'].includes(k))||!Number.isSafeInteger(v.revision)||v.revision<0)return fallback;return {...v,enabled:false}}catch{return fallback}
 }
 function retentionModal(){

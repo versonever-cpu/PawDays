@@ -44,6 +44,8 @@ WebKit 初輪自驗另抓到：自訂天數輸入框延遲發出 `change`，會�
 
 已寫草稿保留在 `supabase/patches/completed-retention-review-only.sql`，沒有繼續修改、套用或接上前端。SHA-256：`ab6773bc882377295775fe43408a2dd3e1e23ccd473027dce9c28554942eb5db`。
 
+> 後續：Claude 已以 `supabase/patches/v29-record-archive-approval-required.sql` 取代並刪除此草稿（預設改 180 天），見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)。
+
 此檔是停止於實作中的未驗證草案，不是可執行的正式 migration。停用流程仍依賴 preview、種類驗證等需由 Claude 審查；沒有把它加入任何自動執行器或驗收測試。後端實際範圍、保護完成憑據、交易／重試及跨帳號 RLS 應由後端負責人完成自驗，再商議前端契約。沒有改動任何已套用的資料庫或 RLS。
 
 ## 自驗證據與限制

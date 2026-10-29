@@ -25,7 +25,7 @@ with sync_playwright() as pw:
  assert ev('Object.keys(__store).filter(k=>k.startsWith("pawdays-retention-plan:")).length')==0
  # Checking settings alone cannot enable or save anything. Consent is explicit.
  f.locator('[name=method]').select_option('archive');f.locator('[data-retention-review]').click()
- expect(f.locator('.retention-review')).to_contain_text('2026-07-31 之前（不含當日）')
+ expect(f.locator('.retention-review')).to_contain_text('2026-05-02 之前（不含當日）')
  assert '<家人>' in f.locator('.retention-review').inner_text()
  assert f.locator('.retention-review script').count()==0
  assert ev('Object.keys(__store).filter(k=>k.startsWith("pawdays-retention-plan:")).length')==0

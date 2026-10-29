@@ -1,0 +1,61 @@
+# V29｜完成紀錄封存長期庫與延後刪除（設計草案，approval-required）
+
+狀態：**草案，只在本機 PGlite 驗證，未套用正式 Supabase。** 2026-10-29（Claude）。
+SQL：`supabase/patches/v29-record-archive-approval-required.sql`
+驗證：`tests/check_record_archive_pglite.mjs`（已加入 `npm run test:database` 與 `tests/run_all_local.sh`）
+取代：ChatGPT `709ac3c` 的 `completed-retention-review-only.sql`，該檔已刪除，repo 只保留這一套。
+
+## 待持有人確認
+| 項目 | 草案預設 | 說明 |
+|---|---|---|
+| 保留天數 | **180 天**（可設 30～3650） | Grok 轉達持有人傾向 180；前端後備值已同步改為 180 |
+| 刪除緩衝 | **30 天**（可設 7～365） | 「刪除」先封存，緩衝期內可還原，過期後下次執行才永久清除 |
+| 預設狀態 | 關閉 | 需預覽、勾選確認後才可啟用 |
+| 時區 | Asia/Taipei | 每隻毛孩存一個時區，用來算「今天」與截止日 |
+
+## 資料模型
+- `completed_record_retention`：每隻毛孩一列設定（策略、天數、緩衝、種類、時區、revision、confirmation_id、最後執行時間與筆數）。
+- `record_archive`：封存長期庫。主鍵為（來源表, 原 id），保存原始整列 `row_data` 快照、`purge_after`（只有刪除策略才有）、`restored_at`。
+  - 封存＝從主表**搬走**，所以主畫面、雲端分頁、今日待辦都不用改查詢就看不到已封存紀錄。
+  - 還原後只留下 id／owner／pet 的標記，不保留重複內容；這個標記讓下次自動執行**不會**把剛還原的舊紀錄再封存一次。
+  - 檢查限制：`row_data` 的 id／owner_id／pet_id 必須和該列一致，大小 ≤ 20 KB。
+- 兩表都啟用 RLS、4 條擁有者政策，anon 沒有任何權限；刪除毛孩時兩表一起 cascade 刪除。
+
+## 處理範圍
+| 會處理 | 永不處理 |
+|---|---|
+| 已吃藥紀錄 `medication_logs.status='taken'` | 「略過」的用藥紀錄 |
+| 例行照護完成紀錄：備註以「例行照護｜」開頭，且無體重、回診時間、診所名稱或電話 | 體重、就醫、觀察、日記、照片、基金、散步 |
+| | 仍被 `care_routines.completion_log` 引用、還能按綠色按鈕還原的照護憑據（預覽會回報為 protected） |
+| | 截止日（含）之後的紀錄 |
+
+## RPC（全部 security invoker、`search_path=''`、anon 不可呼叫）
+| 函式 | 作用 | 重試／衝突 |
+|---|---|---|
+| `pawdays_retention_preview(pet, days, kinds, zone)` | 只讀：筆數、最舊日期、protected 數、候選清單指紋 | 不改資料 |
+| `pawdays_save_retention(...)` | 儲存設定；啟用必須 `ack=true` 且指紋與當下預覽相符 | 同一 confirmation_id 重送回傳原結果，內容不同則拒絕；revision 不符就拒絕。改回封存或關閉時取消尚未到期的刪除 |
+| `pawdays_run_retention(pet, revision, run_id)` | 一次最多 250 筆，搬到封存庫；刪除策略會清掉已過期的封存列 | 同一 run_id 重送只回放結果；`has_more=true` 時前端用新的 run_id 再呼叫（不再有 ChatGPT 草稿「一天一次」的限制） |
+| `pawdays_restore_archived(pet, items)` | 一次最多 250 筆搬回主表，內容與封存時逐位元組相同 | 逐筆回報 `restored`／`already_restored`／`conflict`／`missing`；同時段已有新紀錄或藥物已刪除時回報 conflict，封存資料保持原樣，整批不中斷 |
+
+## 與 ChatGPT 草稿的差異
+- 預設 90 → **180** 天。
+- 刪除改為「先封存＋緩衝期」，草稿是直接 `delete`。
+- 封存改為搬到另一張表，草稿是在原表加 `archived_at`，那樣所有前端查詢都得另外過濾，否則已封存紀錄還會顯示。
+- 預覽只回傳筆數和指紋，草稿是回傳最多 10000 筆完整列，回應過大。
+- 加入還原 RPC，以及「還原後不會再被封存」的保護。
+
+## 已知限制與風險（誠實列出）
+1. **invoker 權限的取捨**：專案慣例是 invoker RPC，所以使用者對自己的設定表和封存表也有直接寫入權限，理論上可以繞過 RPC 改自己的設定。RLS 保證只影響自己的毛孩，其他帳號無法被波及。若要完全封死，需要改用 security definer，屬於另一個設計決定。
+2. **沒有伺服器排程**：只有前端呼叫時才會執行，過期的刪除也是在下次執行時才清除。Supabase 的 pg_cron 可以改成定時執行，但需另外核准。
+3. **ZIP 備份與匯出尚未包含封存庫**：啟用前，前端備份必須一併讀取 `record_archive`，否則備份會缺少已封存的紀錄。這點列為**啟用前的阻擋條件**。
+4. **家人共享（v28，未套用）**：封存庫目前只有擁有者能看到。若日後套用 v28，需決定照顧者能否看到封存紀錄。
+5. **照片**：本草案不處理任何 Storage 物件，照片孤兒清理仍依 `隱私與資料生命週期設計.md` 另行設計。
+6. 只在 PGlite 驗證過，還沒在真實 Supabase 測試分支上跑過。套用正式庫前，建議先在 Supabase branch 驗證（若 branch 需付費，會先詢問）。
+
+## 本機驗證結果（2026-10-29）
+`node tests/check_record_archive_pglite.mjs`：68 項通過；`npm run test:database` 全部通過。
+涵蓋項目：可重複執行、既有資料與政策不變、RLS／anon／invoker、預設值（180／30／關閉）、預覽不改資料、參數防呆、確認與指紋、revision 衝突、跨帳號拒絕（預覽、執行、讀取、還原、偽造封存列）、封存範圍、run_id 重試、還原後內容一致、還原不會再被封存、時段衝突逐筆回報、刪除緩衝與到期清除、切回封存會取消刪除、停用後不能執行、刪除毛孩時 cascade。
+反向測試：把預設值改成 90、拿掉 protected 排除、拿掉衝突處理，三種改法都會讓測試失敗，表示這些檢查確實有效。
+
+## 套用前需要的核准
+持有人在對話中明確同意「v29 封存套用正式庫」之後，才以 migration 套用，並讀回 RLS、政策數量與各表筆數。
