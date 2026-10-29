@@ -173,6 +173,12 @@ jobs:
         run: python tests/test_guest_pet_delete.py
       - name: Guest pet groups with shared diary and split expenses
         run: python tests/test_guest_pet_groups.py
+      - name: Pet groups in guest ZIP v6 with forged-group rejection
+        run: python tests/test_group_backup.py
+      - name: Group shared walk timer and shared observation
+        run: python tests/test_group_walk_obs.py
+      - name: Group home strip and account isolation
+        run: python tests/test_group_home_identity.py
       - name: Full ZIP carries v29 record archive
         run: python tests/test_archive_backup.py
       - name: Launch checklist md/json, statuses and doc links consistent
@@ -351,6 +357,12 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_guest_pet_delete.py
       - name: Guest pet groups with shared diary and split expenses (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_guest_pet_groups.py
+      - name: Pet groups in guest ZIP v6 with forged-group rejection (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_group_backup.py
+      - name: Group shared walk timer and shared observation (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_group_walk_obs.py
+      - name: Group home strip and account isolation (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_group_home_identity.py
       - name: Full ZIP carries v29 record archive (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_archive_backup.py
       - name: Offline queue draft with real IndexedDB (WebKit)

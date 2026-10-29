@@ -197,6 +197,37 @@ function readPetGroups(){let d=null;try{d=JSON.parse(localStorage.getItem(PET_GR
   .slice(0,PET_GROUP_MAX_GROUPS).map(g=>({id:g.id,name:g.name.trim().slice(0,40),members:[...new Set(Array.isArray(g.members)?g.members:[])].filter(id=>pets.has(id)).slice(0,PET_GROUP_MAX_MEMBERS)}));
  return {groups,batches:(Array.isArray(d?.batches)?d.batches:[]).filter(x=>typeof x==='string').slice(-100)}}
 function savePetGroups(d){try{localStorage.setItem(PET_GROUP_KEY,JSON.stringify({version:1,groups:d.groups,batches:d.batches.slice(-100)}))}catch{throw Error('本機儲存空間不足，群組未保存')}}
+// ZIP v6：只有本機群組非空時才寫入 manifest.groups 並升到 v6；舊版 App 只認 v1–v5，會拒絕而不是默默丟掉群組。
+// 冪等批次紀錄（batches）不進備份。
+function validateBackupGroups(raw,petIds){
+ if(!Array.isArray(raw)||!raw.length||raw.length>PET_GROUP_MAX_GROUPS)throw Error('備份的寵物群組數量或格式不正確');
+ const ids=new Set(),names=new Set();
+ return raw.map(g=>{
+  if(!g||typeof g!=='object'||Array.isArray(g)||Object.keys(g).some(k=>!['id','name','members'].includes(k)))throw Error('備份的寵物群組格式不正確');
+  if(typeof g.id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(g.id)||ids.has(g.id))throw Error('備份的寵物群組 ID 重複或不正確');
+  if(typeof g.name!=='string'||!g.name.trim()||g.name!==g.name.trim()||g.name.length>40||names.has(g.name))throw Error('備份的寵物群組名稱重複或不正確');
+  if(!Array.isArray(g.members)||g.members.length<2||g.members.length>PET_GROUP_MAX_MEMBERS||new Set(g.members).size!==g.members.length||g.members.some(m=>typeof m!=='string'||!petIds.has(m)))throw Error('備份的寵物群組成員不在這份備份裡');
+  ids.add(g.id);names.add(g.name);return {id:g.id,name:g.name,members:[...g.members]}})}
+// 共同散步／玩耍計時：每個群組一份暫存，鍵含模式與帳號，重新整理不遺失，也不會被別的帳號看到。
+// 時間來源一律是這台裝置的時鐘；暫停期間不計入 duration_seconds。結束時為每位成員各寫一筆。
+function groupWalkKey(gid){return 'pawdays-group-activity:'+JSON.stringify([meta.mode,meta.user?.id||null,gid])}
+function readGroupWalk(gid){let d=null;try{d=JSON.parse(localStorage.getItem(groupWalkKey(gid))||'null')}catch{return {invalid:true}}
+ if(!d)return null;
+ if(d.v!==1||d.group_id!==gid||!Array.isArray(d.members)||!Array.isArray(d.row_ids)||d.row_ids.length!==d.members.length||!Object.hasOwn(ACTIVITY,d.type)||!Number.isFinite(d.started_at)||!Number.isInteger(d.accum)||d.accum<0||d.run_since!=null&&!Number.isFinite(d.run_since))return {invalid:true};
+ return d}
+function writeGroupWalk(gid,d){try{if(d)localStorage.setItem(groupWalkKey(gid),JSON.stringify(d));else localStorage.removeItem(groupWalkKey(gid))}catch{throw Error('裝置無法保存計時狀態，這次操作未生效')}}
+function groupWalkSeconds(d,now=Date.now()){return d.accum+(d.run_since!=null?Math.max(0,Math.floor((now-d.run_since)/1000)):0)}
+function petInRunningGroupWalk(petId){try{for(const g of readPetGroups().groups){const d=readGroupWalk(g.id);if(d&&(d.invalid||d.members.includes(petId)))return g}}catch{}return null}
+function groupObsTime(date,time){const at=new Date(date+'T'+time+':00');return Number.isFinite(at.getTime())?at:null}
+setInterval(()=>{for(const n of document.querySelectorAll('[data-group-timer]')){const d=readGroupWalk(n.dataset.groupTimer);if(d&&!d.invalid)n.textContent=timerString(groupWalkSeconds(d))}},500);
+// 首頁群組區塊：只是把成員各自的今日待辦「合併顯示」，不產生群組提醒；計數逐隻用原本的 todayTasks 算。
+function petPendingCount(petId){const keep=meta.currentPet;try{meta.currentPet=petId;return todayTasks().filter(t=>t.state!=='done').length}catch{return null}finally{meta.currentPet=keep}}
+function homeGroupStrip(){
+ if(meta.mode!=='guest')return '';const groups=readPetGroups().groups.filter(g=>g.members.length>=2);if(!groups.length)return '';
+ return '<section class="home-groups" aria-label="寵物群組">'+section('寵物群組')+groups.map(g=>{const ps=groupPets(g),w=readGroupWalk(g.id);
+  return '<div class="card home-group" data-home-group="'+esc(g.id)+'"><div class="dose-head"><strong>👥 '+esc(g.name)+'（'+ps.length+' 隻）</strong></div><p class="caption">'+ps.map(x=>{const n=petPendingCount(x.id);return esc(x.name)+(n==null?'':n?' 待辦 '+n+' 項':' 今日待辦完成')}).join('・')+'</p>'+
+  (w?'<button type="button" class="button secondary wide" data-action="petGroupWalk" data-id="'+esc(g.id)+'">⏱️ 共同活動計時中 '+(w.invalid?'（需要核對）':'<span data-group-timer="'+esc(g.id)+'">'+timerString(groupWalkSeconds(w))+'</span>')+'</button>':'')+
+  '<button type="button" class="button outline wide" data-action="petGroupRecord" data-id="'+esc(g.id)+'">一起記錄（為 '+ps.length+' 隻各記一筆）</button></div>'}).join('')+'<p class="smallprint">待辦和提醒仍逐隻計算，群組不會另外建立提醒；完成請到各自毛孩頁。</p></section>'}
 function petGroup(id){return readPetGroups().groups.find(g=>g.id===id)}
 function groupPets(g){return (g?.members||[]).map(id=>meta.state.pets.find(x=>x.id===id)).filter(Boolean)}
 function splitEvenMinor(total,n){if(!Number.isSafeInteger(total)||n<1||total<n)return null;const base=Math.floor(total/n),r=total%n;return Array.from({length:n},(_,i)=>base+(i<r?1:0))}
@@ -228,6 +259,7 @@ function petDeletionFingerprint(id){
 }
 function petHasRunningActivity(id){
  if(meta.walkScope?.scope?.[2]===id&&(meta.activeWalk||meta.walkSeconds||meta.walkSaveAttempt))return true;
+ if(meta.mode==='guest'&&petInRunningGroupWalk(id))return true;
  try{if(localStorage.getItem('pawdays-activity-draft:'+JSON.stringify([meta.mode,meta.user?.id||null,id])))return true}catch{}
  return false;
 }
@@ -1705,7 +1737,7 @@ function refreshTodayTasksModal(){
 function home(){
  const p=currentPet();if(!p)return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro();
  const summary=section('今天的摘要')+todayTaskOverview()+(upcomingVisits()[0]?visitCard(upcomingVisits()[0]):'');
- const quick=section('快速記錄')+homeRecordShortcuts();
+ const quick=homeGroupStrip()+section('快速記錄')+homeRecordShortcuts();
  return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro()+summary+routineToday()+observationToday()+quick+quickUndoNotice()+'<div class="card-note">🐾 這是測試版：健康紀錄屬飼主自行輸入，不能取代獸醫診療。用藥與回診可加入行事曆，請在 iPhone 確認行程及提醒。</div>';
 }
 /* ---------- Memories: diary + photos + date timeline without migrating existing rows ---------- */
@@ -3176,6 +3208,7 @@ async function exportPhotosAndRecords(){
   let snapshot=Object.fromEntries(TABLES.map(table=>[table,meta.state[table].map(row=>({...row}))]));
   if(sourceMode==='guest'&&(snapshot.pets.length>2||TABLES.some(t=>snapshot[t].length>5000)||TABLES.reduce((n,t)=>n+snapshot[t].length,0)>10000))throw Error('紀錄筆數超過目前 ZIP 還原上限，請先匯出純文字 JSON');
   const stillOriginal=()=>meta.mode===sourceMode&&(meta.user?.id||null)===ownerId;
+  const groupSnapshot=sourceMode==='guest'?readPetGroups().groups.filter(g=>g.members.length>=2).map(g=>({id:g.id,name:g.name,members:[...g.members]})):[];
   const c=sourceMode==='cloud'?await getClient():null;
   if(!stillOriginal())throw Error('帳號已切換，已停止備份');
   // 雲端：優先用一致快照（主表＋封存區同一時間點，見 docs/CLAUDE_ARCHIVE_SNAPSHOT_PLAN_20261030.md）。
@@ -3219,8 +3252,9 @@ async function exportPhotosAndRecords(){
   if(!stillOriginal())throw Error('帳號已切換，已停止備份');
   const baseVersion=snapshot.medications.some(m=>m.dose_pattern)||snapshot.care_routines.some(r=>r.completion_log||Number(r.repeat_times||1)>1)?4:3;
   // 有封存紀錄才升到 v5：舊版 App 會拒絕 v5，而不是靜默丟掉封存資料。
-  const manifest={schema:'pawdays-v2-full-backup',version:archived?.rows.length?5:baseVersion,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
+  const manifest={schema:'pawdays-v2-full-backup',version:groupSnapshot.length?6:archived?.rows.length?5:baseVersion,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
   if(archived)manifest.archive={status:archived.status,rows:archived.rows};
+  if(groupSnapshot.length){if(archived?.rows.length)throw Error('封存區與群組無法放在同一份備份');manifest.groups=groupSnapshot}
   const recordBytes=encoder.encode(JSON.stringify(manifest,null,2));
   if(recordBytes.length>2*1024*1024)throw Error('文字紀錄超過目前 ZIP 還原的 2 MB 上限，未產生無法還原的備份；請先匯出純文字 JSON');
   entries.unshift({name:'records.json',data:recordBytes});
@@ -3250,7 +3284,7 @@ function inspectGuestArchive(files){
  if(!bytes)throw Error('備份缺少 records.json');
  let manifest;
  try{manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw Error('無法讀取備份紀錄 JSON')}
- if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2,3,4,5].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
+ if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2,3,4,5,6].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
  if(manifest.archive!==undefined){
   const a=manifest.archive;
   if(!a||typeof a!=='object'||!['included','not_installed'].includes(a.status)||!Array.isArray(a.rows)||a.rows.length>10000||a.status==='not_installed'&&a.rows.length)throw Error('備份的封存區格式不正確');
@@ -3258,6 +3292,7 @@ function inspectGuestArchive(files){
   if(a.rows.length)throw Error('此備份含 '+a.rows.length+' 筆封存紀錄，本機試用目前無法還原封存區。請保留這個 ZIP，不要刪除。');
  }
  if(manifest.version===5&&!manifest.archive?.rows?.length)throw Error('備份版本與封存區內容不一致');
+ if(manifest.version===6!==(manifest.groups!==undefined))throw Error('備份版本與寵物群組內容不一致');
  if(!manifest.tables||typeof manifest.tables!=='object'||!Array.isArray(manifest.photos))throw Error('備份內容結構不正確');
  const data=fresh(),ids=new Set();
  let total=0;
@@ -3336,7 +3371,8 @@ function inspectGuestArchive(files){
   restorePhotos.push({id:m.id,blob:new Blob([b],{type:m.mime_type})});
  }
  if(files.size!==restorePhotos.length+1)throw Error('ZIP 包含多餘的非備份檔案');
- return {data,restorePhotos};
+ const groups=manifest.groups===undefined?[]:validateBackupGroups(manifest.groups,petIds);
+ return {data,restorePhotos,groups};
 
 }
 
@@ -3374,7 +3410,8 @@ async function restoreGuestArchive(file){
    try{old=JSON.parse(previous)}catch{throw Error('本機已經有其他資料，拒絕覆蓋')}
    if(!old||!old.state||TABLES.some(t=>['health_observations','care_routines'].includes(t)&&old.state[t]===undefined?false:!Array.isArray(old.state[t])||old.state[t].length))throw Error('已有本機資料，拒絕覆蓋');
   }
-  const {data,restorePhotos}=await readGuestBackupFile(file);
+  const {data,restorePhotos,groups}=await readGuestBackupFile(file);
+  const previousGroups=localStorage.getItem(PET_GROUP_KEY);
   const content=JSON.stringify({state:data,currentPet:data.pets[0]?.id||null});
   if(content.length>2*1024*1024)throw Error('紀錄過大，無法安全還原');
   if(meta.mode!=='guest'||meta.user||TABLES.some(t=>meta.state[t].length)||localStorage.getItem(STORE_KEY)!==previous)throw Error('本機資料已變更，為避免覆蓋而停止匯入');
@@ -3383,6 +3420,9 @@ async function restoreGuestArchive(file){
    if(restorePhotos.length){await photosTransaction(restorePhotos,'add');photosSaved=true}
    if(meta.mode!=='guest'||meta.user||TABLES.some(t=>meta.state[t].length)||localStorage.getItem(STORE_KEY)!==previous)throw Error('本機資料或帳號狀態在匯入時改變');
    localStorage.setItem(STORE_KEY,content);
+   // 群組與紀錄一起成功或一起還原：群組寫入失敗時，把紀錄放回原狀並清掉剛寫入的照片。
+   try{if(groups.length)localStorage.setItem(PET_GROUP_KEY,JSON.stringify({version:1,groups,batches:[]}));else localStorage.removeItem(PET_GROUP_KEY)}
+   catch(e){try{if(previous==null)localStorage.removeItem(STORE_KEY);else localStorage.setItem(STORE_KEY,previous);if(previousGroups==null)localStorage.removeItem(PET_GROUP_KEY);else localStorage.setItem(PET_GROUP_KEY,previousGroups)}catch{}throw Error('寵物群組無法寫入本機，整份備份未還原')}
   }catch(error){
    if(photosSaved){
     try{await photosTransaction(restorePhotos,'delete')}catch{throw Error('還原中斷且照片清理失敗，請勿繼續操作，先保留 ZIP 備份')}
@@ -3390,7 +3430,7 @@ async function restoreGuestArchive(file){
    throw error;
   }
   meta.state=data;meta.currentPet=data.pets[0]?.id||null;meta.tab='home';
-  close();render();loadLocalAvatars();toast('本機紀錄和 '+restorePhotos.length+' 張照片已還原');
+  close();render();loadLocalAvatars();toast('本機紀錄和 '+restorePhotos.length+' 張照片'+(groups.length?'、'+groups.length+' 個寵物群組':'')+'已還原');
  }finally{meta.restoring=false}
 }
 
@@ -3485,7 +3525,7 @@ if(type==='activityManual'){
 }
 if(type==='verifyBackup'){
   if(meta.mode!=='guest'||meta.user)throw Error('僅限本機試用模式檢查這類備份');
-  const {data,restorePhotos}=await readGuestBackupFile(v.archive);
+  const {data,restorePhotos,groups}=await readGuestBackupFile(v.archive);
   if(meta.mode!=='guest'||meta.user)throw Error('帳號已切換，請重新檢查備份');
   const count=TABLES.reduce((sum,t)=>sum+data[t].length,0);
   modal('備份檔案檢查通過',
@@ -3493,6 +3533,7 @@ if(type==='verifyBackup'){
    '<div class="entry"><strong>毛孩：'+data.pets.length+' 隻</strong></div>'+
    '<div class="entry"><strong>紀錄：'+count+' 筆（包含毛孩及照片索引）</strong></div>'+
    '<div class="entry"><strong>照片：'+restorePhotos.length+' 張</strong></div>'+
+   (groups.length?'<div class="entry"><strong>寵物群組：'+groups.length+' 個</strong></div>':'')+
    '<p class="smallprint">檢查通過不等於已經成功還原，也無法保證檔案永久安全保存。請保留原始 ZIP，實際還原必須在沒有任何紀錄的本機試用環境進行。</p>');
   return;
  }
@@ -3541,10 +3582,11 @@ if(type==='petGroup'){
  if(!name||name.length>40)throw Error('群組名稱需為 1～40 字');
  if(members.length<2||members.length>PET_GROUP_MAX_MEMBERS)throw Error('請選 2～10 隻毛孩');
  const gid=clean('group_id');let g=gid?d.groups.find(x=>x.id===gid):null;if(gid&&!g)throw Error('找不到這個群組，可能已被刪除');
+ const ordered=meta.state.pets.map(x=>x.id).filter(x=>members.includes(x));if(gid&&readGroupWalk(gid)&&ordered.join(',')!==g.members.join(','))throw Error('這個群組正在計時，計時結束前不能更改成員');
  if(d.groups.some(x=>x.id!==gid&&x.name===name))throw Error('已經有同名的群組');
  if(!g){if(d.groups.length>=PET_GROUP_MAX_GROUPS)throw Error('最多 20 個群組');g={id:uuid()};d.groups.push(g)}
- g.name=name;g.members=meta.state.pets.map(x=>x.id).filter(x=>members.includes(x));savePetGroups(d);openModal('pets');toast('群組已儲存');return}
-if(type==='petGroupDiary'||type==='petGroupFund'){
+ g.name=name;g.members=ordered;savePetGroups(d);openModal('pets');toast('群組已儲存');return}
+if(type==='petGroupDiary'||type==='petGroupFund'||type==='petGroupObs'){
  if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');
  if(meta.busy||meta.restoring||meta.exporting)throw Error('目前有其他資料操作進行中，請稍後再試');
  const d=readPetGroups(),g=d.groups.find(x=>x.id===clean('group_id')),ps=groupPets(g),batch=clean('batch_id');
@@ -3553,7 +3595,16 @@ if(type==='petGroupDiary'||type==='petGroupFund'){
  if(!batch||d.batches.includes(batch))throw Error('這批紀錄已經保存過了，不會重複新增');
  if(!validRecordDate(v.occurred_on))throw Error('日期不正確');
  let table,rows;
- if(type==='petGroupDiary'){
+ if(type==='petGroupObs'){
+  const kind=v.kind,spec=Object.hasOwn(OBSERVATIONS,kind)?OBSERVATIONS[kind]:null;if(!spec)throw Error('觀察類型不正確');
+  if(!spec.choices.some(([x])=>x===v.status))throw Error('請選擇'+spec.label+'狀態');
+  if(!TIME_RE.test(v.event_time||''))throw Error('請填寫事件時間');
+  const at=groupObsTime(v.occurred_on,v.event_time);if(!at||at.getTime()>Date.now()+5*60000)throw Error('事件時間不能晚於現在');
+  const rawCount=clean('event_count');let count=null;
+  if(spec.count){if(v.status==='none')count=0;else if(rawCount){if(!/^\d+$/.test(rawCount)||Number(rawCount)<1||Number(rawCount)>100)throw Error('次數請填 1 至 100 的整數');if(['unobserved','unknown'].includes(v.status))throw Error('未觀察或不確定時不要填次數');count=Number(rawCount)}}
+  table='health_observations';const stamp=new Date().toISOString();
+  rows=ps.map(x=>validateObservation({pet_id:x.id,kind,status:v.status,occurred_at:at.toISOString(),occurred_on:v.occurred_on,utc_offset_minutes:-at.getTimezoneOffset(),amount:null,unit:null,event_count:count,food_type:'',note:clean('note'),recorded_by:null,revision:1,updated_at:stamp}));
+ }else if(type==='petGroupDiary'){
   if(!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫心情和內容');
   table='diary_entries';rows=ps.map(x=>({pet_id:x.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));
  }else{
@@ -3568,7 +3619,7 @@ if(type==='petGroupDiary'||type==='petGroupFund'){
   saveGuest();
  }catch(e){meta.state[table]=previous;throw Error((e.message||'未能保存')+'；這批紀錄全部未寫入')}finally{meta.busy=false}
  try{savePetGroups({...d,batches:[...d.batches,batch]})}catch{}
- render();close();toast(rows.length===1?'已記在「'+ps[0].name+'」':'已為 '+rows.length+' 隻毛孩各記一筆');return}
+ render();close();const savedFor=ps.filter(x=>rows.some(r=>r.pet_id===x.id)).map(x=>x.name);toast(savedFor.length===1?'已記在「'+savedFor[0]+'」':'已為 '+savedFor.join('、')+' 各記一筆');return}
 if(type==='petDelete'){
  if(meta.mode!=='guest')throw Error('雲端帳號刪除毛孩尚未開通');
  if(meta.busy||meta.restoring||meta.exporting)throw Error('目前有其他資料操作進行中，請稍後再試');
@@ -4009,15 +4060,58 @@ if(action==='petGroupEdit'){
  return modal(g?'編輯群組':'新增群組','<form data-form="petGroup"><input type="hidden" name="group_id" value="'+esc(g?.id||'')+'">'+field('群組名稱','group_name','text','required maxlength="40" value="'+esc(g?.name||'')+'" placeholder="例如：家裡的貓"')+
   '<label class="field">成員（2～10 隻）</label><div class="batch-chips">'+meta.state.pets.map(x=>'<label><input type="checkbox" name="member" value="'+esc(x.id)+'"'+(chosen.has(x.id)?' checked':'')+'><span>'+esc(x.name)+'</span></label>').join('')+'</div>'+
   '<button type="submit" class="button wide">儲存群組</button>'+(g?'<button type="button" class="button danger wide" data-action="petGroupDelete" data-id="'+esc(g.id)+'">刪除群組（紀錄會保留）</button>':'')+'</form>')}
+if(action==='groupObsKind'){if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');if(!Object.hasOwn(OBSERVATIONS,slot))throw Error('觀察類型不正確');meta.groupObsKind=slot;return handleAction('petGroupObs',id)}
+if(['groupWalkStart','groupWalkPause','groupWalkResume','groupWalkCancel','groupWalkSave'].includes(action)){
+ if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');
+ const g=petGroup(id);if(!g&&action!=='groupWalkCancel')throw Error('找不到這個群組');
+ const d=readGroupWalk(id),now=Date.now();
+ if(action==='groupWalkStart'){
+  if(d)throw Error('這個群組已經在計時中');const ps=groupPets(g);if(ps.length<2)throw Error('群組至少要有兩隻毛孩');
+  const busy=ps.find(x=>petHasRunningActivity(x.id));if(busy)throw Error('「'+busy.name+'」已有進行中的活動計時，請先結束或取消，避免同一段時間重複記錄');
+  const type=document.querySelector('.modal [name=group_walk_type]:checked')?.value||'walk';if(!Object.hasOwn(ACTIVITY,type))throw Error('活動類型不正確');
+  writeGroupWalk(id,{v:1,group_id:id,members:[...g.members],row_ids:g.members.map(()=>uuid()),type,started_at:now,run_since:now,accum:0,clock:'device'});
+  return handleAction('petGroupWalk',id)}
+ if(!d)throw Error('沒有進行中的群組計時');
+ if(action==='groupWalkCancel'){writeGroupWalk(id,null);close();toast('已取消這次群組計時，沒有保存任何紀錄');return}
+ if(d.invalid)throw Error('計時暫存無法讀取，請取消後重新開始');
+ if(action==='groupWalkPause'){if(d.run_since!=null)writeGroupWalk(id,{...d,accum:groupWalkSeconds(d,now),run_since:null});return handleAction('petGroupWalk',id)}
+ if(action==='groupWalkResume'){if(d.run_since==null)writeGroupWalk(id,{...d,run_since:now});return handleAction('petGroupWalk',id)}
+ // 結束並保存：成員在計時期間被改動、或有毛孩已被刪除，就不自動猜測該記給誰。
+ if(meta.busy||meta.restoring||meta.exporting)throw Error('目前有其他資料操作進行中，請稍後再試');
+ const seconds=groupWalkSeconds(d,now);if(seconds<1)throw Error('請先開始計時');if(seconds>86400)throw Error('活動超過 24 小時，請取消後到各自毛孩頁補登');
+ if(g.members.join(',')!==d.members.join(','))throw Error('計時期間群組成員已變動，為避免記錯毛孩，請取消後重新開始');
+ const ended=new Date(now).toISOString(),started=new Date(d.started_at).toISOString(),existing=new Set(meta.state.walk_sessions.map(r=>r.id));
+ const rows=d.members.map((pid,i)=>({id:d.row_ids[i],pet_id:pid,started_at:started,ended_at:ended,duration_seconds:seconds,activity_type:d.type,entry_mode:'timer',created_at:ended})).filter(r=>!existing.has(r.id));
+ const previous=meta.state.walk_sessions.map(r=>({...r}));meta.busy=true;
+ try{meta.state.walk_sessions.push(...rows);saveGuest()}catch(e){meta.state.walk_sessions=previous;throw Error((e.message||'未能保存')+'；這次群組活動全部未寫入，計時仍保留')}finally{meta.busy=false}
+ try{writeGroupWalk(id,null)}catch{}
+ render();close();toast('已為 '+d.members.map(id=>meta.state.pets.find(x=>x.id===id)?.name||id).join('、')+' 各記一筆'+ACTIVITY[d.type][1]+'（'+timerString(seconds)+'）');return}
 if(action==='petGroupDelete'){
  if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');
  const d=readPetGroups(),g=d.groups.find(x=>x.id===id);if(!g)throw Error('找不到這個群組');
+ if(readGroupWalk(id))throw Error('這個群組正在計時，請先結束或取消計時再刪除');
  savePetGroups({...d,groups:d.groups.filter(x=>x.id!==id)});openModal('pets');toast('已刪除群組「'+g.name+'」；各毛孩的紀錄都保留');return}
-if(action==='petGroupRecord'||action==='petGroupDiary'||action==='petGroupFund'){
+if(['petGroupRecord','petGroupDiary','petGroupFund','petGroupWalk','petGroupObs'].includes(action)){
  if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');
  const g=petGroup(id),ps=groupPets(g);if(!g)throw Error('找不到這個群組');if(ps.length<2)throw Error('群組至少要有兩隻毛孩');
  const who='<p class="card-note" data-group-who>將為 '+ps.length+' 隻各記一筆：'+esc(ps.map(x=>x.name).join('、'))+'</p>',hidden='<input type="hidden" name="group_id" value="'+esc(g.id)+'"><input type="hidden" name="batch_id" value="'+esc(uuid())+'"><input type="hidden" name="members_sig" value="'+esc(g.members.join(','))+'">';
- if(action==='petGroupRecord')return modal('「'+g.name+'」一起記錄',who+'<button class="button wide" data-action="petGroupDiary" data-id="'+esc(g.id)+'">📔 共同日記</button><button class="button secondary wide" data-action="petGroupFund" data-id="'+esc(g.id)+'">🧾 共同支出</button><p class="smallprint">用藥每隻劑量不同，請在各自的毛孩頁記錄。</p>');
+ if(action==='petGroupRecord')return modal('「'+g.name+'」一起記錄',who+'<button class="button wide" data-action="petGroupDiary" data-id="'+esc(g.id)+'">📔 共同日記</button><button class="button secondary wide" data-action="petGroupFund" data-id="'+esc(g.id)+'">🧾 共同支出</button><button class="button secondary wide" data-action="petGroupWalk" data-id="'+esc(g.id)+'">🌳 共同散步／玩耍'+(readGroupWalk(g.id)?'（計時中）':'')+'</button><button class="button secondary wide" data-action="petGroupObs" data-id="'+esc(g.id)+'">👀 共同觀察</button><p class="smallprint">用藥與醫療每隻情況不同，不提供群組一鍵記錄，請在各自的毛孩頁記錄。</p>');
+ if(action==='petGroupWalk'){
+  const d=readGroupWalk(g.id);
+  if(d?.invalid)return modal('共同散步：'+g.name,'<p class="card-note">這個群組的計時暫存無法讀取，為避免記錯時間，請取消後重新開始。</p><button class="button danger wide" data-action="groupWalkCancel" data-id="'+esc(g.id)+'">取消這次計時</button>');
+  if(!d)return modal('共同散步：'+g.name,who+'<label class="field">活動類型</label><div class="batch-chips">'+Object.entries(ACTIVITY).map(([k,[e,l]],i)=>'<label><input type="radio" name="group_walk_type" value="'+k+'"'+(i?'':' checked')+'><span>'+e+' '+esc(l)+'</span></label>').join('')+'</div><p class="smallprint">時間以這台裝置的時鐘計算；暫停的時間不算進活動時間。重新整理頁面不會中斷計時。</p><button class="button wide" data-action="groupWalkStart" data-id="'+esc(g.id)+'">▶️ 開始計時</button>');
+  const names=d.members.map(id=>meta.state.pets.find(x=>x.id===id)?.name||'（已刪除的毛孩）');
+  return modal('共同'+ACTIVITY[d.type][1]+'：'+g.name,'<p class="card-note" data-group-who>計時中，結束時將為 '+d.members.length+' 隻各記一筆：'+esc(names.join('、'))+'</p><div class="timer" data-group-timer="'+esc(g.id)+'">'+timerString(groupWalkSeconds(d))+'</div><p class="smallprint">開始於 '+esc(new Date(d.started_at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}))+(d.run_since==null?'・已暫停':'')+'</p>'+
+   (d.run_since==null?'<button class="button secondary wide" data-action="groupWalkResume" data-id="'+esc(g.id)+'">▶️ 繼續</button>':'<button class="button secondary wide" data-action="groupWalkPause" data-id="'+esc(g.id)+'">⏸️ 暫停</button>')+
+   '<button class="button wide" data-action="groupWalkSave" data-id="'+esc(g.id)+'">✅ 結束並保存</button><button class="button outline wide" data-action="groupWalkCancel" data-id="'+esc(g.id)+'">取消這次計時（不保存）</button>')}
+ if(action==='petGroupObs'){
+  const kind=Object.hasOwn(OBSERVATIONS,meta.groupObsKind)?meta.groupObsKind:null;meta.groupObsKind=null;
+  if(!kind)return modal('共同觀察：'+g.name,who+'<div class="batch-chips">'+Object.entries(OBSERVATIONS).map(([k,o])=>'<button type="button" class="mini-button" data-action="groupObsKind" data-id="'+esc(g.id)+'" data-slot="'+k+'">'+o.emoji+' '+esc(o.label)+'</button>').join('')+'</div><p class="smallprint">每隻各記一筆相同狀態。份量每隻不同，群組不代填克數或毫升；需要時請到各自毛孩頁補上。</p>');
+  const spec=OBSERVATIONS[kind],now=new Date();
+  return modal('共同觀察：'+spec.label,'<form data-form="petGroupObs">'+hidden+'<input type="hidden" name="kind" value="'+kind+'">'+who+field('事件日期','occurred_on','date','required value="'+localDate()+'"')+field('事件時間','event_time','time','required value="'+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'"')+
+   '<fieldset class="observation-choices"><legend>'+esc(spec.label)+'狀態（請選一項）</legend>'+spec.choices.map(([val,l])=>'<label><input type="radio" name="status" value="'+val+'" required><span>'+esc(l)+'</span></label>').join('')+'</fieldset>'+
+   (spec.count?field('次數（可略過；選「沒有」會記為 0 次）','event_count','number','min="1" max="100" step="1" inputmode="numeric"'):'')+
+   '<label class="field">備註（可略過）</label><textarea class="input" name="note" maxlength="2000"></textarea><button class="button wide" type="submit">為每隻各記一筆</button></form>')}
  if(action==='petGroupDiary')return modal('共同日記：'+g.name,'<form data-form="petGroupDiary">'+hidden+who+field('日期','occurred_on','date','value="'+localDate()+'" required')+'<label class="field">心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">一起做了什麼</label><textarea class="input" maxlength="5000" name="note" required placeholder="例如：一起去公園"></textarea><button class="button wide" type="submit">為每隻各存一篇</button></form>');
  return modal('共同支出：'+g.name,'<form data-form="petGroupFund">'+hidden+who+field('總金額 NT$','amount','number','min="1" max="999999999" step="1" inputmode="numeric" required')+fundCatChips('')+
   '<label class="field">怎麼記</label><div class="batch-chips"><label><input type="radio" name="split" value="even" required><span>平均分攤</span></label><label><input type="radio" name="split" value="first"><span>整筆記在「'+esc(ps[0].name)+'」</span></label></div><p class="card-note" data-group-fund-preview aria-live="polite">請先選擇分攤方式</p>'+
@@ -4104,7 +4198,7 @@ if(action==='dose'||action==='doseOn'){
 }
 if(action==='resumeWalkDraft')return restoreWalkDraft();
 if(action==='discardWalkDraft'){if(meta.activeWalk||meta.walkSeconds)throw Error('請先取消目前計時');clearWalkDraft();render();return}
-if(action==='walkToggle'){if(!meta.activeWalk&&!meta.walkSeconds&&readWalkDraft())throw Error('請先恢復或取消未結束的活動，原計時已保留');if(meta.walkSaveAttempt)throw Error('上一筆保存結果尚待確認，請先重試保存');if(meta.activeWalk){meta.walkSeconds=walkElapsed();meta.activeWalk=null}else meta.activeWalk=Date.now();checkpointWalk();render();return}
+if(action==='walkToggle'){if(!meta.activeWalk&&!meta.walkSeconds&&meta.mode==='guest'&&currentPet()){const gw=petInRunningGroupWalk(currentPet().id);if(gw)throw Error('「'+currentPet().name+'」正在群組「'+gw.name+'」的共同活動計時中，請先在群組結束或取消')}if(!meta.activeWalk&&!meta.walkSeconds&&readWalkDraft())throw Error('請先恢復或取消未結束的活動，原計時已保留');if(meta.walkSaveAttempt)throw Error('上一筆保存結果尚待確認，請先重試保存');if(meta.activeWalk){meta.walkSeconds=walkElapsed();meta.activeWalk=null}else meta.activeWalk=Date.now();checkpointWalk();render();return}
 if(action==='walkReset'){if(!meta.activeWalk&&!meta.walkSeconds&&readWalkDraft())throw Error('請先恢復活動，或使用上方取消這次活動');if(meta.walkSaveAttempt)throw Error('上一筆保存結果尚待確認，請先重試保存');meta.activeWalk=null;meta.walkSeconds=0;clearWalkDraft();render();toast('已取消未儲存的活動計時');return}
 if(action==='walkSave')return saveCurrentWalk();
 if(action==='viewPhoto'){const ownerId=meta.user?.id,petId=currentPet()?.id;if(meta.mode==='cloud'&&(Date.now()>=meta.photoLinksExpiresAt||!meta.photoUrls[id])){await refreshGalleryPhotos();if(meta.mode!=='cloud'||meta.user?.id!==ownerId||currentPet()?.id!==petId||meta.tab!=='gallery')return;if(Date.now()>=meta.photoLinksExpiresAt)return toast('照片連結更新失敗，請稍後重試')}const media=meta.state.media_assets.find(x=>x.id===id),url=meta.photoUrls[id];if(!media||!url)return toast('照片尚未載入，請重新開啟相簿');return modal('照片回憶',`<img style="width:100%;max-height:60dvh;object-fit:contain;border-radius:13px" alt="毛孩照片" src="${esc(url)}"><p class="smallprint">${esc(new Date(media.created_at).toLocaleString('zh-TW'))} · 私人照片</p><a class="button wide" style="text-decoration:none;display:block;text-align:center" href="${esc(url)}" download="pawdays-photo">查看／儲存照片</a>`)}

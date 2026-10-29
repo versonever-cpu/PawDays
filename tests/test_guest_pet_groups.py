@@ -95,7 +95,7 @@ with sync_playwright() as pw:
     open_pets();assert p.locator('.modal [data-action=petGroupEdit]:not([data-id])').count()==0 and '最多 20 個群組' in p.locator('.modal').inner_text()
     print('ok   20-group limit enforced in the UI')
     ev("()=>{meta.mode='cloud';meta.user={id:'u1'};close();openModal('pets')}")
-    assert p.locator('[data-action=petGroupEdit],[data-action=petGroupRecord]').count()==0 and '尚未開通' in p.locator('.modal').inner_text()
+    assert p.locator('.modal [data-action=petGroupEdit],.modal [data-action=petGroupRecord]').count()==0 and '尚未開通' in p.locator('.modal').inner_text()
     print('ok   cloud mode shows not-yet-available instead of group controls')
     assert not errors,errors
     b.close()
