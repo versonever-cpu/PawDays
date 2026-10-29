@@ -24,11 +24,14 @@ set local statement_timeout = '60s';
 create table if not exists public.storage_cleanup_queue (
   object_path text primary key check (char_length(object_path) between 3 and 512),
   owner_id uuid not null,
-  reason text not null check (reason in ('media_deleted')),
+  reason text not null check (reason in ('media_deleted','document_deleted')),
   queued_at timestamptz not null default now(),
   constraint storage_cleanup_owner_path check (object_path like owner_id::text || '/%')
 );
 alter table public.storage_cleanup_queue add column if not exists checks integer not null default 0;
+-- 照片在 pawdays-private；v35 的文件在 pawdays-documents。路徑都以 uuid 命名，不會跨 bucket 重複。
+alter table public.storage_cleanup_queue add column if not exists bucket_id text not null default 'pawdays-private'
+  check (bucket_id in ('pawdays-private','pawdays-documents'));
 alter table public.storage_cleanup_queue add column if not exists last_checked_at timestamptz;
 create index if not exists storage_cleanup_owner_idx on public.storage_cleanup_queue(owner_id, queued_at);
 alter table public.storage_cleanup_queue enable row level security;
@@ -55,9 +58,9 @@ begin
   if p_paths is null or cardinality(p_paths) = 0 or cardinality(p_paths) > 100 then
     raise exception 'Give 1 to 100 paths' using errcode = '23514';
   end if;
-  for r in select q.object_path from public.storage_cleanup_queue q
+  for r in select q.object_path, q.bucket_id from public.storage_cleanup_queue q
             where q.owner_id = me and q.object_path = any(p_paths) order by q.object_path for update loop
-    if exists (select 1 from storage.objects o where o.bucket_id = 'pawdays-private' and o.name = r.object_path) then
+    if exists (select 1 from storage.objects o where o.bucket_id = r.bucket_id and o.name = r.object_path) then
       update public.storage_cleanup_queue set checks = checks + 1, last_checked_at = now() where object_path = r.object_path;
       present := present || r.object_path;
     else
@@ -122,7 +125,7 @@ begin
   if me is null or nm is null then raise exception 'Pet access denied' using errcode = '42501'; end if;
   -- 內容指紋：每一列完整內容的雜湊（依雜湊排序，與實體順序無關）。筆數相同但內容不同也會變。
   foreach t in array array['diary_entries','health_records','medications','medication_logs','fund_transactions','walk_sessions',
-                           'health_observations','care_routines','record_archive','completed_record_retention','pet_group_members','media_assets'] loop
+                           'health_observations','care_routines','record_archive','completed_record_retention','pet_group_members','media_assets','pet_documents'] loop
     if to_regclass('public.' || t) is not null then
       execute format('select count(*), coalesce(md5(string_agg(md5(to_jsonb(x)::text), '','' order by md5(to_jsonb(x)::text))), '''')
                         from public.%I x where x.pet_id = $1 and x.owner_id = $2', t) into n, h using p_pet_id, me;
@@ -165,7 +168,7 @@ begin
   -- 內容指紋涵蓋這個帳號擁有的所有資料表（存在才算）。
   foreach t in array array['pets','diary_entries','health_records','medications','medication_logs','fund_transactions','walk_sessions',
                            'health_observations','care_routines','record_archive','completed_record_retention','media_assets',
-                           'pet_groups','pet_group_members'] loop
+                           'pet_groups','pet_group_members','pet_documents'] loop
     if to_regclass('public.' || t) is not null then
       execute format('select coalesce(md5(string_agg(md5(to_jsonb(x)::text), '','' order by md5(to_jsonb(x)::text))), '''')
                         from public.%I x where x.owner_id = $1', t) into h using me;

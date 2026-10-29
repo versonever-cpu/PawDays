@@ -242,13 +242,55 @@ function petGroupsSection(){
  return '<div class="line"></div><h3 class="pet-group-title">寵物群組</h3><p class="smallprint">把幾隻毛孩放在一起，一次幫每隻各記一筆。群組只是分類：刪除群組不會刪除任何紀錄。</p>'+
   groups.map(g=>{const ps=groupPets(g);return '<div class="pet-card" data-pet-group="'+esc(g.id)+'"><div class="entry-emoji pet-face">👥</div><div class="pet-meta"><strong>'+esc(g.name)+'</strong><small>'+(ps.length?esc(ps.map(x=>x.name).join('、')):'沒有成員')+'</small></div><button class="mini-button" data-action="petGroupEdit" data-id="'+esc(g.id)+'">編輯</button><button class="mini-button" data-action="petGroupRecord" data-id="'+esc(g.id)+'"'+(ps.length<2?' disabled':'')+'>一起記錄</button></div>'}).join('')+
   (meta.state.pets.length<2?'<p class="smallprint">至少要有兩隻毛孩才能建立群組。</p>':groups.length>=PET_GROUP_MAX_GROUPS?'<p class="smallprint">最多 20 個群組。</p>':'<button class="button outline wide" data-action="petGroupEdit">＋ 新增群組</button>')}
+/* PD-17 毛孩文件（本機試用版）：疫苗證明、晶片登記、保單、健檢報告等 PDF／照片。
+   中繼資料存在獨立本機鍵，原檔位元組存在獨立 IndexedDB（不動照片資料庫），只在這台裝置上，
+   不產生任何可被猜到的公開連結。雲端版需要另外的資料表與私有 Storage 路徑（見 docs/PET_DOCUMENTS.md）。 */
+const DOC_KEY='pawdays-documents-v1:guest',DOC_DB='pawdays-docs-v1',DOC_MAX_BYTES=10*1024*1024,DOC_MAX_PER_PET=50;
+const DOC_TYPES=[['vaccine','💉','疫苗證明'],['microchip','🔖','晶片登記'],['insurance','🛡️','保險單'],['checkup','🩺','健檢報告'],['other','📄','其他文件']];
+const DOC_MIMES={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+function docType(k){return DOC_TYPES.find(([x])=>x===k)||DOC_TYPES[4]}
+function validDocMeta(d){
+ return Boolean(d&&typeof d==='object'&&!Array.isArray(d)&&typeof d.id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(d.id)&&typeof d.pet_id==='string'&&d.pet_id&&
+  DOC_TYPES.some(([k])=>k===d.category)&&typeof d.title==='string'&&d.title===d.title.trim()&&d.title.length>=1&&d.title.length<=60&&
+  (d.doc_date===''||typeof d.doc_date==='string'&&validDate(d.doc_date))&&typeof d.note==='string'&&d.note.length<=500&&
+  Object.hasOwn(DOC_MIMES,d.mime_type)&&Number.isSafeInteger(d.size_bytes)&&d.size_bytes>0&&d.size_bytes<=DOC_MAX_BYTES&&
+  typeof d.file_name==='string'&&d.file_name.length<=120&&typeof d.created_at==='string'&&Number.isFinite(Date.parse(d.created_at))&&
+  Object.keys(d).every(k=>['id','pet_id','category','title','doc_date','note','mime_type','size_bytes','file_name','pages','created_at','updated_at'].includes(k))&&
+  (d.pages==null||Number.isInteger(d.pages)&&d.pages>=1&&d.pages<=2000))}
+function readDocs(){let d=null;try{d=JSON.parse(localStorage.getItem(DOC_KEY)||'null')}catch{d=null}return (Array.isArray(d?.docs)?d.docs:[]).filter(validDocMeta)}
+function saveDocs(list){try{localStorage.setItem(DOC_KEY,JSON.stringify({version:1,docs:list}))}catch{throw Error('本機儲存空間不足，文件資訊未保存')}}
+function petDocs(petId){return readDocs().filter(d=>d.pet_id===petId).sort((a,b)=>(b.doc_date||b.created_at).localeCompare(a.doc_date||a.created_at)||a.id.localeCompare(b.id))}
+function sniffDocMime(b){
+ if(b.length>=5&&String.fromCharCode(...b.subarray(0,5))==='%PDF-')return 'application/pdf';
+ if(b.length>=3&&b[0]===255&&b[1]===216&&b[2]===255)return 'image/jpeg';
+ if(b.length>=8&&[137,80,78,71,13,10,26,10].every((x,i)=>b[i]===x))return 'image/png';
+ if(b.length>=12&&String.fromCharCode(...b.subarray(0,4))==='RIFF'&&String.fromCharCode(...b.subarray(8,12))==='WEBP')return 'image/webp';
+ return null}
+// 只是顯示用的頁數估算（數 /Type /Page，不含 /Pages）；讀不到就不顯示，不影響保存。
+function pdfPageCount(b){try{const t=new TextDecoder('latin1').decode(b);const n=(t.match(/\/Type\s*\/Page(?![a-zA-Z])/g)||[]).length;return n>=1&&n<=2000?n:null}catch{return null}}
+function docDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error('目前環境不支援 IndexedDB，無法保存文件'));const req=indexedDB.open(DOC_DB,1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error('無法開啟本機文件資料庫'))})}
+async function docTx(mode,fn){const db=await docDb();return new Promise((resolve,reject)=>{const tx=db.transaction('files',mode),store=tx.objectStore('files');let out;try{out=fn(store)}catch(e){db.close();reject(e);return}tx.oncomplete=()=>{db.close();resolve(out?.result??out)};tx.onabort=()=>{const e=tx.error;db.close();reject(e||Error('本機文件資料庫交易失敗'))};tx.onerror=()=>{}})}
+// 以位元組（Uint8Array）保存，WebKit 對 IndexedDB 內的 Blob 支援不穩定。
+function docPutMany(rows){return docTx('readwrite',st=>{for(const r of rows)st.put({type:r.mime,bytes:r.bytes},r.id)})}
+function docDeleteMany(ids){return docTx('readwrite',st=>{for(const id of ids)st.delete(id)})}
+async function docGet(id){const r=await docTx('readonly',st=>st.get(id));return r&&r.bytes?new Blob([r.bytes],{type:r.type}):null}
+function docSizeText(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function revokeDocUrl(){if(meta.docUrl){try{URL.revokeObjectURL(meta.docUrl)}catch{}meta.docUrl=null}}
+function docForm(d,petId){
+ return '<form data-form="'+(d?'docEdit':'docAdd')+'">'+(d?'<input type="hidden" name="doc_id" value="'+esc(d.id)+'"><input type="hidden" name="doc_rev" value="'+esc(d.updated_at||d.created_at)+'">':'<input type="hidden" name="pet_id" value="'+esc(petId)+'"><label class="button secondary wide file-button">📎 選擇 PDF 或照片（10 MB 以內）<input type="file" name="doc_file" accept="application/pdf,image/jpeg,image/png,image/webp" required data-file-label></label>')+
+  '<label class="field" for="field-doc_category">文件類型</label><select class="input" id="field-doc_category" name="doc_category"><option value="">請選擇</option>'+DOC_TYPES.map(([k,e,l])=>'<option value="'+k+'"'+(d?.category===k?' selected':'')+'>'+e+' '+l+'</option>').join('')+'</select>'+
+  field('文件名稱','doc_title','text','maxlength="60" required placeholder="例如：狂犬病疫苗 2026" value="'+esc(d?.title||'')+'"')+
+  field('文件日期（可略過）','doc_date','date','value="'+esc(d?.doc_date||'')+'"')+
+  '<label class="field" for="field-doc_note">備註（可略過）</label><textarea class="input" id="field-doc_note" name="doc_note" maxlength="500" placeholder="例如：保單號碼末四碼、到期日">'+esc(d?.note||'')+'</textarea>'+
+  '<button class="button wide" type="submit">'+(d?'儲存變更':'保存文件')+'</button>'+(d?'<button type="button" class="button danger wide" data-action="docDeleteAsk" data-id="'+esc(d.id)+'">刪除這份文件…</button>':'')+
+  '<p class="smallprint">文件只存在這台裝置；完整備份 ZIP 會一起帶走。PawDays 不判讀文件內容。</p></form>'}
 function petDeletionCounts(id){const counts={};for(const t of TABLES.filter(t=>t!=='pets'))counts[t]=meta.state[t].filter(r=>r.pet_id===id).length;return counts}
 function petDeletionFingerprint(id){
  // The confirmation must change when any affected record changes, even if counts do not.
  // This is a local stale-preview guard, not an authorization token; server deletes use RLS.
  const snapshot=TABLES.map(t=>[t,meta.state[t].filter(r=>(t==='pets'?r.id:r.pet_id)===id)
   .slice().sort((a,b)=>String(a.id).localeCompare(String(b.id)))]);
- const text=JSON.stringify([meta.mode,meta.user?.id||null,id,snapshot]);
+ const text=JSON.stringify([meta.mode,meta.user?.id||null,id,snapshot,meta.mode==='guest'?petDocs(id):[]]);
  let h1=0x811c9dc5,h2=0x9e3779b9;
  for(let i=0;i<text.length;i++){
   const unit=text.charCodeAt(i);
@@ -1846,7 +1888,7 @@ function changeMemoryMonth(delta){
 
 function diary(){if(!currentPet())return home();const items=owned('diary_entries').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));return heading('回憶日記','每天都有值得留下的一個瞬間。')+memoryNavigation('diary')+`<button class="button wide" data-action="addDiary">＋ 記錄今天的故事</button>`+'<button type="button" class="button outline wide" data-action="recordSearch">⌕ 搜尋所有紀錄</button>'+anniversaries()+section('回憶時間軸')+(items.length?items.map(d=>row(moodIcon[d.mood]||'🐾',d.note,d.occurred_on,editButton('editDiary',d.id))).join(''):empty('還沒有日記。<br>從今天的第一個小故事開始。'))}
 function health(){if(!currentPet())return home();const rs=owned('health_records').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));const ms=owned('medications').slice().sort((a,b)=>medicationPriority(a)-medicationPriority(b)||String(a.id).localeCompare(String(b.id)));const logs=owned('medication_logs');const today=localDate();const visits=upcomingVisits();
-return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div>${section('用藥與提醒')}`+
+return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div><button class="button outline wide" data-action="petDocuments">📁 毛孩文件${meta.mode==='guest'&&petDocs(currentPet().id).length?'（'+petDocs(currentPet().id).length+'）':''}</button>${section('用藥與提醒')}`+
 (ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong>${esc(m.name)}${m.dose?` <span class="dose">${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'✔ 療程已結束'}${m.instructions?' · '+esc(m.instructions):''}</small></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>新增後可加入 iPhone 行事曆提醒。'))+
 `<p class="caption">提醒由 iPhone 行事曆發出；打卡按鈕只用來保存紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${weightLabel(r.weight_kg)}`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
 /* Expense categories ride in a controlled first note line ("分類：醫療") so no schema change is needed. */
@@ -3226,6 +3268,7 @@ async function exportPhotosAndRecords(){
   let snapshot=Object.fromEntries(TABLES.map(table=>[table,meta.state[table].map(row=>({...row}))]));
   if(sourceMode==='guest'&&(snapshot.pets.length>2||TABLES.some(t=>snapshot[t].length>5000)||TABLES.reduce((n,t)=>n+snapshot[t].length,0)>10000))throw Error('紀錄筆數超過目前 ZIP 還原上限，請先匯出純文字 JSON');
   const stillOriginal=()=>meta.mode===sourceMode&&(meta.user?.id||null)===ownerId;
+  const docSnapshot=sourceMode==='guest'?readDocs().filter(d=>snapshot.pets.some(x=>x.id===d.pet_id)).map(d=>({...d})):[];
   const groupSnapshot=sourceMode==='guest'?readPetGroups().groups.filter(g=>g.members.length>=2).map(g=>({id:g.id,name:g.name,members:[...g.members]})):[];
   const c=sourceMode==='cloud'?await getClient():null;
   if(!stillOriginal())throw Error('帳號已切換，已停止備份');
@@ -3268,11 +3311,24 @@ async function exportPhotosAndRecords(){
    entries.push({name:filename,data:new Uint8Array(await blob.arrayBuffer())});
   }
   if(!stillOriginal())throw Error('帳號已切換，已停止備份');
+  // 文件（本機）：中繼資料在開始時就凍結；原檔讀不到就停止，避免做出缺檔的備份。
+  const docFiles=[];
+  for(const d of docSnapshot){
+   let blob;try{blob=await docGet(d.id)}catch{blob=null}
+   if(!stillOriginal())throw Error('備份文件讀取期間帳號已切換，已停止備份');
+   if(!blob||blob.size!==d.size_bytes)throw Error('文件「'+d.title+'」的原檔遺失或大小不符，備份未完成；可先刪除該文件或重新加入');
+   total+=blob.size;if(total>limit)throw Error('照片與文件總量超過單次 50 MB 上限，請先刪除或另存部分文件');
+   const file='documents/'+d.id+'.'+DOC_MIMES[d.mime_type];
+   docFiles.push(file);entries.push({name:file,data:new Uint8Array(await blob.arrayBuffer())});
+  }
+  if(!stillOriginal())throw Error('帳號已切換，已停止備份');
   const baseVersion=snapshot.medications.some(m=>m.dose_pattern)||snapshot.care_routines.some(r=>r.completion_log||Number(r.repeat_times||1)>1)?4:3;
   // 有封存紀錄才升到 v5：舊版 App 會拒絕 v5，而不是靜默丟掉封存資料。
-  const manifest={schema:'pawdays-v2-full-backup',version:groupSnapshot.length?6:archived?.rows.length?5:baseVersion,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
+  const manifest={schema:'pawdays-v2-full-backup',version:docSnapshot.length?7:groupSnapshot.length?6:archived?.rows.length?5:baseVersion,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
   if(archived)manifest.archive={status:archived.status,rows:archived.rows};
   if(groupSnapshot.length){if(archived?.rows.length)throw Error('封存區與群組無法放在同一份備份');manifest.groups=groupSnapshot}
+  // v7＝含文件（群組可有可無）；舊版 App 只認到 v6，會拒絕而不是默默丟掉文件。
+  if(docSnapshot.length){if(archived?.rows.length)throw Error('封存區與文件無法放在同一份備份');manifest.documents=docSnapshot}
   const recordBytes=encoder.encode(JSON.stringify(manifest,null,2));
   if(recordBytes.length>2*1024*1024)throw Error('文字紀錄超過目前 ZIP 還原的 2 MB 上限，未產生無法還原的備份；請先匯出純文字 JSON');
   entries.unshift({name:'records.json',data:recordBytes});
@@ -3302,7 +3358,7 @@ function inspectGuestArchive(files){
  if(!bytes)throw Error('備份缺少 records.json');
  let manifest;
  try{manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw Error('無法讀取備份紀錄 JSON')}
- if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2,3,4,5,6].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
+ if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2,3,4,5,6,7].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
  if(manifest.archive!==undefined){
   const a=manifest.archive;
   if(!a||typeof a!=='object'||!['included','not_installed'].includes(a.status)||!Array.isArray(a.rows)||a.rows.length>10000||a.status==='not_installed'&&a.rows.length)throw Error('備份的封存區格式不正確');
@@ -3310,7 +3366,8 @@ function inspectGuestArchive(files){
   if(a.rows.length)throw Error('此備份含 '+a.rows.length+' 筆封存紀錄，本機試用目前無法還原封存區。請保留這個 ZIP，不要刪除。');
  }
  if(manifest.version===5&&!manifest.archive?.rows?.length)throw Error('備份版本與封存區內容不一致');
- if(manifest.version===6!==(manifest.groups!==undefined))throw Error('備份版本與寵物群組內容不一致');
+ if(manifest.groups!==undefined&&manifest.version<6||manifest.version===6&&manifest.groups===undefined)throw Error('備份版本與寵物群組內容不一致');
+ if(manifest.version===7!==(manifest.documents!==undefined))throw Error('備份版本與文件內容不一致');
  if(!manifest.tables||typeof manifest.tables!=='object'||!Array.isArray(manifest.photos))throw Error('備份內容結構不正確');
  const data=fresh(),ids=new Set();
  let total=0;
@@ -3388,9 +3445,22 @@ function inspectGuestArchive(files){
   if(!(m.mime_type==='image/png'&&png||m.mime_type==='image/jpeg'&&jpeg||m.mime_type==='image/webp'&&webp))throw Error('照片格式與副檔名不符');
   restorePhotos.push({id:m.id,blob:new Blob([b],{type:m.mime_type})});
  }
- if(files.size!==restorePhotos.length+1)throw Error('ZIP 包含多餘的非備份檔案');
+ const restoreDocs=[];
+ if(manifest.documents!==undefined){
+  const ds=manifest.documents,seen=new Set(),perPet=new Map();
+  if(!Array.isArray(ds)||!ds.length||ds.length>100)throw Error('備份的文件清單格式不正確');
+  for(const d of ds){
+   if(!validDocMeta(d)||!petIds.has(d.pet_id)||seen.has(d.id)||ids.has(d.id))throw Error('備份的文件資訊不正確或不屬於備份裡的毛孩');
+   seen.add(d.id);perPet.set(d.pet_id,(perPet.get(d.pet_id)||0)+1);if(perPet.get(d.pet_id)>DOC_MAX_PER_PET)throw Error('備份的文件數量超過上限');
+   const name='documents/'+d.id+'.'+DOC_MIMES[d.mime_type],b=files.get(name);
+   if(!b||b.length!==d.size_bytes)throw Error('ZIP 中缺少文件原檔，或大小與紀錄不符');
+   if(sniffDocMime(b)!==d.mime_type)throw Error('文件內容與格式不符');
+   restoreDocs.push({meta:{...d},id:d.id,mime:d.mime_type,bytes:b});
+  }
+ }
+ if(files.size!==restorePhotos.length+restoreDocs.length+1)throw Error('ZIP 包含多餘的非備份檔案');
  const groups=manifest.groups===undefined?[]:validateBackupGroups(manifest.groups,petIds);
- return {data,restorePhotos,groups};
+ return {data,restorePhotos,groups,restoreDocs};
 
 }
 
@@ -3428,27 +3498,31 @@ async function restoreGuestArchive(file){
    try{old=JSON.parse(previous)}catch{throw Error('本機已經有其他資料，拒絕覆蓋')}
    if(!old||!old.state||TABLES.some(t=>['health_observations','care_routines'].includes(t)&&old.state[t]===undefined?false:!Array.isArray(old.state[t])||old.state[t].length))throw Error('已有本機資料，拒絕覆蓋');
   }
-  const {data,restorePhotos,groups}=await readGuestBackupFile(file);
-  const previousGroups=localStorage.getItem(PET_GROUP_KEY);
+  const {data,restorePhotos,groups,restoreDocs}=await readGuestBackupFile(file);
+  const previousGroups=localStorage.getItem(PET_GROUP_KEY),previousDocs=localStorage.getItem(DOC_KEY);
   const content=JSON.stringify({state:data,currentPet:data.pets[0]?.id||null});
   if(content.length>2*1024*1024)throw Error('紀錄過大，無法安全還原');
   if(meta.mode!=='guest'||meta.user||TABLES.some(t=>meta.state[t].length)||localStorage.getItem(STORE_KEY)!==previous)throw Error('本機資料已變更，為避免覆蓋而停止匯入');
-  let photosSaved=false;
+  let photosSaved=false,docsSaved=false;
   try{
    if(restorePhotos.length){await photosTransaction(restorePhotos,'add');photosSaved=true}
+   if(restoreDocs.length){await docPutMany(restoreDocs);docsSaved=true}
    if(meta.mode!=='guest'||meta.user||TABLES.some(t=>meta.state[t].length)||localStorage.getItem(STORE_KEY)!==previous)throw Error('本機資料或帳號狀態在匯入時改變');
    localStorage.setItem(STORE_KEY,content);
    // 群組與紀錄一起成功或一起還原：群組寫入失敗時，把紀錄放回原狀並清掉剛寫入的照片。
    try{if(groups.length)localStorage.setItem(PET_GROUP_KEY,JSON.stringify({version:1,groups,batches:[]}));else localStorage.removeItem(PET_GROUP_KEY)}
    catch(e){try{if(previous==null)localStorage.removeItem(STORE_KEY);else localStorage.setItem(STORE_KEY,previous);if(previousGroups==null)localStorage.removeItem(PET_GROUP_KEY);else localStorage.setItem(PET_GROUP_KEY,previousGroups)}catch{}throw Error('寵物群組無法寫入本機，整份備份未還原')}
+   try{if(restoreDocs.length)localStorage.setItem(DOC_KEY,JSON.stringify({version:1,docs:restoreDocs.map(d=>d.meta)}));else localStorage.removeItem(DOC_KEY)}
+   catch(e){try{if(previous==null)localStorage.removeItem(STORE_KEY);else localStorage.setItem(STORE_KEY,previous);if(previousGroups==null)localStorage.removeItem(PET_GROUP_KEY);else localStorage.setItem(PET_GROUP_KEY,previousGroups);if(previousDocs==null)localStorage.removeItem(DOC_KEY);else localStorage.setItem(DOC_KEY,previousDocs)}catch{}throw Error('文件資訊無法寫入本機，整份備份未還原')}
   }catch(error){
+   if(docsSaved){try{await docDeleteMany(restoreDocs.map(d=>d.id))}catch{}}
    if(photosSaved){
     try{await photosTransaction(restorePhotos,'delete')}catch{throw Error('還原中斷且照片清理失敗，請勿繼續操作，先保留 ZIP 備份')}
    }
    throw error;
   }
   meta.state=data;meta.currentPet=data.pets[0]?.id||null;meta.tab='home';
-  close();render();loadLocalAvatars();toast('本機紀錄和 '+restorePhotos.length+' 張照片'+(groups.length?'、'+groups.length+' 個寵物群組':'')+'已還原');
+  close();render();loadLocalAvatars();toast('本機紀錄和 '+restorePhotos.length+' 張照片'+(restoreDocs.length?'、'+restoreDocs.length+' 份文件':'')+(groups.length?'、'+groups.length+' 個寵物群組':'')+'已還原');
  }finally{meta.restoring=false}
 }
 
@@ -3543,7 +3617,7 @@ if(type==='activityManual'){
 }
 if(type==='verifyBackup'){
   if(meta.mode!=='guest'||meta.user)throw Error('僅限本機試用模式檢查這類備份');
-  const {data,restorePhotos,groups}=await readGuestBackupFile(v.archive);
+  const {data,restorePhotos,groups,restoreDocs}=await readGuestBackupFile(v.archive);
   if(meta.mode!=='guest'||meta.user)throw Error('帳號已切換，請重新檢查備份');
   const count=TABLES.reduce((sum,t)=>sum+data[t].length,0);
   modal('備份檔案檢查通過',
@@ -3551,6 +3625,7 @@ if(type==='verifyBackup'){
    '<div class="entry"><strong>毛孩：'+data.pets.length+' 隻</strong></div>'+
    '<div class="entry"><strong>紀錄：'+count+' 筆（包含毛孩及照片索引）</strong></div>'+
    '<div class="entry"><strong>照片：'+restorePhotos.length+' 張</strong></div>'+
+   (restoreDocs.length?'<div class="entry"><strong>文件：'+restoreDocs.length+' 份</strong></div>':'')+
    (groups.length?'<div class="entry"><strong>寵物群組：'+groups.length+' 個</strong></div>':'')+
    '<p class="smallprint">檢查通過不等於已經成功還原，也無法保證檔案永久安全保存。請保留原始 ZIP，實際還原必須在沒有任何紀錄的本機試用環境進行。</p>');
   return;
@@ -3594,6 +3669,31 @@ if(type==='fundEdit'||type==='medicationEdit'){
  }
  await write(table,update,'update',row.id);if(type==='medicationEdit')await afterMedicationWrite(row.id,saveCalendar,saveOrigin);else await afterWrite('紀錄已更新');return;
 }
+if(type==='docAdd'||type==='docEdit'){
+ if(meta.mode!=='guest')throw Error('雲端帳號的文件保存尚未開通');
+ const pet=currentPet(),title=clean('doc_title'),note=clean('doc_note'),date=clean('doc_date'),cat=String(v.doc_category||'');
+ if(!pet)throw Error('請先建立毛孩');
+ if(!DOC_TYPES.some(([k])=>k===cat))throw Error('請選擇文件類型');
+ if(!title||title.length>60)throw Error('文件名稱需為 1～60 字');
+ if(note.length>500)throw Error('備註最多 500 字');
+ if(date&&!validRecordDate(date))throw Error('文件日期不正確或晚於今天');
+ const now=new Date().toISOString();
+ if(type==='docEdit'){
+  const list=readDocs(),d=list.find(x=>x.id===v.doc_id&&x.pet_id===pet.id);if(!d)throw Error('找不到這份文件，可能已被刪除');
+  if((d.updated_at||d.created_at)!==v.doc_rev)throw Error('這份文件剛被修改過，請重新開啟後再編輯');
+  Object.assign(d,{category:cat,title,doc_date:date,note,updated_at:now});saveDocs(list);await handleAction('petDocuments');toast('文件資訊已更新');return}
+ if(v.pet_id!==pet.id)throw Error('目前毛孩已切換，請重新開啟');
+ const file=form.querySelector('[name=doc_file]')?.files?.[0];if(!file)throw Error('請選擇要保存的檔案');
+ if(file.size<1||file.size>DOC_MAX_BYTES)throw Error('檔案需小於 10 MB（這份是 '+docSizeText(file.size)+'）；可先壓縮或分成多份');
+ const bytes=new Uint8Array(await file.arrayBuffer()),mime=sniffDocMime(bytes);
+ if(!mime)throw Error('只支援 PDF、JPG、PNG 或 WebP；這個檔案的內容不是這些格式');
+ if(petDocs(pet.id).length>=DOC_MAX_PER_PET)throw Error('這隻毛孩的文件已達上限');
+ const d={id:uuid(),pet_id:pet.id,category:cat,title,doc_date:date,note,mime_type:mime,size_bytes:bytes.length,file_name:String(file.name||'').slice(0,120),created_at:now};
+ if(mime==='application/pdf'){const n=pdfPageCount(bytes);if(n)d.pages=n}
+ await docPutMany([{id:d.id,mime,bytes}]);
+ try{const list=readDocs();if(currentPet()?.id!==pet.id||meta.mode!=='guest')throw Error('毛孩或模式已切換，文件未保存');list.push(d);saveDocs(list)}
+ catch(e){try{await docDeleteMany([d.id])}catch{}throw e}
+ await handleAction('petDocuments');toast('文件已保存');return}
 if(type==='petGroup'){
  if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');
  const d=readPetGroups(),name=clean('group_name'),pets=new Set(meta.state.pets.map(x=>x.id)),members=[...new Set(new FormData(form).getAll('member'))].filter(x=>pets.has(x));
@@ -3647,19 +3747,21 @@ if(type==='petDelete'){
  if(String(v.confirm_name||'')!==pet.name)throw Error('名字不相符，未刪除任何資料');
  if(v.fingerprint!==petDeletionFingerprint(id))throw Error('紀錄在確認期間有變動，請重新開啟刪除畫面核對');
  if(petHasRunningActivity(id))throw Error('這隻毛孩有進行中或未保存的活動計時，請先完成或取消');
- const photoIds=meta.state.media_assets.filter(m=>m.pet_id===id).map(m=>m.id);
+ const photoIds=meta.state.media_assets.filter(m=>m.pet_id===id).map(m=>m.id),docIds=petDocs(id).map(d=>d.id),previousDocs=readDocs();
  const previous=Object.fromEntries(TABLES.map(t=>[t,meta.state[t]])),previousPet=meta.currentPet;
  meta.busy=true;
  try{
   for(const t of TABLES)meta.state[t]=meta.state[t].filter(r=>t==='pets'?r.id!==id:r.pet_id!==id);
   chooseValidPet();saveGuest();
+  if(docIds.length)try{saveDocs(previousDocs.filter(d=>d.pet_id!==id))}catch(e){meta.state=Object.assign(meta.state,previous);meta.currentPet=previousPet;try{saveGuest()}catch{}throw e}
  }catch(e){for(const t of TABLES)meta.state[t]=previous[t];meta.currentPet=previousPet;throw Error('刪除未完成，原有紀錄已保留：'+(e.message||e))}
  finally{meta.busy=false}
  // Records are gone; photo bytes are best-effort cleanup (an orphan blob is unreachable, never shown).
  let leftover=0;for(const mid of photoIds){try{await idbDelete(mid)}catch{leftover++}}
+ let docLeft=0;if(docIds.length)try{await docDeleteMany(docIds)}catch{docLeft=docIds.length}
  for(const k of ['pawdays-retention-plan:'+JSON.stringify([meta.mode,meta.user?.id||null,id])]){try{localStorage.removeItem(k)}catch{}}
  close();meta.tab='home';render();
- toast('已刪除「'+pet.name+'」'+(leftover?'；有 '+leftover+' 張照片檔未能清除，不影響其他資料':''),leftover?'warning':'success');
+ toast('已刪除「'+pet.name+'」'+(leftover?'；有 '+leftover+' 張照片檔未能清除，不影響其他資料':'')+(docLeft?'；有 '+docLeft+' 份文件原檔未能清除，不會再顯示':''),leftover||docLeft?'warning':'success');
  return;
 }
 if(type==='petEdit'){
@@ -4111,6 +4213,28 @@ if(action==='petGroupDelete'){
  const d=readPetGroups(),g=d.groups.find(x=>x.id===id);if(!g)throw Error('找不到這個群組');
  if(readGroupWalk(id))throw Error('這個群組正在計時，請先結束或取消計時再刪除');
  savePetGroups({...d,groups:d.groups.filter(x=>x.id!==id)});openModal('pets');toast('已刪除群組「'+g.name+'」；各毛孩的紀錄都保留');return}
+if(['petDocuments','docAdd','docOpen','docEdit','docDeleteAsk','docDeleteNow'].includes(action)){
+ if(action==='petDocuments')revokeDocUrl();
+ const pet=currentPet();if(!pet)throw Error('請先建立毛孩');
+ if(meta.mode!=='guest')return modal('毛孩文件','<p class="card-note">雲端帳號的文件保存尚未開通：需要先完成私有檔案權限與資料庫設定。目前可在本機試用模式保存，或先把文件存在 iPhone「檔案」。</p>');
+ if(action==='petDocuments'){const list=petDocs(pet.id);
+  return modal(pet.name+' 的文件','<p class="smallprint">疫苗證明、晶片登記、保險單、健檢報告等，PDF 或照片都可以。每份 10 MB 以內，每隻最多 '+DOC_MAX_PER_PET+' 份。</p>'+(list.length<DOC_MAX_PER_PET?'<button class="button wide" data-action="docAdd">＋ 新增文件</button>':'<p class="card-note">已達 '+DOC_MAX_PER_PET+' 份上限，請先刪除不需要的文件。</p>')+
+   (list.length?DOC_TYPES.map(([k,e,l])=>{const rs=list.filter(d=>d.category===k);return rs.length?section(e+' '+l)+rs.map(d=>'<div class="entry" data-doc="'+esc(d.id)+'"><div class="entry-emoji">'+(d.mime_type==='application/pdf'?'📄':'🖼️')+'</div><div class="entry-text"><strong>'+esc(d.title)+'</strong><small>'+esc([d.doc_date||'未填日期',d.mime_type==='application/pdf'?'PDF'+(d.pages?' · '+d.pages+' 頁':''):'照片',docSizeText(d.size_bytes)].join(' · '))+(d.note?' · '+esc(d.note):'')+'</small></div><button class="mini-button" data-action="docOpen" data-id="'+esc(d.id)+'">開啟</button><button class="mini-button" data-action="docEdit" data-id="'+esc(d.id)+'">編輯</button></div>').join(''):''}).join(''):empty('還沒有文件。<br>先存一份疫苗證明，看診或寄宿時就能直接拿出來。')))}
+ if(action==='docAdd'){if(petDocs(pet.id).length>=DOC_MAX_PER_PET)throw Error('這隻毛孩的文件已達上限');return modal('新增文件：'+pet.name,docForm(null,pet.id))}
+ const d=readDocs().find(x=>x.id===id&&x.pet_id===pet.id);if(!d)throw Error('找不到這份文件，可能已被刪除');
+ if(action==='docEdit')return modal('編輯文件',docForm(d,pet.id));
+ if(action==='docDeleteAsk')return modal('刪除文件','<div class="card-note" role="alert">確定刪除「'+esc(d.title)+'」？檔案會從這台裝置移除，無法復原。建議先做完整備份。</div><button class="button danger wide" data-action="docDeleteNow" data-id="'+esc(d.id)+'">刪除</button><button class="button outline wide" data-action="docEdit" data-id="'+esc(d.id)+'">取消</button>');
+ if(action==='docDeleteNow'){
+  const list=readDocs();if(!list.some(x=>x.id===d.id))throw Error('這份文件已被刪除');
+  saveDocs(list.filter(x=>x.id!==d.id));let warn='';try{await docDeleteMany([d.id])}catch{warn='；原檔清理未完成，不會再顯示'}
+  await handleAction('petDocuments');toast('已刪除「'+d.title+'」'+warn,warn?'warning':'success');return}
+ // 開啟：在本機產生暫時網址，只在這個頁面有效；PDF 交給系統檢視器（iPhone 可多頁捲動）。
+ let blob;try{blob=await docGet(d.id)}catch{blob=null}
+ if(!blob)return modal(d.title,'<p class="card-note">這份文件的原檔讀不到（可能被瀏覽器清除）。請從備份還原，或刪除後重新加入。</p><button class="button outline wide" data-action="docEdit" data-id="'+esc(d.id)+'">編輯／刪除</button><button class="button outline wide" data-action="petDocuments">回文件列表</button>');
+ revokeDocUrl();meta.docUrl=URL.createObjectURL(blob);const fname=(d.title.replace(/[\\/:*?"<>|]/g,'_')||'document')+'.'+DOC_MIMES[d.mime_type];
+ return modal(d.title,'<p class="smallprint">'+esc(docType(d.category)[2]+' · '+(d.doc_date||'未填日期')+' · '+docSizeText(d.size_bytes))+'</p>'+
+  (d.mime_type==='application/pdf'?'<iframe class="doc-preview" title="'+esc(d.title)+' 預覽" src="'+esc(meta.docUrl)+'" style="width:100%;height:60vh;border:0;border-radius:12px;background:#fff"></iframe><p class="smallprint">'+(d.pages?'共 '+d.pages+' 頁。':'')+'預覽不完整時，請用下方按鈕開啟。</p>':'<img class="doc-preview" alt="'+esc(d.title)+'" src="'+esc(meta.docUrl)+'" style="width:100%;border-radius:12px">')+
+  '<a class="button wide" href="'+esc(meta.docUrl)+'" target="_blank" rel="noopener">開啟完整文件</a><a class="button outline wide" href="'+esc(meta.docUrl)+'" download="'+esc(fname)+'">⬇️ 下載到裝置</a><button class="button outline wide" data-action="petDocuments">回文件列表</button>')}
 if(['petGroupRecord','petGroupDiary','petGroupFund','petGroupWalk','petGroupObs'].includes(action)){
  if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');
  const g=petGroup(id),ps=groupPets(g);if(!g)throw Error('找不到這個群組');if(ps.length<2)throw Error('群組至少要有兩隻毛孩');
@@ -4139,7 +4263,7 @@ if(['petGroupRecord','petGroupDiary','petGroupFund','petGroupWalk','petGroupObs'
 if(action==='deletePetStart'){
  if(meta.mode!=='guest')throw Error('雲端帳號刪除毛孩尚未開通');
  const pet=meta.state.pets.find(x=>x.id===id);if(!pet)throw Error('找不到這隻毛孩');
- const c=petDeletionCounts(id),labels={diary_entries:'日記',health_records:'健康與照護紀錄',medications:'用藥',medication_logs:'吃藥紀錄',fund_transactions:'基金收支',walk_sessions:'活動',media_assets:'照片',health_observations:'日常觀察',care_routines:'例行照護'};
+ const c={...petDeletionCounts(id),pet_documents:petDocs(id).length},labels={pet_documents:'文件',diary_entries:'日記',health_records:'健康與照護紀錄',medications:'用藥',medication_logs:'吃藥紀錄',fund_transactions:'基金收支',walk_sessions:'活動',media_assets:'照片',health_observations:'日常觀察',care_routines:'例行照護'};
  const rows=Object.entries(c).filter(([,n])=>n).map(([t,n])=>'<li>'+esc(labels[t]||t)+'：'+n+' 筆</li>').join('')||'<li>沒有其他紀錄</li>';
  return modal('刪除毛孩',
   '<div class="card-note" role="alert"><strong>這個動作無法復原。</strong>會刪除「'+esc(pet.name)+'」以及下列所有紀錄與這台裝置上的照片：<ul>'+rows+'</ul>其他毛孩不受影響。</div>'+

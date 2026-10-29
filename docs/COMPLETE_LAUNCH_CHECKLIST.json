@@ -1867,12 +1867,14 @@
           "module": "文件管理",
           "title": "文件類型",
           "acceptance_criteria": "疫苗證明、晶片登記、保險單、健檢及其他文件可分類保存。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：本機試用五種文件類型分組保存。證據：docs/PET_DOCUMENTS.md；tests/test_pet_documents.py。雲端未開通、未真機驗收。"
+          ],
           "notes": ""
         },
         {
@@ -1880,12 +1882,14 @@
           "module": "文件管理",
           "title": "上傳與預覽",
           "acceptance_criteria": "支援已定義的照片及 PDF 格式、容量限制、錯誤訊息與多頁預覽。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：PDF／JPG／PNG／WebP 依內容判斷、10 MB 上限、錯誤保留輸入、PDF 頁數與 blob 預覽。證據：docs/PET_DOCUMENTS.md；tests/test_pet_documents.py。iPhone 內嵌 PDF 預覽未實機驗收。"
+          ],
           "notes": ""
         },
         {
@@ -1893,12 +1897,14 @@
           "module": "文件管理",
           "title": "私密權限",
           "acceptance_criteria": "文件與同隻毛孩／家庭權限一致，禁止公開可猜連結。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：本機只用臨時 blob 網址；雲端 v35 草案為獨立私有 bucket＋擁有者／毛孩路徑政策＋RLS。證據：supabase/patches/v35-pet-documents-approval-required.sql；tests/check_pet_documents_pglite.mjs。未套用正式庫，家庭共享權限待 v28。"
+          ],
           "notes": ""
         },
         {
@@ -1906,12 +1912,14 @@
           "module": "文件管理",
           "title": "文件資訊管理",
           "acceptance_criteria": "可命名、加日期備註、編輯分類、下載及刪除，保留正確擁有關係。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：命名、日期、備註、改分類、下載、刪除（含舊版本編輯拒絕、刪毛孩連帶刪文件）。證據：docs/PET_DOCUMENTS.md；tests/test_pet_documents.py。雲端未開通。"
+          ],
           "notes": ""
         },
         {
@@ -1919,12 +1927,14 @@
           "module": "文件管理",
           "title": "文件備份與恢復",
           "acceptance_criteria": "原檔及中繼資料納入完整備份，恢復後可開啟且權限正確。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：完整備份 ZIP v7 含原檔與中繼資料，還原驗證與失敗回滾。證據：docs/PET_DOCUMENTS.md；tests/test_pet_documents.py。雲端快照／雲端 ZIP 尚未含文件。"
+          ],
           "notes": ""
         }
       ]
