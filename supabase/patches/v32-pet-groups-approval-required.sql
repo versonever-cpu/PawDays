@@ -96,7 +96,7 @@ declare t text; c text;
 begin
   foreach t in array array['pet_groups','pet_group_members','pet_group_batches'] loop
     foreach c in array array['select','insert','update','delete'] loop
-      continue when t = 'pet_group_batches' and c in ('update','delete');
+      continue when t = 'pet_group_batches' and c <> 'select';
       continue when t = 'pet_group_members' and c = 'update';
       if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=t||'_'||c||'_own') then
         if c = 'insert' then
@@ -109,17 +109,37 @@ begin
       end if;
     end loop;
   end loop;
-  -- 批次紀錄不可修改；只能清理自己 30 天前的舊紀錄（由 RPC 順手執行）。
-  if not exists (select 1 from pg_policies where schemaname='public' and tablename='pet_group_batches' and policyname='pet_group_batches_delete_old_own') then
-    create policy pet_group_batches_delete_old_own on public.pet_group_batches for delete to authenticated
-      using (owner_id = (select auth.uid()) and created_at < now() - interval '30 days');
-  end if;
 end$$;
+-- 2026-10-30 安全修補：批次紀錄對登入者唯讀。以前可直接 INSERT 假批次（之後真正送出會被當成「已處理」而不寫入），
+-- 或刪掉舊批次讓重送再寫一次。新增與 30 天清理改由 pawdays_private.group_batch_record 執行。
+drop policy if exists pet_group_batches_insert_own on public.pet_group_batches;
+drop policy if exists pet_group_batches_delete_old_own on public.pet_group_batches;
 -- Supabase 預設會把新表 ALL 授予 anon/authenticated；先全部收回再明確授權。
 revoke all on public.pet_groups, public.pet_group_members, public.pet_group_batches from public, anon, authenticated;
 grant select, insert, update, delete on public.pet_groups to authenticated;
 grant select, insert, delete on public.pet_group_members to authenticated;
-grant select, insert, delete on public.pet_group_batches to authenticated;
+grant select on public.pet_group_batches to authenticated;
+
+create schema if not exists pawdays_private;
+revoke all on schema pawdays_private from public, anon;
+grant usage on schema pawdays_private to authenticated;
+create or replace function pawdays_private.group_batch_record(
+  p_token uuid, p_batch_id uuid, p_group_id uuid, p_table text, p_md5 text, p_pet_ids uuid[], p_record_ids uuid[])
+returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Login required' using errcode = '42501'; end if;
+  -- 一次性憑證：只有 pawdays_group_record 在同一交易內設定過才吻合。
+  if p_token is null or coalesce(current_setting('pawdays.group_record_token', true), '') <> p_token::text then
+    raise exception 'Group batches are written only by pawdays_group_record' using errcode = '42501';
+  end if;
+  perform set_config('pawdays.group_record_token', '', true);
+  insert into public.pet_group_batches(owner_id, batch_id, group_id, target_table, payload_md5, pet_ids, record_ids)
+  values (me, p_batch_id, p_group_id, p_table, p_md5, p_pet_ids, p_record_ids);
+  delete from public.pet_group_batches where owner_id = me and created_at < now() - interval '30 days';
+end$$;
+revoke all on function pawdays_private.group_batch_record(uuid, uuid, uuid, text, text, uuid[], uuid[]) from public, anon;
+grant execute on function pawdays_private.group_batch_record(uuid, uuid, uuid, text, text, uuid[], uuid[]) to authenticated;
 
 -- 一起記錄：為群組每隻成員各寫一筆，全部成功或全部不寫。
 -- p_split 只用於 fund_transactions：'even'＝平均分攤；'first'＝整筆記在排序第一隻。
@@ -140,6 +160,7 @@ declare
   r jsonb;
   cols text;
   rid uuid;
+  tok uuid;
 begin
   if me is null then raise exception 'Login required' using errcode = '42501'; end if;
   if p_group_id is null or p_batch_id is null or p_template is null or jsonb_typeof(p_template) <> 'object' then
@@ -200,9 +221,9 @@ begin
   end loop;
 
   if p_table = 'fund_transactions' and p_split = 'first' then pets := pets[1:1]; end if;
-  insert into public.pet_group_batches(owner_id, batch_id, group_id, target_table, payload_md5, pet_ids, record_ids)
-  values (me, p_batch_id, p_group_id, p_table, digest, pets, ids);
-  delete from public.pet_group_batches where owner_id = me and created_at < now() - interval '30 days';
+  tok := gen_random_uuid();
+  perform set_config('pawdays.group_record_token', tok::text, true);
+  perform pawdays_private.group_batch_record(tok, p_batch_id, p_group_id, p_table, digest, pets, ids);
   return jsonb_build_object('batch_id', p_batch_id, 'replayed', false, 'pet_ids', to_jsonb(pets), 'record_ids', to_jsonb(ids));
 end$$;
 revoke all on function public.pawdays_group_record(uuid, uuid, text, jsonb, text) from public, anon;

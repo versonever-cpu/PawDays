@@ -22,7 +22,12 @@ await db.exec(`insert into auth.users values('${A}'),('${B}');
 insert into public.pets(id,owner_id,name,species,joined_on) values('${P1}','${A}','大橘','cat','2025-01-01'),('${P2}','${A}','小黑','cat','2025-01-01'),('${P3}','${A}','旺財','dog','2025-01-01'),('${PB}','${B}','別人的狗','dog','2025-01-01');`);
 const snap=async()=>JSON.stringify((await db.query(`select (select jsonb_agg(to_jsonb(x) order by id) from public.pets x) p,(select count(*) from public.fund_transactions) f`)).rows);
 const before=await snap(),oldPolicies=JSON.stringify((await db.query('select * from pg_policies order by schemaname,tablename,policyname')).rows);
-const patch=read('supabase/patches/v32-pet-groups-approval-required.sql');await db.exec(patch);await db.exec(patch);
+const patch=read('supabase/patches/v32-pet-groups-approval-required.sql');await db.exec(patch);
+// Upgrade path: the earlier draft let users insert batches and delete old ones directly.
+await db.exec(`create policy pet_group_batches_insert_own on public.pet_group_batches for insert to authenticated with check (owner_id = (select auth.uid()));
+create policy pet_group_batches_delete_old_own on public.pet_group_batches for delete to authenticated using (owner_id = (select auth.uid()) and created_at < now() - interval '30 days');
+grant insert, delete on public.pet_group_batches to authenticated;`);
+await db.exec(patch);
 const one=async(sql,params)=>(await db.query(sql,params)).rows[0];
 const check=(name,ok)=>{assert.ok(ok,name);console.log('ok   '+name)};
 const fails=async fn=>{try{await fn();return false}catch{return true}};
@@ -36,6 +41,8 @@ for(const t of ['pet_groups','pet_group_members','pet_group_batches']){
  check(`${t}: anon has nothing`,!(await one(`select has_table_privilege('anon','public.${t}','select,insert,update,delete,truncate') p`)).p);
  check(`${t}: authenticated has no truncate`,!(await one(`select has_table_privilege('authenticated','public.${t}','truncate') p`)).p);
 }
+check('batch ledger is read-only for users (old insert/delete policies removed on re-run)',JSON.stringify((await db.query("select policyname from pg_policies where tablename='pet_group_batches'")).rows.map(r=>r.policyname))==='["pet_group_batches_select_own"]'&&!(await one("select has_table_privilege('authenticated','public.pet_group_batches','insert') p")).p&&!(await one("select has_table_privilege('authenticated','public.pet_group_batches','delete') p")).p);
+check('batch writer is definer in non-API schema, anon cannot use it',(await one("select prosecdef d from pg_proc where oid='pawdays_private.group_batch_record(uuid,uuid,uuid,text,text,uuid[],uuid[])'::regprocedure")).d&&!(await one("select has_function_privilege('anon','pawdays_private.group_batch_record(uuid,uuid,uuid,text,text,uuid[],uuid[])','execute') p")).p);
 check('batch ledger cannot be updated by users',!(await one("select has_table_privilege('authenticated','public.pet_group_batches','update') p")).p);
 check('RPC invoker, anon cannot execute',!(await one("select prosecdef d from pg_proc where proname='pawdays_group_record'")).d&&!(await one("select has_function_privilege('anon','public.pawdays_group_record(uuid,uuid,text,jsonb,text)','execute') p")).p);
 
@@ -57,13 +64,17 @@ check('retrying the same batch never duplicates',await cnt('health_observations'
 await db.exec(`insert into public.pet_group_members(group_id,pet_id) values('${G}','${P3}')`);
 const replay=await rec(G,B1,'health_observations',obs);
 check('retry after membership change replays original pets only',replay.replayed===true&&replay.pet_ids.length===2&&await cnt('health_observations')===2);
-await db.exec(`delete from public.pet_group_batches where batch_id='${B1}'`);
+await db.exec(`delete from public.pet_group_batches where batch_id='${B1}'`).catch(()=>{});
 check('recent batch records cannot be deleted by the user (keeps retry protection)',await cnt('pet_group_batches',`batch_id='${B1}'`)===1);
+const FB='90000000-0000-0000-0000-0000000000f1';
+check('forged batch row via direct INSERT refused',await fails(()=>db.exec(`insert into public.pet_group_batches(owner_id,batch_id,group_id,target_table,payload_md5,pet_ids,record_ids) values('${A}','${FB}','${G}','diary_entries','${'0'.repeat(32)}','{${P1}}','{${P1}}')`)));
+check('forged batch via the private writer without the RPC token refused',await fails(()=>db.query(`select pawdays_private.group_batch_record(gen_random_uuid(),'${FB}','${G}','diary_entries','${'0'.repeat(32)}','{${P1}}'::uuid[],'{${P1}}'::uuid[])`)));
+check('so the real batch with that id still writes its records',(await rec(G,FB,'diary_entries',{occurred_on:'2026-10-29',note:'真的一起寫'})).replayed===false&&await cnt('diary_entries',"note='真的一起寫'")===3);
 check('reused batch id with different content rejected',await fails(()=>rec(G,B1,'health_observations',{...obs,status:'left'})));
 check('template cannot set pet/owner/id',await fails(()=>rec(G,'90000000-0000-0000-0000-000000000002','diary_entries',{occurred_on:'2026-10-29',note:'x',pet_id:PB})));
 check('unknown column rejected',await fails(()=>rec(G,'90000000-0000-0000-0000-000000000003','diary_entries',{occurred_on:'2026-10-29',note:'x',evil:1})));
 check('medication logs not allowed through groups',await fails(()=>rec(G,'90000000-0000-0000-0000-000000000004','medication_logs',{dose_on:'2026-10-29',status:'taken'})));
-check('invalid row aborts the whole batch (no partial writes)',await fails(()=>rec(G,'90000000-0000-0000-0000-000000000005','diary_entries',{occurred_on:'2026-10-29',note:'   '}))&&await cnt('diary_entries')===0);
+check('invalid row aborts the whole batch (no partial writes)',await fails(()=>rec(G,'90000000-0000-0000-0000-000000000005','diary_entries',{occurred_on:'2026-10-29',note:'   '}))&&await cnt('diary_entries',"note<>'真的一起寫'")===0);
 
 // Expenses: even split with deterministic remainder, or all on the first pet.
 const E1='90000000-0000-0000-0000-000000000010';

@@ -40,7 +40,25 @@
 反向測試三種：把觸發器改錯事件、拿掉指紋檢查、把觸發器改成以使用者身分執行，三種都會讓測試失敗。
 
 ## 接上 App 前要做（前端負責人）
-1. **啟動時處理佇列**：登入後讀取 `storage_cleanup_queue`，逐筆呼叫 `storage.remove([path])`，成功後刪掉該列；失敗就保留，下次再試。
+1. **啟動時處理佇列**：登入後讀取 `storage_cleanup_queue`，逐筆呼叫 `storage.remove([path])`，再呼叫 `pawdays_storage_cleanup_confirm` 由資料庫核對後移除（2026-10-30 起使用者不能直接刪佇列列）；檔案仍在就保留，下次再試。
 2. **刪除毛孩畫面**：先顯示預覽的筆數和照片數，要求輸入毛孩名字，再呼叫刪除。刪除前提醒先下載 ZIP 備份。
 3. **刪除全部資料畫面**：同上，改成輸入「刪除全部資料」。完成後登出，並清掉本機快取，包括 IndexedDB 離線佇列（`PawDaysOfflineQueue.clearAccount`）和 localStorage 裡該帳號的設定。
 4. **家庭共享（v28／家庭版 v31，暫緩中）啟用後**：刪除毛孩會一併移除照顧者的存取權，畫面要明確告知；照顧者自己記錄的紀錄也會一起刪除。這部分規則需持有人決定，未決定前不要開放共享毛孩的刪除。
+
+## 2026-10-30 安全修補（Claude，仍是草案、未套用）
+1. **內容指紋**：以前的預覽指紋只算筆數和照片總大小，所以「改一篇日記內容」或「換一張同樣大小的照片」都不會讓預覽失效。現在把每張表每一列的完整內容雜湊進指紋，刪毛孩和刪全部資料都一樣。PGlite 測試覆蓋：同筆數改內容、同大小換照片、帳號層級改日記，三種情況下舊的確認都被拒。
+2. **佇列不能被使用者直接刪**：以前使用者可以先刪佇列列，讓 Storage 檔案永遠變孤兒。現在使用者只有 SELECT。移除佇列列只能呼叫 `pawdays_storage_cleanup_confirm(paths)`：
+   - 它以 definer 身分查 `storage.objects`，檔案真的不存在了才移除佇列列。
+   - 檔案還在就回報 `still_present`，並累計 `checks`。
+   - 不是自己的路徑一律回報 `ignored`。
+   - 一次最多 100 筆。
+   - **「排入佇列」不等於「已刪除」**，畫面也不可以這樣寫。
+3. **刪全部資料與離線帳本／群組批次**：v30、v32 修補後，使用者不能直接刪這兩種冪等紀錄，所以改由 `pawdays_private.purge_account_ledgers()` 處理。它只在帳號已經沒有任何毛孩時才允許執行（此時舊操作重送也會因為找不到毛孩而失敗），並清掉帳本裡的結果副本。
+
+### 可信清理執行者（設計，未實作）
+- **一般情況**：App 啟動時，對佇列每個路徑呼叫 Storage API `remove`（Storage RLS 只允許刪自己的資料夾），再呼叫 `pawdays_storage_cleanup_confirm` 讓資料庫核對。中途關閉 App 不會遺失：佇列列一直留到確認檔案真的不在為止。
+- **帳號已刪除、沒有人會再開 App 的殘留**：需要管理端排程（Supabase Edge Function＋service role），定期處理 `owner_id` 已不在 `auth.users` 的佇列列。這一步需要持有人提供或建立 service role 密鑰，屬於需授權的設定，目前**未做**。
+
+### 回滾補充
+- `drop function if exists public.pawdays_storage_cleanup_confirm(text[]);`
+- `drop function if exists pawdays_private.purge_account_ledgers();`

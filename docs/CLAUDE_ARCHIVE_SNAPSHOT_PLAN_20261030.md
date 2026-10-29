@@ -230,3 +230,13 @@ scenario2 snap_stable_paused   "STABLE,   archive run commits mid-read" 90000000
 6. **前端測試建議**：mock RPC 回傳正常資料、錯誤碼、函式不存在三種情況，並延續 `test_archive_backup.py` 現有的拒絕案例。
 
 **正式套用**：本草案沒有版號，也未獲授權。之後若要套用，必須另外取得持有人的明確同意，先在 Supabase 上做 §4.2 的並行實測，再決定正式的 migration 名稱。
+
+## 2026-10-30 收尾：與現況的差異與反向測試（Claude）
+沒有產生新草案，只在 `tests/check_archive_snapshot_pglite.mjs` 加了對照檢查：
+- 草案裡的表清單必須和 `app.js` 的 `TABLES` 完全一致（有人新增資料表卻忘了放進快照，測試會失敗）。
+- `app.js` 的 `ARCHIVE_SOURCES` 和 v29 的 `source_table` 允許清單一致。
+- 前端呼叫的函式名稱和格式／版本檢查都存在。
+- 同時裝上 v32（群組）和 v33（安全刪除）草案時，10 張表的快照仍然完全正確，帳號 B 也看不到 A 的任何東西。
+- **已知缺口（明確標出）**：快照目前不含 `pet_groups`／`pet_group_members`。v32 獲准後，要先把群組加進快照，雲端 ZIP 才會帶群組。
+- 修正一個不穩定的測試：重現步驟原本對錯的毛孩執行還原，大約一半機率失敗；現在改成對封存列所屬的毛孩執行，並先確認還原真的發生。
+- 2026-10-30 在本機 PostgreSQL 16.15 重跑上面的雙連線腳本，結果與先前相同（STABLE 每筆恰好 1 次；VOLATILE 會漏掉或被拒絕）。Supabase 上仍未實測，依規定不在正式庫測。

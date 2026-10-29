@@ -195,4 +195,23 @@ async function mutant(label,from,to){
 }
 check('mutation: dropping walk_sessions from the table list is caught',(await mutant('omit table',"'fund_transactions','walk_sessions',","'fund_transactions',")).length>0);
 check('mutation: removing the owner filter from the archive query is caught',(await mutant('no owner filter','where r.owner_id = $1 and ($2::uuid is null or r.pet_id = $2)','where ($2::uuid is null or r.pet_id = $2) and $1 is not null')).length>0);
+// ---------- 2026-10-30 drift / reverse checks against the current repo ----------
+const APP=read('app.js');
+const appTables=(()=>{const core=JSON.parse(/const CORE_TABLES = (\[[^\]]*\])/.exec(APP)[1].replace(/'/g,'"'));const extra=/const TABLES = \[\.\.\.CORE_TABLES,([^\]]*)\]/.exec(APP)[1].split(',').map(x=>x.trim().replace(/'/g,''));return [...core,...extra]})();
+const sqlTables=/tabs constant text\[\] := array\[([^\]]*)\]/.exec(DRAFT)[1].split(',').map(x=>x.trim().replace(/'/g,''));
+check('draft table list is exactly the app TABLES list (no table silently left out of cloud ZIP)',JSON.stringify(sqlTables)===JSON.stringify(appTables));
+const appArch=JSON.parse(/const ARCHIVE_SOURCES=(\[[^\]]*\])/.exec(APP)[1].replace(/'/g,'"'));
+const v29src=/source_table text not null check \(source_table in \(([^)]*)\)\)/.exec(read('supabase/patches/v29-record-archive-approval-required.sql'))[1].split(',').map(x=>x.trim().replace(/'/g,''));
+check('archive source tables agree between app (ARCHIVE_SOURCES) and v29',JSON.stringify(appArch.sort())===JSON.stringify(v29src.sort()));
+check('frontend calls the draft by its exact name and validates its format/version',APP.includes("'pawdays_backup_snapshot'")&&APP.includes("pawdays-backup-snapshot")&&/version!==1|version===1/.test(APP));
+// Full stack with the other unapplied drafts (v32 groups, v33 deletion) installed: still exact, no leak.
+const db3=await boot();
+for(const p of ['v32-pet-groups-approval-required','v33-safe-deletion-approval-required'])await db3.exec(read(`supabase/patches/${p}.sql`));
+await seed(db3);await db3.exec(DRAFT);
+await su(db3);await db3.exec(`insert into public.pet_groups(id,owner_id,name) values('70000000-0000-0000-0000-000000000001','${A}','家裡的貓');insert into public.pet_group_members(group_id,owner_id,pet_id) values('70000000-0000-0000-0000-000000000001','${A}','${P1}'),('70000000-0000-0000-0000-000000000001','${A}','${P2}');`);
+await as(db3,A);const s3=await snap(db3),o3=await oracle(db3,A);await as(db3,A);
+check('with v32+v33 also installed the snapshot is still exact for the 10 tables',contract(s3,o3,A).length===0&&s3.missing_tables.length===0);
+check('known gap made explicit: cloud groups (v32) are NOT in the snapshot yet',!('pet_groups' in s3.tables)&&!('pet_group_members' in s3.tables));
+await as(db3,B);const sb3=await snap(db3);
+check('B snapshot with groups installed still contains nothing of A',!JSON.stringify(sb3).includes(A)&&!JSON.stringify(sb3).includes('家裡的貓'));
 console.log('archive snapshot PGlite checks passed (data contract only; real multi-connection MVCC still to be verified)');

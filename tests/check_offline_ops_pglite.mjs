@@ -22,7 +22,12 @@ insert into public.pets(id,owner_id,name,species,joined_on) values('${P}','${A}'
 insert into public.medications(id,pet_id,owner_id,name) values('${M}','${P}','${A}','測試藥');`);
 const oldPolicies=JSON.stringify((await db.query('select * from pg_policies order by schemaname,tablename,policyname')).rows);
 const patch=read('supabase/patches/v30-offline-op-ledger-approval-required.sql');
-await db.exec(patch);await db.exec(patch);
+await db.exec(patch);
+// Upgrade path: an earlier draft created direct insert/delete policies; re-running must remove them.
+await db.exec(`create policy client_operations_insert_own on public.client_operations for insert to authenticated with check (owner_id = (select auth.uid()));
+create policy client_operations_delete_own on public.client_operations for delete to authenticated using (owner_id = (select auth.uid()));
+grant insert, delete on public.client_operations to authenticated;`);
+await db.exec(patch);
 const one=async(sql,params)=>(await db.query(sql,params)).rows[0];
 const check=(name,ok)=>{assert.ok(ok,name);console.log('ok   '+name)};
 const fails=async fn=>{try{await fn();return false}catch{return true}};
@@ -33,7 +38,9 @@ const n=async(t,where='true')=>(await one(`select count(*)::int c from public.${
 let k=0;const opid=()=>'90000000-0000-0000-0000-'+String(++k).padStart(12,'0');
 
 check('patch re-runnable; other policies unchanged',JSON.stringify((await db.query("select * from pg_policies where tablename<>'client_operations' order by schemaname,tablename,policyname")).rows)===oldPolicies);
-check('ledger RLS enabled with 3 owner policies',(await one("select relrowsecurity r from pg_class where oid='public.client_operations'::regclass")).r&&(await one("select count(*)::int c from pg_policies where tablename='client_operations'")).c===3);
+check('ledger RLS enabled with only the owner SELECT policy (old insert/delete policies removed on re-run)',(await one("select relrowsecurity r from pg_class where oid='public.client_operations'::regclass")).r&&JSON.stringify((await db.query("select policyname,cmd from pg_policies where tablename='client_operations'")).rows)===JSON.stringify([{policyname:'client_operations_select_own',cmd:'SELECT'}]));
+for(const priv of ['insert','delete'])check(`authenticated cannot ${priv} ledger rows directly`,!(await one(`select has_table_privilege('authenticated','public.client_operations','${priv}') p`)).p);
+check('ledger writer is security definer in a non-API schema, not callable by anon',(await one("select prosecdef d from pg_proc where oid='pawdays_private.ledger_record(uuid,uuid,text,uuid,text,text,text,jsonb)'::regprocedure")).d&&!(await one("select has_function_privilege('anon','pawdays_private.ledger_record(uuid,uuid,text,uuid,text,text,text,jsonb)','execute') p")).p&&!(await one("select has_schema_privilege('anon','pawdays_private','usage') p")).p);
 check('anon: no table or RPC access',!(await one("select has_table_privilege('anon','public.client_operations','select') p")).p&&!(await one("select has_function_privilege('anon','public.pawdays_apply_op(uuid,text,text,jsonb,jsonb)','execute') p")).p);
 check('ledger rows are immutable for authenticated',!(await one("select has_table_privilege('authenticated','public.client_operations','update') p")).p);
 check('RPC is security invoker',!(await one("select prosecdef d from pg_proc where oid='public.pawdays_apply_op(uuid,text,text,jsonb,jsonb)'::regprocedure")).d);
@@ -106,6 +113,24 @@ await db.exec(`reset role;update public.client_operations set created_at=now()-i
 await op(opid(),'fund_transactions','insert',{id:'62000000-0000-0000-0000-000000000001',pet_id:P,kind:'expense',amount_minor:1000,note:'飼料',occurred_on:'2026-10-29'});
 check('ledger entries older than 30 days pruned',(await one(`select count(*)::int c from public.client_operations where op_id='${O1}' and owner_id='${A}'`)).c===0);
 
+// ---- 2026-10-30 ledger forgery / replay protection ----
+await as(A);
+const FORGED=opid(),FD='63000000-0000-0000-0000-000000000001';
+check('direct INSERT of a forged "applied" ledger row is refused',await fails(()=>db.query(`insert into public.client_operations(owner_id,op_id,target_table,target_id,op,payload_md5,status,result) values('${A}','${FORGED}','diary_entries','${FD}','insert','${'0'.repeat(32)}','applied','{}')`)));
+const fd={id:FD,pet_id:P,occurred_on:'2026-10-29',mood:'calm',note:'真的寫入'};
+check('so the real operation with that op id is still applied, not short-circuited',(await op(FORGED,'diary_entries','insert',fd)).replayed===false&&await n('diary_entries',`id='${FD}'`)===1);
+const ledgerBefore=await n('client_operations');
+await db.query(`delete from public.client_operations where op_id='${FORGED}'`).catch(()=>{});
+check('direct DELETE of own ledger rows removes nothing (no privilege)',await n('client_operations')===ledgerBefore);
+check('retry after attempted ledger delete still replays (no duplicate row)',(await op(FORGED,'diary_entries','insert',fd)).replayed===true&&await n('diary_entries',`id='${FD}'`)===1);
+check('calling the private writer directly with a guessed token is refused',await fails(()=>db.query(`select pawdays_private.ledger_record(gen_random_uuid(),'${opid()}','diary_entries','${FD}','insert','${'1'.repeat(32)}','applied','{}'::jsonb)`)));
+check('calling the private writer with a null token is refused',await fails(()=>db.query(`select pawdays_private.ledger_record(null,'${opid()}','diary_entries','${FD}','insert','${'1'.repeat(32)}','applied','{}'::jsonb)`)));
+await db.exec('begin');
+await op(opid(),'walk_sessions','insert',{id:'61000000-0000-0000-0000-000000000009',pet_id:P,started_at:'2026-10-29T01:00:00Z',ended_at:'2026-10-29T01:10:00Z',duration_seconds:600});
+check('one-time token is cleared after the RPC uses it (cannot be reused later in the same transaction)',(await one("select coalesce(current_setting('pawdays.apply_op_token',true),'') t")).t==='');
+await db.exec('commit');
+await as(B);
+check('B cannot see A ledger rows through the private writer path either',await n('client_operations',`owner_id='${A}'`)===0);
 await db.exec('reset role');await db.exec(`delete from auth.users where id='${A}'`).catch(()=>{});
 console.log('v30 offline op ledger PGlite checks passed');
 for(const priv of ['update','truncate','references','trigger'])check(`client_operations: authenticated has no ${priv} despite Supabase default grants`,!(await one(`select has_table_privilege('authenticated','public.client_operations','${priv}') p`)).p);

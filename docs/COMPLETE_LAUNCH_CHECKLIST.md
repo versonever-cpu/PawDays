@@ -1118,7 +1118,7 @@
 - [ ] **PD-24-01｜寵物群組需求決定**
   - 狀態：待規格定案；推出前必要：是；開發順序：1。
   - 驗收：原整合規格為不做群組；本次完整推出要求不默認改成必做。推出前明確確認維持排除或納入，納入則先補規格、實作與驗收。
-  - 負責人／證據：持有人 2026-10-29 定案納入。Claude：規格與 v32 SQL 草案 [LANE_24_PET_GROUPS.md](LANE_24_PET_GROUPS.md)、`tests/check_pet_groups_pglite.mjs`。2026-10-30 本機模式前端已做（群組管理、共同日記、共同支出平均分攤／整筆歸第一隻）：`tests/test_guest_pet_groups.py`。雲端未套用 v32、群組未進 ZIP、未真機驗收，未勾選完成。
+  - 負責人／證據：持有人 2026-10-29 定案納入。Claude：規格與 v32 SQL 草案 [LANE_24_PET_GROUPS.md](LANE_24_PET_GROUPS.md)、`tests/check_pet_groups_pglite.mjs`。2026-10-30 本機模式前端已做（群組管理、共同日記、共同支出平均分攤／整筆歸第一隻）：`tests/test_guest_pet_groups.py`。2026-10-30 第二輪：群組進 ZIP v6、共同散步／觀察、首頁群組區塊、v32 批次防偽造：`tests/test_group_backup.py`、`tests/test_group_walk_obs.py`、`tests/test_group_home_identity.py`。雲端未套用 v32、未真機驗收，未勾選完成。
 
 - [ ] **PD-24-02｜禁止項維持排除**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：1。

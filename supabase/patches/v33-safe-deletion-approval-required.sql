@@ -10,6 +10,11 @@
 --  * 解法：media_assets 每刪一列，觸發器就把照片路徑寫進 storage_cleanup_queue；
 --    App 依佇列呼叫 Storage API 刪檔，成功後再刪佇列列。中途關閉 App，下次開啟會繼續。
 --  * 刪毛孩、刪全部資料都要先「預覽」再以預覽指紋確認，不會在使用者沒看過影響範圍時刪除。
+--  * 2026-10-30 安全修補：
+--    - 預覽指紋改為「內容指紋」：每張表每一列的完整內容都納入，筆數相同但內容被改（含照片換一張）也會失效。
+--    - 使用者不能再直接 DELETE 佇列列（以前可以先刪佇列、讓照片檔永遠變孤兒）。
+--      只能呼叫 pawdays_storage_cleanup_confirm：它檢查 Storage 裡該檔案真的不存在了才移除佇列列；
+--      「排入佇列」不等於「已刪除」，檔案還在就保留並累計檢查次數。
 begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '60s';
@@ -23,6 +28,8 @@ create table if not exists public.storage_cleanup_queue (
   queued_at timestamptz not null default now(),
   constraint storage_cleanup_owner_path check (object_path like owner_id::text || '/%')
 );
+alter table public.storage_cleanup_queue add column if not exists checks integer not null default 0;
+alter table public.storage_cleanup_queue add column if not exists last_checked_at timestamptz;
 create index if not exists storage_cleanup_owner_idx on public.storage_cleanup_queue(owner_id, queued_at);
 alter table public.storage_cleanup_queue enable row level security;
 do $$
@@ -30,13 +37,39 @@ begin
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='storage_cleanup_queue' and policyname='storage_cleanup_select_own') then
     create policy storage_cleanup_select_own on public.storage_cleanup_queue for select to authenticated using (owner_id = (select auth.uid()));
   end if;
-  if not exists (select 1 from pg_policies where schemaname='public' and tablename='storage_cleanup_queue' and policyname='storage_cleanup_delete_own') then
-    create policy storage_cleanup_delete_own on public.storage_cleanup_queue for delete to authenticated using (owner_id = (select auth.uid()));
-  end if;
 end$$;
+-- 舊版草案允許使用者直接刪除佇列列；重跑時移除。
+drop policy if exists storage_cleanup_delete_own on public.storage_cleanup_queue;
 revoke all on public.storage_cleanup_queue from public, anon, authenticated;
--- 使用者只能讀、刪自己的佇列；寫入只透過下面的觸發器。
-grant select, delete on public.storage_cleanup_queue to authenticated;
+-- 使用者只能讀自己的佇列；新增只透過觸發器，移除只透過下方確認函式。
+grant select on public.storage_cleanup_queue to authenticated;
+
+-- 可信的清理確認：App 先用 Storage API 刪檔（使用者只能刪自己資料夾），再呼叫這個函式。
+-- 函式以 definer 讀 storage.objects，檔案真的不在了才移除佇列列；仍在的回報 still_present。
+-- 帳號已刪除、無人再開 App 的殘留路徑，需由管理端（service role）處理，見 docs/SAFE_DELETION_V33.md。
+create or replace function public.pawdays_storage_cleanup_confirm(p_paths text[])
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); removed text[] := '{}'; present text[] := '{}'; r record;
+begin
+  if me is null then raise exception 'Login required' using errcode = '42501'; end if;
+  if p_paths is null or cardinality(p_paths) = 0 or cardinality(p_paths) > 100 then
+    raise exception 'Give 1 to 100 paths' using errcode = '23514';
+  end if;
+  for r in select q.object_path from public.storage_cleanup_queue q
+            where q.owner_id = me and q.object_path = any(p_paths) order by q.object_path for update loop
+    if exists (select 1 from storage.objects o where o.bucket_id = 'pawdays-private' and o.name = r.object_path) then
+      update public.storage_cleanup_queue set checks = checks + 1, last_checked_at = now() where object_path = r.object_path;
+      present := present || r.object_path;
+    else
+      delete from public.storage_cleanup_queue where object_path = r.object_path;
+      removed := removed || r.object_path;
+    end if;
+  end loop;
+  return jsonb_build_object('removed', to_jsonb(removed), 'still_present', to_jsonb(present),
+    'ignored', (select coalesce(jsonb_agg(x), '[]'::jsonb) from unnest(p_paths) x where x <> all(removed) and x <> all(present)));
+end$$;
+revoke all on function public.pawdays_storage_cleanup_confirm(text[]) from public, anon;
+grant execute on function public.pawdays_storage_cleanup_confirm(text[]) to authenticated;
 
 -- 觸發器以 definer 執行：連帶刪除（例如刪日記帶走照片）由資料表擁有者身分執行，
 -- 使用者本身也沒有佇列的 insert 權限。函式只寫入「被刪那一列自己的」擁有者與路徑，不能被直接呼叫。
@@ -53,24 +86,53 @@ drop trigger if exists pawdays_media_cleanup on public.media_assets;
 create trigger pawdays_media_cleanup after delete on public.media_assets
   for each row execute function public.pawdays_queue_storage_cleanup();
 
+-- 帳本清理：v30 之後登入者不能直接刪 client_operations（防止刪帳本後重放）。
+-- 刪除全部資料時，帳本裡的結果副本也應一併清掉；只在「這個帳號已經沒有任何毛孩」時允許，
+-- 此時舊操作即使重送也會因為找不到毛孩而失敗，不會把資料寫回來。
+create schema if not exists pawdays_private;
+revoke all on schema pawdays_private from public, anon;
+grant usage on schema pawdays_private to authenticated;
+create or replace function pawdays_private.purge_account_ledgers()
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); n bigint := 0;
+begin
+  if me is null then raise exception 'Login required' using errcode = '42501'; end if;
+  if exists (select 1 from public.pets where owner_id = me) then
+    raise exception 'Ledger purge only after all pets are deleted' using errcode = '42501';
+  end if;
+  -- 兩種只能新增、不能由使用者刪的冪等紀錄：離線帳本（v30）與群組批次（v32，RLS 只允許刪 30 天前）。
+  if to_regclass('public.client_operations') is not null then
+    execute 'delete from public.client_operations where owner_id = $1' using me;
+    get diagnostics n = row_count;
+  end if;
+  if to_regclass('public.pet_group_batches') is not null then
+    execute 'delete from public.pet_group_batches where owner_id = $1' using me;
+  end if;
+  return n;
+end$$;
+revoke all on function pawdays_private.purge_account_ledgers() from public, anon;
+grant execute on function pawdays_private.purge_account_ledgers() to authenticated;
+
 -- 2. 刪除毛孩：預覽 → 確認 -----------------------------------------------------
 create or replace function public.pawdays_delete_pet_preview(p_pet_id uuid)
 returns jsonb language plpgsql stable security invoker set search_path = '' as $$
-declare me uuid := auth.uid(); counts jsonb := '{}'::jsonb; t text; n bigint; photos bigint; bytes bigint; nm text;
+declare me uuid := auth.uid(); counts jsonb := '{}'::jsonb; digests jsonb := '{}'::jsonb; t text; n bigint; h text; photos bigint; bytes bigint; nm text; petrow text;
 begin
-  select name into nm from public.pets where id = p_pet_id and owner_id = me;
+  select name, md5(to_jsonb(p)::text) into nm, petrow from public.pets p where id = p_pet_id and owner_id = me;
   if me is null or nm is null then raise exception 'Pet access denied' using errcode = '42501'; end if;
+  -- 內容指紋：每一列完整內容的雜湊（依雜湊排序，與實體順序無關）。筆數相同但內容不同也會變。
   foreach t in array array['diary_entries','health_records','medications','medication_logs','fund_transactions','walk_sessions',
-                           'health_observations','care_routines','record_archive','completed_record_retention','pet_group_members'] loop
+                           'health_observations','care_routines','record_archive','completed_record_retention','pet_group_members','media_assets'] loop
     if to_regclass('public.' || t) is not null then
-      execute format('select count(*) from public.%I where pet_id = $1 and owner_id = $2', t) into n using p_pet_id, me;
+      execute format('select count(*), coalesce(md5(string_agg(md5(to_jsonb(x)::text), '','' order by md5(to_jsonb(x)::text))), '''')
+                        from public.%I x where x.pet_id = $1 and x.owner_id = $2', t) into n, h using p_pet_id, me;
       counts := counts || jsonb_build_object(t, n);
+      digests := digests || jsonb_build_object(t, h);
     end if;
   end loop;
   select count(*), coalesce(sum(size_bytes), 0) into photos, bytes from public.media_assets where pet_id = p_pet_id and owner_id = me;
-  counts := counts || jsonb_build_object('media_assets', photos);
   return jsonb_build_object('pet_id', p_pet_id, 'name', nm, 'counts', counts, 'photo_bytes', bytes,
-                            'fingerprint', md5(nm || ':' || counts::text));
+                            'fingerprint', md5(nm || ':' || petrow || ':' || counts::text || ':' || digests::text));
 end$$;
 
 create or replace function public.pawdays_delete_pet(p_pet_id uuid, p_confirm_name text, p_fingerprint text)
@@ -95,13 +157,23 @@ end$$;
 -- 3. 刪除帳號內全部資料（不含 Auth 帳號本身；那一步需要管理端，見設計文件）------------
 create or replace function public.pawdays_delete_my_data_preview()
 returns jsonb language plpgsql stable security invoker set search_path = '' as $$
-declare me uuid := auth.uid(); pets bigint; photos bigint; bytes bigint;
+declare me uuid := auth.uid(); pets bigint; photos bigint; bytes bigint; t text; h text; digests jsonb := '{}'::jsonb;
 begin
   if me is null then raise exception 'Login required' using errcode = '42501'; end if;
   select count(*) into pets from public.pets where owner_id = me;
   select count(*), coalesce(sum(size_bytes), 0) into photos, bytes from public.media_assets where owner_id = me;
+  -- 內容指紋涵蓋這個帳號擁有的所有資料表（存在才算）。
+  foreach t in array array['pets','diary_entries','health_records','medications','medication_logs','fund_transactions','walk_sessions',
+                           'health_observations','care_routines','record_archive','completed_record_retention','media_assets',
+                           'pet_groups','pet_group_members'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('select coalesce(md5(string_agg(md5(to_jsonb(x)::text), '','' order by md5(to_jsonb(x)::text))), '''')
+                        from public.%I x where x.owner_id = $1', t) into h using me;
+      digests := digests || jsonb_build_object(t, h);
+    end if;
+  end loop;
   return jsonb_build_object('pets', pets, 'photos', photos, 'photo_bytes', bytes,
-                            'fingerprint', md5(me::text || ':' || pets || ':' || photos || ':' || bytes),
+                            'fingerprint', md5(me::text || ':' || pets || ':' || photos || ':' || bytes || ':' || digests::text),
                             'confirm_phrase', '刪除全部資料');
 end$$;
 
@@ -116,7 +188,8 @@ begin
   if p_fingerprint is distinct from preview->>'fingerprint' then raise exception 'Data changed since preview; review again' using errcode = '40001'; end if;
   delete from public.pets where owner_id = me;
   -- 不屬於任何毛孩的帳號層資料（存在才刪）。
-  foreach t in array array['client_operations','pet_groups','pet_group_batches'] loop
+  perform pawdays_private.purge_account_ledgers();
+  foreach t in array array['pet_groups'] loop
     if to_regclass('public.' || t) is not null then
       execute format('delete from public.%I where owner_id = $1', t) using me;
     end if;
@@ -141,6 +214,8 @@ commit;
 -- drop function if exists public.pawdays_delete_my_data_preview();
 -- drop function if exists public.pawdays_delete_pet(uuid, text, text);
 -- drop function if exists public.pawdays_delete_pet_preview(uuid);
+-- drop function if exists public.pawdays_storage_cleanup_confirm(text[]);
+-- drop function if exists pawdays_private.purge_account_ledgers();
 -- drop trigger if exists pawdays_media_cleanup on public.media_assets;
 -- drop function if exists public.pawdays_queue_storage_cleanup();
 -- drop table if exists public.storage_cleanup_queue;

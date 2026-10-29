@@ -45,3 +45,29 @@
 - 照片和 Storage 不在本草案範圍（需要另外的補償清理設計）。
 - 家人共享（v28）啟用後，照顧者的寫入權限要重新檢查。目前 RPC 一律以 `owner_id = auth.uid()` 為準，照顧者會被拒絕，這是安全的預設。
 - 帳本 30 天後會清除。超過 30 天才重送的操作就沒有冪等保護了：新增會因為 ID 已存在而走 `id_exists` 判斷（內容相同視為已套用），修改和刪除仍受 base 檢查保護，所以不會重複寫入，但結果可能顯示為 conflict。
+
+## 2026-10-30 安全修補（Claude，仍是草案、未套用）
+**問題**：舊草案讓登入者可以直接對 `client_operations` 做 INSERT／DELETE。
+- 直接 INSERT 一筆假的「已套用」紀錄，之後真正送出同一個 op_id 會被當成重送，資料就不會寫入。
+- 直接 DELETE 帳本，30 天內的舊操作重送時就失去冪等保護。
+
+**修法**（`supabase/patches/v30-offline-op-ledger-approval-required.sql`）：
+- 登入者對帳本只剩 SELECT（只看得到自己的列）。重跑時會移除舊的 insert／delete 政策和權限。
+- 寫入與 30 天清理改由 `pawdays_private.ledger_record` 執行：security definer，放在 API 不公開的 `pawdays_private` schema，而且必須持有 `pawdays_apply_op` 在同一交易內產生的一次性憑證（用過就清掉）。
+- `pawdays_apply_op` 本身仍是 security invoker，資料寫入照樣受各表 RLS 約束。
+
+**驗證**：
+- PGlite（`tests/check_offline_ops_pglite.mjs`）：
+  - 偽造 INSERT 被拒，同一個 op_id 的真實操作照常寫入。
+  - 直接 DELETE 刪不到任何列，重送仍然回傳 replay。
+  - 猜憑證或不帶憑證直接呼叫私有函式都被拒。
+  - 同一交易內，憑證用過就清空。
+  - 從舊草案升級時，舊政策會被移除。
+- 反向測試：把 INSERT 權限加回去、或拿掉憑證檢查，測試都會失敗。
+- **本機 PostgreSQL 16 真雙連線**（`tests/pg16/v30_ledger_race.sh`，2026-10-30 實跑通過）：
+  - 同一個 op_id 兩條連線同時送出：第一條 applied；第二條因帳本主鍵衝突整筆回滾（拿到錯誤，不是假的 conflict）。重送後拿到 `replayed=true`，日記 1 列、帳本 1 列。
+  - 兩個不同 op_id 用同一個 base 改同一列：一條 applied，另一條 `changed_elsewhere`，最後內容是先完成的那一條。
+  - 以 authenticated 身分直接 INSERT 被拒，DELETE 刪不到任何列。
+- `offline-queue.js` 遇到伺服器錯誤時，操作保持 pending、下次再送，正好會拿到 replay，前端不必修改。
+
+**限制**：私有函式靠「schema 不公開＋一次性憑證」防護。能直接連資料庫執行任意 SQL 的人（不是透過 API 的 App 使用者）理論上可以自己設定憑證；這類連線本來就不該提供給一般使用者。

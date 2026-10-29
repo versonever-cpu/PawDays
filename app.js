@@ -3618,7 +3618,9 @@ if(type==='petGroupDiary'||type==='petGroupFund'||type==='petGroupObs'){
  }else{
   const {split,shares}=groupFundShares(form);if(!['even','first'].includes(split))throw Error('請選擇平均分攤或整筆記在第一隻');
   if(!shares)throw Error('請填寫正確金額；平均分攤時總額不能少於每隻 0.01 元');
-  const note=fundNote('expense',v.category||'',('群組「'+g.name+'」共同支出 '+formatMoney(Number(v.amount)*100)+(clean('note')?'・'+clean('note'):'')));
+  // fundNote() 會把超過 300 字的備註截斷；群組支出先自行檢查，超長就拒絕並保留表單，不靜默存一半。
+  const body='群組「'+g.name+'」共同支出 '+formatMoney(Number(v.amount)*100)+(clean('note')?'・'+clean('note'):''),note=fundNote('expense',v.category||'',body);
+  if(clean('note').length>200||!note.endsWith(body))throw Error('備註太長，加上群組名稱和分類後超過 300 字；請縮短備註再保存');
   table='fund_transactions';rows=ps.map((x,i)=>({pet_id:x.id,kind:'expense',amount_minor:shares[i],note,occurred_on:v.occurred_on})).filter(r=>r.amount_minor>0);
  }
  const previous=meta.state[table].map(r=>({...r})),now=new Date().toISOString();

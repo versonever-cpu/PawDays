@@ -78,6 +78,20 @@ with sync_playwright() as pw:
     f.locator('input[name=split][value=first]').check();submit(f)
     fund=ev("()=>meta.state.fund_transactions.slice(3).map(r=>[r.pet_id,r.amount_minor])");assert fund==[['p1',50000]],fund
     print('ok   all-on-first writes a single expense for the first member only')
+    # Long notes: never silently truncated (fundNote slices at 300 characters).
+    def long_fund(note):
+        ev(f"()=>{{close();handleAction('petGroupFund','{gid}')}}");p.wait_for_timeout(100)
+        f=p.locator('form[data-form=petGroupFund]')
+        f.locator('[name=amount]').evaluate("(e)=>{e.value='999999999';e.dispatchEvent(new Event('input',{bubbles:true}))}")
+        f.locator('input[name=split][value=first]').check();f.locator('input[name=category]').first.check(force=True)
+        f.locator('[name=note]').evaluate("(e,v)=>e.value=v",note)
+        return f,submit(f)
+    n0=ev("()=>meta.state.fund_transactions.length")
+    f,msg=long_fund('長'*260)
+    assert '備註太長' in msg and ev("()=>meta.state.fund_transactions.length")==n0 and f.locator('[name=note]').input_value()=='長'*260,msg
+    f,msg=long_fund('滿'*200)
+    saved=ev("()=>meta.state.fund_transactions.at(-1).note");assert saved.endswith('滿'*200) and len(saved)<=300,saved
+    print('ok   over-long shared-expense note rejected with input kept; 200-character note saved in full')
     # Storage failure: nothing half-written.
     ev(f"()=>{{close();handleAction('petGroupDiary','{gid}')}}");p.wait_for_timeout(100)
     f=p.locator('form[data-form=petGroupDiary]');f.locator('[name=note]').fill('會失敗')
@@ -89,7 +103,7 @@ with sync_playwright() as pw:
     assert groups()[0]['members']==['p1','p2']
     open_pets();p.locator(f'[data-pet-group="{gid}"] [data-action=petGroupEdit]').click()
     p.locator('[data-action=petGroupDelete]').click();p.wait_for_timeout(150)
-    assert groups()==[] and '紀錄都保留' in toast() and ev("()=>meta.state.diary_entries.length")==2 and ev("()=>meta.state.fund_transactions.length")==4
+    assert groups()==[] and '紀錄都保留' in toast() and ev("()=>meta.state.diary_entries.length")==2 and ev("()=>meta.state.fund_transactions.length")==5
     print('ok   removed pet leaves group; deleting group keeps every record')
     ev("()=>{const d=readPetGroups();for(let i=0;i<20;i++)d.groups.push({id:'g'+i,name:'群組'+i,members:['p1','p2']});savePetGroups(d)}")
     open_pets();assert p.locator('.modal [data-action=petGroupEdit]:not([data-id])').count()==0 and '最多 20 個群組' in p.locator('.modal').inner_text()

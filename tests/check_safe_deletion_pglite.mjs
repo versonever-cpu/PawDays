@@ -28,7 +28,10 @@ insert into public.media_assets(pet_id,owner_id,diary_id,object_path,mime_type,s
 insert into public.health_records(pet_id,owner_id,kind,occurred_on,note) values('${P1}','${A}','weight','2026-10-01','體重');
 update public.pets set avatar_media_id=(select id from public.media_assets where object_path='${A}/${P1}/b.jpg') where id='${P1}';`);
 const oldPolicies=JSON.stringify((await db.query('select * from pg_policies order by schemaname,tablename,policyname')).rows);
-const patch=read('supabase/patches/v33-safe-deletion-approval-required.sql');await db.exec(patch);await db.exec(patch);
+const patch=read('supabase/patches/v33-safe-deletion-approval-required.sql');await db.exec(patch);
+// Upgrade path: the earlier draft let users delete queue rows directly; re-running must remove that.
+await db.exec(`create policy storage_cleanup_delete_own on public.storage_cleanup_queue for delete to authenticated using (owner_id = (select auth.uid()));grant delete on public.storage_cleanup_queue to authenticated;`);
+await db.exec(patch);
 const one=async(sql,params)=>(await db.query(sql,params)).rows[0];
 const check=(name,ok)=>{assert.ok(ok,name);console.log('ok   '+name)};
 const fails=async fn=>{try{await fn();return false}catch{return true}};
@@ -37,6 +40,8 @@ const cnt=async(t,w='true')=>(await one(`select count(*)::int c from public.${t}
 const queue=async()=>(await db.query('select object_path from public.storage_cleanup_queue order by 1')).rows.map(r=>r.object_path);
 
 check('re-runnable; other policies unchanged',JSON.stringify((await db.query("select * from pg_policies where tablename<>'storage_cleanup_queue' order by schemaname,tablename,policyname")).rows)===oldPolicies);
+check('queue: only the owner SELECT policy remains; users have no DELETE',JSON.stringify((await db.query("select policyname from pg_policies where tablename='storage_cleanup_queue'")).rows.map(r=>r.policyname))==='["storage_cleanup_select_own"]'&&!(await one("select has_table_privilege('authenticated','public.storage_cleanup_queue','delete') p")).p);
+check('cleanup confirm is definer, closed to anon',(await one("select prosecdef d from pg_proc where oid='public.pawdays_storage_cleanup_confirm(text[])'::regprocedure")).d&&!(await one("select has_function_privilege('anon','public.pawdays_storage_cleanup_confirm(text[])','execute') p")).p);
 check('queue: RLS on, anon nothing, users cannot insert/update/truncate',(await one("select relrowsecurity r from pg_class where oid='public.storage_cleanup_queue'::regclass")).r
  &&!(await one("select has_table_privilege('anon','public.storage_cleanup_queue','select,insert,update,delete,truncate') p")).p
  &&!(await one("select has_table_privilege('authenticated','public.storage_cleanup_queue','insert,update,truncate') p")).p);
@@ -56,6 +61,17 @@ check('preview changed nothing',await cnt('pets')===2);
 check('wrong name rejected',await fails(()=>db.query(`select public.pawdays_delete_pet('${P1}','大橘 ','${pv.fingerprint}')`)));
 await db.exec(`insert into public.health_records(pet_id,owner_id,kind,occurred_on,note) values('${P1}','${A}','other','2026-10-02','預覽後新增')`);
 check('records added after preview -> must review again',await fails(()=>db.query(`select public.pawdays_delete_pet('${P1}','大橘','${pv.fingerprint}')`))&&await cnt('pets',`id='${P1}'`)===1);
+// Same row count, different content: the old count-only fingerprint missed these.
+let pvx=(await one(`select public.pawdays_delete_pet_preview('${P1}') j`)).j;
+await db.exec(`update public.health_records set note='預覽後改內容' where pet_id='${P1}' and kind='weight'`);
+const pvy=(await one(`select public.pawdays_delete_pet_preview('${P1}') j`)).j;
+check('same-count content edit changes the fingerprint and blocks the stale confirmation',JSON.stringify(pvx.counts)===JSON.stringify(pvy.counts)&&pvx.fingerprint!==pvy.fingerprint&&await fails(()=>db.query(`select public.pawdays_delete_pet('${P1}','大橘','${pvx.fingerprint}')`))&&await cnt('pets',`id='${P1}'`)===1);
+pvx=pvy;
+await db.exec(`reset role;update public.media_assets set object_path='${A}/${P1}/b2.jpg' where object_path='${A}/${P1}/b.jpg';`);await as(A);
+const pvz=(await one(`select public.pawdays_delete_pet_preview('${P1}') j`)).j;
+check('photo swapped for one of identical size/count changes the fingerprint',pvz.photo_bytes===pvx.photo_bytes&&pvz.counts.media_assets===pvx.counts.media_assets&&pvz.fingerprint!==pvx.fingerprint&&await fails(()=>db.query(`select public.pawdays_delete_pet('${P1}','大橘','${pvx.fingerprint}')`)));
+await db.exec(`reset role;update public.media_assets set object_path='${A}/${P1}/b.jpg' where object_path='${A}/${P1}/b2.jpg';`);await as(A);
+await db.exec(`update public.pets set name='大橘' where id='${P1}'`);
 const pv2=(await one(`select public.pawdays_delete_pet_preview('${P1}') j`)).j;
 const del=(await one(`select public.pawdays_delete_pet('${P1}','大橘','${pv2.fingerprint}') j`)).j;
 check('pet deleted with all records; its photos queued',del.deleted&&await cnt('pets',`id='${P1}'`)===0&&await cnt('health_records',`pet_id='${P1}'`)===0&&(await queue()).includes(`${A}/${P1}/b.jpg`));
@@ -63,18 +79,29 @@ check('other pet untouched',await cnt('pets',`id='${P2}'`)===1&&await cnt('media
 
 await as(B);
 check('other account cannot preview, delete or see A queue',await fails(()=>db.query(`select public.pawdays_delete_pet_preview('${P2}')`))&&await fails(()=>db.query(`select public.pawdays_delete_pet('${P2}','小黑','x')`))&&(await queue()).length===0);
-check('other account deleting A queue rows affects nothing',(await db.exec('delete from public.storage_cleanup_queue'),true));
+check('other account deleting A queue rows affects nothing',await fails(()=>db.exec('delete from public.storage_cleanup_queue')));
+check('other account cannot confirm A paths away',(await one(`select public.pawdays_storage_cleanup_confirm(array['${A}/${P1}/a.jpg']) j`)).j.ignored.length===1);
 await as(A);
 check('A queue still intact',(await queue()).length===2);
-// App processes queue: Storage API delete succeeded -> remove rows.
-await db.exec(`delete from public.storage_cleanup_queue where object_path='${A}/${P1}/a.jpg'`);
-check('owner can clear processed queue rows',(await queue()).length===1);
+check('owner cannot shortcut the queue with a direct DELETE',await fails(()=>db.exec(`delete from public.storage_cleanup_queue where object_path='${A}/${P1}/a.jpg'`))&&(await queue()).length===2);
+// b.jpg still exists in Storage (the App's Storage delete failed or was skipped): must stay queued.
+await db.exec(`reset role;insert into storage.objects(bucket_id,name,owner) values('pawdays-private','${A}/${P1}/b.jpg','${A}');`);await as(A);
+const cf=(await one(`select public.pawdays_storage_cleanup_confirm(array['${A}/${P1}/a.jpg','${A}/${P1}/b.jpg','${B}/${PB}/z.jpg']) j`)).j;
+check('confirm removes only paths whose file is really gone; existing file stays queued with a check count',JSON.stringify(cf.removed)===JSON.stringify([`${A}/${P1}/a.jpg`])&&JSON.stringify(cf.still_present)===JSON.stringify([`${A}/${P1}/b.jpg`])&&cf.ignored.length===1&&(await queue()).length===1&&(await one(`select checks from public.storage_cleanup_queue where object_path='${A}/${P1}/b.jpg'`)).checks===1);
+check('confirm rejects empty or oversized path lists',await fails(()=>db.query("select public.pawdays_storage_cleanup_confirm('{}'::text[])"))&&await fails(()=>db.query("select public.pawdays_storage_cleanup_confirm(array_fill('x'::text,array[101]))")));
+await db.exec(`reset role;delete from storage.objects where name='${A}/${P1}/b.jpg';`);await as(A);
 
 // Delete all my data.
-const mp=(await one('select public.pawdays_delete_my_data_preview() j')).j;
+await db.query(`select public.pawdays_apply_op('90000000-0000-0000-0000-000000000001','diary_entries','insert',$1::jsonb)`,[JSON.stringify({id:'30000000-0000-0000-0000-0000000000aa',pet_id:P2,occurred_on:'2026-10-02',mood:'calm',note:'離線佇列送來的'})]);
+check('ledger purge refused while the account still has pets',await fails(()=>db.query('select pawdays_private.purge_account_ledgers()'))&&await cnt('client_operations')===1);
+let mp=(await one('select public.pawdays_delete_my_data_preview() j')).j;
+await db.exec(`update public.diary_entries set note='帳號預覽後改內容' where id='${D2}'`);
+check('account-wide preview is content-based too (same counts, edited note -> stale)',await fails(()=>db.query(`select public.pawdays_delete_my_data('刪除全部資料','${mp.fingerprint}')`))&&await cnt('pets')===1);
+mp=(await one('select public.pawdays_delete_my_data_preview() j')).j;
 check('account preview counts pets and photos',mp.pets===1&&mp.photos===1&&mp.confirm_phrase==='刪除全部資料');
 check('wrong phrase rejected',await fails(()=>db.query(`select public.pawdays_delete_my_data('刪除','${mp.fingerprint}')`)));
 const md=(await one(`select public.pawdays_delete_my_data('刪除全部資料','${mp.fingerprint}') j`)).j;
+check('offline ledger copies of deleted records are purged with the data',await cnt('client_operations')===0);
 check('all my pets and records deleted; photos queued',md.deleted&&await cnt('pets')===0&&await cnt('diary_entries')===0&&md.photos_queued===2);
 await db.exec('reset role');
 check('other account data untouched (incl. its photo)',await cnt('pets',`owner_id='${B}'`)===1&&await cnt('media_assets',`owner_id='${B}'`)===1&&await cnt('storage_cleanup_queue',`owner_id='${B}'`)===0);

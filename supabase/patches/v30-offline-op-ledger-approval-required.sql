@@ -12,6 +12,10 @@
 --    不覆寫（不做 Last-Write-Wins），也不會掩蓋給藥衝突（同時段用藥唯一索引衝突也記為 conflict）。
 --  * 只開放 6 張簡單表；照片、毛孩、藥物、例行照護另有專用流程，不經此 RPC。
 --  * security invoker、search_path=''、anon 不可呼叫；所有寫入仍受各表 RLS 約束。
+--  * 2026-10-30 安全修補：帳本只能經由本 RPC 寫入。登入者對 client_operations 只剩 SELECT（自己的列）；
+--    新增與 30 天清理改由 pawdays_private.ledger_record（security definer、不在 API 公開的 schema，
+--    且必須持有本 RPC 在同一交易內產生的一次性憑證）執行。直接 INSERT 偽造「已套用」、
+--    或 DELETE 帳本讓舊操作重放，都會被拒絕。
 begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '60s';
@@ -36,17 +40,37 @@ begin
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='client_operations' and policyname='client_operations_select_own') then
     create policy client_operations_select_own on public.client_operations for select to authenticated using (owner_id = (select auth.uid()));
   end if;
-  if not exists (select 1 from pg_policies where schemaname='public' and tablename='client_operations' and policyname='client_operations_insert_own') then
-    create policy client_operations_insert_own on public.client_operations for insert to authenticated with check (owner_id = (select auth.uid()));
-  end if;
-  if not exists (select 1 from pg_policies where schemaname='public' and tablename='client_operations' and policyname='client_operations_delete_own') then
-    create policy client_operations_delete_own on public.client_operations for delete to authenticated using (owner_id = (select auth.uid()));
-  end if;
 end$$;
+-- 舊版草案曾開放登入者直接新增／刪除帳本；重跑時一併移除（不影響其他表的政策）。
+drop policy if exists client_operations_insert_own on public.client_operations;
+drop policy if exists client_operations_delete_own on public.client_operations;
 -- Supabase 的預設權限會把新表 ALL（含 TRUNCATE、UPDATE）給 anon/authenticated；先全部收回再明確授權。
 revoke all on public.client_operations from public, anon, authenticated;
--- 帳本不可修改：只有新增、讀取、以及清理自己 30 天前的舊紀錄。
-grant select, insert, delete on public.client_operations to authenticated;
+-- 帳本對登入者唯讀（只看得到自己的列）；寫入與清理只走下方的私有函式。
+grant select on public.client_operations to authenticated;
+
+create schema if not exists pawdays_private;
+revoke all on schema pawdays_private from public, anon;
+grant usage on schema pawdays_private to authenticated;
+
+create or replace function pawdays_private.ledger_record(
+  p_token uuid, p_op_id uuid, p_table text, p_target uuid, p_op text, p_md5 text, p_status text, p_result jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Login required' using errcode = '42501'; end if;
+  -- 一次性憑證：只有 pawdays_apply_op 在同一交易內設定過才吻合；直接呼叫或重複使用都會失敗。
+  if p_token is null or coalesce(current_setting('pawdays.apply_op_token', true), '') <> p_token::text then
+    raise exception 'Ledger writes only through pawdays_apply_op' using errcode = '42501';
+  end if;
+  perform set_config('pawdays.apply_op_token', '', true);
+  insert into public.client_operations(owner_id, op_id, target_table, target_id, op, payload_md5, status, result)
+  values (me, p_op_id, p_table, p_target, p_op, p_md5, p_status, p_result);
+  -- 順手清理自己 30 天前的帳本（佇列重送不會超過這麼久；超過就以 conflict 流程處理）。
+  delete from public.client_operations where owner_id = me and created_at < now() - interval '30 days';
+end$$;
+revoke all on function pawdays_private.ledger_record(uuid, uuid, text, uuid, text, text, text, jsonb) from public, anon;
+grant execute on function pawdays_private.ledger_record(uuid, uuid, text, uuid, text, text, text, jsonb) to authenticated;
 
 create or replace function public.pawdays_apply_op(
   p_op_id uuid, p_table text, p_op text, p_row jsonb, p_base jsonb default null)
@@ -62,6 +86,7 @@ declare
   immutable text[] := array['id','owner_id','pet_id','created_at','recorded_by','revision','updated_at'];
   st text;
   res jsonb;
+  tok uuid;
 begin
   if me is null then raise exception 'Login required' using errcode = '42501'; end if;
   if p_op_id is null or p_table is null or p_op is null or p_row is null or jsonb_typeof(p_row) <> 'object' then
@@ -148,10 +173,10 @@ begin
     end if;
   end if;
 
-  insert into public.client_operations(owner_id, op_id, target_table, target_id, op, payload_md5, status, result)
-  values (me, p_op_id, p_table, target, p_op, digest, res->>'status', res);
-  -- 順手清理自己 30 天前的帳本（佇列重送不會超過這麼久；超過就以 conflict 流程處理）。
-  delete from public.client_operations where owner_id = me and created_at < now() - interval '30 days';
+  -- 帳本寫入失敗（含同 op_id 並發的主鍵衝突）會讓整個交易回滾，資料寫入也一起取消。
+  tok := gen_random_uuid();
+  perform set_config('pawdays.apply_op_token', tok::text, true);
+  perform pawdays_private.ledger_record(tok, p_op_id, p_table, target, p_op, digest, res->>'status', res);
   return res || jsonb_build_object('replayed', false);
 end$$;
 
@@ -162,5 +187,7 @@ commit;
 -- 回滾（帳本只是冪等紀錄，刪除不影響業務資料；但刪除後 30 天內的重送會失去保護）：
 -- begin;
 -- drop function if exists public.pawdays_apply_op(uuid, text, text, jsonb, jsonb);
+-- drop function if exists pawdays_private.ledger_record(uuid, uuid, text, uuid, text, text, text, jsonb);
+-- drop schema if exists pawdays_private;  -- 只在裡面沒有其他物件時才會成功
 -- drop table if exists public.client_operations;
 -- commit;
