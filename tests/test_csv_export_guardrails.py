@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     assert fields['fundCount'] == 1 and fields['obsCount'] == 1, fields
     assert fields['funds']['category'] == '醫療', fields
     assert fields['funds']['memo'] == '=SUM(1,2)', fields
-    assert fields['funds']['note'] == '分類：醫療\\n=SUM(1,2)', fields
+    assert fields['funds']['note'] == '分類：醫療' + chr(10) + '=SUM(1,2)', fields
     assert fields['funds']['note'] == fields['rawFundNote'], fields
     assert fields['obs']['food_brand'] == '皇家', fields
     assert fields['obs']['note_text'] == '=HYPERLINK("https://invalid.example")', fields
