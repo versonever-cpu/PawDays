@@ -73,6 +73,11 @@ with sync_playwright() as pw:
     assert page.evaluate('customFundCategories()')==[]
     page.evaluate("""() => {meta.currentPet=meta.state.pets[0].id}""")
     assert len(page.evaluate('customFundCategories()'))==2
+    invalid=page.evaluate("""() => {
+      try { addFundCategory('分類：不合法');return false; }
+      catch(e) { return e.message.includes('分類名稱'); }
+    }""")
+    assert invalid, 'Structured note prefix cannot be accepted as a category name'
     assert not errors,errors
     browser.close()
 print('PASS: custom categories add/rename/archive, historical note and amount retained, pet isolation')
