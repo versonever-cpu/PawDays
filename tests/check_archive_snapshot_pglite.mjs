@@ -144,9 +144,11 @@ check('anon cannot call',(await err(()=>snap(db)))!==null);
 
 // ---------- why the old two-read flow is not enough (statement-level reproduction) ----------
 await as(db,A);
-const archivedId=(await one(db,"select id from public.record_archive where owner_id=$1 and restored_at is null and source_table='medication_logs' order by id limit 1",[A])).id;
+// Restore must target the archived row's own pet (rows are random UUIDs; picking any pet made this check flaky).
+const {id:archivedId,pet_id:archivedPet}=await one(db,"select id,pet_id from public.record_archive where owner_id=$1 and restored_at is null and source_table='medication_logs' order by id limit 1",[A]);
 const oldMain=(await db.query('select id from public.medication_logs')).rows.map(r=>r.id);     // = meta.state read earlier
-await db.query(`select public.pawdays_restore_archived('${P1}',$1::jsonb)`,[JSON.stringify([{table:'medication_logs',id:archivedId}])]); // another device restores
+const restoreOut=(await db.query(`select public.pawdays_restore_archived($2::uuid,$1::jsonb) r`,[JSON.stringify([{table:'medication_logs',id:archivedId}]),archivedPet])).rows[0].r; // another device restores
+check('reproduction setup: the restore really happened',!JSON.stringify(restoreOut).includes('conflict')&&!JSON.stringify(restoreOut).includes('not_found'));
 const oldArchive=(await db.query('select id,restored_at from public.record_archive where restored_at is null')).rows.map(r=>r.id); // backup reads archive later
 check('old flow reproduction: a restore between the two reads drops the record from both halves',!oldMain.includes(archivedId)&&!oldArchive.includes(archivedId));
 s=await snap(db);

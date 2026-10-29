@@ -2868,7 +2868,7 @@
           "dependencies": [],
           "owner": "待指派",
           "evidence": [
-            "2026-10-29 持有人定案納入群組。Claude：規格與 v32 SQL 草案（群組、成員、一起記錄 RPC，支出平均分攤或整筆歸第一隻），PGlite 40 項。證據：docs/LANE_24_PET_GROUPS.md；supabase/patches/v32-pet-groups-approval-required.sql；tests/check_pet_groups_pglite.mjs。未套用正式庫、前端未做。"
+            "2026-10-29 持有人定案納入群組。Claude：規格與 v32 SQL 草案（群組、成員、一起記錄 RPC，支出平均分攤或整筆歸第一隻），PGlite 40 項。證據：docs/LANE_24_PET_GROUPS.md；supabase/patches/v32-pet-groups-approval-required.sql；tests/check_pet_groups_pglite.mjs。未套用正式庫。2026-10-30 本機模式前端完成群組管理、共同日記、共同支出（平均分攤或整筆歸第一隻），證據：tests/test_guest_pet_groups.py。雲端未開通、群組未進 ZIP、未真機驗收。"
           ],
           "notes": ""
         },
