@@ -1851,7 +1851,7 @@ function fundCategoryRenameModal(index){
   '<button type="submit" class="button wide">儲存新名稱</button></form>');
 }
 function fundParts(t){
- const lines=String(t.note||'').split('\n'),m=/^分類：([^\n]{1,24})$/u.exec(lines[0]||'');
+ const lines=String(t.note||'').split('\n'),m=t.kind==='expense'?/^分類：([^\n]{1,24})$/u.exec(lines[0]||''):null;
  const cat=m?m[1]:'';return {cat,note:(cat?lines.slice(1):lines).join('\n').trim()};
 }
 function fundNote(kind,cat,note){
