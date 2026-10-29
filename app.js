@@ -1912,6 +1912,15 @@ function fundWholeAmount(raw,allowZero=false){
  if(!Number.isSafeInteger(value)||value>999999999||(!allowZero&&value===0))throw Error('金額超出允許範圍');
  return value;
 }
+function fundEditAmountMinor(raw,row){
+ // Existing split expenses can contain cents; preserve them when editing a note or date.
+ if(Number(row.amount_minor)%100===0)return fundWholeAmount(raw)*100;
+ const input=String(raw??'').trim();
+ if(!/^\d{1,9}(?:\.\d{1,2})?$/.test(input))throw Error('金額最多兩位小數，不支援科學記號');
+ const [whole,cents='']=input.split('.'),minor=Number(whole)*100+Number(cents.padEnd(2,'0'));
+ if(!Number.isSafeInteger(minor)||minor<1||minor>99999999900)throw Error('金額超出允許範圍');
+ return minor;
+}
 function fundParts(t){
  const lines=String(t.note||'').split('\n'),m=t.kind==='expense'?/^分類：([^\n]{1,24})$/u.exec(lines[0]||''):null;
  const cat=m?m[1]:'';return {cat,note:(cat?lines.slice(1):lines).join('\n').trim()};
@@ -2799,9 +2808,10 @@ if(action==='editMedication'){
 if(action==='editFund'){
  const t=meta.state.fund_transactions.find(x=>x.id===id&&x.pet_id===p?.id);
  if(!t)throw Error('基金紀錄不屬於目前毛孩');
+ const fractional=Number(t.amount_minor)%100!==0;
  return modal('編輯基金紀錄','<form data-form="fundEdit"><input type="hidden" name="recordId" value="'+esc(t.id)+'">'+
  '<label class="field">交易類型</label><select name="kind" class="input">'+editOptions([['deposit','存入'],['expense','支出']],t.kind)+'</select>'+
- field('金額 NT$','amount','number','min="1" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required value="'+esc(Number(t.amount_minor)/100)+'"')+
+ field('金額 NT$','amount','number','min="'+(fractional?'0.01':'1')+'" max="999999999" step="'+(fractional?'0.01':'1')+'" inputmode="'+(fractional?'decimal':'numeric')+'" enterkeyhint="done" data-native-keypad="1" required value="'+esc(Number(t.amount_minor)/100)+'"')+
  (t.kind==='expense'?fundCatChips(fundParts(t).cat):'')+field('備註（可略過）','note','text','maxlength="250" value="'+esc(fundParts(t).note)+'"')+
  field('日期','occurred_on','date','required value="'+esc(t.occurred_on)+'"')+
  '<button class="button wide" type="submit">儲存修改</button></form>');
@@ -3575,9 +3585,9 @@ if(type==='fundEdit'||type==='medicationEdit'){
  if(!row)throw Error('找不到目前毛孩的紀錄');
  let update;
  if(type==='fundEdit'){
-  const amount=fundWholeAmount(v.amount),note=fundNote(v.kind,v.category||'',v.note);
-  if(!Number.isSafeInteger(amount)||amount<1||amount>999999999||!note||note.length>300||!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on))throw Error('基金金額、類型或日期不正確');
-  update={kind:v.kind,amount_minor:amount*100,note,occurred_on:v.occurred_on};
+  const amountMinor=fundEditAmountMinor(v.amount,row),note=fundNote(v.kind,v.category||'',v.note);
+  if(!Number.isSafeInteger(amountMinor)||amountMinor<1||amountMinor>99999999900||!note||note.length>300||!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on))throw Error('基金金額、類型或日期不正確');
+  update={kind:v.kind,amount_minor:amountMinor,note,occurred_on:v.occurred_on};
  }else{
   if(!['yes','no'].includes(v.active))throw Error('用藥狀態不正確');
   update={...parseMedForm(v,form),active:v.active==='yes'};
@@ -3759,7 +3769,7 @@ if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','
 if(type==='goal'){const amt=fundWholeAmount(v.goal,true);await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-verified-groups-20261030';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-verified-groups-fund-cents-20261030';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){

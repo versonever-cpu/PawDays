@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser = (pw.webkit.launch() if os.getenv("PAWDAYS_BROWSER") == "webkit"
         else pw.chromium.launch(executable_path=shutil.which("chromium") or shutil.which("chromium-browser") or shutil.which("google-chrome"), args=["--no-sandbox"]))
-    page = browser.new_page(viewport={"width":390,"height":844}, timezone_id="Asia/Taipei")
+    page = browser.new_page(viewport={"width":390,"height":844}, timezone_id="Asia/Taipei", is_mobile=True, has_touch=True)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.set_content((ROOT / "index.html").read_text())
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
         assert amount.get_attribute("data-native-keypad") == "1"
         assert amount.get_attribute("enterkeyhint") == "done"
         assert sheet.locator(".numpad").count() == 0, "No off-screen keypad in fund"
-        amount.click()
+        amount.tap()
         assert amount.evaluate("(el) => document.activeElement===el")
         assert amount.get_attribute("inputmode") != "none"
         return amount
@@ -79,6 +79,51 @@ with sync_playwright() as pw:
     page.locator("form[data-form=goal] button").last.click()
     page.locator("form[data-form=goal]").wait_for(state="detached")
     assert page.evaluate("currentPet().fund_target_minor") == 2000000
+
+    # Group splits already produce exact cents; editing only the note must not
+    # block saving, round the amount, or touch another member's share.
+    page.evaluate("""() => {
+        const p=currentPet();
+        meta.state.fund_transactions.push({id:'split-cents',pet_id:p.id,kind:'expense',amount_minor:33334,
+          note:'分類：用品\\n群組共同支出',occurred_on:localDate()});
+        meta.state.fund_transactions.push({id:'split-subunit',pet_id:p.id,kind:'expense',amount_minor:33,
+          note:'分類：用品\\n小額分攤',occurred_on:localDate()});
+        saveGuest();render();
+    }""")
+    for rid, original in [('split-cents',33334),('split-subunit',33)]:
+        page.locator(f'[data-action=editFund][data-id="{rid}"]').click()
+        f = page.locator('form[data-form=fundEdit]')
+        amount = f.locator('[name=amount]')
+        assert amount.get_attribute('inputmode') == 'decimal', 'Existing cents need a native decimal key'
+        assert amount.get_attribute('data-native-keypad') == '1'
+        assert amount.get_attribute('step') == '0.01'
+        assert page.locator('.modal .numpad').count() == 0
+        amount.tap()
+        assert amount.evaluate('(el)=>document.activeElement===el')
+        f.locator('[name=note]').fill('只更新備註，保留分攤金額')
+        f.locator('button[type=submit]').click()
+        f.wait_for(state='detached')
+        assert page.evaluate('(id)=>meta.state.fund_transactions.find(r=>r.id===id).amount_minor',rid)==original
+    assert page.evaluate("meta.state.fund_transactions.find(r=>r.id==='split-cents').amount_minor")==33334
+    # Decimal edits use integer cents, including values prone to float rounding.
+    page.locator('[data-action=editFund][data-id="split-subunit"]').click()
+    f = page.locator('form[data-form=fundEdit]')
+    f.locator('[name=amount]').fill('1e3')
+    f.locator('button[type=submit]').click()
+    expect(f.locator('[data-form-error]')).to_contain_text('科學記號')
+    assert page.evaluate("meta.state.fund_transactions.find(r=>r.id==='split-subunit').amount_minor")==33
+    f.locator('[name=amount]').fill('1.15')
+    f.locator('button[type=submit]').click()
+    f.wait_for(state='detached')
+    assert page.evaluate("meta.state.fund_transactions.find(r=>r.id==='split-subunit').amount_minor")==115
+    assert page.evaluate("meta.state.fund_transactions.find(r=>r.id==='split-cents').amount_minor")==33334
+    assert page.evaluate("""() => {
+        const row={amount_minor:33};
+        const good=[['0.01',1],['0.29',29],['1.15',115],['333.34',33334],['999999999',99999999900]];
+        const bad=['1e3','0x10','1.234','-1','0','999999999.01'];
+        return good.every(([value,minor])=>fundEditAmountMinor(value,row)===minor) &&
+          bad.every(value=>{try{fundEditAmountMinor(value,row);return false;}catch{return true;}});
+    }""")
 
     page.evaluate("handleAction('observation','appetite')")
     qty = page.locator("form[data-form=observation] [name=amount]")

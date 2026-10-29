@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     assert page.evaluate('healthAssessmentData(localDate(),localDate()).find(d=>d.kind==="water").known.length')==0
     assert page.evaluate('healthAssessmentData(localDate(),localDate()).find(d=>d.kind==="energy").rows.length')==0
     page.locator('[name=assessment_from]').fill('2026-01-01');page.locator('[data-action=assessmentFilter]').click()
-    assert '最多 31 天' in page.locator('#toast').inner_text()
+    expect(page.locator('#toast')).to_contain_text('最多 31 天')
     page.evaluate("close();render()")
     page.locator('[data-action=dailyReminder]').click();assert not page.locator('[name=enabled]').is_checked()
     page.locator('[name=enabled]').check();page.locator('[name=reminder_time]').fill('00:00');page.locator('form[data-form=dailyReminder] button[type=submit]').first.click()
