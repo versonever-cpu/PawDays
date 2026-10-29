@@ -16,12 +16,13 @@ const unpacked=readZip(archive);
 const duplicate=await bytes([record,record]);
 const invalid=await bytes([record,{name:'../escape.txt',data:new Uint8Array([42])}]);
 const corrupt=archive.slice();corrupt[44]^=1;
+const photoOnly=await bytes([photo]);
 
 test('records JSON round-trip',()=>assert.equal(dec.decode(unpacked.get('records.json')),dec.decode(record.data)));
 test('photo byte round-trip',()=>assert.deepEqual([...unpacked.get('photos/pet-1.jpg')],[...photo.data]));
 test('reject empty ZIP',()=>assert.throws(()=>readZip(new Uint8Array())));
 test('reject truncated ZIP',()=>assert.throws(()=>readZip(archive.slice(0,-2))));
-test('reject missing records',()=>assert.throws(()=>readZip(new Uint8Array([]))));
+test('reject missing records',()=>assert.throws(()=>readZip(photoOnly)));
 test('reject duplicate paths',()=>assert.throws(()=>readZip(duplicate)));
 test('reject invalid paths',()=>assert.throws(()=>readZip(invalid)));
 test('reject CRC mismatch',()=>assert.throws(()=>readZip(corrupt)));
