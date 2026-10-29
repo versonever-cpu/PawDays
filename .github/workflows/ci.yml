@@ -137,8 +137,8 @@ jobs:
         run: python tests/test_med_not_today.py
       - name: Fund expense categories
         run: python tests/test_fund_categories.py
-        - name: Fund paging uses full totals and account/pet isolation
-          run: python tests/test_fund_pagination.py
+      - name: Fund paging uses full totals and account/pet isolation
+        run: python tests/test_fund_pagination.py
       - name: Brushing and fixed schedule dates
         run: python tests/test_brushing_schedules.py
       - name: Reminder choices and activity reports
