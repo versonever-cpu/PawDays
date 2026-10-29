@@ -1,3 +1,10 @@
+## 2026-10-30｜正式資料庫雙帳號 RLS 實測通過；pawdays-ics 已刪除（Claude）
+
+- 持有人同意後，經持有人的 Chrome（Claude in Chrome）在 SQL Editor 執行 `supabase/checks/rls-two-account-rollback.sql`。結果 `failures: []`，A 帳號在 12 張表都只看得到自己的 1 筆；跨帳號讀取、修改、刪除（含不帶條件的刪除）、偽造擁有者、寫進別人的毛孩、登記或上傳到別人的 Storage 路徑都被擋下；匿名讀不到任何表。整段已回滾，讀回測試帳號 0、測試毛孩 0、業務資料無殘留。
+- 範圍限制：這次驗的是資料庫層（身分用 JWT 設定模擬）；真實登入經 Supabase API／Storage API 的端對端仍待 iPhone 驗收，PD-21-02 不勾選。
+- 持有人已在 Dashboard 刪除 `pawdays-ics`，讀回專案沒有任何 Edge Function。PD-21-08 補證據。
+- CI 依持有人決定維持手動觸發。
+
 ## 2026-10-30｜唯讀資安盤點、RLS 回滾腳本、v34 索引草案（Claude）
 
 - 詳見 [SECURITY_AUDIT_2026-10-30.md](SECURITY_AUDIT_2026-10-30.md)。正式庫與正式服務全程唯讀，沒有任何寫入。

@@ -979,7 +979,7 @@
 - [ ] **PD-21-02｜權限與私密儲存**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：1。
   - 驗收：所有資料表及 Storage 按帳號／家庭隔離，真實雙帳號測試讀寫與猜路徑皆正確。
-  - 負責人／證據：Claude 2026-10-30：正式庫雙帳號 RLS 回滾腳本 `supabase/checks/rls-two-account-rollback.sql`（PGlite 演練含外洩政策反向測試），待持有人核准後執行；見 [SECURITY_AUDIT_2026-10-30.md](SECURITY_AUDIT_2026-10-30.md)。
+  - 負責人／證據：Claude 2026-10-30：正式庫雙帳號 RLS 回滾腳本 `supabase/checks/rls-two-account-rollback.sql`（PGlite 演練含外洩政策反向測試），2026-10-30 已在正式資料庫執行並回滾：0 越權、12 表各只見自己 1 筆、無殘留；真實登入經 API／Storage 的端對端仍待 iPhone 驗收；見 [SECURITY_AUDIT_2026-10-30.md](SECURITY_AUDIT_2026-10-30.md)。
 
 - [ ] **PD-21-03｜安全刪除帳號**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：1。
@@ -1010,7 +1010,7 @@
 - [ ] **PD-21-08｜廢棄服務清理**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：1。
   - 驗收：盤點 pawdays-ics 等舊服務，經授權停用或刪除並驗證不影響功能；不擅自刪正式服務。
-  - 負責人／證據：Claude 2026-10-30：唯讀盤點發現 `pawdays-ics` 仍 ACTIVE、免登入、App 未使用，建議持有人於 Dashboard 刪除；見 [SECURITY_AUDIT_2026-10-30.md](SECURITY_AUDIT_2026-10-30.md)。
+  - 負責人／證據：Claude 2026-10-30：唯讀盤點發現 `pawdays-ics` 仍 ACTIVE、免登入、App 未使用，持有人 2026-10-30 已刪除，讀回 Edge Functions 為空；見 [SECURITY_AUDIT_2026-10-30.md](SECURITY_AUDIT_2026-10-30.md)。
 
 ## 22｜易用性、效能與商業體驗
 

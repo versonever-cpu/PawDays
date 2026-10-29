@@ -2330,7 +2330,8 @@
           "dependencies": [],
           "owner": "待指派",
           "evidence": [
-            "2026-10-30 Claude：雙帳號 RLS 回滾腳本 supabase/checks/rls-two-account-rollback.sql；PGlite 演練 tests/check_rls_rollback_script_pglite.mjs；待持有人核准於正式庫執行。證據：docs/SECURITY_AUDIT_2026-10-30.md。"
+            "2026-10-30 Claude：雙帳號 RLS 回滾腳本 supabase/checks/rls-two-account-rollback.sql；PGlite 演練 tests/check_rls_rollback_script_pglite.mjs；待持有人核准於正式庫執行。證據：docs/SECURITY_AUDIT_2026-10-30.md。",
+            "2026-10-30 正式資料庫執行回滾腳本：failures=[]，12 表各只見自己 1 筆，事後無殘留。真實登入經 API／Storage 端對端待 iPhone 驗收。"
           ],
           "notes": ""
         },
@@ -2416,7 +2417,8 @@
           "dependencies": [],
           "owner": "待指派",
           "evidence": [
-            "2026-10-30 Claude：pawdays-ics 仍 ACTIVE、verify_jwt=false、App 未使用，建議持有人刪除。證據：docs/SECURITY_AUDIT_2026-10-30.md。"
+            "2026-10-30 Claude：pawdays-ics 仍 ACTIVE、verify_jwt=false、App 未使用，建議持有人刪除。證據：docs/SECURITY_AUDIT_2026-10-30.md。",
+            "2026-10-30 持有人已刪除 pawdays-ics，Edge Functions 讀回為空。"
           ],
           "notes": ""
         }

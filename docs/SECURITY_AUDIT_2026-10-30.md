@@ -2,7 +2,9 @@
 
 範圍：PD-21-02、PD-21-07、PD-21-08 與 Supabase Advisor。**全程沒有修改正式庫或正式服務**，只做唯讀查詢；需要寫入的檢查，都設計成一定會回滾的腳本，等持有人核准後再執行。
 
-## 1. 舊 Edge Function `pawdays-ics` 仍在運作（PD-21-08）⚠️
+## 1. 舊 Edge Function `pawdays-ics`（PD-21-08）✅ 已刪除
+
+> **更新 2026-10-30 00:54**：持有人已在 Dashboard 刪除。`list_edge_functions` 讀回為空清單，專案目前沒有任何 Edge Function。以下是刪除前的盤點紀錄。
 - **發現**：`list_edge_functions` 顯示 `pawdays-ics` 狀態為 **ACTIVE**，`verify_jwt=false`，也就是任何人不用登入都能呼叫。`docs/STATUS.md` 寫它「已由持有人處理」，和正式環境的實況不符。
 - **內容**：讀取原始碼確認，這是一支無狀態的 .ics 行事曆產生器。它不讀寫資料庫，也沒有使用任何祕密。
 - **App 有沒有在用**：在 `app.js`、`index.html`、`sw.js`、`config.js` 都找不到呼叫它的地方，所以停用不會影響功能。
@@ -17,7 +19,11 @@
 - repo 根目錄的 `PawDays_V2_1_…zip` 解開檢查過：裡面也只有公開金鑰。出現 `service_role` 的地方都是「不要使用」的說明文字。
 - 前端已發布檔的祕密掃描由 Grok 的 PR #11（`tests/audit_frontend_privacy.cjs`）負責，這裡不重複做。
 
-## 3. 雙帳號 RLS 實測（PD-21-02）— 腳本已備妥，等待核准
+## 3. 雙帳號 RLS 實測（PD-21-02）✅ 已在正式資料庫執行，0 越權
+
+> **結果 2026-10-30 00:56**：持有人同意後，經持有人的 Chrome（Claude in Chrome）在 Supabase SQL Editor 執行回滾腳本。回報 `failures: []`；A 帳號在 12 張表都只看得到自己的 1 筆。事後讀回：測試帳號 0 個、測試毛孩 0 隻，業務資料筆數和執行前一致（medications 由 7 變 8，是執行期間持有人自己 App 上的新增，不是測試留下的；測試藥物名稱是 `a`／`b`，已確認不存在）。
+> **這次驗證的範圍**：資料庫層的 RLS、外鍵與 storage.objects 政策；身分用 `request.jwt.claims` 模擬。**還沒驗證**：真實登入後經過 Supabase API（PostgREST）和 Storage API 的請求，這部分仍需 iPhone 兩個真實帳號端對端驗收。
+> SQL Editor 會自動把這段腳本存成一筆私人查詢「Untitled query」，可以留著重跑，也可以自行刪除，不影響資料。
 - 我嘗試在正式庫執行一段一定會回滾的雙帳號測試，連接器跳出確認後被取消，**所以沒有執行**。
 - 回頭檢查發現，那段臨時 SQL 本身就有錯誤：觀察紀錄的日期和時間戳記對不上，會違反 `observations_origin_date` 限制而中途失敗。幸好沒有執行。
 - 修正後的版本存成 `supabase/checks/rls-two-account-rollback.sql`，並用 `tests/check_rls_rollback_script_pglite.mjs` 先在 PGlite 演練過：
