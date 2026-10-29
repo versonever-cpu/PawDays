@@ -50,6 +50,8 @@ with sync_playwright() as pw:
     assert page.locator('form[data-form=observation] [name=food_brand]').input_value()==''
     assert page.locator('form[data-form=observation] [name=note]').input_value()=='既有文字'
     page.locator('.modal [data-action=close]').click()
+    report=page.evaluate("observationSummaryLines('2026-10-30','2026-10-30')")
+    assert any('乾糧 · 皇家幼貓 1 筆，已填 32 g' in line for line in report),report
     assert not errors,errors
     browser.close()
 print('PASS: food category+brand separate, detail/edit and legacy food name unchanged')
