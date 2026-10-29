@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import zipfile
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[1]
 HTML=(ROOT/'index.html').read_text()
@@ -50,10 +50,10 @@ def import_archive(page, data, expect_success):
  form.locator('[name=archive]').set_input_files({'name':'backup.zip','mimeType':'application/zip','buffer':data})
  form.locator('[name=accept]').check()
  form.locator('button[type=submit]').click()
- page.wait_for_timeout(250)
  if expect_success:
-  assert page.locator('.hero h2').inner_text()=='麻糬'
+  expect(page.locator('.hero h2')).to_have_text('麻糬')
  else:
+  expect(form.locator('[data-form-error]')).to_be_visible()
   assert page.evaluate('window.__guestCount()')=={'pets':0,'media':0,'diary':0,'imgs':0}
   page.locator('[data-action=close]').click()
 
@@ -64,12 +64,12 @@ def verify_archive(page, data, expect_success):
  assert form.count()==1
  form.locator('[name=archive]').set_input_files({'name':'pawdays-full-2026-10-27.zip','mimeType':'application/zip','buffer':data})
  form.locator('button[type=submit]').click()
- page.wait_for_timeout(300)
  if expect_success:
-  assert page.get_by_text('備份檔案檢查通過').count()>0
-  assert page.get_by_text('照片：1 張').count()>0
+  expect(page.get_by_text('備份檔案檢查通過',exact=True)).to_be_visible()
+  expect(page.get_by_text('照片：1 張',exact=True)).to_be_visible()
  else:
-  assert '檢查失敗' in page.locator('#toast').inner_text()
+  expect(form.locator('[data-form-error]')).to_be_visible()
+  expect(page.locator('#toast')).to_contain_text('檢查失敗')
   assert form.count()==1
  page.locator('[data-action=close]').click()
 

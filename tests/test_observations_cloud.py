@@ -2,7 +2,7 @@ from observation_ui import open_observation
 """PD-04/05/21: simulated cloud schema gating, retry identities and conflict protection."""
 from pathlib import Path
 import os,shutil
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
@@ -91,7 +91,8 @@ with sync_playwright() as pw:
     assert count()==3 and '其他裝置' in page.locator('#toast').inner_text()
     # Saved write + refresh error gets committed feedback, not an auto retry.
     begin('stool','soft');page.evaluate("window.schemaError='57014'");save()
-    assert count()==4 and '雲端操作已完成' in page.locator('#toast').inner_text()
+    expect(page.locator('#toast')).to_contain_text('雲端操作已完成')
+    assert count()==4
     page.evaluate("window.schemaError='';loadCloud()")
     # Identity switch while acquiring a client must issue no old payload under new user.
     begin('energy','usual');before=page.evaluate('requests.length');page.evaluate('window.pauseClient=true');save()
