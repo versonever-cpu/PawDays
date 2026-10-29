@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content((ROOT/'index.html').read_text())
     page.add_style_tag(content=(ROOT/'style.css').read_text())
-    page.evaluate("""+"'''"+"""() => {
+    page.evaluate("""() => {
       window.__store={};
       Object.defineProperty(window,'localStorage',{value:{
         getItem:k=>window.__store[k]??null,
@@ -24,12 +24,12 @@ with sync_playwright() as pw:
         removeItem:k=>delete window.__store[k]
       }});
       window.PAWDAYS_CONFIG={};
-    }"""+"'''"+""")
+    }""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click()
     page.locator('[name=name]').fill('基金主帳')
     page.locator('form[data-form=pet] button').click()
-    page.evaluate("""+"'''"+"""() => {
+    page.evaluate("""() => {
       const a=currentPet();
       meta.state.pets.push({...a,id:'fund-other-pet',name:'第二隻',fund_target_minor:0});
       for(let i=0;i<57;i++)meta.state.fund_transactions.push({
@@ -42,7 +42,7 @@ with sync_playwright() as pw:
         amount_minor:99900,occurred_on:'2026-10-30',note:'另一隻秘密'
       });
       meta.tab='fund';render();
-    }"""+"'''"+""")
+    }""")
     entries=page.locator('#screen [data-action=editFund]')
     assert entries.count()==20, entries.count()
     assert page.locator('#screen [data-action=fundMore]').count()==1
@@ -58,11 +58,11 @@ with sync_playwright() as pw:
     # Existing ledger data untouched: paging is presentation state only.
     assert len(page.evaluate('meta.state.fund_transactions'))==58
     # A pet/account boundary must never inherit the previous page.
-    page.evaluate("""+"'''"+"""() => { meta.currentPet='fund-other-pet';render(); }"""+"'''"+""")
+    page.evaluate("""() => { meta.currentPet='fund-other-pet';render(); }""")
     assert entries.count()==1
     assert '另一隻秘密' in page.locator('#screen').inner_text()
     assert page.evaluate('meta.fundPageLimit')==20
-    page.evaluate("""+"'''"+"""() => { meta.currentPet=meta.state.pets[0].id;render(); }"""+"'''"+""")
+    page.evaluate("""() => { meta.currentPet=meta.state.pets[0].id;render(); }""")
     assert entries.count()==20
     assert page.evaluate('meta.fundPageLimit')==20
     assert 'NT$57' in page.locator('#screen').inner_text()
