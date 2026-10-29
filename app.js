@@ -190,9 +190,82 @@ function section(name, action='', label=''){return `<div class="section-row"><h3
 function heading(name,desc,btn=''){return `<div class="heading"><div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>${btn?`<button class="pet-switch" data-action="${btn}">${btn==='pets'?'切換毛孩':'新增 ＋'}</button>`:''}</div>`}
 function empty(message){return `<div class="empty">${message}</div>`}
 function appearanceScope(){return JSON.stringify([meta.mode,meta.user?.id||null])}
-function appearancePrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-appearance:'+appearanceScope())||'null');if(['system','light','dark'].includes(p?.mode)&&['forest','blue','plum'].includes(p.accent))return p}catch{}return {mode:'system',accent:'forest'}}
-function applyAppearance(){const p=appearancePrefs(),dark=p.mode==='dark'||p.mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.accent=p.accent;document.documentElement.style.colorScheme=dark?'dark':'light';document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?'#28362f':'#f7f4ed')}
-function appearanceModal(){const p=appearancePrefs();return modal('外觀與顯示','<p class="caption">保存在這台裝置，依帳號分開；切換不改變紀錄、金額或提醒。完成維持鮮淺綠色，提醒使用暖黃色。</p><form data-form="appearance"><input type="hidden" name="appearance_scope" value="'+esc(appearanceScope())+'"><label class="field">畫面明暗</label><select class="input" name="appearance_mode">'+editOptions([['system','跟隨手機系統'],['light','淺色'],['dark','深色']],p.mode)+'</select><fieldset class="appearance-accents"><legend>主題色</legend>'+[['forest','森林綠','#416b54'],['blue','湖水藍','#315d86'],['plum','柔和紫','#6b4b78']].map(([k,l,c])=>'<label><input type="radio" name="appearance_accent" value="'+k+'"'+(p.accent===k?' checked':'')+'><span class="accent-swatch" style="background:'+c+'" aria-hidden="true"></span>'+l+'</label>').join('')+'</fieldset><button type="submit" class="button wide">儲存外觀設定</button></form>')}
+/* Core UI copy only. zh-TW is the current product wording. The other five are drafts and need native review.
+   Missing keys fall back to zh-TW. User-entered names, notes, amounts and stored dates are never translated. */
+const LOCALES={
+ 'zh-TW':{autonym:'繁體中文',html:'zh-Hant',review:'source',badge:'現有用語，建議再校對',strings:{
+  'brand.tagline':'毛孩日子 · V2.6.2 開發版','tab.home':'首頁','tab.diary':'回憶','tab.health':'健康','tab.walk':'活動','tab.fund':'基金',
+  'nav.language':'🌐 語言','nav.appearance':'🎨 外觀與顯示','locale.title':'顯示語言',
+  'locale.note':'只切換已經寫進語言檔的核心字。其餘畫面維持繁體中文。六種語言都是初稿，未經過母語覆核，不能當成全站翻譯完成。',
+  'locale.cantonese':'粵語選 yue-Hant：繁體書面粵語（嘅、喺、冇這類口語字）。不用 zh-HK，因為 zh-HK 通常是香港書面中文，不是粵語。',
+  'locale.legend':'選擇語言','locale.save':'使用這個語言','locale.saved':'顯示語言已更新。其餘畫面仍待翻譯與母語覆核。','locale.partial':'這個畫面只有核心字跟著語言走，其他說明仍可能是繁體中文。','locale.invalid':'語言選項不正確','locale.switched':'帳號已切換，請重新開啟語言設定',
+  'appearance.title':'外觀與顯示','appearance.note':'保存在這台裝置，依帳號分開；切換不改變紀錄、金額或提醒。完成維持鮮淺綠色，提醒使用暖黃色。','appearance.mode':'畫面明暗','appearance.mode.system':'跟隨手機系統','appearance.mode.light':'淺色','appearance.mode.dark':'深色','appearance.surface':'深色底色','appearance.surface.soft':'柔和深色','appearance.surface.black':'全黑','appearance.surface.warm':'暖夜','appearance.surface.hint':'全黑與暖夜只在深色，或手機系統為深色時出現。淺色模式仍用淺底。','appearance.accent':'主題色','appearance.save':'儲存外觀設定','appearance.saved':'外觀已更新','appearance.invalid':'外觀選項不正確','appearance.scope':'帳號已切換，請重新開啟外觀設定','appearance.quota':'外觀設定未能保存',
+  'accent.forest':'森林綠','accent.blue':'湖水藍','accent.plum':'柔和紫','accent.clay':'暖陶','accent.tide':'潮青',
+  'weight.title':'快速記體重','weight.date':'日期','weight.unit':'單位','weight.unit.kg':'公斤 kg','weight.unit.g':'公克 g','weight.value':'體重','weight.save':'保存體重','weight.precision':'精度為 0.01 kg（10 g）。日期為本次記錄，不會複製上次日期。','weight.placeholder.kg':'例如 4.25','weight.placeholder.g':'例如 4250','weight.repeat':'同上次 {kg} kg','weight.none':'還沒有體重，從第一筆開始。','weight.last':'上次 {date}：{kg} kg','weight.invalid':'請輸入有效體重數字','weight.range':'體重需介於 0.01 kg 與 499.99 kg；請核對單位與輸入','weight.precisionError':'目前體重精度為 0.01 kg（10 g）；請輸入可保存的精度','weight.preview.ok':'{kg} kg · {g} g，可以按這個精度保存','weight.confirmBody':'這次 {kg} kg 與 {date} 的 {prev} kg 差距較大。請核對小數點、單位與數字；這只是輸入確認，不是健康判斷。','weight.confirmCheck':'我已核對，這次數字正確','weight.confirmError':'請核對體重並勾選確認，再儲存','weight.pet':'請先建立毛孩',
+  'numpad.label':'數字鍵盤','numpad.back':'退格'}},
+ 'zh-CN':{autonym:'简体中文',html:'zh-Hans',review:'needs-native-review',badge:'初稿，需母语复核',strings:{
+  'brand.tagline':'毛孩子日子 · V2.6.2 开发版','tab.home':'首页','tab.diary':'回忆','tab.health':'健康','tab.walk':'活动','tab.fund':'记账',
+  'nav.language':'🌐 语言','nav.appearance':'🎨 外观与显示','locale.title':'显示语言',
+  'locale.note':'这里只切换已经写进语言文件的核心文字。其他画面仍是繁体中文。六种语言都是初稿，还没有母语者复核，不能当作整个 App 已经翻译完成。',
+  'locale.cantonese':'粤语使用 yue-Hant，也就是繁体书面粤语。不用 zh-HK，因为 zh-HK 通常指香港书面中文，不是粤语。',
+  'locale.legend':'选择语言','locale.save':'使用这个语言','locale.saved':'显示语言已更新。其他画面还要翻译，并请母语者复核。','locale.partial':'这个画面只有核心文字会跟着语言变化，其他说明仍可能是繁体中文。','locale.invalid':'语言选项不正确','locale.switched':'账号已切换，请重新打开语言设置',
+  'appearance.title':'外观与显示','appearance.note':'保存在这台设备上，按账号分开。更改外观不会改记录、金额或提醒。完成仍用浅绿色，提醒仍用暖黄色。','appearance.mode':'画面明暗','appearance.mode.system':'跟随系统','appearance.mode.light':'浅色','appearance.mode.dark':'深色','appearance.surface':'深色背景','appearance.surface.soft':'柔和深色','appearance.surface.black':'纯黑','appearance.surface.warm':'暖夜','appearance.surface.hint':'纯黑和暖夜只在深色，或手机系统为深色时使用。浅色模式仍是浅底。','appearance.accent':'主题色','appearance.save':'保存外观设置','appearance.saved':'外观已更新','appearance.invalid':'外观选项不正确','appearance.scope':'账号已切换，请重新打开外观设置','appearance.quota':'外观设置没能保存',
+  'accent.forest':'森林绿','accent.blue':'湖水蓝','accent.plum':'柔和紫','accent.clay':'暖陶','accent.tide':'潮青',
+  'weight.title':'记体重','weight.date':'日期','weight.unit':'单位','weight.unit.kg':'千克 kg','weight.unit.g':'克 g','weight.value':'体重','weight.save':'保存体重','weight.precision':'目前能保存到 0.01 kg（10 g）。日期是这次的日期，不会复制上次的日期。','weight.placeholder.kg':'例如 4.25','weight.placeholder.g':'例如 4250','weight.repeat':'同上次 {kg} kg','weight.none':'还没有体重，从第一笔开始。','weight.last':'上次 {date}：{kg} kg','weight.invalid':'请输入有效的体重数字','weight.range':'体重需在 0.01 kg 到 499.99 kg 之间，请核对单位和数字','weight.precisionError':'目前最细只能保存 0.01 kg（10 g），请输入能够保存的精度','weight.preview.ok':'{kg} kg · {g} g，可以按这个精度保存','weight.confirmBody':'这次 {kg} kg 和 {date} 的 {prev} kg 相差较大。请核对小数点、单位和数字。这只是输入确认，不是健康判断。','weight.confirmCheck':'我已核对，这次数字正确','weight.confirmError':'请核对体重并勾选确认，再保存','weight.pet':'请先建立宠物档案',
+  'numpad.label':'数字键盘','numpad.back':'退格'}},
+ 'yue-Hant':{autonym:'粵語',html:'yue-Hant',review:'needs-native-review',badge:'初稿，要母語覆核',strings:{
+  'brand.tagline':'毛孩日子 · V2.6.2 開發版','tab.home':'首頁','tab.diary':'回憶','tab.health':'健康','tab.walk':'活動','tab.fund':'基金',
+  'nav.language':'🌐 語言','nav.appearance':'🎨 外觀同顯示','locale.title':'顯示語言',
+  'locale.note':'而家只會轉已經寫低嘅核心字。其他畫面仍然係繁體中文。六種語言都係初稿，未經過母語覆核，唔當全站翻譯完成。',
+  'locale.cantonese':'粵語用 yue-Hant，即係繁體書面粵語，有嘅、喺、冇呢類字。唔用 zh-HK，因為 zh-HK 通常係香港書面中文，唔係粵語。',
+  'locale.legend':'揀語言','locale.save':'用呢個語言','locale.saved':'顯示語言已更新。其他畫面仲要翻譯同母語覆核。','locale.partial':'呢版只得核心字跟語言，其他說明可能仍然係繁體中文。','locale.invalid':'語言選項唔正確','locale.switched':'帳號已轉咗，請重新打開語言設定',
+  'appearance.title':'外觀同顯示','appearance.note':'儲存喺呢部裝置，每個帳號分開。轉外觀唔會改紀錄、金額或者提醒。完成維持淺綠色，提醒用暖黃色。','appearance.mode':'畫面明暗','appearance.mode.system':'跟手機系統','appearance.mode.light':'淺色','appearance.mode.dark':'深色','appearance.surface':'深色底','appearance.surface.soft':'柔和深色','appearance.surface.black':'全黑','appearance.surface.warm':'暖夜','appearance.surface.hint':'全黑同暖夜只會喺深色，或者手機系統係深色嗰陣先出現。淺色模式仍然用淺底。','appearance.accent':'主題色','appearance.save':'儲存外觀設定','appearance.saved':'外觀已更新','appearance.invalid':'外觀選項唔正確','appearance.scope':'帳號已轉咗，請重新打開外觀設定','appearance.quota':'外觀設定儲存唔到',
+  'accent.forest':'森林綠','accent.blue':'湖水藍','accent.plum':'柔和紫','accent.clay':'暖陶','accent.tide':'潮青',
+  'weight.title':'快速記體重','weight.date':'日期','weight.unit':'單位','weight.unit.kg':'公斤 kg','weight.unit.g':'克 g','weight.value':'體重','weight.save':'儲存體重','weight.precision':'而家可以存到 0.01 公斤（10 克）。日期係今次，唔會抄上次嘅日期。','weight.placeholder.kg':'例如 4.25','weight.placeholder.g':'例如 4250','weight.repeat':'跟上次 {kg} kg','weight.none':'未有體重，由第一筆開始。','weight.last':'上次 {date}：{kg} kg','weight.invalid':'請輸入有效嘅體重數字','weight.range':'體重要喺 0.01 kg 到 499.99 kg 之間，請核對單位同數字','weight.precisionError':'而家最細可以存 0.01 kg（10 克），請輸入儲存到嘅精度','weight.preview.ok':'{kg} kg · {g} g，可以按呢個精度儲存','weight.confirmBody':'今次 {kg} kg 同 {date} 嘅 {prev} kg 相差比較大。請核對小數點、單位同數字。呢個只係輸入確認，唔係健康判斷。','weight.confirmCheck':'我核對過，今次數字正確','weight.confirmError':'請核對體重並剔選確認，再儲存','weight.pet':'請先建立毛孩',
+  'numpad.label':'數字鍵盤','numpad.back':'刪除'}},
+ en:{autonym:'English',html:'en',review:'needs-native-review',badge:'Draft, needs native review',strings:{
+  'brand.tagline':'PawDays · V2.6.2 preview','tab.home':'Home','tab.diary':'Memories','tab.health':'Health','tab.walk':'Activity','tab.fund':'Fund',
+  'nav.language':'🌐 Language','nav.appearance':'🎨 Appearance','locale.title':'Display language',
+  'locale.note':'Only the core phrases in the language file change. Every other screen stays in Traditional Chinese. All six languages are drafts and still need a native-speaker review. This is not a finished translation of the app.',
+  'locale.cantonese':'Cantonese uses yue-Hant, Traditional written Cantonese. zh-HK is not used, because zh-HK usually means written Chinese for Hong Kong, not Cantonese.',
+  'locale.legend':'Choose a language','locale.save':'Use this language','locale.saved':'Display language updated. The other screens still need translation and native review.','locale.partial':'Only the core phrases on this screen follow the language. Other text may stay in Traditional Chinese.','locale.invalid':'That language is not available','locale.switched':'The account changed. Open language settings again.',
+  'appearance.title':'Appearance','appearance.note':'Saved on this device, separately for each account. Changing it does not change records, amounts, or reminders. Finished items stay light green. Reminders stay warm yellow.','appearance.mode':'Light or dark','appearance.mode.system':'Use device setting','appearance.mode.light':'Light','appearance.mode.dark':'Dark','appearance.surface':'Dark background','appearance.surface.soft':'Soft dark','appearance.surface.black':'Black','appearance.surface.warm':'Warm night','appearance.surface.hint':'Black and Warm night appear only in dark mode, or when the device itself is using dark mode. Light mode keeps a light background.','appearance.accent':'Accent color','appearance.save':'Save appearance','appearance.saved':'Appearance updated','appearance.invalid':'Those appearance choices are not available','appearance.scope':'The account changed. Open appearance settings again.','appearance.quota':'Appearance settings could not be saved',
+  'accent.forest':'Forest','accent.blue':'Lake blue','accent.plum':'Soft plum','accent.clay':'Clay','accent.tide':'Tide',
+  'weight.title':'Log weight','weight.date':'Date','weight.unit':'Unit','weight.unit.kg':'Kilograms (kg)','weight.unit.g':'Grams (g)','weight.value':'Weight','weight.save':'Save weight','weight.precision':'Saved to 0.01 kg (10 g). The date is this entry, not copied from last time.','weight.placeholder.kg':'Example: 4.25','weight.placeholder.g':'Example: 4250','weight.repeat':'Same as last time, {kg} kg','weight.none':'No weight yet. Start with the first entry.','weight.last':'Last time {date}: {kg} kg','weight.invalid':'Enter a valid weight','weight.range':'Weight must be from 0.01 kg to 499.99 kg. Check the unit and the number.','weight.precisionError':'The finest weight this record can store is 0.01 kg (10 g). Enter a value that can be saved.','weight.preview.ok':'{kg} kg · {g} g. This precision can be saved.','weight.confirmBody':'This {kg} kg is quite different from {prev} kg on {date}. Check the decimal point, the unit, and the digits. This only confirms the entry. It is not a health judgement.','weight.confirmCheck':'I checked, and this number is correct','weight.confirmError':'Check the weight, tick the confirmation, then save','weight.pet':'Add a pet first',
+  'numpad.label':'Number pad','numpad.back':'Delete'}},
+ ja:{autonym:'日本語',html:'ja',review:'needs-native-review',badge:'下書き。母語話者の確認が必要',strings:{
+  'brand.tagline':'PawDays · V2.6.2 開発版','tab.home':'ホーム','tab.diary':'思い出','tab.health':'健康','tab.walk':'活動','tab.fund':'貯金',
+  'nav.language':'🌐 言語','nav.appearance':'🎨 表示','locale.title':'表示言語',
+  'locale.note':'切り替わるのは言語ファイルに入っている基本の文言だけです。ほかの画面は繁体字中国語のままです。6言語とも下書きで、母語話者の確認が終わっていません。アプリ全体の翻訳完了ではありません。',
+  'locale.cantonese':'広東語は yue-Hant（繁体字の書き言葉の広東語）です。zh-HK は使いません。zh-HK は香港の書き言葉の中国語を指すことが多く、広東語そのものではないためです。',
+  'locale.legend':'言語を選ぶ','locale.save':'この言語を使う','locale.saved':'表示言語を更新しました。ほかの画面は、翻訳と母語話者の確認がまだです。','locale.partial':'この画面で言語に沿うのは基本の文言だけです。ほかの説明は繁体字中国語のままのことがあります。','locale.invalid':'その言語は選べません','locale.switched':'アカウントが変わっています。言語設定を開き直してください',
+  'appearance.title':'表示','appearance.note':'この端末に、アカウントごとに保存します。切り替えても記録、金額、リマインダーは変わりません。完了は薄い緑、リマインダーは暖かい黄のままです。','appearance.mode':'明るさ','appearance.mode.system':'端末の設定に合わせる','appearance.mode.light':'ライト','appearance.mode.dark':'ダーク','appearance.surface':'ダークの背景','appearance.surface.soft':'やわらかいダーク','appearance.surface.black':'真っ黒','appearance.surface.warm':'暖かい夜','appearance.surface.hint':'真っ黒と暖かい夜は、ダーク表示のときだけ使います。ライト表示の背景は明るいままです。','appearance.accent':'テーマカラー','appearance.save':'表示を保存','appearance.saved':'表示を更新しました','appearance.invalid':'その表示の組み合わせは選べません','appearance.scope':'アカウントが変わっています。表示設定を開き直してください','appearance.quota':'表示設定を保存できませんでした',
+  'accent.forest':'フォレスト','accent.blue':'レイクブルー','accent.plum':'やわらかい紫','accent.clay':'クレイ','accent.tide':'タイド',
+  'weight.title':'体重を記録','weight.date':'日付','weight.unit':'単位','weight.unit.kg':'キログラム（kg）','weight.unit.g':'グラム（g）','weight.value':'体重','weight.save':'体重を保存','weight.precision':'保存できる細さは 0.01 kg（10 g）までです。日付はこの記録の日付で、前回の日付はコピーしません。','weight.placeholder.kg':'例：4.25','weight.placeholder.g':'例：4250','weight.repeat':'前回と同じ {kg} kg','weight.none':'体重はまだありません。1件目から記録できます。','weight.last':'前回 {date}：{kg} kg','weight.invalid':'体重の数字を確認してください','weight.range':'体重は 0.01 kg から 499.99 kg までです。単位と数字を確認してください。','weight.precisionError':'保存できるいちばん細かい値は 0.01 kg（10 g）です。保存できる数値を入力してください。','weight.preview.ok':'{kg} kg · {g} g、この細かさで保存できます','weight.confirmBody':'今回の {kg} kg は、{date} の {prev} kg とかなり違います。小数点、単位、数字を確認してください。入力の確認であり、健康の判断ではありません。','weight.confirmCheck':'確認しました。この数字で正しいです','weight.confirmError':'体重を確認してチェックを入れてから保存してください','weight.pet':'先にペットを登録してください',
+  'numpad.label':'数字キー','numpad.back':'1文字削除'}},
+ ko:{autonym:'한국어',html:'ko',review:'needs-native-review',badge:'초안, 원어민 검토 필요',strings:{
+  'brand.tagline':'PawDays · V2.6.2 개발판','tab.home':'홈','tab.diary':'추억','tab.health':'건강','tab.walk':'활동','tab.fund':'저금',
+  'nav.language':'🌐 언어','nav.appearance':'🎨 화면','locale.title':'표시 언어',
+  'locale.note':'언어 파일에 넣은 기본 문구만 바뀝니다. 나머지 화면은 번체 중국어입니다. 여섯 언어 모두 초안이며 원어민 검토 전입니다. 앱 전체 번역이 끝난 것이 아닙니다.',
+  'locale.cantonese':'광둥어는 yue-Hant, 곧 번체 문어 광둥어입니다. zh-HK는 쓰지 않습니다. zh-HK는 보통 홍콩 문어 중국어를 가리키며 광둥어가 아닙니다.',
+  'locale.legend':'언어 선택','locale.save':'이 언어 사용','locale.saved':'표시 언어를 바꿨습니다. 나머지 화면은 번역과 원어민 검토가 남아 있습니다.','locale.partial':'이 화면은 기본 문구만 언어를 따릅니다. 다른 설명은 번체 중국어일 수 있습니다.','locale.invalid':'선택할 수 없는 언어입니다','locale.switched':'계정이 바뀌었습니다. 언어 설정을 다시 여세요',
+  'appearance.title':'화면','appearance.note':'이 기기에 계정별로 저장합니다. 바꿔도 기록, 금액, 알림은 그대로입니다. 완료는 연한 초록, 알림은 따뜻한 노랑입니다.','appearance.mode':'밝기','appearance.mode.system':'기기 설정 따르기','appearance.mode.light':'라이트','appearance.mode.dark':'다크','appearance.surface':'다크 배경','appearance.surface.soft':'부드러운 다크','appearance.surface.black':'완전 검정','appearance.surface.warm':'따뜻한 밤','appearance.surface.hint':'완전 검정과 따뜻한 밤은 다크 화면에서만 적용됩니다. 라이트 화면의 배경은 밝게 유지됩니다.','appearance.accent':'테마색','appearance.save':'화면 설정 저장','appearance.saved':'화면을 업데이트했습니다','appearance.invalid':'선택할 수 없는 화면 설정입니다','appearance.scope':'계정이 바뀌었습니다. 화면 설정을 다시 여세요','appearance.quota':'화면 설정을 저장하지 못했습니다',
+  'accent.forest':'포레스트','accent.blue':'레이크 블루','accent.plum':'부드러운 보라','accent.clay':'클레이','accent.tide':'타이드',
+  'weight.title':'몸무게 기록','weight.date':'날짜','weight.unit':'단위','weight.unit.kg':'킬로그램(kg)','weight.unit.g':'그램(g)','weight.value':'몸무게','weight.save':'몸무게 저장','weight.precision':'저장 단위는 0.01 kg(10 g)입니다. 날짜는 이번 기록일이며, 지난 날짜를 복사하지 않습니다.','weight.placeholder.kg':'예: 4.25','weight.placeholder.g':'예: 4250','weight.repeat':'지난번과 같음 {kg} kg','weight.none':'몸무게 기록이 없습니다. 첫 기록부터 남기면 됩니다.','weight.last':'지난번 {date}: {kg} kg','weight.invalid':'몸무게 숫자를 확인해 주세요','weight.range':'몸무게는 0.01 kg에서 499.99 kg까지입니다. 단위와 숫자를 확인해 주세요.','weight.precisionError':'저장할 수 있는 가장 작은 단위는 0.01 kg(10 g)입니다. 저장 가능한 값을 입력해 주세요.','weight.preview.ok':'{kg} kg · {g} g, 이 단위로 저장할 수 있습니다','weight.confirmBody':'이번 {kg} kg는 {date}의 {prev} kg와 차이가 큽니다. 소수점, 단위, 숫자를 확인해 주세요. 입력 확인일 뿐, 건강 판단이 아닙니다.','weight.confirmCheck':'확인했습니다. 이번 숫자가 맞습니다','weight.confirmError':'몸무게를 확인하고 체크한 다음 저장해 주세요','weight.pet':'먼저 반려동물을 등록해 주세요',
+  'numpad.label':'숫자 키패드','numpad.back':'지우기'}}
+};
+function localePack(id){return LOCALES[id]||LOCALES['zh-TW']}
+function currentLocale(){try{const id=localStorage.getItem('pawdays-locale:'+appearanceScope());if(LOCALES[id])return id}catch{}return 'zh-TW'}
+function t(key,vars){let text=localePack(currentLocale()).strings[key]??LOCALES['zh-TW'].strings[key]??key;if(vars)for(const [name,value] of Object.entries(vars))text=text.split('{'+name+'}').join(String(value));return text}
+const tr=t; // event listeners often bind the target to t; use tr there so the translator stays reachable.
+function applyChrome(){const id=currentLocale(),pack=localePack(id);document.documentElement.lang=pack.html;document.documentElement.dataset.locale=id;const tabs={home:t('tab.home'),diary:t('tab.diary'),health:t('tab.health'),walk:t('tab.walk'),fund:t('tab.fund')};document.querySelectorAll('.tabbar [data-tab]').forEach(btn=>{const label=btn.querySelector('small');if(label&&tabs[btn.dataset.tab])label.textContent=tabs[btn.dataset.tab]});const brand=document.querySelector('.identity small');if(brand)brand.textContent=t('brand.tagline')}
+const ACCENTS=[['forest','accent.forest','#416b54'],['blue','accent.blue','#315d86'],['plum','accent.plum','#6b4b78'],['clay','accent.clay','#7a4032'],['tide','accent.tide','#1e5c64']];
+const SURFACES=[['soft','appearance.surface.soft'],['black','appearance.surface.black'],['warm','appearance.surface.warm']];
+const APPEARANCE_MODES=['system','light','dark'];
+function appearancePrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-appearance:'+appearanceScope())||'null');if(APPEARANCE_MODES.includes(p?.mode)&&ACCENTS.some(([k])=>k===p.accent))return {mode:p.mode,accent:p.accent,surface:SURFACES.some(([k])=>k===p.surface)?p.surface:'soft'}}catch{}return {mode:'system',accent:'forest',surface:'soft'}}
+function applyAppearance(){const p=appearancePrefs(),dark=p.mode==='dark'||p.mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.accent=p.accent;document.documentElement.dataset.surface=p.surface;document.documentElement.style.colorScheme=dark?'dark':'light';const colors={light:'#f7f4ed',soft:'#28362f',black:'#000000',warm:'#1c1612'};document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?(colors[p.surface]||colors.soft):colors.light)}
+function appearanceModal(){const p=appearancePrefs();return modal(t('appearance.title'),'<p class="caption">'+esc(t('appearance.note'))+'</p><form data-form="appearance"><input type="hidden" name="appearance_scope" value="'+esc(appearanceScope())+'"><label class="field">'+esc(t('appearance.mode'))+'</label><select class="input" name="appearance_mode">'+editOptions(APPEARANCE_MODES.map(k=>[k,t('appearance.mode.'+k)]),p.mode)+'</select><fieldset class="appearance-accents"><legend>'+esc(t('appearance.surface'))+'</legend>'+SURFACES.map(([k,label])=>'<label><input type="radio" name="appearance_surface" value="'+k+'"'+(p.surface===k?' checked':'')+'>'+esc(t(label))+'</label>').join('')+'</fieldset><p class="smallprint">'+esc(t('appearance.surface.hint'))+'</p><fieldset class="appearance-accents"><legend>'+esc(t('appearance.accent'))+'</legend>'+ACCENTS.map(([k,label,color])=>'<label><input type="radio" name="appearance_accent" value="'+k+'"'+(p.accent===k?' checked':'')+'><span class="accent-swatch" style="background:'+color+'" aria-hidden="true"></span>'+esc(t(label))+'</label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('appearance.save'))+'</button></form>')}
+function languageModal(){const id=currentLocale();return modal(t('locale.title'),'<p class="caption">'+esc(t('locale.note'))+'</p><p class="smallprint">'+esc(t('locale.cantonese'))+'</p><form data-form="locale"><input type="hidden" name="locale_scope" value="'+esc(appearanceScope())+'"><fieldset class="locale-choices"><legend>'+esc(t('locale.legend'))+'</legend>'+Object.entries(LOCALES).map(([k,pack])=>'<label><input type="radio" name="locale_id" value="'+k+'"'+(k===id?' checked':'')+'><span>'+esc(pack.autonym)+'</span><small>'+esc(pack.badge)+'</small></label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('locale.save'))+'</button></form>')}
 // Front-end plan only. No retention executor or database API is connected here.
 // A saved request must never become active merely because a future backend appears.
 function retentionScope(){return JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id||null])}
@@ -900,16 +973,23 @@ function weightRecords(pet=currentPet()){
   .slice().sort((a,b)=>a.occurred_on.localeCompare(b.occurred_on)||String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id).localeCompare(String(b.id))):[];
 }
 function weightNumber(kg){return Number(kg).toLocaleString('zh-TW',{maximumFractionDigits:2})}
+function weightLabel(kg){return weightNumber(kg)+' kg（'+Math.round(Number(kg)*1000)+' g）'}
 function weightAxisPrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-weight-axis:'+trackerKey())||'null');if(p?.mode==='custom'&&Number.isFinite(p.low)&&Number.isFinite(p.high)&&p.low>=0&&p.high<=500&&p.high>p.low)return p}catch{}return {mode:'auto'}}
 function weightAxisBounds(rows){const values=rows.map(r=>Number(r.weight_kg)),min=Math.min(...values),max=Math.max(...values),pad=Math.max((max-min)*.15,max*.02,.01),p=weightAxisPrefs();return p.mode==='custom'?{low:Math.min(p.low,min),high:Math.max(p.high,max),expanded:min<p.low||max>p.high,prefs:p}:{low:Math.max(0,min-pad),high:max+pad,expanded:false,prefs:p}}
 function syncWeightAxis(form){const custom=form.elements.axis_mode.value==='custom';for(const n of ['axis_low','axis_high'])form.elements[n].disabled=!custom;form.querySelector('.time-row').hidden=!custom}
 function weightAxisModal(){const p=weightAxisPrefs();return modal('體重圖表界線','<p class="caption">'+esc(currentPet().name)+' · 只調整這台裝置的圖表，不改變原始體重。界線是顯示範圍，不是健康標準。</p><form data-form="weightAxis"><input type="hidden" name="scope" value="'+esc(trackerKey())+'"><label class="field">顯示方式</label><select class="input" name="axis_mode"><option value="auto"'+(p.mode==='auto'?' selected':'')+'>自動依資料調整</option><option value="custom"'+(p.mode==='custom'?' selected':'')+'>自訂上下限</option></select><div class="time-row two"><div>'+field('下限 kg','axis_low','number','min="0" max="499.99" step="0.01" inputmode="decimal" value="'+(p.low??'')+'"')+'</div><div>'+field('上限 kg','axis_high','number','min="0.01" max="500" step="0.01" inputmode="decimal" value="'+(p.high??'')+'"')+'</div></div><p class="smallprint">有資料超出自訂範圍時，圖表會註明並擴展範圍，保留全部點位。</p><button type="submit" class="button wide">儲存圖表設定</button></form>')}
 function parseWeight(value,unit='kg'){
- if(!['kg','g'].includes(unit)||!/^\d+(?:\.\d+)?$/.test(String(value).trim()))throw Error('請輸入有效體重數字');
+ if(!['kg','g'].includes(unit)||!/^\d+(?:\.\d+)?$/.test(String(value).trim()))throw Error(t('weight.invalid'));
  const kg=Number(value)/(unit==='g'?1000:1),ticks=Math.round(kg*100);
- if(!Number.isFinite(kg)||kg<0.01||kg>=500)throw Error('體重需介於 0.01 kg 與 499.99 kg；請核對單位與輸入');
- if(Math.abs(kg*100-ticks)>1e-7)throw Error('目前體重精度為 0.01 kg（10 g）；請輸入可保存的精度');
+ if(!Number.isFinite(kg)||kg<0.01||kg>=500)throw Error(t('weight.range'));
+ if(Math.abs(kg*100-ticks)>1e-7)throw Error(t('weight.precisionError'));
  return ticks/100;
+}
+function syncWeightPreview(form){
+ const slot=form?.querySelector('[data-weight-preview]');if(!slot)return;
+ const value=String(form.elements.weight_value?.value||'').trim(),unit=form.elements.weight_unit?.value||'kg';
+ if(!value){slot.textContent='';return}
+ try{const kg=parseWeight(value,unit);slot.textContent=t('weight.preview.ok',{kg:weightNumber(kg),g:String(Math.round(kg*1000))})}catch(error){slot.textContent=error.message||''}
 }
 function confirmWeightDifference(form,kg,date,excludeId){
  const previous=weightRecords().filter(r=>r.id!==excludeId&&r.occurred_on<=date).at(-1);
@@ -920,20 +1000,22 @@ function confirmWeightDifference(form,kg,date,excludeId){
  if(slot?.dataset.candidate===key&&slot.querySelector('input')?.checked)return;
  if(slot)slot.remove();
  const box=document.createElement('div');box.className='card-note weight-warning';box.dataset.weightConfirmation='';box.dataset.candidate=key;
- box.innerHTML='<p>這次 '+esc(weightNumber(kg))+' kg 與 '+esc(previous.occurred_on)+' 的 '+esc(weightNumber(previous.weight_kg))+' kg 差距較大。請核對小數點、單位與數字；這只是輸入確認，不是健康判斷。</p><label class="weight-ack"><input type="checkbox" name="weight_confirm">我已核對，這次數字正確</label>';
+ box.innerHTML='<p>'+esc(t('weight.confirmBody',{kg:weightNumber(kg),date:previous.occurred_on,prev:weightNumber(previous.weight_kg)}))+'</p><label class="weight-ack"><input type="checkbox" name="weight_confirm">'+esc(t('weight.confirmCheck'))+'</label>';
  form.querySelector('button[type="submit"],button:not([type])')?.before(box);
  box.querySelector('input').focus();
- throw Error('請核對體重並勾選確認，再儲存');
+ throw Error(t('weight.confirmError'));
 }
 function quickWeightForm(){
- const pet=currentPet();if(!pet)throw Error('請先建立毛孩');
+ const pet=currentPet();if(!pet)throw Error(t('weight.pet'));
  const last=weightRecords().at(-1);
- return modal('快速記體重','<p class="smallprint">'+esc(pet.name)+' · '+(last?'上次 '+esc(last.occurred_on)+'：'+esc(weightNumber(last.weight_kg))+' kg':'還沒有體重，從第一筆開始。')+'</p><form data-form="quickWeight">'+
- '<input type="hidden" name="petId" value="'+esc(pet.id)+'">'+field('日期','occurred_on','date','required max="'+localDate()+'" value="'+localDate()+'"')+
- '<label class="field" for="weight-unit">單位</label><select class="input" id="weight-unit" name="weight_unit" data-weight-unit><option value="kg">公斤 kg</option><option value="g">公克 g</option></select>'+
- field('體重','weight_value','number','required inputmode="decimal" min="0.01" max="499.99" step="0.01" autocomplete="off" placeholder="例如 4.25"')+
- (last?'<button type="button" class="button secondary wide" data-action="weightRepeat">同上次 '+esc(weightNumber(last.weight_kg))+' kg</button>':'')+
- '<p class="smallprint">精度為 0.01 kg（10 g）。日期為本次記錄，不會複製上次日期。</p><button type="submit" class="button wide">保存體重</button></form>');
+ const intro=last?t('weight.last',{date:last.occurred_on,kg:weightNumber(last.weight_kg)}):t('weight.none');
+ return modal(t('weight.title'),'<p class="smallprint">'+esc(pet.name)+' · '+esc(intro)+'</p>'+(currentLocale()==='zh-TW'?'':'<p class="smallprint">'+esc(t('locale.partial'))+'</p>')+'<form data-form="quickWeight">'+
+ '<input type="hidden" name="petId" value="'+esc(pet.id)+'">'+field(t('weight.date'),'occurred_on','date','required max="'+localDate()+'" value="'+localDate()+'"')+
+ '<label class="field" for="weight-unit">'+esc(t('weight.unit'))+'</label><select class="input" id="weight-unit" name="weight_unit" data-weight-unit><option value="kg">'+esc(t('weight.unit.kg'))+'</option><option value="g">'+esc(t('weight.unit.g'))+'</option></select>'+
+ field(t('weight.value'),'weight_value','number','required inputmode="decimal" min="0.01" max="499.99" step="0.01" autocomplete="off" placeholder="'+esc(t('weight.placeholder.kg'))+'"')+
+ '<p class="smallprint" data-weight-preview></p>'+
+ (last?'<button type="button" class="button secondary wide" data-action="weightRepeat">'+esc(t('weight.repeat',{kg:weightNumber(last.weight_kg)}))+'</button>':'')+
+ '<p class="smallprint">'+esc(t('weight.precision'))+'</p><button type="submit" class="button wide">'+esc(t('weight.save'))+'</button></form>');
 }
 function quickUndoVisible(){
  const u=meta.quickWeightUndo;return u&&u.mode===meta.mode&&u.owner===(meta.user?.id||null)&&u.petId===currentPet()?.id&&meta.state.health_records.some(r=>r.id===u.row.id);
@@ -952,17 +1034,17 @@ function weightTrend(){
  const graph='<svg class="weight-svg" viewBox="0 0 330 190" role="img" aria-label="'+esc(desc)+'"><title>體重趨勢，單位公斤</title><line x1="44" y1="148" x2="310" y2="148" class="weight-axis"/>'+
  '<text x="2" y="24">'+esc(weightNumber(hi))+'</text><text x="2" y="151">'+esc(weightNumber(lo))+'</text>'+
  (coords.length>1?'<polyline points="'+coords.map(p=>p.join(',')).join(' ')+'" class="weight-line"/>':'')+
- coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="4" class="weight-dot"><title>'+esc(rows[i].occurred_on+'：'+weightNumber(rows[i].weight_kg)+' kg')+'</title></circle>').join('')+
+ coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="4" class="weight-dot"><title>'+esc(rows[i].occurred_on+'：'+weightLabel(rows[i].weight_kg))+'</title></circle>').join('')+
  '<text x="44" y="177">'+esc(rows[0].occurred_on)+'</text>'+(span?'<text x="310" y="177" text-anchor="end">'+esc(rows.at(-1).occurred_on)+'</text>':'')+'</svg>';
- return top+'<div class="panel"><strong>最近 '+esc(weightNumber(rows.at(-1).weight_kg))+' kg</strong><p class="smallprint">'+esc(rows.length===1?'已有第一筆，下一筆會自動連成趨勢。':desc)+'</p>'+(bounds.prefs.mode==='custom'?'<p class="caption">自訂 '+bounds.prefs.low+'～'+bounds.prefs.high+' kg'+(bounds.expanded?'；部分資料超出範圍，已擴展圖表保留全部點位。':'')+'</p>':'')+graph+
- '<details><summary>查看 '+rows.length+' 筆數值</summary><ol class="weight-values">'+rows.map(r=>'<li>'+esc(r.occurred_on)+' · '+esc(weightNumber(r.weight_kg))+' kg</li>').join('')+'</ol></details></div></section>';
+ return top+'<div class="panel"><strong>最近 '+esc(weightLabel(rows.at(-1).weight_kg))+'</strong><p class="smallprint">'+esc(rows.length===1?'已有第一筆，下一筆會自動連成趨勢。':desc)+'</p>'+(bounds.prefs.mode==='custom'?'<p class="caption">自訂 '+bounds.prefs.low+'～'+bounds.prefs.high+' kg'+(bounds.expanded?'；部分資料超出範圍，已擴展圖表保留全部點位。':'')+'</p>':'')+graph+
+ '<details><summary>查看 '+rows.length+' 筆數值</summary><ol class="weight-values">'+rows.map(r=>'<li>'+esc(r.occurred_on)+' · '+esc(weightLabel(r.weight_kg))+'</li>').join('')+'</ol></details></div></section>';
 }
 function homeRecordShortcuts(){
  const w=weightRecords().at(-1),last=table=>owned(table).slice().sort((a,b)=>String(b.occurred_on||b.started_at).localeCompare(String(a.occurred_on||a.started_at)))[0];
  const diary=last('diary_entries'),fund=last('fund_transactions'),activity=last('walk_sessions');
  const tile=(action,title,desc)=>'<button type="button" class="panel panel-button" data-action="'+action+'"><strong>'+title+' <span aria-hidden="true">＋</span></strong><span class="desc">'+esc(desc)+'</span></button>';
  return '<div class="daily-shortcuts" aria-label="直接記錄">'+
-  tile('quickWeight','⚖️ 體重',w?'上次 '+weightNumber(w.weight_kg)+' kg · '+shortMd(w.occurred_on):'記第一筆體重')+
+  tile('quickWeight','⚖️ 體重',w?'上次 '+weightLabel(w.weight_kg)+' · '+shortMd(w.occurred_on):'記第一筆體重')+
   tile('addDiary','📖 日記',diary?'上次 '+shortMd(diary.occurred_on):'留下今天的故事')+
   tile('addActivity',(currentPet()?.species==='cat'?'🧶 玩耍':'🌳 散步'),activity?'上次 '+shortMd(localDate(new Date(activity.started_at)))+' · '+Math.ceil(Number(activity.duration_seconds)/60)+' 分':'補登一次活動')+
   tile('fundExpense','🧾 支出',fund?'上次 '+shortMd(fund.occurred_on)+' · '+formatMoney(fund.amount_minor):'記一筆花費')+'</div>';
@@ -1102,7 +1184,7 @@ function memoryEvents(date){
  observationRows('',currentPet(),date).forEach(r=>add(OBSERVATIONS[r.kind].emoji,OBSERVATIONS[r.kind].label+' · '+observationDetail(r),observationTime(r)+' · 日常觀察','editObservation',r.id));
  owned('diary_entries').filter(r=>r.occurred_on===date).forEach(r=>add('📖',r.note,'生活日記','editDiary',r.id));
  owned('health_records').forEach(r=>{
-  if(r.occurred_on===date)add(r.weight_kg?'⚖️':'🩺',(labelKind[r.kind]||'健康')+' · '+r.note,(r.weight_kg?weightNumber(r.weight_kg)+' kg':'健康紀錄'),'editHealth',r.id);
+  if(r.occurred_on===date)add(r.weight_kg?'⚖️':'🩺',(labelKind[r.kind]||'健康')+' · '+r.note,(r.weight_kg?weightLabel(r.weight_kg):'健康紀錄'),'editHealth',r.id);
   if(r.next_visit_at&&localDate(new Date(r.next_visit_at))===date)add('🏥',r.clinic_name||'回診安排',new Date(r.next_visit_at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+' · 計畫回診','editHealth',r.id,'',true);
  });
  routineRows().filter(r=>routineOccursOn(r,date)).forEach(r=>add((ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom)[0],r.title,'例行照護 · '+(date<localDate()?'未找到完成紀錄':'依目前排程預定'),'editRoutine',r.id,'',true));
@@ -1149,7 +1231,7 @@ function diary(){if(!currentPet())return home();const items=owned('diary_entries
 function health(){if(!currentPet())return home();const rs=owned('health_records').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));const ms=owned('medications').slice().sort((a,b)=>medicationPriority(a)-medicationPriority(b)||String(a.id).localeCompare(String(b.id)));const logs=owned('medication_logs');const today=localDate();const visits=upcomingVisits();
 return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div>${section('用藥與提醒')}`+
 (ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong>${esc(m.name)}${m.dose?` <span class="dose">${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'✔ 療程已結束'}${m.instructions?' · '+esc(m.instructions):''}</small></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>新增後可加入 iPhone 行事曆提醒。'))+
-`<p class="caption">提醒由 iPhone 行事曆發出；打卡按鈕只用來保存紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${r.weight_kg} kg`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
+`<p class="caption">提醒由 iPhone 行事曆發出；打卡按鈕只用來保存紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?rs.map(r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${weightLabel(r.weight_kg)}`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))).join(''):empty('還沒有健康紀錄'))}
 /* Expense categories ride in a controlled first note line ("分類：醫療") so no schema change is needed. */
 const FUND_CATS=[['醫療','🩺'],['飼料零食','🥣'],['用品','🧺'],['美容','✂️'],['保險','🛡️'],['寄宿保母','🏠'],['其他','🧾']];
 function fundParts(t){const lines=String(t.note||'').split('\n'),m=/^分類：(.+)$/.exec(lines[0]||''),cat=m&&FUND_CATS.some(([c])=>c===m[1])?m[1]:'';const note=(cat?lines.slice(1):lines).join('\n').trim();return {cat,note}}
@@ -1255,7 +1337,7 @@ function applyControlColors(root=document){root.querySelectorAll('[data-action],
  const base=[meta.mode,meta.user?.id||null,currentPet()?.id],a=b.dataset.action;
  if(['routineDone','editRoutine'].includes(a)&&routineReverts.has(JSON.stringify([...base,b.dataset.id]))||['dose','doseOn'].includes(a)&&doseActions.has(JSON.stringify([...base,b.dataset.id,a==='doseOn'?b.dataset.slot.split('|')[0]:localDate(),a==='doseOn'?b.dataset.slot.split('|')[1]:b.dataset.slot]))){b.disabled=true;b.setAttribute('aria-busy','true')}
  })}
-function render(){applyAppearance();const oldCompleted=document.querySelector('#screen [data-completed]'),completedOpen=Boolean(oldCompleted?.open&&oldCompleted.dataset.viewKey===taskViewKey()),openGroups=new Set([...document.querySelectorAll('#screen [data-collapse-key][open]')].map(n=>n.dataset.collapseKey));updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',(x.dataset.tab===meta.tab||x.dataset.tab==='diary'&&['gallery','calendar'].includes(meta.tab))&&x.closest('.tabbar')!==null));$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':meta.guestError?' error':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):(meta.guestError?'⚠️ '+meta.guestError:'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失');$('screen').innerHTML=({home,diary,health,fund,walk,gallery,calendar:calendarMemory}[meta.tab]||home)();applyControlColors();if(completedOpen&&document.querySelector('#screen [data-completed]'))document.querySelector('#screen [data-completed]').open=true;document.querySelectorAll('#screen [data-collapse-key]').forEach(n=>n.open=openGroups.has(n.dataset.collapseKey));}
+function render(){applyAppearance();applyChrome();const oldCompleted=document.querySelector('#screen [data-completed]'),completedOpen=Boolean(oldCompleted?.open&&oldCompleted.dataset.viewKey===taskViewKey()),openGroups=new Set([...document.querySelectorAll('#screen [data-collapse-key][open]')].map(n=>n.dataset.collapseKey));updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('selected',(x.dataset.tab===meta.tab||x.dataset.tab==='diary'&&['gallery','calendar'].includes(meta.tab))&&x.closest('.tabbar')!==null));$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':meta.guestError?' error':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):(meta.guestError?'⚠️ '+meta.guestError:'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失');$('screen').innerHTML=({home,diary,health,fund,walk,gallery,calendar:calendarMemory}[meta.tab]||home)();applyControlColors();if(completedOpen&&document.querySelector('#screen [data-completed]'))document.querySelector('#screen [data-completed]').open=true;document.querySelectorAll('#screen [data-collapse-key]').forEach(n=>n.open=openGroups.has(n.dataset.collapseKey));}
 function field(label,name,type='text',extra=''){return `<label class="field" for="field-${name}">${label}</label><input class="input" id="field-${name}" name="${name}" type="${type}" ${extra}>`}
 /* ================= V2.5: pet avatar, medication schedule, vet visits, activities, iPhone calendar, prep pack ================= */
 // Columns added by supabase/patches/v25-features-approval-required.sql. Until the cloud database has them,
@@ -1863,10 +1945,32 @@ function discardPreparedBackup(){
  if(meta.preparedBackup?.url)URL.revokeObjectURL(meta.preparedBackup.url);
  meta.preparedBackup=null;
 }
+function numpadIsDecimal(input){const step=input?.dataset.numStep||input?.getAttribute('step')||'1';return step.includes('.')||Number(step)<1}
+function refreshNumpad(sheet){const input=sheet?._numpadTarget,dec=sheet?.querySelector('[data-numkey="."]');if(dec&&input){const on=numpadIsDecimal(input)&&!input.disabled;dec.disabled=!on;dec.setAttribute('aria-disabled',on?'false':'true')}}
+function ensureNumpad(sheet){
+ const inputs=[...sheet.querySelectorAll('input[type=number],input[data-numpad="1"]')];if(!inputs.length)return;
+ for(const input of inputs){if(input.dataset.numpad==='1')continue;input.dataset.numpad='1';if(!input.dataset.numStep)input.dataset.numStep=input.getAttribute('step')||'1';input.setAttribute('inputmode','none');input.setAttribute('autocomplete','off');input.setAttribute('autocorrect','off');input.spellcheck=false;if(input.type==='number')input.type='text'}
+ if(sheet.querySelector('.numpad')){refreshNumpad(sheet);return}
+ const pad=document.createElement('div');pad.className='numpad';pad.setAttribute('role','group');pad.setAttribute('aria-label',t('numpad.label'));
+ pad.innerHTML=['1','2','3','4','5','6','7','8','9','.','0','back'].map(k=>'<button type="button" class="numpad-key" data-numkey="'+k+'"'+(k==='back'?' aria-label="'+esc(t('numpad.back'))+'"':'')+'>'+(k==='back'?'⌫':k)+'</button>').join('');
+ const form=sheet.querySelector('form');if(form)form.after(pad);else sheet.append(pad);
+ const pick=input=>{if(!input||input.disabled)return;sheet._numpadTarget=input;sheet.querySelectorAll('[data-numpad]').forEach(n=>n.classList.toggle('numpad-target',n===input));refreshNumpad(sheet)};
+ inputs.forEach(input=>input.addEventListener('focus',()=>pick(input)));
+ pick(inputs.find(input=>!input.disabled)||inputs[0]);
+}
+function applyNumkey(key){
+ const sheet=key.closest('.modal'),input=sheet?._numpadTarget;if(!input||input.disabled)return;
+ const k=key.dataset.numkey;let value=String(input.value||'');
+ if(k==='back')value=value.slice(0,-1);
+ else if(k==='.'){if(!numpadIsDecimal(input)||value.includes('.'))return;value=value?value+'.':'0.'}
+ else{if(value==='0')value='';const next=value+k;if(next.replace('.','').length>8)return;const fraction=next.split('.')[1];if(fraction&&fraction.length>2)return;value=next}
+ input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));
+ if(input.form?.dataset.form==='quickWeight')syncWeightPreview(input.form);
+}
 let modalReturnFocus=null;
 function modal(title,content){
  clearCareDocument();
- if(title==='帳號與資料安全')content='<button type="button" class="button outline wide" data-action="appearance">🎨 外觀與顯示</button><button type="button" class="button outline wide" data-action="retentionSettings">完成紀錄保留設定（目前關閉）</button>'+content;
+ if(title==='帳號與資料安全')content='<button type="button" class="button outline wide" data-action="language">'+esc(t('nav.language'))+'</button><button type="button" class="button outline wide" data-action="appearance">'+esc(t('nav.appearance'))+'</button><button type="button" class="button outline wide" data-action="retentionSettings">完成紀錄保留設定（目前關閉）</button>'+content;
  clearTimeout(toast.t);$('toast')?.classList.remove('show');
  if(!meta.modal)modalReturnFocus=document.activeElement;
  if(title!=='調整大頭照')discardAvatarCrop();
@@ -1875,10 +1979,10 @@ function modal(title,content){
  meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="關閉">✕</button></div>${content}</div></div>`;
  const sheet=$('overlay').querySelector('.modal');sheet.tabIndex=-1;
  sheet.querySelectorAll('label.field:not([for])').forEach((label,i)=>{let input=label.nextElementSibling;if(!input?.matches('input,select,textarea'))input=input?.querySelector('input,select,textarea');if(input){if(!input.id)input.id='sheet-field-'+i;label.htmlFor=input.id}});
- enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);sheet._initial=modalDraftSnapshot(sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
+ enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);ensureNumpad(sheet);sheet._initial=modalDraftSnapshot(sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
 }
 function modalDraftSnapshot(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))}
-function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','activityManual','trackerSettings','dailyReminder','anniversaryReminder','weightAxis','appearance','retention'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
+function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','activityManual','trackerSettings','dailyReminder','anniversaryReminder','weightAxis','appearance','locale','retention'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
 function requestModalClose(pendingAction=null){
  const sheet=$('overlay').querySelector('.modal');if(!sheet)return;
  if(meta.busy||sheet.querySelector('form[data-saving=true]')||sheet.querySelector('form')?._batchSaving){toast('正在儲存，請稍候再關閉');return}
@@ -2454,8 +2558,13 @@ if(type==='quickWeight'){
 }
 if(type==='anniversaryReminder'){if(v.scope!==anniversaryKey())throw Error('帳號或毛孩已切換');anniversarySpec(v.kind);const ahead=Number(v.ahead);if(!TIME_RE.test(v.reminder_time)||![0,1,3,7].includes(ahead))throw Error('提醒時間或提前天數無效');if(v.enabled&&!anniversarySchedule(v.kind))throw Error('請先填寫紀念日日期');try{localStorage.setItem(anniversaryKey()+':'+v.kind,JSON.stringify({enabled:v.enabled==='on',time:v.reminder_time,ahead}))}catch{throw Error('提醒設定未能保存')}close();render();toast('此紀念日設定已保存；背景通知尚未開通');return}
 if(type==='trackerSettings'){if(v.scope!==trackerKey())throw Error('帳號或毛孩已切換');const order=[...form.querySelectorAll('[data-tracker-row]')].map(r=>r.dataset.trackerRow);if(order.length!==6||new Set(order).size!==6||order.some(k=>!Object.hasOwn(OBSERVATIONS,k)))throw Error('卡片順序無效');try{localStorage.setItem(trackerKey(),JSON.stringify({order,hidden:order.filter(k=>!v['show_'+k])}))}catch{throw Error('卡片設定未能保存')}close();render();toast('已保存卡片顯示與順序，歷史紀錄保留');return}
+if(type==='locale'){
+ if(v.locale_scope!==appearanceScope())throw Error(t('locale.switched'));if(!LOCALES[v.locale_id])throw Error(t('locale.invalid'));
+ try{localStorage.setItem('pawdays-locale:'+appearanceScope(),v.locale_id)}catch{throw Error(t('appearance.quota'))}
+ close();render();toast(t('locale.saved'));return;
+}
 if(type==='appearance'){
- if(v.appearance_scope!==appearanceScope())throw Error('帳號已切換，請重新開啟外觀設定');if(!['system','light','dark'].includes(v.appearance_mode)||!['forest','blue','plum'].includes(v.appearance_accent))throw Error('外觀選項不正確');try{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:v.appearance_mode,accent:v.appearance_accent}))}catch{throw Error('外觀設定未能保存')};close();render();toast('外觀已更新');return;
+ if(v.appearance_scope!==appearanceScope())throw Error(t('appearance.scope'));if(!APPEARANCE_MODES.includes(v.appearance_mode)||!ACCENTS.some(([k])=>k===v.appearance_accent)||!SURFACES.some(([k])=>k===v.appearance_surface))throw Error(t('appearance.invalid'));try{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:v.appearance_mode,accent:v.appearance_accent,surface:v.appearance_surface}))}catch{throw Error(t('appearance.quota'))};close();render();toast(t('appearance.saved'));return;
 }
 if(type==='weightAxis'){
  if(v.scope!==trackerKey())throw Error('帳號或毛孩已切換');const custom=v.axis_mode==='custom',low=Number(v.axis_low),high=Number(v.axis_high);if(!['auto','custom'].includes(v.axis_mode)||custom&&(!v.axis_low||!v.axis_high||!Number.isFinite(low)||!Number.isFinite(high)||low<0||high>500||high<=low))throw Error('下限需為 0 以上，上限需大於下限，最多 500 kg');
@@ -2659,7 +2768,7 @@ if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','
 if(type==='goal'){const amt=Number(v.goal);if(!Number.isSafeInteger(amt)||amt<0||amt>999999999)throw Error('目標必須為非負整數');await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-frequency';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-locale';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
@@ -2717,6 +2826,7 @@ if(action==='healthAssessment')return openHealthAssessment();
 if(action==='observationTrends')return openObservationTrends();
 if(action==='observationTrendRange'){const f=document.querySelector('form[data-form=observationTrends]');if(!['7','30'].includes(id)||f?.elements.scope.value!==trackerKey())throw Error('請重新開啟趨勢');return openObservationTrends(addDays(localDate(),1-Number(id)),localDate(),f.elements.trend_kind.value,f.elements.trend_metric.value)}
 if(action==='weightAxis')return weightAxisModal();
+if(action==='language')return languageModal();
 if(action==='appearance')return appearanceModal();
 if(action==='retentionSettings')return retentionModal();
 if(action==='confirmRetentionPlan')return confirmRetentionPlan();
@@ -2743,7 +2853,7 @@ if(action==='weightRange'){if(!['7','30','all'].includes(id))throw Error('日期
 if(action==='weightRepeat'){
  const form=document.querySelector('form[data-form=quickWeight]'),last=weightRecords().at(-1);
  if(!form||!last||form.elements.petId.value!==currentPet()?.id)throw Error('找不到上次體重');
- form.elements.weight_value.value=Number(last.weight_kg)*(form.elements.weight_unit.value==='g'?1000:1);
+ const kg=Number(last.weight_kg);form.elements.weight_value.value=form.elements.weight_unit.value==='g'?String(Math.round(kg*1000)):String(kg);syncWeightPreview(form);
  form.querySelector('[data-weight-confirmation]')?.remove();return;
 }
 if(action==='weightUndo')return undoQuickWeight();
@@ -3032,8 +3142,9 @@ document.addEventListener('keydown',event=>{
  const first=nodes[0],last=nodes.at(-1);if(!first){event.preventDefault();sheet.focus();return}
  if(event.shiftKey&&(document.activeElement===first||!sheet.contains(document.activeElement))){event.preventDefault();last.focus()}else if(!event.shiftKey&&(document.activeElement===last||!sheet.contains(document.activeElement))){event.preventDefault();first.focus()}
 });
-document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
-document.addEventListener('input',event=>{const input=event.target;if(input.matches?.('[data-retention-choice]')&&input.form?.dataset.form==='retention')syncRetentionForm(input.form);if(input.id==='care-handoff-text'){const sheet=input.closest('.modal');clearCareDocument(sheet);if(sheet?._share)lockShareButtons(sheet,sheet._share.pending||!input.value.trim())}if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
+document.addEventListener('mousedown',event=>{if(event.target.closest?.('[data-numkey]'))event.preventDefault()});
+document.addEventListener('click',async event=>{const key=event.target.closest?.('[data-numkey]');if(key){event.preventDefault();applyNumkey(key);return}const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance','language'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
+document.addEventListener('input',event=>{const input=event.target;if(input.form?.dataset.form==='quickWeight'&&input.name==='weight_value')syncWeightPreview(input.form);if(input.matches?.('[data-retention-choice]')&&input.form?.dataset.form==='retention')syncRetentionForm(input.form);if(input.id==='care-handoff-text'){const sheet=input.closest('.modal');clearCareDocument(sheet);if(sheet?._share)lockShareButtons(sheet,sheet._share.pending||!input.value.trim())}if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
 document.addEventListener('click',event=>{const t=event.target;if(!t?.matches?.('input[data-batch-chip]'))return;const form=t.form,b=form?._batch;if(!b)return;
  // Tapping the selected chip again clears that item, so one sheet can be corrected without reopening.
  if(b.chips[t.name]===t.value){t.checked=false;b.chips[t.name]=''}else b.chips[t.name]=t.value;syncObservationBatch(form)});
@@ -3052,8 +3163,8 @@ if(t?.matches?.('[data-memory-month]')){
 }
 if(t?.matches?.('[data-weight-unit]')){
  const input=t.form?.elements.weight_value;
- if(input){const toGrams=t.value==='g',before=Number(input.value);if(input.value&&Number.isFinite(before))input.value=Number((before*(toGrams?1000:.001)).toPrecision(12));input.min=toGrams?'10':'0.01';input.max=toGrams?'499990':'499.99';input.step=toGrams?'10':'0.01';input.placeholder=toGrams?'例如 4250':'例如 4.25'}
- t.form?.querySelector('[data-weight-confirmation]')?.remove();
+ if(input){const toGrams=t.value==='g',before=Number(input.value);if(input.value&&Number.isFinite(before))input.value=toGrams?String(Math.round(before*1000)):String(Number((before/1000).toPrecision(12)));const step=toGrams?'10':'0.01';input.dataset.numStep=step;input.setAttribute('min',toGrams?'10':'0.01');input.setAttribute('max',toGrams?'499990':'499.99');input.setAttribute('step',step);input.placeholder=toGrams?tr('weight.placeholder.g'):tr('weight.placeholder.kg')}
+ t.form?.querySelector('[data-weight-confirmation]')?.remove();if(t.form)syncWeightPreview(t.form);refreshNumpad(t.form?.closest('.modal'));
 }
 if(t?.matches?.('[data-observation-filter]')){meta.observationKindFilter=t.value;meta.observationLimit=20;render()}
 if(t?.matches?.('input[name=status]')&&t.form?.dataset.form==='observation')syncObservationInputs(t.form);

@@ -355,7 +355,8 @@
           "dependencies": [],
           "owner": "Codex／Claude",
           "evidence": [
-            "2026-10-29：既有快速體重 kg／g、數字鍵盤與精度驗證，tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+            "2026-10-29：既有快速體重 kg／g、數字鍵盤與精度驗證，tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：計算機式大鍵涵蓋體重與其他數字欄；公克可輸入到資料庫能存的 10 g，不無聲進位。食慾公克仍可到 0.01 g。證據：docs/I18N_AND_DISPLAY.md；tests/test_daily_weight.py；tests/test_locale_numpad_theme.py。真機與母語覆核未完成。"
           ],
           "notes": ""
         },
@@ -610,7 +611,8 @@
           "dependencies": [],
           "owner": "Codex／Claude",
           "evidence": [
-            "2026-10-29：既有 kg／g 轉換，以 kg 固定 0.01 精度保存，不接受無法往返精度；tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+            "2026-10-29：既有 kg／g 轉換，以 kg 固定 0.01 精度保存，不接受無法往返精度；tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：4250 g 往返成 4.25 kg；4255 g 拒絕且不改原值。顯示同時寫出公斤與公克。證據：docs/I18N_AND_DISPLAY.md；tests/test_daily_weight.py。未改 SQL。"
           ],
           "notes": ""
         },
@@ -2076,7 +2078,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "2026-10-29 V2.6.2：跟隨系統／淺／深色實作，手機頁面、表單及圖表同步，文字對比與窄螢幕自動及視覺檢查；實機待驗收。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+            "2026-10-29 V2.6.2：跟隨系統／淺／深色實作，手機頁面、表單及圖表同步，文字對比與窄螢幕自動及視覺檢查；實機待驗收。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。",
+            "2026-10-29：深色可選柔和深色、全黑、暖夜。淺色保持淺底。按鈕、選項、數字鍵與未完成框在抽測組合達到文字對比 4.5。證據：docs/I18N_AND_DISPLAY.md；tests/test_locale_numpad_theme.py。不是每一頁都重新目視，真機未驗。"
           ],
           "notes": ""
         },
@@ -2091,7 +2094,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "2026-10-29 V2.6.2：森林綠／湖水藍／柔和紫，依裝置帳號保存；完成鮮淺綠、提醒暖黃並保留文字狀態。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+            "2026-10-29 V2.6.2：森林綠／湖水藍／柔和紫，依裝置帳號保存；完成鮮淺綠、提醒暖黃並保留文字狀態。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。",
+            "2026-10-29：另加暖陶、潮青。完成綠與提醒黃不變。證據：docs/I18N_AND_DISPLAY.md；tests/test_locale_numpad_theme.py。未勾選完成。"
           ],
           "notes": ""
         },
@@ -2100,28 +2104,32 @@
           "module": "主題、多語系與幣別",
           "title": "語言範圍定案",
           "acceptance_criteria": "列出首發支援的每種語言並完成翻譯與驗收；繁中台灣必備，其他語言不可只做切換空殼。",
-          "status": "待規格定案",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 6,
           "dependencies": [],
           "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "evidence": [
+            "2026-10-29 持有人定案語言清單：zh-TW、zh-CN、yue-Hant、en、ja、ko。粵語用書面粵語 yue-Hant，不用 zh-HK。核心字已有六語初稿，但母語覆核與全站翻譯都未完成，所以不勾選。證據：docs/I18N_AND_DISPLAY.md；tests/test_locale_numpad_theme.py。"
+          ],
+          "notes": "語言清單已定案。翻譯與母語覆核未完成，不得標成已驗收完成。"
         },
         {
           "id": "PD-19-04",
           "module": "主題、多語系與幣別",
           "title": "完整在地化",
           "acceptance_criteria": "內建項目、預設範本、日期、錯誤、匯出及通知一起切換；使用者自訂內容不擅自翻譯。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 6,
           "dependencies": [
             "PD-19-03"
           ],
           "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "evidence": [
+            "2026-10-29：只接上分頁、語言頁、外觀頁與快速體重等核心字。觀察名稱、匯出、通知與多數錯誤仍是繁中。自訂名稱不翻譯。未達完整在地化。證據：docs/I18N_AND_DISPLAY.md；tests/test_locale_numpad_theme.py。"
+          ],
+          "notes": "核心字初稿不等於全站在地化。"
         },
         {
           "id": "PD-19-05",
@@ -2141,13 +2149,15 @@
           "module": "主題、多語系與幣別",
           "title": "語系切換資料相容",
           "acceptance_criteria": "切換不改變舊紀錄的時間、金額、單位與自訂名稱；不依語言誤套醫療規則。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 6,
           "dependencies": [],
           "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "evidence": [
+            "2026-10-29：切換語言不改毛孩名字與已存紀錄，帳號之間的語言偏好分開。尚未覆蓋全部畫面與匯出。證據：docs/I18N_AND_DISPLAY.md；tests/test_locale_numpad_theme.py。"
+          ],
+          "notes": "只驗證核心切換，不是全部資料面。"
         }
       ]
     },
