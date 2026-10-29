@@ -34,7 +34,7 @@ with sync_playwright() as pw:
        meta.state.pets.push({...pet,id:'other-csv-pet',name:'別人的毛孩'});
        meta.state.diary_entries.push({
          id:'csv-1',pet_id:pet.id,occurred_on:'2026-10-30',mood:'happy',
-         note:'=HYPERLINK("https://malicious.invalid")\n第二行,"雙引號"'
+         note:'=HYPERLINK("https://malicious.invalid")\\n第二行,"雙引號"'
        },{
          id:'csv-2',pet_id:pet.id,occurred_on:'2026-10-29',mood:'calm',
          note:'中文測試，跨行內容'
