@@ -39,6 +39,17 @@ with sync_playwright() as pw:
     page.locator('#screen [data-action=fundDeposit]').click();assert page.locator('.fund-cats').count()==0
     page.locator('form[data-form=fund] [name=amount]').fill('2000');page.locator('form[data-form=fund] button:not([type=button])').first.click();page.wait_for_timeout(150)
     assert page.evaluate("meta.state.fund_transactions.find(r=>r.kind==='deposit').note")=='存入'
+    # Deposit notes are user text, even when their first line looks like an expense category.
+    page.evaluate("""() => {
+      const pet=currentPet();
+      meta.state.fund_transactions.push({id:'literal-deposit-memo',pet_id:pet.id,
+        kind:'deposit',amount_minor:700,occurred_on:'2026-10-29',
+        note:'分類：旅行\\n家人存入'});
+      render();
+    }""")
+    parts=page.evaluate("fundParts(meta.state.fund_transactions.find(r=>r.id==='literal-deposit-memo'))")
+    assert parts=={'cat':'','note':'分類：旅行\\n家人存入'},parts
+    assert '分類：旅行' in page.locator('#screen').inner_text()
     # memories calendar shows clean text
     assert any('醫療 · 回診'==e['title'] for e in page.evaluate("memoryEvents('2026-10-29')"))
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
