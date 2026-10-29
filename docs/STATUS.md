@@ -1,3 +1,9 @@
+## 2026-10-29｜PD-20-02 登入帳號離線佇列草案（Claude）
+
+- `supabase/patches/v30-offline-op-ledger-approval-required.sql`：`client_operations` 帳本＋`pawdays_apply_op`。同一 op_id 只套用一次，重送回傳相同結果。修改和刪除要附上 base，雲端內容已變時回 conflict，不覆寫。同一用藥時段衝突也會回報。只開放 6 張簡單表。**未套用正式庫。**
+- `offline-queue.js`：每個帳號一個 IndexedDB，固定 op_id，依序送出，網路錯誤停在原處，衝突只擋同一筆紀錄，不會自動丟資料。**尚未接到 app.js、index.html、sw.js**，畫面不變。
+- 測試：`check_offline_ops_pglite.mjs` 36 項（加入 test:database，反向測試 3 種都抓得到）；`test_offline_queue.py` 用真實 IndexedDB，本機 Chromium 通過，WebKit 交給 CI。清單 PD-20-02 狀態與證據已更新（md＋json），未勾選完成。接線步驟見 [OFFLINE_QUEUE_V30.md](OFFLINE_QUEUE_V30.md)。
+
 ## 2026-10-29｜PR #8 覆核與競品六項驗收標準（Claude）
 
 - 新增 [PR8_ACCEPTANCE_REVIEW.md](PR8_ACCEPTANCE_REVIEW.md)：日／小時瀏覽、報表維度與按日加總、快速記錄、乾濕糧、備忘搜尋、排泄統計六項的可勾選驗收標準。

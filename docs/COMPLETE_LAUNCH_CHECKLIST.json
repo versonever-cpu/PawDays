@@ -2174,12 +2174,14 @@
           "module": "離線、備份與恢復",
           "title": "登入帳號離線佇列",
           "acceptance_criteria": "可安全保存待同步紀錄，重開仍在；換帳號隔離，具操作 ID 與重試去重。",
-          "status": "待開發／待驗收",
+          "status": "草案已有本機驗證／尚未接上 App",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-29 Claude：v30 伺服器操作帳本與冪等 RPC（PGlite 36 項）＋ offline-queue.js 真實 IndexedDB 佇列（每帳號隔離、固定 op_id、依序送出、衝突只擋同一筆）。證據：docs/OFFLINE_QUEUE_V30.md；tests/check_offline_ops_pglite.mjs；tests/test_offline_queue.py。未套用正式庫、未接 App。"
+          ],
           "notes": ""
         },
         {

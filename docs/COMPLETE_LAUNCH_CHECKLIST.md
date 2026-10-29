@@ -921,9 +921,9 @@
   - 負責人／證據：待填。
 
 - [ ] **PD-20-02｜登入帳號離線佇列**
-  - 狀態：待開發／待驗收；推出前必要：是；開發順序：5。
+  - 狀態：草案已有本機驗證／尚未接上 App；推出前必要：是；開發順序：5。
   - 驗收：可安全保存待同步紀錄，重開仍在；換帳號隔離，具操作 ID 與重試去重。
-  - 負責人／證據：待填。
+  - 負責人／證據：Claude 2026-10-29；[OFFLINE_QUEUE_V30.md](OFFLINE_QUEUE_V30.md)、`supabase/patches/v30-offline-op-ledger-approval-required.sql`、`offline-queue.js`、`tests/check_offline_ops_pglite.mjs`、`tests/test_offline_queue.py`。v30 未套用正式庫，App 尚未接線，未勾選完成。
 
 - [ ] **PD-20-03｜衝突與協作同步**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：5。
