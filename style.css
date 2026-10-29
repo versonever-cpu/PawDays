@@ -191,6 +191,13 @@ input[type=date].input::-webkit-date-and-time-value,input[type=time].input::-web
 .fund-bar-track span{display:block;height:100%;background:#985b45;border-radius:5px}
 .fund-bar-value{font-weight:700;color:#5c3d31}
 .fund-month-total{font-size:32px;font-weight:800;letter-spacing:-1px}
+.fund-actions .button,.fund-pager .button,.panel .button.wide{min-height:44px}
+.fund-pager{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.fund-foreign{margin-top:8px}
+.fund-catalog label,.fund-custom{display:flex;align-items:center;gap:8px;min-height:44px;flex-wrap:wrap}
+.fund-catalog small,.fund-custom small{color:var(--muted)}
+.vet-export{margin-top:8px}
+.vet-export .button{min-height:48px}
 .dose-title{margin:0;font-weight:700;font-size:16px;color:var(--ink)}.dose-title span{font-weight:500;font-size:13px;color:var(--muted);margin-left:6px}
 .dose-head{margin:14px 0 8px}
 .quick-minutes{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 4px}
