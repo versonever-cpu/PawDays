@@ -43,6 +43,12 @@ with sync_playwright() as pw:
     print('ok   preview lists every affected record type with counts')
     msg=submit(f,'大橘 ');assert '名字不相符' in msg and rows('p1')==10
     print('ok   name must match exactly (trailing space rejected), nothing deleted')
+    # Editing an existing row is equally important: a count-only fingerprint was unsafe.
+    f=open_delete()
+    ev("()=>{meta.state.diary_entries.find(r=>r.id==='d-p1').note='預覽後修改但不增加筆數';saveGuest()}")
+    msg=submit(f,'大橘')
+    assert '有變動' in msg and rows('p1')==10
+    print('ok   in-place edit after preview -> stale deletion confirmation rejected')
     ev("()=>{meta.state.diary_entries.push({id:'late',pet_id:'p1',occurred_on:localDate(),mood:'calm',note:'確認期間新增'});saveGuest()}")
     msg=submit(f,'大橘');assert '有變動' in msg and rows('p1')==11
     print('ok   records added after preview -> refuse, ask to review again')
