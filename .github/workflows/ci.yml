@@ -119,6 +119,8 @@ jobs:
         run: python tests/test_observation_history_browse.py
       - name: Diet brand field and legacy food text (guest data)
         run: python tests/test_diet_brand.py
+      - name: Quick observation templates and same-ID lost-response retry
+        run: python tests/test_quick_observation_templates.py
       - name: Observation schema compatibility, retry identity and account races
         run: python tests/test_observations_cloud.py
       - name: Observation ZIP download, file-picker recovery and legacy compatibility
@@ -271,6 +273,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_observation_history_browse.py
       - name: Diet brand and legacy food on Safari engine
         run: PAWDAYS_BROWSER=webkit python tests/test_diet_brand.py
+      - name: Quick templates and undo on Safari engine
+        run: PAWDAYS_BROWSER=webkit python tests/test_quick_observation_templates.py
       - name: Observation cloud retries and account isolation on Safari WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_observations_cloud.py
       - name: Observation ZIP picker and cross-zone recovery on Safari WebKit
