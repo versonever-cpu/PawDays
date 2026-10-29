@@ -1019,7 +1019,7 @@ function todayTaskOverview(){
 function todayTaskEntry(t){
  const routine=t.id.startsWith('routine:')?routineRows().find(r=>r.id===t.recordId):null,med=t.id.startsWith('med:'),done=t.state==='done';let control;
  if(routine)control=routineDoneControl(routine,'mini-button',t.slot);
- else if(med)control='<button type="button" class="mini-button dose-check'+(done?' done':'')+'" data-action="dose" data-view-day="'+localDate()+'" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot)+'" aria-pressed="'+done+'" aria-label="'+esc(t.label+' '+t.slot+(done?' 取消已吃藥':' 記錄已吃藥'))+'">'+(done?'已吃藥 ✅':'待吃藥')+'</button>';
+ else if(med)control='<button type="button" class="mini-button dose-check'+(done?' done':'')+'" data-action="dose" data-view-day="'+localDate()+'" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot)+'" aria-pressed="'+done+'" aria-label="'+esc(t.label+' '+t.slot+(done?' 取消已吃藥':' 記錄已吃藥'))+'">'+(done?'已吃藥 ✅':'待吃藥')+'</button>'+(done?doseActorCaption(doseLog(meta.state.medications.find(x=>x.id===t.recordId)||{},localDate(),t.slot)):'');
  else control='<button type="button" class="mini-button'+(done?' task-state done':'')+'" data-action="todayTaskOpen" data-id="'+esc(t.id)+'">'+(done?'已記錄 ✅ · 編輯':'待觀察')+'</button>';
  return '<div class="entry task-entry '+t.state+'" data-task-id="'+esc(t.id)+'"><div class="entry-text">'+(routine?routineName(routine):'<strong>'+esc(t.label)+'</strong>')+'<small>'+esc(t.detail+(t.state==='overdue'?' · 已到時間':t.state==='skipped'?' · 已略過':''))+'</small></div>'+control+(routine?routineQuickError(routine):'')+'</div>';
 }
@@ -1519,6 +1519,10 @@ function doseLog(m,date,slot){
 function medDoseCount(m,date){return medSlots(m,date).filter(slot=>doseLog(m,date,slot)?.status==='taken').length}
 function shortMd(d){return Number(d.slice(5,7))+'/'+Number(d.slice(8,10))}
 function doseLabel(slot,taken){return (slot?slot+' ':'')+(taken?'已吃藥 ✅':'待吃藥')}
+function familyHost(){return {modal,toast,close,mode:meta.mode,user:meta.user,pets:()=>meta.state.pets.map(p=>({id:p.id,name:p.name})),root:()=>document.querySelector('.modal')}}
+function doseActorCaption(log){const api=window.PawDaysFamily;return api&&log?api.caption(log,{mode:meta.mode,user:meta.user}):''}
+function doseActorFields(values){const extra=meta.mode==='guest'&&window.PawDaysFamily?.guestFields?.();return extra?{...values,...extra}:values}
+function noteDoseActor(action,m,date,slot){window.PawDaysFamily?.noteDose?.({action,medicationId:m.id,name:m.name,date,slot:slot||'',mode:meta.mode,userId:meta.user?.id||null,userLabel:meta.user?.email||''})}
 function medNextDue(m,from){const start=m.start_on&&m.start_on>addDays(from,1)?m.start_on:addDays(from,1);for(let i=0;i<400;i++){const d=addDays(start,i);if(m.end_on&&d>m.end_on)return null;if(medDueOn(m,d))return d}return null}
 function medLastMissed(m,today){for(let i=1;i<=14;i++){const d=addDays(today,-i);if(medDueOn(m,d)&&medSlots(m,d).some(slot=>doseLog(m,d,slot)?.status!=='taken'))return d}return null}
 function medicationActions(m,date){
@@ -1533,7 +1537,7 @@ function medicationActions(m,date){
    '<button class="button outline" data-action="medReminderEdit" data-id="'+esc(m.id)+'">下次 '+esc(shortMd(next))+' · 調整</button></div>';
  }
  const completed=slots.filter(slot=>doseLog(m,date,slot)?.status==='taken'),pending=slots.filter(slot=>!completed.includes(slot));
- const control=slot=>{const taken=completed.includes(slot);return '<button class="button dose-check '+(taken?'done':'')+'" aria-pressed="'+taken+'" data-action="dose" data-view-day="'+date+'" data-id="'+esc(m.id)+'" data-slot="'+esc(slot)+'" aria-label="'+esc(m.name+' '+slot+(taken?' 取消已吃藥':' 記錄已吃藥'))+'">'+esc(doseLabel(slot,taken))+'</button>'};
+ const control=slot=>{const taken=completed.includes(slot),log=doseLog(m,date,slot);return '<button class="button dose-check '+(taken?'done':'')+'" aria-pressed="'+taken+'" data-action="dose" data-view-day="'+date+'" data-id="'+esc(m.id)+'" data-slot="'+esc(slot)+'" aria-label="'+esc(m.name+' '+slot+(taken?' 取消已吃藥':' 記錄已吃藥'))+'">'+esc(doseLabel(slot,taken))+'</button>'+(taken?doseActorCaption(log):'')};
  return '<div class="med-actions"><button class="button secondary'+(!pending.length?' wide-span':'')+'" data-action="medCalendar" data-id="'+esc(m.id)+'">⏰ 提醒</button>'+pending.map(control).join('')+
   (completed.length?'<details class="completed-tasks wide-span" data-collapse-key="'+esc('med:'+m.id)+'"><summary>查看已吃藥 '+completed.length+' 次</summary><p class="caption">誤按時，再點一次可改回待吃藥。</p><div class="routine-checks">'+completed.map(control).join('')+'</div></details>':'')+
   (legacy?'<small class="wide-span">舊版曾記錄今日用藥，未對應時段；不計入各次完成。</small>':'')+'</div>';
@@ -1866,7 +1870,7 @@ function discardPreparedBackup(){
 let modalReturnFocus=null;
 function modal(title,content){
  clearCareDocument();
- if(title==='帳號與資料安全')content='<button type="button" class="button outline wide" data-action="appearance">🎨 外觀與顯示</button><button type="button" class="button outline wide" data-action="retentionSettings">完成紀錄保留設定（目前關閉）</button>'+content;
+ if(title==='帳號與資料安全')content='<button type="button" class="button outline wide" data-action="appearance">🎨 外觀與顯示</button><button type="button" class="button outline wide" data-action="retentionSettings">完成紀錄保留設定（目前關閉）</button><button type="button" class="button outline wide" data-action="family">家人共享（草案）</button>'+content;
  clearTimeout(toast.t);$('toast')?.classList.remove('show');
  if(!meta.modal)modalReturnFocus=document.activeElement;
  if(title!=='調整大頭照')discardAvatarCrop();
@@ -2717,6 +2721,7 @@ if(action==='healthAssessment')return openHealthAssessment();
 if(action==='observationTrends')return openObservationTrends();
 if(action==='observationTrendRange'){const f=document.querySelector('form[data-form=observationTrends]');if(!['7','30'].includes(id)||f?.elements.scope.value!==trackerKey())throw Error('請重新開啟趨勢');return openObservationTrends(addDays(localDate(),1-Number(id)),localDate(),f.elements.trend_kind.value,f.elements.trend_metric.value)}
 if(action==='weightAxis')return weightAxisModal();
+if(action==='family'||String(action||'').startsWith('family')){if(!window.PawDaysFamily)throw Error('家人共享草案尚未載入');return window.PawDaysFamily.handle(action,id,familyHost())}
 if(action==='appearance')return appearanceModal();
 if(action==='retentionSettings')return retentionModal();
 if(action==='confirmRetentionPlan')return confirmRetentionPlan();
@@ -2988,11 +2993,12 @@ if(action==='dose'||action==='doseOn'){
  try{
   let saved;
   if(cancel)saved=await write('medication_logs',{},'delete',record.id);
-  else if(record)saved=await write('medication_logs',{status:'taken'},'update',record.id);
+  else if(record)saved=await write('medication_logs',doseActorFields({status:'taken'}),'update',record.id);
   else{
    const values={pet_id:m.pet_id,medication_id:m.id,dose_on:date,status:'taken',...(v25Ready()?{dose_time:slot||null}:{})};
-   saved=await write('medication_logs',meta.user?{...values,owner_id:meta.user.id}:values);
+   saved=await write('medication_logs',doseActorFields(meta.user?{...values,owner_id:meta.user.id}:values));
   }
+  noteDoseActor(cancel?'delete':record?'update':'insert',m,date,slot);
   if(JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;
   if(meta.mode==='cloud'){
    if(cancel)meta.state.medication_logs=meta.state.medication_logs.filter(r=>r.id!==record.id);
