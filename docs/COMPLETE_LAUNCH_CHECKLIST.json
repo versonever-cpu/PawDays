@@ -2342,7 +2342,9 @@
           "sequence": 1,
           "dependencies": [],
           "owner": "待指派",
-          "evidence": [],
+          "evidence": [
+            "2026-10-30 Claude：pawdays_delete_my_data（預覽、確認詞、指紋）＋storage_cleanup_queue 草案；Auth 刪除需管理端。證據：docs/SAFE_DELETION_V33.md；supabase/patches/v33-safe-deletion-approval-required.sql；tests/check_safe_deletion_pglite.mjs。未套用、前端未做。"
+          ],
           "notes": ""
         },
         {
@@ -2355,7 +2357,9 @@
           "sequence": 1,
           "dependencies": [],
           "owner": "待指派",
-          "evidence": [],
+          "evidence": [
+            "2026-10-30 Claude：pawdays_delete_pet（預覽、輸入名字、指紋）＋media 刪除觸發照片清理佇列。證據同上。未套用、前端未做。"
+          ],
           "notes": ""
         },
         {

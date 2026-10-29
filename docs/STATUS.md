@@ -1,3 +1,9 @@
+## 2026-10-30｜PD-21-03／04 安全刪除與照片清理佇列草案 v33（Claude）
+
+- 程式碼確認：刪日記會連帶刪除照片列，但 Storage 檔案留下成為孤兒；雲端也沒有刪毛孩、刪帳號入口。
+- `supabase/patches/v33-safe-deletion-approval-required.sql`：`storage_cleanup_queue`，media 刪除時由觸發器排入照片路徑，App 依佇列用 Storage API 刪檔。刪毛孩要預覽、輸入毛孩名字、帶指紋；刪全部資料要預覽、輸入「刪除全部資料」、帶指紋。Auth 帳號刪除需要管理端 Edge Function，待授權。
+- `check_safe_deletion_pglite.mjs`（疊上 v25～v32 驗證預覽涵蓋所有表）加入 test:database；反向測試 3 種都抓得到。清單 PD-21-03／04 補證據（md＋json），未勾選。未套用正式庫，前端未做。設計見 [SAFE_DELETION_V33.md](SAFE_DELETION_V33.md)。
+
 ## 2026-10-30｜v30 套用被取消；寵物群組 v32 草案；GPT 前端回歸檢查（Claude）
 
 - **v30 仍未套用**：持有人下令後重送 `pawdays_v30_offline_op_ledger`，Supabase 連接器回傳 cancelled（確認視窗被取消）。讀回確認 `client_operations`、`pawdays_apply_op` 都不存在，業務資料筆數不變。等持有人再確認後重送。
