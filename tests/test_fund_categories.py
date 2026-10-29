@@ -48,7 +48,7 @@ with sync_playwright() as pw:
       render();
     }""")
     parts=page.evaluate("fundParts(meta.state.fund_transactions.find(r=>r.id==='literal-deposit-memo'))")
-    assert parts=={'cat':'','note':'分類：旅行\\n家人存入'},parts
+    assert parts['cat']=='' and parts['note'].splitlines()==['分類：旅行','家人存入'],parts
     assert '分類：旅行' in page.locator('#screen').inner_text()
     # memories calendar shows clean text
     assert any('醫療 · 回診'==e['title'] for e in page.evaluate("memoryEvents('2026-10-29')"))
