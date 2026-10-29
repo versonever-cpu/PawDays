@@ -1,3 +1,10 @@
+## 2026-10-30｜v30 套用被取消；寵物群組 v31 草案；GPT 前端回歸檢查（Claude）
+
+- **v30 仍未套用**：持有人下令後重送 `pawdays_v30_offline_op_ledger`，Supabase 連接器回傳 cancelled（確認視窗被取消）。讀回確認 `client_operations`、`pawdays_apply_op` 都不存在，業務資料筆數不變。等持有人再確認後重送。
+- **命名撞車**：PR #13 另有 `v30-family-actor-approval-required.sql`（家庭共享增補，前置 v28）。和本專案的離線佇列 v30 是不同檔案。未套用 v28 和家庭版；建議家庭版改名 v31 以上。
+- **寵物群組（PD-24-01）**：新增 [LANE_24_PET_GROUPS.md](LANE_24_PET_GROUPS.md) 與 `supabase/patches/v31-pet-groups-approval-required.sql`：群組、成員、`pawdays_group_record`（一起記錄全有或全無、batch 冪等、支出平均分攤或整筆歸第一隻、用藥排除）。`check_pet_groups_pglite.mjs` 40 項，加入 test:database；反向測試 3 種都抓得到。未套用正式庫、前端未做。
+- **GPT 前端檢查**：在最新 develop `b0ed7a9`（含 GPT `c71150e`）跑 `tests/run_all_local.sh`：71/71 通過。
+
 ## 2026-10-29｜正式庫套用 v29（封存）；v30 待確認重試（Claude）
 
 - 持有人於對話中核准套用 v29＋v30。**v29 已套用**：migration `pawdays_v29_record_archive`（版本 20261029140913），來源檔 sha256 `112ad94a…`，只移除 begin/commit 外框，另加 `notify pgrst`。
