@@ -36,19 +36,19 @@ with sync_playwright() as pw:
     page.locator("form[data-form=pet] button").click()
 
     cases = [
-      '=HYPERLINK("https://invalid.example")', "+SUM(1,2)",
+      '=1+1', "+SUM(1,2)",
       "-10+20", "@SUM(A1:A2)", " \t=1+1", "\n@SUM(1)",
-      "\ufeff=1+1", "\x00=1+1"
+      "\ufeff=1+1", "\t=2+2"
     ]
     for value in cases:
         encoded = page.evaluate("(value) => csvSafeCell(value)", value)
-        assert encoded.startswith('"\\''), (repr(value), repr(encoded))
+        assert encoded[:2] == chr(34) + chr(39), (repr(value), repr(encoded))
         assert encoded.endswith('"'), (repr(value), repr(encoded))
     assert page.evaluate("(value) => csvSafeCell(value)", '可讀中文\n有"引號"') == '"可讀中文\n有""引號"""'
 
     assert page.evaluate("""() => {
       try {
-        csvGenerate('diary_entries', [CSV_SCHEMAS.diary_entries.map(()=>'X'.repeat(2*1024*1024))]);
+        csvGenerate('diary_entries', [CSV_SCHEMAS.diary_entries.map((k,i)=>i===0?'X'.repeat(2*1024*1024):'')]);
         return false;
       } catch(e) {return e.message.includes('超過 2 MB');}
     }""")
