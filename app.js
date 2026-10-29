@@ -189,7 +189,20 @@ function chooseValidPet(){if(!meta.state.pets.some(p=>p.id===meta.currentPet))me
 /* PD-21-04 (guest mode): delete one pet with all of its records and local photos.
    Preview counts first, exact-name confirmation, single localStorage commit with rollback, then photo bytes. */
 function petDeletionCounts(id){const counts={};for(const t of TABLES.filter(t=>t!=='pets'))counts[t]=meta.state[t].filter(r=>r.pet_id===id).length;return counts}
-function petDeletionFingerprint(id){return JSON.stringify([meta.mode,meta.user?.id||null,id,petDeletionCounts(id),meta.state.pets.find(p=>p.id===id)?.name||''])}
+function petDeletionFingerprint(id){
+ // The confirmation must change when any affected record changes, even if counts do not.
+ // This is a local stale-preview guard, not an authorization token; server deletes use RLS.
+ const snapshot=TABLES.map(t=>[t,meta.state[t].filter(r=>(t==='pets'?r.id:r.pet_id)===id)
+  .slice().sort((a,b)=>String(a.id).localeCompare(String(b.id)))]);
+ const text=JSON.stringify([meta.mode,meta.user?.id||null,id,snapshot]);
+ let h1=0x811c9dc5,h2=0x9e3779b9;
+ for(let i=0;i<text.length;i++){
+  const unit=text.charCodeAt(i);
+  h1=Math.imul(h1^unit,0x01000193);
+  h2=Math.imul(h2^unit,0x85ebca6b);
+ }
+ return text.length+':'+(h1>>>0).toString(16).padStart(8,'0')+(h2>>>0).toString(16).padStart(8,'0');
+}
 function petHasRunningActivity(id){
  if(meta.walkScope?.scope?.[2]===id&&(meta.activeWalk||meta.walkSeconds||meta.walkSaveAttempt))return true;
  try{if(localStorage.getItem('pawdays-activity-draft:'+JSON.stringify([meta.mode,meta.user?.id||null,id])))return true}catch{}
