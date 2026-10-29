@@ -807,6 +807,7 @@ function observationBatchForm(group){
   (s.unit?field((r.kind==='water'?'喝水量':'吃下的份量')+' '+s.unit,'amt_'+r.key,'number','inputmode="decimal" min="0.01" max="999999.99" step="0.01"'):'')+
   (s.count?field('次數','cnt_'+r.key,'number','inputmode="numeric" min="1" max="100" step="1"'):'')+
   (OBS_ATTRIBUTES[r.kind]||[]).map(([key,label,values])=>'<label class="field">'+label+'</label><select class="input" name="'+key+'_'+r.key+'">'+editOptions([['','未分類'],...values.map(v=>[v,v])],'')+'</select>').join('')+
+  (r.kind==='appetite'?field('品牌（可略過）','brand_'+r.key,'text','maxlength="80"'):'')+
   '<label class="field">備註</label><input class="input" name="note_'+r.key+'" maxlength="500"></details></fieldset>'};
  modal(spec.label,'<form class="observation-form batch-form '+group+'" data-form="observationBatch">'+
   '<p class="smallprint">'+esc(pet.name)+' · 每一項點一個狀態，可一次記好幾項，最後按一次儲存。沒點的項目不會記錄。</p>'+
@@ -842,7 +843,9 @@ function parseObservationBatch(form){
   if(amount&&!/^\d+(?:\.\d{1,2})?$/.test(amount)||count&&!/^\d+$/.test(count))throw Error(r.label+'：份量最多兩位小數，次數需為整數');
   const food=r.custom?(String(v['food_'+r.key]||'').trim()||'其他食物'):(r.food||'');
   const headers=(OBS_ATTRIBUTES[r.kind]||[]).map(([key,label,values])=>{const x=v[key+'_'+r.key]||'';if(x&&!values.includes(x))throw Error('分類選項不正確');return x?label+'：'+x:''}).filter(Boolean);
-  const note=[...headers,String(v['note_'+r.key]||'').trim()].filter(Boolean).join('\n');
+  const brand=r.kind==='appetite'?String(v['brand_'+r.key]||'').trim():'';
+  if(brand&&(brand.length>80||/[\r\n\u0000-\u001f]/u.test(brand)))throw Error('品牌名稱不正確');
+  const note=[...(brand?['品牌：'+brand]:[]),...headers,String(v['note_'+r.key]||'').trim()].filter(Boolean).join('\n');
   const zero=['none','refused'].includes(status);
   out.push({key:r.key,label:r.label.replace(/^\S+\s/,''),values:validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:date,utc_offset_minutes:-d.getTimezoneOffset(),
    amount:amount&&!zero?Number(amount):null,unit:amount&&!zero?s.unit:null,event_count:s.count&&status==='none'?0:count?Number(count):null,food_type:r.kind==='appetite'?food:'',note,revision:1})});
@@ -1130,7 +1133,7 @@ function foodBrandParts(r){
  return match?{brand:match[1],note:lines.slice(1).join('\n')}:{brand:'',note:String(r.note||'')};
 }
 function observationDetail(r){
- const decoded=observationAttributes(r);return [observationStatus(r),...Object.values(decoded.attrs),r.food_type||'',r.amount!=null?Number(r.amount)+' '+r.unit:'',r.event_count!=null?r.event_count+' 次':'',decoded.note||''].filter(Boolean).join(' · ');
+ const brand=foodBrandParts(r),decoded=observationAttributes({...r,note:brand.note});return [observationStatus(r),...Object.values(decoded.attrs),r.food_type||'',brand.brand?'品牌：'+brand.brand:'',r.amount!=null?Number(r.amount)+' '+r.unit:'',r.event_count!=null?r.event_count+' 次':'',decoded.note||''].filter(Boolean).join(' · ');
 }
 function observationKnown(r){return !['unobserved','unknown'].includes(r.status)}
 function validateObservation(r){
@@ -1287,8 +1290,9 @@ function observationDailyTotals(rows){
   const unit=r.amount!=null?r.unit:(r.event_count!=null?'次':null);
   const value=unit==='次'?Number(r.event_count):Number(r.amount);
   if(!unit||!Number.isFinite(value)||value<0)continue;
-  const label=OBSERVATIONS[r.kind].label+(r.kind==='appetite'?' · '+(r.food_type||'未分類'):'');
-  const key=JSON.stringify([r.kind,r.kind==='appetite'?r.food_type||'':null,unit]);
+  const brand=foodBrandParts(r).brand;
+  const label=OBSERVATIONS[r.kind].label+(r.kind==='appetite'?' · '+(r.food_type||'未分類')+(brand?' · '+brand:''):'');
+  const key=JSON.stringify([r.kind,r.kind==='appetite'?r.food_type||'':null,r.kind==='appetite'?brand:null,unit]);
   const total=groups.get(key)||{label,unit,value:0,count:0};
   total.value+=value;total.count++;groups.set(key,total);
  }
@@ -3590,7 +3594,7 @@ if(action==='observationRepeat'){
  const last=observationRows(c.kind)[0];if(!last)return;
  form.elements.status.value=last.status;syncObservationInputs(form);
  for(const k of ['amount','event_count','food_type'])if(form.elements[k]&&!form.elements[k].disabled&&!(k==='food_type'&&form.elements[k].value))form.elements[k].value=last[k]??'';
- const decoded=observationAttributes(last);form.elements.note.value=decoded.note;(OBS_ATTRIBUTES[c.kind]||[]).forEach(([key])=>{if(form.elements[key]&&!form.elements[key].disabled)form.elements[key].value=decoded.attrs[key]||''});
+ const decoded=observationAttributes({...last,note:foodBrandParts(last).note});form.elements.note.value=decoded.note;if(form.elements.food_brand&&!form.elements.food_brand.value)form.elements.food_brand.value=foodBrandParts(last).brand;(OBS_ATTRIBUTES[c.kind]||[]).forEach(([key])=>{if(form.elements[key]&&!form.elements[key].disabled)form.elements[key].value=decoded.attrs[key]||''});
  observationFeedback(form,'已帶入上次內容，事件日期與時間仍為本次；請核對後儲存。');return;
 }
 if(action==='observationDelete'){
