@@ -1799,7 +1799,7 @@ const FUND_CATS=[['醫療','🩺'],['飼料零食','🥣'],['用品','🧺'],['�
 function fundCategoryKey(){return 'pawdays-fund-cats:'+JSON.stringify([meta.mode,meta.user?.id||'guest',currentPet()?.id||''])}
 function fundCategoryName(raw){
  const name=String(raw||'').normalize('NFKC').trim();
- if(!name||name.length>24||/[\u0000-\u001f\u007f]/u.test(name)||name.startsWith('分類：'))throw Error('分類名稱請填 1–24 個字，不能包含換行或控制字元');
+ if(!name||name.length>24||/[\u0000-\u001f\u007f]/u.test(name)||name.startsWith('分類:'))throw Error('分類名稱請填 1–24 個字，不能包含換行或控制字元');
  return name;
 }
 function customFundCategories(){
