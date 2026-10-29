@@ -1,0 +1,67 @@
+"""Daily observation totals, food categories, one-tap repeat, and stool/urine charts."""
+from pathlib import Path
+import os, shutil
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+with sync_playwright() as pw:
+ b=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
+ p=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,timezone_id='Asia/Taipei')
+ p.clock.set_fixed_time('2026-10-29T10:00:00+08:00');errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+ p.set_content((ROOT/'index.html').read_text());p.add_style_tag(content=(ROOT/'style.css').read_text())
+ p.evaluate("""()=>{window.__store={};window.PAWDAYS_CONFIG={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}})}""")
+ p.add_script_tag(content=(ROOT/'app.js').read_text());ev=p.evaluate
+ p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('紀錄貓');p.locator('form[data-form=pet] button').click()
+ ev("""()=>{const id=currentPet().id;meta.state.health_observations=[
+  {id:'dry',pet_id:id,kind:'appetite',status:'finished',food_type:'乾糧',amount:30,unit:'g',note:'早餐備註',occurred_on:'2026-10-28',occurred_at:'2026-10-28T00:30:00Z',utc_offset_minutes:480,event_count:null,revision:1},
+  {id:'wet',pet_id:id,kind:'appetite',status:'finished',food_type:'罐頭／濕食',amount:20,unit:'g',note:'',occurred_on:'2026-10-28',occurred_at:'2026-10-28T10:15:00Z',utc_offset_minutes:480,event_count:null,revision:1},
+  {id:'poop',pet_id:id,kind:'stool',status:'formed',food_type:'',amount:null,unit:null,note:'',occurred_on:'2026-10-28',occurred_at:'2026-10-28T01:00:00Z',utc_offset_minutes:480,event_count:2,revision:1},
+  {id:'pee',pet_id:id,kind:'urine',status:'usual',food_type:'',amount:null,unit:null,note:'',occurred_on:'2026-10-28',occurred_at:'2026-10-28T02:00:00Z',utc_offset_minutes:480,event_count:1,revision:1}];
+  meta.state.pets.push({id:'other',name:'另一隻',species:'cat',joined_on:localDate()});
+  meta.tab='health';saveGuest();render()}""")
+ p.locator('[data-action=observationBrowse][data-id=day]').click()
+ assert '2026-10-28' in p.locator('.day-browse summary').first.inner_text() and '份量 50' in p.locator('.day-browse summary').first.inner_text() and '次數' in p.locator('.day-browse summary').first.inner_text()
+ p.locator('[data-action=observationBrowse][data-id=hour]').click()
+ p.locator('[data-observation-hour]').fill('2026-10-28');p.locator('[data-observation-hour]').dispatch_event('change')
+ assert p.locator('.hour-heading').count()>=2 and '08:30' in p.locator('.observation-history').inner_text()
+ p.locator('[data-action=observationBrowse][data-id=list]').click()
+ p.locator('[data-observation-filter]').select_option('appetite')
+ p.locator('[data-action=quickLogSaveLatest]').click()
+ before=ev("meta.state.health_observations.filter(r=>r.pet_id===currentPet().id).length")
+ p.locator('[data-action=quickLogApply]').click()
+ assert ev("meta.state.health_observations.filter(r=>r.pet_id===currentPet().id&&r.food_type==='罐頭／濕食').length")==2
+ assert ev("meta.state.health_observations.filter(r=>r.pet_id==='other').length")==0
+ p.locator('[data-action=observationUndo]').click()
+ assert ev("meta.state.health_observations.filter(r=>r.pet_id===currentPet().id).length")==before
+ p.locator('[data-action=observation]').count()
+ p.locator('[data-action=observationTrends]').click()
+ p.locator('[name=trend_kind]').select_option('appetite');p.locator('[name=trend_metric]').select_option('amount')
+ p.locator('form[data-form=observationTrends] button[type=submit]').click()
+ food=p.locator('.food-breakdown').inner_text()
+ assert '乾糧' in food and '罐頭／濕食' in food and '30' in food and '20' in food
+ ev('close()')
+ p.locator('[data-action=observationTrendPreset][data-id=stool]').click()
+ assert '每一格是那一天已填次數的加總' in p.locator('.modal').inner_text()
+ ev('close()')
+ p.locator('[data-action=observationTrendPreset][data-id=urine]').click()
+ assert p.locator('[name=trend_kind]').input_value()=='urine' and p.locator('[name=trend_metric]').input_value()=='events'
+ ev('close()')
+ p.locator('[data-action=addHealth]').click()
+ ev('close()')
+ p.locator('.tabbar [data-tab=diary]').click();p.locator('[data-action=recordSearch]').click()
+ p.locator('[name=query]').fill('早餐備註');p.locator('form[data-form=recordSearch] button').click()
+ assert '早餐備註' in p.locator('#record-search-results').inner_text()
+ # Food dropdown fills the free-text name without removing custom text support.
+ ev('close()');ev("meta.tab='health';render()")
+ ev("handleAction('observation','appetite')")
+ p.locator('[data-food-preset]').select_option('乾糧')
+ assert p.locator('[name=food_type]').input_value()=='乾糧'
+ p.locator('[name=food_type]').fill('自訂鮮食')
+ assert p.locator('[name=food_type]').input_value()=='自訂鮮食'
+ ev('close()')
+ for width in (320,390):
+  p.set_viewport_size({'width':width,'height':844})
+  ev("handleAction('observationTrends')")
+  assert p.locator('.modal').evaluate('(n)=>n.scrollWidth<=n.clientWidth+1'),width
+  ev('close()')
+ assert not errors,errors;b.close()
+print('PASS daily totals, hour browse, dry/wet sums, stool/urine charts, quick repeat and note search')

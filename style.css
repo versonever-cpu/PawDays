@@ -360,3 +360,10 @@ summary{min-height:44px;padding-block:8px;line-height:1.7;cursor:pointer}
 .retention-status p,.retention-review p{margin:8px 0;line-height:1.8}
 .retention-review{margin-top:16px;overflow-wrap:anywhere}.retention-review h4{margin:0;font-size:17px}
 .retention-options[hidden],[data-retention-custom][hidden],[data-retention-review][hidden]{display:none}
+.quick-log-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}
+.quick-log-bar .caption{flex-basis:100%}
+.hour-heading{margin:14px 0 4px;font-size:15px}
+.food-breakdown{margin:12px 0}
+.food-breakdown h4{margin:0 0 8px;font-size:15px}
+.observation-browse{margin:8px 0 12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.observation-browse button{min-height:44px;padding-inline:4px}

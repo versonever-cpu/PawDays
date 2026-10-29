@@ -47,6 +47,10 @@ with sync_playwright() as pw:
  assert [d['value'] for d in data['days']]==[None,0,None,2] and data['total']==2 and data['covered']==2
  ev("openObservationTrends('2026-10-26','2026-10-29','vomit','events')")
  assert p.locator('.observation-trend-chart .trend-missing').count()==2
+ ev("openObservationTrends(addDays(localDate(),-30),localDate(),'energy','records')")
+ assert p.locator('.observation-trend-chart .trend-missing').count()==31
+ overlap=p.locator('.observation-trend-chart .trend-missing').evaluate_all('ns=>{const b=[...ns].map(n=>n.getBBox()).sort((a,c)=>a.x-c.x);return b.some((box,i)=>i&&box.x<b[i-1].x+b[i-1].width-0.4)}')
+ assert overlap is False
  p.locator('.trend-details summary').click();assert '未填／未確定' in p.locator('.trend-details').inner_text()
  f=p.locator('form[data-form=observationTrends]');f.locator('[name=trend_kind]').select_option('water');assert f.locator('[name=trend_metric] option[value=amount]').count()==1
  f.locator('[name=trend_kind]').select_option('energy');assert f.locator('[name=trend_metric] option[value=amount]').count()==0
