@@ -186,6 +186,15 @@ function owned(table){const p=currentPet();return p?meta.state[table].filter(row
 function currentPet(){return meta.state.pets.find(p=>p.id===meta.currentPet)||meta.state.pets[0]||null}
 function changePet(id){if(id!==meta.currentPet&&(meta.activeWalk||meta.walkSeconds>0)){toast('請先完成或取消目前的活動計時，再切換毛孩');return}meta.currentPet=id;meta.activityType=null;if(meta.mode==='guest')saveGuest();meta.tab='home';meta.photoReadSeq++;render()}
 function chooseValidPet(){if(!meta.state.pets.some(p=>p.id===meta.currentPet))meta.currentPet=meta.state.pets[0]?.id||null}
+/* PD-21-04 (guest mode): delete one pet with all of its records and local photos.
+   Preview counts first, exact-name confirmation, single localStorage commit with rollback, then photo bytes. */
+function petDeletionCounts(id){const counts={};for(const t of TABLES.filter(t=>t!=='pets'))counts[t]=meta.state[t].filter(r=>r.pet_id===id).length;return counts}
+function petDeletionFingerprint(id){return JSON.stringify([meta.mode,meta.user?.id||null,id,petDeletionCounts(id),meta.state.pets.find(p=>p.id===id)?.name||''])}
+function petHasRunningActivity(id){
+ if(meta.walkScope?.scope?.[2]===id&&(meta.activeWalk||meta.walkSeconds||meta.walkSaveAttempt))return true;
+ try{if(localStorage.getItem('pawdays-activity-draft:'+JSON.stringify([meta.mode,meta.user?.id||null,id])))return true}catch{}
+ return false;
+}
 function section(name, action='', label=''){return `<div class="section-row"><h3>${esc(name)}</h3>${action?`<button class="mini-link" data-action="${action}">${esc(label||'新增 ＋')}</button>`:''}</div>`}
 function heading(name,desc,btn=''){return `<div class="heading"><div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>${btn?`<button class="pet-switch" data-action="${btn}">${btn==='pets'?'切換毛孩':'新增 ＋'}</button>`:''}</div>`}
 function empty(message){return `<div class="empty">${message}</div>`}
@@ -2682,7 +2691,8 @@ if(action==='editPet'){
  field('生日（可略過）','birthday','date','value="'+esc(e.birthday||'')+'" max="'+localDate()+'"')+
  ageEstimateFields(e)+breedField(e)+petProfileFields(e)+profileExtraFields(e)+
  '<button class="button wide" type="submit">儲存修改</button>'+
- '<p class="smallprint">只更新這隻毛孩的基本資料，原有日記、健康及基金紀錄都會保留。</p></form>');
+ '<p class="smallprint">只更新這隻毛孩的基本資料，原有日記、健康及基金紀錄都會保留。</p></form>'+
+ (meta.mode==='guest'?'<div class="line"></div><button type="button" class="button danger wide" data-action="deletePetStart" data-id="'+esc(e.id)+'">刪除這隻毛孩…</button>':'<p class="smallprint">雲端帳號刪除毛孩尚未開通：需要先完成照片清理與資料庫刪除流程（PD-21-04）。</p>'));
 }
 if(action==='addPet')return modal('新增毛孩',`<form data-form="pet">${field('毛孩名字','name','text','maxlength="60" required placeholder="例如：麻糬"')}<label class="field">種類</label><select class="input" name="species"><option value="dog">🐕 狗狗</option><option value="cat">🐈 貓咪</option></select>${breedField({species:'dog'})}${field('收編日','joined_on','date',`value="${localDate()}" required`)}${field('生日（可略過）','birthday','date')}${ageEstimateFields({})}<button class="button wide" type="submit">建立毛孩檔案</button><p class="smallprint">免費測試版最多先建立兩隻；正式付費權限尚未開通。</p></form>`);
 if(action==='editDiary'){
@@ -3439,6 +3449,28 @@ if(type==='fundEdit'||type==='medicationEdit'){
  }
  await write(table,update,'update',row.id);if(type==='medicationEdit')await afterMedicationWrite(row.id,saveCalendar,saveOrigin);else await afterWrite('紀錄已更新');return;
 }
+if(type==='petDelete'){
+ if(meta.mode!=='guest')throw Error('雲端帳號刪除毛孩尚未開通');
+ if(meta.busy||meta.restoring||meta.exporting)throw Error('目前有其他資料操作進行中，請稍後再試');
+ const id=v.petId,pet=meta.state.pets.find(x=>x.id===id);if(!pet)throw Error('找不到這隻毛孩，可能已被刪除');
+ if(String(v.confirm_name||'')!==pet.name)throw Error('名字不相符，未刪除任何資料');
+ if(v.fingerprint!==petDeletionFingerprint(id))throw Error('紀錄在確認期間有變動，請重新開啟刪除畫面核對');
+ if(petHasRunningActivity(id))throw Error('這隻毛孩有進行中或未保存的活動計時，請先完成或取消');
+ const photoIds=meta.state.media_assets.filter(m=>m.pet_id===id).map(m=>m.id);
+ const previous=Object.fromEntries(TABLES.map(t=>[t,meta.state[t]])),previousPet=meta.currentPet;
+ meta.busy=true;
+ try{
+  for(const t of TABLES)meta.state[t]=meta.state[t].filter(r=>t==='pets'?r.id!==id:r.pet_id!==id);
+  chooseValidPet();saveGuest();
+ }catch(e){for(const t of TABLES)meta.state[t]=previous[t];meta.currentPet=previousPet;throw Error('刪除未完成，原有紀錄已保留：'+(e.message||e))}
+ finally{meta.busy=false}
+ // Records are gone; photo bytes are best-effort cleanup (an orphan blob is unreachable, never shown).
+ let leftover=0;for(const mid of photoIds){try{await idbDelete(mid)}catch{leftover++}}
+ for(const k of ['pawdays-retention-plan:'+JSON.stringify([meta.mode,meta.user?.id||null,id])]){try{localStorage.removeItem(k)}catch{}}
+ close();meta.tab='home';render();
+ toast('已刪除「'+pet.name+'」'+(leftover?'；有 '+leftover+' 張照片檔未能清除，不影響其他資料':''),leftover?'warning':'success');
+ return;
+}
 if(type==='petEdit'){
  const editing=meta.state.pets.find(x=>x.id===v.petId);
  if(!editing)throw Error('找不到要編輯的毛孩');
@@ -3851,6 +3883,18 @@ if(action==='close'){
 }if(action==='backdrop'){return}if(action==='account'||action==='premium'||action==='installHelp'||action==='pets'||action==='addPet'||action==='addDiary'||action==='addHealth'||action==='addMedication'||action==='fundDeposit'||action==='fundExpense'||action==='fundGoal')return openModal(action);
 if(action==='choosePet'){close();return changePet(id)}
 if(action==='editPet')return openModal('editPet',id);
+if(action==='deletePetStart'){
+ if(meta.mode!=='guest')throw Error('雲端帳號刪除毛孩尚未開通');
+ const pet=meta.state.pets.find(x=>x.id===id);if(!pet)throw Error('找不到這隻毛孩');
+ const c=petDeletionCounts(id),labels={diary_entries:'日記',health_records:'健康與照護紀錄',medications:'用藥',medication_logs:'吃藥紀錄',fund_transactions:'基金收支',walk_sessions:'活動',media_assets:'照片',health_observations:'日常觀察',care_routines:'例行照護'};
+ const rows=Object.entries(c).filter(([,n])=>n).map(([t,n])=>'<li>'+esc(labels[t]||t)+'：'+n+' 筆</li>').join('')||'<li>沒有其他紀錄</li>';
+ return modal('刪除毛孩',
+  '<div class="card-note" role="alert"><strong>這個動作無法復原。</strong>會刪除「'+esc(pet.name)+'」以及下列所有紀錄與這台裝置上的照片：<ul>'+rows+'</ul>其他毛孩不受影響。</div>'+
+  '<p class="smallprint">建議先到「帳號與資料安全」按「備份全部資料」下載 ZIP。</p>'+
+  '<form data-form="petDelete" novalidate><input type="hidden" name="petId" value="'+esc(id)+'"><input type="hidden" name="fingerprint" value="'+esc(petDeletionFingerprint(id))+'">'+
+  field('請輸入毛孩名字「'+pet.name+'」確認','confirm_name','text','maxlength="60" autocomplete="off" required')+
+  '<button class="button danger wide" type="submit">永久刪除這隻毛孩</button><button type="button" class="button outline wide" data-action="close">取消</button></form>');
+}
 if(['editDiary','editHealth','editMedication','editFund'].includes(action))return openModal(action,id);
 if(action==='restoreGuest'||action==='verifyBackup')return openModal(action);
 if(action==='medCalendar')return openCalendarConfirm('med',id);
