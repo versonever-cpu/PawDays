@@ -11,7 +11,7 @@ const archive=await api.zip([{name:'records.json',data:text},{name:'photos/pet1.
 const read=api.readZip(new Uint8Array(archive));
 assert.equal(new TextDecoder().decode(read.get('records.json')),'{"pets":[]}');
 assert.deepEqual([...read.get('photos/pet1.jpg')],[255,216,255,217]);
-const corrupt=new Uint8Array(archive);corrupt[40]^=1;
+const corrupt=new Uint8Array(archive);corrupt[44]^=1;
 assert.throws(()=>api.readZip(corrupt),/校驗失敗|損毀|格式/);
 const bad=await api.zip([{name:'records.json',data:text},{name:'secrets.txt',data:new Uint8Array([42])}]).arrayBuffer();
 assert.throws(()=>api.readZip(new Uint8Array(bad)),/不允許/);
