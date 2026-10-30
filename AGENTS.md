@@ -80,3 +80,10 @@ Implement/test routine work directly when authorized. Report what was actually t
 - Before integrating, fetch latest develop and compare concurrent Claude/Grok work. Preserve unrelated files, merge shared files with their base, and protect updates with the expected branch SHA. Keep PR #6 draft; never overwrite another agent's newer snapshot.
 - Current Codex lane remains V2.6.2 maintenance, visual/mobile feedback and inactive retention frontend. Claude's next proposed task is the existing archive/backup snapshot contract and isolated review-only tests; no frontend retention executor or production SQL is enabled by that assignment.
 - Identify SQL by full filename and dependencies: offline `v30-offline-op-ledger-approval-required.sql` differs from PR #13's family actor draft. Renaming the family draft to v31 is a recommendation for its author, not evidence of a rename or permission to apply v28/family changes. A connector `cancelled` result alone does not establish who cancelled it.
+
+
+## 2026-10-31 active split (owner request)
+- Current owner request starts a new split: Claude implements custom tracking (PD-12-03/04) in `features/custom-trackers.js`, `tests/test_custom_trackers_contract.cjs`, `docs/CUSTOM_TRACKERS_20261031.md` and a minimal UI patch under `patches/`; Codex integrates shared frontend later. Grok is not assigned work.
+- Codex owns ZIP v8 local-preference portability and restore safety: app.js backup/restore and preference helpers, necessary backup.js format checks, style.css, sw.js, CI/runner and tests. Do not export login credentials, pending operations, active timers, or retention/deletion execution consent as restorable preferences.
+- Read `docs/WORK_SPLIT_20261031.md` before parallel edits. Do not overwrite shared app.js/backup.js or redo delivered groups/documents/snapshot work. Preserve ZIP v1-v7 and guest-empty-only restore; cloud restore stays unavailable.
+- Continue monitoring latest develop before integration, use expected-SHA updates, keep PR #6 draft, main and production data unchanged. Only fake data and isolated tests in this round.
