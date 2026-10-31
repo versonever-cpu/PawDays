@@ -1,6 +1,6 @@
 # PawDays 完整推出執行清單
 
-版本：1.5｜日期：2026-10-29｜24 個模組｜174 項任務
+版本：1.6｜日期：2026-10-31｜24 個模組｜174 項任務
 
 ## 執行原則
 
@@ -96,9 +96,10 @@
   - 負責人／證據：待填。
 
 - [ ] **PD-02-05｜生日與大約年齡**
-  - 狀態：待開發／待驗收；推出前必要：是；開發順序：2。
+  - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：2。
   - 驗收：可填日期、約略年齡或未知；未知不轉成虛構精確生日，年齡顯示精度與輸入一致。
   - 負責人／證據：待填。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 狀態核對：docs/I18N_AND_DISPLAY.md；tests/test_trends_age_axes.py、tests/test_pet_detail.py：生日／估計年齡已有程式及隔離測試，未知不建立假生日；本輪校正落後狀態，仍待真機／正式資料驗收。
 
 - [ ] **PD-02-06｜原生日期輸入體驗**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：2。
@@ -175,11 +176,13 @@
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：卡片顯示同隻毛孩上次內容、單位與日期；沒有紀錄時不顯示假數據。
   - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。
 
 - [ ] **PD-04-02｜一鍵同上次**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：只複用適合欄位，時間用本次；不複製舊完成狀態、藥物劑量或過期排程。
   - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。
 
 - [ ] **PD-04-03｜體重數字鍵盤**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
@@ -604,16 +607,19 @@
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：可隱藏及排序不需要的項目，歷史資料保留且可再次開啟。
   - 負責人／證據：Codex；[個別提醒、卡片與基金摘要](PREFERENCES_AND_FUND.md)。完整通知、分類圖表及真機仍待完成。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。
 
 - [ ] **PD-12-03｜自訂追蹤項目**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：3。
   - 驗收：以中文說明數值、勾選、時間及文字用途；不顯示 Decimal／Check 等技術詞。
   - 負責人／證據：待填。
+  - 2026-10-31 負責／證據：Claude；2026-10-31 已指派 Claude 自訂追蹤的獨立模組與 UI patch；docs/WORK_SPLIT_20261031.md。尚未整合，不宣稱完成。
 
 - [ ] **PD-12-04｜自訂項目資料完整性**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：3。
   - 驗收：單位、可填格式、歷史版本、編輯刪除及匯出對應一致。
   - 負責人／證據：待填。
+  - 2026-10-31 負責／證據：Claude；2026-10-31 已指派 Claude 自訂追蹤的獨立模組與 UI patch；docs/WORK_SPLIT_20261031.md。尚未整合，不宣稱完成。
 
 - [ ] **PD-12-05｜精簡設定入口**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：3。
@@ -724,9 +730,10 @@
 ## 15｜基金與支出
 
 - [ ] **PD-15-01｜保留基金分頁**
-  - 狀態：待開發／待驗收；推出前必要：是；開發順序：5。
+  - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
   - 驗收：基金是記帳與醫療預備金紀錄，不提供保管資金或轉帳功能。
   - 負責人／證據：待填。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 狀態核對：docs/PREFERENCES_AND_FUND.md；tests/test_fund_pagination.py：基金分頁、全量餘額與記帳界線已有程式及測試；校正落後狀態，未提供轉帳或保管資金。
 
 - [ ] **PD-15-02｜存入與支出分開**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
@@ -734,14 +741,16 @@
   - 負責人／證據：Codex；[個別提醒、卡片與基金摘要](PREFERENCES_AND_FUND.md)。完整通知、分類圖表及真機仍待完成。
 
 - [ ] **PD-15-03｜目前毛孩自動帶入**
-  - 狀態：待開發／待驗收；推出前必要：是；開發順序：5。
+  - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
   - 驗收：記帳預設目前毛孩；家庭共同支出需明確選擇，不默默失去歸屬。
   - 負責人／證據：待填。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 狀態核對：tests/test_guest_pet_groups.py；tests/test_fund_native_keyboard.py：單隻記帳帶目前毛孩、共同支出明確分攤且歸屬保留；仍待正式帳號／真機驗收。
 
 - [ ] **PD-15-04｜支出分類**
-  - 狀態：待開發／待驗收；推出前必要：是；開發順序：5。
+  - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
   - 驗收：提供常用及自訂類別；編輯或停用類別不遺失舊資料。
   - 負責人／證據：待填。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 狀態核對：docs/CSV_STRUCTURED_EXPORT_20261030.md；tests/test_custom_fund_categories.py；docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py、tests/test_backup_preferences_restore.py：自訂／停用分類原有實作，新增可攜備份及明確選擇恢復，不改歷史。
 
 - [ ] **PD-15-05｜分類圓餅圖與統計**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
@@ -884,6 +893,7 @@
   - 負責人／證據：待填。
 
   - 2026-10-29 V2.6.2：跟隨系統／淺／深色實作，手機頁面、表單及圖表同步，文字對比與窄螢幕自動及視覺檢查；實機待驗收。 [九項功能與驗證](MOBILE_FREQUENCY_NINE_FEATURES.md)。真實 iPhone／正式 session 端對端待驗收，未勾選完成。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。
 
 - [ ] **PD-19-02｜主題色**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：6。
@@ -891,6 +901,7 @@
   - 負責人／證據：待填。
 
   - 2026-10-29 V2.6.2：森林綠／湖水藍／柔和紫，依裝置帳號保存；完成鮮淺綠、提醒暖黃並保留文字狀態。 [九項功能與驗證](MOBILE_FREQUENCY_NINE_FEATURES.md)。真實 iPhone／正式 session 端對端待驗收，未勾選完成。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。
 
 - [ ] **PD-19-03｜語言範圍定案**
   - 狀態：待規格定案；推出前必要：是；開發順序：6。
@@ -909,9 +920,10 @@
   - 負責人／證據：待填。
 
 - [ ] **PD-19-06｜語系切換資料相容**
-  - 狀態：待開發／待驗收；推出前必要：是；開發順序：6。
+  - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：6。
   - 驗收：切換不改變舊紀錄的時間、金額、單位與自訂名稱；不依語言誤套醫療規則。
   - 負責人／證據：待填。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 狀態核對：docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences_restore.py；tests/test_frontend_handoff.py：語言與外觀可選擇恢復，使用者文字及原值保留；六語仍部分翻譯，非母語者完整簽核。
 
 ## 20｜離線、備份與恢復
 
@@ -934,6 +946,7 @@
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
   - 驗收：包含所有記錄、照片、文件與關聯；匯出不以付費攔阻，失敗有可恢復處理。
   - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。
 
 - [ ] **PD-20-05｜備份版本與完整性**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
@@ -942,12 +955,14 @@
   - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
 
   - 2026-10-29 V2.6.2：有頻率／持久照護憑據時升v4，保留v1–v3讀取；校驗週期與憑據關聯；雲端恢復仍不支援。 [九項功能與驗證](MOBILE_FREQUENCY_NINE_FEATURES.md)。真實 iPhone／正式 session 端對端待驗收，未勾選完成。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。
 
 - [ ] **PD-20-06｜訪客恢復**
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
   - 驗收：全新及空資料狀態可恢復全部關聯；非空資料有安全合併或明確阻擋。
   - 目前基準：現有恢復僅訪客空狀態；非空合併未完成。
   - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。
 
 - [ ] **PD-20-07｜雲端安全恢復**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：5。
@@ -958,6 +973,7 @@
   - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：5。
   - 驗收：使用舊版備份及新裝置實測，確認原數值、時區、排程與附件可用。
   - 負責人／證據：Codex；[V2.6.1 日常觀察實作與測試](V261_OBSERVATIONS.md)。Claude 2026-10-29：雲端 ZIP 納入 v29 封存區，見 [V29_RECORD_ARCHIVE.md](V29_RECORD_ARCHIVE.md)、`tests/test_archive_backup.py`。正式新 schema、雲端 session 與 iPhone 待驗收，未勾選完成。
+  - 2026-10-31 負責／證據：Codex；2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。
 
 - [ ] **PD-20-09｜備份加密與說明**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：5。
@@ -1116,9 +1132,10 @@
 ## 24｜原清單排除項與決策紀錄
 
 - [ ] **PD-24-01｜寵物群組需求決定**
-  - 狀態：待規格定案；推出前必要：是；開發順序：1。
+  - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：1。
   - 驗收：原整合規格為不做群組；本次完整推出要求不默認改成必做。推出前明確確認維持排除或納入，納入則先補規格、實作與驗收。
   - 負責人／證據：持有人 2026-10-29 定案納入。Claude：規格與 v32 SQL 草案 [LANE_24_PET_GROUPS.md](LANE_24_PET_GROUPS.md)、`tests/check_pet_groups_pglite.mjs`。2026-10-30 本機模式前端已做（群組管理、共同日記、共同支出平均分攤／整筆歸第一隻）：`tests/test_guest_pet_groups.py`。2026-10-30 第二輪：群組進 ZIP v6、共同散步／觀察、首頁群組區塊、v32 批次防偽造：`tests/test_group_backup.py`、`tests/test_group_walk_obs.py`、`tests/test_group_home_identity.py`。雲端未套用 v32、未真機驗收，未勾選完成。
+  - 2026-10-31 負責／證據：Claude；2026-10-31 狀態核對：docs/LANE_24_PET_GROUPS.md；docs/CLAUDE_GROUP_REPORT_20261030.md：持有人已於 2026-10-29 定案納入，本機群組已實作並有 tests/test_guest_pet_groups.py、tests/test_group_backup.py、tests/test_group_walk_obs.py、tests/test_group_home_identity.py；校正仍顯示待決定的狀態，雲端及真機未完成。
 
 - [ ] **PD-24-02｜禁止項維持排除**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：1。
@@ -1143,3 +1160,5 @@
 - 2026-10-28｜v1.0：依持有人決定改為完整推出目標；納入原後續／暫緩項目，新增固定 ID、可匯入欄位、驗收條件、既有基準及推出關卡。
 
 - 2026-10-28｜v1.1：接續 V2.6.1 日常觀察、歷史／看診包／月曆整合與 ZIP v2；19 項新增部分實作／證據對照，仍需正式 schema 授權與雲端／實機驗收。174 個任務 ID、首次完整推出原則不變，沒有項目改成已驗收完成。
+
+- 2026-10-31｜v1.6：核對六項落後狀態（生日／年齡、基金三項、語系相容、群組決定）；補 ZIP v8 偏好備份與明確恢復、回滾及分工證據。174 個 ID 保留，沒有項目改成已驗收完成。

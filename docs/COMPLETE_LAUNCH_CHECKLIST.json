@@ -1,11 +1,11 @@
 {
   "document_title": "PawDays 完整推出執行清單",
-  "version": "1.5",
-  "date": "2026-10-29",
+  "version": "1.6",
+  "date": "2026-10-31",
   "language": "zh-TW",
   "release_policy": "所有納入規格在首次公開推出前完成；階段只代表開發依賴順序，不代表上架後補功能。",
   "scope_change": "原後續及暫緩功能改為推出前範圍；原明確不做／禁止項保留排除或需明確決策。",
-  "baseline": "V2.6.2 develop 開發候選；九項新功能及手機操作隔離測試不等於正式雲端／iPhone 或完整清單完成。",
+  "baseline": "V2.6.2 develop；已核對舊狀態並補 ZIP v8 本機偏好備份／恢復證據。部分實作不等於正式雲端、iPhone 或完整推出驗收。",
   "task_count": 174,
   "status_values": [
     "待規格定案",
@@ -167,12 +167,14 @@
           "module": "導覽與首次使用",
           "title": "生日與大約年齡",
           "acceptance_criteria": "可填日期、約略年齡或未知；未知不轉成虛構精確生日，年齡顯示精度與輸入一致。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 2,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 狀態核對：docs/I18N_AND_DISPLAY.md；tests/test_trends_age_axes.py、tests/test_pet_detail.py：生日／估計年齡已有程式及隔離測試，未知不建立假生日；本輪校正落後狀態，仍待真機／正式資料驗收。"
+          ],
           "notes": ""
         },
         {
@@ -325,7 +327,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
           ],
           "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
@@ -340,7 +343,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
           ],
           "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
@@ -1348,7 +1352,8 @@
           "owner": "Codex",
           "evidence": [
             "docs/PREFERENCES_AND_FUND.md",
-            "tests/test_preferences_and_fund.py"
+            "tests/test_preferences_and_fund.py",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
           ],
           "notes": "個別紀念日裝置提醒、卡片顯示排序及基金期間摘要已實作；背景通知、分類圖表與真機待完成。"
         },
@@ -1361,8 +1366,10 @@
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-31 已指派 Claude 自訂追蹤的獨立模組與 UI patch；docs/WORK_SPLIT_20261031.md。尚未整合，不宣稱完成。"
+          ],
           "notes": ""
         },
         {
@@ -1374,8 +1381,10 @@
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-31 已指派 Claude 自訂追蹤的獨立模組與 UI patch；docs/WORK_SPLIT_20261031.md。尚未整合，不宣稱完成。"
+          ],
           "notes": ""
         },
         {
@@ -1665,12 +1674,14 @@
           "module": "基金與支出",
           "title": "保留基金分頁",
           "acceptance_criteria": "基金是記帳與醫療預備金紀錄，不提供保管資金或轉帳功能。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 狀態核對：docs/PREFERENCES_AND_FUND.md；tests/test_fund_pagination.py：基金分頁、全量餘額與記帳界線已有程式及測試；校正落後狀態，未提供轉帳或保管資金。"
+          ],
           "notes": ""
         },
         {
@@ -1694,12 +1705,14 @@
           "module": "基金與支出",
           "title": "目前毛孩自動帶入",
           "acceptance_criteria": "記帳預設目前毛孩；家庭共同支出需明確選擇，不默默失去歸屬。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 狀態核對：tests/test_guest_pet_groups.py；tests/test_fund_native_keyboard.py：單隻記帳帶目前毛孩、共同支出明確分攤且歸屬保留；仍待正式帳號／真機驗收。"
+          ],
           "notes": ""
         },
         {
@@ -1707,12 +1720,14 @@
           "module": "基金與支出",
           "title": "支出分類",
           "acceptance_criteria": "提供常用及自訂類別；編輯或停用類別不遺失舊資料。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 狀態核對：docs/CSV_STRUCTURED_EXPORT_20261030.md；tests/test_custom_fund_categories.py；docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py、tests/test_backup_preferences_restore.py：自訂／停用分類原有實作，新增可攜備份及明確選擇恢復，不改歷史。"
+          ],
           "notes": ""
         },
         {
@@ -2086,7 +2101,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "2026-10-29 V2.6.2：跟隨系統／淺／深色實作，手機頁面、表單及圖表同步，文字對比與窄螢幕自動及視覺檢查；實機待驗收。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+            "2026-10-29 V2.6.2：跟隨系統／淺／深色實作，手機頁面、表單及圖表同步，文字對比與窄螢幕自動及視覺檢查；實機待驗收。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
           ],
           "notes": ""
         },
@@ -2101,7 +2117,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "2026-10-29 V2.6.2：森林綠／湖水藍／柔和紫，依裝置帳號保存；完成鮮淺綠、提醒暖黃並保留文字狀態。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+            "2026-10-29 V2.6.2：森林綠／湖水藍／柔和紫，依裝置帳號保存；完成鮮淺綠、提醒暖黃並保留文字狀態。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
           ],
           "notes": ""
         },
@@ -2151,12 +2168,14 @@
           "module": "主題、多語系與幣別",
           "title": "語系切換資料相容",
           "acceptance_criteria": "切換不改變舊紀錄的時間、金額、單位與自訂名稱；不依語言誤套醫療規則。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 6,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 狀態核對：docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences_restore.py；tests/test_frontend_handoff.py：語言與外觀可選擇恢復，使用者文字及原值保留；六語仍部分翻譯，非母語者完整簽核。"
+          ],
           "notes": ""
         }
       ]
@@ -2219,7 +2238,8 @@
           "owner": "Codex",
           "evidence": [
             "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
-            "2026-10-29 Claude：雲端完整 ZIP 分頁納入 v29 record_archive，未安裝時明示、讀取失敗即停止。證據：docs/V29_RECORD_ARCHIVE.md；tests/test_archive_backup.py。正式庫未套用 v29，真實 session／iPhone 待驗收。"
+            "2026-10-29 Claude：雲端完整 ZIP 分頁納入 v29 record_archive，未安裝時明示、讀取失敗即停止。證據：docs/V29_RECORD_ARCHIVE.md；tests/test_archive_backup.py。正式庫未套用 v29，真實 session／iPhone 待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
           ],
           "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
@@ -2236,7 +2256,8 @@
           "evidence": [
             "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
             "2026-10-29 V2.6.2：有頻率／持久照護憑據時升v4，保留v1–v3讀取；校驗週期與憑據關聯；雲端恢復仍不支援。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。",
-            "2026-10-29 Claude：格式 v5＝含封存區；v5 與封存內容須一致；封存列逐筆驗證身分及毛孩歸屬；本機還原拒絕會遺失封存的 ZIP。證據：tests/test_archive_backup.py。雲端恢復仍不支援。"
+            "2026-10-29 Claude：格式 v5＝含封存區；v5 與封存內容須一致；封存列逐筆驗證身分及毛孩歸屬；本機還原拒絕會遺失封存的 ZIP。證據：tests/test_archive_backup.py。雲端恢復仍不支援。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
           ],
           "notes": "既有 ZIP 格式與損毀檢查；新增文件及模組要升級。；V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
@@ -2251,7 +2272,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
           ],
           "notes": "現有恢復僅訪客空狀態；非空合併未完成。；V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
@@ -2279,7 +2301,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
-            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
           ],
           "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
@@ -2872,13 +2895,14 @@
           "module": "原清單排除項與決策紀錄",
           "title": "寵物群組需求決定",
           "acceptance_criteria": "原整合規格為不做群組；本次完整推出要求不默認改成必做。推出前明確確認維持排除或納入，納入則先補規格、實作與驗收。",
-          "status": "待規格定案",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
+          "owner": "Claude",
           "evidence": [
-            "2026-10-29 持有人定案納入群組。Claude：規格與 v32 SQL 草案（群組、成員、一起記錄 RPC，支出平均分攤或整筆歸第一隻），PGlite 40 項。證據：docs/LANE_24_PET_GROUPS.md；supabase/patches/v32-pet-groups-approval-required.sql；tests/check_pet_groups_pglite.mjs。未套用正式庫。2026-10-30 本機模式前端完成群組管理、共同日記、共同支出（平均分攤或整筆歸第一隻），證據：tests/test_guest_pet_groups.py。2026-10-30 第二輪：群組進 ZIP v6、共同散步／觀察、首頁群組區塊、v32 批次防偽造，證據：tests/test_group_backup.py、tests/test_group_walk_obs.py、tests/test_group_home_identity.py。雲端未開通、未真機驗收。"
+            "2026-10-29 持有人定案納入群組。Claude：規格與 v32 SQL 草案（群組、成員、一起記錄 RPC，支出平均分攤或整筆歸第一隻），PGlite 40 項。證據：docs/LANE_24_PET_GROUPS.md；supabase/patches/v32-pet-groups-approval-required.sql；tests/check_pet_groups_pglite.mjs。未套用正式庫。2026-10-30 本機模式前端完成群組管理、共同日記、共同支出（平均分攤或整筆歸第一隻），證據：tests/test_guest_pet_groups.py。2026-10-30 第二輪：群組進 ZIP v6、共同散步／觀察、首頁群組區塊、v32 批次防偽造，證據：tests/test_group_backup.py、tests/test_group_walk_obs.py、tests/test_group_home_identity.py。雲端未開通、未真機驗收。",
+            "2026-10-31 狀態核對：docs/LANE_24_PET_GROUPS.md；docs/CLAUDE_GROUP_REPORT_20261030.md：持有人已於 2026-10-29 定案納入，本機群組已實作並有 tests/test_guest_pet_groups.py、tests/test_group_backup.py、tests/test_group_walk_obs.py、tests/test_group_home_identity.py；校正仍顯示待決定的狀態，雲端及真機未完成。"
           ],
           "notes": ""
         },

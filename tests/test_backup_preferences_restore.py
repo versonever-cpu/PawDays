@@ -1,0 +1,176 @@
+"""Real IndexedDB + user-tap download/file picker, preference choice and restore rollback.
+Synthetic data on a temporary local origin; never contacts Supabase or uses real accounts.
+"""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+from functools import partial
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+import os,shutil,json,zipfile,base64
+from playwright.sync_api import sync_playwright,expect
+
+ROOT=Path(__file__).resolve().parents[1]
+PNG=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO6+0x8AAAAASUVORK5CYII=')
+PDF=b'%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n2 0 obj << /Type /Page >> endobj\n%%EOF'
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*a):pass
+
+with TemporaryDirectory() as temp:
+    root=Path(temp)
+    for name in ['app.js','style.css','backup.js']:shutil.copy(ROOT/name,root/name)
+    (root/'config.js').write_text('window.PAWDAYS_CONFIG={};')
+    (root/'index.html').write_text((ROOT/'index.html').read_text().replace('<script type="module" src="app.js"></script>','<script src="app.js"></script>'))
+    server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)));Thread(target=server.serve_forever,daemon=True).start()
+    url=f'http://127.0.0.1:{server.server_address[1]}/index.html'
+    with sync_playwright() as pw:
+        browser=pw.webkit.launch() if os.getenv('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
+        errors=[]
+        def new_device():
+            ctx=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,accept_downloads=True,timezone_id='Asia/Taipei')
+            p=ctx.new_page();p.set_default_timeout(7000);p.on('pageerror',lambda e:errors.append(str(e)));p.goto(url)
+            p.add_script_tag(content=(ROOT/'tests/fixtures/backup_preferences.js').read_text())
+            return ctx,p
+        def setup_target():
+            ctx,p=new_device()
+            p.evaluate("""()=>{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:'light',accent:'clay',surface:'soft'}));localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');localStorage.setItem('preserve-other-app','keep');const keys=backupPreferenceKeys('guest',null,['prefs-p1','prefs-p2']);localStorage.setItem(keys.pets[0].fund_categories,JSON.stringify([{name:'裝置既有分類',active:true}]));localStorage.setItem(keys.pets[0].observation_templates,JSON.stringify([{...__preferencesFixture().pets[0].observation_templates[0],id:'target-only',label:'裝置既有範本'}]));localStorage.setItem(keys.pets[1].anniversaries.birthday,JSON.stringify({enabled:true,time:'01:01',ahead:7}));localStorage.setItem('pawdays-fund-cats:["cloud","another-account","prefs-p1"]','other-owner');render()}""")
+            return ctx,p
+        def review(p,path):
+            p.evaluate("()=>{close();openModal('restoreGuest')}");f=p.locator('form[data-form=restoreGuest]')
+            f.locator('[name=archive]').set_input_files(path);f.locator('[name=accept]').check();f.locator('button[type=submit]').click()
+            expect(f.locator('[data-restore-review]')).to_be_visible()
+            assert p.evaluate('meta.state.pets.length')==0,'Preview must not restore records'
+            assert not f.locator('[name=restore_preferences]').is_checked()
+            return f
+        def assert_files(p,photo=True,doc=True):
+            sizes=p.evaluate("async()=>[(await idbGet('prefs-photo'))?.size||0,(await docGet('prefs-doc'))?.size||0]")
+            assert sizes==[len(PNG) if photo else 0,len(PDF) if doc else 0],sizes
+        def assert_empty(p):
+            assert p.evaluate('TABLES.every(t=>meta.state[t].length===0)')
+            assert p.evaluate('localStorage.getItem(STORE_KEY)') is None
+            assert p.evaluate('localStorage.getItem(PET_GROUP_KEY)') is None
+            assert p.evaluate('localStorage.getItem(DOC_KEY)') is None
+
+        source_ctx,source=new_device();expected=source.evaluate('()=>__seedPreferenceData()')
+        source.evaluate("""async([png,pdf])=>{
+          const stamp=new Date().toISOString();await idbPut('prefs-photo',new Blob([new Uint8Array(png)],{type:'image/png'}));
+          meta.state.media_assets=[{id:'prefs-photo',pet_id:'prefs-p1',object_path:'local:prefs-photo',mime_type:'image/png',size_bytes:png.length,created_at:stamp}];
+          const d={id:'prefs-doc',pet_id:'prefs-p2',category:'vaccine',title:'合成疫苗證明',doc_date:'2026-10-01',note:'測試文件',mime_type:'application/pdf',size_bytes:pdf.length,file_name:'test.pdf',pages:1,created_at:stamp,updated_at:stamp};
+          await docPutMany([{id:d.id,mime:d.mime_type,bytes:new Uint8Array(pdf)}]);saveDocs([d]);
+          savePetGroups({version:1,groups:[{id:'prefs-group',name:'合成群組',members:['prefs-p1','prefs-p2']}],batches:['not-portable-batch']});saveGuest();render();
+        }""",[list(PNG),list(PDF)])
+        # Consumer functions independently check that the fixture uses the real settings keys.
+        consumers=source.evaluate("()=>({cats:customFundCategories(),templates:observationTemplates(),cards:trackerPrefs(),axis:weightAxisPrefs(),daily:dailyReminderSettings(),birthday:anniversaryPrefs('birthday'),appearance:appearancePrefs(),locale:currentLocale()})")
+        first=expected['pets'][0]
+        assert consumers['cats']==first['fund_categories'] and consumers['templates']==first['observation_templates']
+        assert consumers['cards']==first['trackers'] and consumers['axis']==first['weight_axis'] and consumers['daily']==first['daily_reminder']
+        assert consumers['birthday']==first['anniversaries']['birthday'] and consumers['appearance']==expected['app']['appearance'] and consumers['locale']=='ja'
+        source.evaluate('()=>exportPhotosAndRecords()')
+        with source.expect_download() as download:source.locator('.backup-save-link').click()
+        path=root/'full-v8.zip';download.value.save_as(str(path))
+        with zipfile.ZipFile(path) as archive:
+            assert archive.testzip() is None
+            manifest=json.loads(archive.read('records.json'));assert manifest['version']==8 and manifest['preferences']==expected
+            assert archive.read('photos/prefs-photo.png')==PNG and archive.read('documents/prefs-doc.pdf')==PDF
+            assert manifest['groups'][0]['members']==['prefs-p1','prefs-p2']
+            assert 'batches' not in manifest['groups'][0]
+            assert set(archive.namelist())=={'records.json','photos/prefs-photo.png','documents/prefs-doc.pdf'}
+        print('PASS genuine user-tap download contains v8 preferences + original image/PDF + pet group',flush=True)
+
+        # Optional preference apply, real files picker, reload and another device context.
+        ctx,p=setup_target();form=review(p,path)
+        text=form.locator('[data-restore-review]').inner_text();assert '3 個自訂分類' in text and '3 個觀察範本' in text and '1 份文件' in text
+        assert '2 隻毛孩、1 筆紀錄、1 張照片' in text,text
+        assert_files(p,False,False)
+        for width in [320,390,430]:
+            p.set_viewport_size({'width':width,'height':844})
+            assert p.locator('.modal').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+        p.set_viewport_size({'width':390,'height':844});form.locator('[name=restore_preferences]').check();form.locator('button[type=submit]').click();form.wait_for(state='detached')
+        assert p.evaluate("captureBackupPreferences('guest',null,meta.state.pets)")==expected
+        assert p.evaluate('readPetGroups().groups.length')==1 and p.evaluate('readDocs().length')==1
+        assert p.evaluate('localStorage.getItem("preserve-other-app")')=='keep'
+        assert p.evaluate('localStorage.getItem(\'pawdays-fund-cats:["cloud","another-account","prefs-p1"]\')')=='other-owner'
+        assert p.evaluate('localStorage.getItem(\'sb-unit-test-auth-token\')') is None
+        assert p.evaluate('localStorage.getItem(\'pawdays-retention-plan:\'+trackerKey())') is None
+        assert_files(p);p.reload()
+        assert p.evaluate("captureBackupPreferences('guest',null,meta.state.pets)")==expected
+        assert_files(p)
+        p.evaluate("()=>{meta.currentPet='prefs-p2'}")
+        assert p.evaluate('customFundCategories()')==expected['pets'][1]['fund_categories']
+        assert p.evaluate('observationTemplates()')==expected['pets'][1]['observation_templates']
+        ctx.close();print('PASS preview is read-only; explicit choice restores every preference family to correct pet and persists with real IndexedDB across reload',flush=True)
+
+        ctx,p=setup_target();form=review(p,path);form.locator('button[type=submit]').click();form.wait_for(state='detached')
+        assert p.evaluate('currentLocale()')=='en' and p.evaluate('appearancePrefs().accent')=='clay'
+        assert p.evaluate('customFundCategories()')==[{'name':'裝置既有分類','active':True}] and p.evaluate('observationTemplates()[0].id')=='target-only'
+        assert p.evaluate('meta.state.pets.length')==2;assert_files(p);ctx.close()
+        print('PASS declining preference apply keeps device settings while restoring all records, files and groups',flush=True)
+
+        # v7 compatibility with documents and groups together, on the same new reader.
+        legacy=root/'legacy-v7.zip'
+        legacy.write_bytes(bytes(source.evaluate("""async()=>{const files=PawDaysBackup.readZip(new Uint8Array(await meta.preparedBackup.file.arrayBuffer()));
+          const manifest=JSON.parse(new TextDecoder().decode(files.get('records.json')));manifest.version=7;delete manifest.preferences;
+          const entries=[...files].map(([name,data])=>({name,data:name==='records.json'?new TextEncoder().encode(JSON.stringify(manifest)):data}));
+          return Array.from(new Uint8Array(await PawDaysBackup.zip(entries).arrayBuffer()))}""")))
+        ctx,p=setup_target();p.evaluate("openModal('restoreGuest')");form=p.locator('form[data-form=restoreGuest]')
+        form.locator('[name=archive]').set_input_files(legacy);form.locator('[name=accept]').check();form.locator('button[type=submit]').click()
+        try:form.wait_for(state='detached')
+        except Exception as error:raise AssertionError('Legacy recovery: '+form.inner_text()) from error
+        assert p.evaluate('currentLocale()')=='en';assert_files(p);ctx.close()
+        print('PASS v7 document/group backup still restores through the existing single confirmation without changing device preferences',flush=True)
+
+        ctx,p=setup_target();form=review(p,path);form.locator('[name=restore_preferences]').check()
+        form.locator('[name=archive]').set_input_files(legacy)
+        assert form.locator('[data-restore-review]').count()==0 and form.locator('[name=restore_preferences]').count()==0
+        form.locator('button[type=submit]').click();form.wait_for(state='detached')
+        assert p.evaluate('currentLocale()')=='en' and p.evaluate('customFundCategories()[0].name')=='裝置既有分類'
+        ctx.close();print('PASS changing the selected file invalidates the old review and preference consent',flush=True)
+
+        # Metadata quota failure after files and several preferences were written.
+        ctx,p=setup_target();form=review(p,path);form.locator('[name=restore_preferences]').check()
+        baseline=p.evaluate('JSON.stringify(Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])))')
+        p.evaluate("""()=>{window.__originalSet=Storage.prototype.setItem;const fail=backupPreferenceKeys('guest',null,['prefs-p1']).pets[0].daily_reminder;Storage.prototype.setItem=function(k,v){if(k===fail)throw Error('quota preference');return __originalSet.call(this,k,v)}}""")
+        form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_contain_text('quota preference')
+        assert p.evaluate('JSON.stringify(Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])))')==baseline;assert_empty(p);assert_files(p,False,False)
+        assert not p.evaluate('meta.restoring') and form.locator('[name=archive]').input_value()
+        p.evaluate('()=>{Storage.prototype.setItem=__originalSet}')
+        form.locator('button[type=submit]').click();expect(form.locator('[data-restore-review]')).to_be_visible();form.locator('[name=restore_preferences]').check();form.locator('button[type=submit]').click();form.wait_for(state='detached')
+        assert p.evaluate('meta.state.pets.length')==2;assert_files(p);ctx.close()
+        print('PASS preference quota failure compensates records/groups/doc metadata/preferences and both IndexedDB stores; file remains selected and retry succeeds',flush=True)
+
+        # Changed state after review cannot be overwritten by an old confirmation.
+        ctx,p=setup_target();form=review(p,path);form.locator('[name=restore_preferences]').check()
+        p.evaluate("()=>localStorage.setItem(backupPreferenceKeys('guest',null,['prefs-p1']).pets[0].fund_categories,JSON.stringify([{name:'預覽後新增',active:true}]))")
+        form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_contain_text('預覽後')
+        assert_empty(p);assert_files(p,False,False)
+        assert p.evaluate("JSON.parse(localStorage.getItem(backupPreferenceKeys('guest',null,['prefs-p1']).pets[0].fund_categories))[0].name")=='預覽後新增'
+        assert form.locator('[data-restore-review]').count()==0
+        ctx.close();print('PASS stale preference confirmation refuses to overwrite newer settings and asks for a fresh review',flush=True)
+
+        # A setting changes after real attachment commits: remove only newly inserted files.
+        ctx,p=setup_target();form=review(p,path);form.locator('[name=restore_preferences]').check()
+        p.evaluate("""()=>{const original=restoreDocumentFiles;restoreDocumentFiles=async rows=>{await original(rows);localStorage.setItem(backupPreferenceKeys('guest',null,['prefs-p1']).pets[0].fund_categories,JSON.stringify([{name:'附件讀取期間新增',active:true}]))}}""")
+        form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_contain_text('還原期間')
+        assert_empty(p);assert_files(p,False,False)
+        assert p.evaluate("JSON.parse(localStorage.getItem(backupPreferenceKeys('guest',null,['prefs-p1']).pets[0].fund_categories))[0].name")=='附件讀取期間新增'
+        ctx.close();print('PASS a preference change during real IndexedDB work stops restore, cleans staged files and preserves the newer value',flush=True)
+
+        # Leftover document bytes with a colliding ID must never be overwritten/deleted.
+        ctx,p=setup_target();orphan=b'%PDF-1.4\nprior orphan file, must survive\n%%EOF'
+        p.evaluate("async bytes=>{await docPutMany([{id:'prefs-doc',mime:'application/pdf',bytes:new Uint8Array(bytes)}])}",list(orphan))
+        form=review(p,path);form.locator('[name=restore_preferences]').check();form.locator('button[type=submit]').click()
+        expect(form.locator('[data-form-error]')).to_be_visible();assert_empty(p)
+        assert p.evaluate("async()=>Array.from(new Uint8Array(await (await docGet('prefs-doc')).arrayBuffer()))")==list(orphan)
+        assert p.evaluate("async()=>Boolean(await idbGet('prefs-photo'))") is False
+        ctx.close();print('PASS colliding document ID refuses insert, retains pre-existing bytes and rolls back newly inserted photo',flush=True)
+
+        # Auth switch during file work leaves the guest store untouched.
+        ctx,p=setup_target();form=review(p,path);form.locator('[name=restore_preferences]').check();baseline=p.evaluate('JSON.stringify(Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])))')
+        p.evaluate("""()=>{const original=restoreDocumentFiles;restoreDocumentFiles=async rows=>{await original(rows);meta.mode='cloud';meta.user={id:'synthetic-switched-user'}}}""")
+        form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_contain_text('帳號')
+        assert p.evaluate('JSON.stringify(Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])))')==baseline;assert_files(p,False,False)
+        assert p.evaluate('meta.mode')=='cloud' and not p.evaluate('meta.restoring')
+        ctx.close();print('PASS switching to another synthetic account during restore never writes guest records/preferences or leaves new attachment bytes',flush=True)
+        assert not errors,errors
+        source_ctx.close();browser.close()
+    server.shutdown()
+print('PASS preference ZIP download, preview/opt-in, full recovery and real IndexedDB rollback/race isolation')

@@ -145,6 +145,10 @@ jobs:
         run: python tests/test_fund_native_keyboard.py
       - name: Native numeric fields and recorded mobile regressions (synthetic data)
         run: python tests/test_video_mobile_numeric.py
+      - name: ZIP v8 preference scope and malformed-payload rejection (synthetic data)
+        run: python tests/test_backup_preferences.py
+      - name: ZIP preference review, file-picker recovery and real IndexedDB rollback
+        run: python tests/test_backup_preferences_restore.py
       - name: Keep custom expense categories and historical entries on rename
         run: python tests/test_custom_fund_categories.py
       - name: Fund paging uses full totals and account/pet isolation
@@ -326,6 +330,10 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_fund_native_keyboard.py
       - name: Native numeric fields and recorded mobile regressions (synthetic data)
         run: PAWDAYS_BROWSER=webkit python tests/test_video_mobile_numeric.py
+      - name: ZIP v8 preference scope and malformed-payload rejection (synthetic data)
+        run: PAWDAYS_BROWSER=webkit python tests/test_backup_preferences.py
+      - name: ZIP preference review, file-picker recovery and real IndexedDB rollback
+        run: PAWDAYS_BROWSER=webkit python tests/test_backup_preferences_restore.py
       - name: Custom expense category isolation on Safari engine
         run: PAWDAYS_BROWSER=webkit python tests/test_custom_fund_categories.py
       - name: Fund pagination on Safari engine

@@ -449,3 +449,9 @@ button[aria-busy=true]:disabled{opacity:1;background:var(--green2);color:var(--g
 .modal .share-savebar .button{margin:0;min-height:48px}
 .modal .sheet-savebar .button{margin:0}
 .form-progress{grid-column:1/-1;margin:12px 0 4px;color:var(--ink)}
+
+/* Backup review keeps long preference lists and the opt-in choice usable on phones. */
+[data-restore-review]{margin:16px 0;padding:14px 0;border-top:1px solid var(--line)}
+.backup-preferences-summary ul{padding-left:20px;overflow-wrap:anywhere}
+.restore-preference-choice{display:flex;align-items:flex-start;gap:10px;min-height:48px;font-size:16px;line-height:1.6;padding:10px 0}
+.restore-preference-choice input{flex:none;width:22px;height:22px;margin-top:2px}
