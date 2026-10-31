@@ -1,6 +1,6 @@
 # PawDays 完整推出執行清單
 
-版本：1.6｜日期：2026-10-31｜24 個模組｜174 項任務
+版本：1.7｜日期：2026-10-31｜24 個模組｜174 項任務
 
 ## 執行原則
 
@@ -12,6 +12,8 @@
 - 本文件不虛報目前完成度，也不把先前 V2.5 補丁授權延伸成所有未來正式資料庫變更授權。
 
 ## 基準與來源
+
+- 2026-10-31 最新增量：Codex 接手 PD-12-03／04 自訂追蹤與 ZIP v9，見 [自訂追蹤與恢復驗證](CUSTOM_TRACKERS_20261031.md)。清單 174 ID 不變，100 項部分實作／69 項待開發驗收／5 項待規格／0 項已驗收。
 
 - 需求基準：持有人回饋、Claude／Gemini／Grok 整合清單及上一輪 Codex 的完整規格與修正觀點。
 - 參考錄影：PetnotePlus 約 275 秒；前輪採全片解碼、每秒取樣與場景轉換補查，非逐一人工查看所有約 8,250 幀。
@@ -610,16 +612,16 @@
   - 2026-10-31 負責／證據：Codex；2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。
 
 - [ ] **PD-12-03｜自訂追蹤項目**
-  - 狀態：待開發／待驗收；推出前必要：是；開發順序：3。
+  - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：以中文說明數值、勾選、時間及文字用途；不顯示 Decimal／Check 等技術詞。
-  - 負責人／證據：待填。
-  - 2026-10-31 負責／證據：Claude；2026-10-31 已指派 Claude 自訂追蹤的獨立模組與 UI patch；docs/WORK_SPLIT_20261031.md。尚未整合，不宣稱完成。
+  - 負責人／證據：Codex；2026-10-31 Codex 接手原 Claude C1–C10，完成本機四種輸入、不可變版本、歷史／撤回／摘要、JSON／CSV 與 ZIP v9；features/custom-trackers.js、tests/test_custom_trackers_contract.cjs、tests/test_custom_trackers_ui.py、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py、docs/CUSTOM_TRACKERS_20261031.md。雲端與真機仍待完整驗收。
+  - 2026-10-31 接手：持有人通知 Claude 本週用量上限，由 Codex 直接整合；雲端與實機仍待完整驗收。
 
 - [ ] **PD-12-04｜自訂項目資料完整性**
-  - 狀態：待開發／待驗收；推出前必要：是；開發順序：3。
+  - 狀態：已有部分實作／待完整驗收；推出前必要：是；開發順序：3。
   - 驗收：單位、可填格式、歷史版本、編輯刪除及匯出對應一致。
-  - 負責人／證據：待填。
-  - 2026-10-31 負責／證據：Claude；2026-10-31 已指派 Claude 自訂追蹤的獨立模組與 UI patch；docs/WORK_SPLIT_20261031.md。尚未整合，不宣稱完成。
+  - 負責人／證據：Codex；2026-10-31 Codex 接手原 Claude C1–C10，完成本機四種輸入、不可變版本、歷史／撤回／摘要、JSON／CSV 與 ZIP v9；features/custom-trackers.js、tests/test_custom_trackers_contract.cjs、tests/test_custom_trackers_ui.py、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py、docs/CUSTOM_TRACKERS_20261031.md。雲端與真機仍待完整驗收。
+  - 2026-10-31 接手：持有人通知 Claude 本週用量上限，由 Codex 直接整合；雲端與實機仍待完整驗收。
 
 - [ ] **PD-12-05｜精簡設定入口**
   - 狀態：待開發／待驗收；推出前必要：是；開發順序：3。

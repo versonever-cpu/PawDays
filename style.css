@@ -455,3 +455,15 @@ button[aria-busy=true]:disabled{opacity:1;background:var(--green2);color:var(--g
 .backup-preferences-summary ul{padding-left:20px;overflow-wrap:anywhere}
 .restore-preference-choice{display:flex;align-items:flex-start;gap:10px;min-height:48px;font-size:16px;line-height:1.6;padding:10px 0}
 .restore-preference-choice input{flex:none;width:22px;height:22px;margin-top:2px}
+
+/* Custom tracker controls wrap at phone widths and preserve full user text. */
+.custom-row-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:44%;flex-shrink:0}
+.custom-definition-list .entry-text,.custom-day-summary .entry-text,#custom-history-results .entry-text{overflow-wrap:anywhere;min-width:0}
+.custom-day-summary summary{padding:12px 0;font-weight:700;cursor:pointer}
+.custom-day-summary .entry-text small{white-space:pre-wrap}
+.custom-sign{margin:0 0 12px}
+@media(max-width:350px){.custom-row-actions{max-width:40%}.custom-row-actions .mini-button{padding:8px}}
+
+.custom-row-actions .mini-button,.custom-sign{min-height:44px;min-width:44px}
+
+.custom-savebar{grid-template-columns:minmax(0,1fr)}

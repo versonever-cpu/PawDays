@@ -66,6 +66,10 @@ jobs:
         run: node tests/test_image_header.cjs
       - name: Verify calendar privacy and short-lived handles
         run: node tests/test_calendar_privacy.cjs
+      - name: Verify canonical custom tracker contract and generated browser copy
+        run: |
+          node scripts/sync_custom_trackers.cjs --check
+          node tests/test_custom_trackers_contract.cjs
       - name: Verify additive schema, per-dose uniqueness and account isolation locally
         run: |
           npm ci --ignore-scripts
@@ -149,6 +153,12 @@ jobs:
         run: python tests/test_backup_preferences.py
       - name: ZIP preference review, file-picker recovery and real IndexedDB rollback
         run: python tests/test_backup_preferences_restore.py
+      - name: Custom tracker mobile history, real cross-tab locks and scoped persistence
+        run: python tests/test_custom_trackers_ui.py
+      - name: Custom tracker ZIP v9, original versions and attachment rollback
+        run: python tests/test_custom_trackers_backup.py
+      - name: Custom tracker atomic 100-record cross-tab writes and deleted-pet guards
+        run: python tests/test_custom_trackers_concurrency.py
       - name: Keep custom expense categories and historical entries on rename
         run: python tests/test_custom_fund_categories.py
       - name: Fund paging uses full totals and account/pet isolation
@@ -334,6 +344,12 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_backup_preferences.py
       - name: ZIP preference review, file-picker recovery and real IndexedDB rollback
         run: PAWDAYS_BROWSER=webkit python tests/test_backup_preferences_restore.py
+      - name: Custom tracker mobile history, real cross-tab locks and scoped persistence
+        run: PAWDAYS_BROWSER=webkit python tests/test_custom_trackers_ui.py
+      - name: Custom tracker ZIP v9, original versions and attachment rollback
+        run: PAWDAYS_BROWSER=webkit python tests/test_custom_trackers_backup.py
+      - name: Custom tracker atomic 100-record cross-tab writes and deleted-pet guards
+        run: PAWDAYS_BROWSER=webkit python tests/test_custom_trackers_concurrency.py
       - name: Custom expense category isolation on Safari engine
         run: PAWDAYS_BROWSER=webkit python tests/test_custom_fund_categories.py
       - name: Fund pagination on Safari engine

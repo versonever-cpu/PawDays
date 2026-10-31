@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 import os,shutil,tempfile,json,re
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1]
 class Q(SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
@@ -130,7 +130,7 @@ with tempfile.TemporaryDirectory() as td:
         print('ok   %d forged/damaged document variants rejected; no records, metadata or file bytes left behind'%(len(bad)+1))
         # Restore again, then pet deletion removes only that pet's documents.
         restore();ev("()=>{close();openModal('editPet','p1')}");p.locator('[data-action=deletePetStart]').click()
-        assert '文件：2 筆' in p.locator('.modal').inner_text()
+        expect(p.locator('.modal')).to_contain_text('文件：2 筆')
         f=p.locator('form[data-form=petDelete]');f.locator('[name=confirm_name]').fill('大橘');f.locator('button[type=submit]').click();p.wait_for_timeout(400)
         left=ev("()=>readDocs().map(d=>d.pet_id)");assert left==['p2'],left
         assert ev(f"async()=>await docGet('{pdf_id}')") is None

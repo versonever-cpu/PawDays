@@ -1,11 +1,11 @@
 {
   "document_title": "PawDays 完整推出執行清單",
-  "version": "1.6",
+  "version": "1.7",
   "date": "2026-10-31",
   "language": "zh-TW",
   "release_policy": "所有納入規格在首次公開推出前完成；階段只代表開發依賴順序，不代表上架後補功能。",
   "scope_change": "原後續及暫緩功能改為推出前範圍；原明確不做／禁止項保留排除或需明確決策。",
-  "baseline": "V2.6.2 develop；已核對舊狀態並補 ZIP v8 本機偏好備份／恢復證據。部分實作不等於正式雲端、iPhone 或完整推出驗收。",
+  "baseline": "V2.6.2 develop；Codex 接手自訂追蹤 PD-12-03/04、本機 UI、IndexedDB 交易與 ZIP v9。完整雲端、iPhone 與發行驗收仍未完成。",
   "task_count": 174,
   "status_values": [
     "待規格定案",
@@ -1362,30 +1362,30 @@
           "module": "模組化追蹤與設定",
           "title": "自訂追蹤項目",
           "acceptance_criteria": "以中文說明數值、勾選、時間及文字用途；不顯示 Decimal／Check 等技術詞。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "Claude",
+          "owner": "Codex",
           "evidence": [
-            "2026-10-31 已指派 Claude 自訂追蹤的獨立模組與 UI patch；docs/WORK_SPLIT_20261031.md。尚未整合，不宣稱完成。"
+            "2026-10-31 Codex 接手原 Claude C1–C10，完成本機四種輸入、不可變版本、歷史／撤回／摘要、JSON／CSV 與 ZIP v9；features/custom-trackers.js、tests/test_custom_trackers_contract.cjs、tests/test_custom_trackers_ui.py、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py、docs/CUSTOM_TRACKERS_20261031.md。雲端與真機仍待完整驗收。"
           ],
-          "notes": ""
+          "notes": "持有人通知 Claude 達每週用量上限，由 Codex 直接接手及整合。只開通本機試用；資料與完成回條同一 IndexedDB 交易，防舊分頁重建已刪毛孩，不代表正式雲端或 iPhone 已驗收。"
         },
         {
           "id": "PD-12-04",
           "module": "模組化追蹤與設定",
           "title": "自訂項目資料完整性",
           "acceptance_criteria": "單位、可填格式、歷史版本、編輯刪除及匯出對應一致。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "Claude",
+          "owner": "Codex",
           "evidence": [
-            "2026-10-31 已指派 Claude 自訂追蹤的獨立模組與 UI patch；docs/WORK_SPLIT_20261031.md。尚未整合，不宣稱完成。"
+            "2026-10-31 Codex 接手原 Claude C1–C10，完成本機四種輸入、不可變版本、歷史／撤回／摘要、JSON／CSV 與 ZIP v9；features/custom-trackers.js、tests/test_custom_trackers_contract.cjs、tests/test_custom_trackers_ui.py、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py、docs/CUSTOM_TRACKERS_20261031.md。雲端與真機仍待完整驗收。"
           ],
-          "notes": ""
+          "notes": "持有人通知 Claude 達每週用量上限，由 Codex 直接接手及整合。只開通本機試用；資料與完成回條同一 IndexedDB 交易，防舊分頁重建已刪毛孩，不代表正式雲端或 iPhone 已驗收。"
         },
         {
           "id": "PD-12-05",
@@ -2239,7 +2239,8 @@
           "evidence": [
             "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
             "2026-10-29 Claude：雲端完整 ZIP 分頁納入 v29 record_archive，未安裝時明示、讀取失敗即停止。證據：docs/V29_RECORD_ARCHIVE.md；tests/test_archive_backup.py。正式庫未套用 v29，真實 session／iPhone 待驗收。",
-            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。",
+            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。"
           ],
           "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
@@ -2257,7 +2258,8 @@
             "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
             "2026-10-29 V2.6.2：有頻率／持久照護憑據時升v4，保留v1–v3讀取；校驗週期與憑據關聯；雲端恢復仍不支援。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。",
             "2026-10-29 Claude：格式 v5＝含封存區；v5 與封存內容須一致；封存列逐筆驗證身分及毛孩歸屬；本機還原拒絕會遺失封存的 ZIP。證據：tests/test_archive_backup.py。雲端恢復仍不支援。",
-            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。",
+            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。"
           ],
           "notes": "既有 ZIP 格式與損毀檢查；新增文件及模組要升級。；V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
@@ -2273,7 +2275,8 @@
           "owner": "Codex",
           "evidence": [
             "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
-            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。",
+            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。"
           ],
           "notes": "現有恢復僅訪客空狀態；非空合併未完成。；V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
@@ -2302,7 +2305,8 @@
           "owner": "Codex",
           "evidence": [
             "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
-            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。",
+            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。"
           ],
           "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
         },
@@ -2394,7 +2398,8 @@
           "dependencies": [],
           "owner": "待指派",
           "evidence": [
-            "2026-10-30 Claude：pawdays_delete_pet（預覽、輸入名字、指紋）＋media 刪除觸發照片清理佇列。證據同上。未套用、前端未做。"
+            "2026-10-30 Claude：pawdays_delete_pet（預覽、輸入名字、指紋）＋media 刪除觸發照片清理佇列。證據同上。未套用、前端未做。",
+            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。"
           ],
           "notes": ""
         },
