@@ -1,3 +1,15 @@
+## 2026-10-31 最新：本機偏好備份已交付；Claude 自訂追蹤分工
+
+本輪受測程式：`fbc2ce6ddf7952b6634ef94658cf88b6b5bd77d6`；[GitHub Actions 41150502930](https://github.com/versonever-cpu/PawDays/actions/runs/41150502930) completed/success，Chromium 與 WebKit 兩工作成功；兩份工作日誌已確認本輪格式與實際恢復測試均 PASS。
+
+PR #6 保持草稿，僅 develop；main 固定在 `bc9a1deb6a887c5035c5e396243a0d47fd0c1ef1`。開始與提交前仍須讀即時 develop，這份 SHA 不代表未來一直沒有別人的更新。
+
+本輪完整本機 Chromium 98/98、WebKit 59/59 通過。最終紀錄數顯示修正另經兩引擎真實恢復測試及 Chromium 98/98 複驗。合成資料、真正下載／檔案選擇器、真實 IndexedDB 照片／PDF，沒有使用正式資料。
+
+先讀 [最新 Claude 工作單](CLAUDE_HANDOFF_20261031.md) 與 [ZIP v8 驗證](BACKUP_PREFERENCES_V8_20261031.md)。本輪先給持有人 174 項剩餘清單與 Claude 十項分工，再完成 Codex 十項偏好備份。Claude 只改獨立新模組／測試／文件與 UI patch；共用前端由 Codex 整合，不要覆寫其他協作者新提交。
+
+清單校正為 98 部分實作／71 待開發驗收／5 待規格／0 已驗收，174 ID 不變。舊分工的 92／76／6 為開始時快照。此次沒有正式 SQL、Auth、真實資料、main 或付費變更；勿依下方歷史段落重做已交付內容或重新要求已給的例行開發授權。
+
 ## 2026-10-30 最新：完整手機影片與全站數字輸入
 
 受測程式 `7b6b7a65bb7535c1185ef63fb46ec3184d50da93`，承接 `14ddbeeb39c02a24ce90c520df8a863b6c1f2bf8`，保留 Claude PD-17／ZIP v7。所有數字輸入均可點欄位使用原生鍵盤；另修儲存列、固定標題、分享長文、等待及草稿警告。完整本機 96 項、WebKit 57 支通過；最終微調已雙引擎另驗，GitHub [Actions 40952711473](https://github.com/versonever-cpu/PawDays/actions/runs/40952711473) completed/success，兩工作全綠，兩份日誌已確認新增案例 PASS。對應預覽部署狀態 success。

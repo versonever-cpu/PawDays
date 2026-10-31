@@ -37,7 +37,9 @@ App 內提醒不會自動匯入系統行事曆或取得通知權限。沒有自�
 
 ## 實際測試
 
-本機完整回歸：Chromium 98/98、WebKit 59/59 通過；最後修正預覽的紀錄數不再重複計入毛孩與照片索引，兩引擎真實還原測試及 Chromium 98/98 再次通過。GitHub 將於相同候選內容提交後執行，結果另記。
+本機完整回歸：Chromium 98/98、WebKit 59/59 通過；最後修正預覽的紀錄數不再重複計入毛孩與照片索引，兩引擎真實還原測試及 Chromium 98/98 再次通過。受測程式 `fbc2ce6ddf7952b6634ef94658cf88b6b5bd77d6` 的 [GitHub Actions 41150502930](https://github.com/versonever-cpu/PawDays/actions/runs/41150502930) completed/success，Chromium（job 124385639995）與 WebKit（job 124385639868）兩工作全綠；兩份日誌均確認以下兩支新測試實際 PASS。後續只更新交接文件，App 與此受測 SHA 一致。
+
+同程式 SHA 的 Netlify `deploy-preview` 狀態為 success，網址為 [開發預覽](https://deploy-preview-6--cosmic-fairy-b02808.netlify.app/)。部署回報不是實際 iPhone 或私人預覽端到端驗收。
 
 - `tests/test_backup_preferences.py`：完整偏好匯出、凍結快照、帳號隔離、32 種損毀／偽造資料、非有限數值、舊版本及既有同內容範本保留。
 - `tests/test_backup_preferences_restore.py`：真正點擊下載連結、ZIP 內容逐位元核對、檔案選擇器、明確選擇、跨瀏覽器 context／重新載入、照片／PDF 與群組、配額回滾與重試、預覽／讀取競態、殘留文件及切換帳號。使用真實 IndexedDB 與合成資料，未連正式 Supabase。
