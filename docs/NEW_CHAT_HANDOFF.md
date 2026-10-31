@@ -1,3 +1,15 @@
+## 2026-10-31 最新：Claude 用量暫停，Codex 已接手自訂追蹤
+
+受測程式 `040af812b79655915dc1d42c5b328bef76a5275d`；[Actions 41185585985](https://github.com/versonever-cpu/PawDays/actions/runs/41185585985) completed/success，Chromium 與 WebKit 兩工作全綠，兩份日誌均確認新契約、操作、備份與 100 筆並行案例實際通過。
+
+本機完整 Chromium 103/103、WebKit 62/62；純契約 97 個驗證點；兩分頁 50 組共 100 筆逐次核對與重新載入。最後的正負號與單一固定儲存列另經兩引擎通過。
+
+本輪由 Codex 獨立接手原分配的 C1–C10，連同共用前端與 ZIP v9 已實作。先讀 [自訂追蹤契約／限制／驗證](CUSTOM_TRACKERS_20261031.md) 及 [最新復工交接](CLAUDE_HANDOFF_20261031.md)。不要依舊分工重做自訂模組或覆蓋 app.js。
+
+追蹤資料正式來源是 IndexedDB，不能改回 Web Lock 加 localStorage；該做法已被 Safari 並行測試證明會漏資料。固定回條、刪除防護與資料代次由交易保存；備份不攜帶待確認操作或執行同意。
+
+完整清單 174 項：100 部分實作／69 待開發驗收／5 待規格／0 已驗收。保留全功能完成後才首發的要求。僅 develop、PR #6 草稿，main／正式庫／真實資料／付費不動。真實 iPhone 與正式 API 仍需各自驗收。
+
 ## 2026-10-31 最新：本機偏好備份已交付；Claude 自訂追蹤分工
 
 本輪受測程式：`fbc2ce6ddf7952b6634ef94658cf88b6b5bd77d6`；[GitHub Actions 41150502930](https://github.com/versonever-cpu/PawDays/actions/runs/41150502930) completed/success，Chromium 與 WebKit 兩工作成功；兩份工作日誌已確認本輪格式與實際恢復測試均 PASS。
