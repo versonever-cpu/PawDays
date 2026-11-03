@@ -467,3 +467,31 @@ button[aria-busy=true]:disabled{opacity:1;background:var(--green2);color:var(--g
 .custom-row-actions .mini-button,.custom-sign{min-height:44px;min-width:44px}
 
 .custom-savebar{grid-template-columns:minmax(0,1fr)}
+
+/* PD-08-05 dose status detail */
+.dose-history-link{display:inline-flex;align-items:center;min-height:44px;padding:0;margin-top:2px;text-decoration:underline;text-underline-offset:3px}
+.dose-check.skipped{background:#f6efe6;border-color:#cdb79c;color:#6d5638}
+.dose-status{border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin:12px 0 0}
+.dose-status legend{font-size:12px;font-weight:700;color:#536558;padding:0 4px}
+.dose-status-choice{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+.dose-status-choice input{width:22px;height:22px;flex:0 0 22px}
+.dose-history.unconfirmed{border-style:dashed}
+.dose-history.skipped{background:#fbf7f1}
+[data-theme=dark] .dose-check.skipped,[data-theme=dark] .dose-history.skipped{background:var(--peach);color:var(--ink);border-color:var(--line)}
+
+/* PD-10-02 diary photos */
+.diary-photo-list{display:grid;gap:8px;margin:12px 0 0}
+.diary-photo-item{display:flex;align-items:center;gap:10px}
+.diary-photo-thumb{width:56px;height:56px;border-radius:12px;background:var(--green2);display:grid;place-items:center;overflow:hidden;flex:0 0 56px}
+.diary-photo-thumb img{width:100%;height:100%;object-fit:cover}
+.diary-photo-item .mini-button{min-height:44px}
+.empty .button{margin-top:12px;min-height:44px}
+
+/* PD-22-03 large text / zoom: keep the timer inside the card at 200% zoom (195 CSS px wide) */
+.timer{font-size:min(47px,12.5vw);max-width:100%}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+.form-error:focus{outline:3px solid var(--danger);outline-offset:2px}
+fieldset{min-width:0;max-width:100%}
+.list-more{margin-top:10px;min-height:44px}
+.settings-group{margin:18px 0 6px;font-size:.95rem;color:var(--muted,#6b6b6b);font-weight:700}
+.settings-group:first-child{margin-top:4px}

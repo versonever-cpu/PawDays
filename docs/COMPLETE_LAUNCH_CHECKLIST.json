@@ -69,26 +69,34 @@
           "module": "產品範圍與完成定義",
           "title": "醫療資訊界線",
           "acceptance_criteria": "只記錄使用者或獸醫設定；不診斷、不自動開立劑量、不以品種或年齡推算個別醫療處置。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：自動守門：程式內無劑量／診斷／治療建議字樣，且保留不提供劑量建議提示。",
+            "tests/test_content_guards.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-01-05",
           "module": "產品範圍與完成定義",
           "title": "零廣告與隱私預設",
           "acceptance_criteria": "無橫幅、插頁及廣告追蹤 SDK；隱私宣告須與實際網路傳輸、第三方服務一致。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：自動守門：無廣告／分析 SDK、無 beacon／cookie，外部主機只限固定版 Supabase 與登入。",
+            "tests/test_content_guards.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-01-06",
@@ -128,26 +136,34 @@
           "module": "導覽與首次使用",
           "title": "最少首次建立資料",
           "acceptance_criteria": "名字與貓／狗即可進入主畫面；照片、生日、品種、提醒可略過；實測操作時間並保留結果。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 2,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：只填名字＋貓狗即可進主畫面（自動測試 <5 秒）；真機計時未做。",
+            "tests/test_first_run_minimal.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-02-03",
           "module": "導覽與首次使用",
           "title": "略過後可補齊",
           "acceptance_criteria": "略過的基本資料能在毛孩頁補上；不反覆強迫設定。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 2,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：略過項目只在毛孩資料頁列出，可之後補齊，不強制提示。",
+            "tests/test_first_run_minimal.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-02-04",
@@ -918,13 +934,19 @@
           "module": "用藥與回診",
           "title": "實際服藥時間與狀態",
           "acceptance_criteria": "區分預定與實際時間、已給、略過及未確認；顯示記錄者。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 2,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：本機模式：預定／實際時間、已給／略過／未確認、記錄者、14 天內修改與防過期表單；雲端欄位 v36 草稿未套用。",
+            "tests/test_dose_actual_status.py",
+            "tests/check_dose_actual_time_pglite.mjs",
+            "supabase/patches/v36-dose-actual-time-approval-required.sql",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-08-06",
@@ -1117,26 +1139,34 @@
           "module": "回憶、相簿與月曆",
           "title": "日記完整操作",
           "acceptance_criteria": "新增、編輯、刪除、補登、照片與文字均可保存及重新讀取。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：本機模式：補登、編輯、後補照片、二段確認刪除且不刪相簿原圖；雲端刪除尚未開通。",
+            "tests/test_diary_photo_management.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-10-03",
           "module": "回憶、相簿與月曆",
           "title": "照片管理",
           "acceptance_criteria": "上傳、預覽、重新裁切、移除及錯誤重試可用；刪除頭像不誤刪相簿原照。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：本機模式：相簿刪除（保護大頭照、二段確認、空間不足回滾）、移出日記、縮圖重新載入；雲端 Storage 刪除未開通。",
+            "tests/test_diary_photo_management.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-10-04",
@@ -1392,13 +1422,17 @@
           "module": "模組化追蹤與設定",
           "title": "精簡設定入口",
           "acceptance_criteria": "主設定分類不超過八個；細節放在使用情境或次級頁面，必要功能仍找得到。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 3,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：設定頁分成 5 類（上限 8），每個按鈕都有分類，必要入口皆可找到。",
+            "tests/test_settings_entry.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-12-06",
@@ -2328,13 +2362,17 @@
           "module": "離線、備份與恢復",
           "title": "恢復演練",
           "acceptance_criteria": "實際匯出、清空隔離測試環境、匯入並比對所有資料，不以成功下載代替災難恢復。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：自動演練：完整 ZIP→空白裝置→還原→每張表與照片位元組完全相同；iPhone 檔案 App 實機演練未做。",
+            "tests/test_backup_ungated_drill.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         }
       ]
     },
@@ -2434,15 +2472,19 @@
           "module": "帳號、資安與資料生命週期",
           "title": "依賴與祕密管理",
           "acceptance_criteria": "前端無管理金鑰；依賴固定版本並有更新流程；日誌不含私密健康內容或憑證。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
+          "owner": "Claude",
           "evidence": [
-            "2026-10-30 Claude：develop 全歷史與根目錄 ZIP 祕密掃描無外洩，前端僅公開金鑰。證據：docs/SECURITY_AUDIT_2026-10-30.md。依賴更新流程未定。"
+            "2026-10-30 Claude：develop 全歷史與根目錄 ZIP 祕密掃描無外洩，前端僅公開金鑰。證據：docs/SECURITY_AUDIT_2026-10-30.md。依賴更新流程未定。",
+            "2026-11-03 Claude：離線祕密與依賴掃描腳本加入 CI（含自我測試）；依賴升級的人工審查流程仍待持有人決定。",
+            "scripts/check_secrets_and_deps.cjs",
+            "docs/SECURITY_AUDIT_2026-10-30.md",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
           ],
-          "notes": ""
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-21-08",
@@ -2472,13 +2514,17 @@
           "module": "易用性、效能與商業體驗",
           "title": "完整空狀態",
           "acceptance_criteria": "每個空頁有清楚說明與主要操作；記第一筆即可形成後續可用資訊。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 6,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：日記、健康、用藥、活動、相簿空狀態皆有說明與主要按鈕。",
+            "tests/test_empty_states.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-22-02",
@@ -2501,13 +2547,17 @@
           "module": "易用性、效能與商業體驗",
           "title": "大字與輔助使用",
           "acceptance_criteria": "最大支援字體、VoiceOver、鍵盤焦點、錯誤關聯及減少動態效果均可用。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 6,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：錯誤訊息連結欄位、裝飾圖示隱藏、對話框焦點、減少動態、200% 縮放不橫向捲動；VoiceOver 真機未測。",
+            "tests/test_accessibility_basics.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-22-04",
@@ -2569,13 +2619,17 @@
           "module": "易用性、效能與商業體驗",
           "title": "資料權利不受付費牆攔阻",
           "acceptance_criteria": "基本資料匯出、完整備份及刪除免費；限制說明出現在觸及限制或主動查看時。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 6,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：達免費隻數上限時，匯出、CSV、完整備份、檢查、還原、刪除都不出現方案頁。",
+            "tests/test_backup_ungated_drill.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         }
       ]
     },
@@ -2654,13 +2708,17 @@
           "module": "工程交付與發行驗收",
           "title": "長期與邊界資料",
           "acceptance_criteria": "大量記錄、月底閏年、跨時區、極端字數、損壞檔及慢網路均有測試。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 7,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：閏日、月底、時區午夜、最大長度、5,000 筆資料、損壞備份；長清單改為每次 100 筆＋顯示更多。",
+            "tests/test_boundary_data.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-23-07",
@@ -2916,13 +2974,17 @@
           "module": "原清單排除項與決策紀錄",
           "title": "禁止項維持排除",
           "acceptance_criteria": "自動診斷、自動劑量、廣告追蹤及技術型輸入介面為明確排除項，不因所有都要執行而加入。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：自動守門：頁面不出現 undefined／NaN／原始 ID／錯誤堆疊等技術字樣。",
+            "tests/test_content_guards.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
         },
         {
           "id": "PD-24-03",

@@ -1,0 +1,54 @@
+"""PD-22-03: errors linked to the form and the invalid field, decorative tab icons hidden, current tab announced,
+dialogs move and return focus, reduced-motion respected, and 200% zoom (195 CSS px) without horizontal scrolling."""
+from pathlib import Path
+import os, shutil
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+with sync_playwright() as pw:
+    browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+    ctx=browser.new_context(viewport={'width':390,'height':844},reduced_motion='reduce')
+    page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
+    page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}});window.PAWDAYS_CONFIG={}}""")
+    page.add_script_tag(content=(ROOT/'app.js').read_text())
+    # tab icons are decorative; selected tab is announced as the current page
+    assert page.evaluate("[...document.querySelectorAll('.tabbar [data-tab] span')].every(s=>s.getAttribute('aria-hidden')==='true')")
+    assert page.locator('.tabbar [aria-current=page]').count()==1
+    # dialog focus: opening moves focus inside, the page behind is inert, closing returns focus
+    opener=page.locator('[data-action=addPet]').first;opener.focus();opener.click()
+    assert page.evaluate("document.querySelector('.modal').contains(document.activeElement)||document.activeElement===document.querySelector('.modal')")
+    assert page.evaluate("document.querySelector('.app-layout').inert===true")
+    page.keyboard.press('Escape')
+    assert page.locator('.modal').count()==0 and page.evaluate("document.activeElement?.dataset?.action==='addPet'")
+    # error linking: submit an empty required name
+    page.locator('[data-action=addPet]').first.click()
+    page.evaluate("document.querySelector('form[data-form=pet]').noValidate=true")
+    page.locator('form[data-form=pet] button[type=submit]').click();page.wait_for_timeout(150)
+    err=page.locator('[data-form-error]')
+    if err.count():
+        eid=err.get_attribute('id');assert eid and err.get_attribute('role')=='alert'
+        assert eid in (page.locator('form[data-form=pet]').get_attribute('aria-describedby') or '')
+        name=page.locator('form[data-form=pet] [name=name]')
+        assert name.get_attribute('aria-invalid')=='true' and eid in (name.get_attribute('aria-describedby') or '')
+        # a corrected retry clears the stale links
+        name.fill('無障礙');page.locator('form[data-form=pet] button[type=submit]').click();page.wait_for_function('meta.state.pets.length===1')
+    else:
+        raise AssertionError('empty pet name should show an inline error')
+    # reduced motion: transitions and animations are effectively off
+    dur=page.evaluate("getComputedStyle(document.getElementById('toast')).transitionDuration")
+    assert all(float(x.strip().rstrip('s') or 0)==0 for x in dur.split(',')),dur
+    # 200% zoom equivalent: no horizontal page scroll on the main tabs or common sheets
+    page.set_viewport_size({'width':195,'height':422})
+    for tab in ['home','diary','health','walk','fund','gallery','calendar']:
+        page.evaluate(f"meta.tab='{tab}';render()")
+        sw=page.evaluate("[document.querySelector('.body-area').scrollWidth,document.querySelector('.body-area').clientWidth]")
+        assert sw[0]<=sw[1]+1,(tab,sw)
+    page.evaluate("meta.state.medications.push({id:'m',pet_id:currentPet().id,name:'藥',dose:'',instructions:'',active:true,repeat_kind:'daily',repeat_interval:1,dose_times:['08:00'],alarm_offsets:[0],created_at:new Date().toISOString()});saveGuest()")
+    for action,arg in [('addHealth',None),('addMedication',None),('addDiary',None),('editPet','currentPet().id'),('medDoseHistory',"'m'")]:
+        page.evaluate(f"handleAction('{action}'{','+arg if arg else ''})")
+        over=page.evaluate("(()=>{const m=document.querySelector('.modal');return [m.scrollWidth,m.clientWidth]})()")
+        assert over[0]<=over[1]+1,(action,over)
+        page.evaluate('close()')
+    assert not errors,errors
+    browser.close()
+print('PASS: error links, hidden decorative icons, current tab, dialog focus, reduced motion and 200% zoom layout')
