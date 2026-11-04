@@ -1,5 +1,5 @@
-// PD-13-02: family-sharing permission matrix (v28 draft) — owner / caregiver / viewer / stranger × every pet table ×
-// read / add / change / delete. Isolated PGlite only; the v28 draft is NOT in production.
+// PD-13-02: family-sharing permission matrix (v28 draft, v2 model) — owner / member with every area on / member with
+// diary + dose on / read-only member / stranger × every pet table × read / add / change / delete (of the owner's row). Isolated PGlite only; the v28 draft is NOT in production.
 // A denial must be a real permission error (42501) or zero affected rows; any other error fails the test.
 // Every cell is attempted for real inside a transaction that is rolled back, and compared with docs/ROLE_PERMISSION_MATRIX.md.
 import {readFileSync} from 'node:fs';
@@ -14,12 +14,12 @@ create table storage.objects(id uuid primary key default gen_random_uuid(),bucke
 grant usage on schema storage to authenticated;grant select on storage.objects to authenticated;
 create function storage.foldername(name text) returns text[] language sql immutable as $$select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1]$$;`);
 await db.exec(read('supabase/001_init.sql').replace(/create extension if not exists pgcrypto;/i,''));
-for(const p of ['v25-features-approval-required','v261-observations-approval-required','pet-profile-details','v27-care-routines-approval-required','v28-family-sharing-approval-required'])await db.exec(read(`supabase/patches/${p}.sql`));
-const A='00000000-0000-0000-0000-00000000000a',CG='00000000-0000-0000-0000-00000000000b',V='00000000-0000-0000-0000-00000000000c',S='00000000-0000-0000-0000-00000000000d';
+for(const p of ['v25-features-approval-required','v261-observations-approval-required','pet-profile-details','v27-care-routines-approval-required','routine-atomic-transactions','care-brushing-fixed-anchor','frequency-and-care-reversal','v29-record-archive-approval-required','v28-family-sharing-approval-required'])await db.exec(read(`supabase/patches/${p}.sql`));
+const A='00000000-0000-0000-0000-00000000000a',F='00000000-0000-0000-0000-00000000000b',H='00000000-0000-0000-0000-00000000000e',V='00000000-0000-0000-0000-00000000000c',S='00000000-0000-0000-0000-00000000000d';
 const P='10000000-0000-0000-0000-000000000001',M='20000000-0000-0000-0000-000000000001',D='30000000-0000-0000-0000-000000000001';
-await db.exec(`insert into auth.users values('${A}'),('${CG}'),('${V}'),('${S}');
+await db.exec(`insert into auth.users values('${A}'),('${F}'),('${H}'),('${V}'),('${S}');
 insert into public.pets(id,owner_id,name,species,joined_on) values('${P}','${A}','矩陣貓','cat','2025-01-01');
-insert into public.pet_members(pet_id,owner_id,member_id,role) values('${P}','${A}','${CG}','caregiver'),('${P}','${A}','${V}','viewer');
+insert into public.pet_members(pet_id,owner_id,member_id,can_diary,can_observe,can_dose,can_health,can_activity) values('${P}','${A}','${F}',true,true,true,true,true),('${P}','${A}','${H}',true,false,true,false,false),('${P}','${A}','${V}',false,false,false,false,false);
 insert into public.diary_entries(id,pet_id,owner_id,occurred_on,note) values('${D}','${P}','${A}','2026-10-01','假日記');
 insert into public.health_records(pet_id,owner_id,kind,occurred_on,note) values('${P}','${A}','weight','2026-10-01','4.2 kg');
 insert into public.medications(id,pet_id,owner_id,name,reminder_time) values('${M}','${P}','${A}','假保健品','08:00');
@@ -38,8 +38,8 @@ const fresh=(t,actor,i)=>{const r={...seed[t],id:crypto.randomUUID()};
 const as=u=>`reset role;set role authenticated;select set_config('request.jwt.claim.sub','${u}',false);`;
 const attempt=async(actor,sql)=>{await db.exec('begin');try{await db.exec(as(actor));const r=await db.query(sql);return r.rows.length>0}catch(e){if(e.code!=='42501')throw Error(`unexpected error (not a permission denial) for ${actor}: ${e.message}\n${sql.slice(0,120)}`);return false}finally{await db.exec('rollback')}};
 const idOf=async t=>(await db.query(`select id from public.${t} limit 1`)).rows[0].id;
-let i=0;const actual={};
-for(const [role,u] of [['owner',A],['caregiver',CG],['viewer',V],['stranger',S]]){
+let i=0;const actual={};const ROLES=[['owner',A],['full',F],['diaryDose',H],['readonly',V],['stranger',S]];
+for(const [role,u] of ROLES){
   actual[role]={};
   for(const t of TABLES){
     const id=await idOf(t),row=fresh(t,u,i++);
@@ -50,29 +50,33 @@ for(const [role,u] of [['owner',A],['caregiver',CG],['viewer',V],['stranger',S]]
       delete:await attempt(u,`delete from public.${t} where id='${id}' returning id`)};
   }
 }
-// expected matrix (docs/ROLE_PERMISSION_MATRIX.md)
-const all={read:true,add:true,change:true,delete:true},ro={read:true,add:false,change:false,delete:false},none={read:false,add:false,change:false,delete:false};
-const expected={owner:{},caregiver:{},viewer:{},stranger:{}};
-for(const t of TABLES){expected.owner[t]=all;expected.viewer[t]=ro;expected.stranger[t]=none;expected.caregiver[t]=t==='medication_logs'?{read:true,add:true,change:false,delete:false}:ro}
+// expected matrix (docs/ROLE_PERMISSION_MATRIX.md); members change/delete only rows they recorded, so the owner's row stays read-only
+const AREA={diary_entries:'diary',media_assets:'diary',health_observations:'observe',medication_logs:'dose',health_records:'health',walk_sessions:'activity'};
+const ON={full:['diary','observe','dose','health','activity'],diaryDose:['diary','dose'],readonly:[]};
+const all={read:true,add:true,change:true,delete:true},none={read:false,add:false,change:false,delete:false};
+const expected={owner:{},stranger:{}};for(const r of Object.keys(ON))expected[r]={};
+for(const t of TABLES){expected.owner[t]=all;expected.stranger[t]=none;for(const r of Object.keys(ON))expected[r][t]={read:true,add:ON[r].includes(AREA[t]),change:false,delete:false}}
 const bad=[];for(const r of Object.keys(expected))for(const t of TABLES)for(const op of ['read','add','change','delete'])if(actual[r][t][op]!==expected[r][t][op])bad.push(`${r} ${t} ${op}: expected ${expected[r][t][op]}, got ${actual[r][t][op]}`);
 assert.deepEqual(bad,[],'permission matrix mismatch:\n'+bad.join('\n'));
-console.log(`ok   ${4*TABLES.length*4} cells match (4 roles × ${TABLES.length} tables × read/add/change/delete)`);
-// fine print: a caregiver may delete (undo) only a dose they recorded; may not record a dose as someone else
-const mine=fresh('medication_logs',CG,40);
-await db.exec('begin');await db.exec(as(CG));
-await db.query(`insert into public.medication_logs select * from jsonb_populate_record(null::public.medication_logs,'${JSON.stringify(mine)}'::jsonb)`);
-const undo=(await db.query(`delete from public.medication_logs where id='${mine.id}' returning id`)).rows.length;await db.exec('rollback');
-assert.equal(undo,1);console.log('ok   caregiver can undo a dose they recorded');
-assert.equal(await attempt(CG,`insert into public.medication_logs select * from jsonb_populate_record(null::public.medication_logs,'${JSON.stringify({...fresh('medication_logs',A,41)})}'::jsonb) returning id`),false);
-console.log('ok   caregiver cannot record a dose under the owner\'s name');
-// sharing administration: only the owner invites / changes roles; a member can only leave
-assert.equal(await attempt(CG,`update public.pet_members set role='caregiver' where member_id='${V}' returning pet_id`),false);
-assert.equal(await attempt(V,`update public.pet_members set role='caregiver' where member_id='${V}' returning pet_id`),false);
-assert.equal(await attempt(A,`update public.pet_members set role='caregiver' where member_id='${V}' returning pet_id`),true);
-assert.equal(await attempt(V,`delete from public.pet_members where member_id='${CG}' returning pet_id`),false);
+console.log(`ok   ${ROLES.length*TABLES.length*4} cells match (${ROLES.length} roles × ${TABLES.length} tables × read/add/change/delete)`);
+// fine print: a member changes and deletes only rows they recorded; never records as someone else
+for(const t of Object.keys(AREA)){
+  const mine=fresh(t,F,100+i++);await db.exec('begin');await db.exec(as(F));
+  await db.query(`insert into public.${t} select * from jsonb_populate_record(null::public.${t},'${JSON.stringify(mine)}'::jsonb)`);
+  const ch=(await db.query(`update public.${t} set created_at=created_at where id='${mine.id}' returning id`)).rows.length,del=(await db.query(`delete from public.${t} where id='${mine.id}' returning id`)).rows.length;await db.exec('rollback');
+  assert.equal(ch+del,2,`${t}: member edits/deletes own row`);
+  assert.equal(await attempt(F,`insert into public.${t} select * from jsonb_populate_record(null::public.${t},'${JSON.stringify(fresh(t,A,200+i++))}'::jsonb) returning id`),false,`${t}: recorded as owner`);
+}
+console.log('ok   members edit and delete only their own entries and cannot record under the owner\'s name');
+// sharing administration: only the owner changes permissions or invites; a member can only leave
+assert.equal(await attempt(F,`update public.pet_members set can_diary=true where member_id='${V}' returning pet_id`),false);
+assert.equal(await attempt(V,`update public.pet_members set can_diary=true where member_id='${V}' returning pet_id`),false);
+assert.equal(await attempt(A,`update public.pet_members set can_diary=true where member_id='${V}' returning pet_id`),true);
+assert.equal(await attempt(V,`delete from public.pet_members where member_id='${F}' returning pet_id`),false);
 assert.equal(await attempt(V,`delete from public.pet_members where member_id='${V}' returning pet_id`),true);
+assert.equal(await attempt(A,`delete from public.pet_members where member_id='${F}' returning pet_id`),true);
 assert.equal(await attempt(S,`select pet_id from public.pet_members`),false);
-assert.equal(await attempt(CG,`insert into public.pet_invites(pet_id,owner_id,code_hash,role,expires_at) values('${P}','${A}','${'a'.repeat(64)}','viewer',now()+interval '1 day') returning id`),false);
-console.log('ok   only the owner changes roles or invites; a member may leave but not remove others; strangers see no members');
+assert.equal(await attempt(F,`insert into public.pet_invites(pet_id,owner_id,code_hash,expires_at) values('${P}','${A}','${'a'.repeat(64)}',now()+interval '1 day') returning id`),false);
+console.log('ok   only the owner changes permissions, invites or removes; a member may leave but not remove others; strangers see no members');
 await db.exec('reset role');await db.close();
 console.log('PASS: v28 role permission matrix verified in PGlite (draft, not production)');
