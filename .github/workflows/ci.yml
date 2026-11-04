@@ -67,7 +67,9 @@ jobs:
       - name: Check private photo signature validation
         run: node tests/test_image_header.cjs
       - name: Verify calendar privacy and short-lived handles
-        run: node tests/test_calendar_privacy.cjs
+        run: |
+          node tests/test_calendar_privacy.cjs
+          node tests/test_english_dose_copy.cjs
       - name: Verify canonical custom tracker contract and generated browser copy
         run: |
           node scripts/sync_custom_trackers.cjs --check

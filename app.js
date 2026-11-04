@@ -2699,13 +2699,13 @@ function medicationActions(m,date){
    Cloud columns need the unapplied v36 draft, so cloud may only change the status there. */
 function doseDetailReady(){return meta.mode==='guest'}
 function hhmm(d){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
-function doseStatusText(log){return !log?'未確認':log.status==='taken'?'已給':'已略過'}
+function doseStatusText(log){return !log?uiCopy('未確認',"Unconfirmed"):log.status==='taken'?uiCopy('已給',"Given"):uiCopy('已略過',"Skipped")}
 function doseActualText(log){
  if(!log||log.status!=='taken')return '';
- const iso=log.given_at||log.created_at,d=new Date(iso||NaN);if(!Number.isFinite(d.getTime()))return '實際時間未記錄';
- return (log.given_at?'實際給藥 ':'記錄於 ')+(localDate(d)!==log.dose_on?mdText(localDate(d))+' ':'')+hhmm(d);
+ const iso=log.given_at||log.created_at,d=new Date(iso||NaN);if(!Number.isFinite(d.getTime()))return uiCopy('實際時間未記錄',"Actual time not recorded");
+ return (log.given_at?uiCopy('實際給藥 ',"Given at "):uiCopy('記錄於 ',"Recorded at "))+(localDate(d)!==log.dose_on?mdText(localDate(d))+' ':'')+hhmm(d);
 }
-function doseRecorderText(log){return !log?'':'記錄者：'+(meta.mode==='cloud'?'本人（雲端帳號）':'本機記錄')}
+function doseRecorderText(log){return !log?'':uiCopy('記錄者：',"Recorded by: ")+(meta.mode==='cloud'?uiCopy('本人（雲端帳號）',"You (cloud account)"):uiCopy('本機記錄',"Local user"))}
 function doseFingerprint(log){return log?JSON.stringify([log.id,log.status,log.given_at||null,log.note||null]):'none'}
 function doseHistoryRows(m,days=14){
  const out=[],today=localDate();
@@ -2719,47 +2719,47 @@ function doseHistoryRows(m,days=14){
 function doseEditable(m,date,slot){return !!m.active&&medDueOn(m,date)&&medSlots(m,date).includes(slot)&&date<=localDate()&&dayNumber(localDate())-dayNumber(date)<=14}
 function doseHistorySheet(m){
  const rows=doseHistoryRows(m);
- return modal('用藥紀錄明細','<p class="caption">'+esc(m.name)+' · 最近 14 天。「預定」來自目前排程；「實際給藥」是你填寫的時間，「記錄於」是按下打卡的時間。</p>'+
-  (rows.length?rows.map(({date,slot,log})=>'<div class="entry dose-history '+(log?log.status:'unconfirmed')+'" data-dose-row="'+esc(date+'|'+slot)+'"><div class="entry-text"><strong>'+esc(mdText(date)+' · 預定 '+(slot||'未指定時段')+' · '+doseStatusText(log))+'</strong><small>'+esc([doseActualText(log),log?.note?'備註：'+log.note:'',doseRecorderText(log)].filter(Boolean).join(' · ')||'沒有紀錄')+'</small></div>'+
-   (doseEditable(m,date,slot)?'<button type="button" class="mini-button" data-action="doseDetail" data-id="'+esc(m.id)+'" data-slot="'+esc(date+'|'+slot)+'" aria-label="'+esc('修改 '+mdText(date)+' '+(slot||'')+' 的用藥狀態')+'">修改</button>':'')+'</div>').join(''):empty('最近 14 天沒有排定或記錄。'))+
-  '<p class="smallprint">「未確認」只代表 PawDays 沒有紀錄，不等於沒有給藥；請先向家人確認，避免重複給藥。PawDays 不提供任何藥物或劑量建議。</p>');
+ return modal(uiCopy('用藥紀錄明細',"Medication history"),'<p class="caption">'+esc(m.name)+uiCopy(' · 最近 14 天。「預定」來自目前排程；「實際給藥」是你填寫的時間，「記錄於」是按下打卡的時間。</p>'," \u00b7 Past 14 days. Scheduled times follow the current schedule. \u201cGiven at\u201d is the time you entered; \u201cRecorded at\u201d is when the entry was created.</p>")+
+  (rows.length?rows.map(({date,slot,log})=>'<div class="entry dose-history '+(log?log.status:'unconfirmed')+'" data-dose-row="'+esc(date+'|'+slot)+'"><div class="entry-text"><strong>'+esc(mdText(date)+uiCopy(' · 預定 '," \u00b7 Scheduled: ")+(slot||uiCopy('未指定時段',"Time not specified"))+' · '+doseStatusText(log))+'</strong><small>'+esc([doseActualText(log),log?.note?uiCopy('備註：',"Note: ")+log.note:'',doseRecorderText(log)].filter(Boolean).join(' · ')||uiCopy('沒有紀錄',"No record"))+'</small></div>'+
+   (doseEditable(m,date,slot)?'<button type="button" class="mini-button" data-action="doseDetail" data-id="'+esc(m.id)+'" data-slot="'+esc(date+'|'+slot)+'" aria-label="'+esc(uiCopy('修改 ',"Edit ")+mdText(date)+' '+(slot||'')+uiCopy(' 的用藥狀態'," medication status"))+uiCopy('">修改</button>',"\">Edit</button>"):'')+'</div>').join(''):empty(uiCopy('最近 14 天沒有排定或記錄。',"No scheduled doses or records in the past 14 days.")))+
+  uiCopy('<p class="smallprint">「未確認」只代表 PawDays 沒有紀錄，不等於沒有給藥；請先向家人確認，避免重複給藥。PawDays 不提供任何藥物或劑量建議。</p>',"<p class=\"smallprint\">Unconfirmed means there is no entry in PawDays. Check with anyone caring for your pet before giving a dose to avoid giving it twice. PawDays does not provide medication or dosage advice.</p>"));
 }
 function doseDetailSheet(m,date,slot){
  const log=doseLog(m,date,slot),ready=doseDetailReady(),given=log?.status==='taken'&&log.given_at?new Date(log.given_at):null;
  const day=given&&localDate(given)!==date?'next':'same',time=given?hhmm(given):date===localDate()?hhmm(new Date()):(slot||'');
  const status=log?.status||'unconfirmed',radio=(v,label)=>'<label class="dose-status-choice"><input type="radio" name="dose_status" value="'+v+'"'+(status===v?' checked':'')+'> '+label+'</label>';
- modal('用藥狀態','<p class="caption">'+esc(m.name)+' · '+esc(mdText(date))+' · 預定 '+esc(slot||'未指定時段')+'</p><form data-form="doseDetail"><fieldset class="dose-status"><legend>這個時段的狀態</legend>'+radio('taken','已給')+radio('skipped','略過（這次不給）')+radio('unconfirmed','未確認（清除紀錄）')+'</fieldset>'+
-  (ready?'<div data-dose-given><div class="time-row two"><div><label class="field" for="dose-given-day">給藥日期</label><select class="input" id="dose-given-day" name="given_day">'+editOptions([['same','預定當天'],['next','隔天（跨過午夜才給）']],day)+'</select></div><div>'+field('實際給藥時間','given_time','time','value="'+esc(time)+'"')+'</div></div></div><label class="field" for="dose-note">備註（可略過，例如略過原因）</label><textarea class="input" id="dose-note" name="dose_note" maxlength="200">'+esc(log?.note||'')+'</textarea>':'<p class="smallprint">雲端帳號目前只能修改狀態；實際給藥時間與備註需等資料庫升級（v36 草案，尚未套用）。</p>')+
-  '<p class="smallprint">'+esc(doseRecorderText(log)||'目前沒有紀錄')+'。只記錄實際發生的事，PawDays 不提供劑量建議。</p><button type="submit" class="button wide">儲存用藥狀態</button></form>');
+ modal(uiCopy('用藥狀態',"Dose status"),'<p class="caption">'+esc(m.name)+' · '+esc(mdText(date))+uiCopy(' · 預定 '," \u00b7 Scheduled: ")+esc(slot||uiCopy('未指定時段',"Time not specified"))+uiCopy('</p><form data-form="doseDetail"><fieldset class="dose-status"><legend>這個時段的狀態</legend>',"</p><form data-form=\"doseDetail\"><fieldset class=\"dose-status\"><legend>Status for this dose</legend>")+radio('taken',uiCopy('已給',"Given"))+radio('skipped',uiCopy('略過（這次不給）',"Skipped (not given)"))+radio('unconfirmed',uiCopy('未確認（清除紀錄）',"Unconfirmed (remove this entry)"))+'</fieldset>'+
+  (ready?uiCopy('<div data-dose-given><div class="time-row two"><div><label class="field" for="dose-given-day">給藥日期</label><select class="input" id="dose-given-day" name="given_day">',"<div data-dose-given><div class=\"time-row two\"><div><label class=\"field\" for=\"dose-given-day\">Date given</label><select class=\"input\" id=\"dose-given-day\" name=\"given_day\">")+editOptions([['same',uiCopy('預定當天',"Scheduled date")],['next',uiCopy('隔天（跨過午夜才給）',"Following day (after midnight)")]],day)+'</select></div><div>'+field(uiCopy('實際給藥時間',"Time given"),'given_time','time','value="'+esc(time)+'"')+uiCopy('</div></div></div><label class="field" for="dose-note">備註（可略過，例如略過原因）</label><textarea class="input" id="dose-note" name="dose_note" maxlength="200">',"</div></div></div><label class=\"field\" for=\"dose-note\">Note (optional, e.g. why a dose was skipped)</label><textarea class=\"input\" id=\"dose-note\" name=\"dose_note\" maxlength=\"200\">")+esc(log?.note||'')+'</textarea>':uiCopy('<p class="smallprint">雲端帳號目前只能修改狀態；實際給藥時間與備註需等資料庫升級（v36 草案，尚未套用）。</p>',"<p class=\"smallprint\">Cloud accounts currently support status changes only. Actual administration times and notes require a database update that has not been enabled.</p>"))+
+  '<p class="smallprint">'+esc(doseRecorderText(log)||uiCopy('目前沒有紀錄',"No entry yet"))+uiCopy('。只記錄實際發生的事，PawDays 不提供劑量建議。</p><button type="submit" class="button wide">儲存用藥狀態</button></form>',". Record only what happened. PawDays does not provide dosage advice.</p><button type=\"submit\" class=\"button wide\">Save dose status</button></form>"));
  const form=document.querySelector('form[data-form=doseDetail]');
  if(form)form._doseContext={scope:[meta.mode,meta.user?.id||null,m.pet_id],medId:m.id,date,slot,fingerprint:doseFingerprint(log)};
 }
 async function saveDoseDetail(form,v){
  const c=form._doseContext;
- if(!c||JSON.stringify(c.scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))throw Error('帳號或毛孩已切換，請重新開啟用藥紀錄，未保存');
+ if(!c||JSON.stringify(c.scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))throw Error(uiCopy('帳號或毛孩已切換，請重新開啟用藥紀錄，未保存',"The account or pet has changed. Reopen medication history. Nothing was saved."));
  const m=owned('medications').find(x=>x.id===c.medId);
- if(!m||!doseEditable(m,c.date,c.slot))throw Error('這個時段已不在最近 14 天的排程中，請重新開啟');
+ if(!m||!doseEditable(m,c.date,c.slot))throw Error(uiCopy('這個時段已不在最近 14 天的排程中，請重新開啟',"This dose is no longer in the recent schedule. Reopen medication history."));
  const log=doseLog(m,c.date,c.slot);
- if(doseFingerprint(log)!==c.fingerprint)throw Error('這筆用藥紀錄已在別處變更，請重新開啟後再確認；未覆寫');
+ if(doseFingerprint(log)!==c.fingerprint)throw Error(uiCopy('這筆用藥紀錄已在別處變更，請重新開啟後再確認；未覆寫',"This entry changed elsewhere. Reopen it and review the changes. Nothing was overwritten."));
  const status=String(v.dose_status||'');
- if(!['taken','skipped','unconfirmed'].includes(status))throw Error('請選擇已給、略過或未確認');
+ if(!['taken','skipped','unconfirmed'].includes(status))throw Error(uiCopy('請選擇已給、略過或未確認',"Choose Given, Skipped or Unconfirmed."));
  const values={status};
  if(doseDetailReady()&&status!=='unconfirmed'){
-  const note=String(v.dose_note||'').trim();if(note.length>200||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(note))throw Error('備註最多 200 字，不能包含控制字元');
+  const note=String(v.dose_note||'').trim();if(note.length>200||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(note))throw Error(uiCopy('備註最多 200 字，不能包含控制字元',"Use up to 200 characters for the note. Control characters are not allowed."));
   values.note=note||null;values.given_at=null;
   if(status==='taken'){
-   if(!TIME_RE.test(String(v.given_time||'')))throw Error('請填寫實際給藥時間');
-   if(!['same','next'].includes(v.given_day))throw Error('給藥日期選項不正確');
+   if(!TIME_RE.test(String(v.given_time||'')))throw Error(uiCopy('請填寫實際給藥時間',"Enter the time the dose was given."));
+   if(!['same','next'].includes(v.given_day))throw Error(uiCopy('給藥日期選項不正確',"Choose a valid date for this dose."));
    const on=v.given_day==='next'?addDays(c.date,1):c.date,at=new Date(on+'T'+v.given_time+':00');
-   if(!Number.isFinite(at.getTime())||localDate(at)!==on||hhmm(at)!==v.given_time)throw Error('這個時間在目前時區不存在，請重新選擇');
-   if(at.getTime()>Date.now()+60000)throw Error('實際給藥時間不能晚於現在');
+   if(!Number.isFinite(at.getTime())||localDate(at)!==on||hhmm(at)!==v.given_time)throw Error(uiCopy('這個時間在目前時區不存在，請重新選擇',"This time does not exist in your current time zone. Choose another time."));
+   if(at.getTime()>Date.now()+60000)throw Error(uiCopy('實際給藥時間不能晚於現在',"The time given cannot be in the future."));
    values.given_at=at.toISOString();
   }
  }
- if(status==='unconfirmed'&&!log)throw Error('這個時段本來就是未確認，沒有變更');
- if(log&&status===log.status&&(!doseDetailReady()||(values.given_at??null)===(log.given_at??null)&&(values.note??null)===(log.note??null)))throw Error('內容沒有變更');
+ if(status==='unconfirmed'&&!log)throw Error(uiCopy('這個時段本來就是未確認，沒有變更',"This dose is already unconfirmed. Nothing has changed."));
+ if(log&&status===log.status&&(!doseDetailReady()||(values.given_at??null)===(log.given_at??null)&&(values.note??null)===(log.note??null)))throw Error(uiCopy('內容沒有變更',"No changes to save."));
  const key=JSON.stringify([meta.mode,meta.user?.id||null,m.pet_id,m.id,c.date,c.slot]);
- if(doseActions.has(key))throw Error('這個時段正在保存中，請稍候');
+ if(doseActions.has(key))throw Error(uiCopy('這個時段正在保存中，請稍候',"This dose is being saved. Please wait."));
  doseActions.add(key);const scope=c.scope;
  try{
   let saved;
@@ -2772,7 +2772,7 @@ async function saveDoseDetail(form,v){
   }
  }finally{doseActions.delete(key)}
  const label=m.name+(c.slot?' · '+c.slot:'')+'（'+mdText(c.date)+'）';
- return afterWrite(status==='taken'?'已保存：'+label+' 已給':status==='skipped'?'已保存：'+label+' 略過':'已清除：'+label+'，改回未確認',null,scope,status==='taken'?'success':'info');
+ return afterWrite(status==='taken'?uiCopy('已保存：',"Saved: ")+label+uiCopy(' 已給'," given"):status==='skipped'?uiCopy('已保存：',"Saved: ")+label+uiCopy(' 略過'," skipped"):uiCopy('已清除：',"Entry removed: ")+label+uiCopy('，改回未確認',", now unconfirmed"),null,scope,status==='taken'?'success':'info');
 }
 function medicationPriority(m,date=localDate()){return !m.active?3:!medDueOn(m,date)?1:medDoseCount(m,date)<medSlots(m,date).length?0:2}
 
