@@ -38,6 +38,9 @@ with sync_playwright() as pw:
       meta.state.health_records.push({id:'h1',pet_id:p.id,kind:'weight',occurred_on:'2026-11-01',note:'',weight_kg:5.05,created_at:now,updated_at:now});
       meta.state.medications.push({id:'m1',pet_id:p.id,name:'演練藥',dose:'',instructions:'',active:true,repeat_kind:'daily',repeat_interval:1,start_on:'2026-10-01',dose_times:['08:00'],alarm_offsets:[0],created_at:now});
       meta.state.medication_logs.push({id:'l1',pet_id:p.id,medication_id:'m1',dose_on:'2026-11-02',dose_time:'08:00',status:'taken',given_at:'2026-11-02T00:20:00.000Z',note:'拌飯',created_at:now});
+      meta.state.health_observations.push({id:'o1',pet_id:p.id,kind:'stool',status:'soft',occurred_at:'2026-11-02T01:00:00.000Z',occurred_on:'2026-11-02',utc_offset_minutes:480,amount:null,unit:null,event_count:null,food_type:'',note:'演練觀察',recorded_by:null,revision:1,created_at:now,updated_at:now});
+      const src=meta.state.media_assets[0];window.__images.set('obs-photo',window.__images.get(src.id));
+      meta.state.media_assets.push({id:'obs-photo',pet_id:p.id,diary_id:null,observation_id:'o1',object_path:'local:obs-photo',mime_type:src.mime_type,size_bytes:src.size_bytes,created_at:now});
       saveGuest();render()}""")
     assert a.evaluate('meta.state.pets.length')==2
     # every data-ownership action stays reachable without a plan sheet
@@ -56,7 +59,7 @@ with sync_playwright() as pw:
         p=Path(d)/'drill.zip';dl.value.save_as(str(p));archive=p.read_bytes()
     a.evaluate('close()')
     before=a.evaluate('__snapshot()');before_imgs=a.evaluate('__imageBytes()')
-    assert len(before_imgs)==1 and bytes(list(before_imgs.values())[0])==IMAGE
+    assert len(before_imgs)==2 and all(bytes(v)==IMAGE for v in before_imgs.values())
     # deletion paths are not gated either: delete flow opens a confirmation, never a plan sheet
     a.evaluate("handleAction('deletePetStart',currentPet().id)");no_plan_sheet(a,'deletePetStart')
     assert a.locator('.modal').count()==1;a.evaluate('close()')
@@ -76,6 +79,7 @@ with sync_playwright() as pw:
     bj,aj=json.loads(before),json.loads(after)
     for k in bj: assert bj[k]==aj[k],(k,bj[k][:2],aj[k][:2])
     assert before_imgs==after_imgs
+    assert b.evaluate("meta.state.media_assets.find(m=>m.id==='obs-photo').observation_id")=='o1','observation photo link survives restore'
     # restored data is usable: the restored dose detail still shows the actual time and note
     b.evaluate("meta.currentPet=meta.state.medications[0].pet_id;meta.tab='health';render();handleAction('medDoseHistory','m1')")
     t=b.locator('.modal').inner_text();assert '實際給藥' in t and '拌飯' in t,t
