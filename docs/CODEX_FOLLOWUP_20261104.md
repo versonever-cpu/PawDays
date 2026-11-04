@@ -19,3 +19,8 @@
 
 ## 後續責任
 Codex：完成其餘英文介面，檢查表單空白／數字邊界與保存流程；保留 Claude 新增日記、明細與設定分組。Claude 後續若接手請先比對 develop，避免覆蓋此 CSV 新欄位及翻譯。
+
+## 本輪實際驗證結果
+- 程式提交：`5b17d0ae63bf49930363eee0d1a310f78f8fd45a`（接續 Claude 原始提交）。
+- GitHub Actions [41829314501](https://github.com/versonever-cpu/PawDays/actions/runs/41829314501)：Chrome/browser-smoke 與 Safari-engine mobile testing 兩組成功；兩份日誌都包含本輪 `PASS dose CSV actual/creation timestamps`。
+- PR #6 保持草稿，已移除本輪測試標記；main 仍為 `bc9a1deb6a887c5035c5e396243a0d47fd0c1ef1`。
