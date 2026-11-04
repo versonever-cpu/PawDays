@@ -64,6 +64,10 @@ jobs:
         run: node scripts/check_release_consistency.cjs --expect-sha "$GITHUB_SHA"
       - name: Requirement IDs traced to code and tests
         run: python3 scripts/trace_requirements.py
+      - name: Every test file runs in CI
+        run: python3 scripts/check_test_coverage.py
+      - name: Release scope (no placeholders, every button handled)
+        run: node scripts/check_release_scope.cjs
       - name: Check cloud pagination and fail-closed behavior
         run: node tests/test_cloud_pagination.cjs
       - name: Verify magic-link throttling without external emails
@@ -113,6 +117,9 @@ jobs:
       - name: Claude batch 2 (five tabs, album paging, storage check, dates, routine order, performance budget, legacy data)
         run: |
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do python tests/$t.py; done
+      - name: Claude batch 3 (dose conflicts, offline scope, encrypted backup, erase this device)
+        run: |
+          for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope; do python tests/$t.py; done
       - name: Run PawDays browser smoke test
         run: python tests/test_local_ui.py
       - name: Verify iPhone touch targets, input zoom and narrow screen layout
@@ -429,5 +436,6 @@ jobs:
       - name: Claude batch 2 (WebKit)
         run: |
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
+          for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py

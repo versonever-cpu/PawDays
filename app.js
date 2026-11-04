@@ -1896,7 +1896,7 @@ function todayTaskOverview(){
 function todayTaskEntry(t){
  const routine=t.id.startsWith('routine:')?routineRows().find(r=>r.id===t.recordId):null,med=t.id.startsWith('med:'),done=t.state==='done';let control;
  if(routine)control=routineDoneControl(routine,'mini-button',t.slot);
- else if(med)control='<button type="button" class="mini-button dose-check'+(done?' done':'')+'" data-action="dose" data-view-day="'+localDate()+'" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot)+'" aria-pressed="'+done+'" aria-label="'+esc(t.label+' '+t.slot+(done?' 取消已吃藥':' 記錄已吃藥'))+'">'+(done?uiCopy('已吃藥 ✅','Taken ✅'):uiCopy('待吃藥','Pending dose'))+'</button>';
+ else if(med)control='<button type="button" class="mini-button dose-check'+(done?' done':'')+'" data-action="dose" data-view-day="'+localDate()+'" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot)+'" aria-pressed="'+done+'" aria-label="'+esc(t.label+' '+t.slot+(done?' 取消已吃藥':' 記錄已吃藥'))+'">'+(done?uiCopy('已吃藥 ✅','Taken ✅'):pendingDoseText())+'</button>';
  else control='<button type="button" class="mini-button task-state'+(done?' done':'')+'" data-action="todayTaskOpen" data-id="'+esc(t.id)+'">'+(done?'已記錄 ✅ · 編輯':'待觀察')+'</button>';
  return '<div class="entry task-entry '+t.state+'" data-task-id="'+esc(t.id)+'"><div class="entry-text">'+(routine?routineName(routine):'<strong>'+esc(t.label)+'</strong>')+'<small>'+esc(t.detail+(t.state==='overdue'?' · 已到時間':t.state==='skipped'?' · 已略過':''))+'</small></div>'+control+(routine?routineQuickError(routine):'')+'</div>';
 }
@@ -2690,6 +2690,10 @@ function medTimes(m){
  return [...new Set(raw.filter(Boolean).map(x=>String(x).slice(0,5)).filter(t=>TIME_RE.test(t)))].sort();
 }
 function medSlots(m,date=localDate()){if(m.dose_pattern){const p=validateDosePattern(m.dose_pattern),day=((dayNumber(date)-dayNumber(m.start_on))%p.days+p.days)%p.days;return p.slots.filter(s=>s.day===day).map(s=>s.time).sort()}const times=medTimes(m);return v25Ready()&&times.length?times:['']}
+async function doseConflictRecord(m,date,slot){
+ try{const c=await getClient();const {data,error}=await c.from('medication_logs').select('*').eq('medication_id',m.id).eq('pet_id',m.pet_id).eq('owner_id',meta.user?.id).eq('dose_on',date);
+  if(error||!Array.isArray(data))return null;return data.find(l=>String(l.dose_time||'').slice(0,5)===String(slot||''))||null}catch{return null}
+}
 function doseLog(m,date,slot){
  const slots=medSlots(m,date);
  const logs=meta.state.medication_logs.filter(l=>l.medication_id===m.id&&l.pet_id===m.pet_id&&l.dose_on===date);
@@ -2698,7 +2702,11 @@ function doseLog(m,date,slot){
 }
 function medDoseCount(m,date){return medSlots(m,date).filter(slot=>doseLog(m,date,slot)?.status==='taken').length}
 function shortMd(d){return Number(d.slice(5,7))+'/'+Number(d.slice(8,10))}
-function doseLabel(slot,taken){return (slot?slot+' ':'')+(taken?uiCopy('已吃藥 ✅','Taken ✅'):uiCopy('待吃藥','Pending dose'))}
+// PD-13-07: a cloud account that is offline, still loading, or was offline since the last read cannot know whether
+// someone else already gave the dose, so it must not say "pending".
+function doseUnsynced(){return meta.mode==='cloud'&&(navigator.onLine===false||meta.cloudStatus!=='ready'||meta.cloudStale===true)}
+function pendingDoseText(){return doseUnsynced()?uiCopy('未同步・無法確認','Not synced · unknown'):uiCopy('待吃藥','Pending dose')}
+function doseLabel(slot,taken){return (slot?slot+' ':'')+(taken?uiCopy('已吃藥 ✅','Taken ✅'):pendingDoseText())}
 function medNextDue(m,from){const start=m.start_on&&m.start_on>addDays(from,1)?m.start_on:addDays(from,1);for(let i=0;i<400;i++){const d=addDays(start,i);if(m.end_on&&d>m.end_on)return null;if(medDueOn(m,d))return d}return null}
 function medLastMissed(m,today){for(let i=1;i<=14;i++){const d=addDays(today,-i);if(medDueOn(m,d)&&medSlots(m,d).some(slot=>doseLog(m,d,slot)?.status!=='taken'))return d}return null}
 function medicationActions(m,date){
@@ -3188,7 +3196,7 @@ function modal(title,content){meta.customViewSeq=(meta.customViewSeq||0)+1;const
  if(!meta.modal)modalReturnFocus=document.activeElement;
  if(title!=='調整大頭照')discardAvatarCrop();
  if(title!=='加入 iPhone 行事曆')discardCalendarDraft();
- if(!['完整備份已準備好','救援本機原始資料'].includes(title))discardPreparedBackup();
+ if(!['完整備份已準備好','救援本機原始資料',uiCopy('加密備份已準備好','Encrypted backup ready')].includes(title))discardPreparedBackup();
  meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="${esc(uiCopy('關閉','Close'))}">✕</button></div>${content}</div></div>`;
  const sheet=$('overlay').querySelector('.modal');sheet.tabIndex=-1;
  sheet.querySelectorAll('label.field:not([for])').forEach((label,i)=>{let input=label.nextElementSibling;if(!input?.matches('input,select,textarea'))input=input?.querySelector('input,select,textarea');if(input){if(!input.id)input.id='sheet-field-'+i;label.htmlFor=input.id}});
@@ -3210,9 +3218,10 @@ function openModal(action,id){const p=currentPet();if(action==='pets')return mod
 if(action==='verifyBackup')return modal('檢查已下載的 ZIP 備份',
  '<div class="card-note">此功能只在手機本機讀取 ZIP，檢查紀錄、照片、大小與完整性；不會上傳、還原或覆寫目前任何資料。請選擇 PawDays 原始 ZIP，不要選解壓縮後的資料夾。</div>'+
  '<form data-form="verifyBackup"><label class="field" for="verify-archive">從 iPhone「檔案」選取 ZIP</label>'+
- '<input class="input" id="verify-archive" type="file" name="archive" accept=".zip,application/zip" required>'+
+ '<input class="input" id="verify-archive" type="file" name="archive" accept=".zip,application/zip" required>'+backupPasswordField('verify')+
  '<button class="button wide" type="submit">只檢查，不還原資料</button></form>');
 if(action==='storageCheck')return storageCheckSheet();
+if(action==='eraseGuest')return eraseGuestSheet();
 if(action==='orphanClean')return cleanOrphans(document.querySelector('.modal [data-action=orphanClean]'));
 if(action==='restoreGuest'){
  if(meta.mode!=='guest')throw Error('雲端帳號不支援直接匯入');
@@ -3220,7 +3229,7 @@ if(action==='restoreGuest'){
  return modal('還原本機 ZIP 備份',
  '<div class="card-note">僅支援 PawDays 本機試用完整 ZIP。會先檢查所有資料和照片，只能匯入空白本機。雲端帳號及資料完全不會變更。</div>'+
  '<form data-form="restoreGuest"><label class="field" for="restore-archive">選擇之前下載的 ZIP</label>'+
- '<input class="input" id="restore-archive" type="file" name="archive" accept=".zip,application/zip" required>'+
+ '<input class="input" id="restore-archive" type="file" name="archive" accept=".zip,application/zip" required>'+backupPasswordField('restore')+
  '<label class="field"><input type="checkbox" name="accept" value="yes" required> 我確認本機沒有要保留的紀錄，並已自行安全保存此 ZIP。</label>'+
  '<button class="button wide" type="submit">驗證並還原本機資料</button></form>');
 }
@@ -3285,7 +3294,7 @@ if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="heal
 if(action==='addMedication')return modal('新增用藥',medForm(null));
 if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field('金額 NT$','amount','number','min="1" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required')}${action==='fundExpense'?fundCatChips('醫療'):''}${field('備註（可略過）','note','text','maxlength="250" placeholder="'+(action==='fundExpense'?'例如：回診、飼料':'例如：每月存入')+'"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
 if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal">${field('醫療預備金目標 NT$','goal','number',`min="0" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
-if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<h3 class="settings-group" data-settings-group>登入與帳號</h3><div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button>${googleLinkEnabled?`<button class="button outline wide" data-action="googleLinkConfirm">綁定 Google 帳號至目前的雲端帳號</button>`:`<p class="smallprint">其他登入方式的綁定尚未開通；不同 Email 或 Apple 隱藏信箱不可自動視為同一個帳號。</p>`}<button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button danger wide" data-action="logout">登出雲端帳號</button><h3 class="settings-group" data-settings-group>資料備份與匯出</h3><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<h3 class="settings-group" data-settings-group>資料備份與匯出</h3><div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button><button class="button outline wide" data-action="storageCheck">🧹 本機空間檢查（不改動資料）</button><h3 class="settings-group" data-settings-group>登入與帳號</h3>${googleLoginEnabled?`<div class="card-note"><strong>Google 帳號登入</strong>｜免收驗證信，可在原本的 PawDays App 完成驗證，不自動合併本機紀錄。</div><button class="button wide" data-action="googleSignin">使用 Google 帳號登入／註冊</button>`:`<div class="card-note">Google 登入準備中：需要 Google Cloud 網頁用戶端 ID，以及 Supabase 啟用 Google Provider。目前尚不能按下登入。</div>`}${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<h3 class="settings-group" data-settings-group>離線與安裝</h3><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><h3 class="settings-group" data-settings-group>方案說明</h3><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button><p class="smallprint" data-app-version>${esc(uiCopy('版本 ','Version ')+appVersion())}</p>`);
+if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<h3 class="settings-group" data-settings-group>登入與帳號</h3><div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button>${googleLinkEnabled?`<button class="button outline wide" data-action="googleLinkConfirm">綁定 Google 帳號至目前的雲端帳號</button>`:`<p class="smallprint">其他登入方式的綁定尚未開通；不同 Email 或 Apple 隱藏信箱不可自動視為同一個帳號。</p>`}<button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button danger wide" data-action="logout">登出雲端帳號</button><h3 class="settings-group" data-settings-group>資料備份與匯出</h3><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<h3 class="settings-group" data-settings-group>資料備份與匯出</h3><div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button><button class="button outline wide" data-action="storageCheck">🧹 本機空間檢查（不改動資料）</button><button class="button danger wide" data-action="eraseGuest">🗑️ 刪除這台裝置上的全部資料</button><h3 class="settings-group" data-settings-group>登入與帳號</h3>${googleLoginEnabled?`<div class="card-note"><strong>Google 帳號登入</strong>｜免收驗證信，可在原本的 PawDays App 完成驗證，不自動合併本機紀錄。</div><button class="button wide" data-action="googleSignin">使用 Google 帳號登入／註冊</button>`:`<div class="card-note">Google 登入準備中：需要 Google Cloud 網頁用戶端 ID，以及 Supabase 啟用 Google Provider。目前尚不能按下登入。</div>`}${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<h3 class="settings-group" data-settings-group>離線與安裝</h3><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><h3 class="settings-group" data-settings-group>方案說明</h3><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button><p class="smallprint" data-app-version>${esc(uiCopy('版本 ','Version ')+appVersion())}</p>`);
 if(action==='installHelp')return modal('在 iPhone 加入主畫面',
  '<div class="card-note"><strong>這是 PawDays 測試版 Web App，還不是 App Store 的原生 App。</strong>加入主畫面可以像 App 一樣開啟，但仍依賴瀏覽器及網路服務，沒有保證離線運作。</div>'+
  '<div class="entry"><strong>① 用 Safari 開啟 PawDays 網址</strong></div>'+
@@ -3460,7 +3469,7 @@ async function loadCloud(){
   if(frequencyChecks.some(r=>r.error&&!['42703','PGRST204','42P01','PGRST205'].includes(r.error.code))||!frequencySchema&&(data.medications.some(m=>m.dose_pattern)||data.care_routines.some(r=>Number(r.repeat_times||1)>1||r.completion_log)))throw Error('週期欄位未能完整讀取，請重新同步後再試');
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
   meta.frequencySchema=frequencySchema;meta.profileSchema=profileSchema;meta.schemaV25=schemaV25;meta.observationSchema=observations.available;meta.routineSchema=routines.available;meta.avatarLinksExpiresAt=0;
-  meta.state=data;chooseValidPet();meta.photoUrls={};meta.photoLinksExpiresAt=0;meta.photoReadSeq++;meta.cloudStatus='ready';render();
+  meta.state=data;chooseValidPet();meta.photoUrls={};meta.photoLinksExpiresAt=0;meta.photoReadSeq++;meta.cloudStatus='ready';meta.cloudStale=false;render();
   if(meta.tab==='gallery')await refreshGalleryPhotos();
   try{await refreshAvatarUrls(true)}catch(error){console.warn('Avatar links unavailable',error)}
  }catch(e){if(meta.mode==='cloud'&&meta.user?.id===requestUserId&&meta.cloudReadSeq===requestSeq){meta.cloudStatus='error';meta.cloudError=e.message||'雲端錯誤';render();throw e}}
@@ -3926,7 +3935,7 @@ async function exportPhotosAndRecords(){
    (preferences?backupPreferencesSummary(preferences,snapshot.pets):'<p class="smallprint" data-backup-preferences>尚未自訂本機偏好；紀錄與附件已包含。</p>')+
    (archived?'<p class="smallprint" data-archive-backup="'+archived.status+'">'+(archived.status==='included'?'封存區：已包含 '+archived.rows.length+' 筆封存紀錄。':'封存區：此帳號的雲端尚未啟用封存功能，沒有封存紀錄可備份。')+'</p>':'')+
    (shareable?'<button class="button wide" data-action="sharePreparedBackup">📱 用 iPhone 分享功能儲存到「檔案」</button>':'')+
-   '<a class="button wide backup-save-link" href="'+esc(url)+'" download="'+esc(filename)+'">⬇️ 下載完整備份 ZIP</a>'+
+   '<a class="button wide backup-save-link" href="'+esc(url)+'" download="'+esc(filename)+'">⬇️ 下載完整備份 ZIP</a>'+backupEncryptSection()+
    '<p class="smallprint">iPhone 可用內建「檔案」App 查看 ZIP。需要還原時，直接在 PawDays 選取 ZIP，不必先解壓縮。<strong>請確認檔案確實出現在「檔案」或下載項目，備份才算完成。</strong></p>'+
    '<p class="smallprint">備份含私人日記與照片，請勿公開分享；目前只支援還原到沒有任何紀錄的本機試用模式，雲端帳號暫不支援匯入。</p>');
   toast('備份已準備好，請點選儲存按鈕');
@@ -4068,9 +4077,78 @@ async function photosTransaction(photos,method){
  });
 }
 
+// PD-20-09: optional password encryption for full backups. AES-256-GCM, key from PBKDF2-SHA256 (600,000 rounds,
+// random 16-byte salt, random 12-byte IV). The password is never stored in the file, the app or any storage;
+// a lost password cannot be recovered. The outer file stays a ZIP so the Files app shows a README.
+const BACKUP_ENC_SCHEMA='pawdays-encrypted-backup',BACKUP_KDF_ROUNDS=600000,backupPasswords=new WeakMap();
+const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s)},unb64=text=>Uint8Array.from(atob(String(text)),c=>c.charCodeAt(0));
+function checkBackupPassword(pw){pw=String(pw||'');if(pw.length<8||pw.length>128)throw Error(uiCopy('備份密碼需要 8 到 128 個字元','Backup password must be 8 to 128 characters.'));return pw}
+async function backupKey(pw,salt,rounds,usage){
+ if(!globalThis.crypto?.subtle)throw Error(uiCopy('這個瀏覽器不支援加密，請改用 iPhone Safari 或新版瀏覽器','This browser cannot encrypt; please use Safari on iPhone or a current browser.'));
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:rounds},base,{name:'AES-GCM',length:256},false,[usage]);
+}
+async function encryptBackupBlob(blob,password){
+ const pw=checkBackupPassword(password),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const key=await backupKey(pw,salt,BACKUP_KDF_ROUNDS,'encrypt');
+ const payload=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new Uint8Array(await blob.arrayBuffer())));
+ const header={schema:BACKUP_ENC_SCHEMA,version:1,cipher:'AES-256-GCM',kdf:'PBKDF2-SHA256',iterations:BACKUP_KDF_ROUNDS,salt:b64(salt),iv:b64(iv),created_at:new Date().toISOString()};
+ const e=new TextEncoder();
+ return window.PawDaysBackup.zip([{name:'pawdays-encrypted.json',data:e.encode(JSON.stringify(header,null,2))},
+  {name:'README.txt',data:e.encode('這是 PawDays 加密備份。請在 PawDays「還原本機 ZIP 備份」選取這個檔案並輸入備份密碼。\n密碼沒有存在任何地方，遺失就無法還原。\nThis is an encrypted PawDays backup. Restore it in PawDays with its password. The password is not stored anywhere; if it is lost, the backup cannot be opened.\n')},
+  {name:'payload.bin',data:payload}]);
+}
+async function decryptBackupFiles(files,password){
+ let header;try{header=JSON.parse(new TextDecoder().decode(files.get('pawdays-encrypted.json')))}catch{throw Error(uiCopy('加密備份的說明資料損毀','The encrypted backup header is damaged.'))}
+ if(header?.schema!==BACKUP_ENC_SCHEMA||header.version!==1||header.cipher!=='AES-256-GCM'||header.kdf!=='PBKDF2-SHA256'||!Number.isInteger(header.iterations)||header.iterations<100000||header.iterations>5000000)throw Error(uiCopy('不支援這個加密備份版本','This encrypted backup version is not supported.'));
+ const payload=files.get('payload.bin');if(!payload)throw Error(uiCopy('加密備份缺少資料','The encrypted backup has no data.'));
+ if(!password)throw Error(uiCopy('這份備份已加密，請輸入備份密碼','This backup is encrypted. Please enter its password.'));
+ let salt=null,iv=null;try{salt=unb64(header.salt);iv=unb64(header.iv)}catch{}
+ if(salt?.length!==16||iv?.length!==12)throw Error(uiCopy('加密備份的說明資料損毀','The encrypted backup header is damaged.'));
+ const key=await backupKey(String(password),salt,header.iterations,'decrypt');
+ try{return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,payload))}
+ catch{throw Error(uiCopy('密碼不正確，或檔案已損毀；沒有讀取任何資料','Wrong password or damaged file. Nothing was read.'))}
+}
+function backupPasswordField(kind){return '<label class="field" for="'+kind+'-password">'+esc(uiCopy('備份密碼（只有加密備份需要）','Backup password (encrypted backups only)'))+'</label><input class="input" id="'+kind+'-password" type="password" name="archive_password" autocomplete="off" maxlength="128">'}
+function backupEncryptSection(){
+ return '<p class="smallprint" data-backup-unencrypted>'+esc(uiCopy('🔓 這份備份沒有加密：任何拿到檔案的人都能看到日記與照片。','🔓 This backup is not encrypted: anyone with the file can read the diary and photos.'))+'</p>'+
+  '<details class="backup-encrypt"><summary>'+esc(uiCopy('🔒 改存成加密備份（需要設定密碼）','🔒 Save an encrypted copy instead (needs a password)'))+'</summary>'+
+  '<form data-form="encryptBackup"><p class="smallprint">'+esc(uiCopy('密碼不會存在 App、檔案或任何地方。忘記密碼就無法還原，PawDays 也救不回來。','The password is not stored in the app, the file or anywhere else. If you forget it, the backup cannot be restored, not even by PawDays.'))+'</p>'+
+  '<label class="field" for="encrypt-password">'+esc(uiCopy('備份密碼（8 字元以上）','Backup password (8+ characters)'))+'</label><input class="input" id="encrypt-password" type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required>'+
+  '<label class="field" for="encrypt-confirm">'+esc(uiCopy('再輸入一次','Enter it again'))+'</label><input class="input" id="encrypt-confirm" type="password" name="confirm" autocomplete="new-password" minlength="8" maxlength="128" required>'+
+  '<button class="button wide" type="submit">'+esc(uiCopy('建立加密備份','Create encrypted backup'))+'</button></form></details>';
+}
+async function encryptPreparedBackup(v){
+ const prepared=meta.preparedBackup;if(!prepared?.url)throw Error(uiCopy('請先重新建立完整備份','Please create the full backup again first.'));
+ if(String(v.password||'')!==String(v.confirm||''))throw Error(uiCopy('兩次輸入的密碼不一樣','The two passwords do not match.'));
+ checkBackupPassword(v.password);
+ if(meta.busy||meta.restoring||meta.exporting)throw Error('目前有其他資料操作進行中，請稍後再試');
+ meta.exporting=true;
+ try{
+  const source=prepared.file||await (await fetch(prepared.url)).blob();
+  const encrypted=await encryptBackupBlob(source,v.password);
+  if(meta.preparedBackup!==prepared)throw Error(uiCopy('備份已改變，請重新建立','The backup changed; please create it again.'));
+  const filename=prepared.filename.replace(/\.zip$/i,'')+'-encrypted.zip';
+  discardPreparedBackup();
+  const url=URL.createObjectURL(encrypted),file=typeof File!=='undefined'?new File([encrypted],filename,{type:'application/zip'}):null;
+  let shareable=false;try{shareable=Boolean(file&&navigator.canShare?.({files:[file]})&&typeof navigator.share==='function')}catch{}
+  meta.preparedBackup={url,file,filename,shareable,ownerId:prepared.ownerId,mode:prepared.mode,encrypted:true};
+  modal(uiCopy('加密備份已準備好','Encrypted backup ready'),
+   '<div class="card-note" data-backup-encrypted>'+esc(uiCopy('🔒 已用你的密碼加密（AES-256）。還原時需要同一個密碼；密碼遺失就無法打開。','🔒 Encrypted with your password (AES-256). Restoring needs the same password; if it is lost, the file cannot be opened.'))+'</div>'+
+   (shareable?'<button class="button wide" data-action="sharePreparedBackup">📱 '+esc(uiCopy('用 iPhone 分享功能儲存到「檔案」','Save to Files with iPhone Share'))+'</button>':'')+
+   '<a class="button wide backup-save-link" href="'+esc(url)+'" download="'+esc(filename)+'">⬇️ '+esc(uiCopy('下載加密備份','Download encrypted backup'))+'</a>'+
+   '<p class="smallprint">'+esc(uiCopy('建議另外把密碼記在安全的地方（例如密碼管理 App）。','Keep the password somewhere safe, such as a password manager.'))+'</p>');
+  toast(uiCopy('加密備份已準備好，請點選儲存按鈕','Encrypted backup ready; tap the save button.'),'success');
+ }finally{meta.exporting=false}
+}
 async function readGuestBackupFile(file){
  if(!file||typeof file.arrayBuffer!=='function'||file.size>60*1024*1024||file.size<22||!/\.zip$/i.test(file.name))throw Error('請選擇 60 MB 以下的 PawDays 原始 ZIP 備份');
- return inspectGuestArchive(window.PawDaysBackup.readZip(new Uint8Array(await file.arrayBuffer())));
+ let files=window.PawDaysBackup.readZip(new Uint8Array(await file.arrayBuffer()));
+ if(files.has('pawdays-encrypted.json')){
+  files=window.PawDaysBackup.readZip(await decryptBackupFiles(files,backupPasswords.get(file)));
+  if(files.has('pawdays-encrypted.json'))throw Error(uiCopy('備份不可重複加密','A backup cannot be encrypted twice.'));
+ }else if(files.has('payload.bin')||files.has('README.txt'))throw Error(uiCopy('備份檔案格式不正確','The backup file format is not valid.'));
+ return inspectGuestArchive(files);
 }
 
 function restoreDocumentFiles(rows){
@@ -4169,6 +4247,46 @@ async function cleanOrphans(btn){
  if(docs.length)try{await docDeleteMany(docs)}catch{left+=docs.length}
  meta.orphanScan=null;close();toast(uiCopy('已清除 '+(photos.length+docs.length-left)+' 個未使用的原檔'+(left?'；'+left+' 個未能清除':''),'Removed '+(photos.length+docs.length-left)+' unused files'+(left?'; '+left+' could not be removed':'')),left?'warning':'success');
 }
+/* PD-21-03: guest "delete everything on this device". Preview counts, recommend a backup first, typed confirmation
+   plus a checkbox, refuse while anything is running. Cloud accounts are untouched (account deletion is a separate,
+   not-yet-approved server change). */
+const ERASE_PHRASE='刪除全部資料';
+function guestEraseCounts(){const s=meta.state,records=TABLES.filter(t=>t!=='pets'&&t!=='media_assets').reduce((n,t)=>n+(s[t]||[]).length,0);let docs=0;try{docs=readDocs().length}catch{}
+ let keys=0;try{for(let i=0;i<localStorage.length;i++)if(String(localStorage.key(i)||'').startsWith('pawdays'))keys++}catch{}
+ return {pets:s.pets.length,records,photos:s.media_assets.length,docs,keys}}
+function eraseGuestSheet(){
+ if(meta.mode!=='guest'||meta.user)return modal(uiCopy('刪除本機資料','Delete on-device data'),'<div class="card-note" data-erase-cloud>'+esc(uiCopy('你目前登入雲端帳號。這裡只能刪除「本機試用」資料；雲端帳號刪除功能尚未開通，需要另外申請。','You are signed in to a cloud account. Only on-device trial data can be deleted here; cloud account deletion is not available yet.'))+'</div>');
+ const c=guestEraseCounts();
+ return modal(uiCopy('刪除本機全部資料','Delete all on-device data'),'<p class="caption" data-erase-counts>'+esc(uiCopy('這台裝置上目前有：毛孩 '+c.pets+' 隻、紀錄 '+c.records+' 筆、照片 '+c.photos+' 張、文件 '+c.docs+' 份。',`This device has: ${c.pets} pets, ${c.records} records, ${c.photos} photos, ${c.docs} documents.`))+'</p>'+
+  '<div class="card-note">'+esc(uiCopy('刪除後無法復原。建議先下載完整備份，並確認備份檔能打開。雲端帳號（如果有）不受影響。','This cannot be undone. Download a full backup first and check that it opens. Any cloud account is not affected.'))+'</div>'+
+  '<button class="button outline wide" type="button" data-action="exportFull">'+esc(uiCopy('先下載完整備份','Download a full backup first'))+'</button>'+
+  '<form data-form="eraseGuest"><label class="retention-check"><input type="checkbox" name="understand" value="yes" required><span>'+esc(uiCopy('我了解刪除後無法復原','I understand this cannot be undone'))+'</span></label>'+
+  '<label class="field" for="erase-confirm">'+esc(uiCopy('請輸入「'+ERASE_PHRASE+'」確認','Type “'+ERASE_PHRASE+'” to confirm'))+'</label><input class="input" id="erase-confirm" name="confirm_phrase" autocomplete="off" autocapitalize="off" spellcheck="false" required>'+
+  '<input type="hidden" name="fingerprint" value="'+esc(eraseFingerprint())+'">'+
+  '<button class="button danger wide" type="submit">'+esc(uiCopy('刪除這台裝置上的全部資料','Delete all data on this device'))+'</button></form>');
+}
+function eraseFingerprint(){const c=guestEraseCounts();return [c.pets,c.records,c.photos,c.docs,(meta.state.pets.map(p=>p.id).join('.'))].join(':')}
+function idbClearStore(dbName,store){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return resolve();const req=indexedDB.open(dbName,1);
+ req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(store))req.result.createObjectStore(store)};req.onerror=()=>reject(req.error);
+ req.onsuccess=()=>{const db=req.result;if(!db.objectStoreNames.contains(store)){db.close();return resolve()}const tx=db.transaction(store,'readwrite');tx.objectStore(store).clear();tx.oncomplete=()=>{db.close();resolve()};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error('IndexedDB clear failed'))}}})}
+async function eraseGuestAll(form,v){return withCustomTrackerLock(async()=>{
+ if(meta.mode!=='guest'||meta.user)throw Error(uiCopy('雲端帳號不能在這裡刪除，只能刪除本機試用資料','A cloud account cannot be deleted here.'));
+ if(meta.busy||meta.restoring||meta.exporting)throw Error(uiCopy('目前有其他資料操作進行中，請稍後再試','Another data task is running. Try again later.'));
+ if(meta.activeWalk||meta.walkSeconds>0||meta.walkSaveAttempt)throw Error(uiCopy('有進行中的活動計時，請先完成或取消','An activity timer is running. Finish or cancel it first.'));
+ if(v.understand!=='yes'||String(v.confirm_phrase||'').trim()!==ERASE_PHRASE)throw Error(uiCopy('確認文字不相符，未刪除任何資料','The confirmation text does not match. Nothing was deleted.'));
+ if(!form.isConnected||v.fingerprint!==eraseFingerprint())throw Error(uiCopy('資料在確認期間有變動，未刪除任何資料，請重新開啟','Data changed while confirming. Nothing was deleted.'));
+ meta.busy=true;const failed=[];
+ try{
+  for(const [db,store] of [['pawdays-v2-photos','images'],[DOC_DB,'files'],['pawdays-custom-tracker-data-v1','scopes']])try{await idbClearStore(db,store)}catch{failed.push(db)}
+  const keys=[];for(let i=0;i<localStorage.length;i++){const k=String(localStorage.key(i)||'');if(k.startsWith('pawdays'))keys.push(k)}
+  for(const k of keys)try{localStorage.removeItem(k)}catch{failed.push(k)}
+  for(const u of Object.values(meta.photoUrls||{}))try{URL.revokeObjectURL(u)}catch{}
+  meta.photoUrls={};meta.guestsPhotos=new Map();meta.state=fresh();meta.currentPet=null;meta.tab='home';
+ }finally{meta.busy=false}
+ if(failed.length)throw Error(uiCopy('部分資料未能刪除（'+failed.length+' 項），請重新整理後再試一次','Some data could not be deleted ('+failed.length+'). Reload and try again.'));
+ try{sessionStorage.setItem('pawdays-erased','1')}catch{}
+ close();location.reload();
+},true)}
 async function deleteGuestPetWithCustomData(form,v){return withCustomTrackerLock(async()=>{
  if(meta.mode!=='guest'||meta.user)throw Error('雲端帳號刪除毛孩尚未開通');
  if(!form.isConnected)throw Error('刪除畫面已關閉，請重新確認');if(meta.guestError)throw Error(meta.guestError);
@@ -4280,8 +4398,11 @@ if(type==='activityManual'){
  await write('walk_sessions',inject({pet_id:p.id,started_at:start.toISOString(),ended_at:end.toISOString(),duration_seconds:minutes*60,activity_type:kind,entry_mode:'manual',note}));
  await afterWrite(ACTIVITY[kind][1]+'紀錄已補登');return;
 }
+if(type==='encryptBackup')return encryptPreparedBackup(v);
+if(type==='eraseGuest')return eraseGuestAll(form,v);
 if(type==='verifyBackup'){
   if(meta.mode!=='guest'||meta.user)throw Error('僅限本機試用模式檢查這類備份');
+  if(v.archive_password)backupPasswords.set(v.archive,String(v.archive_password));
   const {data,restorePhotos,groups,restoreDocs,preferences,customTrackers}=await readGuestBackupFile(v.archive);
   if(meta.mode!=='guest'||meta.user)throw Error('帳號已切換，請重新檢查備份');
   const count=backupRecordCount(data,customTrackers);
@@ -4299,6 +4420,7 @@ if(type==='verifyBackup'){
 if(type==='restoreGuest'){
  if(meta.mode!=='guest'||v.accept!=='yes')throw Error('還原前請確認本機試用及資料保護條件');
  const file=form.elements.archive.files[0]||v.archive,initial=backupStorageSnapshot([STORE_KEY,PET_GROUP_KEY,DOC_KEY]),customInitialState=await customStoredState(),customInitial=customInitialState.raw;
+ if(v.archive_password&&file)backupPasswords.set(file,String(v.archive_password));
  if(!form._restoreReview){
   const checked=await readGuestBackupFile(file);
   if(meta.mode!=='guest'||meta.user||!form.isConnected||form.elements.archive.files[0]!==file||!backupStorageMatches(initial)||await customStoredRaw()!==customInitial)throw Error('選取的備份、帳號或本機資料已改變，請重新確認');
@@ -4528,7 +4650,7 @@ if(type==='goal'){const amt=fundWholeAmount(v.goal,true);await write('pets',{fun
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
 /* PD-23-07: one version string. The offline cache name is the source; sw.js must match (scripts/check_release_consistency.cjs). */
 function appVersion(){return OFFLINE_SHELL_CACHE.replace(/^pawdays-app-shell-/,'')}
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.3-dev-claude-batch2-20261104';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.4-dev-claude-batch3-20261105';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
@@ -4959,7 +5081,7 @@ if(action==='deletePetStart'){
   '<button class="button danger wide" type="submit">永久刪除這隻毛孩</button><button type="button" class="button outline wide" data-action="close">取消</button></form>');
 }
 if(['editDiary','editHealth','editMedication','editFund'].includes(action))return openModal(action,id);
-if(action==='restoreGuest'||action==='verifyBackup'||action==='storageCheck'||action==='orphanClean')return openModal(action);
+if(action==='restoreGuest'||action==='verifyBackup'||action==='storageCheck'||action==='orphanClean'||action==='eraseGuest')return openModal(action);
 if(action==='medCalendar')return openCalendarConfirm('med',id);
 if(action==='pickMinutes'){const input=document.querySelector('form[data-form=activityManual] [name=minutes]');if(input){input.value=String(Number(id));document.querySelectorAll('[data-action=pickMinutes]').forEach(b=>b.classList.toggle('on',b.dataset.id===id))}return}
 if(action==='addRoutine')return routineForm();
@@ -5018,7 +5140,19 @@ if(action==='dose'||action==='doseOn'){
   else if(record)saved=await write('medication_logs',doseDetailReady()?{status:'taken',given_at:action==='dose'?new Date().toISOString():null}:{status:'taken'},'update',record.id);
   else{
    const values={pet_id:m.pet_id,medication_id:m.id,dose_on:date,status:'taken',...(v25Ready()?{dose_time:slot||null}:{})};
-   saved=await write('medication_logs',meta.user?{...values,owner_id:meta.user.id}:values);
+   try{saved=await write('medication_logs',meta.user?{...values,owner_id:meta.user.id}:values)}
+   catch(error){
+    // PD-13-06: the server allows one log per medicine, day and time slot. Another device or family member
+    // got there first: show their record instead of a database error, and never add a second dose.
+    if(meta.mode!=='cloud'||error?.code!=='23505')throw error;
+    const existing=await doseConflictRecord(m,date,slot);
+    if(JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;
+    if(existing)meta.state.medication_logs=[...meta.state.medication_logs.filter(r=>r.id!==existing.id),existing];
+    render();if(taskSheetIsCurrent(taskSheet))refreshTodayTasksModal();
+    const who=existing?.status==='taken'?uiCopy('已記錄為已吃藥','already marked as taken'):existing?uiCopy('已有其他狀態的紀錄','already has another status'):uiCopy('已有紀錄','already has a record');
+    toast(uiCopy('這個時段在其他裝置或由家人'+who+'，沒有重複新增。請確認後再決定是否修改。','This dose was '+who+' on another device or by a family member. Nothing was added twice; please check before changing it.'),'info');
+    return;
+   }
   }
   if(JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;
   if(meta.mode==='cloud'){
@@ -5148,8 +5282,8 @@ window.visualViewport?.addEventListener('resize',syncUsableViewport);window.visu
 document.addEventListener('toggle',event=>{if(event.target.matches?.('details[open]'))fitSharePreview(event.target.closest('.modal'));},true);
 let renderedLocalDay=localDate();
 setInterval(()=>{const day=localDate();if(day!==renderedLocalDay&&!meta.modal){renderedLocalDay=day;render()}const n=$('timer');if(n)n.textContent=timerString(walkElapsed())},500);
-window.addEventListener('offline',()=>{updateConnectionUI();toast('目前離線；雲端資料不會自動保存')});
-window.addEventListener('online',()=>{updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
+window.addEventListener('offline',()=>{if(meta.mode==='cloud'){meta.cloudStale=true;render()}updateConnectionUI();toast('目前離線；雲端資料不會自動保存')});
+window.addEventListener('online',()=>{if(meta.mode==='cloud')render();updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(appearancePrefs().mode==='system')applyAppearance()});
 window.addEventListener('pagehide',checkpointWalk);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')checkpointWalk()});setInterval(()=>{if(meta.activeWalk)checkpointWalk()},10000);
 loadGuest();render();loadLocalAvatars();if(configured)initializeCloud();
@@ -5159,3 +5293,4 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 
 
 let dailyReminderView='';setInterval(()=>{if(document.visibilityState!=='visible'||meta.modal||!currentPet()||!['home','health'].includes(meta.tab))return;const key=dailyReminderKey()+localDate()+dailyReminderDue()+new Date().getHours()+':'+new Date().getMinutes();if(key!==dailyReminderView){dailyReminderView=key;render()}},30000);
+try{if(sessionStorage.getItem('pawdays-erased')){sessionStorage.removeItem('pawdays-erased');setTimeout(()=>toast(uiCopy('這台裝置上的 PawDays 資料已全部刪除','All PawDays data on this device was deleted')),300)}}catch{}

@@ -11,7 +11,7 @@
 | PD-01-03 | 繁中台灣優先 | 已有部分實作／待完整驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-01-04 | 醫療資訊界線 | 已有部分實作／待完整驗收 | tests/test_content_guards.py | docs/CLAUDE_TEN_ITEMS_20261103.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-01-05 | 零廣告與隱私預設 | 已有部分實作／待完整驗收 | tests/test_content_guards.py | docs/CLAUDE_TEN_ITEMS_20261103.md<br>docs/WORK_SPLIT_20261031.md |
-| PD-01-06 | 發行範圍鎖定 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
+| PD-01-06 | 發行範圍鎖定 | 已有部分實作／待完整驗收 | scripts/check_release_scope.cjs | docs/CLAUDE_BATCH3_20261105.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-02-01 | 五個底部分頁 | 已有部分實作／待完整驗收 | tests/test_tabs_memories.py | docs/CLAUDE_BATCH2_20261104.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-02-02 | 最少首次建立資料 | 已有部分實作／待完整驗收 | tests/test_first_run_minimal.py | docs/CLAUDE_TEN_ITEMS_20261103.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-02-03 | 略過後可補齊 | 已有部分實作／待完整驗收 | tests/test_first_run_minimal.py | app.js<br>docs/CLAUDE_TEN_ITEMS_20261103.md<br>docs/WORK_SPLIT_20261031.md |
@@ -95,12 +95,12 @@
 | PD-12-05 | 精簡設定入口 | 已有部分實作／待完整驗收 | tests/test_settings_entry.py | docs/CLAUDE_TEN_ITEMS_20261103.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-12-06 | 功能發現與說明 | 已有部分實作／待完整驗收 | tests/test_grouped_observations.py | docs/GROUPED_OBSERVATIONS.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-13-01 | 家庭與毛孩授權模型 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
-| PD-13-02 | 角色權限 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
+| PD-13-02 | 角色權限 | 已有部分實作／待完整驗收 | tests/check_role_matrix_pglite.mjs | docs/CLAUDE_BATCH3_20261105.md<br>docs/ROLE_PERMISSION_MATRIX.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-13-03 | 邀請連結 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-13-04 | 接受與移除成員 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-13-05 | 記錄者與修改軌跡 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
-| PD-13-06 | 避免重複餵食給藥 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
-| PD-13-07 | 離線協作狀態 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
+| PD-13-06 | 避免重複餵食給藥 | 已有部分實作／待完整驗收 | tests/test_dose_conflict_sync.py | app.js<br>docs/CLAUDE_BATCH3_20261105.md<br>docs/WORK_SPLIT_20261031.md |
+| PD-13-07 | 離線協作狀態 | 已有部分實作／待完整驗收 | tests/test_dose_conflict_sync.py | app.js<br>docs/CLAUDE_BATCH3_20261105.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-13-08 | 擁有人移交與離開 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-13-09 | 跨家庭隔離測試 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-13-10 | 撤權後資料處理 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
@@ -141,7 +141,7 @@
 | PD-19-04 | 完整在地化 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-19-05 | 幣別範圍定案 | 待規格定案 | — | docs/WORK_SPLIT_20261031.md |
 | PD-19-06 | 語系切換資料相容 | 已有部分實作／待完整驗收 | tests/test_backup_preferences_restore.py<br>tests/test_frontend_handoff.py | docs/BACKUP_PREFERENCES_V8_20261031.md<br>docs/WORK_SPLIT_20261031.md |
-| PD-20-01 | 完整離線能力範圍 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
+| PD-20-01 | 完整離線能力範圍 | 已有部分實作／待完整驗收 | tests/test_offline_scope.py | docs/CLAUDE_BATCH3_20261105.md<br>docs/OFFLINE_SCOPE.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-20-02 | 登入帳號離線佇列 | 已有部分實作／待完整驗收 | tests/check_offline_ops_pglite.mjs<br>tests/test_offline_queue.py | docs/OFFLINE_QUEUE_V30.md<br>docs/STATUS.md<br>docs/WORK_SPLIT_20261031.md<br>offline-queue.js<br>supabase/patches/v30-offline-op-ledger-approval-required.sql |
 | PD-20-03 | 衝突與協作同步 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md<br>supabase/patches/v30-offline-op-ledger-approval-required.sql |
 | PD-20-04 | 免費完整 ZIP 備份 | 已有部分實作／待完整驗收 | tests/test_archive_backup.py<br>tests/test_backup_preferences.py<br>tests/test_backup_preferences_restore.py<br>tests/test_custom_trackers_backup.py<br>tests/test_custom_trackers_concurrency.py<br>tests/test_group_backup.py | docs/BACKUP_PREFERENCES_V8_20261031.md<br>docs/CUSTOM_TRACKERS_20261031.md<br>docs/STATUS.md<br>docs/V261_OBSERVATIONS.md<br>docs/V29_RECORD_ARCHIVE.md<br>docs/WORK_SPLIT_20261031.md |
@@ -149,11 +149,11 @@
 | PD-20-06 | 訪客恢復 | 已有部分實作／待完整驗收 | tests/test_backup_preferences.py<br>tests/test_backup_preferences_restore.py<br>tests/test_custom_trackers_backup.py<br>tests/test_custom_trackers_concurrency.py | docs/BACKUP_PREFERENCES_V8_20261031.md<br>docs/CUSTOM_TRACKERS_20261031.md<br>docs/V261_OBSERVATIONS.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-20-07 | 雲端安全恢復 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-20-08 | 跨版本與跨裝置恢復 | 已有部分實作／待完整驗收 | tests/test_backup_preferences.py<br>tests/test_backup_preferences_restore.py<br>tests/test_custom_trackers_backup.py<br>tests/test_custom_trackers_concurrency.py | docs/BACKUP_PREFERENCES_V8_20261031.md<br>docs/CUSTOM_TRACKERS_20261031.md<br>docs/V261_OBSERVATIONS.md<br>docs/WORK_SPLIT_20261031.md |
-| PD-20-09 | 備份加密與說明 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
+| PD-20-09 | 備份加密與說明 | 已有部分實作／待完整驗收 | tests/test_backup_encryption.py | app.js<br>docs/CLAUDE_BATCH3_20261105.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-20-10 | 恢復演練 | 已有部分實作／待完整驗收 | tests/test_backup_ungated_drill.py | docs/CLAUDE_TEN_ITEMS_20261103.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-21-01 | 正式登入可靠性 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-21-02 | 權限與私密儲存 | 待開發／待驗收 | tests/check_rls_rollback_script_pglite.mjs | docs/SECURITY_AUDIT_2026-10-30.md<br>docs/STATUS.md<br>docs/WORK_SPLIT_20261031.md<br>supabase/checks/rls-two-account-rollback.sql |
-| PD-21-03 | 安全刪除帳號 | 待開發／待驗收 | tests/check_safe_deletion_pglite.mjs | docs/SAFE_DELETION_V33.md<br>docs/STATUS.md<br>docs/WORK_SPLIT_20261031.md<br>supabase/patches/v33-safe-deletion-approval-required.sql |
+| PD-21-03 | 安全刪除帳號 | 已有部分實作／待完整驗收 | tests/check_safe_deletion_pglite.mjs<br>tests/test_guest_erase_all.py | app.js<br>docs/CLAUDE_BATCH3_20261105.md<br>docs/SAFE_DELETION_V33.md<br>docs/STATUS.md<br>docs/WORK_SPLIT_20261031.md<br>supabase/patches/v33-safe-deletion-approval-required.sql |
 | PD-21-04 | 安全刪除毛孩及附件 | 已有部分實作／待完整驗收 | tests/test_custom_trackers_backup.py<br>tests/test_custom_trackers_concurrency.py<br>tests/test_gallery_paging_orphans.py<br>tests/test_guest_pet_delete.py | app.js<br>docs/CLAUDE_BATCH2_20261104.md<br>docs/CUSTOM_TRACKERS_20261031.md<br>docs/SAFE_DELETION_V33.md<br>docs/WORK_SPLIT_20261031.md<br>supabase/patches/v33-safe-deletion-approval-required.sql |
 | PD-21-05 | 工作階段與非同步隔離 | 已有部分實作／待完整驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-21-06 | 公開隱私與服務條款 | 已有部分實作／待完整驗收 | — | docs/CLAUDE_BATCH2_20261104.md<br>docs/PRIVACY_TERMS_DRAFT_20261104.md<br>docs/WORK_SPLIT_20261031.md |
@@ -167,9 +167,9 @@
 | PD-22-06 | 付費模式定案 | 待規格定案 | — | docs/WORK_SPLIT_20261031.md |
 | PD-22-07 | 付費體驗與還原購買 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-22-08 | 資料權利不受付費牆攔阻 | 已有部分實作／待完整驗收 | tests/test_backup_ungated_drill.py | docs/CLAUDE_TEN_ITEMS_20261103.md<br>docs/WORK_SPLIT_20261031.md |
-| PD-23-01 | 資料庫升級及回退 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
+| PD-23-01 | 資料庫升級及回退 | 已有部分實作／待完整驗收 | tests/check_patch_rollbacks_pglite.mjs | docs/CLAUDE_BATCH3_20261105.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-23-02 | 原資料無損遷移 | 已有部分實作／待完整驗收 | tests/test_legacy_lossless.py | docs/CLAUDE_BATCH2_20261104.md<br>docs/WORK_SPLIT_20261031.md |
-| PD-23-03 | 瀏覽器與原生測試 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
+| PD-23-03 | 瀏覽器與原生測試 | 已有部分實作／待完整驗收 | scripts/check_test_coverage.py | docs/CLAUDE_BATCH3_20261105.md<br>docs/TEST_MATRIX.md<br>docs/WORK_SPLIT_20261031.md |
 | PD-23-04 | iPhone 完整實機驗收 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-23-05 | 雙帳號與家庭實測 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-23-06 | 長期與邊界資料 | 已有部分實作／待完整驗收 | tests/test_boundary_data.py | app.js<br>docs/CLAUDE_TEN_ITEMS_20261103.md<br>docs/WORK_SPLIT_20261031.md |
@@ -179,4 +179,4 @@
 | PD-23-10 | 公開發行決定 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
 | PD-24-01 | 寵物群組需求決定 | 已有部分實作／待完整驗收 | tests/check_pet_groups_pglite.mjs<br>tests/test_group_backup.py<br>tests/test_group_home_identity.py<br>tests/test_group_walk_obs.py<br>tests/test_guest_pet_groups.py | app.js<br>docs/CLAUDE_GROUP_REPORT_20261030.md<br>docs/LANE_24_PET_GROUPS.md<br>docs/STATUS.md<br>docs/WORK_SPLIT_20261031.md<br>supabase/patches/v32-pet-groups-approval-required.sql |
 | PD-24-02 | 禁止項維持排除 | 已有部分實作／待完整驗收 | tests/test_content_guards.py | docs/CLAUDE_TEN_ITEMS_20261103.md<br>docs/WORK_SPLIT_20261031.md |
-| PD-24-03 | 參考產品能力覆核 | 待開發／待驗收 | — | docs/WORK_SPLIT_20261031.md |
+| PD-24-03 | 參考產品能力覆核 | 已有部分實作／待完整驗收 | — | docs/CLAUDE_BATCH3_20261105.md<br>docs/REFERENCE_PRODUCT_REVIEW.md<br>docs/WORK_SPLIT_20261031.md |

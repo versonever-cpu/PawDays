@@ -105,12 +105,14 @@
           "module": "產品範圍與完成定義",
           "title": "發行範圍鎖定",
           "acceptance_criteria": "本文件的待定義項須先形成具體規格並驗收；不得以隱藏入口、假資料或即將推出取代完成。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：推出範圍鎖：已發布檔案不得有「即將推出」、TODO、console.log、假資料字樣、沒有處理程式或被隱藏的按鈕；--release 時「尚未開通」也算失敗（目前 36 處）；scripts/check_release_scope.cjs，已加入 CI。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
           "notes": ""
         }
       ]
@@ -1490,15 +1492,17 @@
           "module": "家庭共享與協作",
           "title": "角色權限",
           "acceptance_criteria": "擁有人、照護者、唯讀各自可讀寫的紀錄、照片、邀請與匯出有矩陣及測試。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [
             "PD-21-02",
             "PD-23-01"
           ],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：權限矩陣：擁有者／照顧者／檢視者／陌生人 × 10 張表 × 讀／新增／修改／刪除共 160 格逐格實測，另驗證成員管理權限；docs/ROLE_PERMISSION_MATRIX.md、tests/check_role_matrix_pglite.mjs。依據 v28 草稿，未套用正式庫，沒有介面。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
           "notes": ""
         },
         {
@@ -1554,15 +1558,17 @@
           "module": "家庭共享與協作",
           "title": "避免重複餵食給藥",
           "acceptance_criteria": "伺服器唯一性與併發控制防止同一時段被重複完成；衝突有清楚提示。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [
             "PD-21-02",
             "PD-23-01"
           ],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：同一劑藥兩台裝置或家人先記錄：雲端唯一索引擋下後顯示既有紀錄與說明，不顯示資料庫錯誤、不重複新增；其他錯誤照常回報；tests/test_dose_conflict_sync.py（假雲端）。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
           "notes": ""
         },
         {
@@ -1570,15 +1576,17 @@
           "module": "家庭共享與協作",
           "title": "離線協作狀態",
           "acceptance_criteria": "無法取得最新資料時顯示尚未同步，不宣稱尚未餵食或尚未給藥。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [
             "PD-21-02",
             "PD-23-01"
           ],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：雲端離線、讀取中或離線後尚未重新讀取時，吃藥按鈕顯示「未同步・無法確認」而不是「待吃藥」；本機試用不受影響；tests/test_dose_conflict_sync.py。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
           "notes": ""
         },
         {
@@ -2236,12 +2244,14 @@
           "module": "離線、備份與恢復",
           "title": "完整離線能力範圍",
           "acceptance_criteria": "明定訪客與登入帳號可離線讀寫項目；目前雲端離線不能寫入的限制須在推出前補齊並驗證。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：離線能力範圍表：本機試用離線可讀寫；雲端離線只能看已讀取的資料，新增／修改／刪除在連線前就擋下；docs/OFFLINE_SCOPE.md、tests/test_offline_scope.py。雲端離線佇列（v30）未套用。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
           "notes": ""
         },
         {
@@ -2361,12 +2371,14 @@
           "module": "離線、備份與恢復",
           "title": "備份加密與說明",
           "acceptance_criteria": "決定並實作加密選項與密碼遺失行為；未加密檔案清楚標示，金鑰不隨檔明文保存。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：完整備份可選擇加密（AES-256-GCM＋PBKDF2 60 萬次）；未加密備份明確標示；錯密碼、沒密碼、被竄改、降低迭代次數都拒絕；空白裝置用正確密碼還原；密碼不存任何地方；tests/test_backup_encryption.py。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
           "notes": ""
         },
         {
@@ -2427,13 +2439,14 @@
           "module": "帳號、資安與資料生命週期",
           "title": "安全刪除帳號",
           "acceptance_criteria": "可發起帳號及資料刪除，明示影響，處理家庭擁有權、照片文件、快取及未完成工作。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
+          "owner": "Claude",
           "evidence": [
-            "2026-10-30 Claude：pawdays_delete_my_data（預覽、確認詞、指紋）＋storage_cleanup_queue 草案；Auth 刪除需管理端。證據：docs/SAFE_DELETION_V33.md；supabase/patches/v33-safe-deletion-approval-required.sql；tests/check_safe_deletion_pglite.mjs。未套用、前端未做。"
+            "2026-10-30 Claude：pawdays_delete_my_data（預覽、確認詞、指紋）＋storage_cleanup_queue 草案；Auth 刪除需管理端。證據：docs/SAFE_DELETION_V33.md；supabase/patches/v33-safe-deletion-approval-required.sql；tests/check_safe_deletion_pglite.mjs。未套用、前端未做。",
+            "2026-11-05 Claude：本機試用「刪除這台裝置上的全部資料」：預覽數量、建議先備份、輸入確認詞＋勾選、忙碌／計時中／資料變動時拒絕；清除 pawdays 開頭的本機資料與照片、文件、自訂追蹤資料庫；tests/test_guest_erase_all.py。雲端帳號刪除仍是 v33 草稿，未開通。 見 docs/CLAUDE_BATCH3_20261105.md。"
           ],
           "notes": ""
         },
@@ -2661,12 +2674,14 @@
           "module": "工程交付與發行驗收",
           "title": "資料庫升級及回退",
           "acceptance_criteria": "每次 schema／RLS 變更先提供精確補丁、測試、既有資料保留驗證及回退方案，依授權套用。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 7,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：SQL 草稿回滾驗證：8 份未上線草稿（v28–v36）各套用兩次不變、由新到舊回滾後資料庫結構與套用前完全相同、假資料不變；修正 v32 回滾漏刪函式；tests/check_patch_rollbacks_pglite.mjs。只在 PGlite，未碰正式庫。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
           "notes": ""
         },
         {
@@ -2689,12 +2704,14 @@
           "module": "工程交付與發行驗收",
           "title": "瀏覽器與原生測試",
           "acceptance_criteria": "Chromium、WebKit 及首發原生平台測試通過；模擬器結果與真機證據分開。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 7,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：測試覆蓋檢查：每個 tests/test_*、check_* 都必須在 CI 執行，列出 WebKit 覆蓋；scripts/check_test_coverage.py、docs/TEST_MATRIX.md。模擬瀏覽器不是 iPhone 證據。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
           "notes": ""
         },
         {
@@ -3013,12 +3030,14 @@
           "module": "原清單排除項與決策紀錄",
           "title": "參考產品能力覆核",
           "acceptance_criteria": "對照 PetnotePlus 功能時區分已觀察、推論與未確認；不把錄影中的操作中斷或選值誤寫成已成功保存。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：參考產品逐點核對：每點標示親眼看到／推論／未確認，並對照 PawDays 現況；docs/REFERENCE_PRODUCT_REVIEW.md。沒有重新操作對方 App。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
           "notes": ""
         }
       ]

@@ -233,6 +233,7 @@ commit;
 -- 回滾（群組只是集合，刪除不影響任何紀錄；一起記錄產生的紀錄會保留在各毛孩下）：
 -- begin;
 -- drop function if exists public.pawdays_group_record(uuid, uuid, text, jsonb, text);
+-- drop function if exists pawdays_private.group_batch_record(uuid, uuid, uuid, text, text, uuid[], uuid[]);
 -- drop table if exists public.pet_group_batches;
 -- drop table if exists public.pet_group_members;
 -- drop table if exists public.pet_groups;

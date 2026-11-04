@@ -13,4 +13,7 @@ begin;
 set local lock_timeout = '5s';
 create index if not exists media_assets_diary_idx on public.media_assets(diary_id, pet_id, owner_id) where diary_id is not null;
 commit;
--- 回滾：drop index if exists public.media_assets_diary_idx;
+-- 回滾（只刪索引，不影響資料；刪日記會變回較慢）：
+-- begin;
+-- drop index if exists public.media_assets_diary_idx;
+-- commit;

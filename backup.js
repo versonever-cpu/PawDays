@@ -53,7 +53,7 @@ function readZip(bytes){
   if(flags!==0x0800||method!==0||compressed!==expanded||!valid(position,46+n+extra+comment))throw Error('僅接受 PawDays 產生的未壓縮 ZIP');
   const name=decoder.decode(bytes.subarray(position+46,position+46+n));
   const isDoc=/^documents\/[a-zA-Z0-9_-]{1,128}\.(pdf|jpg|png|webp)$/.test(name);
-  if(names.has(name)||!(name==='records.json'||isDoc||/^photos\/[a-zA-Z0-9-]{1,128}\.(jpg|png|webp)$/.test(name)))throw Error('包含重複或不允許的備份路徑');
+  if(names.has(name)||!(name==='records.json'||name==='pawdays-encrypted.json'||name==='payload.bin'||name==='README.txt'||isDoc||/^photos\/[a-zA-Z0-9-]{1,128}\.(jpg|png|webp)$/.test(name)))throw Error('包含重複或不允許的備份路徑');
   names.add(name);
   if(!valid(local,30)||u32(local)!==0x04034b50||u16(local+6)!==flags||u16(local+8)!==method)throw Error('照片區塊格式不一致');
   const ln=u16(local+26),le=u16(local+28),start=local+30+ln+le;
@@ -68,7 +68,8 @@ function readZip(bytes){
   entries.set(name,payload);
   position+=46+n+extra+comment;
  }
- if(position!==end||!entries.has('records.json'))throw Error('ZIP 目錄不完整');
+ const wrapper=entries.has('pawdays-encrypted.json')||entries.has('payload.bin')||entries.has('README.txt');
+ if(position!==end||(wrapper?!(entries.has('pawdays-encrypted.json')&&entries.has('payload.bin')&&entries.size===(entries.has('README.txt')?3:2)):!entries.has('records.json')))throw Error('ZIP 目錄不完整');
  return entries;
 }
 

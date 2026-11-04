@@ -151,3 +151,17 @@ do $$ begin
 end $$;
 
 commit;
+
+-- 回滾（會刪除所有成員、邀請與「由誰記錄」欄位；先匯出再執行。政策引用 pawdays_pet_role，所以先刪政策再刪函式）：
+-- begin;
+-- drop policy if exists pawdays_member_file_read on storage.objects;
+-- drop policy if exists medication_logs_caregiver_delete on public.medication_logs;
+-- drop policy if exists medication_logs_caregiver_insert on public.medication_logs;
+-- alter table public.medication_logs drop column if exists recorded_by;
+-- do $$ declare t text; begin foreach t in array array['diary_entries','health_records','medications','medication_logs','fund_transactions','walk_sessions','media_assets','health_observations','care_routines'] loop if to_regclass('public.'||t) is not null then execute format('drop policy if exists %I on public.%I', t||'_member_read', t); end if; end loop; end $$;
+-- drop policy if exists pets_member_read on public.pets;
+-- drop function if exists public.pawdays_accept_invite(text, text);
+-- drop table if exists public.pet_invites;
+-- drop table if exists public.pet_members;
+-- drop function if exists public.pawdays_pet_role(uuid);
+-- commit;
