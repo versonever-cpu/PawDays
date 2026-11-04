@@ -18,7 +18,7 @@ class Quiet(SimpleHTTPRequestHandler):
 def launch(pw):
     return pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
 PUT="""async ([db,store,key])=>new Promise((res,rej)=>{const r=indexedDB.open(db,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(store))r.result.createObjectStore(store)};
- r.onsuccess=()=>{const t=r.result.transaction(store,'readwrite');t.objectStore(store).put(new Blob(['x']),key);t.oncomplete=()=>{r.result.close();res()};t.onerror=()=>rej(t.error)}})"""
+ r.onsuccess=()=>{const t=r.result.transaction(store,'readwrite');t.objectStore(store).put('fake-bytes',key);t.oncomplete=()=>{r.result.close();res()};t.onerror=t.onabort=()=>rej(Error('idb put failed: '+(t.error&&t.error.name)))};r.onerror=()=>rej(Error('idb open failed: '+(r.error&&r.error.name)))})"""
 with tempfile.TemporaryDirectory() as td:
     t=Path(td)
     for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest']: shutil.copy(ROOT/f,t/f)
