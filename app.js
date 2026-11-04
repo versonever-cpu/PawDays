@@ -3454,7 +3454,8 @@ const SHARE_AREAS=[['can_diary','diary','寫日記（含照片）','Diary & phot
 const SHARE_TABLE_AREA={diary_entries:'diary',media_assets:'diary',health_observations:'observe',medication_logs:'dose',health_records:'health',walk_sessions:'activity'};
 const SHARE_MAX=15,JOIN_KEY='pawdays-join',INVITE_DAYS=7;
 function shareAreaLabel(area){const a=SHARE_AREAS.find(x=>x[1]===area);return a?uiCopy(a[2],a[3]):area}
-function isSharedPet(pet){return meta.mode==='cloud'&&!!pet&&!!meta.user&&!!pet.owner_id&&pet.owner_id!==meta.user.id}
+// 只有讀到家人共享資料後，才把別人的毛孩視為共享；沒有 v28 時資料庫只會回傳自己的毛孩
+function isSharedPet(pet){return meta.mode==='cloud'&&meta.sharing?.available===true&&!!pet&&!!meta.user&&!!pet.owner_id&&pet.owner_id!==meta.user.id}
 function petOwnerOf(petId){return meta.state.pets.find(p=>p.id===petId)?.owner_id||meta.user?.id}
 function petMembers(petId){return (meta.sharing?.rows||[]).filter(m=>m.pet_id===petId)}
 function myMembership(petId){return petMembers(petId).find(m=>m.member_id===meta.user?.id)||null}
@@ -3494,13 +3495,13 @@ async function sha256Hex(text){const d=await crypto.subtle.digest('SHA-256',new 
 function captureJoinCode(){try{const m=/^#join=([A-Za-z0-9]{24,64})$/.exec(location.hash||'');if(!m)return;sessionStorage.setItem(JOIN_KEY,m[1]);history.replaceState(null,'',location.pathname+location.search)}catch{}}
 function pendingJoinCode(){try{const c=sessionStorage.getItem(JOIN_KEY);return /^[A-Za-z0-9]{24,64}$/.test(c||'')?c:null}catch{return null}}
 function clearJoinCode(){try{sessionStorage.removeItem(JOIN_KEY)}catch{}}
-function sharingContext(){if(meta.mode!=='cloud'||!meta.user)throw Error(uiCopy('家人共享需要登入雲端帳號','Family sharing needs a cloud account'));if(meta.cloudStatus!=='ready'||navigator.onLine===false)throw Error(uiCopy('請連線並重新讀取雲端紀錄後再試','Go online and refresh first'));if(!meta.sharing?.available)throw Error(uiCopy('家人共享尚未開通','Family sharing is not available yet'));return {user:meta.user.id}}
+function sharingContext(){if(meta.mode!=='cloud'||!meta.user)throw Error(uiCopy('家人共享需要登入雲端帳號','Family sharing needs a cloud account'));if(meta.cloudStatus!=='ready'||navigator.onLine===false)throw Error(uiCopy('請連線並重新讀取雲端紀錄後再試','Go online and refresh first'));if(!meta.sharing?.available)throw Error(uiCopy('目前讀不到家人共享資料，請重新讀取雲端紀錄後再試','Family sharing data could not be read; refresh and try again'));return {user:meta.user.id}}
 function sharingAlive(ctx){return meta.mode==='cloud'&&meta.user?.id===ctx.user}
 function familySheet(petId){
  const p=meta.state.pets.find(x=>x.id===petId)||currentPet();if(!p)throw Error('請先建立毛孩');
  const title=uiCopy('家人共享','Family sharing')+'：'+p.name;
  if(meta.mode!=='cloud')return modal(title,'<div class="card-note">'+esc(uiCopy('家人共享需要登入雲端帳號。本機試用的資料只存在這台裝置，無法分享給家人。','Family sharing needs a cloud account. Trial data stays on this device only.'))+'</div>');
- if(!meta.sharing?.available)return modal(title,'<div class="card-note" data-family-unavailable>'+esc(uiCopy('家人共享尚未開通（雲端資料庫尚未更新）。開通後，主照顧者可以邀請家人，並逐項開放寫日記、健康觀察、吃藥等權限。','Family sharing is not available yet.'))+'</div>');
+ if(!meta.sharing?.available)return modal(title,'<div class="card-note" data-family-unavailable>'+esc(uiCopy('目前讀不到家人共享資料。請到「帳號與資料安全」按「立即重新讀取雲端紀錄」後再試。','Family sharing data could not be read. Refresh cloud records and try again.'))+'</div>');
  const members=petMembers(p.id);
  if(isSharedPet(p)){const me=myMembership(p.id);
   return modal(title,'<div class="card-note">'+esc(uiCopy('這隻毛孩由主照顧者管理。你可以查看全部紀錄與照片。','The primary caregiver manages this pet. You can view every record and photo.'))+'</div><h3 class="settings-group">'+esc(uiCopy('主照顧者開放給你的權限','What you can add'))+'</h3><ul class="family-perms-view" data-family-mine>'+SHARE_AREAS.map(a=>'<li>'+(me?.[a[0]]?'✅ ':'— ')+esc(uiCopy(a[2],a[3]))+'</li>').join('')+'</ul><p class="smallprint">'+esc(uiCopy('你只能修改或刪除自己記錄的紀錄。毛孩資料、藥品清單、例行照護和基金只有主照顧者能改。','You can only change entries you recorded.'))+'</p><button class="button danger wide" data-action="familyLeave" data-id="'+esc(p.id)+'">'+esc(uiCopy('退出這隻毛孩的家人共享','Leave this shared pet'))+'</button>')}
@@ -3557,7 +3558,7 @@ async function familyLeave(petId,button){
  if(!sharingAlive(ctx))return;close();await loadCloud();toast(uiCopy('已退出，不會再看到「'+p.name+'」','You left '+p.name),'success')}
 function familyJoinSheet(){const code=pendingJoinCode();if(!code)return;
  if(meta.mode!=='cloud')return modal(uiCopy('家人邀請','Family invite'),'<div class="card-note" data-join-needs-login>'+esc(uiCopy('你收到一個家人共享邀請。請先在「帳號與資料安全」登入雲端帳號，登入後會再詢問是否加入。','Sign in to a cloud account first; you will be asked again after signing in.'))+'</div><button class="button wide" data-action="account">'+esc(uiCopy('前往登入','Sign in'))+'</button><button class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('不加入','Ignore'))+'</button>');
- if(!meta.sharing?.available)return modal(uiCopy('家人邀請','Family invite'),'<div class="card-note">'+esc(uiCopy('家人共享尚未開通，暫時無法加入。','Family sharing is not available yet.'))+'</div><button class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('關閉','Close'))+'</button>');
+ if(!meta.sharing?.available)return modal(uiCopy('家人邀請','Family invite'),'<div class="card-note">'+esc(uiCopy('目前讀不到家人共享資料，暫時無法加入。請重新讀取雲端紀錄後再打開邀請連結。','Family sharing data could not be read; refresh and open the invite link again.'))+'</div><button class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('關閉','Close'))+'</button>');
  return modal(uiCopy('加入家人共享','Join family sharing'),'<div class="card-note">'+esc(uiCopy('加入後你可以查看這隻毛孩的紀錄與照片。能新增哪些內容由主照顧者決定，預設只能看。','After joining you can view this pet. The primary caregiver decides what you can add.'))+'</div><form data-form="familyJoin">'+field(uiCopy('主照顧者看到的你的稱呼','Your name shown to the caregiver'),'display_name','text','maxlength="40" required placeholder="'+esc(uiCopy('例如：媽媽','e.g. Mum'))+'"')+'<button class="button wide" type="submit">'+esc(uiCopy('加入','Join'))+'</button><button type="button" class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('不加入','Ignore'))+'</button></form>')}
 async function familyJoin(form,v){
  const ctx=sharingContext(),code=pendingJoinCode();if(!code)throw Error(uiCopy('找不到邀請，請重新打開邀請連結','Invite not found'));
