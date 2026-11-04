@@ -886,6 +886,7 @@ const LOCALES={
 function localePack(id){return Object.hasOwn(LOCALES,id)?LOCALES[id]:LOCALES['zh-TW']}
 function currentLocale(){try{const id=localStorage.getItem('pawdays-locale:'+appearanceScope());if(Object.hasOwn(LOCALES,id))return id}catch{}return 'zh-TW'}
 function t(key,vars){let text=localePack(currentLocale()).strings[key]??LOCALES['zh-TW'].strings[key]??key;if(vars)for(const [name,value] of Object.entries(vars))text=text.split('{'+name+'}').join(String(value));return text}
+function uiCopy(zh,en){return currentLocale()==='en'?en:zh}
 const tr=t; // event listeners often bind the target to t; use tr there so the translator stays reachable.
 function applyChrome(){const id=currentLocale(),pack=localePack(id);document.documentElement.lang=pack.html;document.documentElement.dataset.locale=id;const tabs={home:t('tab.home'),diary:t('tab.diary'),health:t('tab.health'),walk:t('tab.walk'),fund:t('tab.fund')};document.querySelectorAll('.tabbar [data-tab]').forEach(btn=>{const label=btn.querySelector('small');if(label&&tabs[btn.dataset.tab])label.textContent=tabs[btn.dataset.tab]});const brand=document.querySelector('.identity small');if(brand)brand.textContent=t('brand.tagline')}
 const ACCENTS=[['forest','accent.forest','#416b54'],['blue','accent.blue','#315d86'],['plum','accent.plum','#6b4b78'],['clay','accent.clay','#7a4032'],['tide','accent.tide','#1e5c64']];
@@ -1879,7 +1880,7 @@ function todayTaskOverview(){
 function todayTaskEntry(t){
  const routine=t.id.startsWith('routine:')?routineRows().find(r=>r.id===t.recordId):null,med=t.id.startsWith('med:'),done=t.state==='done';let control;
  if(routine)control=routineDoneControl(routine,'mini-button',t.slot);
- else if(med)control='<button type="button" class="mini-button dose-check'+(done?' done':'')+'" data-action="dose" data-view-day="'+localDate()+'" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot)+'" aria-pressed="'+done+'" aria-label="'+esc(t.label+' '+t.slot+(done?' 取消已吃藥':' 記錄已吃藥'))+'">'+(done?'已吃藥 ✅':'待吃藥')+'</button>';
+ else if(med)control='<button type="button" class="mini-button dose-check'+(done?' done':'')+'" data-action="dose" data-view-day="'+localDate()+'" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot)+'" aria-pressed="'+done+'" aria-label="'+esc(t.label+' '+t.slot+(done?' 取消已吃藥':' 記錄已吃藥'))+'">'+(done?uiCopy('已吃藥 ✅','Taken ✅'):uiCopy('待吃藥','Pending dose'))+'</button>';
  else control='<button type="button" class="mini-button task-state'+(done?' done':'')+'" data-action="todayTaskOpen" data-id="'+esc(t.id)+'">'+(done?'已記錄 ✅ · 編輯':'待觀察')+'</button>';
  return '<div class="entry task-entry '+t.state+'" data-task-id="'+esc(t.id)+'"><div class="entry-text">'+(routine?routineName(routine):'<strong>'+esc(t.label)+'</strong>')+'<small>'+esc(t.detail+(t.state==='overdue'?' · 已到時間':t.state==='skipped'?' · 已略過':''))+'</small></div>'+control+(routine?routineQuickError(routine):'')+'</div>';
 }
@@ -2674,7 +2675,7 @@ function doseLog(m,date,slot){
 }
 function medDoseCount(m,date){return medSlots(m,date).filter(slot=>doseLog(m,date,slot)?.status==='taken').length}
 function shortMd(d){return Number(d.slice(5,7))+'/'+Number(d.slice(8,10))}
-function doseLabel(slot,taken){return (slot?slot+' ':'')+(taken?'已吃藥 ✅':'待吃藥')}
+function doseLabel(slot,taken){return (slot?slot+' ':'')+(taken?uiCopy('已吃藥 ✅','Taken ✅'):uiCopy('待吃藥','Pending dose'))}
 function medNextDue(m,from){const start=m.start_on&&m.start_on>addDays(from,1)?m.start_on:addDays(from,1);for(let i=0;i<400;i++){const d=addDays(start,i);if(m.end_on&&d>m.end_on)return null;if(medDueOn(m,d))return d}return null}
 function medLastMissed(m,today){for(let i=1;i<=14;i++){const d=addDays(today,-i);if(medDueOn(m,d)&&medSlots(m,d).some(slot=>doseLog(m,d,slot)?.status!=='taken'))return d}return null}
 function medicationActions(m,date){
@@ -3165,7 +3166,7 @@ function modal(title,content){meta.customViewSeq=(meta.customViewSeq||0)+1;const
  if(title!=='調整大頭照')discardAvatarCrop();
  if(title!=='加入 iPhone 行事曆')discardCalendarDraft();
  if(!['完整備份已準備好','救援本機原始資料'].includes(title))discardPreparedBackup();
- meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="關閉">✕</button></div>${content}</div></div>`;
+ meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="${esc(uiCopy('關閉','Close'))}">✕</button></div>${content}</div></div>`;
  const sheet=$('overlay').querySelector('.modal');sheet.tabIndex=-1;
  sheet.querySelectorAll('label.field:not([for])').forEach((label,i)=>{let input=label.nextElementSibling;if(!input?.matches('input,select,textarea'))input=input?.querySelector('input,select,textarea');if(input){if(!input.id)input.id='sheet-field-'+i;label.htmlFor=input.id}});
  enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);enhanceNumericInputs(sheet);sheet._initial=modalDraftSnapshot(sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
@@ -3600,20 +3601,21 @@ const CSV_SCHEMAS={
  health_observations:['id','pet_id','occurred_on','occurred_at','utc_offset_minutes','kind','status','food_type','amount','unit','event_count','note','food_brand','note_text'],
  care_routines:['id','pet_id','kind','title','next_due_on','last_done_on','note'],
  medications:['id','pet_id','name','active','dose','start_on','end_on','dose_times','note'],
- medication_logs:['id','pet_id','medication_id','dose_on','dose_time','status','note']
+ medication_logs:['id','pet_id','medication_id','dose_on','dose_time','status','note','given_at','created_at']
 };
 const CSV_NAMES={diary_entries:'日記',health_records:'健康與就醫',fund_transactions:'基金流水帳',
  walk_sessions:'活動',health_observations:'日常觀察',care_routines:'例行照護',medications:'用藥',
  medication_logs:'用藥執行'};
+function csvName(table){return uiCopy(CSV_NAMES[table],{"diary_entries": "Diary", "health_records": "Health and vet visits", "fund_transactions": "Fund transactions", "walk_sessions": "Activities", "health_observations": "Daily observations", "care_routines": "Routine care", "medications": "Medications", "medication_logs": "Medication administration"}[table])}
 function csvExportScope(){return [meta.mode,meta.user?.id||null,currentPet()?.id||null]}
 function csvExportReady(){
- if(!currentPet())throw Error('請先選擇一隻毛孩');
- if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端紀錄尚未完整讀取，請先重新同步');
- if(meta.mode==='guest'&&meta.guestError)throw Error('本機資料讀取異常，請先救援原始紀錄');
- if(meta.exporting||meta.restoring)throw Error('備份或還原進行中，請稍後再試');
+ if(!currentPet())throw Error(uiCopy("請先選擇一隻毛孩","Select a pet first."));
+ if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error(uiCopy("雲端紀錄尚未完整讀取，請先重新同步","Cloud records are not fully loaded. Sync again before exporting."));
+ if(meta.mode==='guest'&&meta.guestError)throw Error(uiCopy("本機資料讀取異常，請先救援原始紀錄","Local records could not be read. Save the original recovery data first."));
+ if(meta.exporting||meta.restoring)throw Error(uiCopy("備份或還原進行中，請稍後再試","A backup or restore is in progress. Try again when it finishes."));
 }
 function csvRowsForTable(table){
- if(!Object.hasOwn(CSV_SCHEMAS,table))throw Error('CSV 資料類型不正確');
+ if(!Object.hasOwn(CSV_SCHEMAS,table))throw Error(uiCopy("CSV 資料類型不正確","Invalid CSV record type."));
  return owned(table).map(r=>CSV_SCHEMAS[table].map(key=>csvRowCell(table,r,key)));
 }
 // Extra CSV columns are derived at export-time; original notes are preserved.
@@ -3637,7 +3639,7 @@ function csvSafeCell(value){
 function csvGenerate(table,rows){
  const lines=[CSV_SCHEMAS[table],...rows].map(r=>r.map(csvSafeCell).join(','));
  const csv='\ufeff'+lines.join('\r\n')+'\r\n';
- if(new TextEncoder().encode(csv).byteLength>2*1024*1024)throw Error('CSV 超過 2 MB，請分批整理後再匯出；原始資料未受影響');
+ if(new TextEncoder().encode(csv).byteLength>2*1024*1024)throw Error(uiCopy("CSV 超過 2 MB，請分批整理後再匯出；原始資料未受影響","The CSV exceeds 2 MB. Reduce the export size and try again. Your records are unchanged."));
  return csv;
 }
 function csvExportModal(table=''){
@@ -3645,23 +3647,23 @@ function csvExportModal(table=''){
  const choices=Object.keys(CSV_SCHEMAS),selected=choices.includes(table)?table:'';
  const records=selected?csvRowsForTable(selected):null;
  const csv=selected?csvGenerate(selected,records):null;
- const preview=selected?(records.length?records.slice(0,3).map(r=>r.map(v=>String(v??'').slice(0,80)).join(' | ')).join('\n'):'目前沒有這類紀錄'):'';
- modal('匯出 CSV（目前毛孩）',
-  '<p class="smallprint">僅匯出「'+esc(currentPet().name)+'」的指定類別文字資料，不含照片。CSV 可用試算表開啟，但不可取代完整 ZIP 備份。請妥善保管私人資料。</p>'+
-  '<label class="field" for="csv-table">資料類型</label><select class="input" id="csv-table" data-csv-table>'+
-   editOptions([['','請選擇'],...choices.map(key=>[key,CSV_NAMES[key]])],selected)+'</select>'+
-  '<button type="button" class="button outline wide" data-action="csvReview">檢查匯出預覽</button>'+
-  (selected?'<div class="card-note" data-csv-preview><strong>'+esc(CSV_NAMES[selected])+' · '+records.length+' 筆</strong><p class="caption">欄位：'+esc(CSV_SCHEMAS[selected].join('、'))+'</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto">'+esc(preview)+'</pre><p class="caption">預覽前三筆；下載包含此毛孩的全部 '+records.length+' 筆。遇到公式文字會安全轉為一般文字。</p></div>'+
-  '<button type="button" class="button wide" data-action="csvDownload">下載此份 CSV</button>'+
-  (typeof navigator.share==='function'&&typeof File!=='undefined'?'<button type="button" class="button outline wide" data-action="csvShare">使用手機分享 CSV</button>':''):''));
+ const preview=selected?(records.length?records.slice(0,3).map(r=>r.map(v=>String(v??'').slice(0,80)).join(' | ')).join('\n'):uiCopy("目前沒有這類紀錄","No records of this type yet.")):'';
+ modal(uiCopy("匯出 CSV（目前毛孩）","Export CSV for this pet"),
+  '<p class="smallprint">'+uiCopy('僅匯出「','Export text records for “')+esc(currentPet().name)+uiCopy('」的指定類別文字資料，不含照片。CSV 可用試算表開啟，但不可取代完整 ZIP 備份。請妥善保管私人資料。','” in the selected category. Photos are excluded. Open CSV files in a spreadsheet; keep a complete ZIP backup as well. Store private records securely.')+'</p>'+
+  '<label class="field" for="csv-table">'+uiCopy('資料類型','Record type')+'</label><select class="input" id="csv-table" data-csv-table>'+
+   editOptions([['',uiCopy('請選擇','Choose a type')],...choices.map(key=>[key,csvName(key)])],selected)+'</select>'+
+  '<button type="button" class="button outline wide" data-action="csvReview">'+uiCopy("檢查匯出預覽","Review export preview")+'</button>'+
+  (selected?'<p class="smallprint">'+(selected==='medication_logs'?uiCopy('dose_time 是預定時段；given_at 是實際給藥時間，保留原時區偏移。舊紀錄未填時留白；created_at 僅為建立紀錄時間，不會推算為給藥時間。','dose_time is the scheduled time. given_at is the actual administration timestamp with its recorded offset. Missing actual times stay blank. created_at is the record creation timestamp; it is never substituted for the actual time.'):'')+'</p><div class="card-note" data-csv-preview><strong>'+esc(csvName(selected))+' · '+records.length+uiCopy(' 筆',' records')+'</strong><p class="caption">'+uiCopy('欄位：','Columns: ')+esc(CSV_SCHEMAS[selected].join(currentLocale()==='en'?', ':'、'))+'</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto">'+esc(preview)+'</pre><p class="caption">'+uiCopy('預覽前三筆；下載包含此毛孩的全部 ','Preview of the first three records. Download includes all ')+records.length+uiCopy(' 筆。遇到公式文字會安全轉為一般文字。',' records for this pet. Formula-like text is exported safely as plain text.')+'</p></div>'+
+  '<button type="button" class="button wide" data-action="csvDownload">'+uiCopy("下載此份 CSV","Download this CSV")+'</button>'+
+  (typeof navigator.share==='function'&&typeof File!=='undefined'?'<button type="button" class="button outline wide" data-action="csvShare">'+uiCopy("使用手機分享 CSV","Share CSV")+'</button>':''):''));
  if(selected){const sheet=document.querySelector('.modal');sheet._csv={scope:csvExportScope(),table,rowsJson:JSON.stringify(records),csv};}
 }
 function checkedCsvSheet(){
  const sheet=document.querySelector('.modal'),job=sheet?._csv;
  csvExportReady();
- if(!job||JSON.stringify(job.scope)!==JSON.stringify(csvExportScope()))throw Error('帳號或毛孩已變更，請重新預覽');
- if(job.table!==sheet.querySelector('[data-csv-table]')?.value)throw Error('請重新確認所選匯出類型');
- if(JSON.stringify(csvRowsForTable(job.table))!==job.rowsJson)throw Error('紀錄已變更，請重新檢查 CSV 預覽');
+ if(!job||JSON.stringify(job.scope)!==JSON.stringify(csvExportScope()))throw Error(uiCopy("帳號或毛孩已變更，請重新預覽","The account or pet has changed. Review a new preview."));
+ if(job.table!==sheet.querySelector('[data-csv-table]')?.value)throw Error(uiCopy("請重新確認所選匯出類型","Review the selected record type again."));
+ if(JSON.stringify(csvRowsForTable(job.table))!==job.rowsJson)throw Error(uiCopy("紀錄已變更，請重新檢查 CSV 預覽","Records have changed. Review a new CSV preview."));
  return job;
 }
 function csvExportBlob(job){return new Blob([job.csv],{type:'text/csv;charset=utf-8'})}
@@ -4473,7 +4475,7 @@ if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','
 if(type==='goal'){const amt=fundWholeAmount(v.goal,true);await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-claude-ten-20261103';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.2-dev-dose-csv-20261104';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
@@ -4999,15 +5001,15 @@ if(action==='csvDownload'){
  const job=checkedCsvSheet(),blob=csvExportBlob(job),url=URL.createObjectURL(blob);
  const link=document.createElement('a');link.href=url;link.download=csvFilename(job);document.body.append(link);
  try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
- toast('已準備 CSV 下載；請確認儲存在 iPhone「檔案」或下載項目');
+ toast(uiCopy("已準備 CSV 下載；請確認儲存在 iPhone「檔案」或下載項目","CSV download prepared. Check Files or Downloads to confirm it was saved."));
  return;
 }
 if(action==='csvShare'){
- const job=checkedCsvSheet();if(typeof navigator.share!=='function'||typeof File==='undefined')throw Error('此裝置不支援檔案分享');
+ const job=checkedCsvSheet();if(typeof navigator.share!=='function'||typeof File==='undefined')throw Error(uiCopy("此裝置不支援檔案分享","File sharing is not supported on this device."));
  const file=new File([job.csv],csvFilename(job),{type:'text/csv;charset=utf-8'});
- if(navigator.canShare&&!navigator.canShare({files:[file]}))throw Error('此裝置無法直接分享 CSV，請改用下載');
- try{await navigator.share({title:'PawDays 私人紀錄 CSV',files:[file]})}
- catch(error){if(error?.name!=='AbortError')throw Error('分享未完成，請使用下載 CSV')}
+ if(navigator.canShare&&!navigator.canShare({files:[file]}))throw Error(uiCopy("此裝置無法直接分享 CSV，請改用下載","This device cannot share CSV files. Use Download instead."));
+ try{await navigator.share({title:uiCopy("PawDays 私人紀錄 CSV","PawDays private records CSV"),files:[file]})}
+ catch(error){if(error?.name!=='AbortError')throw Error(uiCopy("分享未完成，請使用下載 CSV","Sharing did not finish. Use Download CSV."))}
  return;
 }
 if(action==='exportFull')return exportPhotosAndRecords();
