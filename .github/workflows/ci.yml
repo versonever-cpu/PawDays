@@ -119,7 +119,7 @@ jobs:
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do python tests/$t.py; done
       - name: Claude batch 3 (dose conflicts, offline scope, encrypted backup, erase this device)
         run: |
-          for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope; do python tests/$t.py; done
+          for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope test_family_sharing_ui; do python tests/$t.py; done
       - name: Run PawDays browser smoke test
         run: python tests/test_local_ui.py
       - name: Verify iPhone touch targets, input zoom and narrow screen layout
@@ -436,6 +436,6 @@ jobs:
       - name: Claude batch 2 (WebKit)
         run: |
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
-          for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
+          for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope test_family_sharing_ui; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py

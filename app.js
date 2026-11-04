@@ -1290,6 +1290,7 @@ function routineContextAlive(c){return c&&c.mode===meta.mode&&c.owner===(meta.us
 function sameRoutine(a,b){return a&&b&&JSON.stringify(Object.keys({...a,...b}).sort().map(k=>[k,a[k]??null]))===JSON.stringify(Object.keys({...a,...b}).sort().map(k=>[k,b[k]??null]))}
 async function writeRoutineTransaction(c,changes,record,operation){
  if(!routineContextAlive(c)||meta.busy||meta.exporting||meta.restoring)throw Error('帳號、毛孩或處理狀態已變更');
+ if(c.mode==='cloud')sharedGuard('care_routines',operation,c.petId,null);
  if(meta.mode==='cloud'&&(meta.cloudStatus!=='ready'||navigator.onLine===false))throw Error('請連線並重新讀取雲端後再試');
  meta.busy=true;
  try{
@@ -1479,20 +1480,21 @@ async function writeObservation(c,values,operation='insert'){
    catch(error){meta.state.health_observations=previous;throw error}
    return {...row};
   }
+  sharedGuard('health_observations',operation,c.petId,c.original);
   const client=await getClient();if(!observationContextAlive(c))throw Error('帳號或毛孩已切換，未送出這次操作');
   let result;
   if(operation==='insert'){
-   const payload={...values,id:c.id,pet_id:c.petId,owner_id:c.owner,recorded_by:c.owner};delete payload.revision;
+   const payload={...values,id:c.id,pet_id:c.petId,owner_id:petOwnerOf(c.petId),recorded_by:c.owner};delete payload.revision;
    result=await client.from('health_observations').insert(payload).select().single();
    if(!observationContextAlive(c))throw Error('帳號或毛孩已切換，請回原帳號核對結果');
    if(result.error?.code==='23505'){
-    result=await client.from('health_observations').select('*').eq('id',c.id).eq('owner_id',c.owner).eq('pet_id',c.petId).single();
+    result=await client.from('health_observations').select('*').eq('id',c.id).eq('owner_id',petOwnerOf(c.petId)).eq('pet_id',c.petId).single();
     if(!result.error&&(!result.data||!observationSame(result.data,values)))throw Error('這次記錄已保存且內容不同，請重新讀取後確認，勿重複新增');
    }
   }else{
    const payload={...values};delete payload.revision;
    let q=operation==='delete'?client.from('health_observations').delete():client.from('health_observations').update(payload);
-   result=await q.eq('id',c.id).eq('owner_id',c.owner).eq('pet_id',c.petId).eq('revision',c.original.revision).select().single();
+   result=await q.eq('id',c.id).eq('owner_id',petOwnerOf(c.petId)).eq('pet_id',c.petId).eq('revision',c.original.revision).select().single();
   }
   if(!observationContextAlive(c))throw Error('帳號或毛孩已切換，請回原帳號核對結果');
   if(result.error||!result.data)throw Error(operation==='insert'?'尚未確認雲端保存；輸入已保留，可重試，重試會核對同一筆紀錄':'紀錄可能已在其他裝置修改；請重新讀取後確認，未覆寫新內容');
@@ -2198,11 +2200,11 @@ function listLimit(key){const page=PAGE_SIZES[key]||LIST_PAGE,k=key+':'+(current
 function galleryAssets(){return owned('media_assets').sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))||String(a.id).localeCompare(String(b.id)))}
 function galleryVisible(){return galleryAssets().slice(0,listLimit('gallery'))}
 function pagedList(key,items,renderItem){const limit=listLimit(key),shown=items.slice(0,limit).map(renderItem).join(''),rest=items.length-limit;return shown+(rest>0?'<button type="button" class="button outline wide list-more" data-action="listMore" data-id="'+esc(key)+'">顯示更多（還有 '+rest+' 筆）</button>':'')}
-function diary(){if(!currentPet())return home();const items=owned('diary_entries').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));return heading('回憶日記','每天都有值得留下的一個瞬間。')+memoryNavigation('diary')+`<button class="button wide" data-action="addDiary">＋ 記錄今天的故事</button>`+'<button type="button" class="button outline wide" data-action="recordSearch">⌕ 搜尋所有紀錄</button>'+anniversaries()+section('回憶時間軸')+(items.length?pagedList('diary',items,d=>row(moodIcon[d.mood]||'🐾',d.note,d.occurred_on,editButton('editDiary',d.id))):empty('還沒有日記。<br>從今天的第一個小故事開始，也可以補登過去的日子。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addDiary">＋ 寫第一篇日記</button>'))}
+function diary(){if(!currentPet())return home();const items=owned('diary_entries').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));return heading('回憶日記','每天都有值得留下的一個瞬間。')+memoryNavigation('diary')+`<button class="button wide" data-action="addDiary">＋ 記錄今天的故事</button>`+'<button type="button" class="button outline wide" data-action="recordSearch">⌕ 搜尋所有紀錄</button>'+anniversaries()+section('回憶時間軸')+(items.length?pagedList('diary',items,d=>row(moodIcon[d.mood]||'🐾',d.note,d.occurred_on+recorderSuffix(d),editButton('editDiary',d.id))):empty('還沒有日記。<br>從今天的第一個小故事開始，也可以補登過去的日子。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addDiary">＋ 寫第一篇日記</button>'))}
 function health(){if(!currentPet())return home();const rs=owned('health_records').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));const ms=owned('medications').slice().sort((a,b)=>medicationPriority(a)-medicationPriority(b)||String(a.id).localeCompare(String(b.id)));const logs=owned('medication_logs');const today=localDate();const visits=upcomingVisits();
 return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div><button class="button outline wide" data-action="petDocuments">📁 毛孩文件${meta.mode==='guest'&&petDocs(currentPet().id).length?'（'+petDocs(currentPet().id).length+'）':''}</button>${section('用藥與提醒')}`+
 (ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong>${esc(m.name)}${m.dose?` <span class="dose">${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'✔ 療程已結束'}${m.instructions?' · '+esc(m.instructions):''}</small><button type="button" class="mini-link dose-history-link" data-action="medDoseHistory" data-id="${esc(m.id)}">用藥紀錄明細</button></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>依獸醫處方新增後，可每天打卡並加入 iPhone 行事曆提醒。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addMedication">＋ 新增用藥</button>'))+
-`<p class="caption">提醒由 iPhone 行事曆發出；打卡按鈕只用來保存紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?pagedList('health',rs,r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${weightLabel(r.weight_kg)}`:'')+(r.clinic_name?` · ${r.clinic_name}`:''),editButton('editHealth',r.id))):empty('還沒有健康紀錄。<br>就醫、疫苗、檢查和體重都能記在這裡，之後會排成時間軸並帶入看診準備包。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addHealth">＋ 新增第一筆健康紀錄</button>'))}
+`<p class="caption">提醒由 iPhone 行事曆發出；打卡按鈕只用來保存紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?pagedList('health',rs,r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${weightLabel(r.weight_kg)}`:'')+(r.clinic_name?` · ${r.clinic_name}`:'')+recorderSuffix(r),editButton('editHealth',r.id))):empty('還沒有健康紀錄。<br>就醫、疫苗、檢查和體重都能記在這裡，之後會排成時間軸並帶入看診準備包。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addHealth">＋ 新增第一筆健康紀錄</button>'))}
 /* Expense categories ride in a controlled first note line ("分類：醫療") so no schema change is needed. */
 const FUND_CATS=[['醫療','🩺'],['飼料零食','🥣'],['用品','🧺'],['美容','✂️'],['保險','🛡️'],['寄宿保母','🏠'],['其他','🧾']];
 function fundCategoryKey(){return 'pawdays-fund-cats:'+JSON.stringify([meta.mode,meta.user?.id||'guest',currentPet()?.id||''])}
@@ -2420,7 +2422,7 @@ function restoreTaskControl(saved,screen=$('screen')){
  const button=[...screen.querySelectorAll('[data-action]')].find(n=>n.dataset.action===saved.action&&n.dataset.id===saved.id&&n.dataset.slot===saved.slot);
  focusControlOrDisclosure(button);
 }
-function render(){const savedFocus=rememberTaskControl();applyAppearance();applyChrome();const oldCompleted=document.querySelector('#screen [data-completed]'),completedOpen=Boolean(oldCompleted?.open&&oldCompleted.dataset.viewKey===taskViewKey()),openGroups=new Set([...document.querySelectorAll('#screen [data-collapse-key][open]')].map(n=>n.dataset.collapseKey));updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>{const selected=(x.dataset.tab===meta.tab||x.dataset.tab==='diary'&&['gallery','calendar'].includes(meta.tab))&&x.closest('.tabbar')!==null;x.classList.toggle('selected',selected);if(selected)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':meta.guestError?' error':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):(meta.guestError?'⚠️ '+meta.guestError:'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失');$('screen').innerHTML=({home,diary,health,fund,walk,gallery,calendar:calendarMemory}[meta.tab]||home)();applyControlColors();if(completedOpen&&document.querySelector('#screen [data-completed]'))document.querySelector('#screen [data-completed]').open=true;document.querySelectorAll('#screen [data-collapse-key]').forEach(n=>n.open=openGroups.has(n.dataset.collapseKey));$('screen').dataset.focusScope=taskViewKey();$('screen').dataset.focusTab=meta.tab;restoreTaskControl(savedFocus);}
+function render(){const savedFocus=rememberTaskControl();applyAppearance();applyChrome();const oldCompleted=document.querySelector('#screen [data-completed]'),completedOpen=Boolean(oldCompleted?.open&&oldCompleted.dataset.viewKey===taskViewKey()),openGroups=new Set([...document.querySelectorAll('#screen [data-collapse-key][open]')].map(n=>n.dataset.collapseKey));updateConnectionUI();chooseValidPet();document.querySelectorAll('[data-tab]').forEach(x=>{const selected=(x.dataset.tab===meta.tab||x.dataset.tab==='diary'&&['gallery','calendar'].includes(meta.tab))&&x.closest('.tabbar')!==null;x.classList.toggle('selected',selected);if(selected)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});$('account-btn').textContent=meta.mode==='cloud'?'☁️ 我的帳號':'📱 本機試用';$('mode-banner').className='mode-banner'+(meta.mode==='cloud'?' cloud':meta.guestError?' error':'');$('mode-banner').textContent=meta.mode==='cloud'?(meta.cloudStatus==='error'?'⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫':meta.cloudStatus==='loading'?'☁️ 正在檢查雲端紀錄…':'☁️ 已登入個人資料庫 · 儲存後請檢查同步結果'):(meta.guestError?'⚠️ '+meta.guestError:'📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失');$('screen').innerHTML=sharedPetNote(currentPet())+({home,diary,health,fund,walk,gallery,calendar:calendarMemory}[meta.tab]||home)();applyControlColors();if(completedOpen&&document.querySelector('#screen [data-completed]'))document.querySelector('#screen [data-completed]').open=true;document.querySelectorAll('#screen [data-collapse-key]').forEach(n=>n.open=openGroups.has(n.dataset.collapseKey));$('screen').dataset.focusScope=taskViewKey();$('screen').dataset.focusTab=meta.tab;restoreTaskControl(savedFocus);}
 /* PD-02-06: native date pickers open on sensible years; past-only facts cannot be picked in the future. */
 const DATE_MIN='1990-01-01',PAST_ONLY_DATES=new Set(['birthday','stopped_on','doc_date','joined_on','estimated_on','done_on']);
 function dateBounds(name,extra){let out='';if(!/\bmin=/.test(extra))out+=' min="'+DATE_MIN+'"';if(PAST_ONLY_DATES.has(name)&&!/\bmax=/.test(extra))out+=' max="'+localDate()+'"';return out}
@@ -2691,7 +2693,7 @@ function medTimes(m){
 }
 function medSlots(m,date=localDate()){if(m.dose_pattern){const p=validateDosePattern(m.dose_pattern),day=((dayNumber(date)-dayNumber(m.start_on))%p.days+p.days)%p.days;return p.slots.filter(s=>s.day===day).map(s=>s.time).sort()}const times=medTimes(m);return v25Ready()&&times.length?times:['']}
 async function doseConflictRecord(m,date,slot){
- try{const c=await getClient();const {data,error}=await c.from('medication_logs').select('*').eq('medication_id',m.id).eq('pet_id',m.pet_id).eq('owner_id',meta.user?.id).eq('dose_on',date);
+ try{const c=await getClient();const {data,error}=await c.from('medication_logs').select('*').eq('medication_id',m.id).eq('pet_id',m.pet_id).eq('owner_id',petOwnerOf(m.pet_id)).eq('dose_on',date);
   if(error||!Array.isArray(data))return null;return data.find(l=>String(l.dose_time||'').slice(0,5)===String(slot||''))||null}catch{return null}
 }
 function doseLog(m,date,slot){
@@ -3214,7 +3216,7 @@ function requestModalClose(pendingAction=null){
  }close();
 }
 function close(){meta.customViewSeq=(meta.customViewSeq||0)+1;const customURL=document.querySelector('.modal')?._customExportURL;if(customURL)URL.revokeObjectURL(customURL);clearCareDocument();document.querySelector('.app-layout').inert=false;const focus=modalReturnFocus;modalReturnFocus=null;discardAvatarCrop();discardCalendarDraft();discardPreparedBackup();googleIntentSeq++;if(googleFlow)googleFlow.rawNonce=null;googleFlow=null;meta.modal='';$('overlay').innerHTML='';if(focus?.isConnected)focus.focus({preventScroll:true})}
-function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji pet-face">${petFace(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>相伴第 ${daysTogether(x.joined_on)} 天</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button></div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>${petGroupsSection()}`);
+function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji pet-face">${petFace(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>相伴第 ${daysTogether(x.joined_on)} 天</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button>${meta.mode==='cloud'?`<button class="mini-button" data-action="family" data-id="${x.id}">${isSharedPet(x)?'👨‍👩‍👧 '+esc(uiCopy('共享','Shared')):esc(uiCopy('家人','Family'))}</button>`:''}</div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>${petGroupsSection()}`);
 if(action==='verifyBackup')return modal('檢查已下載的 ZIP 備份',
  '<div class="card-note">此功能只在手機本機讀取 ZIP，檢查紀錄、照片、大小與完整性；不會上傳、還原或覆寫目前任何資料。請選擇 PawDays 原始 ZIP，不要選解壓縮後的資料夾。</div>'+
  '<form data-form="verifyBackup"><label class="field" for="verify-archive">從 iPhone「檔案」選取 ZIP</label>'+
@@ -3294,7 +3296,7 @@ if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="heal
 if(action==='addMedication')return modal('新增用藥',medForm(null));
 if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field('金額 NT$','amount','number','min="1" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required')}${action==='fundExpense'?fundCatChips('醫療'):''}${field('備註（可略過）','note','text','maxlength="250" placeholder="'+(action==='fundExpense'?'例如：回診、飼料':'例如：每月存入')+'"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
 if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal">${field('醫療預備金目標 NT$','goal','number',`min="0" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
-if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<h3 class="settings-group" data-settings-group>登入與帳號</h3><div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button>${googleLinkEnabled?`<button class="button outline wide" data-action="googleLinkConfirm">綁定 Google 帳號至目前的雲端帳號</button>`:`<p class="smallprint">其他登入方式的綁定尚未開通；不同 Email 或 Apple 隱藏信箱不可自動視為同一個帳號。</p>`}<button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button danger wide" data-action="logout">登出雲端帳號</button><h3 class="settings-group" data-settings-group>資料備份與匯出</h3><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<h3 class="settings-group" data-settings-group>資料備份與匯出</h3><div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button><button class="button outline wide" data-action="storageCheck">🧹 本機空間檢查（不改動資料）</button><button class="button danger wide" data-action="eraseGuest">🗑️ 刪除這台裝置上的全部資料</button><h3 class="settings-group" data-settings-group>登入與帳號</h3>${googleLoginEnabled?`<div class="card-note"><strong>Google 帳號登入</strong>｜免收驗證信，可在原本的 PawDays App 完成驗證，不自動合併本機紀錄。</div><button class="button wide" data-action="googleSignin">使用 Google 帳號登入／註冊</button>`:`<div class="card-note">Google 登入準備中：需要 Google Cloud 網頁用戶端 ID，以及 Supabase 啟用 Google Provider。目前尚不能按下登入。</div>`}${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<h3 class="settings-group" data-settings-group>離線與安裝</h3><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><h3 class="settings-group" data-settings-group>方案說明</h3><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button><p class="smallprint" data-app-version>${esc(uiCopy('版本 ','Version ')+appVersion())}</p>`);
+if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<h3 class="settings-group" data-settings-group>登入與帳號</h3><div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button><button class="button outline wide" data-action="family" data-id="${esc(currentPet()?.id||'')}">👨‍👩‍👧 ${esc(uiCopy('家人共享（目前毛孩）','Family sharing (current pet)'))}</button>${googleLinkEnabled?`<button class="button outline wide" data-action="googleLinkConfirm">綁定 Google 帳號至目前的雲端帳號</button>`:`<p class="smallprint">其他登入方式的綁定尚未開通；不同 Email 或 Apple 隱藏信箱不可自動視為同一個帳號。</p>`}<button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button danger wide" data-action="logout">登出雲端帳號</button><h3 class="settings-group" data-settings-group>資料備份與匯出</h3><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<h3 class="settings-group" data-settings-group>資料備份與匯出</h3><div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button><button class="button outline wide" data-action="storageCheck">🧹 本機空間檢查（不改動資料）</button><button class="button danger wide" data-action="eraseGuest">🗑️ 刪除這台裝置上的全部資料</button><h3 class="settings-group" data-settings-group>登入與帳號</h3>${googleLoginEnabled?`<div class="card-note"><strong>Google 帳號登入</strong>｜免收驗證信，可在原本的 PawDays App 完成驗證，不自動合併本機紀錄。</div><button class="button wide" data-action="googleSignin">使用 Google 帳號登入／註冊</button>`:`<div class="card-note">Google 登入準備中：需要 Google Cloud 網頁用戶端 ID，以及 Supabase 啟用 Google Provider。目前尚不能按下登入。</div>`}${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<h3 class="settings-group" data-settings-group>離線與安裝</h3><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><h3 class="settings-group" data-settings-group>方案說明</h3><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button><p class="smallprint" data-app-version>${esc(uiCopy('版本 ','Version ')+appVersion())}</p>`);
 if(action==='installHelp')return modal('在 iPhone 加入主畫面',
  '<div class="card-note"><strong>這是 PawDays 測試版 Web App，還不是 App Store 的原生 App。</strong>加入主畫面可以像 App 一樣開啟，但仍依賴瀏覽器及網路服務，沒有保證離線運作。</div>'+
  '<div class="entry"><strong>① 用 Safari 開啟 PawDays 網址</strong></div>'+
@@ -3313,7 +3315,7 @@ function enterCloudUser(user){
  meta.cloudReadSeq++;meta.photoReadSeq++;meta.photoLinksExpiresAt=0;
  // Never display guest data or a previous account's private records while cloud data loads.
  for(const url of Object.values(meta.photoUrls))if(url?.startsWith('blob:'))URL.revokeObjectURL(url);
- meta.state=fresh();meta.currentPet=null;meta.photoUrls={};
+ meta.state=fresh();meta.currentPet=null;meta.photoUrls={};meta.sharing=null;meta.inviteLink=null;
  meta.memoryDate=null;meta.memoryMonth=null;meta.quickWeightUndo=null;meta.observationUndo=null;meta.observationSchema=null;meta.profileSchema=false;meta.observationKindFilter=null;meta.observationLimit=20;meta.activeWalk=null;meta.walkSeconds=0;meta.walkScope=null;meta.walkSaveAttempt=null;meta.tab='home';meta.schemaV25=null;meta.frequencySchema=null;meta.activityType=null;meta.avatarSeq++;meta.avatarLinksExpiresAt=0;
  meta.mode='cloud';meta.user=user;meta.cloudStatus='loading';meta.cloudError='';
  render();return true;
@@ -3323,7 +3325,7 @@ function returnToGuest(){
  // expiry; it must invalidate private viewers and in-flight network reads.
  close();meta.cloudReadSeq++;meta.photoReadSeq++;meta.photoLinksExpiresAt=0;
  for(const url of Object.values(meta.photoUrls))if(url?.startsWith('blob:'))URL.revokeObjectURL(url);
- meta.state=fresh();meta.currentPet=null;meta.photoUrls={};
+ meta.state=fresh();meta.currentPet=null;meta.photoUrls={};meta.sharing=null;meta.inviteLink=null;
  meta.memoryDate=null;meta.memoryMonth=null;meta.quickWeightUndo=null;meta.observationUndo=null;meta.observationSchema=null;meta.profileSchema=false;meta.observationKindFilter=null;meta.observationLimit=20;meta.activeWalk=null;meta.walkSeconds=0;meta.walkScope=null;meta.walkSaveAttempt=null;meta.tab='home';meta.schemaV25=null;meta.frequencySchema=null;meta.activityType=null;meta.avatarSeq++;meta.avatarLinksExpiresAt=0;
  meta.mode='guest';meta.user=null;meta.cloudStatus='idle';meta.cloudError='';
  loadGuest();render();loadLocalAvatars();
@@ -3447,6 +3449,124 @@ async function readRoutineCloud(client,required=false){
  rows.forEach(r=>validateRoutine({...r,reminder_time:String(r.reminder_time||'').slice(0,5)}));
  return {available:true,rows:rows.map(r=>({...r,reminder_time:String(r.reminder_time).slice(0,5)}))};
 }
+// ---- PD-13 家人共享（v28）：主照顧者逐項開放權限、移除家人、移交主照顧者 ----
+const SHARE_AREAS=[['can_diary','diary','寫日記（含照片）','Diary & photos'],['can_observe','observe','健康觀察','Health observations'],['can_dose','dose','吃藥打勾','Medicine ticks'],['can_health','health','體重與健康紀錄','Weight & health records'],['can_activity','activity','散步與活動','Walks & activity']];
+const SHARE_TABLE_AREA={diary_entries:'diary',media_assets:'diary',health_observations:'observe',medication_logs:'dose',health_records:'health',walk_sessions:'activity'};
+const SHARE_MAX=15,JOIN_KEY='pawdays-join',INVITE_DAYS=7;
+function shareAreaLabel(area){const a=SHARE_AREAS.find(x=>x[1]===area);return a?uiCopy(a[2],a[3]):area}
+function isSharedPet(pet){return meta.mode==='cloud'&&!!pet&&!!meta.user&&!!pet.owner_id&&pet.owner_id!==meta.user.id}
+function petOwnerOf(petId){return meta.state.pets.find(p=>p.id===petId)?.owner_id||meta.user?.id}
+function petMembers(petId){return (meta.sharing?.rows||[]).filter(m=>m.pet_id===petId)}
+function myMembership(petId){return petMembers(petId).find(m=>m.member_id===meta.user?.id)||null}
+function sharedCan(petId,area){const pet=meta.state.pets.find(p=>p.id===petId);if(!isSharedPet(pet))return true;const m=myMembership(petId),a=SHARE_AREAS.find(x=>x[1]===area);return !!(m&&a&&m[a[0]]===true)}
+function sharedAreas(petId){return SHARE_AREAS.filter(a=>sharedCan(petId,a[1])).map(a=>a[1])}
+// 共享毛孩的寫入檢查：只有對應權限打開才可新增，只能改自己記的；其他資料只有主照顧者能改
+function sharedGuard(table,mode,petId,row){
+ const pet=meta.state.pets.find(p=>p.id===petId);if(!isSharedPet(pet))return null;
+ const area=SHARE_TABLE_AREA[table];
+ if(!area)throw Error(uiCopy('這項資料只有主照顧者可以修改','Only the primary caregiver can change this'));
+ if(!sharedCan(pet.id,area))throw Error(uiCopy('主照顧者尚未開放「'+shareAreaLabel(area)+'」權限給你','The primary caregiver has not turned on “'+shareAreaLabel(area)+'” for you'));
+ if(mode!=='insert'&&row?.recorded_by!==meta.user.id)throw Error(uiCopy('家人只能修改或刪除自己記錄的紀錄','Family members can only change entries they recorded'));
+ return pet}
+function sharedScope(table,mode,values,matchId){
+ if(meta.mode!=='cloud'||!meta.user)return values;
+ const row=mode==='insert'?null:meta.state[table]?.find(x=>x.id===matchId);
+ const petId=table==='pets'?(row?.id||null):(values?.pet_id||row?.pet_id);
+ const pet=sharedGuard(table,mode,petId,row);if(!pet||mode==='delete')return values;
+ const out={...values};if(mode==='insert'||Object.hasOwn(out,'owner_id'))out.owner_id=pet.owner_id;
+ if(mode==='insert')out.recorded_by=meta.user.id;else delete out.recorded_by;return out}
+function recorderName(row){
+ if(meta.mode!=='cloud'||!row?.recorded_by)return '';const pet=meta.state.pets.find(p=>p.id===row.pet_id);if(!pet)return '';
+ const members=petMembers(pet.id);if(!isSharedPet(pet)&&!members.length)return '';
+ if(row.recorded_by===meta.user?.id)return uiCopy('我','Me');if(row.recorded_by===pet.owner_id)return uiCopy('主照顧者','Primary caregiver');
+ return members.find(x=>x.member_id===row.recorded_by)?.display_name||uiCopy('家人','Family member')}
+// 備份只包含自己擁有的毛孩；共享給我的毛孩由主照顧者備份
+function ownedSnapshot(tables,ownerId){if(meta.mode!=='cloud'||!ownerId)return tables;const own=new Set((tables.pets||[]).filter(p=>!p.owner_id||p.owner_id===ownerId).map(p=>p.id));const out={};for(const [t,rows] of Object.entries(tables))out[t]=!Array.isArray(rows)?rows:t==='pets'?rows.filter(p=>own.has(p.id)):rows.filter(r=>!r||!('pet_id' in r)||own.has(r.pet_id));return out}
+function recorderSuffix(row){const n=recorderName(row);return n?' · '+uiCopy('記錄：','by ')+n:''}
+function sharedPetNote(pet){
+ if(!isSharedPet(pet))return '';const areas=sharedAreas(pet.id);
+ return '<p class="card-note shared-pet-note" data-shared-pet>👨‍👩‍👧 '+esc(uiCopy('家人共享的毛孩。你可以','Shared with you. You can')+' '+(areas.length?areas.map(shareAreaLabel).join(uiCopy('、',', ')):uiCopy('查看紀錄（主照顧者尚未開放新增）','view records (no write access yet)')))+'</p>'}
+async function readSharingCloud(c){
+ try{const r=await c.from('pet_members').select('pet_id,owner_id,member_id,display_name,can_diary,can_observe,can_dose,can_health,can_activity,created_at').order('created_at',{ascending:true});
+  if(r?.error||!Array.isArray(r?.data))return {available:false,rows:[]};return {available:true,rows:r.data}}catch{return {available:false,rows:[]}}}
+function randomInviteCode(){const abc='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',out=[],buf=new Uint8Array(64);crypto.getRandomValues(buf);for(const b of buf){if(b<abc.length*4)out.push(abc[b%abc.length]);if(out.length===28)break}if(out.length<28)return randomInviteCode();return out.join('')}
+async function sha256Hex(text){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+function captureJoinCode(){try{const m=/^#join=([A-Za-z0-9]{24,64})$/.exec(location.hash||'');if(!m)return;sessionStorage.setItem(JOIN_KEY,m[1]);history.replaceState(null,'',location.pathname+location.search)}catch{}}
+function pendingJoinCode(){try{const c=sessionStorage.getItem(JOIN_KEY);return /^[A-Za-z0-9]{24,64}$/.test(c||'')?c:null}catch{return null}}
+function clearJoinCode(){try{sessionStorage.removeItem(JOIN_KEY)}catch{}}
+function sharingContext(){if(meta.mode!=='cloud'||!meta.user)throw Error(uiCopy('家人共享需要登入雲端帳號','Family sharing needs a cloud account'));if(meta.cloudStatus!=='ready'||navigator.onLine===false)throw Error(uiCopy('請連線並重新讀取雲端紀錄後再試','Go online and refresh first'));if(!meta.sharing?.available)throw Error(uiCopy('家人共享尚未開通','Family sharing is not available yet'));return {user:meta.user.id}}
+function sharingAlive(ctx){return meta.mode==='cloud'&&meta.user?.id===ctx.user}
+function familySheet(petId){
+ const p=meta.state.pets.find(x=>x.id===petId)||currentPet();if(!p)throw Error('請先建立毛孩');
+ const title=uiCopy('家人共享','Family sharing')+'：'+p.name;
+ if(meta.mode!=='cloud')return modal(title,'<div class="card-note">'+esc(uiCopy('家人共享需要登入雲端帳號。本機試用的資料只存在這台裝置，無法分享給家人。','Family sharing needs a cloud account. Trial data stays on this device only.'))+'</div>');
+ if(!meta.sharing?.available)return modal(title,'<div class="card-note" data-family-unavailable>'+esc(uiCopy('家人共享尚未開通（雲端資料庫尚未更新）。開通後，主照顧者可以邀請家人，並逐項開放寫日記、健康觀察、吃藥等權限。','Family sharing is not available yet.'))+'</div>');
+ const members=petMembers(p.id);
+ if(isSharedPet(p)){const me=myMembership(p.id);
+  return modal(title,'<div class="card-note">'+esc(uiCopy('這隻毛孩由主照顧者管理。你可以查看全部紀錄與照片。','The primary caregiver manages this pet. You can view every record and photo.'))+'</div><h3 class="settings-group">'+esc(uiCopy('主照顧者開放給你的權限','What you can add'))+'</h3><ul class="family-perms-view" data-family-mine>'+SHARE_AREAS.map(a=>'<li>'+(me?.[a[0]]?'✅ ':'— ')+esc(uiCopy(a[2],a[3]))+'</li>').join('')+'</ul><p class="smallprint">'+esc(uiCopy('你只能修改或刪除自己記錄的紀錄。毛孩資料、藥品清單、例行照護和基金只有主照顧者能改。','You can only change entries you recorded.'))+'</p><button class="button danger wide" data-action="familyLeave" data-id="'+esc(p.id)+'">'+esc(uiCopy('退出這隻毛孩的家人共享','Leave this shared pet'))+'</button>')}
+ const rows=members.map(m=>'<form class="family-member" data-form="familyPerms" data-member="'+esc(m.member_id)+'"><input type="hidden" name="pet_id" value="'+esc(p.id)+'"><input type="hidden" name="member_id" value="'+esc(m.member_id)+'">'+field(uiCopy('稱呼','Name'),'display_name','text','maxlength="40" value="'+esc(m.display_name||'')+'" placeholder="'+esc(uiCopy('例如：媽媽','e.g. Mum'))+'"')+'<div class="family-toggles">'+SHARE_AREAS.map(a=>'<label class="retention-check"><input type="checkbox" name="'+a[0]+'" value="1"'+(m[a[0]]?' checked':'')+'><span>'+esc(uiCopy(a[2],a[3]))+'</span></label>').join('')+'</div><button class="button secondary wide" type="submit">'+esc(uiCopy('儲存權限','Save permissions'))+'</button><button type="button" class="button outline wide" data-action="familyTransferAsk" data-id="'+esc(p.id)+'" data-slot="'+esc(m.member_id)+'">'+esc(uiCopy('把主照顧者移交給這位家人','Hand over to this member'))+'</button><button type="button" class="button danger wide" data-action="familyRemove" data-id="'+esc(p.id)+'" data-slot="'+esc(m.member_id)+'">'+esc(uiCopy('移除這位家人','Remove this member'))+'</button></form>').join('<div class="line"></div>');
+ return modal(title,'<div class="card-note">'+esc(uiCopy('你是主照顧者。家人加入後預設只能看；下面逐項開放可以新增的內容。家人只能修改自己記的紀錄，毛孩資料、藥品清單、例行照護和基金只有你能改。','You are the primary caregiver. New family members can only view until you turn areas on.'))+'</div>'+
+  (members.length<SHARE_MAX?'<button class="button wide" data-action="familyInvite" data-id="'+esc(p.id)+'">'+esc(uiCopy('＋ 邀請家人','+ Invite family'))+'</button>':'<p class="smallprint">'+esc(uiCopy('每隻毛孩最多 15 位家人。','Up to 15 family members per pet.'))+'</p>')+
+  '<h3 class="settings-group">'+esc(uiCopy('家人','Family'))+'（'+members.length+'/'+SHARE_MAX+'）</h3>'+(rows||'<p class="smallprint" data-family-empty>'+esc(uiCopy('還沒有家人加入。','No family members yet.'))+'</p>'))}
+async function refreshSharing(){const c=await getClient();const s=await readSharingCloud(c);if(meta.mode==='cloud')meta.sharing=s;return s}
+async function familyInvite(petId){
+ const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===petId);if(!p||isSharedPet(p))throw Error(uiCopy('只有主照顧者可以邀請家人','Only the primary caregiver can invite'));
+ if(petMembers(p.id).length>=SHARE_MAX)throw Error(uiCopy('每隻毛孩最多 15 位家人','Up to 15 family members'));
+ const code=randomInviteCode(),hash=await sha256Hex(code),expires=new Date(Date.now()+INVITE_DAYS*864e5-6e4).toISOString();
+ const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換，未建立邀請');
+ const {error}=await c.from('pet_invites').insert({pet_id:p.id,code_hash:hash,expires_at:expires});if(error)throw Error(uiCopy('邀請建立失敗，請稍後再試','Could not create the invite'));
+ if(!sharingAlive(ctx))return;
+ const link=location.origin+location.pathname+'#join='+code;meta.inviteLink=link;
+ return modal(uiCopy('邀請家人','Invite family')+'：'+p.name,'<div class="card-note">'+esc(uiCopy('把這個連結傳給家人（例如用 LINE）。7 天內有效，只能使用一次。家人要先登入 PawDays 雲端帳號，再打開連結。','Send this link to a family member. Valid for 7 days, one use only.'))+'</div><input class="input" readonly data-invite-link value="'+esc(link)+'" aria-label="'+esc(uiCopy('邀請連結','Invite link'))+'"><button class="button wide" data-action="familyInviteCopy">'+esc(uiCopy('複製連結','Copy link'))+'</button>'+(navigator.share?'<button class="button secondary wide" data-action="familyInviteShare">'+esc(uiCopy('分享…','Share…'))+'</button>':'')+'<p class="smallprint">'+esc(uiCopy('連結就是鑰匙，請只傳給家人。加入後預設只能看，你可以再到「家人共享」開放權限。','Anyone with the link can join once; only send it to family.'))+'</p><button class="button outline wide" data-action="family" data-id="'+esc(p.id)+'">'+esc(uiCopy('回家人共享','Back'))+'</button>')}
+async function familySavePerms(form,v){
+ const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===v.pet_id);if(!p||isSharedPet(p))throw Error(uiCopy('只有主照顧者可以修改權限','Only the primary caregiver can change permissions'));
+ const m=petMembers(p.id).find(x=>x.member_id===v.member_id);if(!m)throw Error(uiCopy('找不到這位家人，可能已退出','Member not found'));
+ const name=String(v.display_name||'').trim();if(name.length>40)throw Error('稱呼最多 40 字');
+ const changes={display_name:name};for(const a of SHARE_AREAS)changes[a[0]]=v[a[0]]==='1';
+ const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換，未儲存');
+ const {data,error}=await c.from('pet_members').update(changes).eq('pet_id',p.id).eq('member_id',m.member_id).select().single();
+ if(error||!data)throw Error(uiCopy('權限未儲存，請重新讀取後再試','Permissions were not saved'));
+ if(!sharingAlive(ctx))return;Object.assign(m,data);familySheet(p.id);toast(uiCopy('已更新「'+(name||'家人')+'」的權限','Permissions updated'),'success')}
+async function familyRemove(petId,memberId,button){
+ const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===petId),m=petMembers(petId).find(x=>x.member_id===memberId);
+ if(!p||isSharedPet(p)||!m)throw Error(uiCopy('找不到這位家人','Member not found'));
+ if(button&&button.dataset.confirm!=='1'){button.dataset.confirm='1';button.textContent=uiCopy('再按一次確認移除「'+(m.display_name||'家人')+'」','Tap again to remove');return}
+ const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換');
+ const {data,error}=await c.from('pet_members').delete().eq('pet_id',p.id).eq('member_id',m.member_id).select();
+ if(error||!data?.length)throw Error(uiCopy('移除失敗，請重新讀取後再試','Could not remove'));
+ if(!sharingAlive(ctx))return;meta.sharing.rows=meta.sharing.rows.filter(x=>!(x.pet_id===p.id&&x.member_id===m.member_id));familySheet(p.id);toast(uiCopy('已移除，對方立即看不到這隻毛孩；對方以前記的紀錄會保留','Removed. Their past entries are kept'),'success')}
+function familyTransferAsk(petId,memberId){
+ sharingContext();const p=meta.state.pets.find(x=>x.id===petId),m=petMembers(petId).find(x=>x.member_id===memberId);if(!p||isSharedPet(p)||!m)throw Error(uiCopy('找不到這位家人','Member not found'));
+ const docs=typeof readDocs==='function'?readDocs().filter(d=>d.pet_id===p.id).length:0;
+ return modal(uiCopy('移交主照顧者','Hand over'),'<div class="card-note" role="alert">'+esc(uiCopy('移交後，「'+p.name+'」的所有雲端紀錄、照片和封存資料都會改由「'+(m.display_name||'這位家人')+'」管理。你會自動變成家人並保留全部新增權限，但之後由對方決定是否調整或移除你。','After the hand-over the new primary caregiver manages every record. You stay as a family member with every area on.'))+'</div><ul class="smallprint"><li>'+esc(uiCopy('尚未使用的邀請連結會全部作廢。','Unused invite links stop working.'))+'</li><li>'+esc(uiCopy('自訂追蹤、文件和寵物群組存在這台裝置，不會移交。','Custom trackers, documents and pet groups on this device are not handed over.'))+(docs?' '+esc(uiCopy('（這隻毛孩有 '+docs+' 份本機文件）','('+docs+' local documents)')):'')+'</li><li>'+esc(uiCopy('建議先下載完整備份。','Download a full backup first.'))+'</li></ul><form data-form="familyTransfer"><input type="hidden" name="pet_id" value="'+esc(p.id)+'"><input type="hidden" name="member_id" value="'+esc(m.member_id)+'">'+field(uiCopy('請輸入毛孩名字「'+p.name+'」確認','Type the pet name “'+p.name+'” to confirm'),'confirm_name','text','maxlength="60" autocomplete="off" required')+'<button class="button danger wide" type="submit">'+esc(uiCopy('確認移交','Hand over'))+'</button><button type="button" class="button outline wide" data-action="family" data-id="'+esc(p.id)+'">'+esc(uiCopy('取消','Cancel'))+'</button></form>')}
+async function familyTransfer(form,v){
+ const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===v.pet_id),m=petMembers(v.pet_id).find(x=>x.member_id===v.member_id);
+ if(!p||isSharedPet(p)||!m)throw Error(uiCopy('找不到這位家人','Member not found'));
+ if(String(v.confirm_name||'').trim()!==p.name)throw Error(uiCopy('毛孩名字不一致，未移交','Name does not match'));
+ if(meta.activeWalk)throw Error(uiCopy('活動計時中，請先結束再移交','Finish the running timer first'));
+ const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換，未移交');
+ const {error}=await c.rpc('pawdays_transfer_pet',{target_pet:p.id,new_owner:m.member_id});
+ if(error)throw Error(/document/i.test(error.message||'')?uiCopy('這隻毛孩有雲端文件，暫時無法移交','This pet has cloud documents and cannot be handed over yet'):uiCopy('移交失敗，資料沒有改變。請重新讀取後再試','Hand-over failed; nothing changed'));
+ if(!sharingAlive(ctx))return;close();await loadCloud();toast(uiCopy('已移交給「'+(m.display_name||'家人')+'」，你現在是家人','Handed over; you are now a family member'),'success')}
+async function familyLeave(petId,button){
+ const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===petId);if(!p||!isSharedPet(p))throw Error(uiCopy('找不到共享的毛孩','Shared pet not found'));
+ if(button&&button.dataset.confirm!=='1'){button.dataset.confirm='1';button.textContent=uiCopy('再按一次確認退出「'+p.name+'」','Tap again to leave');return}
+ const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換');
+ const {data,error}=await c.from('pet_members').delete().eq('pet_id',p.id).eq('member_id',meta.user.id).select();
+ if(error||!data?.length)throw Error(uiCopy('退出失敗，請稍後再試','Could not leave'));
+ if(!sharingAlive(ctx))return;close();await loadCloud();toast(uiCopy('已退出，不會再看到「'+p.name+'」','You left '+p.name),'success')}
+function familyJoinSheet(){const code=pendingJoinCode();if(!code)return;
+ if(meta.mode!=='cloud')return modal(uiCopy('家人邀請','Family invite'),'<div class="card-note" data-join-needs-login>'+esc(uiCopy('你收到一個家人共享邀請。請先在「帳號與資料安全」登入雲端帳號，登入後會再詢問是否加入。','Sign in to a cloud account first; you will be asked again after signing in.'))+'</div><button class="button wide" data-action="account">'+esc(uiCopy('前往登入','Sign in'))+'</button><button class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('不加入','Ignore'))+'</button>');
+ if(!meta.sharing?.available)return modal(uiCopy('家人邀請','Family invite'),'<div class="card-note">'+esc(uiCopy('家人共享尚未開通，暫時無法加入。','Family sharing is not available yet.'))+'</div><button class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('關閉','Close'))+'</button>');
+ return modal(uiCopy('加入家人共享','Join family sharing'),'<div class="card-note">'+esc(uiCopy('加入後你可以查看這隻毛孩的紀錄與照片。能新增哪些內容由主照顧者決定，預設只能看。','After joining you can view this pet. The primary caregiver decides what you can add.'))+'</div><form data-form="familyJoin">'+field(uiCopy('主照顧者看到的你的稱呼','Your name shown to the caregiver'),'display_name','text','maxlength="40" required placeholder="'+esc(uiCopy('例如：媽媽','e.g. Mum'))+'"')+'<button class="button wide" type="submit">'+esc(uiCopy('加入','Join'))+'</button><button type="button" class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('不加入','Ignore'))+'</button></form>')}
+async function familyJoin(form,v){
+ const ctx=sharingContext(),code=pendingJoinCode();if(!code)throw Error(uiCopy('找不到邀請，請重新打開邀請連結','Invite not found'));
+ const name=String(v.display_name||'').trim();if(!name||name.length>40)throw Error('請填寫 1–40 字的稱呼');
+ const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換，未加入');
+ const {data,error}=await c.rpc('pawdays_accept_invite',{invite_code:code,member_name:name});
+ if(error){if(/limit/i.test(error.message||''))throw Error(uiCopy('這隻毛孩的家人已滿 15 位','This pet already has 15 family members'));if(/own pet/i.test(error.message||'')){clearJoinCode();throw Error(uiCopy('這是你自己的毛孩，不需要加入','This is your own pet'))}clearJoinCode();throw Error(uiCopy('邀請已過期、已被使用或不正確，請請主照顧者重新邀請','The invite has expired or was already used'))}
+ clearJoinCode();if(!sharingAlive(ctx))return;close();await loadCloud();if(typeof data==='string'&&meta.state.pets.some(p=>p.id===data)){meta.currentPet=data;render()}
+ toast(uiCopy('已加入家人共享','Joined'),'success')}
 async function loadCloud(){
  if(meta.mode!=='cloud')return;
  const requestUserId=meta.user?.id,requestSeq=++meta.cloudReadSeq;
@@ -3464,12 +3584,15 @@ async function loadCloud(){
   const routines=await readRoutineCloud(c,meta.routineSchema===true||(meta.state.care_routines||[]).length>0);
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
   data.care_routines=routines.rows;
+  const sharing=await readSharingCloud(c);
+  if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
   let profileSchema=false;try{profileSchema=!(await c.from('pets').select('profile_details').limit(1)).error}catch{}
   const schemaV25=await probeSchemaV25(c);const frequencyChecks=await Promise.all([c.from('medications').select('dose_pattern').limit(1),c.from('care_routines').select('repeat_times,completion_log').limit(1)]);const frequencySchema=frequencyChecks.every(r=>!r.error);
   if(frequencyChecks.some(r=>r.error&&!['42703','PGRST204','42P01','PGRST205'].includes(r.error.code))||!frequencySchema&&(data.medications.some(m=>m.dose_pattern)||data.care_routines.some(r=>Number(r.repeat_times||1)>1||r.completion_log)))throw Error('週期欄位未能完整讀取，請重新同步後再試');
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
   meta.frequencySchema=frequencySchema;meta.profileSchema=profileSchema;meta.schemaV25=schemaV25;meta.observationSchema=observations.available;meta.routineSchema=routines.available;meta.avatarLinksExpiresAt=0;
-  meta.state=data;chooseValidPet();meta.photoUrls={};meta.photoLinksExpiresAt=0;meta.photoReadSeq++;meta.cloudStatus='ready';meta.cloudStale=false;render();
+  meta.sharing=sharing;meta.state=data;chooseValidPet();meta.photoUrls={};meta.photoLinksExpiresAt=0;meta.photoReadSeq++;meta.cloudStatus='ready';meta.cloudStale=false;render();
+  if(pendingJoinCode()&&!meta.modal)familyJoinSheet();
   if(meta.tab==='gallery')await refreshGalleryPhotos();
   try{await refreshAvatarUrls(true)}catch(error){console.warn('Avatar links unavailable',error)}
  }catch(e){if(meta.mode==='cloud'&&meta.user?.id===requestUserId&&meta.cloudReadSeq===requestSeq){meta.cloudStatus='error';meta.cloudError=e.message||'雲端錯誤';render();throw e}}
@@ -3498,7 +3621,7 @@ async function write(table,values,mode='insert',matchId){
    }catch(e){meta.state[table]=previous;throw e}
    return result;
   }
-  values=cloudSafe(table,values);
+  values=cloudSafe(table,sharedScope(table,mode,values,matchId));
   const c=await getClient();
   if(meta.mode!==startMode||meta.user?.id!==startUser)throw Error('登入帳號已變更，這次未送出資料');
   let q=c.from(table);
@@ -3560,6 +3683,7 @@ async function savePhoto(file,diaryId,petId){
   return id;
  }
  if(originMode!=='cloud'||!originUser)throw Error('無有效雲端登入狀態');
+ sharedGuard('media_assets','insert',petId,null);const photoOwner=petOwnerOf(petId),photoShared=photoOwner!==originUser;
  const c=await getClient();
  if(meta.mode!=='cloud'||meta.user?.id!==originUser)throw Error('登入帳號已變更，停止照片上傳');
  const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type];
@@ -3568,7 +3692,7 @@ async function savePhoto(file,diaryId,petId){
  if(put.error)throw put.error;
  try{
   if(meta.mode!=='cloud'||meta.user?.id!==originUser)throw Error('照片上傳期間登入帳號已變更，未建立照片索引');
-  const {error}=await c.from('media_assets').insert({id,pet_id:petId,owner_id:originUser,diary_id:diaryId,object_path:path,mime_type:file.type,size_bytes:file.size});
+  const {error}=await c.from('media_assets').insert({id,pet_id:petId,owner_id:photoOwner,...(photoShared?{recorded_by:originUser}:{}),diary_id:diaryId,object_path:path,mime_type:file.type,size_bytes:file.size});
   if(error)throw error;
  }catch(error){
   try{await c.storage.from(BUCKET).remove([path])}catch(cleanupError){console.warn('Uploaded file cleanup could not complete; manual orphan review may be needed',cleanupError)}
@@ -3843,7 +3967,7 @@ async function exportPhotosAndRecords(){
   const sourceMode=meta.mode,ownerId=meta.user?.id||null;
   // Freeze the exported data before asynchronous photo reads. A cloud refresh,
   // login change or other update must not silently mix two points in time.
-  let snapshot=JSON.parse(JSON.stringify(Object.fromEntries(TABLES.map(table=>[table,meta.state[table]]))));
+  let snapshot=ownedSnapshot(JSON.parse(JSON.stringify(Object.fromEntries(TABLES.map(table=>[table,meta.state[table]])))),meta.user?.id||null);
   if(sourceMode==='guest'&&(snapshot.pets.length>2||TABLES.some(t=>snapshot[t].length>5000)||TABLES.reduce((n,t)=>n+snapshot[t].length,0)>10000))throw Error('紀錄筆數超過目前 ZIP 還原上限，請先匯出純文字 JSON');
   const stillOriginal=()=>meta.mode===sourceMode&&(meta.user?.id||null)===ownerId;
   const docSnapshot=sourceMode==='guest'?readDocs().filter(d=>snapshot.pets.some(x=>x.id===d.pet_id)).map(d=>({...d})):[];
@@ -4400,6 +4524,9 @@ if(type==='activityManual'){
 }
 if(type==='encryptBackup')return encryptPreparedBackup(v);
 if(type==='eraseGuest')return eraseGuestAll(form,v);
+if(type==='familyPerms')return familySavePerms(form,v);
+if(type==='familyTransfer')return familyTransfer(form,v);
+if(type==='familyJoin')return familyJoin(form,v);
 if(type==='verifyBackup'){
   if(meta.mode!=='guest'||meta.user)throw Error('僅限本機試用模式檢查這類備份');
   if(v.archive_password)backupPasswords.set(v.archive,String(v.archive_password));
@@ -4650,7 +4777,7 @@ if(type==='goal'){const amt=fundWholeAmount(v.goal,true);await write('pets',{fun
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
 /* PD-23-07: one version string. The offline cache name is the source; sw.js must match (scripts/check_release_consistency.cjs). */
 function appVersion(){return OFFLINE_SHELL_CACHE.replace(/^pawdays-app-shell-/,'')}
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.4-dev-claude-batch3-20261105';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.4-dev-claude-batch4-family-20261105';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
@@ -5081,6 +5208,14 @@ if(action==='deletePetStart'){
   '<button class="button danger wide" type="submit">永久刪除這隻毛孩</button><button type="button" class="button outline wide" data-action="close">取消</button></form>');
 }
 if(['editDiary','editHealth','editMedication','editFund'].includes(action))return openModal(action,id);
+if(action==='family'){if(id&&meta.state.pets.some(x=>x.id===id))meta.currentPet=id;return familySheet(id)}
+if(action==='familyInvite')return familyInvite(id);
+if(action==='familyInviteCopy'){const link=document.querySelector('[data-invite-link]')?.value||'';try{await navigator.clipboard.writeText(link);toast(uiCopy('已複製邀請連結','Link copied'),'success')}catch{document.querySelector('[data-invite-link]')?.select();toast(uiCopy('請長按連結手動複製','Long-press to copy'))}return}
+if(action==='familyInviteShare'){const link=document.querySelector('[data-invite-link]')?.value||'';try{await navigator.share({title:'PawDays',text:uiCopy('邀請你一起照顧毛孩','Join me on PawDays'),url:link})}catch{}return}
+if(action==='familyRemove')return familyRemove(id,slot,document.querySelector('[data-action=familyRemove][data-slot="'+CSS.escape(slot||'')+'"]'));
+if(action==='familyTransferAsk')return familyTransferAsk(id,slot);
+if(action==='familyLeave')return familyLeave(id,document.querySelector('[data-action=familyLeave]'));
+if(action==='familyJoinDismiss'){clearJoinCode();close();return}
 if(action==='restoreGuest'||action==='verifyBackup'||action==='storageCheck'||action==='orphanClean'||action==='eraseGuest')return openModal(action);
 if(action==='medCalendar')return openCalendarConfirm('med',id);
 if(action==='pickMinutes'){const input=document.querySelector('form[data-form=activityManual] [name=minutes]');if(input){input.value=String(Number(id));document.querySelectorAll('[data-action=pickMinutes]').forEach(b=>b.classList.toggle('on',b.dataset.id===id))}return}
@@ -5200,7 +5335,7 @@ if(action==='csvShare'){
  return;
 }
 if(action==='exportFull')return exportPhotosAndRecords();
-if(action==='export'){const exportMode=meta.mode,exportOwner=meta.user?.id||null;if(exportMode==='guest')await refreshCustomTrackers('guest',null);if(meta.mode!==exportMode||(meta.user?.id||null)!==exportOwner)throw Error('帳號已切換，已停止匯出');if(meta.mode==='guest'&&meta.guestError)throw Error('本機資料已鎖定，請先救援原始紀錄');if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端資料尚未讀取完成，不能匯出不完整的備份');const backup={schema:'pawdays-v2',created_at:new Date().toISOString(),mode:meta.mode,warning:'包含私人紀錄，不含照片檔案；請安全保管。',tables:meta.state};const customTrackers=captureCustomTrackers(meta.mode,meta.user?.id||null,meta.state.pets);if(customTrackers)backup.custom_trackers=customTrackers;const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=`pawdays-records-${localDate()}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);return toast('已匯出文字紀錄 JSON（不含照片）')}
+if(action==='export'){const exportMode=meta.mode,exportOwner=meta.user?.id||null;if(exportMode==='guest')await refreshCustomTrackers('guest',null);if(meta.mode!==exportMode||(meta.user?.id||null)!==exportOwner)throw Error('帳號已切換，已停止匯出');if(meta.mode==='guest'&&meta.guestError)throw Error('本機資料已鎖定，請先救援原始紀錄');if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端資料尚未讀取完成，不能匯出不完整的備份');const backup={schema:'pawdays-v2',created_at:new Date().toISOString(),mode:meta.mode,warning:'包含私人紀錄，不含照片檔案；請安全保管。',tables:ownedSnapshot(meta.state,meta.user?.id||null)};const customTrackers=captureCustomTrackers(meta.mode,meta.user?.id||null,backup.tables.pets);if(customTrackers)backup.custom_trackers=customTrackers;const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=`pawdays-records-${localDate()}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);return toast('已匯出文字紀錄 JSON（不含照片）')}
 if(action==='logout')return modal('確認登出雲端帳號','<div class="card-note">登出不會刪除雲端毛孩與照片。下次請使用已連結至此帳號的登入方式；使用 Email 登入時，寄信額度可能暫時不足。</div><button class="button outline wide" data-action="close">取消，保持登入</button><button class="button danger wide" data-action="confirmLogout">我確認要登出</button>');
 if(action==='confirmLogout'){const c=await getClient();const {error}=await c.auth.signOut();if(error)throw error;if(meta.mode==='cloud')returnToGuest();toast('已登出雲端帳號；已切回本機資料')}}
 document.addEventListener('keydown',event=>{
@@ -5286,7 +5421,8 @@ window.addEventListener('offline',()=>{if(meta.mode==='cloud'){meta.cloudStale=t
 window.addEventListener('online',()=>{if(meta.mode==='cloud')render();updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(appearancePrefs().mode==='system')applyAppearance()});
 window.addEventListener('pagehide',checkpointWalk);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')checkpointWalk()});setInterval(()=>{if(meta.activeWalk)checkpointWalk()},10000);
-loadGuest();render();loadLocalAvatars();if(configured)initializeCloud();
+captureJoinCode();loadGuest();render();loadLocalAvatars();if(configured)initializeCloud();
+if(pendingJoinCode()&&!configured)setTimeout(()=>{if(!meta.modal)familyJoinSheet()},400);else if(pendingJoinCode())setTimeout(()=>{if(meta.mode==='guest'&&!meta.modal)familyJoinSheet()},2500);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(error=>console.warn('Offline app shell unavailable',error));
 }

@@ -1,5 +1,5 @@
 /* PawDays app shell only. No private records, authentication responses, or cross-origin assets are cached. */
-const SHELL_CACHE='pawdays-app-shell-v2.6.4-dev-claude-batch3-20261105';
+const SHELL_CACHE='pawdays-app-shell-v2.6.4-dev-claude-batch4-family-20261105';
 const APP_SHELL=[
  './index.html','./app.js','./backup.js','./style.css','./config.js',
  './manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'

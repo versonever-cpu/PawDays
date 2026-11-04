@@ -496,3 +496,7 @@ fieldset{min-width:0;max-width:100%}
 .settings-group{margin:18px 0 6px;font-size:.95rem;color:var(--muted,#6b6b6b);font-weight:700}
 .settings-group:first-child{margin-top:4px}
 .chip-button .chip-tag{margin-left:4px;font-size:.72rem;padding:1px 6px;border-radius:8px;background:rgba(0,0,0,.07)}
+.family-toggles{display:grid;gap:0;margin:4px 0 8px}
+.family-member{padding:4px 0}
+.family-perms-view{list-style:none;padding:0;margin:8px 0;line-height:2}
+.shared-pet-note{margin:8px 0}
