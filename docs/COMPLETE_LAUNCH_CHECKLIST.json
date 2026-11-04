@@ -43,12 +43,14 @@
           "module": "產品範圍與完成定義",
           "title": "規格版本與需求追蹤",
           "acceptance_criteria": "需求、程式、資料庫、測試與實機證據能以任務 ID 互相對應；修改範圍需留下日期與持有人決定。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：需求追蹤腳本：ID 對應程式／測試／SQL／文件，錯誤 ID 與無測試的已完成項目會失敗；scripts/trace_requirements.py、docs/REQUIREMENT_TRACE.md。修改範圍的持有人決定紀錄流程仍待補。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
           "notes": ""
         },
         {
@@ -123,12 +125,14 @@
           "module": "導覽與首次使用",
           "title": "五個底部分頁",
           "acceptance_criteria": "首頁、回憶、健康、活動、基金；日記與相簿均可在回憶中找到，月曆不新增第六分頁。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 2,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：五個底部分頁與 320 px 寬度驗證；tests/test_tabs_memories.py。iPhone 實機未驗。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
           "notes": ""
         },
         {
@@ -198,12 +202,14 @@
           "module": "導覽與首次使用",
           "title": "原生日期輸入體驗",
           "acceptance_criteria": "iPhone 可直接選年、月、日並支援鍵盤與輔助使用；不承諾網頁一定顯示滾輪樣式。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 2,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：原生日期欄位加上下限、過去日期不能晚於今天、無效日期就地提示不存檔；修正收編日缺下限；tests/test_date_inputs.py。iPhone 滾輪外觀未驗。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
           "notes": ""
         }
       ]
@@ -823,12 +829,14 @@
           "module": "例行照護與排程",
           "title": "物種與年齡輔助",
           "acceptance_criteria": "僅協助挑選常用範本，需使用者確認；不自動決定疫苗療程或劑量。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：依物種與年齡排序常見照護項目，只帶入表單、提示依獸醫確認、不給疫苗療程或劑量；tests/test_routine_suggestions.py。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
           "notes": ""
         },
         {
@@ -1126,12 +1134,14 @@
           "module": "回憶、相簿與月曆",
           "title": "回憶整合",
           "acceptance_criteria": "日記與相簿合併入口，原有資料 ID、照片關聯及備份相容性完整保留。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：日記／相簿／月曆在回憶內切換、資料 ID 與照片關聯不變；tests/test_tabs_memories.py。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
           "notes": ""
         },
         {
@@ -1236,12 +1246,14 @@
           "module": "回憶、相簿與月曆",
           "title": "照片安全與效能",
           "acceptance_criteria": "私密照片僅授權者可讀，長列表分頁或延遲載入；錯誤不顯示其他帳號縮圖。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 4,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：修正相簿一次載入全部照片：每頁 48 張、讀取數一致、雲端只簽當頁、換毛孩不串圖；tests/test_gallery_paging_orphans.py。雲端真帳號未驗。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
           "notes": ""
         }
       ]
@@ -2430,14 +2442,15 @@
           "module": "帳號、資安與資料生命週期",
           "title": "安全刪除毛孩及附件",
           "acceptance_criteria": "明確確認範圍，資料列與儲存物件保持一致；不留下孤兒檔案或誤刪共享資料。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
+          "owner": "Claude",
           "evidence": [
             "2026-10-30 Claude：pawdays_delete_pet（預覽、輸入名字、指紋）＋media 刪除觸發照片清理佇列。證據同上。未套用、前端未做。",
-            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。"
+            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。",
+            "2026-11-04 Claude：本機空間檢查：找出孤兒照片／文件，兩次確認、重新掃描後才刪、忙碌時拒絕；tests/test_gallery_paging_orphans.py。僅本機；雲端刪除 SQL 仍未套用。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
           ],
           "notes": ""
         },
@@ -2459,12 +2472,14 @@
           "module": "帳號、資安與資料生命週期",
           "title": "公開隱私與服務條款",
           "acceptance_criteria": "內容對應真實資料收集、AI、雲端、備份、共享、刪除及支援方式。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：依實際程式行為整理隱私與條款草稿，未生效、待持有人填寫與審核；docs/PRIVACY_TERMS_DRAFT_20261104.md。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
           "notes": ""
         },
         {
@@ -2491,14 +2506,15 @@
           "module": "帳號、資安與資料生命週期",
           "title": "廢棄服務清理",
           "acceptance_criteria": "盤點 pawdays-ics 等舊服務，經授權停用或刪除並驗證不影響功能；不擅自刪正式服務。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
+          "owner": "Claude",
           "evidence": [
             "2026-10-30 Claude：pawdays-ics 仍 ACTIVE、verify_jwt=false、App 未使用，建議持有人刪除。證據：docs/SECURITY_AUDIT_2026-10-30.md。",
-            "2026-10-30 持有人已刪除 pawdays-ics，Edge Functions 讀回為空。"
+            "2026-10-30 持有人已刪除 pawdays-ics，Edge Functions 讀回為空。",
+            "2026-11-04 Claude：唯讀盤點：Edge Functions 為空、import-pawdays 工作流程與 16 條舊分支建議清理（待持有人同意）、Netlify 未能讀取；docs/SERVICE_INVENTORY_20261104.md。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
           ],
           "notes": ""
         }
@@ -2564,12 +2580,14 @@
           "module": "易用性、效能與商業體驗",
           "title": "效能驗收",
           "acceptance_criteria": "先訂首屏、點擊回饋、大量資料、照片載入與弱網指標，實測達標；保存需等真實結果。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 6,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：效能預算與 5,200 筆偽資料量測；docs/PERFORMANCE_BUDGET.md、tests/test_performance_budget.py。弱網與 iPhone 實測未做。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
           "notes": ""
         },
         {
@@ -2656,12 +2674,14 @@
           "module": "工程交付與發行驗收",
           "title": "原資料無損遷移",
           "acceptance_criteria": "既有毛孩、每日舊用藥、日記、照片與基金比對，關聯和金額不變。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 7,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：舊版本機資料載入、編輯後原始列逐欄不變、基金總額不變；tests/test_legacy_lossless.py。雲端資料遷移未驗。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
           "notes": ""
         },
         {
@@ -2725,12 +2745,14 @@
           "module": "工程交付與發行驗收",
           "title": "發行版本一致",
           "acceptance_criteria": "程式提交、CI、資料庫版本、預覽／正式部署與 App 內版本一致，證據可追溯。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 7,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：App 內顯示版本、快取名稱與發布清單一致、CI 比對 commit；scripts/check_release_consistency.cjs。資料庫版本與 Netlify 部署比對未做。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
           "notes": ""
         },
         {

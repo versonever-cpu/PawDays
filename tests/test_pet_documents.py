@@ -36,7 +36,10 @@ with tempfile.TemporaryDirectory() as td:
             f.locator('[name=doc_file]').set_input_files({'name':name,'mimeType':mime,'buffer':data})
             if cat:f.locator('[name=doc_category]').select_option(cat)
             if title is not None:f.locator('[name=doc_title]').fill(title)
-            if date:f.locator('[name=doc_date]').fill(date)
+            if date:
+                f.locator('[name=doc_date]').fill(date)
+                # past-only date fields carry max=today; skip the browser bubble to check the app's own inline message
+                if date>ev("()=>localDate()"):assert f.locator('[name=doc_date]').get_attribute('max');ev("()=>{document.querySelector('form[data-form=docAdd]').noValidate=true}")
             f.locator('button[type=submit]').click();p.wait_for_timeout(400)
             return f
         f=add('vaccine.pdf',PDF,'application/pdf',None,'狂犬病疫苗')

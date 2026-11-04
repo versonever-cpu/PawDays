@@ -60,6 +60,10 @@ jobs:
           PY
       - name: Offline secret and dependency scan
         run: node scripts/check_secrets_and_deps.cjs --self-test
+      - name: Release version, offline cache and published files agree
+        run: node scripts/check_release_consistency.cjs --expect-sha "$GITHUB_SHA"
+      - name: Requirement IDs traced to code and tests
+        run: python3 scripts/trace_requirements.py
       - name: Check cloud pagination and fail-closed behavior
         run: node tests/test_cloud_pagination.cjs
       - name: Verify magic-link throttling without external emails
@@ -106,6 +110,9 @@ jobs:
       - name: Claude ten-item batch (dose detail, diary photos, first run, empty states, a11y, boundaries, guards, backup drill, settings)
         run: |
           for t in test_dose_actual_status test_diary_photo_management test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry; do python tests/$t.py; done
+      - name: Claude batch 2 (five tabs, album paging, storage check, dates, routine order, performance budget, legacy data)
+        run: |
+          for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do python tests/$t.py; done
       - name: Run PawDays browser smoke test
         run: python tests/test_local_ui.py
       - name: Verify iPhone touch targets, input zoom and narrow screen layout
@@ -419,5 +426,8 @@ jobs:
       - name: Claude ten-item batch (WebKit)
         run: |
           for t in test_dose_actual_status test_diary_photo_management test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
+      - name: Claude batch 2 (WebKit)
+        run: |
+          for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py

@@ -495,3 +495,4 @@ fieldset{min-width:0;max-width:100%}
 .list-more{margin-top:10px;min-height:44px}
 .settings-group{margin:18px 0 6px;font-size:.95rem;color:var(--muted,#6b6b6b);font-weight:700}
 .settings-group:first-child{margin-top:4px}
+.chip-button .chip-tag{margin-left:4px;font-size:.72rem;padding:1px 6px;border-radius:8px;background:rgba(0,0,0,.07)}
