@@ -107,6 +107,8 @@ with tempfile.TemporaryDirectory() as td:
             note=page.locator('[data-shared-pet]').inner_text();assert '寫日記' in note and '吃藥打勾' in note and '健康觀察' not in note,note
             page.evaluate("meta.tab='diary';render()");txt=page.locator('#screen').inner_text()
             assert '記錄：主照顧者' in txt and '記錄：我' in txt,txt
+            obs=page.evaluate("(()=>{meta.observationSchema=true;const r={id:'o-x',pet_id:'p-own',kind:'stool',status:'soft',occurred_at:'2026-11-03T01:00:00.000Z',occurred_on:'2026-11-03',utc_offset_minutes:480,recorded_by:'u-owner',note:'',revision:1};meta.state.health_observations=[r];return observationHistory()})()")
+            assert '記錄：主照顧者' in obs and '本人記錄' not in obs,obs[:300]
             # off area: refused locally, nothing sent
             r=page.evaluate("write('health_records',{pet_id:'p-own',owner_id:'u-member',kind:'weight',occurred_on:'2026-11-03',note:'4 kg'}).then(()=>'saved',e=>e.message)")
             assert '尚未開放「體重與健康紀錄」' in r and page.evaluate('__calls.length')==0,r

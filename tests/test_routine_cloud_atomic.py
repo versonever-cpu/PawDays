@@ -28,7 +28,7 @@ with sync_playwright() as pw:
  if(!switched||meta.busy)throw Error('context leak');meta.currentPet='p1';
  // No old separate INSERT/UPDATE fallback if the server has not installed the function.
  getClient=async()=>({rpc:async()=>({error:{code:'PGRST202'}})});
- let blocked=false;try{await writeRoutineTransaction(c,changes,record,'complete')}catch(e){blocked=e.message.includes('尚未開通')}
+ let blocked=false;try{await writeRoutineTransaction(c,changes,record,'complete')}catch(e){blocked=e.message.includes('版本較舊')}
  if(!blocked||meta.busy)throw Error('missing RPC fallback');
  // Refuse old owner's undo, even when routine/pet IDs happen to be identical.
  meta.user={id:'other-owner'};let denied=false;try{await writeRoutineTransaction(c,changes,record,'undo')}catch{denied=true}

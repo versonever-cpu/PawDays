@@ -500,3 +500,23 @@ fieldset{min-width:0;max-width:100%}
 .family-member{padding:4px 0}
 .family-perms-view{list-style:none;padding:0;margin:8px 0;line-height:2}
 .shared-pet-note{margin:8px 0}
+.observation-photos{border:1px solid var(--line,#e5e0d8);border-radius:12px;padding:10px;margin:10px 0}
+.obs-photo-row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.obs-photo-row figure{margin:0;display:flex;flex-direction:column;gap:4px;align-items:center}
+.obs-photo-row img{width:84px;height:84px;object-fit:cover;border-radius:10px;background:#f1ede6}
+.fund-chart-toggle{margin:10px 0 4px}
+.fund-pie{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;margin-top:6px}
+.fund-pie svg{width:120px;height:120px}
+.fund-pie-legend{list-style:none;margin:0;padding:0;font-size:13px}
+.fund-pie-legend li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:2px 6px;align-items:center;margin:4px 0}
+.fund-pie-legend b{color:#5c3d31}
+.fund-pie-legend small{grid-column:2/4;color:var(--muted,#6b665e)}
+.fund-pie-dot{width:10px;height:10px;border-radius:50%}
+@media(max-width:360px){.fund-pie{grid-template-columns:1fr;justify-items:center}}
+[data-theme=dark] .fund-pie-legend b{color:var(--muted)}
+.memorial-home{background:#fffdfa;border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:22px}
+.memorial-home h3{margin:0 0 6px}
+.memorial-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.memorial-stats small,.memorial-stats strong{display:block;font-size:12px}
+.memorial-stats small{color:var(--muted);margin-bottom:4px}
+[data-theme=dark] .memorial-home{background:var(--paper);color:var(--ink);border-color:var(--line)}
