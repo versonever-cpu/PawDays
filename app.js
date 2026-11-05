@@ -1437,10 +1437,19 @@ function observationForm(kind,id='',preset=''){
  form._observationContext={mode:meta.mode,owner:meta.user?.id||null,petId:pet.id,id:original?.id||uuid(),original:original?{...original}:null,kind};form._obsDetach=new Set();
  syncObservationInputs(form);loadObservationThumbs(form);
 }
-/* Health observation photos (guest first): up to 3 per observation, stored like album photos
-   with observation_id. Deleting or undoing the observation keeps the photos in the album. */
+/* Health observation photos: up to 3 per observation, stored like album photos with observation_id.
+   Guest keeps bytes on this device; cloud needs v37 (media_assets.observation_id) and, for family members,
+   the diary/photo permission because photos live in the shared album. Deleting or undoing the observation
+   keeps the photos in the album (cloud FK sets observation_id to null). */
 const OBS_PHOTO_MAX=3,OBS_PHOTO_TYPES=['image/jpeg','image/png','image/webp'];
-function observationPhotosReady(){return meta.mode==='guest'}
+function observationPhotosReady(petId=currentPet()?.id){if(meta.mode==='guest')return true;return meta.mode==='cloud'&&meta.obsPhotoSchema===true&&!!petId&&sharedCan(petId,'diary')}
+async function photoUrlFor(m){
+ if(!m)return null;if(meta.photoUrls[m.id])return meta.photoUrls[m.id];
+ const mode=meta.mode,user=meta.user?.id||null;
+ if(mode==='guest'){let blob=null;try{blob=await idbGet(m.id)}catch{}if(meta.mode!==mode||blob==null)return null;return meta.photoUrls[m.id]=URL.createObjectURL(blob)}
+ if(mode!=='cloud'||!m.object_path||String(m.object_path).startsWith('local:'))return null;
+ try{const c=await getClient();const {data,error}=await c.storage.from(BUCKET).createSignedUrl(m.object_path,600);if(error||!data?.signedUrl||meta.mode!=='cloud'||(meta.user?.id||null)!==user)return null;return meta.photoUrls[m.id]=data.signedUrl}catch{return null}
+}
 function observationPhotos(r){return r?meta.state.media_assets.filter(m=>m.observation_id===r.id&&m.pet_id===r.pet_id):[]}
 function observationForPhoto(m){return m?.observation_id?(meta.state.health_observations||[]).find(r=>r.id===m.observation_id&&r.pet_id===m.pet_id)||null:null}
 function observationPhotoCaption(r){const s=OBSERVATIONS[r.kind];return (s?s.emoji+' '+s.label+'｜'+observationStatus(r):'觀察')+'｜'+r.occurred_on+' '+observationTime(r)}
@@ -1451,31 +1460,37 @@ function vetPhotoSection(items){
 }
 async function loadVetPhotos(){
  const imgs=[...document.querySelectorAll('[data-vet-photo]')];
- for(const img of imgs){const id=img.dataset.vetPhoto;if(!meta.photoUrls[id]&&meta.mode==='guest'){let blob=null;try{blob=await idbGet(id)}catch{}if(blob)meta.photoUrls[id]=URL.createObjectURL(blob)}if(img.isConnected&&meta.photoUrls[id])img.src=meta.photoUrls[id]}
+ for(const img of imgs){const id=img.dataset.vetPhoto,m=meta.state.media_assets.find(x=>x.id===id);const url=await photoUrlFor(m);if(img.isConnected&&url)img.src=url}
 }
 function observationPhotoFields(original){
- if(!observationPhotosReady())return '';
+ if(!observationPhotosReady(original?.pet_id||currentPet()?.id))return '';
  const list=observationPhotos(original);
- return '<fieldset class="observation-photos"><legend>附照片（可略過，最多 '+OBS_PHOTO_MAX+' 張）</legend><p class="smallprint">例如便便、皮膚、傷口的樣子，看診時給獸醫參考。照片只存在這台裝置，也會出現在相簿。</p>'+
+ return '<fieldset class="observation-photos"><legend>附照片（可略過，最多 '+OBS_PHOTO_MAX+' 張）</legend><p class="smallprint">例如便便、皮膚、傷口的樣子，看診時給獸醫參考。'+(meta.mode==='guest'?'照片只存在這台裝置，也會出現在相簿。':'照片存在你的私人雲端相簿，家人共享時家人也看得到。')+'</p>'+
   (list.length?'<div class="obs-photo-row">'+list.map(m=>'<figure data-obs-photo="'+esc(m.id)+'"><img alt="觀察照片（點一下放大）" tabindex="0" role="button" data-obs-thumb="'+esc(m.id)+'"'+(meta.photoUrls[m.id]?' src="'+esc(meta.photoUrls[m.id])+'"':'')+'><button type="button" class="mini-button" data-action="observationPhotoDetach" data-id="'+esc(m.id)+'">移出</button></figure>').join('')+'</div>':'')+
   '<input class="input" type="file" name="obs_photos" accept="image/jpeg,image/png,image/webp" multiple aria-label="選擇觀察照片"><p class="smallprint" data-obs-photo-count></p></fieldset>';
 }
 async function loadObservationThumbs(form){
- const c=form?._observationContext;if(!c||c.mode!=='guest')return;
+ const c=form?._observationContext;if(!c)return;
  for(const m of observationPhotos(c.original)){
-  if(!meta.photoUrls[m.id]){let blob=null;try{blob=await idbGet(m.id)}catch{}if(!observationContextAlive(c)||!form.isConnected)return;if(blob)meta.photoUrls[m.id]=URL.createObjectURL(blob)}
-  const img=form.querySelector('[data-obs-thumb="'+CSS.escape(m.id)+'"]');if(img&&meta.photoUrls[m.id])img.src=meta.photoUrls[m.id];
+  const url=await photoUrlFor(m);if(!observationContextAlive(c)||!form.isConnected)return;
+  const img=form.querySelector('[data-obs-thumb="'+CSS.escape(m.id)+'"]');if(img&&url)img.src=url;
  }
 }
 function observationPhotoPlan(form,c){
- if(c.mode!=='guest')return {files:[],detach:[]};
+ if(!observationPhotosReady(c.petId))return {files:[],detach:[]};
  const files=[...(form.elements.obs_photos?.files||[])],detach=[...(form._obsDetach||[])],kept=observationPhotos(c.original).filter(m=>!detach.includes(m.id)).length;
  if(kept+files.length>OBS_PHOTO_MAX)throw Error('每筆觀察最多 '+OBS_PHOTO_MAX+' 張照片；目前會有 '+(kept+files.length)+' 張');
  for(const f of files)if(!OBS_PHOTO_TYPES.includes(f.type)||f.size>5*1024*1024)throw Error('照片請選 JPG、PNG 或 WebP，每張不超過 5 MB');
  return {files,detach};
 }
 async function applyObservationPhotos(c,row,plan){
- if(c.mode!=='guest'||!row)return '';
+ if(!row||!plan.files.length&&!plan.detach.length)return '';
+ if(c.mode==='cloud'){
+  let failed=0,detached=0;
+  for(const id of plan.detach){if(!observationContextAlive(c)){failed++;continue}try{await write('media_assets',{observation_id:null},'update',id);detached++}catch{failed++}}
+  for(const f of plan.files){if(!observationContextAlive(c)){failed++;continue}try{await savePhoto(f,null,c.petId,{observation_id:row.id})}catch(e){failed++;if(/limit reached/i.test(String(e?.message||'')))break}}
+  return failed?'；'+failed+' 張照片未完成（附加或移出），可再編輯重試':'';
+ }
  if(plan.detach.length){const previous=meta.state.media_assets.slice();meta.state.media_assets=previous.map(m=>plan.detach.includes(m.id)&&m.observation_id===row.id?{...m,observation_id:null}:m);try{saveGuest()}catch(e){meta.state.media_assets=previous;return '；移出照片未完成'}}
  let failed=0;
  for(const f of plan.files){if(!observationContextAlive(c)){failed++;continue}try{await savePhoto(f,null,c.petId,{observation_id:row.id})}catch{failed++}}
@@ -1971,6 +1986,55 @@ function refreshTodayTasksModal(){
    daily prompts and new timers stop, and the owner is told which reminders still need ending. */
 function isMemorialPet(p){return !!p?.profile_details?.stopped_on}
 function memorialDays(p){const d=p?.profile_details?.stopped_on;return d&&p.joined_on?Math.max(1,dayNumber(d)-dayNumber(p.joined_on)+1):0}
+/* Memorial home extras (2026-11-05 owner request): words the owner wants to say to the pet, saved in
+   profile_details.memorial_words (no new table; cloud needs the profile_details column and owner rights),
+   and gentle lines "from the pet" that rotate by day. Comfort lines are fixed copy: no medical or grief advice. */
+const MEMORIAL_WORD_MAX=500,MEMORIAL_WORDS_MAX=200;
+const MEMORIAL_COMFORT=[
+ '謝謝你一直牽著我。現在換我在心裡陪著你。',
+ '我記得你的聲音、你的手，還有你叫我名字的樣子。',
+ '不要怪自己。你給我的，已經是最好的一輩子。',
+ '想我的時候就看看照片吧，我在裡面都是笑著的。',
+ '今天也要好好吃飯喔，就像以前你提醒我那樣。',
+ '我走得很慢，因為每一步都想再多看你一眼。',
+ '你哭的時候，我也想把頭靠在你腿上。',
+ '那些散步的路，我都記得。你走的時候，我也在旁邊。',
+ '我很幸運，被你選中，成為你的家人。',
+ '慢慢來，不用急著不難過。想念也是愛的一種。',
+ '如果有一天你笑著想起我，那就是我最喜歡的樣子。',
+ '謝謝你為我做的每一個決定，我都知道那是因為愛。',
+ '彩虹橋這邊天氣很好，我跑得很快，一點也不累。',
+ '你給我的名字，我會一直帶著。',
+ '晚上睡覺的時候，記得我曾經窩在你身邊。',
+ '我不在旁邊的日子，也請你對自己溫柔一點。',
+ '你是我的全世界。現在，也請讓世界好好照顧你。',
+ '每一次你喊我回家，我都好開心。',
+ '記得我們一起曬太陽的午後嗎？那是我最喜歡的時光。',
+ '我一直都知道，你是最愛我的那個人。'
+];
+function memorialWords(p){const list=p?.profile_details?.memorial_words;return Array.isArray(list)?list.filter(w=>w&&typeof w.text==='string'&&typeof w.id==='string'):[]}
+function validateMemorialWords(list){
+ if(list==null)return;if(!Array.isArray(list)||list.length>MEMORIAL_WORDS_MAX)throw Error('想說的話格式不正確');
+ const ids=new Set();for(const w of list){if(!w||typeof w.id!=='string'||!/^[A-Za-z0-9-]{1,64}$/.test(w.id)||ids.has(w.id)||typeof w.text!=='string'||!w.text.trim()||w.text.length>MEMORIAL_WORD_MAX||!validDate(w.on))throw Error('想說的話格式不正確');ids.add(w.id)}
+}
+function memorialWordsEditable(p){return !!p&&(meta.mode==='guest'||meta.mode==='cloud'&&meta.profileSchema===true&&!isSharedPet(p))}
+function memorialComfort(p){
+ const n=MEMORIAL_COMFORT.length,key=String(p.id)+localDate();let h=0;for(const ch of key)h=(h*31+ch.charCodeAt(0))>>>0;
+ return MEMORIAL_COMFORT[(h+(meta.comfortShift||0))%n];
+}
+function memorialWordsSection(p){
+ const list=memorialWords(p).slice().sort((a,b)=>String(b.on).localeCompare(String(a.on))||String(b.id).localeCompare(String(a.id)));
+ const editable=memorialWordsEditable(p),showAll=meta.memorialWordsAll===p.id,shown=showAll?list:list.slice(0,3);
+ const item=w=>'<li class="memorial-word"><p>'+esc(w.text)+'</p><small>'+esc(w.on)+'</small>'+(editable?'<button type="button" class="mini-button" data-action="memorialWordDelete" data-id="'+esc(w.id)+'"'+(meta.memorialWordArm===w.id?' data-armed="1">再按一次刪除':'>刪除')+'</button>':'')+'</li>';
+ return '<section class="memorial-words" aria-labelledby="memorial-words-title"><h3 id="memorial-words-title">💌 想對 '+esc(p.name)+' 說的話</h3>'+
+  (editable?'<form data-form="memorialWord" class="memorial-word-form"><label class="field" for="memorial-word-text">寫下想說的話（只有你看得到）</label><textarea id="memorial-word-text" class="input" name="text" maxlength="'+MEMORIAL_WORD_MAX+'" rows="3" placeholder="例如：今天經過我們常走的公園，好想你。" required></textarea><button class="button wide" type="submit">留下這句話</button></form>':
+   '<p class="smallprint">'+(isSharedPet(p)?'只有主照顧者可以在這裡寫字。':'雲端資料庫版本較舊，暫時不能保存想說的話。')+'</p>')+
+  (list.length?'<ul class="memorial-word-list">'+shown.map(item).join('')+'</ul>'+(list.length>3?'<button type="button" class="mini-link" data-action="memorialWordsAll">'+(showAll?'收合':'看全部 '+list.length+' 則')+'</button>':''):'<p class="smallprint">還沒有留言。想說什麼都可以，沒有字數壓力。</p>')+
+ '</section>';
+}
+function memorialComfortCard(p){
+ return '<section class="memorial-comfort" aria-live="polite"><small>🐾 '+esc(p.name)+' 想對你說</small><p data-memorial-comfort>「'+esc(memorialComfort(p))+'」</p><button type="button" class="mini-button" data-action="memorialComfortNext">再聽一句</button></section>';
+}
 function memorialHome(p){
  const meds=owned('medications').filter(m=>m.active).length,routines=routinesReady()?(meta.state.care_routines||[]).filter(r=>r.pet_id===p.id&&!r.paused).length:0;
  const count=t=>(meta.state[t]||[]).filter(r=>r.pet_id===p.id).length;
@@ -1978,7 +2042,7 @@ function memorialHome(p){
   '<div class="memorial-stats"><div><small>日記</small><strong>'+count('diary_entries')+' 篇</strong></div><div><small>照片</small><strong>'+count('media_assets')+' 張</strong></div><div><small>健康紀錄</small><strong>'+count('health_records')+' 筆</strong></div><div><small>日常觀察</small><strong>'+count('health_observations')+' 筆</strong></div></div>'+
   '<div class="two-buttons"><button class="button" data-tab="diary">📖 翻翻回憶</button><button class="button secondary" data-tab="gallery">🖼️ 相簿</button></div>'+
   (meds||routines?'<div class="card-note" role="status">仍有 '+[meds?meds+' 項用藥':'',routines?routines+' 項例行照護':''].filter(Boolean).join('、')+' 在進行中。若不再需要，請到健康頁按「結束療程」或停用排程；已加入 iPhone 行事曆的提醒，需在「行事曆」App 自行刪除。<button class="mini-button" data-tab="health">前往健康頁</button></div>':'')+
-  '<p class="smallprint">想恢復一般模式：到「編輯毛孩資料」清除彩虹日期即可，資料不會改變。</p></section>';
+  '<p class="smallprint">想恢復一般模式：到「編輯毛孩資料」清除彩虹日期即可，資料不會改變。</p></section>'+memorialComfortCard(p)+memorialWordsSection(p);
 }
 function home(){
  const p=currentPet();if(!p)return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro();
@@ -2634,7 +2698,7 @@ async function beginAvatarCrop(file,petId,sourceMediaId=null){
  const fit=640/Math.max(source.width,source.height);
  const c={source,fit,scale:fit,max:Math.max(fit*4,640/Math.min(source.width,source.height)*2),x:0,y:0,seq,mode,owner,petId,sourceMediaId,preparedMediaId:null,savedCropSig:'',saving:false,points:new Map()};
  meta.avatarCrop=c;
- modal('調整大頭照','<p id="avatar-crop-help" class="crop-help">拖曳移動照片、雙指縮放，讓毛孩完整出現在框內。框內就是儲存結果。</p>'+
+ modal('調整大頭照','<p id="avatar-crop-help" class="crop-help">拖曳移動照片、雙指縮放，讓毛孩的臉在圓框正中間。首頁會以圓框顯示，圓框內就是首頁看到的樣子。</p>'+
   '<canvas id="avatar-crop-canvas" class="avatar-crop-canvas" width="640" height="640" tabindex="0" role="img" aria-label="大頭照裁切預覽，可用方向鍵移動照片" aria-describedby="avatar-crop-help"></canvas>'+
   '<div class="crop-zoom-label"><label for="avatar-crop-zoom">縮放</label><output id="avatar-crop-value">100%</output></div>'+
   '<input id="avatar-crop-zoom" class="crop-zoom" type="range" min="1" max="'+(c.max/fit)+'" step="0.01" value="1" aria-label="大頭照縮放">'+
@@ -3392,7 +3456,7 @@ function enterCloudUser(user){
  // Never display guest data or a previous account's private records while cloud data loads.
  for(const url of Object.values(meta.photoUrls))if(url?.startsWith('blob:'))URL.revokeObjectURL(url);
  meta.state=fresh();meta.currentPet=null;meta.photoUrls={};meta.sharing=null;meta.inviteLink=null;
- meta.memoryDate=null;meta.memoryMonth=null;meta.quickWeightUndo=null;meta.observationUndo=null;meta.observationSchema=null;meta.profileSchema=false;meta.observationKindFilter=null;meta.observationLimit=20;meta.activeWalk=null;meta.walkSeconds=0;meta.walkScope=null;meta.walkSaveAttempt=null;meta.tab='home';meta.schemaV25=null;meta.frequencySchema=null;meta.activityType=null;meta.avatarSeq++;meta.avatarLinksExpiresAt=0;
+ meta.memoryDate=null;meta.memoryMonth=null;meta.quickWeightUndo=null;meta.observationUndo=null;meta.observationSchema=null;meta.profileSchema=false;meta.observationKindFilter=null;meta.observationLimit=20;meta.activeWalk=null;meta.walkSeconds=0;meta.walkScope=null;meta.walkSaveAttempt=null;meta.tab='home';meta.schemaV25=null;meta.frequencySchema=null;meta.obsPhotoSchema=null;meta.activityType=null;meta.avatarSeq++;meta.avatarLinksExpiresAt=0;
  meta.mode='cloud';meta.user=user;meta.cloudStatus='loading';meta.cloudError='';
  render();return true;
 }
@@ -3402,7 +3466,7 @@ function returnToGuest(){
  close();meta.cloudReadSeq++;meta.photoReadSeq++;meta.photoLinksExpiresAt=0;
  for(const url of Object.values(meta.photoUrls))if(url?.startsWith('blob:'))URL.revokeObjectURL(url);
  meta.state=fresh();meta.currentPet=null;meta.photoUrls={};meta.sharing=null;meta.inviteLink=null;
- meta.memoryDate=null;meta.memoryMonth=null;meta.quickWeightUndo=null;meta.observationUndo=null;meta.observationSchema=null;meta.profileSchema=false;meta.observationKindFilter=null;meta.observationLimit=20;meta.activeWalk=null;meta.walkSeconds=0;meta.walkScope=null;meta.walkSaveAttempt=null;meta.tab='home';meta.schemaV25=null;meta.frequencySchema=null;meta.activityType=null;meta.avatarSeq++;meta.avatarLinksExpiresAt=0;
+ meta.memoryDate=null;meta.memoryMonth=null;meta.quickWeightUndo=null;meta.observationUndo=null;meta.observationSchema=null;meta.profileSchema=false;meta.observationKindFilter=null;meta.observationLimit=20;meta.activeWalk=null;meta.walkSeconds=0;meta.walkScope=null;meta.walkSaveAttempt=null;meta.tab='home';meta.schemaV25=null;meta.frequencySchema=null;meta.obsPhotoSchema=null;meta.activityType=null;meta.avatarSeq++;meta.avatarLinksExpiresAt=0;
  meta.mode='guest';meta.user=null;meta.cloudStatus='idle';meta.cloudError='';
  loadGuest();render();loadLocalAvatars();
 }
@@ -3664,10 +3728,11 @@ async function loadCloud(){
   const sharing=await readSharingCloud(c);
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
   let profileSchema=false;try{profileSchema=!(await c.from('pets').select('profile_details').limit(1)).error}catch{}
+  let obsPhotoSchema=false;try{obsPhotoSchema=!(await c.from('media_assets').select('observation_id').limit(1)).error}catch{}
   const schemaV25=await probeSchemaV25(c);const frequencyChecks=await Promise.all([c.from('medications').select('dose_pattern').limit(1),c.from('care_routines').select('repeat_times,completion_log').limit(1)]);const frequencySchema=frequencyChecks.every(r=>!r.error);
   if(frequencyChecks.some(r=>r.error&&!['42703','PGRST204','42P01','PGRST205'].includes(r.error.code))||!frequencySchema&&(data.medications.some(m=>m.dose_pattern)||data.care_routines.some(r=>Number(r.repeat_times||1)>1||r.completion_log)))throw Error('週期欄位未能完整讀取，請重新同步後再試');
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
-  meta.frequencySchema=frequencySchema;meta.profileSchema=profileSchema;meta.schemaV25=schemaV25;meta.observationSchema=observations.available;meta.routineSchema=routines.available;meta.avatarLinksExpiresAt=0;
+  meta.frequencySchema=frequencySchema;meta.profileSchema=profileSchema;meta.obsPhotoSchema=obsPhotoSchema;meta.schemaV25=schemaV25;meta.observationSchema=observations.available;meta.routineSchema=routines.available;meta.avatarLinksExpiresAt=0;
   meta.sharing=sharing;meta.state=data;chooseValidPet();meta.photoUrls={};meta.photoLinksExpiresAt=0;meta.photoReadSeq++;meta.cloudStatus='ready';meta.cloudStale=false;render();
   if(pendingJoinCode()&&!meta.modal)familyJoinSheet();
   if(meta.tab==='gallery')await refreshGalleryPhotos();
@@ -3760,7 +3825,7 @@ async function savePhoto(file,diaryId,petId,link=null){
   return id;
  }
  if(originMode!=='cloud'||!originUser)throw Error('無有效雲端登入狀態');
- if(link)throw Error('雲端觀察照片尚未支援');
+ if(link&&(meta.obsPhotoSchema!==true||typeof link.observation_id!=='string'))throw Error('雲端資料庫版本較舊，觀察照片請稍後再試');
  sharedGuard('media_assets','insert',petId,null);const photoOwner=petOwnerOf(petId),photoShared=photoOwner!==originUser;
  const c=await getClient();
  if(meta.mode!=='cloud'||meta.user?.id!==originUser)throw Error('登入帳號已變更，停止照片上傳');
@@ -3770,7 +3835,7 @@ async function savePhoto(file,diaryId,petId,link=null){
  if(put.error)throw put.error;
  try{
   if(meta.mode!=='cloud'||meta.user?.id!==originUser)throw Error('照片上傳期間登入帳號已變更，未建立照片索引');
-  const {error}=await c.from('media_assets').insert({id,pet_id:petId,owner_id:photoOwner,...(photoShared?{recorded_by:originUser}:{}),diary_id:diaryId,object_path:path,mime_type:file.type,size_bytes:file.size});
+  const {error}=await c.from('media_assets').insert({id,pet_id:petId,owner_id:photoOwner,...(photoShared?{recorded_by:originUser}:{}),diary_id:diaryId,...(link?{observation_id:link.observation_id}:{}),object_path:path,mime_type:file.type,size_bytes:file.size});
   if(error)throw error;
  }catch(error){
   try{await c.storage.from(BUCKET).remove([path])}catch(cleanupError){console.warn('Uploaded file cleanup could not complete; manual orphan review may be needed',cleanupError)}
@@ -4199,7 +4264,7 @@ function inspectGuestArchive(files){
  // Validate V2.5 additions before committing any restored records or photo bytes.
  for(const p of data.pets){
   for(const [key,max] of [['breed',80],['allergies',500],['care_notes',2000]])if(p[key]!=null&&(typeof p[key]!=='string'||p[key].length>max))throw Error('毛孩健康欄位格式不正確');
-  if(p.profile_details!=null){const d=p.profile_details;validateAgeEstimate(d.age_estimate,d.stopped_on);parseProfileExtra({profile_color:d.color,joined_label:d.joined_label,profile_memo:d.memo,stopped_on:d.stopped_on||'',joined_on:p.joined_on,birthday:p.birthday});}
+  if(p.profile_details!=null){const d=p.profile_details;validateAgeEstimate(d.age_estimate,d.stopped_on);validateMemorialWords(d.memorial_words);parseProfileExtra({profile_color:d.color,joined_label:d.joined_label,profile_memo:d.memo,stopped_on:d.stopped_on||'',joined_on:p.joined_on,birthday:p.birthday});}
   if(p.sex!=null&&!['male','female'].includes(p.sex)||p.neutered!=null&&typeof p.neutered!=='boolean')throw Error('毛孩健康欄位格式不正確');
  }
  for(const m of data.medications){
@@ -4855,6 +4920,12 @@ if(type==='fundCategoryAdd'||type==='fundCategoryRename'){
  fundCategoryManage();return;
 }
 if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on)||!clean('note')||clean('note').length>300)throw Error('基金紀錄日期、類型或備註不正確');const amt=fundWholeAmount(v.amount);await write('fund_transactions',inject({pet_id:p.id,kind:v.kind,amount_minor:amt*100,note:clean('note'),occurred_on:v.occurred_on}));await afterWrite();return}
+if(type==='memorialWord'){
+ if(!p||!isMemorialPet(p))throw Error('只有紀念模式的毛孩可以留言');if(!memorialWordsEditable(p))throw Error(isSharedPet(p)?'只有主照顧者可以留言':'雲端資料庫版本較舊，暫時不能保存');
+ const text=String(v.text||'').replace(/\r\n?/g,'\n').trim();if(!text)throw Error('請先寫下想說的話');if(text.length>MEMORIAL_WORD_MAX)throw Error('每則最多 '+MEMORIAL_WORD_MAX+' 字');
+ const list=memorialWords(p);if(list.length>=MEMORIAL_WORDS_MAX)throw Error('留言已達 '+MEMORIAL_WORDS_MAX+' 則，請先刪除較舊的留言');
+ const words=[...list,{id:uuid(),text,on:localDate()}];validateMemorialWords(words);
+ await write('pets',{profile_details:{...(p.profile_details||{}),memorial_words:words}},'update',p.id);await afterWrite('已留下這句話');return}
 if(type==='goal'){const amt=fundWholeAmount(v.goal,true);await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
@@ -5008,6 +5079,13 @@ if(action==='observationRepeat'){
  const decoded=observationAttributes({...last,note:foodBrandParts(last).note});form.elements.note.value=decoded.note;if(form.elements.food_brand&&!form.elements.food_brand.value)form.elements.food_brand.value=foodBrandParts(last).brand;(OBS_ATTRIBUTES[c.kind]||[]).forEach(([key])=>{if(form.elements[key]&&!form.elements[key].disabled)form.elements[key].value=decoded.attrs[key]||''});
  observationFeedback(form,'已帶入上次內容，事件日期與時間仍為本次；請核對後儲存。');return;
 }
+if(action==='memorialComfortNext'){meta.comfortShift=((meta.comfortShift||0)+1)%MEMORIAL_COMFORT.length;const p=currentPet(),el=document.querySelector('[data-memorial-comfort]');if(p&&el)el.textContent='「'+memorialComfort(p)+'」';else render();return}
+if(action==='memorialWordsAll'){const p=currentPet();meta.memorialWordsAll=meta.memorialWordsAll===p?.id?null:p?.id||null;render();return}
+if(action==='memorialWordDelete'){
+ const p=currentPet();if(!p||!memorialWordsEditable(p))throw Error('目前不能修改想說的話');
+ if(meta.memorialWordArm!==id){meta.memorialWordArm=id;render();setTimeout(()=>{if(meta.memorialWordArm===id){meta.memorialWordArm=null;if(meta.tab==='home')render()}},5000);return}
+ meta.memorialWordArm=null;const list=memorialWords(p);if(!list.some(w=>w.id===id))throw Error('找不到這則留言，請重新讀取');
+ await write('pets',{profile_details:{...(p.profile_details||{}),memorial_words:list.filter(w=>w.id!==id)}},'update',p.id);await afterWrite('已刪除這則留言');return}
 if(action==='fundChart'){if(!['bar','pie'].includes(id))throw Error('圖表樣式不正確');meta.fundChartPref=id;let kept=true;try{localStorage.setItem(FUND_CHART_KEY,id)}catch{kept=false}render();if(!kept)toast('這台裝置無法記住圖表樣式，這次仍會切換');return}
 if(action==='observationPhotoDetach'){
  const form=document.querySelector('form[data-form=observation]'),c=form?._observationContext;

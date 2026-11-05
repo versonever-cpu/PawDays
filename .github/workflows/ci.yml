@@ -114,7 +114,7 @@ jobs:
           fi
       - name: Claude ten-item batch (dose detail, diary photos, first run, empty states, a11y, boundaries, guards, backup drill, settings)
         run: |
-          for t in test_dose_actual_status test_diary_photo_management test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode; do python tests/$t.py; done
+          for t in test_dose_actual_status test_diary_photo_management test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode test_observation_photos_cloud test_memorial_words; do python tests/$t.py; done
       - name: Claude batch 2 (five tabs, album paging, storage check, dates, routine order, performance budget, legacy data)
         run: |
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do python tests/$t.py; done
@@ -433,7 +433,7 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_reports_themes.py
       - name: Claude ten-item batch (WebKit)
         run: |
-          for t in test_dose_actual_status test_diary_photo_management test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
+          for t in test_dose_actual_status test_diary_photo_management test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode test_memorial_words; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
       - name: Claude batch 2 (WebKit)
         run: |
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
