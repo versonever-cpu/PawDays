@@ -6,7 +6,8 @@
 - Negative fund balances display as `−NT$500` instead of `NT$-500`. Same-day diary, health and fund entries are ordered newest-created first.
 - Dialogs close with Escape, receive focus when opened, and return focus to the triggering button (keyboard / VoiceOver).
 - New: medications can be stopped (with confirmation) and resumed; check-in history is kept. Uses the existing `medications.active` column, no schema change.
-- Evidence: `tests/test_walk_meds_a11y.py` (fake data, stubbed sign-out) added to CI. Real Supabase sign-out and iOS VoiceOver were not tested.
+- New: diary, health, fund and walk records can be deleted after a confirmation dialog (cancel keeps data). Deleting a diary also removes its photos: in cloud mode the private Storage objects are removed first and, if that fails, nothing is deleted; `media_assets` rows cascade with the diary row. Guest mode removes IndexedDB bytes. Pet and account deletion are still not implemented.
+- Evidence: `tests/test_delete_records.py` and `tests/test_walk_meds_a11y.py` (fake data, stubbed sign-out) added to CI. Real Supabase sign-out and iOS VoiceOver were not tested.
 
 ## V2.2 development — 2026-10-27
 - Editable pet profiles: name, cat/dog, joined-on date and birthday; preserves IDs and linked health/diary/fund rows.
