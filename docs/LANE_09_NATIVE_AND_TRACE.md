@@ -2,7 +2,7 @@
 
 日期：2026-11-05。對應 PD-09-05、PD-09-06、PD-09-07、PD-09-08。PD-09-01 至 PD-09-04 的行事曆匯入仍沿用 [日常提醒](DAILY_REMINDERS.md)，本輪沒有改那條流程。
 
-**狀態：骨架與資料契約，不是驗收完成。** 沒有上架、沒有 TestFlight、沒有在 iPhone 上跑過 WidgetKit，也沒有把 PD-09 任一項勾成完成。清單檔與 `docs/STATUS.md` 本輪故意沒改，所以那些勾選維持原樣。
+**狀態：骨架與資料契約，不是驗收完成。** 草稿在 [PR #24](https://github.com/versonever-cpu/PawDays/pull/24)，分支 `cursor/lane-09-capacitor-widget-9955`，目標是 `develop`。沒有上架、沒有 TestFlight、沒有在 iPhone 上跑過 WidgetKit，也沒有把 PD-09 任一項勾成完成。清單檔與 `docs/STATUS.md` 本輪故意沒改，所以那些勾選維持原樣。
 
 2026-10-29 的決策曾寫在未合併的 PR #12。本檔是目前 develop 上的說法：路線仍是持有人定的路線 B，這一輪補上可檢查的快照契約、假資料，以及尚未編譯的 iOS 來源。
 
