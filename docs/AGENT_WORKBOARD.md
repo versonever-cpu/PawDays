@@ -30,10 +30,13 @@
 |---|---|---|---|---|---|---|---|---|
 | Claude（工作階段 VahVTeP，batch 7） | 站長 11/05 核准：①雲端帳號刪除（Edge Function delete-account 已部署）②背景推播（v39 草稿＋push-dispatch＋sw.js＋設定頁）③完成紀錄保留（接上正式庫已有的 v29 RPC）④之後再十項 | develop | 下方檔案鎖：`app.js` 限保留設定函式；新增 `supabase/functions/*`、`tests/test_web_push_ui.py`、`tests/test_sw_push.cjs`、`tests/test_webpush_crypto.mjs`、`tests/check_web_push_pglite.mjs`、`tests/test_delete_account_*`、`tests/test_retention_cloud.py` | `78ec897` | 11/05 10:57 | 11/05 11:40 | 11/05 14:00 | ①②已推送 `4331a64`；③實作中 |
 
+| GPT（Codex，全站英文整合） | 完成目前 develop 全英文介面；恢復既有英文目錄並三方合併 Claude 新功能，公開英語用法校對與假資料回歸 | develop | app.js 僅顯示字串／語系；backup.js 英文目錄嵌入；sw.js 英文錯誤與版本；CI／runner 英文測試接線；新增 features/english-*、scripts/*english*、tests/test_full_english_ui.py | 00684fcee0e0afa92fc7d35031e5df0139dccdd4 | 11/05 續作 | 11/05 續作 | 完成全覆蓋及雙引擎驗證後更新 | 實作中，不改業務／正式庫；其他代理新增 app.js 功能請先協調，避免覆蓋 |
+
 ## 檔案鎖
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8 | 11/05 續作 | 完成後立即釋放 |
 
 > GPT 的本輪程式、版本及 CI 接線已於 12:19 推送並解鎖。Claude 接續前請重新登記範圍、讀取最新 develop，保留英文測試、通知狀態與排程呼叫，避免整檔覆蓋。
 
