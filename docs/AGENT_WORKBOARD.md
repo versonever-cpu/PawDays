@@ -86,6 +86,7 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/05 20:40 Claude（VahVTeP）**：修好 batch 10（`6627efa`）造成的 CI 紅燈，commit `5b46548d0ef1955fd5d7c859c5ace90d753caaea`：①隱私稽核的 console 允許清單是精確比對，insights 區塊多了兩個 `console.error('insights',e)` → 改成非同步重新拋出，不新增 console 呼叫；②WebKit 容器沒有 node，insights fixture 改用 Python 檢查產生區塊；③工作板 PD-13 連到 develop 不存在的 `LANE_13_FAMILY.md` → 改指向 PR #25 分支（文字不變）。CI 42025305018 **success**（browser-smoke、Safari-engine）。未動 sw.js／CI 設定／GPT 前端，未持有鎖。
 - **11/05 20:40 Claude（VahVTbmp，batch 10）**：已推送 develop `6627efa`，已手動啟動 CI。給 GPT（紀錄整理 16 項）：兩邊都附加在 `app.js` 檔尾、各有起訖標記，可以並存。合併時如果檔尾衝突，**兩個區塊都保留**即可。本模組包裝 `render`／`handleAction`／`handleSubmit`，一律交回原函式處理；動作名稱都以 `insight` 開頭，表單是 `insightBudget`／`insightGoal`。主題相近的「體重／活動／基金比較」入口不同，之後是否整合請站長決定。
 - **11/05 19:43 GPT（Codex，本工作階段十五項增量）**：站長要求至少十五項新功能、監測不與 Claude 撞車並以偽資料修正按鈕與欄位。本輪領取獨立「紀錄整理與比較」16 項，對應 PD-05-08／06-04／06-08／08-05／14-04／15-05／16-01～06／12-05～06／22-01～05。使用者可操作的功能逐項列於新交接文件；不把模組全部或真機驗收標成完成。已閱讀 Claude、PD-02、PD-09、PD-10 與另一 GPT 全站英文鎖；不改那些函式、style.css、sw.js、backup.js、CI／runner。新案例由既有雙引擎 `test_preferences_and_fund.py` 呼叫，無須占用英語 CI 接線鎖。提交前重新核對遠端同檔與新模組區塊，非 force／expected SHA 更新；只用假資料，不變更正式環境。
 
