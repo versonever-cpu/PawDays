@@ -241,6 +241,8 @@ jobs:
           python tests/test_frontend_handoff.py
           python tests/test_visual_feedback.py
           python tests/test_pending_task_color.py
+      - name: English weight and daily reminder forms
+        run: python tests/test_english_weight_reminders.py
       - name: Locale drafts, gram keypad and optional dark colors
         run: python tests/test_locale_numpad_theme.py
       - name: Verify editable records and ledger accuracy
@@ -443,5 +445,7 @@ jobs:
         run: |
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
           for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope test_family_sharing_ui; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
+      - name: English weight and daily reminder forms (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_english_weight_reminders.py
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py

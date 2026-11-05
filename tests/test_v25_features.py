@@ -8,7 +8,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 import base64, io, json, os, re, shutil, struct, tempfile, zipfile, zlib
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 TPE = timezone(timedelta(hours=8))
@@ -388,6 +388,8 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('form[data-form=verifyBackup] [name=archive]').set_input_files(str(tampered))
             page.locator('form[data-form=verifyBackup] button[type=submit]').click()
             page.wait_for_function("document.getElementById('toast').textContent.includes('檢查失敗')")
+            # WebKit can update text before the toast's visibility transition is applied.
+            expect(page.locator('#toast')).to_be_visible()
             assert '大頭照與照片紀錄不一致' in toast(), toast()
             page.locator('[data-action=close]').first.click()
 

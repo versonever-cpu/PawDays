@@ -54,7 +54,7 @@ with sync_playwright() as pw:
  expect(p.locator('.tabbar [data-tab=health] small')).to_have_text('健康')
  ev("handleAction('language')");p.locator('[name=locale_id][value=en]').check();p.locator('form[data-form=locale] button[type=submit]').click()
  p.locator('.tabbar [data-tab=health]').click()
- assert '體重趨勢' in p.locator('#screen').inner_text() and p.locator('.tabbar [data-tab=health] small').inner_text()=='Health'
+ assert 'Weight trend' in p.locator('#screen').inner_text() and p.locator('.tabbar [data-tab=health] small').inner_text()=='Health'
  ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'zh-TW');meta.mode='cloud';meta.user={id:'other'};applyChrome()")
  assert ev('currentLocale()')=='zh-TW'
  ev("meta.mode='guest';meta.user=null;applyChrome();meta.tab='home';render()")

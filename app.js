@@ -1582,9 +1582,25 @@ function dailyReminderSettings(){
 }
 function dailyMissing(){const rows=observationRows('',currentPet(),localDate()),kinds=dailyReminderSettings().kinds;return Object.entries(OBSERVATIONS).filter(([kind])=>kinds.includes(kind)&&!rows.some(r=>r.kind===kind&&observationKnown(r)))}
 function dailyReminderDue(){if(isMemorialPet(currentPet()))return false;const p=dailyReminderSettings(),now=new Date(),time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');return p.enabled&&time>=p.time&&dailyMissing().length>0}
-function dailyReminderBanner(){if(!dailyReminderDue())return '';return '<div class="card-note" role="status">⏰ 今日仍有待觀察項目：'+dailyMissing().map(([,v])=>esc(v.label)).join('、')+'。<button type="button" class="mini-button" data-action="dailyMissing">前往記錄</button></div>'}
-function dailyReminderModal(){const p=dailyReminderSettings();modal('今日記錄提醒','<p class="smallprint">設定只保留在這台裝置，依帳號與毛孩分開。App 內提示只在開啟 PawDays 時顯示。'+esc(pushStatusText())+'</p><form data-form="dailyReminder"><input type="hidden" name="reminder_key" value="'+esc(dailyReminderKey())+'"><label class="reminder-toggle"><span>啟用 App 內提醒</span><input type="checkbox" role="switch" name="enabled"'+(p.enabled?' checked':'')+'></label>'+field('每日提醒時間','reminder_time','time','required value="'+p.time+'"')+'<fieldset class="reminder-kinds"><legend>要提醒哪些項目</legend>'+Object.entries(OBSERVATIONS).map(([k,spec])=>'<label><input type="checkbox" name="remind_'+k+'"'+(p.kinds.includes(k)?' checked':'')+'> '+spec.emoji+' '+spec.label+'</label>').join('')+'</fieldset><p class="caption">只把勾選的項目放進提醒與今日待辦；隱藏卡片不會更改這裡。</p><div class="sheet-savebar"><button type="submit" class="button wide">儲存設定</button><button type="submit" class="button outline wide" data-with-calendar="1">儲存並加入行事曆</button></div></form><button type="button" class="button outline wide" data-action="dailyMissing">查看今日待觀察項目</button><p class="smallprint">「儲存並加入行事曆」會先保存這次設定，再準備 30 天提醒。系統通知：未確認。需在行事曆預覽按加入，並檢查提醒與系統設定。行事曆無法依填報自動取消，已填完仍會提醒；修改時間、停用或重複匯入前，請先自行刪除舊行程。雲端帳號也可在「帳號與資料安全 › 背景通知」開啟 App 關閉時的通知。</p>')}
-function dailyMissingModal(){const missing=dailyMissing();return modal('今日待觀察項目','<p class="smallprint">未填報、未觀察或不確定仍會列在這裡；不表示異常，也不要求為了完成進度填入正常。</p>'+(missing.length?missing.map(([kind,spec])=>'<button type="button" class="button outline wide" data-action="observation" data-id="'+kind+'">'+spec.emoji+' '+spec.label+' · 前往記錄</button>').join(''):'<div class="card-note">'+(dailyReminderSettings().kinds.length?'今天所選項目都有明確觀察紀錄。':'尚未選擇要提醒的項目。')+'</div>'))}
+function reminderKindLabel(kind){return uiCopy(OBSERVATIONS[kind]?.label||kind,({appetite:'Appetite',water:'Water',stool:'Stool',urine:'Urine',vomit:'Vomiting',energy:'Energy'})[kind]||kind)}
+function dailyReminderBanner(){
+ if(!dailyReminderDue())return '';
+ return '<div class="card-note" role="status">⏰ '+esc(uiCopy('今日仍有待觀察項目：','Still to observe today: '))+dailyMissing().map(([kind])=>esc(reminderKindLabel(kind))).join(uiCopy('、',', '))+' <button type="button" class="mini-button" data-action="dailyMissing">'+esc(uiCopy('前往記錄','Record observations'))+'</button></div>';
+}
+function dailyReminderModal(){
+ const p=dailyReminderSettings();
+ return modal(uiCopy('今日記錄提醒','Daily observation reminders'),
+ '<p class="smallprint">'+esc(uiCopy('設定只保留在這台裝置，依帳號與毛孩分開。App 內提示只在開啟 PawDays 時顯示。','Settings stay on this device, separately for each account and pet. In-app reminders appear only while PawDays is open.'))+' '+esc(pushStatusText())+'</p><form data-form="dailyReminder"><input type="hidden" name="reminder_key" value="'+esc(dailyReminderKey())+'">'+
+ '<label class="reminder-toggle"><span>'+esc(uiCopy('啟用 App 內提醒','Enable in-app reminders'))+'</span><input type="checkbox" role="switch" name="enabled"'+(p.enabled?' checked':'')+'></label>'+field(uiCopy('每日提醒時間','Daily reminder time'),'reminder_time','time','required value="'+p.time+'"')+
+ '<fieldset class="reminder-kinds"><legend>'+esc(uiCopy('要提醒哪些項目','What to remind me about'))+'</legend>'+Object.entries(OBSERVATIONS).map(([k,spec])=>'<label><input type="checkbox" name="remind_'+k+'"'+(p.kinds.includes(k)?' checked':'')+'> '+spec.emoji+' '+esc(reminderKindLabel(k))+'</label>').join('')+'</fieldset>'+
+ '<p class="caption">'+esc(uiCopy('只把勾選的項目放進提醒與今日待辦；隱藏卡片不會更改這裡。','Only selected items appear in reminders and today’s tasks. Hiding a card does not change these choices.'))+'</p><div class="sheet-savebar"><button type="submit" class="button wide">'+esc(uiCopy('儲存設定','Save settings'))+'</button><button type="submit" class="button outline wide" data-with-calendar="1">'+esc(uiCopy('儲存並加入行事曆','Save and add to calendar'))+'</button></div></form>'+
+ '<button type="button" class="button outline wide" data-action="dailyMissing">'+esc(uiCopy('查看今日待觀察項目','View today’s missing observations'))+'</button><p class="smallprint">'+esc(uiCopy('「儲存並加入行事曆」會先保存這次設定，再準備 30 天提醒。系統通知：未確認。需在行事曆預覽按加入，並檢查提醒與系統設定。行事曆無法依填報自動取消，已填完仍會提醒；修改時間、停用或重複匯入前，請先自行刪除舊行程。雲端帳號也可在「帳號與資料安全 › 背景通知」開啟 App 關閉時的通知。','“Save and add to calendar” saves these settings and prepares 30 days of reminders. System notification delivery has not been verified. Add the events from the calendar preview, then check your calendar alerts and system settings. Completing an observation does not cancel calendar events. Remove old events before changing the time, disabling reminders or importing again. Cloud accounts can also enable notifications while the app is closed in Account and data safety › Background notifications.'))+'</p>');
+}
+function dailyMissingModal(){
+ const missing=dailyMissing();
+ return modal(uiCopy('今日待觀察項目','Today’s missing observations'),'<p class="smallprint">'+esc(uiCopy('未填報、未觀察或不確定仍會列在這裡；不表示異常，也不要求為了完成進度填入正常。','Items with no record, “not observed” or “uncertain” stay here. This does not mean anything is wrong. Do not record a normal result just to complete the list.'))+'</p>'+
+ (missing.length?missing.map(([kind,spec])=>'<button type="button" class="button outline wide" data-action="observation" data-id="'+kind+'">'+spec.emoji+' '+esc(reminderKindLabel(kind))+' · '+esc(uiCopy('前往記錄','Record'))+'</button>').join(''):'<div class="card-note">'+esc(dailyReminderSettings().kinds.length?uiCopy('今天所選項目都有明確觀察紀錄。','All selected items have an observation recorded today.'):uiCopy('尚未選擇要提醒的項目。','No reminder items selected yet.'))+'</div>'));
+}
 function groomingTile(){
  const last=owned('diary_entries').filter(d=>String(d.note||'').startsWith('美容／護理｜')).sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on))[0];
  const what=last?String(last.note).slice(6).split(/\n/)[0]:'';
@@ -1593,7 +1609,7 @@ function groomingTile(){
 function observationToday(){
  if(!observationsReady())return '<section class="daily-observations">'+section('日常觀察')+'<p class="smallprint">雲端日常觀察待升級開通；既有健康紀錄仍可使用。</p></section>';
  const rows=observationRows('',currentPet(),localDate()),filled=new Set(rows.map(r=>r.kind)),prefs=trackerPrefs(),groups=Object.entries(OBS_GROUPS).filter(([,g])=>g.kinds.some(k=>!prefs.hidden.includes(k))).sort((a,b)=>Math.min(...a[1].kinds.map(k=>prefs.order.indexOf(k)))-Math.min(...b[1].kinds.map(k=>prefs.order.indexOf(k))));
- return '<section class="daily-observations" aria-label="今日觀察">'+section('日常觀察','dailyReminder','⏰ 提醒設定')+dailyReminderBanner()+'<p class="caption">今天已有填報 '+filled.size+' / 6 項</p><div class="observation-grid">'+groups.map(([key,g])=>{const latest=rows.find(r=>g.kinds.includes(r.kind));return '<button type="button" class="panel panel-button observation-group '+key+'" data-action="observationGroup" data-id="'+key+'"><strong>'+g.emoji+' '+g.label+' <span class="record-plus" aria-hidden="true">＋</span></strong><span class="desc">'+esc(latest?OBSERVATIONS[latest.kind].label+' · '+observationStatus(latest)+' · '+observationTime(latest):'今日尚未記錄')+'</span><span class="observation-last">'+esc(key==='diet'?'喝水、乾糧、罐頭、零食':key==='elimination'?'便便、尿尿與排泄狀態':'嘔吐（毛球、黃水…）與精神')+'</span></button>'}).join('')+groomingTile()+'</div><button type="button" class="button outline wide" data-action="recordRecommendations">＋ 新增紀錄 · 常用推薦</button><div class="two-buttons"><button type="button" class="button outline" data-action="trackerSettings">⚙️ 管理卡片</button><button type="button" class="button outline" data-action="healthAssessment">📋 健康評估表</button></div>'+'<button type="button" class="button outline wide" data-action="observationTrends">📊 日常觀察趨勢</button><button type="button" class="button outline wide" data-action="observationTemplateManage">★ 常用觀察範本</button>'+'<button type="button" class="button outline wide" data-action="customTrackers">＋ 自訂追蹤 · 數值、勾選、時間、文字</button>'+observationUndoNotice()+'</section>';
+ return '<section class="daily-observations" aria-label="今日觀察">'+section('日常觀察','dailyReminder',uiCopy('⏰ 提醒設定','⏰ Reminder settings'))+dailyReminderBanner()+'<p class="caption">今天已有填報 '+filled.size+' / 6 項</p><div class="observation-grid">'+groups.map(([key,g])=>{const latest=rows.find(r=>g.kinds.includes(r.kind));return '<button type="button" class="panel panel-button observation-group '+key+'" data-action="observationGroup" data-id="'+key+'"><strong>'+g.emoji+' '+g.label+' <span class="record-plus" aria-hidden="true">＋</span></strong><span class="desc">'+esc(latest?OBSERVATIONS[latest.kind].label+' · '+observationStatus(latest)+' · '+observationTime(latest):'今日尚未記錄')+'</span><span class="observation-last">'+esc(key==='diet'?'喝水、乾糧、罐頭、零食':key==='elimination'?'便便、尿尿與排泄狀態':'嘔吐（毛球、黃水…）與精神')+'</span></button>'}).join('')+groomingTile()+'</div><button type="button" class="button outline wide" data-action="recordRecommendations">＋ 新增紀錄 · 常用推薦</button><div class="two-buttons"><button type="button" class="button outline" data-action="trackerSettings">⚙️ 管理卡片</button><button type="button" class="button outline" data-action="healthAssessment">📋 健康評估表</button></div>'+'<button type="button" class="button outline wide" data-action="observationTrends">📊 日常觀察趨勢</button><button type="button" class="button outline wide" data-action="observationTemplateManage">★ 常用觀察範本</button>'+'<button type="button" class="button outline wide" data-action="customTrackers">＋ 自訂追蹤 · 數值、勾選、時間、文字</button>'+observationUndoNotice()+'</section>';
 }
 
 /* Quick observation templates are device-local, per account and pet. They do not change history. */
@@ -1827,7 +1843,21 @@ function weightLabel(kg){return weightNumber(kg)+' kg（'+Math.round(Number(kg)*
 function weightAxisPrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-weight-axis:'+trackerKey())||'null');if(p?.mode==='custom'&&Number.isFinite(p.low)&&Number.isFinite(p.high)&&p.low>=0&&p.high<=500&&p.high>p.low)return p}catch{}return {mode:'auto'}}
 function weightAxisBounds(rows){const values=rows.map(r=>Number(r.weight_kg)),min=Math.min(...values),max=Math.max(...values),pad=Math.max((max-min)*.15,max*.02,.01),p=weightAxisPrefs();return p.mode==='custom'?{low:Math.min(p.low,min),high:Math.max(p.high,max),expanded:min<p.low||max>p.high,prefs:p}:{low:Math.max(0,min-pad),high:max+pad,expanded:false,prefs:p}}
 function syncWeightAxis(form){const custom=form.elements.axis_mode.value==='custom';for(const n of ['axis_low','axis_high'])form.elements[n].disabled=!custom;form.querySelector('.time-row').hidden=!custom;refreshNumericInputs(form.closest('.modal'))}
-function weightAxisModal(){const p=weightAxisPrefs();return modal('體重圖表界線','<p class="caption">'+esc(currentPet().name)+' · 只調整這台裝置的圖表，不改變原始體重。界線是顯示範圍，不是健康標準。</p><form data-form="weightAxis"><input type="hidden" name="scope" value="'+esc(trackerKey())+'"><label class="field">顯示方式</label><select class="input" name="axis_mode"><option value="auto"'+(p.mode==='auto'?' selected':'')+'>自動依資料調整</option><option value="custom"'+(p.mode==='custom'?' selected':'')+'>自訂上下限</option></select><div class="time-row two"><div>'+field('下限 kg','axis_low','number','min="0" max="499.99" step="0.01" inputmode="decimal" value="'+(p.low??'')+'"')+'</div><div>'+field('上限 kg','axis_high','number','min="0.01" max="500" step="0.01" inputmode="decimal" value="'+(p.high??'')+'"')+'</div></div><p class="smallprint">有資料超出自訂範圍時，圖表會註明並擴展範圍，保留全部點位。</p><button type="submit" class="button wide">儲存圖表設定</button></form>')}
+function weightAxisModal(){
+ const p=weightAxisPrefs();
+ return modal(uiCopy('體重圖表界線','Weight chart limits'),'<p class="caption">'+esc(currentPet().name)+' · '+esc(uiCopy('只調整這台裝置的圖表，不改變原始體重。界線是顯示範圍，不是健康標準。','Changes only the chart on this device, not recorded weights. These are display limits, not health standards.'))+'</p><form data-form="weightAxis"><input type="hidden" name="scope" value="'+esc(trackerKey())+'">'+
+ '<label class="field" for="weight-axis-mode">'+esc(uiCopy('顯示方式','Display range'))+'</label><select class="input" id="weight-axis-mode" name="axis_mode"><option value="auto"'+(p.mode==='auto'?' selected':'')+'>'+esc(uiCopy('自動依資料調整','Adjust automatically'))+'</option><option value="custom"'+(p.mode==='custom'?' selected':'')+'>'+esc(uiCopy('自訂上下限','Custom limits'))+'</option></select><div class="time-row two"><div>'+field(uiCopy('下限 kg','Lower limit (kg)'),'axis_low','number','min="0" max="499.99" step="0.01" inputmode="decimal" value="'+(p.low??'')+'"')+'</div><div>'+field(uiCopy('上限 kg','Upper limit (kg)'),'axis_high','number','min="0.01" max="500" step="0.01" inputmode="decimal" value="'+(p.high??'')+'"')+'</div></div>'+
+ '<p class="smallprint">'+esc(uiCopy('有資料超出自訂範圍時，圖表會註明並擴展範圍，保留全部點位。','If a recorded weight falls outside these limits, the chart expands and explains why, keeping every point visible.'))+'</p><button type="submit" class="button wide">'+esc(uiCopy('儲存圖表設定','Save chart settings'))+'</button></form>');
+}
+function parseWeightAxis(values){
+ const invalid=()=>Error(uiCopy('下限需為 0 以上，上限需大於下限，最多 500 kg；請輸入最多兩位有效小數。','Enter decimal limits in steps of 0.01 kg: lower limit at least 0, upper limit greater than lower, up to 500 kg.'));
+ if(values.axis_mode==='auto')return {mode:'auto'};
+ if(values.axis_mode!=='custom')throw invalid();
+ const parse=value=>{const raw=String(value??'').trim();if(!/^\d+(?:\.\d+)?$/.test(raw))throw invalid();const n=Number(raw);if(!Number.isFinite(n)||(raw.split('.')[1]||'').slice(2).replace(/0/g,''))throw invalid();return n};
+ const low=parse(values.axis_low),high=parse(values.axis_high);
+ if(low<0||high>500||high<=low)throw invalid();
+ return {mode:'custom',low,high};
+}
 function parseWeight(value,unit='kg'){
  if(!['kg','g'].includes(unit)||!/^\d+(?:\.\d+)?$/.test(String(value).trim()))throw Error(t('weight.invalid'));
  const raw=String(value).trim(),fraction=raw.split('.')[1]||'';
@@ -1867,7 +1897,7 @@ function quickWeightForm(){
  const pet=currentPet();if(!pet)throw Error(t('weight.pet'));
  const last=weightRecords().at(-1);
  const intro=last?t('weight.last',{date:last.occurred_on,kg:weightNumber(last.weight_kg)}):t('weight.none');
- return modal(t('weight.title'),'<p class="smallprint">'+esc(pet.name)+(last?' · '+esc(intro):'')+'</p><form data-form="quickWeight">'+
+ return modal(t('weight.title'),'<p class="smallprint">'+esc(pet.name)+' · '+esc(intro)+'</p><form data-form="quickWeight">'+
  '<input type="hidden" name="petId" value="'+esc(pet.id)+'"><div class="time-row two weight-date-unit"><div>'+field(t('weight.date'),'occurred_on','date','required max="'+localDate()+'" value="'+localDate()+'"')+'</div><div>'+
  '<label class="field" for="weight-unit">'+esc(t('weight.unit'))+'</label><select class="input" id="weight-unit" name="weight_unit" data-weight-unit><option value="kg">'+esc(t('weight.unit.kg'))+'</option><option value="g">'+esc(t('weight.unit.g'))+'</option></select></div></div>'+
  field(t('weight.value'),'weight_value','number','required inputmode="decimal" min="0.01" max="499.99" step="0.01" autocomplete="off" placeholder="'+esc(t('weight.placeholder.kg'))+'"')+
@@ -1878,24 +1908,24 @@ function quickWeightForm(){
 function quickUndoVisible(){
  const u=meta.quickWeightUndo;return u&&u.mode===meta.mode&&u.owner===(meta.user?.id||null)&&u.petId===currentPet()?.id&&meta.state.health_records.some(r=>r.id===u.row.id);
 }
-function quickUndoNotice(){return quickUndoVisible()?'<div class="card-note quick-weight-saved" role="status">體重 '+esc(weightNumber(meta.quickWeightUndo.row.weight_kg))+' kg 已記錄。<button class="mini-button" data-action="weightUndo">復原這筆體重</button></div>':''}
+function quickUndoNotice(){return quickUndoVisible()?'<div class="card-note quick-weight-saved" role="status">'+esc(uiCopy('體重 '+weightNumber(meta.quickWeightUndo.row.weight_kg)+' kg 已記錄。','Weight recorded: '+weightNumber(meta.quickWeightUndo.row.weight_kg)+' kg.'))+' <button class="mini-button" data-action="weightUndo">'+esc(uiCopy('復原這筆體重','Undo this weight'))+'</button></div>':''}
 function weightTrend(){
  const all=weightRecords(),range=meta.weightRange||'all',cutoff=new Date();cutoff.setDate(cutoff.getDate()-(range==='7'?6:29));
  const rows=range==='all'?all:all.filter(r=>r.occurred_on>=localDate(cutoff));
- const control='<div class="weight-ranges" role="group" aria-label="體重圖表日期範圍">'+[['7','7 天'],['30','30 天'],['all','全部']].map(([v,l])=>'<button type="button" class="mini-button" aria-pressed="'+(range===v)+'" data-action="weightRange" data-id="'+v+'">'+l+'</button>').join('')+'</div>';
- const top='<section class="weight-trend" aria-label="體重趨勢">'+section('體重趨勢','quickWeight','記體重 ＋')+control+'<button type="button" class="mini-button" data-action="weightAxis">調整圖表界線</button>';
- if(!rows.length)return top+empty(all.length?'所選期間沒有體重。<br><button class="button secondary" data-action="weightRange" data-id="all">查看全部體重</button>':'尚無體重紀錄。<br><button class="button" data-action="quickWeight">記第一筆體重</button>')+'</section>';
+ const control='<div class="weight-ranges" role="group" aria-label="'+esc(uiCopy('體重圖表日期範圍','Weight chart date range'))+'">'+[['7',uiCopy('7 天','7 days')],['30',uiCopy('30 天','30 days')],['all',uiCopy('全部','All')]].map(([v,l])=>'<button type="button" class="mini-button" aria-pressed="'+(range===v)+'" data-action="weightRange" data-id="'+v+'">'+esc(l)+'</button>').join('')+'</div>';
+ const top='<section class="weight-trend" aria-label="'+esc(uiCopy('體重趨勢','Weight trend'))+'">'+section(uiCopy('體重趨勢','Weight trend'),'quickWeight',uiCopy('記體重 ＋','Record weight ＋'))+control+'<button type="button" class="mini-button" data-action="weightAxis">'+esc(uiCopy('調整圖表界線','Adjust chart limits'))+'</button>';
+ if(!rows.length)return top+empty(all.length?esc(uiCopy('所選期間沒有體重。','No weights in this date range.'))+'<br><button class="button secondary" data-action="weightRange" data-id="all">'+esc(uiCopy('查看全部體重','View all weights'))+'</button>':esc(uiCopy('尚無體重紀錄。','No weights recorded yet.'))+'<br><button class="button" data-action="quickWeight">'+esc(uiCopy('記第一筆體重','Record the first weight'))+'</button>')+'</section>';
  const bounds=weightAxisBounds(rows),lo=bounds.low,hi=bounds.high;
  const first=dayNumber(rows[0].occurred_on),last=dayNumber(rows.at(-1).occurred_on),span=last-first;
  const coords=rows.map(r=>[span?44+(dayNumber(r.occurred_on)-first)/span*266:177,148-(Number(r.weight_kg)-lo)/(hi-lo)*124]);
- const desc=rows.length+' 筆體重，'+rows[0].occurred_on+' 至 '+rows.at(-1).occurred_on+'。同日多筆全部保留，點位可能重疊；下方可查看每筆紀錄。';
- const graph='<svg class="weight-svg" viewBox="0 0 330 190" role="img" aria-label="'+esc(desc)+'"><title>體重趨勢，單位公斤</title><line x1="44" y1="148" x2="310" y2="148" class="weight-axis"/>'+
+ const desc=uiCopy(rows.length+' 筆體重，'+rows[0].occurred_on+' 至 '+rows.at(-1).occurred_on+'。同日多筆全部保留，點位可能重疊；下方可查看每筆紀錄。',rows.length+' weight records, '+rows[0].occurred_on+' to '+rows.at(-1).occurred_on+'. All records from the same day are kept; points may overlap. Each value is listed below.');
+ const graph='<svg class="weight-svg" viewBox="0 0 330 190" role="img" aria-label="'+esc(desc)+'"><title>'+esc(uiCopy('體重趨勢，單位公斤','Weight trend in kilograms'))+'</title><line x1="44" y1="148" x2="310" y2="148" class="weight-axis"/>'+
  '<text x="2" y="24">'+esc(weightNumber(hi))+'</text><text x="2" y="151">'+esc(weightNumber(lo))+'</text>'+
  (coords.length>1?'<polyline points="'+coords.map(p=>p.join(',')).join(' ')+'" class="weight-line"/>':'')+
  coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="4" class="weight-dot"><title>'+esc(rows[i].occurred_on+'：'+weightLabel(rows[i].weight_kg))+'</title></circle>').join('')+
  '<text x="44" y="177">'+esc(rows[0].occurred_on)+'</text>'+(span?'<text x="310" y="177" text-anchor="end">'+esc(rows.at(-1).occurred_on)+'</text>':'')+'</svg>';
- return top+'<div class="panel"><strong>最近 '+esc(weightLabel(rows.at(-1).weight_kg))+'</strong><p class="smallprint">'+esc(rows.length===1?'已有第一筆，下一筆會自動連成趨勢。':desc)+'</p>'+(bounds.prefs.mode==='custom'?'<p class="caption">自訂 '+bounds.prefs.low+'～'+bounds.prefs.high+' kg'+(bounds.expanded?'；部分資料超出範圍，已擴展圖表保留全部點位。':'')+'</p>':'')+graph+
- '<details><summary>查看 '+rows.length+' 筆數值</summary><ol class="weight-values">'+rows.map(r=>'<li>'+esc(r.occurred_on)+' · '+esc(weightLabel(r.weight_kg))+'</li>').join('')+'</ol></details></div></section>';
+ return top+'<div class="panel"><strong>'+esc(uiCopy('最近 ','Latest '))+esc(weightLabel(rows.at(-1).weight_kg))+'</strong><p class="smallprint">'+esc(rows.length===1?uiCopy('已有第一筆，下一筆會自動連成趨勢。','First weight recorded. The next record will connect to show a trend.'):desc)+'</p>'+(bounds.prefs.mode==='custom'?'<p class="caption">'+esc(uiCopy('自訂 ','Custom '))+bounds.prefs.low+'～'+bounds.prefs.high+' kg'+(bounds.expanded?esc(uiCopy('；部分資料超出範圍，已擴展圖表保留全部點位。','; expanded to include all recorded weights.')):'')+'</p>':'')+graph+
+ '<details><summary>'+esc(uiCopy('查看 '+rows.length+' 筆數值','View '+rows.length+' recorded values'))+'</summary><ol class="weight-values">'+rows.map(r=>'<li>'+esc(r.occurred_on)+' · '+esc(weightLabel(r.weight_kg))+'</li>').join('')+'</ol></details></div></section>';
 }
 function homeRecordShortcuts(){
  const w=weightRecords().at(-1),last=table=>owned(table).slice().sort((a,b)=>String(b.occurred_on||b.started_at).localeCompare(String(a.occurred_on||a.started_at)))[0];
@@ -2040,10 +2070,10 @@ function pushSupport(){
  return {ok:true,reason:'',text:''};
 }
 function pushStatusText(){
- if(meta.mode!=='cloud')return '背景通知需登入雲端帳號後開啟；本機試用只有 App 內提示。';
+ if(meta.mode!=='cloud')return uiCopy('背景通知需登入雲端帳號後開啟；本機試用只有 App 內提示。','Background notifications require a cloud account. Local trial mode has in-app reminders only.');
  const local=pushLocal();
- if(local&&globalThis.Notification?.permission==='granted')return '背景通知：已在這台裝置開啟'+(local.detail?'（顯示毛孩名稱）':'（通用文字）')+'。';
- return '背景通知：未開啟。可到「帳號與資料安全 › 背景通知」開啟。';
+ if(local&&globalThis.Notification?.permission==='granted')return uiCopy('背景通知：已在這台裝置開啟'+(local.detail?'（顯示毛孩名稱）':'（通用文字）')+'。','Background notifications: enabled on this device'+(local.detail?' (pet names shown).':' (generic text).'));
+ return uiCopy('背景通知：未開啟。可到「帳號與資料安全 › 背景通知」開啟。','Background notifications: off. Enable them in Account and data safety › Background notifications.');
 }
 function pushSlotTime(date,time){const d=new Date(date+'T'+time+':00');return Number.isNaN(d.getTime())?null:d}
 function pushDailyFor(pet){
@@ -4774,15 +4804,15 @@ if(type==='retention')return reviewRetentionPlan(form);
 if(type==='deleteAccount')return deleteCloudAccount(form);
 if(type==='pushPrefs')return pushSavePrefs(form);
 if(type==='quickWeight'){
- if(!p||v.petId!==p.id)throw Error('毛孩已切換，請重新開啟體重輸入');
- if(!validRecordDate(v.occurred_on))throw Error('請輸入今天或之前的有效日期');
+ if(!p||v.petId!==p.id)throw Error(uiCopy("毛孩已切換，請重新開啟體重輸入","The pet has changed. Reopen the weight form."));
+ if(!validRecordDate(v.occurred_on))throw Error(uiCopy("請輸入今天或之前的有效日期","Enter a valid date that is today or earlier."));
  const kg=parseWeight(clean('weight_value'),v.weight_unit);
  confirmWeightDifference(form,kg,v.occurred_on);
  const origin={mode:meta.mode,owner:meta.user?.id||null,petId:p.id};
  const row=await write('health_records',inject({pet_id:p.id,kind:'weight',occurred_on:v.occurred_on,note:'體重',weight_kg:kg}));
  if(meta.mode!==origin.mode||(meta.user?.id||null)!==origin.owner||currentPet()?.id!==origin.petId)return;
  meta.quickWeightUndo={...origin,row:{...row}};
- await afterWrite('體重已記錄，可按「復原這筆體重」撤回');return;
+ await afterWrite(uiCopy("體重已記錄，可按「復原這筆體重」撤回","Weight recorded. Choose “Undo this weight” to remove this entry."));return;
 }
 if(type==='anniversaryReminder'){if(v.scope!==anniversaryKey())throw Error('帳號或毛孩已切換');anniversarySpec(v.kind);const ahead=Number(v.ahead);if(!TIME_RE.test(v.reminder_time)||![0,1,3,7].includes(ahead))throw Error('提醒時間或提前天數無效');if(v.enabled&&!anniversarySchedule(v.kind))throw Error('請先填寫紀念日日期');try{localStorage.setItem(anniversaryKey()+':'+v.kind,JSON.stringify({enabled:v.enabled==='on',time:v.reminder_time,ahead}))}catch{throw Error('提醒設定未能保存')}close();render();toast('此紀念日設定已保存；紀念日只提供 App 內提示與行事曆');return}
 if(type==='trackerSettings'){if(v.scope!==trackerKey())throw Error('帳號或毛孩已切換');const order=[...form.querySelectorAll('[data-tracker-row]')].map(r=>r.dataset.trackerRow);if(order.length!==6||new Set(order).size!==6||order.some(k=>!Object.hasOwn(OBSERVATIONS,k)))throw Error('卡片順序無效');try{localStorage.setItem(trackerKey(),JSON.stringify({order,hidden:order.filter(k=>!v['show_'+k])}))}catch{throw Error('卡片設定未能保存')}close();render();toast('已保存卡片顯示與順序，歷史紀錄保留');return}
@@ -4795,19 +4825,20 @@ if(type==='appearance'){
  if(v.appearance_scope!==appearanceScope())throw Error(t('appearance.scope'));if(!APPEARANCE_MODES.includes(v.appearance_mode)||!ACCENTS.some(([k])=>k===v.appearance_accent)||!SURFACES.some(([k])=>k===v.appearance_surface))throw Error(t('appearance.invalid'));try{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:v.appearance_mode,accent:v.appearance_accent,surface:v.appearance_surface}))}catch{throw Error(t('appearance.quota'))};close();render();toast(t('appearance.saved'));return;
 }
 if(type==='weightAxis'){
- if(v.scope!==trackerKey())throw Error('帳號或毛孩已切換');const custom=v.axis_mode==='custom',low=Number(v.axis_low),high=Number(v.axis_high);if(!['auto','custom'].includes(v.axis_mode)||custom&&(!v.axis_low||!v.axis_high||!Number.isFinite(low)||!Number.isFinite(high)||low<0||high>500||high<=low))throw Error('下限需為 0 以上，上限需大於下限，最多 500 kg');
- try{localStorage.setItem('pawdays-weight-axis:'+trackerKey(),JSON.stringify(custom?{mode:'custom',low,high}:{mode:'auto'}))}catch{throw Error('圖表設定未能保存，請確認裝置空間')};close();render();toast('圖表設定已保存');return;
+ if(v.scope!==trackerKey())throw Error(uiCopy('帳號或毛孩已切換','The account or pet has changed. Reopen the chart settings.'));
+ const prefs=parseWeightAxis(v);
+ try{localStorage.setItem('pawdays-weight-axis:'+trackerKey(),JSON.stringify(prefs))}catch{throw Error(uiCopy('圖表設定未能保存，請確認裝置空間','Chart settings could not be saved. Check the available storage on this device.'))};close();render();toast(uiCopy('圖表設定已保存','Chart settings saved.'));return;
 }
 if(type==='observationTrends'){if(v.scope!==trackerKey())throw Error('帳號或毛孩已切換');return openObservationTrends(v.trend_from,v.trend_to,v.trend_kind,v.trend_metric)}
 if(type==='activityPeriod'){if(v.scope!==trackerKey())throw Error('帳號或毛孩已切換');return activityPeriodSummary(v.period_from,v.period_to,v.activity_type)}
 if(type==='fundPeriod'){if(v.scope!==trackerKey())throw Error('帳號或毛孩已切換');return fundPeriodSummary(v.period_from,v.period_to)}
 if(type==='recordSearch'){if(v.scope!==JSON.stringify([meta.mode,meta.user?.id||'guest']))throw Error('帳號已切換，請重新搜尋');form._searchRows=recordSearchRows(v);form._searchLimit=20;renderRecordSearchResults(form);return}
 if(type==='dailyReminder'){
- if(v.reminder_key!==dailyReminderKey())throw Error('帳號或毛孩已切換，請重新開啟提醒設定');
- if(!currentPet()||!TIME_RE.test(v.reminder_time||''))throw Error('請選擇有效提醒時間');
- const kinds=Object.keys(OBSERVATIONS).filter(k=>v['remind_'+k]==='on');if((v.enabled==='on'||submitter?.dataset.withCalendar==='1')&&!kinds.length)throw Error('請至少勾選一個要提醒的項目，或關閉提醒');
- try{localStorage.setItem(dailyReminderKey(),JSON.stringify({enabled:v.enabled==='on',time:v.reminder_time,kinds}))}catch{throw Error('裝置無法保存提醒設定，設定未套用')}
- close();render();pushSchedule(300);toast('提醒設定已保存；'+pushStatusText().replace(/。$/,''));if(submitter?.dataset.withCalendar==='1'){try{await openCalendarConfirm('daily')}catch{toast('提醒設定已保存，但行事曆未準備完成；請重新開啟提醒設定再試')}}return;
+ if(v.reminder_key!==dailyReminderKey())throw Error(uiCopy("帳號或毛孩已切換，請重新開啟提醒設定","The account or pet has changed. Reopen the reminder settings."));
+ if(!currentPet()||!TIME_RE.test(v.reminder_time||''))throw Error(uiCopy("請選擇有效提醒時間","Choose a valid reminder time."));
+ const kinds=Object.keys(OBSERVATIONS).filter(k=>v['remind_'+k]==='on');if((v.enabled==='on'||submitter?.dataset.withCalendar==='1')&&!kinds.length)throw Error(uiCopy("請至少勾選一個要提醒的項目，或關閉提醒","Select at least one item, or turn off reminders."));
+ try{localStorage.setItem(dailyReminderKey(),JSON.stringify({enabled:v.enabled==='on',time:v.reminder_time,kinds}))}catch{throw Error(uiCopy("裝置無法保存提醒設定，設定未套用","This device could not save the reminder settings. No changes were applied."))}
+ close();render();pushSchedule(300);toast(uiCopy('提醒設定已保存；','Reminder settings saved. ')+pushStatusText().replace(/。$/,''));if(submitter?.dataset.withCalendar==='1'){try{await openCalendarConfirm('daily')}catch{toast(uiCopy("提醒設定已保存，但行事曆未準備完成；請重新開啟提醒設定再試","Reminder settings saved, but calendar events could not be prepared. Reopen the reminder settings to try again."))}}return;
 }
 if(type==='observationBatch')return handleAction('observationBatchSave');
 if(type==='routine'){if(form._routineScope&&JSON.stringify(form._routineScope)!==JSON.stringify([meta.mode,meta.user?.id||null,p?.id]))throw Error('帳號或毛孩已切換，請重新開啟照護設定');if(!p)throw Error('請先建立毛孩');if(!routinesReady())throw Error('雲端例行照護尚待資料庫升級開通');const id=form.dataset.id||'',original=id?routineRows().find(r=>r.id===id):null;if(id&&!original)throw Error('找不到這個例行照護');const r=parseRoutineForm(v,original);const row=original?await write('care_routines',r,'update',id):await write('care_routines',inject({pet_id:p.id,...r}));await afterWrite(original?'例行照護已更新':'已排程：'+r.title+'，下次 '+mdText(r.next_due_on));if(submitter?.dataset.withCalendar==='1'&&!r.paused){const saved=routineRows().find(x=>x.id===(row?.id||id));if(saved){try{await openCalendarConfirm('routine',saved.id,true)}catch{toast('例行照護已保存，但行事曆未準備完成；請從該項目的提醒按鈕重試')}}}return}
@@ -5108,7 +5139,7 @@ if(type==='goal'){const amt=fundWholeAmount(v.goal,true);await write('pets',{fun
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
 /* PD-23-07: one version string. The offline cache name is the source; sw.js must match (scripts/check_release_consistency.cjs). */
 function appVersion(){return OFFLINE_SHELL_CACHE.replace(/^pawdays-app-shell-/,'')}
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.6-dev-claude-batch7-push-20261105';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.7-dev-codex-weight-reminders-20261105';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
