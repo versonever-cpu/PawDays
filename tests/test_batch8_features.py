@@ -102,7 +102,7 @@ with sync_playwright() as pw:
     def png(rgb):
         return ev("""(rgb=>new Promise(r=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle=rgb;x.fillRect(0,0,64,64);c.toBlob(b=>b.arrayBuffer().then(a=>r(Array.from(new Uint8Array(a)))),'image/png')}))""",rgb)
     blue,green=bytes(png('rgb(0,0,255)')),bytes(png('rgb(0,200,0)'))
-    page.route('https://photos.example/blocked.png',lambda r:r.abort('accessdenied'))  # stands in for a link the browser may not read (no CORS / network error)
+    page.route('https://photos.example/blocked.png',lambda r:r.fulfill(status=403,body='denied',headers={'Access-Control-Allow-Origin':'*'}))  # a link the browser cannot read (WebKit reports aborted/CORS fetches as page errors, so use a 403)
     page.route('https://photos.example/cors.png',lambda r:r.fulfill(status=200,content_type='image/png',body=blue,headers={'Access-Control-Allow-Origin':'*'}))
     page.route('https://photos.example/expired.png',lambda r:r.fulfill(status=400,body='expired',headers={'Access-Control-Allow-Origin':'*'}))
     pixel="""async()=>{const b=await createImageBitmap(meta.cardFile);const c=document.createElement('canvas');c.width=b.width;c.height=b.height;const x=c.getContext('2d');x.drawImage(b,0,0);return Array.from(x.getImageData(158,240,1,1).data)}"""
