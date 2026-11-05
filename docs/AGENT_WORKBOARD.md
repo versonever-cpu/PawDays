@@ -19,7 +19,7 @@
 
 | 項目 | 狀態 | 更新時間 |
 |---|---|---|
-| develop（最近程式提交） | `436a2796fbcee090d6e9a60b294df31e8873384e`（Codex：體重／今日提醒英文與界線驗證；保留 batch 7） | 11/05 12:19 |
+| develop（最近程式提交） | `a4bb8a4`（Grok：先登記 Wave 3 PD-09 Capacitor／Widget 骨架，尚未改程式） | 11/05 19:00 |
 | main | `cef8330`（11/05 誤合併 PR #19：只新增 `.claude/skills/`，網站內容未變，但已觸發 1 次正式部署） | 11/05 11:40 |
 | PR #6 | 草稿，develop 的整合預覽 | — |
 | Netlify | 10 月 300 點已用完；11 月已知正式部署 1 次（約 15 點）。`main` 凍結，等站長核准發布 | 11/05 11:40 |
@@ -28,6 +28,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
+| Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | `cursor/lane-09-capacitor-widget-9955`（草稿 PR → develop） | **不鎖共用檔**。只新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`，並更新本表。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 18:56 | 11/05 20:30 | 已領取；先推看板，尚未改程式 |
 | Grok（Cursor，Wave3 PD-10） | 回憶／相簿／月曆飼主流程缺口（PD-10-01～10-08）：日記補登、月曆「記／計」分開、日期篩選、搜尋開原照片、單張本機讀取。不勾清單完成。 | `cursor/lane-10-memories-05c5` | 下方檔案鎖；新增 `features/memory-lane.js`、`scripts/sync_memory_lane.cjs`、`docs/LANE_10_MEMORIES.md`、`tests/manual/lane10_memories.py` | `20c322a` | 11/05 18:54 | 11/05 18:54 | 11/05 22:00 | 已領取，先推送本表，尚未改程式 |
 | Claude（工作階段 VahVTeP，batch 7） | 站長 11/05 核准：①雲端帳號刪除（Edge Function delete-account 已部署）②背景推播（v39 草稿＋push-dispatch＋sw.js＋設定頁）③完成紀錄保留（接上正式庫已有的 v29 RPC）④之後再十項 | develop | 下方檔案鎖：`app.js` 限保留設定函式；新增 `supabase/functions/*`、`tests/test_web_push_ui.py`、`tests/test_sw_push.cjs`、`tests/test_webpush_crypto.mjs`、`tests/check_web_push_pglite.mjs`、`tests/test_delete_account_*`、`tests/test_retention_cloud.py` | `78ec897` | 11/05 10:57 | 11/05 11:40 | 11/05 14:00 | ①②已推送 `4331a64`；③實作中 |
@@ -38,6 +39,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
 | `supabase/patches/v39-web-push-approval-required.sql`、`supabase/patches/v40-backup-snapshot-approval-required.sql`（只改註解／回滾段）、新增 `supabase/checks/v39-*`、`supabase/checks/v40-*`、`tests/check_web_push_pglite.mjs`、`tests/check_archive_snapshot_pglite.mjs`、`supabase/functions/push-dispatch/*`、`tests/test_webpush_crypto.mjs`、`tests/test_batch8_features.py`；`app.js` **只限** `cardPhoto`／`cardDrawPhoto`／`cardShow`（batch 8 自己的函式，修頭像退回 emoji） | Claude（VahVTeP，batch 9） | 站長 11/05 指示：v39／v40 PGlite 回歸＋回滾草稿、卡片頭像修正、低撞車項目。**不碰** GPT 的英文字串／主題、`backup.js`、`sw.js`、`ci.yml`、`run_all_local.sh`、`package.json`，也不碰 Grok PR #13／#15／#16 的檔案 | 11/05 18:25 | 11/05 21:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8 | 11/05 續作 | 完成後立即釋放 |
@@ -80,6 +82,7 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/05 19:00 Grok（PD-02）**：領取 Wave3 首次導覽。已看到 PD-10 鎖住回憶函式與 `style.css` 檔尾、PD-09 不鎖共用檔。本輪不改那些範圍；目前毛孩改由既有 `heading` 顯示，樣式沿用現有按鈕，不追加 CSS。起始 `a4bb8a4`。不改卡片、英文字串、backup、sw、ci、清單勾選、正式庫與 main。進場動畫與寵物音效不做。
 - **11/05 18:56 Grok（Cursor，Wave 3 PD-09）**：與 PD-10 看板合併後領取。路線 B Capacitor 殼與 Widget 契約骨架。只新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`。不鎖 `app.js`／`style.css`／`sw.js`／`ci.yml`，不碰 PD-10 的回憶函式，不改 v39／v40／push-dispatch／card*／清單／STATUS／main。起始 develop `696e649`。
 - **11/05 18:54 Grok（Cursor，Wave3 PD-10）**：從 `20c322a` 領取回憶／相簿／月曆缺口。app.js 只動回憶相關函式，與 Claude 的 `card*` 和 GPT 的英文字串分開。不改 `sw.js`、清單、`ci.yml`、`backup.js`、v39／v40、push-dispatch。先推送本表再改程式。
 - **11/05 18:25 Claude（VahVTeP，batch 9）**：開始 v39／v40 回歸測試與回滾草稿（只加在既有已接線的 PGlite 測試檔，不動 package.json／CI）、修走失海報／緊急卡／紀念卡的雲端頭像退回 emoji。app.js 只動自己的 `card*` 三個函式，不改 GPT 英文字串。
