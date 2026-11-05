@@ -2235,7 +2235,42 @@ function pushPlan(now=new Date()){
   const time=String(r.reminder_time).slice(0,5);if(!TIME_RE.test(time))continue;
   push('routine',r.pet_id,r.id,r.next_due_on<today?today:r.next_due_on,time,name(r.pet_id)+'：'+r.title);
  }
- return out.sort((a,b)=>a.fire_at.localeCompare(b.fire_at));
+ /* Vet revisits (health_records.next_visit_at): the evening before at 20:00 and 2 hours before. */
+ for(const pet of alive)for(const h of upcomingVisits(pet)){
+  const at=new Date(h.next_visit_at);if(Number.isNaN(at.getTime()))continue;
+  const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),visitTime=hm(at),visitDay=localDate(at);
+  push('visit',pet.id,h.id,addDays(visitDay,-1),'20:00',pet.name+'：明天 '+visitTime+' 回診');
+  const before=new Date(at.getTime()-2*3600000);push('visit',pet.id,h.id,localDate(before),hm(before),pet.name+'：今天 '+visitTime+' 回診');
+ }
+ /* Birthday / joined day: only when that pet's in-app anniversary reminder is switched on. */
+ for(const pet of alive)for(const kind of ['birthday','joined']){
+  const pref=pushAnniversaryPref(pet,kind),date=kind==='birthday'?pet.birthday:pet.joined_on,next=pref.enabled&&nextAnniversary(date,today);
+  if(!next)continue;
+  const label=kind==='birthday'?'生日':petJoinedLabel(pet),remind=addDays(next.date,-pref.ahead);
+  /* joined fires one minute later so it never shares the birthday's unique slot */
+  const at=new Date(remind+'T'+pref.time+':00');if(kind==='joined')at.setMinutes(at.getMinutes()+1);
+  push('anniversary',pet.id,null,localDate(at),String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0'),pet.name+'：'+(next.date===remind?'今天是'+label+' 🎂':label+'還有 '+pref.ahead+' 天'));
+ }
+ const muted=pushMuted();
+ return out.filter(r=>!muted.includes(r.pet_id)).sort((a,b)=>a.fire_at.localeCompare(b.fire_at));
+}
+/* Anniversary prefs for any pet (anniversaryPrefs() only reads the current pet). Same storage key as anniversarySettings. */
+function pushAnniversaryPref(pet,kind){
+ try{const p=JSON.parse(localStorage.getItem('pawdays-anniversary:'+JSON.stringify([meta.mode,meta.user?.id||'guest',pet.id])+':'+kind)||'null');
+  return {enabled:p?.enabled===true,time:TIME_RE.test(p?.time||'')?p.time:'09:00',ahead:[0,1,3,7].includes(p?.ahead)?p.ahead:0}}catch{return {enabled:false,time:'09:00',ahead:0}}
+}
+/* Per-pet mute for background push. Saved per account on this device; the plan from the device that synced last wins. */
+function pushMuteKey(){return 'pawdays-push-mute:'+(meta.user?.id||'guest')}
+function pushMuted(){try{const v=JSON.parse(localStorage.getItem(pushMuteKey())||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]}catch{return []}}
+function pushMuteToggle(petId){
+ if(!(meta.state.pets||[]).some(p=>p.id===petId))throw Error('找不到這隻毛孩');
+ const list=pushMuted(),next=list.includes(petId)?list.filter(x=>x!==petId):[...list,petId];
+ try{localStorage.setItem(pushMuteKey(),JSON.stringify(next))}catch{throw Error('這台裝置無法保存設定')}
+ pushSchedule(200);return !list.includes(petId);
+}
+function pushMuteRows(){
+ const pets=(meta.state.pets||[]).filter(p=>!isMemorialPet(p));if(pets.length<1)return '';const muted=pushMuted();
+ return '<fieldset class="profile-group"><legend>依毛孩暫停通知</legend>'+pets.map(p=>'<label class="reminder-toggle"><span>'+esc(p.name)+'</span><input type="checkbox" role="switch" data-action="pushMute" data-id="'+esc(p.id)+'"'+(muted.includes(p.id)?'':' checked')+' aria-label="'+esc(p.name)+' 的背景通知"></label>').join('')+'<p class="caption">關閉的毛孩不再排背景通知（App 內提示不受影響）。多台裝置請設定一致，最後同步的裝置為準。</p></fieldset>';
 }
 let pushSyncTimer=null;
 function pushSchedule(delay=1500){
@@ -2267,14 +2302,14 @@ async function pushSettingsSheet(){
  try{await pushLoadKey()}catch{meta.pushServer='error'}
  if(meta.modal!=='背景通知')return;
  const support=pushSupport(),local=pushLocal(),perm=globalThis.Notification?.permission||'default';
- let body='<p class="smallprint">App 關閉時也能收到用藥、例行照護（有設定時間的）與每日觀察提醒。只送提醒時間與簡短文字，<strong>不會送出劑量</strong>；預設只顯示「有照護提醒」，不顯示毛孩名稱。紀念模式的毛孩不會再收到提醒。</p>';
+ let body='<p class="smallprint">App 關閉時也能收到用藥、例行照護（有設定時間的）、每日觀察、回診（前一晚 20:00 與 2 小時前）與已開啟的生日／紀念日提醒。只送提醒時間與簡短文字，<strong>不會送出劑量</strong>；預設只顯示「有照護提醒」，不顯示毛孩名稱。紀念模式的毛孩不會再收到提醒。</p>';
  if(meta.pushServer==='missing')body+='<div class="card-note">雲端背景通知尚未開通：需要先套用資料庫設定 v39 並部署通知服務。開通前請使用 App 內提示或「加入行事曆」。</div>';
  else if(meta.pushServer==='error')body+='<div class="card-note">暫時無法連到通知服務，請確認網路後再開一次。</div>';
  else if(meta.pushServer==='warming')body+='<div class="card-note">通知服務正在第一次準備金鑰，約 10 分鐘後再開啟這個設定即可。</div>';
  else if(!support.ok)body+='<div class="card-note">'+esc(support.text)+'</div>'+(support.reason==='iphone-home'?'<button type="button" class="button outline wide" data-action="installHelp">📲 如何加入主畫面</button>':'');
  else if(perm==='denied')body+='<div class="card-note">通知權限已被關閉。請到 iPhone「設定 › 通知 › PawDays」開啟允許通知，再回到這裡。</div>';
  else if(!local)body+='<button type="button" class="button wide" data-action="pushEnable">🔔 在這台裝置開啟背景通知</button><p class="smallprint">按下後 iPhone 會詢問是否允許通知，請選「允許」。每台裝置要各自開啟。</p>';
- else body+='<div class="card-note" role="status">✅ 這台裝置已開啟背景通知'+(meta.pushSyncedAt?'，已排好未來 7 天的提醒':'')+'。</div><form data-form="pushPrefs"><label class="reminder-toggle"><span>通知顯示毛孩名稱與項目</span><input type="checkbox" role="switch" name="detail"'+(local.detail?' checked':'')+'></label><p class="caption">關閉時只顯示「有 N 項照護提醒」，鎖定畫面不會透露毛孩或藥品名稱。</p><div class="time-row two"><div>'+field('勿擾開始（可留空）','quiet_start','time','value="'+esc(local.quiet_start||'')+'"')+'</div><div>'+field('勿擾結束','quiet_end','time','value="'+esc(local.quiet_end||'')+'"')+'</div></div><p class="caption">勿擾時段內到期的提醒會略過，不會補送。</p><button type="submit" class="button wide">儲存通知偏好</button></form><button type="button" class="button outline wide" data-action="pushTest">送一則測試通知</button><button type="button" class="button outline wide" data-action="pushResync">重新排定提醒</button><button type="button" class="button danger wide" data-action="pushDisable">關閉這台裝置的背景通知</button>';
+ else body+='<div class="card-note" role="status">✅ 這台裝置已開啟背景通知'+(meta.pushSyncedAt?'，已排好未來 7 天的提醒':'')+'。</div><form data-form="pushPrefs"><label class="reminder-toggle"><span>通知顯示毛孩名稱與項目</span><input type="checkbox" role="switch" name="detail"'+(local.detail?' checked':'')+'></label><p class="caption">關閉時只顯示「有 N 項照護提醒」，鎖定畫面不會透露毛孩或藥品名稱。</p><div class="time-row two"><div>'+field('勿擾開始（可留空）','quiet_start','time','value="'+esc(local.quiet_start||'')+'"')+'</div><div>'+field('勿擾結束','quiet_end','time','value="'+esc(local.quiet_end||'')+'"')+'</div></div><p class="caption">勿擾時段內到期的提醒會略過，不會補送。</p><button type="submit" class="button wide">儲存通知偏好</button></form>'+pushMuteRows()+'<button type="button" class="button outline wide" data-action="pushTest">送一則測試通知</button><button type="button" class="button outline wide" data-action="pushResync">重新排定提醒</button><button type="button" class="button danger wide" data-action="pushDisable">關閉這台裝置的背景通知</button>';
  body+='<p class="smallprint">提醒最晚可能延遲約 10 分鐘；已在 App 內標記完成的用藥不會再通知。每日觀察提醒在當天所選項目都填完後會取消。iPhone 實際送達仍需實機確認。</p>';
  return modal('背景通知',body);
 }
@@ -5853,6 +5888,7 @@ if(action==='export'){const exportMode=meta.mode,exportOwner=meta.user?.id||null
 if(action==='logout')return modal('確認登出雲端帳號','<div class="card-note">登出不會刪除雲端毛孩與照片。下次請使用已連結至此帳號的登入方式；使用 Email 登入時，寄信額度可能暫時不足。</div><button class="button outline wide" data-action="close">取消，保持登入</button><button class="button danger wide" data-action="confirmLogout">我確認要登出</button>');
 if(action==='deleteAccountStart')return deleteAccountSheet();
 if(action==='pushSettings')return pushSettingsSheet();
+if(action==='pushMute'){const on=!pushMuteToggle(id);toast(on?'已恢復這隻毛孩的背景通知':'已暫停這隻毛孩的背景通知');return}
 if(action==='retentionCloudConfirm')return retentionCloudConfirm();
 if(action==='retentionArchive')return retentionArchiveSheet();
 if(action==='retentionArchiveMore')return retentionArchiveSheet((meta.retentionArchiveLimit||50)+50);
@@ -5949,6 +5985,14 @@ if(pendingJoinCode()&&!configured)setTimeout(()=>{if(!meta.modal)familyJoinSheet
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(error=>console.warn('Offline app shell unavailable',error));
 }
+/* Tapping a background notification while PawDays is already open (sw.js posts push-open): show today's tasks.
+   An open sheet may hold unsaved input, so it is left alone and only a hint is shown. */
+function pushOpened(){
+ if(meta.modal){toast('有新的照護提醒；完成目前的視窗後可到首頁查看今日待辦');return 'hint'}
+ const p=currentPet();if(!p||isMemorialPet(p)){meta.tab='home';render();return 'home'}
+ meta.tab='home';render();todayTasksModal();return 'tasks';
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener?.('message',event=>{if(event.data?.type==='push-open')pushOpened()});
 
 
 let dailyReminderView='';setInterval(()=>{if(document.visibilityState!=='visible'||meta.modal||!currentPet()||!['home','health'].includes(meta.tab))return;const key=dailyReminderKey()+localDate()+dailyReminderDue()+new Date().getHours()+':'+new Date().getMinutes();if(key!==dailyReminderView){dailyReminderView=key;render()}},30000);

@@ -13,7 +13,7 @@ export function inQuietHours(date, zone, start, end) {
   if (s === e) return false;
   return s < e ? now >= s && now < e : now >= s || now < e;
 }
-const KIND_TEXT = { med: '用藥時間', routine: '例行照護', daily: '今日觀察記錄', test: '測試通知' };
+const KIND_TEXT = { med: '用藥時間', routine: '例行照護', daily: '今日觀察記錄', visit: '回診提醒', anniversary: '紀念日', test: '測試通知' };
 /** Build one notification for a group of due reminders of one user. detail=false never reveals names. */
 export function buildNotification(reminders, detail) {
   const n = reminders.length;
@@ -23,10 +23,12 @@ export function buildNotification(reminders, detail) {
   return { title: 'PawDays 提醒', body: lines.join('\n') + (n > 4 ? '\n…還有 ' + (n - 4) + ' 項' : ''), tag: 'pawdays-reminder', url: './' };
 }
 /** Decide what to do with due reminders. Returns { skipTaken: ids, byOwner: Map(owner -> reminders) }. */
-export function planDue(reminders, takenKeys, memorialPets) {
+/** staleRefs: ref ids whose source changed since the plan was made (deleted visit, paused routine). */
+export function planDue(reminders, takenKeys, memorialPets, staleRefs = new Set()) {
   const skip = [], byOwner = new Map();
   for (const r of reminders) {
     if (memorialPets.has(r.pet_id)) { skip.push(r.id); continue; }
+    if (r.ref_id && staleRefs.has(r.ref_id)) { skip.push(r.id); continue; }
     if (r.kind === 'med' && takenKeys.has(r.ref_id + '|' + r.slot_on + '|' + String(r.slot_time || '').slice(0, 5))) { skip.push(r.id); continue; }
     if (!byOwner.has(r.owner_id)) byOwner.set(r.owner_id, []);
     byOwner.get(r.owner_id).push(r);

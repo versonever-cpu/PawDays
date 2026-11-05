@@ -88,13 +88,23 @@ Deno.serve(async (req: Request) => {
     const { data: members } = petIds.length ? await admin.from('pet_members').select('pet_id,member_id').in('pet_id', petIds) : { data: [] };
     const { data: logs } = medIds.length ? await admin.from('medication_logs').select('medication_id,dose_on,dose_time,status')
       .in('medication_id', medIds).gte('dose_on', new Date(now.getTime() - 2 * 86400000).toISOString().slice(0, 10)) : { data: [] };
+    const visitIds = [...new Set(due.filter((r: any) => r.kind === 'visit' && r.ref_id).map((r: any) => r.ref_id))];
+    const routineIds = [...new Set(due.filter((r: any) => r.kind === 'routine' && r.ref_id).map((r: any) => r.ref_id))];
+    const { data: visits } = visitIds.length ? await admin.from('health_records').select('id,next_visit_at').in('id', visitIds) : { data: [] };
+    const { data: routines } = routineIds.length ? await admin.from('care_routines').select('id,paused').in('id', routineIds) : { data: [] };
+    // A visit whose record was deleted or whose revisit time was cleared/moved since planning is stale; so is a paused routine.
+    const stale = new Set<string>();
+    for (const r of due) {
+      if (r.kind === 'visit' && r.ref_id) { const v = (visits || []).find((x: any) => x.id === r.ref_id); if (!v?.next_visit_at || Date.parse(v.next_visit_at) < now.getTime() - 3 * 3600000) stale.add(r.ref_id); }
+      if (r.kind === 'routine' && r.ref_id) { const c = (routines || []).find((x: any) => x.id === r.ref_id); if (!c || c.paused) stale.add(r.ref_id); }
+    }
     const memorial = new Set((pets || []).filter((p: any) => p.profile_details?.stopped_on).map((p: any) => p.id));
     const canSee = (r: any) => !r.pet_id || (pets || []).some((p: any) => p.id === r.pet_id && p.owner_id === r.owner_id)
       || (members || []).some((m: any) => m.pet_id === r.pet_id && m.member_id === r.owner_id);
     const taken = new Set((logs || []).filter((l: any) => l.status === 'taken' || l.status === 'skipped')
       .map((l: any) => l.medication_id + '|' + l.dose_on + '|' + String(l.dose_time || '').slice(0, 5)));
     const visible = due.filter(canSee), lost = due.filter((r: any) => !canSee(r)).map((r: any) => r.id);
-    const { skip, byOwner } = planDue(visible, taken, memorial);
+    const { skip, byOwner } = planDue(visible, taken, memorial, stale);
     let sent = 0, gone = 0, quiet = 0;
     for (const [owner, list] of byOwner) {
       const { data: subs } = await admin.from('push_subscriptions').select('*').eq('owner_id', owner);

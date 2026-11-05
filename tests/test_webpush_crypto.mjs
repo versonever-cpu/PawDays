@@ -61,4 +61,13 @@ const plan = planDue([
 ], new Set(['m1|2026-11-05|08:00']), new Set(['p2']));
 assert.deepEqual(plan.skip.sort(), ['a', 'd']);
 assert.deepEqual([...plan.byOwner.keys()].sort(), ['u1', 'u2']);
-console.log('PASS web push: RFC 8291 payload decrypts with an independent receiver, VAPID ES256 verifies, quiet hours, generic text, taken/memorial skip');
+const plan2 = planDue([
+  { id: 'v', owner_id: 'u1', pet_id: 'p1', kind: 'visit', ref_id: 'h1', slot_on: '2026-11-06', slot_time: '20:00:00' },
+  { id: 'w', owner_id: 'u1', pet_id: 'p1', kind: 'visit', ref_id: 'h2', slot_on: '2026-11-06', slot_time: '20:00:00' },
+  { id: 'y', owner_id: 'u1', pet_id: 'p1', kind: 'anniversary', ref_id: null, slot_on: '2026-11-06', slot_time: '09:00:00' }
+], new Set(), new Set(), new Set(['h2']));
+assert.deepEqual(plan2.skip, ['w']);
+assert.equal(plan2.byOwner.get('u1').length, 2);
+assert.match(buildNotification([{ kind: 'visit' }], true).body, /回診提醒/);
+assert.doesNotMatch(buildNotification([{ kind: 'visit', label: '小白：明天 10:30 回診' }], false).body, /小白/);
+console.log('PASS web push: RFC 8291 payload decrypts with an independent receiver, VAPID ES256 verifies, quiet hours, generic text, taken/memorial/stale-visit skip');

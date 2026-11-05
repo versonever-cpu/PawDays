@@ -51,7 +51,9 @@ check('client cannot insert test or pre-sent rows',await fails(`insert into publ
 check('plan size capped at 500',await fails(`select public.pawdays_push_replace((select jsonb_agg(jsonb_build_object('kind','daily','slot_on','2026-11-05','fire_at',now()+interval '1 hour')) from generate_series(1,501)))`));
 await as(C);
 check('family member may plan reminders for the shared pet',(await q(`select public.pawdays_push_replace('${JSON.stringify([{pet_id:PA,kind:'daily',slot_on:'2026-11-05',slot_time:'21:00',fire_at:iso(90)}])}'::jsonb) n`))[0].n===1);
-check('member sees only own rows',(await q('select count(*)::int n from public.push_reminders'))[0].n===1&&(await q('select count(*)::int n from public.push_subscriptions'))[0].n===0);
+check('visit and anniversary kinds accepted',(await q(`select public.pawdays_push_replace('${JSON.stringify([{pet_id:PA,kind:'visit',ref_id:'30000000-0000-0000-0000-000000000001',slot_on:'2026-11-05',slot_time:'20:00',fire_at:iso(90)},{pet_id:PA,kind:'anniversary',slot_on:'2026-11-05',slot_time:'09:00',fire_at:iso(100)},{pet_id:PA,kind:'daily',slot_on:'2026-11-05',slot_time:'21:00',fire_at:iso(90)}])}'::jsonb) n`))[0].n===3);
+check('unknown kind refused',await fails(`select public.pawdays_push_replace('${JSON.stringify([{pet_id:PA,kind:'spam',slot_on:'2026-11-05',fire_at:iso(30)}])}'::jsonb)`));
+check('member sees only own rows',(await q('select count(*)::int n from public.push_reminders'))[0].n===3&&(await q('select count(*)::int n from public.push_subscriptions'))[0].n===0);
 await as(B);
 check('other account sees nothing and cannot delete',(await q('select count(*)::int n from public.push_reminders'))[0].n===0);
 await db.exec(`select public.pawdays_push_register('${EP}','${K}','${AU}')`);

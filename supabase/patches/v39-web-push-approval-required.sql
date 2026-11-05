@@ -61,7 +61,7 @@ create table if not exists public.push_reminders (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   pet_id uuid references public.pets(id) on delete cascade,
-  kind text not null check (kind in ('med', 'routine', 'daily', 'test')),
+  kind text not null check (kind in ('med', 'routine', 'daily', 'visit', 'anniversary', 'test')),
   ref_id uuid,
   slot_on date not null,
   slot_time time,

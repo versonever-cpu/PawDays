@@ -88,6 +88,33 @@ with sync_playwright() as pw:
     ev("""meta.state.health_observations=[{id:'o1',pet_id:'p1',kind:'water',status:'normal',occurred_on:'2026-11-05',occurred_at:'2026-11-05T06:00:00+08:00'},{id:'o2',pet_id:'p1',kind:'stool',status:'formed',occurred_on:'2026-11-05',occurred_at:'2026-11-05T06:00:00+08:00'}]""")
     plan2=ev("pushPlan()");assert not any(p['kind']=='daily' and p['slot_on']=='2026-11-05' for p in plan2) and any(p['kind']=='daily' and p['slot_on']=='2026-11-06' for p in plan2)
     print('ok   daily reminder cancelled for today after the chosen items are filled')
+    # vet revisit: evening before 20:00 and 2 hours before; birthday only when switched on; per-pet mute
+    ev("""meta.state.health_records=[{id:'h1',pet_id:'p1',occurred_on:'2026-10-30',title:'假複診',next_visit_at:'2026-11-07T10:30:00+08:00'},
+      {id:'h2',pet_id:'p2',occurred_on:'2026-10-01',title:'紀念貓',next_visit_at:'2026-11-07T10:30:00+08:00'},
+      {id:'h3',pet_id:'p1',occurred_on:'2026-10-01',title:'太久',next_visit_at:'2026-11-30T10:30:00+08:00'}];
+      meta.state.pets[0].birthday='2020-11-08'""")
+    keys=[(p['kind'],p['ref_id'],p['slot_on'],p['slot_time'],p['label']) for p in ev("pushPlan()")]
+    assert ('visit','h1','2026-11-06','20:00','小白：明天 10:30 回診') in keys and ('visit','h1','2026-11-07','08:30','小白：今天 10:30 回診') in keys,keys
+    assert not any(k[1] in ('h2','h3') for k in keys),'memorial pet visit and >7 days excluded'
+    assert not any(k[0]=='anniversary' for k in keys),'anniversary off by default'
+    ev("""localStorage.setItem('pawdays-anniversary:'+JSON.stringify(['cloud','%s','p1'])+':birthday',JSON.stringify({enabled:true,time:'09:00',ahead:1}));
+      localStorage.setItem('pawdays-anniversary:'+JSON.stringify(['cloud','%s','p1'])+':joined',JSON.stringify({enabled:true,time:'09:00',ahead:0}))"""%(UID,UID))
+    keys=[(p['kind'],p['slot_on'],p['slot_time'],p['label']) for p in ev("pushPlan()")]
+    assert ('anniversary','2026-11-07','09:00','小白：生日還有 1 天') in keys,keys
+    assert not any(k[0]=='anniversary' and '收編' in k[3] for k in keys),'joined day is not within 7 days'
+    ev("meta.state.pets[0].joined_on='2025-11-07'")
+    keys=[(p['kind'],p['slot_on'],p['slot_time']) for p in ev("pushPlan()")]
+    assert ('anniversary','2026-11-07','09:00') in keys and ('anniversary','2026-11-07','09:01') in keys,'birthday and joined on the same minute do not collide'
+    ev("handleAction('pushSettings')");page.wait_for_selector('.modal [data-action=pushMute]')
+    assert page.locator('.modal [data-action=pushMute]').count()==1,'only living pets listed'
+    page.locator('.modal [data-action=pushMute]').click()
+    assert ev("pushMuted()")==['p1'] and not any(p['pet_id']=='p1' for p in ev("pushPlan()"))
+    page.locator('.modal [data-action=pushMute]').click();assert ev("pushMuted()")==[] and any(p['pet_id']=='p1' for p in ev("pushPlan()"))
+    ev("meta.state.health_records=[];meta.state.pets[0].birthday=null;meta.state.pets[0].joined_on='2025-01-01'")
+    print('ok   revisit (evening before + 2 h before), opt-in birthday/joined, per-pet mute')
+    assert ev("pushOpened()")=='hint' and '新的照護提醒' in ev("document.getElementById('toast').textContent"),'open sheet kept'
+    ev("close();meta.tab='diary';render()");assert ev("pushOpened()")=='tasks' and ev("meta.tab")=='home' and ev("meta.modal")=='今日待辦'
+    ev("close()");ev("handleAction('pushSettings')");page.wait_for_selector('form[data-form=pushPrefs]');print('ok   tapping a notification while open shows today tasks, never clobbers an open sheet')
     # preferences
     form="document.querySelector('form[data-form=pushPrefs]')"
     page.locator('form[data-form=pushPrefs] [name=quiet_start]').fill('22:00')
