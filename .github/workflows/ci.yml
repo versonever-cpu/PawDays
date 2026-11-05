@@ -68,3 +68,5 @@ jobs:
         run: python tests/test_local_ui.py
       - name: Verify pet profile changes and photo ZIP integrity
         run: python tests/test_profile_backup.py
+      - name: Verify walk timer safety, medication stop/resume and dialog keyboard close
+        run: python tests/test_walk_meds_a11y.py

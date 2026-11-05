@@ -1,5 +1,13 @@
 # PawDays engineering status — 2026-10-27
 
+## Bug fixes — 2026-11-05
+- Signing out of a cloud account now also discards any unsaved walk timer, so cloud walk time can no longer be saved under a guest pet. Both sign-out paths share one `leaveCloud()` routine.
+- “完成打卡” for walks and medication check-ins no longer reset the timer or show a false success when another save is still in progress.
+- Negative fund balances display as `−NT$500` instead of `NT$-500`. Same-day diary, health and fund entries are ordered newest-created first.
+- Dialogs close with Escape, receive focus when opened, and return focus to the triggering button (keyboard / VoiceOver).
+- New: medications can be stopped (with confirmation) and resumed; check-in history is kept. Uses the existing `medications.active` column, no schema change.
+- Evidence: `tests/test_walk_meds_a11y.py` (fake data, stubbed sign-out) added to CI. Real Supabase sign-out and iOS VoiceOver were not tested.
+
 ## V2.2 development — 2026-10-27
 - Editable pet profiles: name, cat/dog, joined-on date and birthday; preserves IDs and linked health/diary/fund rows.
 - Complete photo ZIP backups: `backup.js` is a standalone, zero-third-party ZIP writer. The browser downloads `records.json` and each privately held JPEG/PNG/WebP image via authenticated Storage or guest IndexedDB. Per-export photo total is limited to 50 MB. The JSON-only export remains available.
