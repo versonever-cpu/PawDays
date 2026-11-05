@@ -124,6 +124,57 @@ function scopeKey(mode,ownerId){if(!['guest','cloud'].includes(mode)||mode==='gu
 return Object.freeze({TYPES,LIMITS,empty,validate,normalizeDefinition,decimal,apply,pet,history,lastValue,summary,toPortable,fromPortable,exportCsv,scopeKey});
 });
 /* END GENERATED CUSTOM TRACKERS */
+/* BEGIN GENERATED ONBOARDING — edit features/onboarding.js */
+/* First-run choices for PD-02. The generated copy in app.js is what the browser runs. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PawDaysOnboarding=api})(globalThis,function(){
+'use strict';
+const CHOICES=['date','approx','unknown'];
+function storageKey(mode,ownerId){
+ const cloud=mode==='cloud';
+ const owner=cloud&&typeof ownerId==='string'&&ownerId?ownerId:'guest';
+ return 'pawdays-onboarding-v1:'+JSON.stringify([cloud?'cloud':'guest',owner]);
+}
+function isDismissed(raw){
+ if(typeof raw!=='string'||raw.length>80)return false;
+ try{const value=JSON.parse(raw);return !!value&&value.v===1&&value.skipped===true&&Object.keys(value).every(key=>key==='v'||key==='skipped')}catch{return false}
+}
+function dismissValue(){return JSON.stringify({v:1,skipped:true})}
+function showWelcome({petCount,mode,cloudReady,dismissed}){
+ if(Number(petCount)>0||dismissed)return false;
+ if(mode==='cloud'&&!cloudReady)return false;
+ return true;
+}
+function welcomeHtml(){
+ return '<div class="empty" data-onboarding="welcome"><p>第一次使用只要填名字，再選貓或狗，就能進到今日首頁。照片、生日、品種和提醒都可以略過，之後再補。</p><button type="button" class="button" data-action="addPet">建立第一隻毛孩</button><button type="button" class="button outline" data-action="onboardingSkip">先略過，稍後再補</button></div>';
+}
+function laterHtml(){
+ return '<div class="empty" data-onboarding="later"><p>還沒有毛孩。下一步：建立一隻，今日首頁就能開始記錄。</p><button type="button" class="button" data-action="addPet">＋ 建立毛孩檔案</button></div>';
+}
+function loadingHtml(){
+ return '<div class="empty" data-onboarding="loading"><p>正在讀取這個帳號的毛孩。讀取完成後，若還沒有毛孩，可以建立第一隻，或先略過。</p></div>';
+}
+function emptyPetHtml(opts){
+ if(opts?.mode==='cloud'&&!opts.cloudReady)return loadingHtml();
+ return showWelcome(opts)?welcomeHtml():laterHtml();
+}
+function initialAgeChoice(hasBirthday,hasEstimate){return hasBirthday?'date':hasEstimate?'approx':'unknown'}
+function choiceButtons(selected){
+ const items=[['date','知道生日'],['approx','大約幾歲'],['unknown','先不填']];
+ if(!items.some(([id])=>id===selected))selected='unknown';
+ return '<fieldset class="profile-group" data-age-choice><legend>生日或大約年齡（可略過）</legend><p class="caption">三選一。選「先不填」不會變成假的生日。歲與月使用數字鍵盤。</p>'+items.map(([id,label])=>'<label class="button '+(selected===id?'secondary ':'outline ')+'wide"><input type="radio" name="age_mode" value="'+id+'"'+(selected===id?' checked':'')+'> '+label+'</label>').join('')+'</fieldset>';
+}
+function ageChoice(choice,fields){
+ if(!CHOICES.includes(choice))throw Error('請選擇知道生日、大約年齡，或先不填');
+ const birthday=typeof fields?.birthday==='string'?fields.birthday:'';
+ const years=typeof fields?.years==='string'?fields.years:'';
+ const months=typeof fields?.months==='string'?fields.months:'';
+ if(choice==='date')return {choice,birthday,years:'',months:'',openApprox:false,focus:'birthday',inventedBirthday:false};
+ if(choice==='approx')return {choice,birthday:'',years,months,openApprox:true,focus:'estimated_years',inventedBirthday:false};
+ return {choice:'unknown',birthday:'',years:'',months:'',openApprox:false,focus:'',inventedBirthday:false};
+}
+return {storageKey,isDismissed,dismissValue,showWelcome,welcomeHtml,laterHtml,loadingHtml,emptyPetHtml,initialAgeChoice,choiceButtons,ageChoice};
+});
+/* END GENERATED ONBOARDING */
 /* PawDays V2 / prototype implementation. Never insert privileged keys into this file. */
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'pawdays-v2-guest';
@@ -432,7 +483,7 @@ function petHasRunningActivity(id){
  return false;
 }
 function section(name, action='', label=''){return `<div class="section-row"><h3>${esc(name)}</h3>${action?`<button class="mini-link" data-action="${action}">${esc(label||'新增 ＋')}</button>`:''}</div>`}
-function heading(name,desc,btn=''){return `<div class="heading"><div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>${btn?`<button class="pet-switch" data-action="${btn}">${btn==='pets'?'切換毛孩':'新增 ＋'}</button>`:''}</div>`}
+function heading(name,desc,btn=''){const pet=currentPet();let control='';if(btn==='pets'||(!btn&&pet)){const label=pet?'目前：'+pet.name+(meta.state.pets.length>1?' · 切換':' · 新增'):'切換毛孩';control=`<button class="pet-switch" type="button" style="max-width:46%;white-space:normal;line-height:1.25" data-action="pets" data-current-pet="${esc(pet?.id||'')}" aria-label="${esc(pet?'目前毛孩 '+pet.name+'，開啟切換或新增':'切換或新增毛孩')}">${esc(label)}</button>`}else if(btn)control=`<button class="pet-switch" type="button" data-action="${esc(btn)}">新增 ＋</button>`;return `<div class="heading"><div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>${control}</div>`}
 function empty(message){return `<div class="empty">${message}</div>`}
 function appearanceScope(){return JSON.stringify([meta.mode,meta.user?.id||null])}
 /* Core UI copy only. zh-TW is the current product wording. The other five are drafts and need native review.
@@ -1119,7 +1170,8 @@ function celebrationBanner(p,today=localDate()){
   return {kind,days:n.days,text:n.days===0?emoji+' 今天是'+esc(p.name)+'的'+esc(label)+(years>0?'（'+(kind==='birthday'?years+' 歲':'第 '+years+' 年')+'）':'')+'！':emoji+' 再 '+n.days+' 天就是'+esc(p.name)+'的'+esc(label)}}).filter(Boolean).sort((a,b)=>a.days-b.days);
  return items.length?'<p class="card-note celebration-banner" role="status" style="margin:0 18px 16px">'+items.map(i=>i.text).join('<br>')+'</p>':'';
 }
-function petIntro(){const p=currentPet();if(!p)return `<div class="empty">🐾 從建立第一隻毛孩開始吧。<button class="button" data-action="addPet">＋ 建立毛孩檔案</button></div>`;const d=p.profile_details||{},end=d.stopped_on||localDate(),days=Math.max(1,dayNumber(end)-dayNumber(p.joined_on)+1);return '<section class="pet-overview"><div class="hero" style="--pet-accent:'+esc(d.color||'#416b54')+'"><button type="button" class="avatar avatar-button" data-action="avatarMenu" aria-label="更換 '+esc(p.name)+' 的大頭照">'+petFace(p)+'<span class="avatar-edit">📷</span></button><div><h2>'+esc(p.name)+'</h2><p>'+esc([p.breed|| (p.species==='cat'?'貓咪':'狗狗'),petAgeText(p),p.sex==='male'?'男孩':p.sex==='female'?'女孩':'性別未填'].filter(Boolean).join(' · '))+'</p><button class="mini-button" data-action="petProfile" data-id="'+esc(p.id)+'">編輯毛孩資料</button>'+(d.stopped_on?'':' <button class="mini-button" data-action="emergencySheet">🆘 緊急／走失</button>')+'</div></div><div class="pet-date-grid"><div><small>生日</small><strong>'+esc(p.birthday||'尚未填寫')+'</strong></div><div><small>'+esc(petJoinedLabel(p))+'</small><strong>'+esc(p.joined_on)+'</strong></div><div><small>我們相伴</small><strong>'+days.toLocaleString('zh-TW')+' 天</strong></div><div><small>'+ (d.stopped_on?'奔向彩虹的日子':'年齡')+'</small><strong>'+esc(d.stopped_on||petAgeText(p)||'生日未知')+'</strong></div></div>'+(d.stopped_on?'':celebrationBanner(p))+(d.stopped_on?'<p class="rainbow-memorial">🌈在彩虹橋🍀悠遊 '+Math.max(0,dayNumber(localDate())-dayNumber(d.stopped_on)).toLocaleString('zh-TW')+' 天</p>':'')+'</section>'}
+function onboardingEmpty(){const OB=globalThis.PawDaysOnboarding;let raw=null;try{raw=localStorage.getItem(OB.storageKey(meta.mode,meta.user?.id||null))}catch{raw=null}return OB.emptyPetHtml({petCount:meta.state.pets.length,mode:meta.mode,cloudReady:meta.mode!=='cloud'||meta.cloudStatus==='ready',dismissed:OB.isDismissed(raw)})}
+function petIntro(){const p=currentPet();if(!p)return onboardingEmpty();const d=p.profile_details||{},end=d.stopped_on||localDate(),days=Math.max(1,dayNumber(end)-dayNumber(p.joined_on)+1);return '<section class="pet-overview"><div class="hero" style="--pet-accent:'+esc(d.color||'#416b54')+'"><button type="button" class="avatar avatar-button" data-action="avatarMenu" aria-label="更換 '+esc(p.name)+' 的大頭照">'+petFace(p)+'<span class="avatar-edit">📷</span></button><div><h2>'+esc(p.name)+'</h2><p>'+esc([p.breed|| (p.species==='cat'?'貓咪':'狗狗'),petAgeText(p),p.sex==='male'?'男孩':p.sex==='female'?'女孩':'性別未填'].filter(Boolean).join(' · '))+'</p><button class="mini-button" data-action="petProfile" data-id="'+esc(p.id)+'">編輯毛孩資料</button>'+(d.stopped_on?'':' <button class="mini-button" data-action="emergencySheet">🆘 緊急／走失</button>')+'</div></div><div class="pet-date-grid"><div><small>生日</small><strong>'+esc(p.birthday||'尚未填寫')+'</strong></div><div><small>'+esc(petJoinedLabel(p))+'</small><strong>'+esc(p.joined_on)+'</strong></div><div><small>我們相伴</small><strong>'+days.toLocaleString('zh-TW')+' 天</strong></div><div><small>'+ (d.stopped_on?'奔向彩虹的日子':'年齡')+'</small><strong>'+esc(d.stopped_on||petAgeText(p)||'生日未知')+'</strong></div></div>'+(d.stopped_on?'':celebrationBanner(p))+(d.stopped_on?'<p class="rainbow-memorial">🌈在彩虹橋🍀悠遊 '+Math.max(0,dayNumber(localDate())-dayNumber(d.stopped_on)).toLocaleString('zh-TW')+' 天</p>':'')+'</section>'}
 // petEdit uses application validation: WebKit marks a cleared optional date invalid.
 function profileExtraFields(p){if(meta.mode==='cloud'&&!meta.profileSchema)return '';const d=p.profile_details||{};return '<fieldset class="profile-group"><legend>個人化與備忘</legend>'+'<input type="hidden" name="profile_color" value="'+esc(d.color||'#416b54')+'"><label class="field">識別色</label><button type="button" class="profile-color-button input" data-action="editProfileColor"><span class="profile-color-swatch" style="background:'+esc(d.color||'#416b54')+'" aria-hidden="true"></span><span data-profile-color-text>'+esc(d.color||'#416b54')+'</span><span>選擇顏色 ›</span></button>'+'<label class="field" for="profile-memo">毛孩備忘錄</label><textarea id="profile-memo" class="input" name="profile_memo" maxlength="2000">'+esc(d.memo||'')+'</textarea>'+field('奔向彩虹的日子（可留空）','stopped_on','date','value="'+esc(d.stopped_on||'')+'"')+emergencyFields(d.emergency)+'<button type="button" class="mini-button" data-action="clearRainbowDate">清除彩虹日期</button><p class="smallprint">設定後，年齡與相伴天數留在那一天，首頁會顯示在彩虹橋畔悠遊的天數，並切換成「紀念模式」：首頁改為回憶，不再顯示今日提醒與快速記錄，也不開始新的計時。所有紀錄都保留；用藥與例行照護請另外結束，iPhone 行事曆中的提醒需自行刪除。清除日期即恢復一般模式。</p></fieldset>'}
 function petJoinedDateField(p){
@@ -1151,7 +1203,8 @@ function validateAgeEstimate(a,stop=''){
 }
 function ageEstimateFields(p={}){
  if(meta.mode==='cloud'&&!meta.profileSchema)return '';const a=p.profile_details?.age_estimate;
- return '<details class="batch-more"'+(a&&!p.birthday?' open':'')+'><summary>不知道生日？填約略年齡（可略過）</summary><p class="caption">不會推算或建立假的生日；有精確生日時優先使用生日。</p><div class="time-row two"><div>'+field('估計幾歲','estimated_years','number','min="0" max="100" step="1" inputmode="numeric" value="'+(a?Math.floor(a.months/12):'')+'"')+'</div><div>'+field('另外幾個月（可略過）','estimated_months','number','min="0" max="11" step="1" inputmode="numeric" value="'+(a?.precision==='month'?a.months%12:'')+'"')+'</div></div><label class="field">估計精度</label><select class="input" name="age_precision">'+editOptions([['year','只確定大約幾歲'],['month','可估計到月份']],a?.precision||'year')+'</select>'+field('這是哪一天估計的','estimated_on','date','max="'+localDate()+'" value="'+esc(a?.as_of||p.profile_details?.stopped_on||localDate())+'"')+'</details>';
+ const selected=globalThis.PawDaysOnboarding.initialAgeChoice(!!p.birthday,!!(a&&!p.birthday));
+ return globalThis.PawDaysOnboarding.choiceButtons(selected)+'<details class="batch-more"'+(a&&!p.birthday?' open':'')+'><summary>不知道生日？填約略年齡（可略過）</summary><p class="caption">不會推算或建立假的生日；有精確生日時優先使用生日。</p><div class="time-row two"><div>'+field('估計幾歲','estimated_years','number','min="0" max="100" step="1" inputmode="numeric" value="'+(a?Math.floor(a.months/12):'')+'"')+'</div><div>'+field('另外幾個月（可略過）','estimated_months','number','min="0" max="11" step="1" inputmode="numeric" value="'+(a?.precision==='month'?a.months%12:'')+'"')+'</div></div><label class="field">估計精度</label><select class="input" name="age_precision">'+editOptions([['year','只確定大約幾歲'],['month','可估計到月份']],a?.precision||'year')+'</select>'+field('這是哪一天估計的','estimated_on','date','max="'+localDate()+'" value="'+esc(a?.as_of||p.profile_details?.stopped_on||localDate())+'"')+'</details>';
 }
 /* Emergency info (batch 8): microchip, usual clinic and an emergency contact, kept in profile_details.emergency.
    Optional; shown on the emergency card and lost-pet poster. Phone numbers are only what the owner typed. */
@@ -3933,7 +3986,18 @@ function startFormProgress(form,button){
  return ()=>{clearTimeout(timer);if(created)status?.remove();if(button?.isConnected&&button.textContent===label)button.textContent=original;};
 }
 let modalReturnFocus=null;
-function modal(title,content){meta.customViewSeq=(meta.customViewSeq||0)+1;const customURL=document.querySelector('.modal')?._customExportURL;if(customURL)URL.revokeObjectURL(customURL);
+function petScopedNote(title,content){
+ const pet=currentPet();
+ if(!pet||typeof content!=='string'||content.includes('data-current-pet=')||['帳號與資料安全','管理毛孩'].includes(title)||currentLocale()==='en')return content;
+ const editing=content.includes('data-form="petEdit"');
+ const record=/data-form="(diary|diaryEdit|health|healthEdit|medication|medicationEdit|fund|fundEdit|goal|quickWeight|observation|observationBatch|routine|routineDone|doseDetail|activityManual)"/.test(content);
+ const exporting=/data-csv-table|data-action="csvDownload"|data-custom-download/.test(content);
+ if(!editing&&!record&&!exporting)return content;
+ const lead=editing?'正在編輯「'+pet.name+'」。':exporting&&!record?'這份匯出以「'+pet.name+'」為目前毛孩。':'這筆會記在「'+pet.name+'」。';
+ const tail=editing||record?'要換毛孩，請先關閉視窗，再按頁面上方的目前毛孩。':'';
+ return '<p class="card-note" data-current-pet="'+esc(pet.id)+'">'+esc(lead+tail)+'</p>'+content;
+}
+function modal(title,content){content=petScopedNote(title,content);meta.customViewSeq=(meta.customViewSeq||0)+1;const customURL=document.querySelector('.modal')?._customExportURL;if(customURL)URL.revokeObjectURL(customURL);
  clearCareDocument();
  if(title==='帳號與資料安全')content='<h3 class="settings-group" data-settings-group>顯示與偏好</h3><button type="button" class="button outline wide" data-action="language">'+esc(t('nav.language'))+'</button><button type="button" class="button outline wide" data-action="appearance">'+esc(t('nav.appearance'))+'</button><button type="button" class="button outline wide" data-action="retentionSettings">完成紀錄保留設定（目前關閉）</button>'+content;
  clearTimeout(toast.t);$('toast')?.classList.remove('show');
@@ -3958,7 +4022,7 @@ function requestModalClose(pendingAction=null){
  }close();
 }
 function close(){meta.customViewSeq=(meta.customViewSeq||0)+1;const customURL=document.querySelector('.modal')?._customExportURL;if(customURL)URL.revokeObjectURL(customURL);clearCareDocument();document.querySelector('.app-layout').inert=false;const focus=modalReturnFocus;modalReturnFocus=null;discardAvatarCrop();discardCalendarDraft();discardPreparedBackup();googleIntentSeq++;if(googleFlow)googleFlow.rawNonce=null;googleFlow=null;meta.modal='';$('overlay').innerHTML='';if(focus?.isConnected)focus.focus({preventScroll:true})}
-function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji pet-face">${petFace(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>${isMemorialPet(x)?'🌈 紀念模式 · 相伴 '+memorialDays(x)+' 天':'相伴第 '+daysTogether(x.joined_on)+' 天'}</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button>${meta.mode==='cloud'?`<button class="mini-button" data-action="family" data-id="${x.id}">${isSharedPet(x)?'👨‍👩‍👧 '+esc(uiCopy('共享','Shared')):esc(uiCopy('家人','Family'))}</button>`:''}</div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>${petGroupsSection()}`);
+function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji pet-face">${petFace(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>${isMemorialPet(x)?'🌈 紀念模式 · 相伴 '+memorialDays(x)+' 天':'相伴第 '+daysTogether(x.joined_on)+' 天'}${x.id===p?.id?' · 目前':''}</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button>${x.id===p?.id?'<span class="mini-button" aria-current="true">目前</span>':`<button class="mini-button" data-action="choosePet" data-id="${x.id}">改為這隻</button>`}${meta.mode==='cloud'?`<button class="mini-button" data-action="family" data-id="${x.id}">${isSharedPet(x)?'👨‍👩‍👧 '+esc(uiCopy('共享','Shared')):esc(uiCopy('家人','Family'))}</button>`:''}</div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>${petGroupsSection()}`);
 if(action==='verifyBackup')return modal('檢查已下載的 ZIP 備份',
  '<div class="card-note">此功能只在手機本機讀取 ZIP，檢查紀錄、照片、大小與完整性；不會上傳、還原或覆寫目前任何資料。請選擇 PawDays 原始 ZIP，不要選解壓縮後的資料夾。</div>'+
  '<form data-form="verifyBackup"><label class="field" for="verify-archive">從 iPhone「檔案」選取 ZIP</label>'+
@@ -5437,7 +5501,7 @@ if(type==='petEdit'){
  await write('pets',{name,species:v.species,joined_on:joined,birthday,...parsePetProfile(v)},'update',editing.id);
  await afterWrite('毛孩檔案已更新');return;
 }
-if(type==='pet'){if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');if(!validRecordDate(joined))throw Error('收編日不可晚於今天');if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於收編日');const row=await write('pets',inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000,...parsePetProfile(v)}));if(row){meta.currentPet=row.id;await afterWrite('毛孩檔案已建立')}return}
+if(type==='pet'){if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');if(!validRecordDate(joined))throw Error('收編日不可晚於今天');if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於收編日');const row=await write('pets',inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000,...parsePetProfile(v)}));if(row){meta.currentPet=row.id;meta.tab='home';await afterWrite('毛孩檔案已建立')}return}
 function pawDaysMagicToken(link){
  // Paste-only workaround for Supabase's redirect allowlist or cross-browser iOS
  // handoff. The pasted secret never goes into a URL, storage, log or analytics.
@@ -5895,6 +5959,7 @@ if(action==='close'){
  }
  return requestModalClose();
 }if(action==='backdrop'){return}if(action==='account'||action==='premium'||action==='installHelp'||action==='pets'||action==='addPet'||action==='addDiary'||action==='addHealth'||action==='addMedication'||action==='fundDeposit'||action==='fundExpense'||action==='fundGoal')return openModal(action);
+if(action==='onboardingSkip'){if(meta.state.pets.length){render();return}const OB=globalThis.PawDaysOnboarding;try{localStorage.setItem(OB.storageKey(meta.mode,meta.user?.id||null),OB.dismissValue())}catch{throw Error('這台裝置暫時無法記住略過，請稍後再試')}render();toast('已略過。想建立毛孩時，按「建立毛孩檔案」即可。');return}
 if(action==='choosePet'){close();return changePet(id)}
 if(action==='editPet')return openModal('editPet',id);
 if(action==='petGroupEdit'){
@@ -6207,6 +6272,18 @@ function clearFormErrorLinks(form){
  form.querySelectorAll('[data-form-error]').forEach(n=>{const id=n.id;n.remove();if(!id)return;for(const el of [form,...form.querySelectorAll('[aria-describedby]')]){const rest=(el.getAttribute('aria-describedby')||'').split(/\s+/).filter(x=>x&&x!==id);if(rest.length)el.setAttribute('aria-describedby',rest.join(' '));else el.removeAttribute('aria-describedby')}});
  form.querySelectorAll('[aria-invalid]').forEach(n=>n.removeAttribute('aria-invalid'));
 }
+document.addEventListener('change',event=>{
+ const input=event.target;if(input?.name!=='age_mode')return;
+ const form=input.form;if(!form?.matches('form[data-form=pet],form[data-form=petEdit]'))return;
+ const next=globalThis.PawDaysOnboarding.ageChoice(input.value,{birthday:form.elements.birthday?.value||'',years:form.elements.estimated_years?.value||'',months:form.elements.estimated_months?.value||''});
+ if(next.inventedBirthday)return;
+ if(form.elements.birthday)form.elements.birthday.value=next.birthday;
+ if(form.elements.estimated_years)form.elements.estimated_years.value=next.years;
+ if(form.elements.estimated_months)form.elements.estimated_months.value=next.months;
+ const details=form.querySelector('details.batch-more');if(details)details.open=next.openApprox;
+ form.querySelectorAll('[data-age-choice] label').forEach(label=>{const on=label.querySelector('input')?.value===next.choice;label.className='button '+(on?'secondary ':'outline ')+'wide'});
+ if(next.focus&&form.elements[next.focus])form.elements[next.focus].focus();
+});
 document.addEventListener('submit',async event=>{
  const form=event.target.closest('form[data-form]');if(!form)return;event.preventDefault();
  if(meta.busy||form.dataset.saving==='true')return;

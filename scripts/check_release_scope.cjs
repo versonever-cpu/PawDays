@@ -28,5 +28,6 @@ for(const f of ['index.html','app.js'])for(const m of src[f].matchAll(/<(button|
   const tag=m[0];if(/\shidden(\s|>|=)/.test(tag)||/style="[^"]*display\s*:\s*none/.test(tag))errors.push(`${f}: data-action="${m[2]}" is rendered hidden`);
 }
 if(release)for(const n of notices)errors.push('not yet available at release: '+n);
+try{require('child_process').execFileSync(process.execPath,[path.join(__dirname,'sync_onboarding.cjs'),'--check'],{stdio:'inherit'})}catch(error){errors.push('onboarding copy diverges from features/onboarding.js')}
 if(errors.length){console.error('Release scope FAILED:\n - '+errors.slice(0,40).join('\n - ')+(errors.length>40?`\n - … ${errors.length-40} more`:''));process.exit(1)}
 console.log(`Release scope passed (${release?'release':'development'} mode): ${actions.size} actions all handled, no placeholders; ${notices.length} "尚未開通" notices must be resolved before release`);
