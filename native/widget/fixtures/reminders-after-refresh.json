@@ -1,0 +1,72 @@
+{
+  "name": "reminders-after-refresh",
+  "note": "同一隻麻糬的較新刷新：心絲蟲已吃藥。主畫面改為下一個需提醒項目刷牙。鎖定畫面件數變 3，藥名只留關節保健。腸胃仍是明天，不計入今天件數。",
+  "input": {
+    "revision": 2,
+    "generatedAt": "2026-11-05T08:20:00+08:00",
+    "now": "2026-11-05T08:20:00+08:00",
+    "today": "2026-11-05",
+    "utcOffset": "+08:00",
+    "lockScreenStyle": "count-and-names",
+    "showNotificationDetail": false,
+    "scope": { "mode": "guest", "accountId": null },
+    "pet": {
+      "id": "pet-mochi",
+      "name": "麻糬",
+      "species": "dog",
+      "joinedOn": "2026-07-01",
+      "stoppedOn": null
+    },
+    "medications": [
+      {
+        "id": "med-hw",
+        "name": "心絲蟲",
+        "active": true,
+        "hasSchedule": true,
+        "occurrences": [{ "date": "2026-11-05", "time": "08:00", "status": "taken" }]
+      },
+      {
+        "id": "med-joint",
+        "name": "關節保健",
+        "active": true,
+        "hasSchedule": true,
+        "occurrences": [{ "date": "2026-11-05", "time": "21:00", "status": "due" }]
+      },
+      {
+        "id": "med-gut",
+        "name": "腸胃",
+        "active": true,
+        "hasSchedule": true,
+        "occurrences": [{ "date": "2026-11-06", "time": "08:00", "status": "due" }]
+      }
+    ],
+    "routines": [
+      {
+        "id": "care-brush",
+        "title": "刷牙",
+        "active": true,
+        "paused": false,
+        "hasSchedule": true,
+        "occurrences": [{ "date": "2026-11-05", "time": "09:00", "status": "due" }]
+      }
+    ],
+    "observations": {
+      "enabled": true,
+      "items": [{ "id": "appetite", "label": "食慾", "date": "2026-11-05", "time": "20:00", "status": "due" }]
+    }
+  },
+  "expect": {
+    "mode": "reminder",
+    "headline": "刷牙",
+    "subhead": "麻糬 · 09:00 待提醒",
+    "attentionCount": 3,
+    "medicationNames": ["關節保健"],
+    "priorityTitles": ["刷牙", "關節保健", "食慾", "腸胃"],
+    "priorityPhases": ["pending", "pending", "pending", "upcoming"],
+    "lockScreenInline": "3 件 · 關節保健",
+    "lockScreenRectangular": "3 件待提醒\n關節保健",
+    "mediumLines": ["麻糬", "刷牙 · 09:00 待提醒", "另有 2 件"],
+    "companionshipDays": 128,
+    "localNotificationCount": 4
+  }
+}

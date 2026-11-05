@@ -1,0 +1,44 @@
+{
+  "name": "reminders-all-done",
+  "note": "有設立用藥提醒，但這一筆已吃藥，也沒有下一筆。主標題維持今天的提醒已完成，不改成已陪伴幾天。",
+  "input": {
+    "revision": 1,
+    "generatedAt": "2026-11-05T08:10:00+08:00",
+    "now": "2026-11-05T08:10:00+08:00",
+    "today": "2026-11-05",
+    "utcOffset": "+08:00",
+    "scope": { "mode": "guest", "accountId": null },
+    "pet": {
+      "id": "pet-mochi",
+      "name": "麻糬",
+      "species": "dog",
+      "joinedOn": "2026-07-01",
+      "stoppedOn": null
+    },
+    "medications": [
+      {
+        "id": "med-hw",
+        "name": "心絲蟲",
+        "active": true,
+        "hasSchedule": true,
+        "occurrences": [{ "date": "2026-11-05", "time": "08:00", "status": "taken" }]
+      }
+    ],
+    "routines": [],
+    "observations": { "enabled": false, "items": [] }
+  },
+  "expect": {
+    "mode": "reminder",
+    "headline": "今天的提醒已完成",
+    "subhead": "麻糬",
+    "attentionCount": 0,
+    "medicationNames": [],
+    "priorityTitles": [],
+    "priorityPhases": [],
+    "lockScreenInline": "0 件 · 無藥名",
+    "lockScreenRectangular": "0 件待提醒\n無藥名",
+    "mediumLines": ["麻糬", "今天的提醒已完成", "今天 0 件"],
+    "companionshipDays": 128,
+    "localNotificationCount": 0
+  }
+}

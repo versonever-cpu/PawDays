@@ -1,3 +1,14 @@
 node_modules/
 dist/
 __pycache__/
+native/capacitor/ios/
+native/capacitor/android/
+native/capacitor/www/app.js
+native/capacitor/www/backup.js
+native/capacitor/www/sw.js
+native/capacitor/www/style.css
+native/capacitor/www/config.js
+native/capacitor/www/manifest.webmanifest
+native/capacitor/www/pawdays-widget-bridge.js
+native/capacitor/www/snapshot-contract.mjs
+native/capacitor/www/icons/

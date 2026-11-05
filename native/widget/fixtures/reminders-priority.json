@@ -1,0 +1,72 @@
+{
+  "name": "reminders-priority",
+  "note": "優先序寫死：已到時間的心絲蟲，然後 09:00 刷牙，然後 21:00 關節保健，然後排在 23:59 的今日觀察食慾，最後才是明天的腸胃。主畫面只顯示心絲蟲。鎖定畫面同時有 4 件與兩種藥名。",
+  "input": {
+    "revision": 1,
+    "generatedAt": "2026-11-05T08:10:00+08:00",
+    "now": "2026-11-05T08:10:00+08:00",
+    "today": "2026-11-05",
+    "utcOffset": "+08:00",
+    "lockScreenStyle": "count-and-names",
+    "showNotificationDetail": false,
+    "scope": { "mode": "guest", "accountId": null },
+    "pet": {
+      "id": "pet-mochi",
+      "name": "麻糬",
+      "species": "dog",
+      "joinedOn": "2026-07-01",
+      "stoppedOn": null
+    },
+    "medications": [
+      {
+        "id": "med-hw",
+        "name": "心絲蟲",
+        "active": true,
+        "hasSchedule": true,
+        "occurrences": [{ "date": "2026-11-05", "time": "08:00", "status": "due" }]
+      },
+      {
+        "id": "med-joint",
+        "name": "關節保健",
+        "active": true,
+        "hasSchedule": true,
+        "occurrences": [{ "date": "2026-11-05", "time": "21:00", "status": "due" }]
+      },
+      {
+        "id": "med-gut",
+        "name": "腸胃",
+        "active": true,
+        "hasSchedule": true,
+        "occurrences": [{ "date": "2026-11-06", "time": "08:00", "status": "due" }]
+      }
+    ],
+    "routines": [
+      {
+        "id": "care-brush",
+        "title": "刷牙",
+        "active": true,
+        "paused": false,
+        "hasSchedule": true,
+        "occurrences": [{ "date": "2026-11-05", "time": "09:00", "status": "due" }]
+      }
+    ],
+    "observations": {
+      "enabled": true,
+      "items": [{ "id": "appetite", "label": "食慾", "date": "2026-11-05", "time": "20:00", "status": "due" }]
+    }
+  },
+  "expect": {
+    "mode": "reminder",
+    "headline": "心絲蟲",
+    "subhead": "麻糬 · 08:00 已到時間",
+    "attentionCount": 4,
+    "medicationNames": ["心絲蟲", "關節保健"],
+    "priorityTitles": ["心絲蟲", "刷牙", "關節保健", "食慾", "腸胃"],
+    "priorityPhases": ["overdue", "pending", "pending", "pending", "upcoming"],
+    "lockScreenInline": "4 件 · 心絲蟲、關節保健",
+    "lockScreenRectangular": "4 件待提醒\n心絲蟲、關節保健",
+    "mediumLines": ["麻糬", "心絲蟲 · 08:00 已到時間", "另有 3 件"],
+    "companionshipDays": 128,
+    "localNotificationCount": 4
+  }
+}

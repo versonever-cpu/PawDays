@@ -1,0 +1,36 @@
+{
+  "name": "companionship-only",
+  "note": "沒有設立任何提醒。主標題必須是已陪伴天數，不可改成今天的提醒已完成。天數由 2026-07-01 收到 2026-11-05，含收編日當天，等於 128。鎖定畫面仍同時給件數與藥名位置。",
+  "input": {
+    "revision": 1,
+    "generatedAt": "2026-11-05T08:10:00+08:00",
+    "now": "2026-11-05T08:10:00+08:00",
+    "today": "2026-11-05",
+    "utcOffset": "+08:00",
+    "scope": { "mode": "guest", "accountId": null },
+    "pet": {
+      "id": "pet-mochi",
+      "name": "麻糬",
+      "species": "dog",
+      "joinedOn": "2026-07-01",
+      "stoppedOn": null
+    },
+    "medications": [],
+    "routines": [],
+    "observations": { "enabled": false, "items": [] }
+  },
+  "expect": {
+    "mode": "companionship",
+    "headline": "已陪伴 128 天",
+    "subhead": "麻糬",
+    "attentionCount": 0,
+    "medicationNames": [],
+    "priorityTitles": [],
+    "priorityPhases": [],
+    "lockScreenInline": "0 件 · 無藥名 · 已陪伴 128 天",
+    "lockScreenRectangular": "0 件待提醒\n無藥名\n已陪伴 128 天",
+    "mediumLines": ["麻糬", "已陪伴 128 天", "尚未設立提醒"],
+    "companionshipDays": 128,
+    "localNotificationCount": 0
+  }
+}
