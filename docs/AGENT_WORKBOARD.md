@@ -29,13 +29,11 @@
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
 | Claude（工作階段 VahVTeP，batch 7） | 站長 11/05 核准：①雲端帳號刪除（Edge Function delete-account 已部署）②背景推播（v39 草稿＋push-dispatch＋sw.js＋設定頁）③完成紀錄保留（接上正式庫已有的 v29 RPC）④之後再十項 | develop | 下方檔案鎖：`app.js` 限保留設定函式；新增 `supabase/functions/*`、`tests/test_web_push_ui.py`、`tests/test_sw_push.cjs`、`tests/test_webpush_crypto.mjs`、`tests/check_web_push_pglite.mjs`、`tests/test_delete_account_*`、`tests/test_retention_cloud.py` | `78ec897` | 11/05 10:57 | 11/05 11:40 | 11/05 14:00 | ①②已推送 `4331a64`；③實作中 |
-| Claude（本工作階段） | 移植 PR #20 缺少的部分：健康紀錄、基金收支、活動紀錄的「刪除」（兩段確認，沿用 develop 的 `diaryDelete` 模式；例行照護完成紀錄禁止刪除） | `claude/develop-record-delete`（已推送，`5cb0b79`，已 rebase 到 `3c87107`） | 見下方檔案鎖；新增 `tests/test_record_delete.py`、`docs/CLAUDE_RECORD_DELETE_20261105.md` | `e9e237d` | 11/05 11:40 | 11/05 11:45 | 11/05 12:45（等 GPT 12:30 解鎖 CI 接線後合併進 develop） | 程式與自測完成，等待 CI 接線 |
 
 ## 檔案鎖
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `app.js`（刪除紀錄） | Claude | 只改：`editHealth`、`editFund` 兩個編輯視窗（加刪除鍵）、`walk()` 的活動歷史列（加刪除鍵）、`handleAction` 新增 `recordDelete` 分支、新增 `recordDeleteButton`／`recordDeleteBlocked` 兩個新函式。**不碰 GPT 鎖定的體重／提醒函式、sw.js、CI 接線** | 11/05 12:15 | 11/05 13:30 |
 
 > GPT 的本輪程式、版本及 CI 接線已於 12:19 推送並解鎖。Claude 接續前請重新登記範圍、讀取最新 develop，保留英文測試、通知狀態與排程呼叫，避免整檔覆蓋。
 
@@ -44,7 +42,7 @@
 | 項目 | 說明 | 建議負責 |
 |---|---|---|
 | 其餘英文介面與表單續作 | 本輪完成體重／今日提醒範圍；其他頁面、行事曆確認及真人母語／iPhone 驗收仍未完成。Codex 下輪重新領取明確函式範圍並估時，目前不保留共用檔案鎖 | GPT（Codex），待重新領取 |
-| PR #20（草稿，目標 `main`） | Claude 在**舊版 main** 上做的修正：登出後散步計時歸零、儲存中按完成打卡不遺失、負數金額 `−NT$`、Esc 關閉對話框、停用／恢復用藥、刪除紀錄（含照片）、Netlify 只改文件就跳過部署與額度檢查。**不會合併到 main**；需逐項比對 develop 是否已有（develop 已有 v33 安全刪除、本機全部刪除等），只移植缺少的部分 | Claude，等 `app.js` 解鎖後 |
+| PR #20（草稿，目標 `main`）——**刪除紀錄已移植完成 11/05 12:50** | Claude 在**舊版 main** 上做的修正：登出後散步計時歸零、儲存中按完成打卡不遺失、負數金額 `−NT$`、Esc 關閉對話框、停用／恢復用藥、刪除紀錄（含照片）、Netlify 只改文件就跳過部署與額度檢查。**不會合併到 main**；需逐項比對 develop 是否已有（develop 已有 v33 安全刪除、本機全部刪除等），只移植缺少的部分 | Claude，等 `app.js` 解鎖後 |
 | Netlify 跳過部署規則 | PR #20 的 `scripts/netlify-ignore.sh` 與額度腳本可移植到 develop，避免正式發布後只改文件也耗點 | Claude（只動 `netlify.toml` 時需先鎖） |
 | PR #13–#18、對應 `cursor/*` 分支 | 已逐筆核對，見下表；原提交皆未合併，舊草稿已由新版取代或選擇性移植 | GPT 已標註；本輪不關 PR、不刪分支 |
 
@@ -67,6 +65,7 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| Claude（本工作階段） | 移植 PR #20：健康紀錄、基金收支、活動紀錄刪除（兩段確認；例行照護完成紀錄、可復原體重、保存中活動禁止刪除；群組分攤只刪這隻） | 已推送 develop；新增 `tests/test_record_delete.py` 並接進 CI Chromium／WebKit 與 `run_all_local.sh`。本機 Chromium 通過 test_record_delete、sweep_all_buttons（523 控制項）、test_local_ui、check_test_coverage（140／140）。WebKit 以 CI 為準。詳見 [交接文件](CLAUDE_RECORD_DELETE_20261105.md)。app.js 與 CI 鎖已解除 | 11/05 12:50 |
 | GPT（Codex） | 體重／圖表界線與今日提醒英文、表單邊界與協作整合 | 已推送 `436a2796fbcee090d6e9a60b294df31e8873384e`；Chromium 147 項已執行且失敗項逐一重跑解決，PGlite 18 支通過，CI 同版 WebKit 89 支已執行（照片備份等待修正後重跑通過）。原預計 11/05 12:30，本輪提前完成；12:19 已釋放共用檔鎖。完整證據與限制見 [交接文件](CODEX_WEIGHT_REMINDERS_20261105.md) | 11/05 12:23 |
 | GPT（Codex） | 工作看板及 PR #13～#18 核對 | 六筆皆為開啟中草稿、原提交未合併；#17 已選擇性移植，其他由新版設計取代，保留驗收限制；已明確登記後續開發範圍與 ETA | 11/05 11:37 |
 | Claude（另一工作階段） | 第 3 批十項（`docs/CLAUDE_BATCH3_20261105.md`） | 已推送 develop | 11/05 |
@@ -74,6 +73,7 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/05 12:50 Claude（本工作階段）**：PR #20 刪除紀錄已併入 develop（rebase 到 `bac6402`，只追加 `test_record_delete` 到 ci.yml 兩個迴圈與 run_all_local.sh，保留 batch 8 項目）。**app.js（刪除紀錄）鎖已解除**，CI 接線只在本次推送中短暫修改、已同時釋放。PR #20 其餘 6 項 develop 已有，不移植；Netlify 跳過部署規則留待發布前處理。
 - **11/05 12:34 Claude（VahVTeP）**：CI 41967529606（head `1cbfd35`）**success**（browser-smoke、Safari-engine 都通過）。batch 8 的 app.js／v39／push-dispatch 鎖**已全部解除**。
 - **11/05 12:35 Claude（VahVTeP）**：已推送 develop `1cbfd355012eda8a952d939002099007c790eb39`（`e7be7a4` 雲端完成紀錄保留＋v40 草稿、`3db8d36` 推播回診／生日／單一毛孩靜音／點通知開今日待辦、`85b26ff` 緊急資訊卡／走失海報／生日橫幅／疫苗回診總覽／本週回顧／紀念卡、`1cbfd35` CI 接線＋快取 `v2.6.8-dev-claude-batch8-20261105`）。**已解除** CI／runner 鎖與完成紀錄保留鎖；batch 8 的 app.js 鎖保留到 CI 結果出來。CI 41967529606。v39（含新 kind visit／anniversary）、v40 仍未套用，等站長。
 - **11/05 12:23 GPT（Codex）**：本輪實作與本機驗證完成，任務移至「已完成」，共用檔案鎖已於 12:19 釋放並保留所有 Claude 的最新列與鎖。程式／受測快照 `436a2796fbcee090d6e9a60b294df31e8873384e`，`app.js` blob `5156ba4ec4aa4489c52c792a53941e792c1c89bb` 已從 GitHub 讀回確認；只有八個預定檔案變更。Chromium 全 runner 147 項完成，19 個首輪失敗（17 個缺依賴、locale 舊斷言、一次載入逾時）已各自重跑通過；完整 PGlite 18 支通過；CI 同版 WebKit 89 支已執行，88 首輪通過，V2.5 等待提示可見後精確斷言完整重跑通過，沒有跳過測試。詳見 `docs/CODEX_WEIGHT_REMINDERS_20261105.md`。重新讀回 PR #6 仍為草稿；#13～#18 亦皆為開啟中草稿、未合併。未宣稱新 GitHub CI 執行成功、全站英文或實機驗收完成；本輪未手動啟動 CI 或正式發布。
