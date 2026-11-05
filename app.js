@@ -6511,6 +6511,312 @@ handleSubmit=async function(form,submitter){
  if(type==='insightGoal'){const v=String(form.elements.weekly_goal.value).trim();if(!/^\d{1,4}$/.test(v)||Number(v)>5000)throw Error(uiCopy('目標請填 0 到 5000 分鐘的整數','Enter a whole number of minutes from 0 to 5000'));saveInsightPrefs({weekly_goal_min:Number(v)});close();render();toast(Number(v)?uiCopy('已設定每週目標 '+v+' 分','Weekly goal set to '+v+' min'):uiCopy('已取消每週目標','Weekly goal removed'),'success');return}
  return insightBaseSubmit(form,submitter);
 };
+
+/* ======================= Claude batch 11 (2026-11-05) =======================
+   ① savings-goal celebration ② tidy vet-prep and handoff cards ③ home order + open-app prompt ④ pet voice clips.
+   Same rules as above: wraps existing functions, no existing line changed, device-only preferences under "pawdays-". */
+function b11Scope(){return JSON.stringify([meta.mode,meta.user?.id||'guest'])}
+function b11Read(key,fallback){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v??fallback}catch{return fallback}}
+function b11Write(key,value){try{if(value==null)localStorage.removeItem(key);else localStorage.setItem(key,JSON.stringify(value))}catch{throw Error(uiCopy('這台裝置無法保存設定（瀏覽器儲存空間不可用）','This device could not save the setting'))}}
+function b11Stamp(iso){const d=new Date(iso);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function b11Md(date){const [y,m,d]=String(date).split('-').map(Number);return (y===Number(localDate().slice(0,4))?'':y+'/')+m+'/'+d}
+
+/* ① Savings goal reached: congratulate, record date+time (device), offer a new goal or a diary note. */
+function goalKey(p=currentPet()){return 'pawdays-fund-goals:'+JSON.stringify([meta.mode,meta.user?.id||'guest',p?.id||''])}
+function goalHistory(p=currentPet()){const v=b11Read(goalKey(p),[]);return Array.isArray(v)?v.filter(x=>Number.isSafeInteger(x?.goal_minor)&&x.goal_minor>0&&Number.isFinite(Date.parse(x?.achieved_at))):[]}
+function goalSnapshot(){const p=currentPet();return p?{pet:p.id,goal:Number(p.fund_target_minor||0),balance:moneyBalance()}:null}
+function goalCheck(before){
+ const p=currentPet(),now=goalSnapshot();if(!p||!now||!before||before.pet!==now.pet||!(now.goal>0)||now.balance<now.goal)return false;
+ if(before.goal===now.goal&&before.balance>=before.goal)return false;
+ const list=goalHistory(p);if(list.some(x=>x.goal_minor===now.goal))return false;
+ const entry={goal_minor:now.goal,balance_minor:now.balance,achieved_at:new Date().toISOString()};
+ try{b11Write(goalKey(p),[...list,entry].slice(-50))}catch{}
+ goalCelebrate(p,entry);return true;
+}
+function goalCelebrate(p,e){
+ modal(uiCopy('🎉 恭喜達成儲蓄目標！','🎉 Savings goal reached!'),'<div data-goal-celebrate><p class="goal-big">'+esc(uiCopy(p.name+' 的醫療預備金已存到 '+formatMoney(e.balance_minor),p.name+'\'s fund reached '+formatMoney(e.balance_minor)))+'</p>'+
+  '<p>'+esc(uiCopy('目標 '+formatMoney(e.goal_minor)+' 已達成','Goal of '+formatMoney(e.goal_minor)+' reached'))+'</p><p class="caption" data-goal-time>'+esc(uiCopy('達成時間：','Reached: ')+b11Stamp(e.achieved_at))+'</p>'+
+  '<p>'+esc(uiCopy('要設定新的儲蓄目標嗎？','Set a new savings goal?'))+'</p>'+
+  '<button type="button" class="button wide" data-action="fundGoal">'+esc(uiCopy('設定新的儲蓄目標','Set a new goal'))+'</button>'+
+  '<button type="button" class="button outline wide" data-action="goalDiary" data-id="'+esc(e.achieved_at)+'">'+esc(uiCopy('📔 寫進日記留念','📔 Save to diary'))+'</button>'+
+  '<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('先不用','Not now'))+'</button>'+
+  '<p class="smallprint">'+esc(uiCopy('達成紀錄保存在這台裝置；寫進日記才會跟著帳號同步與備份。','The record is kept on this device; saving to the diary syncs and backs it up with your account.'))+'</p></div>');
+}
+async function goalDiary(at){
+ const p=currentPet(),e=goalHistory(p).find(x=>x.achieved_at===at);if(!p||!e)throw Error(uiCopy('找不到這次達成紀錄','Achievement not found'));
+ const note=uiCopy('🎉 基金達成儲蓄目標 '+formatMoney(e.goal_minor)+'（'+b11Stamp(e.achieved_at)+'，當時餘額 '+formatMoney(e.balance_minor)+'）','🎉 Fund goal of '+formatMoney(e.goal_minor)+' reached ('+b11Stamp(e.achieved_at)+', balance '+formatMoney(e.balance_minor)+')');
+ const row={pet_id:p.id,occurred_on:localDate(new Date(e.achieved_at)),mood:'happy',note};if(meta.user?.id)row.owner_id=meta.user.id;
+ const saved=await write('diary_entries',row);if(!saved)return;await afterWrite(uiCopy('已寫進日記','Saved to diary'));
+}
+function goalHistoryLine(){
+ const list=goalHistory();if(!list.length)return '';
+ return '<details class="goal-history" data-goal-history><summary>🏆 '+esc(uiCopy('達成紀錄 '+list.length+' 次','Goals reached: '+list.length))+'</summary><ul class="insight-since">'+list.slice().reverse().slice(0,10).map(x=>'<li>'+esc(formatMoney(x.goal_minor))+' · <small>'+esc(b11Stamp(x.achieved_at))+'</small></li>').join('')+'</ul></details>';
+}
+
+/* ② Tidy vet-prep and handoff text. Works on the app's own output section by section, so every 【】 header and
+   every fact other features add (observations, photos, activity, adherence) stays; only the noisy parts change:
+   this year's dates lose the year, health rows name the usual clinic once and skip weight-only rows (weight has
+   its own section), the weight section is one latest/change line, an empty activity section is one line, and the
+   handoff card fills clinic phone, backup contact and chip from the pet's emergency info.
+   Only the Chinese text is changed; other languages keep the original output. */
+function tidySections(text){const out=[];let cur={head:'',body:[]};String(text).split('\n').forEach(l=>{if(/^【.+】$/.test(l)){out.push(cur);cur={head:l,body:[]}}else cur.body.push(l)});out.push(cur);return out.filter(s=>s.head||s.body.length)}
+function tidyJoin(secs){return secs.map(s=>(s.head?[s.head,...s.body]:s.body).join('\n')).join('\n')}
+function tidySet(s,lines){s.body=[...lines,...(s.body.at(-1)===''?['']:[])]}
+function tidyYear(text){const y=String(new Date().getFullYear());return text.replace(new RegExp('\\b'+y+'-(\\d\\d)-(\\d\\d)\\b','g'),(m,a,b)=>Number(a)+'/'+Number(b))}
+function tidyChip(secs){const p=currentPet(),chip=p?.profile_details?.emergency?.chip;const first=secs.find(s=>s.head);if(!first||!chip||secs.some(s=>s.body.some(l=>l.startsWith('晶片號碼：'))))return;const i=first.body.findIndex(l=>l.startsWith('毛孩：'));first.body.splice(i+1,0,'晶片號碼：'+chip)}
+function tidyVetText(text,from,to){
+ const p=currentPet(),secs=tidySections(text);tidyChip(secs);
+ secs.forEach(s=>{
+  if(s.head==='【體重】'){const ws=owned('health_records').filter(h=>Number(h.weight_kg)>0).sort((a,b)=>String(a.occurred_on).localeCompare(String(b.occurred_on)));if(!ws.length)return;
+   const last=ws.at(-1),first=ws.length>1?ws[Math.max(0,ws.length-5)]:null,d=first?Number(last.weight_kg)-Number(first.weight_kg):0;
+   tidySet(s,['最新 '+Number(last.weight_kg)+' kg（'+b11Md(last.occurred_on)+'）'+(first?'｜比 '+b11Md(first.occurred_on)+' '+(d>0?'+':d<0?'−':'±')+Math.abs(d).toFixed(2)+' kg':''),...(ws.length>2?['近期：'+ws.slice(-5).map(h=>b11Md(h.occurred_on)+' '+Number(h.weight_kg)).join('・')]:[])])}
+  else if(s.head==='【活動統計】'){if(s.body.some(l=>l.includes('這段期間尚無活動紀錄')))tidySet(s,['未記錄（沒有紀錄不代表沒有活動）']);else s.body=s.body.filter(l=>!/^\d{4}-\d\d-\d\d ～ /.test(l)&&!l.startsWith('依活動開始'))}
+  else if(/^【(最近健康紀錄|健康紀錄（)/.test(s.head)){
+   const all=owned('health_records').filter(h=>(!from||h.occurred_on>=from)&&(!to||h.occurred_on<=to)).sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on)));if(!all.length)return;
+   const rows=all.filter(h=>!(h.kind==='weight'&&!String(h.note||'').trim())),shown=from||to?rows:rows.slice(0,5);
+   const count=new Map();shown.forEach(h=>h.clinic_name&&count.set(h.clinic_name,(count.get(h.clinic_name)||0)+1));const main=[...count].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+   const L=[];if(main)L.push('醫院：'+main);if(!rows.length)L.push('只有體重紀錄（見上方體重）');
+   shown.forEach(h=>L.push('• '+b11Md(h.occurred_on)+'｜'+(labelKind[h.kind]||'其他')+'｜'+(String(h.note||'').replace(/\s*\n\s*/g,'；').trim()||'（未填內容）')+(Number(h.weight_kg)>0?'｜'+Number(h.weight_kg)+' kg':'')+(h.clinic_name&&h.clinic_name!==main?'（'+h.clinic_name+'）':'')));
+   if(shown.length<rows.length)L.push('另有 '+(rows.length-shown.length)+' 筆較早的紀錄，可用上方日期篩選');
+   tidySet(s,L)}
+ });
+ return tidyYear(tidyJoin(secs));
+}
+function tidyHandoffText(text){
+ const p=currentPet(),e=p.profile_details?.emergency||{},clinic=latestClinic(p),secs=tidySections(text);tidyChip(secs);
+ secs.forEach(s=>{
+  if(s.head==='【獸醫診所】'){const name=clinic?.clinic_name||e.clinic||'',phone=clinic?.clinic_phone||e.clinic_phone||'';if(name||phone)s.body[0]=[name,phone].filter(Boolean).join(' ')}
+  else if(s.head==='【緊急聯絡人】'){const who=[e.contact_name,e.contact_phone].filter(Boolean).join(' ');if(who)s.body=s.body.map(l=>l==='• 備用聯絡人：'?l+who:l)}
+ });
+ return tidyYear(tidyJoin(secs));
+}
+function tidyGlance(kind){
+ const p=currentPet(),meds=owned('medications').filter(m=>m.active),ws=owned('health_records').filter(h=>Number(h.weight_kg)>0).sort((a,b)=>String(a.occurred_on).localeCompare(String(b.occurred_on))),lastVisit=owned('health_records').filter(h=>h.kind==='visit').map(h=>h.occurred_on).sort().at(-1),e=p.profile_details?.emergency||{};
+ const cell=(icon,label,value)=>'<div class="glance-cell"><span>'+icon+' '+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
+ const cells=kind==='vet'?[cell('🩺','上次就醫',lastVisit?b11Md(lastVisit)+'・'+insightDaysAgo(lastVisit):'無紀錄'),cell('💊','使用中用藥',meds.length+' 項'),cell('⚖️','最新體重',ws.length?Number(ws.at(-1).weight_kg)+' kg':'無紀錄'),cell('⚠️','過敏',p.allergies?'有，見內容':'未填')]
+  :[cell('💊','使用中用藥',meds.length+' 項'),cell('🏥','醫院電話',e.clinic_phone||latestClinic(p)?.clinic_phone||'未填'),cell('📞','緊急聯絡人',e.contact_name||e.contact_phone?[e.contact_name,e.contact_phone].filter(Boolean).join(' '):'未填'),cell('⚠️','過敏',p.allergies?'有，見內容':'未填')];
+ return '<div class="glance" data-glance="'+kind+'" aria-label="重點一覽">'+cells.join('')+'</div>';
+}
+function tidyApply(kind,from,to){
+ const sheet=document.querySelector('.modal'),box=sheet?.querySelector('#care-handoff-text');if(!box||currentLocale()!=='zh-TW'||!currentPet())return;
+ const text=kind==='vet'?tidyVetText(box.value,from,to):tidyHandoffText(box.value);
+ sheet.querySelector('.share-options')?.remove();const tools=sheet.querySelector('[data-action=prepareCareDocument]')?.parentElement;if(tools&&tools.querySelector('[data-care-document]'))tools.remove();
+ sheet.querySelector('.share-savebar')?.classList.remove('share-savebar');sheet.querySelector('[data-glance]')?.remove();
+ box.value=text;box.rows=Math.min(24,Math.max(12,text.split('\n').length));enhanceShareSheet(sheet);
+ box.closest('.modal').querySelector('.share-options')?.insertAdjacentHTML('beforebegin',tidyGlance(kind));
+ sheet._initial=modalDraftSnapshot(sheet);
+}
+
+/* ③ Home: user order of the four home blocks + optional open-app prompt (start walk/play, due meds/routines). */
+const HOME_BLOCKS=[['summary','今天的摘要','Today'],['routines','例行照護','Care routines'],['observations','日常觀察','Daily observations'],['quick','快速記錄','Quick entry']];
+function homeLayoutKey(){return 'pawdays-home-layout:'+b11Scope()}
+function homeLayout(){const v=b11Read(homeLayoutKey(),{}),keys=HOME_BLOCKS.map(b=>b[0]),order=Array.isArray(v.order)&&v.order.length===keys.length&&keys.every(k=>v.order.includes(k))?v.order:keys;
+ const launch=v.launch&&typeof v.launch==='object'?v.launch:{};return {order,launch:{walk:launch.walk===true,play:launch.play===true,meds:launch.meds===true,routines:launch.routines===true}}}
+const b11BaseHome=home;
+home=function(...args){
+ const html=b11BaseHome.apply(this,args),p=currentPet();if(!p||isMemorialPet(p))return html;
+ const order=homeLayout().order;if(order.join()===HOME_BLOCKS.map(b=>b[0]).join())return html;
+ try{
+  const visit=upcomingVisits()[0],parts={summary:section('今天的摘要')+todayTaskOverview()+(visit?visitCard(visit):''),routines:routineToday(),observations:observationToday(),quick:homeGroupStrip()+section('快速記錄')+homeRecordShortcuts()};
+  const joined=HOME_BLOCKS.map(b=>parts[b[0]]).join(''),at=html.indexOf(joined);if(at<0){meta.homeOrderUnavailable=true;return html}
+  return html.slice(0,at)+order.map(k=>parts[k]).join('')+html.slice(at+joined.length);
+ }catch(e){insightReport(e);return html}
+};
+function homeLayoutSheet(){
+ const l=homeLayout(),names=Object.fromEntries(HOME_BLOCKS.map(([k,zh,en])=>[k,uiCopy(zh,en)]));
+ const list='<ol class="home-order" data-home-order>'+l.order.map((k,i)=>'<li data-block="'+k+'"><span>'+esc(names[k])+'</span><span class="home-order-btns"><button type="button" class="mini-button" data-action="homeOrderMove" data-id="'+k+'|up"'+(i?'':' disabled')+' aria-label="'+esc(uiCopy(names[k]+'往上移',names[k]+' up'))+'">↑</button><button type="button" class="mini-button" data-action="homeOrderMove" data-id="'+k+'|down"'+(i<l.order.length-1?'':' disabled')+' aria-label="'+esc(uiCopy(names[k]+'往下移',names[k]+' down'))+'">↓</button></span></li>').join('')+'</ol>';
+ const opt=(k,zh,en)=>'<label class="check-row"><input type="checkbox" name="'+k+'"'+(l.launch[k]?' checked':'')+'> '+esc(uiCopy(zh,en))+'</label>';
+ return modal(uiCopy('首頁排序與開啟提示','Home order & open-app prompt'),'<h4>'+esc(uiCopy('首頁區塊順序','Home block order'))+'</h4>'+list+(meta.homeOrderUnavailable?'<p class="card-note">'+esc(uiCopy('目前版本的首頁無法套用排序，已保持原順序。','This home layout cannot be reordered right now; the default order is kept.'))+'</p>':'')+
+  '<button type="button" class="button secondary wide" data-action="homeOrderReset">'+esc(uiCopy('恢復預設順序','Reset order'))+'</button>'+
+  '<form data-form="homeLaunch"><h4>'+esc(uiCopy('打開 App 時先問我','When I open the app, ask me about'))+'</h4>'+opt('walk','開始散步','Starting a walk')+opt('play','開始玩耍','Starting play time')+opt('meds','今天還沒吃的藥','Medicine still due today')+opt('routines','今天到期的例行照護（洗澡、驅蟲等）','Care routines due today (bath, deworming…)')+
+  '<p class="caption">'+esc(uiCopy('每次打開 App 只問一次，只有在有事可做時才出現；設定只存在這台裝置。','Asked once per app open and only when there is something to do. Saved on this device.'))+'</p><button class="button wide" type="submit">'+esc(uiCopy('儲存開啟提示','Save prompt'))+'</button></form>');
+}
+function homeOrderMove(spec){
+ const [k,dir]=String(spec||'').split('|'),l=homeLayout(),i=l.order.indexOf(k),j=dir==='up'?i-1:i+1;if(i<0||j<0||j>=l.order.length)return;
+ const order=l.order.slice();[order[i],order[j]]=[order[j],order[i]];b11Write(homeLayoutKey(),{...l,order});render();homeLayoutSheet();
+ document.querySelector('.modal [data-home-order] li[data-block="'+k+'"] [data-id="'+k+'|'+dir+'"]:not([disabled])')?.focus();
+}
+function launchItems(){
+ const p=currentPet(),l=homeLayout().launch;if(!p||isMemorialPet(p))return [];
+ const items=[],running=meta.activeWalk||meta.walkSeconds>0||meta.walkSaveAttempt;
+ if(!running&&l.walk)items.push({kind:'start',type:'walk',html:'<button type="button" class="button wide" data-action="launchStart" data-id="walk">🌳 '+esc(uiCopy('開始散步','Start a walk'))+'</button>'});
+ if(!running&&l.play&&v25Ready())items.push({kind:'start',type:'play',html:'<button type="button" class="button outline wide" data-action="launchStart" data-id="play">🧶 '+esc(uiCopy('開始玩耍','Start play time'))+'</button>'});
+ let tasks=[];try{tasks=todayTasks()}catch{}
+ const due=t=>t.state==='pending'||t.state==='overdue';
+ if(l.meds)for(const t of tasks.filter(t=>t.id.startsWith('med:')&&due(t)))items.push({kind:'task',html:'<li>💊 '+esc(t.label)+' · '+esc(t.detail)+(t.state==='overdue'?' · <strong>'+esc(uiCopy('已過時間','overdue'))+'</strong>':'')+'</li>'});
+ if(l.routines)for(const t of tasks.filter(t=>t.id.startsWith('routine:')&&due(t)))items.push({kind:'task',html:'<li>🛁 '+esc(t.label)+' · '+esc(t.detail)+'</li>'});
+ return items;
+}
+function launchPrompt(){
+ const p=currentPet(),items=launchItems();if(!items.length||meta.modal)return false;
+ const tasks=items.filter(i=>i.kind==='task'),starts=items.filter(i=>i.kind==='start');
+ modal(uiCopy('嗨，'+p.name+' 在等你','Hi, '+p.name+' is waiting'),'<div data-launch-prompt>'+(tasks.length?'<h4>'+esc(uiCopy('今天還沒完成','Still to do today'))+'</h4><ul class="launch-tasks">'+tasks.map(i=>i.html).join('')+'</ul><button type="button" class="button wide" data-action="todayTasks">'+esc(uiCopy('打開今日待辦','Open today\'s tasks'))+'</button>':'')+starts.map(i=>i.html).join('')+'<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('稍後再說','Later'))+'</button><p class="smallprint">'+esc(uiCopy('可在首頁「⇅ 首頁排序與開啟提示」關閉。','Turn this off in Home → Home order & open-app prompt.'))+'</p></div>');
+ return true;
+}
+async function launchStart(type){
+ if(!['walk','play'].includes(type))return;close();meta.tab='walk';render();
+ if(v25Ready())await b11BaseAction('activityType',type);
+ await b11BaseAction('walkToggle');
+}
+
+/* ④ Pet voice: record up to 10 s (or pick an audio file), trim, name, save as WAV in IndexedDB "pawdays-voice".
+   Free plan keeps 1 clip per account on this device; the paid limit is only reserved (payments are not enabled).
+   Optional: play the chosen clip when the app opens, before the home screen. */
+const VOICE_DB='pawdays-voice',VOICE_MAX=10,VOICE_MIN=0.5,VOICE_PLANS={free:{limit:1},plus:{limit:10}};
+function voicePlan(){return 'free'}/* No purchase flow exists (PD-22-06/07 undecided); never unlock without one. */
+function voiceLimit(){return VOICE_PLANS[voicePlan()].limit}
+function voicePrefsKey(){return 'pawdays-voice:'+b11Scope()}
+function voicePrefs(){const v=b11Read(voicePrefsKey(),{});return {launch_id:typeof v.launch_id==='string'?v.launch_id:'',play_on_open:v.play_on_open===true}}
+function voiceDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error(uiCopy('這個瀏覽器不支援本機儲存錄音','This browser cannot store recordings')));const r=indexedDB.open(VOICE_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('clips'))r.result.createObjectStore('clips',{keyPath:'id'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function voiceTx(mode,work){const db=await voiceDb();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('clips',mode),st=tx.objectStore('clips');let out;Promise.resolve(work(st)).then(v=>out=v,reject);tx.oncomplete=()=>resolve(out);tx.onerror=tx.onabort=()=>reject(tx.error||Error('IndexedDB'))})}finally{db.close()}}
+function voiceReq(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function voiceList(){const all=await voiceTx('readonly',st=>voiceReq(st.getAll()));return (all||[]).filter(c=>c.scope===b11Scope()).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)))}
+async function voiceMarkerSync(){
+ /* "Delete all data on this device" removes every pawdays* localStorage key but only the IndexedDB stores it knows.
+    A missing marker with clips present means the device data was wiped, so the clips go too. */
+ let marker=null;try{marker=localStorage.getItem('pawdays-voice-present')}catch{return}
+ if(marker||location.origin==='null')return;/* opaque pages (file/about:blank) cannot use IndexedDB; Chromium even reports a stray rejection */
+ /* Never create the database just to look: only open it if it already exists. */
+ try{const dbs=await indexedDB.databases?.();if(!dbs?.some(d=>d.name===VOICE_DB))return;const all=await voiceTx('readonly',st=>voiceReq(st.getAll()));if(all?.length)await voiceTx('readwrite',st=>voiceReq(st.clear()))}catch{}
+}
+function voiceMark(){try{localStorage.setItem('pawdays-voice-present','1')}catch{}}
+function voiceCtx(){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error(uiCopy('這個瀏覽器不支援剪輯錄音','This browser cannot edit audio'));meta.voiceCtx=meta.voiceCtx||new C();return meta.voiceCtx}
+function voiceDecode(buf){const ctx=voiceCtx();return new Promise((resolve,reject)=>{const p=ctx.decodeAudioData(buf,resolve,()=>reject(Error(uiCopy('無法讀取這段聲音，請換一個檔案或重新錄','Could not read this audio; try another file or record again'))));p?.catch?.(()=>{})})}
+function voiceWav(buffer,start,end,rate=22050){
+ const sr=buffer.sampleRate,from=Math.max(0,Math.floor(start*sr)),to=Math.min(buffer.length,Math.floor(end*sr)),n=Math.max(1,Math.floor((to-from)*rate/sr)),ch=buffer.numberOfChannels,data=[...Array(ch)].map((_,i)=>buffer.getChannelData(i));
+ const out=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>[...s].forEach((c,i)=>out.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');out.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,rate,true);out.setUint32(28,rate*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);w(36,'data');out.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++){const pos=from+i*sr/rate,a=Math.floor(pos),f=pos-a;let v=0;for(const d of data){const x=d[Math.min(to-1,a)]||0,y=d[Math.min(to-1,a+1)]||0;v+=x+(y-x)*f}v/=ch;out.setInt16(44+i*2,Math.max(-1,Math.min(1,v))*32767,true)}
+ return new Blob([out],{type:'audio/wav'});
+}
+function voiceStop(){const r=meta.voiceRec;if(!r)return;clearInterval(r.timer);clearTimeout(r.limit);try{if(r.recorder.state!=='inactive')r.recorder.stop()}catch{}r.stream.getTracks().forEach(t=>t.stop())}
+async function voiceManage(){
+ const sheetTitle=uiCopy('毛孩的聲音','Pet voice');let list=[];try{await voiceMarkerSync();list=await voiceList()}catch(e){return modal(sheetTitle,'<p class="card-note">'+esc(e.message||String(e))+'</p>')}
+ const pr=voicePrefs(),limit=voiceLimit(),pets=Object.fromEntries(meta.state.pets.map(p=>[p.id,p.name]));
+ const rows=list.map(c=>'<div class="entry voice-row" data-voice-id="'+esc(c.id)+'"><div class="entry-emoji">🎙</div><div class="entry-text"><strong>'+esc(c.name)+'</strong><small>'+esc((pets[c.pet_id]||'')+' · '+Number(c.duration).toFixed(1)+uiCopy(' 秒',' s'))+(pr.launch_id===c.id?' · '+esc(uiCopy('開場聲音','Opening sound')):'')+'</small></div><div class="voice-btns"><button type="button" class="mini-button" data-action="voicePlay" data-id="'+esc(c.id)+'" aria-label="'+esc(uiCopy('播放 '+c.name,'Play '+c.name))+'">▶</button><button type="button" class="mini-button" data-action="voiceEdit" data-id="'+esc(c.id)+'">'+esc(uiCopy('剪輯','Trim'))+'</button>'+(pr.launch_id===c.id?'':'<button type="button" class="mini-button" data-action="voiceLaunch" data-id="'+esc(c.id)+'">'+esc(uiCopy('設為開場','Use on open'))+'</button>')+'<button type="button" class="mini-button record-delete" data-action="voiceDelete" data-id="'+esc(c.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></div>').join('');
+ return modal(sheetTitle,'<div data-voice-manage><p class="caption" data-voice-plan>'+esc(uiCopy('免費方案可保存 '+limit+' 段錄音（目前 '+list.length+' 段）。付費方案預計可保存 '+VOICE_PLANS.plus.limit+' 段，尚未開通，不會收費。','Free plan keeps '+limit+' clip ('+list.length+' saved). A paid plan is planned for '+VOICE_PLANS.plus.limit+' clips; it is not available and nothing is charged.'))+'</p>'+
+  (rows||empty(esc(uiCopy('還沒有錄音。錄下牠的叫聲，打開 App 時就能先聽到。','No clips yet. Record a bark or meow to hear it when the app opens.'))))+
+  (list.length<limit?'<button type="button" class="button wide" data-action="voiceRecord">🎙 '+esc(uiCopy('錄一段（最長 10 秒）','Record (up to 10 s)'))+'</button>':'<p class="card-note" data-voice-full>'+esc(uiCopy('已達免費上限。要換一段聲音，可以「剪輯」現有錄音，或先刪除再錄。','Free limit reached. Trim the existing clip, or delete it and record again.'))+'</p>')+
+  (list.length?'<label class="check-row"><input type="checkbox" data-voice-open'+(pr.play_on_open?' checked':'')+'> '+esc(uiCopy('打開 App 時先播放開場聲音','Play the opening sound when the app opens'))+'</label>':'')+
+  '<p class="smallprint">'+esc(uiCopy('錄音只存在這台裝置，不會上傳，也不在備份 ZIP 裡。','Clips stay on this device; they are not uploaded or included in the backup ZIP.'))+'</p></div>');
+}
+function voiceEditor(clip=null){
+ const p=currentPet();if(!p)throw Error(uiCopy('請先建立毛孩檔案','Create a pet profile first'));
+ return modal(clip?uiCopy('剪輯錄音','Trim clip'):uiCopy('錄下毛孩的聲音','Record your pet'),'<div data-voice-editor>'+(clip?'':'<div data-voice-stage="record"><button type="button" class="button wide" data-action="voiceRecStart">🎙 '+esc(uiCopy('開始錄音','Start recording'))+'</button><p class="caption" data-voice-timer aria-live="polite">'+esc(uiCopy('最長 10 秒，會自動停止。','Up to 10 seconds; stops automatically.'))+'</p><label class="button secondary wide file-button">📁 '+esc(uiCopy('或從檔案選取','Or pick an audio file'))+'<input type="file" accept="audio/*" data-voice-file></label></div>')+
+  '<form data-form="voiceSave" data-voice-stage="trim"'+(clip?'':' hidden')+'><input type="hidden" name="clip_id" value="'+esc(clip?.id||'')+'"><p data-voice-length class="caption"></p>'+
+  '<label class="field" for="voice-start">'+esc(uiCopy('從第幾秒開始','Start (s)'))+' <output data-voice-start-out>0.0</output></label><input class="input" id="voice-start" name="start" type="range" min="0" max="10" step="0.1" value="0">'+
+  '<label class="field" for="voice-end">'+esc(uiCopy('到第幾秒結束','End (s)'))+' <output data-voice-end-out>0.0</output></label><input class="input" id="voice-end" name="end" type="range" min="0" max="10" step="0.1" value="0">'+
+  '<p class="caption" data-voice-cut></p><button type="button" class="button outline wide" data-action="voicePreview">▶ '+esc(uiCopy('試聽剪輯後','Preview trim'))+'</button>'+
+  field(uiCopy('名稱','Name'),'voice_name','text','maxlength="20" required value="'+esc(clip?.name||uiCopy(p.name+'的聲音',p.name+'\'s voice'))+'"')+
+  '<button class="button wide" type="submit">'+esc(uiCopy('儲存錄音','Save clip'))+'</button></form></div>');
+}
+function voiceTrimUi(buffer){
+ const sheet=document.querySelector('.modal [data-voice-editor]');if(!sheet)return;const form=sheet.querySelector('form[data-form=voiceSave]'),dur=Math.floor(buffer.duration*10)/10;
+ sheet._buffer=buffer;sheet.querySelector('[data-voice-stage=record]')?.setAttribute('hidden','');form.hidden=false;
+ for(const n of ['start','end']){form.elements[n].max=String(dur)}form.elements.start.value='0';form.elements.end.value=String(Math.min(dur,VOICE_MAX));
+ form.querySelector('[data-voice-length]').textContent=uiCopy('原始長度 '+dur.toFixed(1)+' 秒；剪輯後最長 10 秒。','Original '+dur.toFixed(1)+' s; up to 10 s after trimming.');voiceTrimSync(form);
+}
+function voiceTrimSync(form,changed){
+ let s=Number(form.elements.start.value),e=Number(form.elements.end.value);const max=Number(form.elements.end.max);
+ if(changed==='start'){if(e-s>VOICE_MAX)e=s+VOICE_MAX;if(e-s<VOICE_MIN)e=Math.min(max,s+VOICE_MIN)}else{if(e-s>VOICE_MAX)s=e-VOICE_MAX;if(e-s<VOICE_MIN)s=Math.max(0,e-VOICE_MIN)}
+ form.elements.start.value=String(Math.round(s*10)/10);form.elements.end.value=String(Math.round(e*10)/10);s=Number(form.elements.start.value);e=Number(form.elements.end.value);
+ form.querySelector('[data-voice-start-out]').textContent=s.toFixed(1);form.querySelector('[data-voice-end-out]').textContent=e.toFixed(1);
+ form.querySelector('[data-voice-cut]').textContent=uiCopy('剪輯後 '+(e-s).toFixed(1)+' 秒','Trimmed: '+(e-s).toFixed(1)+' s');
+}
+async function voiceUseBlob(blob){const buf=await voiceDecode(await blob.arrayBuffer());voiceTrimUi(buf);return buf.duration}
+async function voiceRecStart(){
+ const sheet=document.querySelector('.modal [data-voice-editor]');if(!sheet)return;
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')throw Error(uiCopy('這個瀏覽器不能直接錄音，請改用「從檔案選取」','This browser cannot record; pick an audio file instead'));
+ voiceCtx();let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch{throw Error(uiCopy('沒有麥克風權限，可到系統設定允許，或改用「從檔案選取」','Microphone access was denied; allow it in Settings or pick a file'))}
+ const recorder=new MediaRecorder(stream),chunks=[],started=Date.now(),btn=sheet.querySelector('[data-action=voiceRecStart]'),timer=sheet.querySelector('[data-voice-timer]');
+ recorder.ondataavailable=e=>e.data?.size&&chunks.push(e.data);
+ recorder.onstop=async()=>{meta.voiceRec=null;if(!sheet.isConnected)return;btn.dataset.action='voiceRecStart';btn.textContent='🎙 '+uiCopy('重新錄音','Record again');
+  try{await voiceUseBlob(new Blob(chunks,{type:recorder.mimeType||'audio/webm'}))}catch(e){toast(e.message,'error')}};
+ meta.voiceRec={recorder,stream,timer:setInterval(()=>{if(timer)timer.textContent=uiCopy('錄音中 ','Recording ')+Math.min(VOICE_MAX,(Date.now()-started)/1000).toFixed(1)+' / 10'+uiCopy(' 秒',' s')},100),limit:setTimeout(voiceStop,VOICE_MAX*1000)};
+ recorder.start();btn.dataset.action='voiceRecStop';btn.textContent='■ '+uiCopy('停止','Stop');
+}
+async function voicePreview(){
+ const sheet=document.querySelector('.modal [data-voice-editor]'),b=sheet?._buffer;if(!b)throw Error(uiCopy('請先錄音或選取檔案','Record or pick a file first'));
+ const f=sheet.querySelector('form'),s=Number(f.elements.start.value),e=Number(f.elements.end.value),ctx=voiceCtx();await ctx.resume?.();
+ const src=ctx.createBufferSource();src.buffer=b;src.connect(ctx.destination);src.start(0,s,e-s);
+}
+async function voiceSaveForm(form){
+ const sheet=form.closest('[data-voice-editor]'),b=sheet?._buffer,p=currentPet();if(!b)throw Error(uiCopy('請先錄音或選取檔案','Record or pick a file first'));if(!p)throw Error(uiCopy('請先建立毛孩檔案','Create a pet profile first'));
+ const s=Number(form.elements.start.value),e=Number(form.elements.end.value),name=String(form.elements.voice_name.value||'').trim(),id=form.elements.clip_id.value;
+ if(!(e-s>=VOICE_MIN-1e-6)||e-s>VOICE_MAX+1e-6)throw Error(uiCopy('剪輯長度需在 0.5 到 10 秒之間','The trimmed clip must be 0.5–10 seconds'));
+ if(!name||name.length>20)throw Error(uiCopy('請填寫 20 字內的名稱','Enter a name of up to 20 characters'));
+ const list=await voiceList(),old=id?list.find(c=>c.id===id):null;if(id&&!old)throw Error(uiCopy('這段錄音已不存在','This clip no longer exists'));
+ if(!old&&list.length>=voiceLimit())throw Error(uiCopy('免費方案只能保存 '+voiceLimit()+' 段錄音，請先刪除或剪輯現有錄音','The free plan keeps '+voiceLimit()+' clip; delete or trim the existing one first'));
+ const now=new Date().toISOString(),clip={id:old?.id||crypto.randomUUID(),scope:b11Scope(),pet_id:old?.pet_id||p.id,name,duration:Math.round((e-s)*10)/10,blob:voiceWav(b,s,e),mime:'audio/wav',created_at:old?.created_at||now,updated_at:now};
+ await voiceTx('readwrite',st=>voiceReq(st.put(clip)));voiceMark();
+ const pr=voicePrefs();if(!pr.launch_id)b11Write(voicePrefsKey(),{...pr,launch_id:clip.id});
+ await voiceManage();toast(uiCopy('錄音已儲存（'+clip.duration.toFixed(1)+' 秒）','Clip saved ('+clip.duration.toFixed(1)+' s)'),'success');
+}
+async function voiceGet(id){const c=await voiceTx('readonly',st=>voiceReq(st.get(String(id))));return c&&c.scope===b11Scope()?c:null}
+function voicePlayBlob(blob){if(meta.voiceAudio){meta.voiceAudio.pause();URL.revokeObjectURL(meta.voiceAudio.src)}const a=new Audio(URL.createObjectURL(blob));meta.voiceAudio=a;a.addEventListener('ended',()=>URL.revokeObjectURL(a.src),{once:true});return a.play().then(()=>a)}
+async function voicePlay(id){const c=await voiceGet(id);if(!c)throw Error(uiCopy('這段錄音已不存在','This clip no longer exists'));await voicePlayBlob(c.blob)}
+async function voiceEdit(id){const c=await voiceGet(id);if(!c)throw Error(uiCopy('這段錄音已不存在','This clip no longer exists'));voiceEditor(c);await voiceUseBlob(c.blob)}
+async function voiceDelete(id){
+ const btn=document.querySelector('.modal [data-action=voiceDelete][data-id="'+CSS.escape(String(id))+'"]');if(!btn)return;
+ if(!btn.dataset.confirm){btn.dataset.confirm='1';btn.textContent=uiCopy('再按一次確認刪除','Tap again to delete');return}
+ await voiceTx('readwrite',st=>voiceReq(st.delete(String(id))));const pr=voicePrefs();if(pr.launch_id===id)b11Write(voicePrefsKey(),{...pr,launch_id:'',play_on_open:false});
+ await voiceManage();toast(uiCopy('已刪除錄音','Clip deleted'),'success');
+}
+async function voiceLaunch(id){if(!await voiceGet(id))throw Error(uiCopy('這段錄音已不存在','This clip no longer exists'));b11Write(voicePrefsKey(),{...voicePrefs(),launch_id:String(id)});await voiceManage()}
+async function voiceSplash(){
+ const pr=voicePrefs();if(!pr.play_on_open||!pr.launch_id||meta.modal)return;let c=null;try{c=await voiceGet(pr.launch_id)}catch{}if(!c)return;
+ const p=meta.state.pets.find(x=>x.id===c.pet_id)||currentPet(),title=uiCopy('🐾 '+(p?.name||'')+' 的聲音','🐾 '+(p?.name||'')+'\'s voice');
+ modal(title,'<div data-voice-splash><p class="voice-splash-face">'+(p?petFace(p):'🐾')+'</p><p data-voice-splash-state>'+esc(uiCopy('點一下播放，聽完就進首頁','Tap to play, then continue to Home'))+'</p><button type="button" class="button wide" data-action="voiceSplashPlay">▶ '+esc(uiCopy('聽聽牠的聲音','Play'))+'</button><button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('直接進入','Skip'))+'</button></div>');
+ const sheet=document.querySelector('.modal');sheet._voiceBlob=c.blob;
+ try{const a=await voicePlayBlob(c.blob);voiceSplashPlaying(sheet,a)}catch{/* iPhone needs a tap first: the button stays. */}
+ await new Promise(resolve=>{const t=setInterval(()=>{if(meta.modal!==title){clearInterval(t);resolve()}},250)});
+}
+function voiceSplashPlaying(sheet,a){const s=sheet.querySelector('[data-voice-splash-state]');if(s)s.textContent=uiCopy('正在播放…','Playing…');a.addEventListener('ended',()=>{if(sheet.isConnected&&document.querySelector('.modal')===sheet)close()},{once:true})}
+async function voiceSplashPlay(){const sheet=document.querySelector('.modal');if(!sheet?._voiceBlob)return;voiceSplashPlaying(sheet,await voicePlayBlob(sheet._voiceBlob))}
+
+/* Wiring for batch 11. */
+document.addEventListener('input',event=>{const t=event.target,f=t?.form;if(f?.dataset.form==='voiceSave'&&['start','end'].includes(t.name))voiceTrimSync(f,t.name)});
+document.addEventListener('change',async event=>{const t=event.target;
+ if(t?.matches?.('[data-voice-file]')){const file=t.files?.[0];if(!file)return;try{if(file.size>8*1024*1024)throw Error(uiCopy('檔案太大（上限 8 MB）','File too large (8 MB max)'));await voiceUseBlob(file)}catch(e){toast(e.message||String(e),'error')}}
+ if(t?.matches?.('[data-voice-open]')){try{b11Write(voicePrefsKey(),{...voicePrefs(),play_on_open:t.checked});toast(t.checked?uiCopy('打開 App 時會先播放開場聲音','The opening sound will play when the app opens'):uiCopy('已關閉開場聲音','Opening sound turned off'),'success')}catch(e){t.checked=!t.checked;toast(e.message,'error')}}
+});
+const b11BaseAction=handleAction,b11BaseSubmit=handleSubmit;
+const B11_ACTIONS={goalDiary:goalDiary,homeLayout:homeLayoutSheet,homeOrderMove:homeOrderMove,homeOrderReset:()=>{const l=homeLayout();b11Write(homeLayoutKey(),{...l,order:HOME_BLOCKS.map(b=>b[0])});render();homeLayoutSheet()},launchStart:launchStart,
+ voiceManage:voiceManage,voiceRecord:()=>voiceEditor(),voiceRecStart:voiceRecStart,voiceRecStop:voiceStop,voicePreview:voicePreview,voicePlay:voicePlay,voiceEdit:voiceEdit,voiceDelete:voiceDelete,voiceLaunch:voiceLaunch,voiceSplashPlay:voiceSplashPlay};
+handleAction=async function(action,id,...rest){
+ if(Object.hasOwn(B11_ACTIONS,action))return B11_ACTIONS[action](id);
+ if(action==='close'||action==='backdrop')voiceStop();
+ const r=await b11BaseAction(action,id,...rest);
+ if(['vetSummary','vetSummaryFilter'].includes(action))try{tidyApply('vet',$('vet-from')?.value||'',$('vet-to')?.value||'')}catch(e){insightReport(e)}
+ if(action==='careHandoff')try{tidyApply('handoff')}catch(e){insightReport(e)}
+ return r;
+};
+handleSubmit=async function(form,submitter){
+ const type=form.dataset.form;
+ if(type==='voiceSave')return voiceSaveForm(form);
+ if(type==='homeLaunch'){const l=homeLayout(),launch=Object.fromEntries(['walk','play','meds','routines'].map(k=>[k,form.elements[k].checked]));b11Write(homeLayoutKey(),{...l,launch});close();toast(Object.values(launch).some(Boolean)?uiCopy('已儲存，下次打開 App 時會先問你','Saved; you will be asked next time you open the app'):uiCopy('已關閉開啟提示','Open-app prompt turned off'),'success');return}
+ const before=['fund','fundEdit','goal','petGroupFund'].includes(type)?goalSnapshot():null;
+ const r=await b11BaseSubmit(form,submitter);
+ if(before)try{goalCheck(before)}catch(e){insightReport(e)}
+ return r;
+};
+const b11InsightPanel=insightFundPanel;insightFundPanel=function(){return b11InsightPanel().replace(/<\/div>$/,goalHistoryLine()+'</div>')};
+const b11HomeButton=insightHomeButton;insightHomeButton=function(){return '<div class="insight-actions home-tools" data-insight-panel="home">'+b11HomeButton().replace(' data-insight-panel="home"','')+'<button type="button" class="button outline" data-action="homeLayout">⇅ '+esc(uiCopy('首頁排序與開啟提示','Home order & prompt'))+'</button><button type="button" class="button outline" data-action="voiceManage">🎙 '+esc(uiCopy('毛孩的聲音','Pet voice'))+'</button></div>'};
+function b11Styles(){if(document.getElementById('b11-styles'))return;const s=document.createElement('style');s.id='b11-styles';
+ s.textContent='.goal-big{font-size:1.25rem;font-weight:800}.goal-history{margin-top:8px}.glance{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.glance-cell{border:1px solid #d9e2dc;border-radius:12px;padding:8px 10px;display:grid;gap:2px}.glance-cell span{font-size:.8rem;opacity:.75}.glance-cell strong{font-size:.95rem;word-break:break-all}'+
+ '.home-order{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.home-order li{display:flex;justify-content:space-between;align-items:center;border:1px solid #d9e2dc;border-radius:12px;padding:6px 10px}.home-order-btns{display:flex;gap:6px}.home-order-btns .mini-button{min-width:44px;min-height:40px}'+
+ '.check-row{display:flex;gap:8px;align-items:center;min-height:44px}.launch-tasks{padding-left:1.1em}.voice-row .voice-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.voice-row .mini-button{min-height:40px;min-width:44px}.voice-splash-face{font-size:3rem;text-align:center;margin:8px 0}.home-tools{margin-top:12px}';document.head.append(s)}
+/* Startup: optional pet voice first, then the optional open-app prompt. Both are off until the owner turns them on. */
+async function b11Startup(){
+ b11Styles();try{await voiceMarkerSync()}catch{}const t0=Date.now();
+ while(Date.now()-t0<8000&&!(currentPet()&&(meta.mode!=='cloud'||meta.cloudStatus==='ready')))await new Promise(r=>setTimeout(r,250));
+ /* The first screen was drawn before this block wrapped home(); redraw once so a custom order shows. */
+ if(meta.tab==='home'&&!meta.modal&&homeLayout().order.join()!==HOME_BLOCKS.map(b=>b[0]).join())try{render()}catch{}
+ if(!currentPet()||isMemorialPet(currentPet())&&!voicePrefs().play_on_open)return;
+ try{await voiceSplash()}catch(e){insightReport(e)}
+ try{launchPrompt()}catch(e){insightReport(e)}
+}
+b11Startup();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;
 /* END GENERATED CLAUDE INSIGHTS */

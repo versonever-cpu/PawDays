@@ -6,7 +6,7 @@
   "release_policy": "所有納入規格在首次公開推出前完成；階段只代表開發依賴順序，不代表上架後補功能。",
   "scope_change": "原後續及暫緩功能改為推出前範圍；原明確不做／禁止項保留排除或需明確決策。",
   "baseline": "V2.6.2 develop；Codex 接手自訂追蹤 PD-12-03/04、本機 UI、IndexedDB 交易與 ZIP v9。完整雲端、iPhone 與發行驗收仍未完成。",
-  "task_count": 174,
+  "task_count": 177,
   "status_values": [
     "待規格定案",
     "待開發／待驗收",
@@ -332,6 +332,22 @@
             "2026-10-29：沒有排定待辦時提供一個建立例行照護入口；清單清楚解釋零分母。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
           ],
           "notes": ""
+        },
+        {
+          "id": "PD-03-08",
+          "module": "首頁今日儀表板",
+          "title": "首頁自訂排序與開啟提示",
+          "acceptance_criteria": "首頁區塊可由使用者排序並保留；可選擇打開 App 時詢問開始散步／玩耍、今日未完成用藥與例行照護；預設關閉，每次開啟只問一次。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "docs/CLAUDE_BATCH11_20261105.md",
+            "tests/fixtures/claude_batch11_cases.py"
+          ],
+          "notes": "本機 Chromium 已驗證排序保留與開啟提示；雲端跨裝置同步、iPhone 實機與 WebKit 待驗收。"
         }
       ]
     },
@@ -1360,6 +1376,24 @@
             "tests/test_preferences_and_fund.py"
           ],
           "notes": "個別紀念日裝置提醒、卡片顯示排序及基金期間摘要已實作；背景通知、分類圖表與真機待完成。"
+        },
+        {
+          "id": "PD-11-08",
+          "module": "毛孩資料與情感連結",
+          "title": "毛孩錄音與開場聲音",
+          "acceptance_criteria": "可錄音或選取音檔，最長 10 秒，可剪輯起訖秒數、命名、重新剪輯及兩段確認刪除；免費 1 段，付費上限需付費模式定案（PD-22-06）且不得未經購買解鎖；可選擇打開 App 時先播放；拒絕麥克風仍可選檔。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [
+            "PD-22-06"
+          ],
+          "owner": "Claude",
+          "evidence": [
+            "docs/CLAUDE_BATCH11_20261105.md",
+            "tests/fixtures/claude_batch11_cases.py"
+          ],
+          "notes": "錄音只存本機（IndexedDB pawdays-voice），未上傳、未納入備份 ZIP；付費上限僅預留 10 段且未開通；iPhone 麥克風權限與自動播放限制、雲端保存待驗收。"
         }
       ]
     },
@@ -1828,6 +1862,22 @@
           "owner": "待指派",
           "evidence": [],
           "notes": ""
+        },
+        {
+          "id": "PD-15-08",
+          "module": "基金與支出",
+          "title": "儲蓄目標達成通知",
+          "acceptance_criteria": "餘額首次達到目前目標時顯示恭喜、記錄達成日期與時間、詢問是否設定新目標；同一目標不重複慶祝；可選擇寫入日記。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "docs/CLAUDE_BATCH11_20261105.md",
+            "tests/fixtures/claude_batch11_cases.py"
+          ],
+          "notes": "達成紀錄存本機；寫進日記後才隨帳號同步與備份；推播通知未做。"
         }
       ]
     },

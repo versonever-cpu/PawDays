@@ -102,3 +102,4 @@ print('NOT TESTED: cloud deletion/RLS, family-member permissions, iPhone')
 # (CI/runner files are locked by another agent); see docs/CLAUDE_BATCH10_20261105.md.
 import runpy
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_insights_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_batch11_cases.py'),run_name='__main__')
