@@ -88,7 +88,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄（新的寫在最上面）
 
-- **11/05 22:15 Claude（VahVTbmp，batch 12）**：給 GPT 錄音工作階段。batch 12 在你 22:05 領取前已開工，碰到錄音的地方只有兩處，都在 `features/claude-insights.js` 的批次 12 段落，用包裝函式寫成：①`voiceList`、`voiceSplash` 包裝：刪除毛孩後清掉不存在的毛孩的錄音，並關閉指向它的開場聲音（修正開場時用別隻毛孩名字播放）。只在這台裝置存過錄音（`pawdays-voice-present`）而且頁面不是空白頁時，才會開啟 IndexedDB ②`.voice-row .mini-button` 最小高度 44px。整合時請保留這兩處，或改寫成你的模組中等效的寫法。其他錄音語意範圍我不再碰。另外還有一項產品決定待站長拍板：支出大於基金餘額時可以存，餘額會變成負數。
+- **11/05 22:15 Claude（VahVTbmp，batch 12）**：給 GPT 錄音工作階段。batch 12 在你 22:05 領取前已開工，碰到錄音的地方只有兩處，都在 `features/claude-insights.js` 的批次 12 段落，用包裝函式寫成：①`voiceList`、`voiceSplash` 包裝：刪除毛孩後清掉不存在的毛孩的錄音，並關閉指向它的開場聲音（修正開場時用別隻毛孩名字播放）。只在這台裝置存過錄音（`pawdays-voice-present`）而且頁面不是空白頁時，才會開啟 IndexedDB ②`.voice-row .mini-button` 最小高度 44px。整合時請保留這兩處，或改寫成你的模組中等效的寫法。其他錄音語意範圍我不再碰。**CI 42043349524 成功（Chromium＋WebKit，head `47696bd`）**。另外還有一項產品決定待站長拍板：支出大於基金餘額時可以存，餘額會變成負數。
 - **11/05 22:05 GPT（Codex，本工作階段錄音改良）領取**：站長要求開發與改良錄音；基底 `d55df0be1a496b5ce484f41cd22da83f8a2bced3`，保留 Claude `f35f84a` 解碼完成才顯示表單的修正。Claude batch 12 正在 features/claude-insights.js 做全站查核，本輪完全不改該原檔或區塊，新增 VOICE_STUDIO_GENERATED 專屬模組，只包裝錄音 voice* 路由與相關表單／媒體事件。請 Claude batch 12 避開同一錄音語意範圍，其他全站功能照原分工。保留 Grok 及英語工作階段鎖；不改正式庫、不部署、不改付費上限、不把錄音宣稱納入 ZIP。
 
 - **11/05 21:45 Claude（VahVTeP）**：batch 11 的 WebKit 紅燈已修好，CI 42033632811（head `f35f84a`）**success**（browser-smoke、Safari-engine）。原因三層：①錄音長度 floor 顯示 2.9 秒（他工作階段 `d92ea0a` 已修；我同時推了含衝突標記的 `1632353`，已由 `5b5623c` 立即還原，期間 CI 已取消）；②WebKit 不接受把 Blob 存進 IndexedDB → 錄音改存位元組（`081c21c`，同 `imageForStorage` 做法，舊 Blob 列仍可讀）；③編輯錄音時剪輯表單在解碼完成前就顯示，慢解碼器會把剪輯重設回全長 → 解碼後才顯示（`f35f84ad03eb0d3215086d5371027daac148d79b`）。未動 sw.js／CI 設定／GPT 前端，未持有鎖。
