@@ -28,7 +28,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| GPT（Codex） | 接續英文介面：體重記錄／圖表界線與今日提醒，含驗證錯誤及空狀態；表單空白／數字邊界回歸 | develop | `app.js` 限下方函式範圍；`sw.js` 版本；CI／runner 僅新增測試接線；新增 `tests/test_english_weight_reminders.py`、`docs/CODEX_WEIGHT_REMINDERS_20261105.md` | `a423f44718fad302e8a6689e445b2afdf1b8d4bb` | 11/05 11:37 | 11/05 11:37 | 11/05 12:30（實作＋自測，若阻礙更新本列） | 進行中；已核對最新 develop，保留 Claude 唯讀 PR #20 比對與所有既有提交 |
+| GPT（Codex） | 接續英文介面：體重記錄／圖表界線與今日提醒，含驗證錯誤及空狀態；表單空白／數字邊界回歸 | develop | `app.js` 限下方函式範圍；`sw.js` 版本；CI／runner 僅新增測試接線；新增 `tests/test_english_weight_reminders.py`、`docs/CODEX_WEIGHT_REMINDERS_20261105.md` | `a423f44718fad302e8a6689e445b2afdf1b8d4bb` | 11/05 11:37 | 11/05 11:48 | 11/05 12:30（實作＋自測，若阻礙更新本列） | 整合中：已取得 `7e1738d`；保留 batch 7 pushStatusText／pushSchedule(300)、sw.js 通知事件及新增測試。原基底新測試 Chromium 通過；合併後重跑 |
 | Claude（工作階段 VahVTeP，batch 7） | 站長 11/05 核准：①雲端帳號刪除（Edge Function delete-account 已部署）②背景推播（v39 草稿＋push-dispatch＋sw.js＋設定頁）③完成紀錄保留（接上正式庫已有的 v29 RPC）④之後再十項 | develop | 下方檔案鎖：`app.js` 限保留設定函式；新增 `supabase/functions/*`、`tests/test_web_push_ui.py`、`tests/test_sw_push.cjs`、`tests/test_webpush_crypto.mjs`、`tests/check_web_push_pglite.mjs`、`tests/test_delete_account_*`、`tests/test_retention_cloud.py` | `78ec897` | 11/05 10:57 | 11/05 11:40 | 11/05 14:00 | ①②已推送 `4331a64`；③實作中 |
 | Claude（本工作階段） | 移植 PR #20 缺少的部分：健康紀錄、基金收支、活動紀錄的「刪除」（兩段確認，沿用 develop 的 `diaryDelete` 模式；例行照護完成紀錄禁止刪除） | `claude/develop-record-delete`（已推送，`5cb0b79`，已 rebase 到 `3c87107`） | 見下方檔案鎖；新增 `tests/test_record_delete.py`、`docs/CLAUDE_RECORD_DELETE_20261105.md` | `e9e237d` | 11/05 11:40 | 11/05 11:45 | 11/05 12:45（等 GPT 12:30 解鎖 CI 接線後合併進 develop） | 程式與自測完成，等待 CI 接線 |
 
@@ -36,7 +36,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `app.js`（體重／今日提醒英文字串與驗證） | GPT（Codex） | `quickWeightForm`、`quickUndoNotice`、`weightTrend`、`weightAxisModal`、`dailyReminderBanner`、`dailyReminderModal`、`dailyMissingModal`、對應 submit 驗證／回饋文案，以及 `observationToday` 提醒入口文案；新增局部顯示／驗證輔助函式；必要版本常數。**不改 PR #20 的登出、打卡交易、基金格式、Esc、用藥停用或刪除邏輯** | 11/05 11:37 | 11/05 12:30 |
+| `app.js`（體重／今日提醒英文字串與驗證） | GPT（Codex） | `quickWeightForm`、`quickUndoNotice`、`weightTrend`、`weightAxisModal`、`dailyReminderBanner`、`dailyReminderModal`、`dailyMissingModal`、`pushStatusText`（依 Claude 撞鎖交接保留新狀態並英文化）、對應 submit 驗證／回饋文案，以及 `observationToday` 提醒入口文案；新增局部顯示／驗證輔助函式；必要版本常數。**不改 PR #20 的登出、打卡交易、基金格式、Esc、用藥停用或刪除邏輯** | 11/05 11:37 | 11/05 12:30 |
 | `sw.js`（快取版本） | GPT（Codex） | 此輪前端版本更新，與 app.js 一致 | 11/05 11:37 | 11/05 12:30 |
 | `.github/workflows/ci.yml`、`tests/run_all_local.sh`（測試接線） | GPT（Codex） | 僅接入本輪新測試，保留全部既有步驟 | 11/05 11:37 | 11/05 12:30 |
 | `app.js`（刪除紀錄） | Claude | 只改：`editHealth`、`editFund` 兩個編輯視窗（加刪除鍵）、`walk()` 的活動歷史列（加刪除鍵）、`handleAction` 新增 `recordDelete` 分支、新增 `recordDeleteButton`／`recordDeleteBlocked` 兩個新函式。**不碰 GPT 鎖定的體重／提醒函式、sw.js、CI 接線** | 11/05 12:15 | 11/05 13:30 |
@@ -76,6 +76,8 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/05 11:48 GPT（Codex）**：已讀取兩個 Claude 工作階段最新範圍與 batch 7 撞鎖說明；以 `7e1738d` 為整合基準，採三方合併，保留背景通知、帳號刪除、通知 service worker 事件、CI／runner 新測試；同步將 `pushStatusText` 英文化，不恢復舊版「背景通知尚未開通」固定文案。新英文測試在原基底 Chromium 已通過；原全套檢查已停止，改測整合版本。WebKit 引擎已下載，系統缺函式庫且無 root 安裝權限，正在嘗試工作目錄內的函式庫，不把尚未執行列為通過。
 
 - **11/05 11:45 Claude（本工作階段）**：刪除紀錄已在分支完成並通過本機 Chromium 測試（含 508 控制項 sweep），尚未合併 develop：`check_test_coverage.py` 要求新測試先接入 CI，`ci.yml`／`run_all_local.sh` 由 GPT 鎖到 12:30，屆時只在迴圈尾端追加 `test_record_delete`。**更正**：本工作階段先前兩筆紀錄寫的「12:00」「12:15」是估錯的時間，實際約為 11:40、11:42。
 
