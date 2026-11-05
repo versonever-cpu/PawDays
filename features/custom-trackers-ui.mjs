@@ -1,15 +1,17 @@
 import {
-  CUSTOM_TRACK_ENABLED, LAB_TOKEN, SETTINGS_LIMIT, SETTINGS_CATEGORIES, TYPE_SPECS, MESSAGES,
-  emptyState, addField, updateField, setVisible, setDisabled, deleteField, archiveField, restoreField,
+  CUSTOM_TRACK_ENABLED, LAB_TOKEN, APP_TOKEN, SETTINGS_LIMIT, SETTINGS_CATEGORIES, TYPE_SPECS, MESSAGES,
+  emptyState, copyState, readStoredState, addField, updateField, setVisible, setDisabled, deleteField, archiveField, restoreField,
   recordValue, updateValue, deleteValue, entryFields, manageFields, archivedFields, valuesFor,
   formatValue, exportPet, importPet, seedDemo, typeSpec
 } from './custom-trackers.mjs';
 
-export { CUSTOM_TRACK_ENABLED, LAB_TOKEN, SETTINGS_CATEGORIES, SETTINGS_LIMIT };
+export { CUSTOM_TRACK_ENABLED, LAB_TOKEN, APP_TOKEN, SETTINGS_CATEGORIES, SETTINGS_LIMIT, readStoredState };
 
 export const UI_COPY = Object.freeze({
-  productOff: '產品開關是關閉的。正式 App 沒有接上這個畫面。',
-  labOn: '此頁只供查看原型，麻糬是假資料，不會寫進日記、備份或雲端。',
+  productOff: '產品開關是關閉的。這頁只給單獨預覽。',
+  labOn: '麻糬是假資料，不會寫進日記、備份或雲端。',
+  embeddedKicker: '產品預設是關的。這台裝置已打開，只為了試用。',
+  embeddedOn: '內容留在這台裝置，依帳號分開。尚未寫進雲端或正式備份。',
   settings: '設定',
   settingsTitle: '設定',
   settingsLead: '主要分類集中在這裡，細節進下一頁。',
@@ -23,7 +25,7 @@ export const UI_COPY = Object.freeze({
   name: '項目名稱',
   kind: '怎麼填',
   unit: '單位（可留空）',
-  options: '選項',
+  options: '可以選的說法',
   optionsHint: '2 到 6 個，用逗號分開。例如：好、普通、沒精神',
   saveField: '儲存項目',
   saveValue: '寫入這筆',
@@ -45,7 +47,7 @@ export const UI_COPY = Object.freeze({
   limit: `${SETTINGS_CATEGORIES.length} 個分類，上限 ${SETTINGS_LIMIT} 個。`
 });
 
-const FORBIDDEN = /Decimal|Check|Rating|Boolean|Enum|Float|Integer|varchar/i;
+const FORBIDDEN = /Decimal|Check|Rating|Boolean|Enum|Float|Integer|varchar|schema/i;
 
 export function assertPlainLanguage(text) {
   if (FORBIDDEN.test(String(text))) throw Error('畫面上出現不該顯示的技術詞');
@@ -54,16 +56,23 @@ export function assertPlainLanguage(text) {
 export function mountCustomTrack(root, options = {}) {
   if (!root || root.nodeType !== 1) throw Error('找不到原型畫面');
   root.replaceChildren();
-  const opened = options.lab === LAB_TOKEN && options.enabled === true;
+  const opened = options.enabled === true && (options.lab === LAB_TOKEN || options.lab === APP_TOKEN);
   if (!opened) {
     root.dataset.customTrack = 'off';
     return { enabled: false, productFlag: CUSTOM_TRACK_ENABLED };
   }
+  ensureStyles();
+  const embedded = options.lab === APP_TOKEN;
   const petId = options.petId || 'lab-pet';
   const petName = options.petName || '麻糬';
   const now = options.now || (() => new Date());
-    const view = { screen: 'home', state: emptyState(), status: '', promptId: '', promptMessage: '', editingId: '', entryId: '', editingValueId: '', exportText: '', detailId: '', screenFrom: 'home', draft: null };
-  root.dataset.customTrack = 'lab';
+  const view = { screen: 'home', state: options.state ? copyState(options.state) : emptyState(), status: '', promptId: '', promptMessage: '', editingId: '', entryId: '', editingValueId: '', exportText: '', detailId: '', screenFrom: 'home', draft: null };
+  root.dataset.customTrack = embedded ? 'app' : 'lab';
+  root.setAttribute('data-custom-track-root', '');
+  function commit(state) {
+    view.state = state;
+    if (typeof options.onChange === 'function') options.onChange(copyState(state));
+  }
 
   function stamp() {
     return now().toISOString();
@@ -109,7 +118,7 @@ export function mountCustomTrack(root, options = {}) {
   function homeScreen() {
     const rows = entryFields(view.state, petId);
     const list = rows.length ? rows.map(field => `<article class="ct-card" data-field-id="${esc(field.id)}"><h3>${esc(field.name)}</h3><p>${esc(latestText(field))}</p><button type="button" class="ct-button" data-action="entry" data-id="${esc(field.id)}">${esc(UI_COPY.add)}</button></article>`).join('') : `<p class="ct-empty">${esc(UI_COPY.noEntry)}</p>`;
-    return `<div class="ct-home"><p class="ct-kicker">${esc(UI_COPY.productOff)}</p><h2>${esc(petName)}的紀錄</h2><p>${esc(UI_COPY.labOn)}</p><button type="button" class="ct-button ct-wide" data-action="settings">${esc(UI_COPY.settings)}</button>${list}<button type="button" class="ct-button ct-secondary ct-wide" data-action="seed">${esc(UI_COPY.seed)}</button><p class="ct-note">${esc(UI_COPY.caution)}</p></div>`;
+    return `<div class="ct-home"><p class="ct-kicker">${esc(embedded ? UI_COPY.embeddedKicker : UI_COPY.productOff)}</p><h2>${esc(petName)}的紀錄</h2><p>${esc(embedded ? UI_COPY.embeddedOn : UI_COPY.labOn)}</p><button type="button" class="ct-button ct-wide" data-action="settings">${esc(UI_COPY.settings)}</button>${list}<button type="button" class="ct-button ct-secondary ct-wide" data-action="seed">${esc(UI_COPY.seed)}</button><p class="ct-note">${esc(UI_COPY.caution)}</p></div>`;
   }
 
   function settingsScreen() {
@@ -154,7 +163,7 @@ export function mountCustomTrack(root, options = {}) {
 
   function valueInputs(spec, editing) {
     const date = `<label>日期<input type="date" name="occurredOn" required value="${esc(editing?.occurredOn || today())}" min="2000-01-01" max="2100-12-31"></label>`;
-    if (spec.type === 'number') return `${date}<label>數值<input name="raw" inputmode="decimal" required value="${esc(editing?.raw || '')}" placeholder="例如 120"></label>${spec.unit ? `<p>單位：${esc(spec.unit)}</p>` : ''}`;
+    if (spec.type === 'number') return `${date}<label>數量<input name="raw" inputmode="decimal" required value="${esc(editing?.raw || '')}" placeholder="例如 120"></label>${spec.unit ? `<p>單位：${esc(spec.unit)}</p>` : ''}`;
     if (spec.type === 'choice') return `${date}<label>選一個<select name="raw">${spec.options.map(option => `<option value="${esc(option)}"${editing?.raw === option ? ' selected' : ''}>${esc(option)}</option>`).join('')}</select></label>`;
     if (spec.type === 'toggle') return `${date}<fieldset><legend>有或沒有</legend><label><input type="radio" name="raw" value="yes" ${editing?.raw === 'no' ? '' : 'checked'}>有</label><label><input type="radio" name="raw" value="no" ${editing?.raw === 'no' ? 'checked' : ''}>沒有</label></fieldset>`;
     if (spec.type === 'time') return `${date}<label>時間<input type="time" name="raw" required value="${esc(editing?.raw || '09:00')}"></label>`;
@@ -180,40 +189,40 @@ export function mountCustomTrack(root, options = {}) {
     }
     if (action === 'seed') return run(() => {
       if (view.state.fields.some(field => field.petId === petId)) throw Error('已經有項目，假資料不會覆蓋');
-      view.state = seedDemo(petId, stamp());
+      commit(seedDemo(petId, stamp()));
       say(MESSAGES.emptySeed);
       view.screen = 'home';
     });
     if (action === 'visible') return run(() => {
       const field = fieldById(id);
       const result = setVisible(view.state, { petId, fieldId: id, at: stamp() }, !field.visible);
-      view.state = result.state;
+      commit(result.state);
       say(result.message);
     });
     if (action === 'disable') return run(() => {
       const field = fieldById(id);
       const result = setDisabled(view.state, { petId, fieldId: id, at: stamp() }, !field.disabled);
-      view.state = result.state;
+      commit(result.state);
       say(result.message);
     });
     if (action === 'delete') return run(() => {
       const result = deleteField(view.state, { petId, fieldId: id });
       if (!result.ok) { view.promptId = id; view.promptMessage = result.message; say(result.message); return; }
-      view.state = result.state;
+      commit(result.state);
       view.promptId = '';
       view.promptMessage = '';
       say(result.message);
     });
     if (action === 'archive') return run(() => {
       const result = archiveField(view.state, { petId, fieldId: id, at: stamp() });
-      view.state = result.state;
+      commit(result.state);
       view.promptId = '';
       view.promptMessage = '';
       say(result.message);
     });
     if (action === 'restore') return run(() => {
       const result = restoreField(view.state, { petId, fieldId: id, at: stamp() });
-      view.state = result.state;
+      commit(result.state);
       say(result.message);
     });
     if (action === 'edit-field') { view.editingId = id; view.screen = 'track'; paint(); return; }
@@ -221,7 +230,7 @@ export function mountCustomTrack(root, options = {}) {
     if (action === 'track-back') { view.screen = 'track'; paint(); return; }
     if (action === 'edit-value') { view.entryId = id; view.editingValueId = button.dataset.value; view.screenFrom = 'track-back'; view.screen = 'entry'; paint(); return; }
     if (action === 'delete-value') return run(() => {
-      view.state = deleteValue(view.state, { petId, fieldId: id, valueId: button.dataset.value }).state;
+      commit(deleteValue(view.state, { petId, fieldId: id, valueId: button.dataset.value }).state);
       say(MESSAGES.deletedValue);
     });
     if (action === 'export') return run(() => {
@@ -234,7 +243,7 @@ export function mountCustomTrack(root, options = {}) {
       let parsed;
       try { parsed = JSON.parse(box.value); } catch { throw Error('匯出內容無法讀取'); }
       const result = importPet(view.state, parsed);
-      view.state = result.state;
+      commit(result.state);
       view.exportText = box.value;
       say(result.message);
     });
@@ -258,12 +267,12 @@ export function mountCustomTrack(root, options = {}) {
       view.draft = payload;
       if (form.dataset.editing) {
         const result = updateField(view.state, { ...payload, fieldId: form.dataset.editing });
-        view.state = result.state;
+        commit(result.state);
         view.editingId = '';
         view.draft = null;
         say(result.changed ? '已更新項目。舊紀錄仍用當時的填法。' : '內容沒有改變。');
       } else {
-        view.state = addField(view.state, payload).state;
+        commit(addField(view.state, payload).state);
         view.draft = null;
         say(MESSAGES.savedField);
       }
@@ -272,11 +281,11 @@ export function mountCustomTrack(root, options = {}) {
       const payload = { petId, fieldId: form.dataset.field, raw: data.raw, occurredOn: data.occurredOn, at: stamp() };
       if (form.dataset.value) {
         const result = updateValue(view.state, { ...payload, valueId: form.dataset.value });
-        view.state = result.state;
+        commit(result.state);
         say(MESSAGES.updatedValue);
       } else {
         const result = recordValue(view.state, payload);
-        view.state = result.state;
+        commit(result.state);
         say(`${MESSAGES.savedValue} ${result.text}`);
       }
       view.editingValueId = '';
@@ -286,6 +295,15 @@ export function mountCustomTrack(root, options = {}) {
 
   paint();
   return { enabled: true, productFlag: CUSTOM_TRACK_ENABLED, petId };
+}
+
+function ensureStyles() {
+  if (typeof document === 'undefined' || document.getElementById('custom-track-style')) return;
+  const link = document.createElement('link');
+  link.id = 'custom-track-style';
+  link.rel = 'stylesheet';
+  link.href = new URL('./custom-trackers.css', import.meta.url).href;
+  document.head.append(link);
 }
 
 function esc(value) {

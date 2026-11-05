@@ -27,8 +27,9 @@ with sync_playwright() as pw:
     expect(page.locator('body')).to_contain_text('產品開關是關閉的')
     assert page.evaluate('window.__CUSTOM_TRACK_ENABLED') is False
     text = page.locator('body').inner_text()
-    for word in ('Decimal', 'Check', 'Rating', 'Boolean'):
-        assert word not in text, word
+    lowered = text.lower()
+    for word in ('decimal', 'check', 'rating', 'boolean', 'schema'):
+        assert word not in lowered, word
 
     page.locator('[data-action=settings]').click()
     items = page.locator('[data-settings-item]')
@@ -37,7 +38,7 @@ with sync_playwright() as pw:
     expect(page.locator('[data-settings-detail]')).to_contain_text('首頁毛孩卡片')
     page.locator('[data-settings-item=track]').click()
     body = page.locator('body').inner_text()
-    for phrase in ('用來記數值', '用來勾選', '用來記時間', '用來留一句文字'):
+    for phrase in ('用來記數量', '選一個', '用來記有或沒有', '用來留一句文字', '用來記時間'):
         assert phrase in body, phrase
 
     form = page.locator('form[data-form=field]')
@@ -61,6 +62,7 @@ with sync_playwright() as pw:
     page.locator('[data-action=export]').click()
     exported = page.locator('[data-export]').input_value()
     assert '120 毫升' in exported and '毫升' in exported
+    assert 'schema' not in exported.lower() and 'decimal' not in exported.lower() and 'check' not in exported.lower()
     page.locator('[data-export]').fill(exported.replace('120 毫升', '0 毫升'))
     page.locator('[data-action=reread]').click()
     expect(page.locator('[data-status]')).to_contain_text('不一致')

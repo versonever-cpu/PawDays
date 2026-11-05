@@ -2,17 +2,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  CUSTOM_TRACK_ENABLED, SETTINGS_LIMIT, SETTINGS_CATEGORIES, SCHEMA,
+  CUSTOM_TRACK_ENABLED, SETTINGS_LIMIT, SETTINGS_CATEGORIES, PACK, TYPE_SPECS,
   emptyState, addField, updateField, setVisible, setDisabled, deleteField, archiveField, restoreField,
   recordValue, updateValue, deleteValue, entryFields, valuesFor, formatValue, exportPet, importPet,
   seedDemo, plainLanguageBlob
 } from './custom-trackers.mjs';
-import { UI_COPY, assertPlainLanguage, mountCustomTrack, LAB_TOKEN } from './custom-trackers-ui.mjs';
+import { UI_COPY, assertPlainLanguage, mountCustomTrack, LAB_TOKEN, APP_TOKEN } from './custom-trackers-ui.mjs';
 
 const AT = '2026-10-29T01:02:03.000Z';
 const LATER = '2026-10-29T02:03:04.000Z';
 const PET = 'pet-a';
-const FORBIDDEN = /Decimal|Check|Rating|Boolean|Enum|Float|Integer|varchar/i;
+const FORBIDDEN = /Decimal|Check|Rating|Boolean|Enum|Float|Integer|varchar|schema/i;
 
 function addNumber(state, extra = {}) {
   return addField(state, { petId: PET, name: '喝水量', type: 'number', unit: '毫升', at: AT, ...extra });
@@ -20,6 +20,7 @@ function addNumber(state, extra = {}) {
 
 test('product flag stays off and settings stay within eight categories', () => {
   assert.equal(CUSTOM_TRACK_ENABLED, false);
+  assert.deepEqual(TYPE_SPECS.map(item => item.label), ['數量', '選一個', '開關', '短文', '時間']);
   assert.ok(SETTINGS_CATEGORIES.length <= SETTINGS_LIMIT);
   assert.equal(SETTINGS_CATEGORIES.length, 6);
   assert.ok(SETTINGS_CATEGORIES.some(item => item.id === 'track' && item.label === '自訂追蹤'));
@@ -30,11 +31,13 @@ test('product flag stays off and settings stay within eight categories', () => {
   assert.doesNotMatch(plainLanguageBlob(), FORBIDDEN);
 });
 
-test('shipping files do not import the lab', () => {
-  for (const name of ['app.js', 'index.html', 'sw.js', 'style.css', 'netlify.toml', '.github/workflows/ci.yml']) {
+test('only app.js reaches the lab, and the publish shell stays untouched', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(app, /features\/custom-trackers-ui\.mjs/);
+  assert.equal(app.includes('CUSTOM_TRACK_ENABLED = true'), false);
+  for (const name of ['index.html', 'sw.js', 'style.css', 'netlify.toml', '.github/workflows/ci.yml', 'docs/STATUS.md', 'docs/COMPLETE_LAUNCH_CHECKLIST.md']) {
     const text = readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
     assert.equal(text.includes('custom-trackers'), false, name);
-    assert.equal(text.includes('CUSTOM_TRACK_ENABLED'), false, name);
   }
 });
 
@@ -53,6 +56,13 @@ test('mount stays dark unless the lab token is passed', () => {
   assert.match(lab.html, /data-product-flag="off"/);
   assert.match(lab.html, /data-action="settings">設定</);
   assert.doesNotMatch(lab.html, FORBIDDEN);
+  const saved = [];
+  const embedded = fakeRoot();
+  mountCustomTrack(embedded, { enabled: true, lab: APP_TOKEN, petId: 'lab-pet', petName: '豆豆', state: seedDemo('lab-pet'), onChange: next => saved.push(next) });
+  assert.match(embedded.html, /這台裝置已打開/);
+  assert.match(embedded.html, /120 毫升/);
+  assert.equal(embedded.html.toLowerCase().includes('schema'), false);
+  assert.equal(saved.length, 0);
 });
 
 test('writes and reads every supported kind without technical type labels', () => {
@@ -124,7 +134,7 @@ test('edits keep the original unit and format on old rows', () => {
   assert.equal(formatValue(field, state.values[0]), '120 毫升');
   state = recordValue(state, { petId: PET, fieldId, raw: '30', occurredOn: '2026-10-29', at: LATER }).state;
   assert.equal(formatValue(field, state.values[1]), '30 cc');
-  assert.throws(() => updateValue(state, { petId: PET, fieldId, valueId: state.values[0].id, raw: '很多', occurredOn: '2026-10-28', at: LATER }), /數字/);
+  assert.throws(() => updateValue(state, { petId: PET, fieldId, valueId: state.values[0].id, raw: '很多', occurredOn: '2026-10-28', at: LATER }), /數量/);
   state = updateField(state, { petId: PET, fieldId, name: '飲水', type: 'text', at: LATER }).state;
   assert.equal(formatValue(state.fields[0], state.values[0]), '120 毫升');
   assert.equal(formatValue(state.fields[0], state.values[1]), '30 cc');
@@ -137,7 +147,8 @@ test('edits keep the original unit and format on old rows', () => {
 test('export roundtrip is exact and ignores another pet', () => {
   let state = seedDemo(PET);
   const bundle = exportPet(state, PET);
-  assert.equal(bundle.schema, SCHEMA);
+  assert.equal(bundle.pack, PACK);
+  assert.equal(JSON.stringify(bundle).toLowerCase().includes('schema'), false);
   assert.equal(bundle.values.map(value => value.text).join('|'), '120 毫升|有');
   const other = addField(emptyState(), { petId: 'pet-b', name: '體溫', type: 'number', unit: '度', at: AT }).state;
   const imported = importPet(other, bundle);
@@ -149,7 +160,7 @@ test('export roundtrip is exact and ignores another pet', () => {
   tampered.values[0].text = '0 毫升';
   assert.throws(() => importPet(other, tampered), /不一致/);
   assert.equal(other.values.length, 0);
-  assert.throws(() => importPet(emptyState(), { schema: 'pawdays-v2', version: 1, petId: PET, fields: [], values: [] }), /不是自訂追蹤原型/);
+  assert.throws(() => importPet(emptyState(), { pack: 'pawdays-v2', version: 1, petId: PET, fields: [], values: [] }), /不是自訂追蹤/);
 });
 
 test('restore returns the previous visibility and pets stay apart', () => {
@@ -182,6 +193,7 @@ function fakeRoot() {
     set innerHTML(value) { this.html = value; },
     addEventListener() {},
     querySelector() { return null; },
-    contains() { return false; }
+    contains() { return false; },
+    setAttribute() {}
   };
 }

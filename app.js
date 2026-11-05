@@ -1039,7 +1039,7 @@ function home(){
  const p=currentPet();if(!p)return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro();
  const summary=section('今天的摘要')+todayTaskOverview()+(upcomingVisits()[0]?visitCard(upcomingVisits()[0]):'');
  const quick=section('快速記錄')+homeRecordShortcuts();
- return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro()+summary+routineToday()+observationToday()+quick+quickUndoNotice()+'<div class="card-note">🐾 這是測試版：健康紀錄屬飼主自行輸入，不能取代獸醫診療。用藥與回診可加入行事曆，請在 iPhone 確認行程及提醒。</div>';
+ return heading('今天也很美好','每一天的小事，都是重要的回憶。','pets')+petIntro()+summary+routineToday()+observationToday()+quick+quickUndoNotice()+'<button type="button" class="button outline wide" data-action="customTrack">自訂追蹤</button>'+'<div class="card-note">🐾 這是測試版：健康紀錄屬飼主自行輸入，不能取代獸醫診療。用藥與回診可加入行事曆，請在 iPhone 確認行程及提醒。</div>';
 }
 /* ---------- Memories: diary + photos + date timeline without migrating existing rows ---------- */
 const MEMORY_TYPES=[['','全部類型'],['observation','日常觀察'],['diary','日記'],['health','健康／回診'],['medication','用藥'],['activity','活動'],['fund','收支'],['photo','照片']];
@@ -1866,7 +1866,7 @@ function discardPreparedBackup(){
 let modalReturnFocus=null;
 function modal(title,content){
  clearCareDocument();
- if(title==='帳號與資料安全')content='<button type="button" class="button outline wide" data-action="appearance">🎨 外觀與顯示</button><button type="button" class="button outline wide" data-action="retentionSettings">完成紀錄保留設定（目前關閉）</button>'+content;
+ if(title==='帳號與資料安全')content='<button type="button" class="button outline wide" data-action="appearance">🎨 外觀與顯示</button><button type="button" class="button outline wide" data-action="customTrack">自訂追蹤</button><button type="button" class="button outline wide" data-action="retentionSettings">完成紀錄保留設定（目前關閉）</button>'+content;
  clearTimeout(toast.t);$('toast')?.classList.remove('show');
  if(!meta.modal)modalReturnFocus=document.activeElement;
  if(title!=='調整大頭照')discardAvatarCrop();
@@ -2700,6 +2700,25 @@ async function checkOfflineShell(){
  add('目前頁面已受離線控制',controlled,controlled?'':'首次安裝可能需連線重新整理一次，再回來檢查');
  return tests;
 }
+const CUSTOM_TRACK_DEVICE_KEY='pawdays-custom-track-device';
+function customTrackStorageKey(){return 'pawdays-custom-track-v1:'+JSON.stringify([meta.mode,meta.user?.id||'guest'])}
+function customTrackDeviceOn(){try{return localStorage.getItem(CUSTOM_TRACK_DEVICE_KEY)==='on'}catch{return false}}
+async function openCustomTrack(){
+ const pet=currentPet();
+ if(!pet)return modal('自訂追蹤','<p>請先建立毛孩，再記自己的項目。</p><button type="button" class="button wide" data-action="addPet">建立毛孩檔案</button>');
+ if(!customTrackDeviceOn())return modal('自訂追蹤','<p>自訂追蹤預設先關著。可以在這台裝置打開來試。可以記數量、選一個、開關、短文或時間，不會計算劑量。</p><button type="button" class="button wide" data-action="customTrackEnable">在這台裝置打開</button>');
+ modal('自訂追蹤','<div id="custom-track-root"></div><p class="smallprint">記在這台裝置，依帳號分開。尚未寫進正式備份或雲端。</p><button type="button" class="button outline wide" data-action="customTrackDisable">在這台裝置關閉</button>');
+ const root=document.getElementById('custom-track-root');
+ try{
+  const module=await import('./features/custom-trackers-ui.mjs');
+  if(meta.modal!=='自訂追蹤'||!root?.isConnected||currentPet()?.id!==pet.id)return;
+  let state;
+  try{state=module.readStoredState(localStorage.getItem(customTrackStorageKey())||'')}
+  catch{toast('這台裝置的自訂追蹤讀不回來，先從空白開始')}
+  if(meta.modal!=='自訂追蹤'||!root?.isConnected||currentPet()?.id!==pet.id)return;
+  module.mountCustomTrack(root,{enabled:true,lab:'app',petId:pet.id,petName:pet.name,state,onChange(next){try{localStorage.setItem(customTrackStorageKey(),JSON.stringify(next))}catch{throw Error('這台裝置存不下自訂追蹤，這次沒有留下')}}});
+ }catch{toast('這台裝置暫時打不開自訂追蹤')}
+}
 async function handleAction(action,id,slot,viewDay){
 if(viewDay&&viewDay!==localDate()&&['dose','routineDone'].includes(action)){render();if(meta.modal==='今日待辦')refreshTodayTasksModal();toast('日期已改變，已更新今天的待辦；請核對後再操作');return}
 if(['shareCareText','copyCareHandoff','prepareCareDocument'].includes(action))assertShareSheet();
@@ -2718,6 +2737,9 @@ if(action==='observationTrends')return openObservationTrends();
 if(action==='observationTrendRange'){const f=document.querySelector('form[data-form=observationTrends]');if(!['7','30'].includes(id)||f?.elements.scope.value!==trackerKey())throw Error('請重新開啟趨勢');return openObservationTrends(addDays(localDate(),1-Number(id)),localDate(),f.elements.trend_kind.value,f.elements.trend_metric.value)}
 if(action==='weightAxis')return weightAxisModal();
 if(action==='appearance')return appearanceModal();
+if(action==='customTrack')return openCustomTrack();
+if(action==='customTrackEnable'){try{localStorage.setItem(CUSTOM_TRACK_DEVICE_KEY,'on')}catch{throw Error('這台裝置無法打開自訂追蹤')}return openCustomTrack()}
+if(action==='customTrackDisable'){try{localStorage.setItem(CUSTOM_TRACK_DEVICE_KEY,'off')}catch{throw Error('這台裝置無法關閉自訂追蹤')}close();toast('已在這台裝置關閉自訂追蹤。已記的內容先留著。');return}
 if(action==='retentionSettings')return retentionModal();
 if(action==='confirmRetentionPlan')return confirmRetentionPlan();
 if(action==='editRetentionPlan'){const form=document.querySelector('form[data-form=retention]');if(form){syncRetentionForm(form,true);form.elements.method.focus()}return}
@@ -3032,7 +3054,7 @@ document.addEventListener('keydown',event=>{
  const first=nodes[0],last=nodes.at(-1);if(!first){event.preventDefault();sheet.focus();return}
  if(event.shiftKey&&(document.activeElement===first||!sheet.contains(document.activeElement))){event.preventDefault();last.focus()}else if(!event.shiftKey&&(document.activeElement===last||!sheet.contains(document.activeElement))){event.preventDefault();first.focus()}
 });
-document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
+document.addEventListener('click',async event=>{if(event.target.closest('[data-custom-track-root]'))return;const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'))}});
 document.addEventListener('input',event=>{const input=event.target;if(input.matches?.('[data-retention-choice]')&&input.form?.dataset.form==='retention')syncRetentionForm(input.form);if(input.id==='care-handoff-text'){const sheet=input.closest('.modal');clearCareDocument(sheet);if(sheet?._share)lockShareButtons(sheet,sheet._share.pending||!input.value.trim())}if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
 document.addEventListener('click',event=>{const t=event.target;if(!t?.matches?.('input[data-batch-chip]'))return;const form=t.form,b=form?._batch;if(!b)return;
  // Tapping the selected chip again clears that item, so one sheet can be corrected without reopening.
@@ -3059,7 +3081,7 @@ if(t?.matches?.('[data-observation-filter]')){meta.observationKindFilter=t.value
 if(t?.matches?.('input[name=status]')&&t.form?.dataset.form==='observation')syncObservationInputs(t.form);
 if(t?.matches?.('select[name=active]')){const button=t.form?.querySelector('[data-med-calendar]');if(button)button.disabled=t.value!=='yes'}if(t?.matches?.('[data-repeat-select]')){const form=t.closest('form');syncMedicationCycle(form);form?.querySelectorAll('[data-show-for]').forEach(el=>{el.hidden=!el.dataset.showFor.split(' ').includes(t.value)});const label=form?.querySelector('label[for=field-start_on]');if(label)label.textContent=t.value==='once'?'日期':'開始日期'}if(t?.matches?.('[data-autosubmit]')&&t.files?.length)t.form?.requestSubmit()});
 document.addEventListener('submit',async event=>{
- const form=event.target.closest('form[data-form]');if(!form)return;event.preventDefault();
+ const form=event.target.closest('form[data-form]');if(!form||form.closest('[data-custom-track-root]'))return;event.preventDefault();
  if(meta.busy||form.dataset.saving==='true')return;
  form.querySelector('[data-form-error]')?.remove();form.setAttribute('aria-busy','true');
  form.dataset.saving='true';const submitter=event.submitter,buttons=[...form.querySelectorAll('button[type=submit],button:not([type])')],disabled=buttons.map(b=>b.disabled);

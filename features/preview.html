@@ -6,11 +6,11 @@
   <title>自訂追蹤原型（未接入 PawDays）</title>
   <link rel="stylesheet" href="./custom-trackers.css">
 </head>
-<body>
+<body class="ct-lab-page">
   <p class="lab-banner">未接入的原型。產品開關預設關閉，這頁才打得開。麻糬是假資料，不會進入正式 App、備份或雲端。</p>
   <div id="lab"></div>
   <script type="module">
-    import { CUSTOM_TRACK_ENABLED, mountCustomTrack } from './custom-trackers-ui.mjs?v=2';
+    import { CUSTOM_TRACK_ENABLED, mountCustomTrack } from './custom-trackers-ui.mjs?v=3';
     const root = document.querySelector('#lab');
     window.__CUSTOM_TRACK_ENABLED = CUSTOM_TRACK_ENABLED;
     mountCustomTrack(root, { enabled: true, lab: 'features-preview', petId: 'lab-pet', petName: '麻糬' });

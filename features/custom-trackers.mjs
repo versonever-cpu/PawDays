@@ -1,14 +1,15 @@
-/* Lab-only custom tracking. CUSTOM_TRACK_ENABLED stays false.
-   The shipping app does not import this file. No cloud, no dosing, no diagnosis. */
+/* Owner custom tracking. The product switch stays off until this device turns it on.
+   No cloud write, no dosing, no diagnosis. */
 export const CUSTOM_TRACK_ENABLED = false;
 export const LAB_TOKEN = 'features-preview';
-export const SCHEMA = 'pawdays-custom-track-lab';
+export const APP_TOKEN = 'app';
+export const PACK = 'pawdays-custom-track-lab';
 export const SETTINGS_LIMIT = 8;
 
 export const TYPE_SPECS = Object.freeze([
-  Object.freeze({ id: 'number', label: '數字', purpose: '用來記數值，例如喝了幾毫升。可以加上單位。' }),
-  Object.freeze({ id: 'choice', label: '選項', purpose: '從你寫好的幾個說法裡選一個，例如精神好、普通、沒精神。' }),
-  Object.freeze({ id: 'toggle', label: '開關', purpose: '用來勾選有或沒有，例如今天有沒有梳毛。' }),
+  Object.freeze({ id: 'number', label: '數量', purpose: '用來記數量，例如喝了幾毫升。可以加上單位。' }),
+  Object.freeze({ id: 'choice', label: '選一個', purpose: '從你寫好的幾個說法裡選一個，例如精神好、普通、沒精神。' }),
+  Object.freeze({ id: 'toggle', label: '開關', purpose: '用來記有或沒有，例如今天有沒有梳毛。' }),
   Object.freeze({ id: 'text', label: '短文', purpose: '用來留一句文字，最多 80 字。' }),
   Object.freeze({ id: 'time', label: '時間', purpose: '用來記時間，例如幾點開始散步。' })
 ]);
@@ -36,7 +37,7 @@ export const MESSAGES = Object.freeze({
   updatedValue: '已更新這筆紀錄。',
   deletedValue: '已刪除這筆紀錄。',
   roundtrip: (fields, values) => `讀回成功：${fields} 個項目、${values} 筆紀錄。`,
-  emptySeed: '已載入麻糬的假資料，只存在這個原型頁面。'
+  emptySeed: '已載入假資料，只存在這台裝置。'
 });
 
 const FIELD_KEYS = ['id', 'petId', 'name', 'type', 'unit', 'options', 'visible', 'disabled', 'archived', 'archiveVisible', 'archiveDisabled', 'version', 'history', 'createdAt', 'updatedAt'];
@@ -50,9 +51,18 @@ export function emptyState() {
   return { version: 1, fields: [], values: [] };
 }
 
+export function copyState(state) {
+  return cloneState(state);
+}
+
+export function readStoredState(raw) {
+  if (!raw) return emptyState();
+  return cloneState(JSON.parse(raw));
+}
+
 export function typeSpec(type) {
   const spec = TYPE_SPECS.find(item => item.id === type);
-  if (!spec) throw Error('請選擇數字、選項、開關、短文或時間');
+  if (!spec) throw Error('請選擇數量、選一個、開關、短文或時間');
   return spec;
 }
 
@@ -62,9 +72,9 @@ export function parseOptions(text) {
 
 function normalizeOptionList(options) {
   const list = options.map(option => String(option).trim());
-  if (list.length < 2 || list.length > 6) throw Error('選項請寫 2 到 6 個，用逗號分開');
-  if (list.some(option => !option || option.length > 12 || /[,，、\r\n]/.test(option))) throw Error('每個選項最多 12 個字');
-  if (new Set(list).size !== list.length) throw Error('選項不要重複');
+  if (list.length < 2 || list.length > 6) throw Error('請寫 2 到 6 個說法，用逗號分開');
+  if (list.some(option => !option || option.length > 12 || /[,，、\r\n]/.test(option))) throw Error('每個說法最多 12 個字');
+  if (new Set(list).size !== list.length) throw Error('說法不要重複');
   return list;
 }
 
@@ -251,11 +261,11 @@ export function exportPet(state, petId) {
     if (!field) throw Error('有紀錄找不到所屬項目');
     return { ...cloneValue(value), text: formatValue(field, value) };
   });
-  return { schema: SCHEMA, version: 1, petId: id, fields, values };
+  return { pack: PACK, version: 1, petId: id, fields, values };
 }
 
 export function importPet(state, bundle) {
-  if (!bundle || bundle.schema !== SCHEMA || bundle.version !== 1) throw Error('這不是自訂追蹤原型的匯出內容');
+  if (!bundle || bundle.pack !== PACK || bundle.version !== 1) throw Error('這不是自訂追蹤的匯出內容');
   const petId = normalizePet(bundle.petId);
   if (!Array.isArray(bundle.fields) || !Array.isArray(bundle.values)) throw Error('匯出內容不完整');
   const incoming = {
@@ -313,9 +323,9 @@ function normalizeDraft(input) {
   if (spec.id === 'number') {
     unit = String(input.unit ?? '').trim();
     if (unit.length > 8 || !/^[\p{L}\p{N}%./]*$/u.test(unit)) throw Error('單位最多 8 個字，例如毫升');
-  } else if (String(input.unit ?? '').trim()) throw Error('只有數字項目可以填單位');
+  } else if (String(input.unit ?? '').trim()) throw Error('只有數量可以填單位');
   if (spec.id === 'choice') options = Array.isArray(input.options) ? normalizeOptionList(input.options) : parseOptions(input.options);
-  else if (Array.isArray(input.options) ? input.options.length : String(input.options ?? '').trim()) throw Error('只有選項項目需要填寫選項');
+  else if (Array.isArray(input.options) ? input.options.length : String(input.options ?? '').trim()) throw Error('只有選一個需要填寫說法');
   return { name, type: spec.id, unit, options };
 }
 
@@ -328,7 +338,7 @@ function normalizeRaw(spec, raw) {
   }
   if (spec.type === 'choice') {
     const value = String(raw ?? '').trim();
-    if (!spec.options.includes(value)) throw Error('請從目前的選項裡選一個');
+    if (!spec.options.includes(value)) throw Error('請從目前的說法裡選一個');
     return value;
   }
   if (spec.type === 'text') {
@@ -346,7 +356,7 @@ function normalizeRaw(spec, raw) {
 
 function normalizeNumber(raw) {
   const text = String(raw ?? '').trim().replace(/．/g, '.');
-  if (!/^-?\d{1,7}(\.\d{1,2})?$/.test(text)) throw Error('數字最多到小數兩位，例如 120 或 3.5');
+  if (!/^-?\d{1,7}(\.\d{1,2})?$/.test(text)) throw Error('數量最多到小數兩位，例如 120 或 3.5');
   const negative = text.startsWith('-');
   let [whole, fraction = ''] = text.slice(negative ? 1 : 0).split('.');
   whole = whole.replace(/^0+(?=\d)/, '');
@@ -354,7 +364,7 @@ function normalizeNumber(raw) {
   const digits = `${whole}${fraction}`;
   if (negative && /^0+$/.test(digits)) return '0';
   const number = Number(`${negative ? '-' : ''}${whole}${fraction ? '.' + fraction : ''}`);
-  if (!Number.isFinite(number) || Math.abs(number) > 1000000) throw Error('數字超出可記錄範圍');
+  if (!Number.isFinite(number) || Math.abs(number) > 1000000) throw Error('數量超出可記錄範圍');
   return `${negative ? '-' : ''}${whole}${fraction ? '.' + fraction : ''}`;
 }
 
