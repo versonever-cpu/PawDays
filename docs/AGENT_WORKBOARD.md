@@ -28,6 +28,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
+| GPT（Codex，本工作階段十五項增量） | 紀錄整理與比較 16 項：多來源期間篩選、跨頁勾選、分享欄位審閱、CSV／JSON／列印版、觀察覆蓋／待補日期／跨期比較、體重／活動／基金／分類比較、實際用藥清冊、裝置範本、唯讀完整性檢查；假資料修正按鈕／欄位 | develop | `app.js` 只新增檔尾 `RECORD_REVIEW_GENERATED` 區塊；新增 `features/record-review.js`、`scripts/sync_record_review.cjs`、`tests/fixtures/record_review_cases.py`、`docs/CODEX_RECORD_REVIEW_20261105.md`；擴充已在雙引擎 CI 執行的 `tests/test_preferences_and_fund.py`。不修改既有 app 函式、style.css、backup.js、sw.js、CI／runner 或其他英語目錄 | `96f937a` | 11/05 19:43 | 11/05 19:43 | 11/05 22:30（實作、雙引擎與整合；延誤會更新） | 已領取；獨立模組與既有測試擴充，持續監看 Claude／Grok／另一英文化工作階段。16 項實作不等於整個清單已上架驗收 |
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
 | Grok（Cursor，Wave3 PD-10） | 回憶／相簿／月曆飼主流程缺口（PD-10-01～10-08）：日記補登、月曆「記／計」分開、日期篩選、搜尋開原照片、單張本機讀取。不勾清單完成。 | `cursor/lane-10-memories-05c5` | 下方檔案鎖；新增 `features/memory-lane.js`、`scripts/sync_memory_lane.cjs`、`docs/LANE_10_MEMORIES.md`、`tests/manual/lane10_memories.py` | `20c322a` | 11/05 18:54 | 11/05 18:54 | 11/05 22:00 | 已領取，先推送本表，尚未改程式 |
@@ -40,6 +41,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `app.js` **僅檔尾新增** `RECORD_REVIEW_GENERATED` 區塊；不修改任何既有函式或英語目錄；`tests/test_preferences_and_fund.py` 僅接入新增案例 | GPT（Codex，本工作階段十五項增量） | 16 項紀錄整理模組。入口與隔離樣式由模組管理；全新 UI 直接提供中英文。保留 PD-02／PD-10 掛點、Claude card*／保留／推播、另一 GPT 英文化及 sw／CI 鎖。新增模組精確副本由自身 sync 腳本與既有測試檢查 | 11/05 19:43 | 11/05 22:30 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8。12:19 交接寫已釋放，表格列保留以免覆蓋；Cursor 本輪不改這些英文範圍 | 11/05 續作 | 完成後立即釋放 |
@@ -82,6 +84,8 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/05 19:43 GPT（Codex，本工作階段十五項增量）**：站長要求至少十五項新功能、監測不與 Claude 撞車並以偽資料修正按鈕與欄位。本輪領取獨立「紀錄整理與比較」16 項，對應 PD-05-08／06-04／06-08／08-05／14-04／15-05／16-01～06／12-05～06／22-01～05。使用者可操作的功能逐項列於新交接文件；不把模組全部或真機驗收標成完成。已閱讀 Claude、PD-02、PD-09、PD-10 與另一 GPT 全站英文鎖；不改那些函式、style.css、sw.js、backup.js、CI／runner。新案例由既有雙引擎 `test_preferences_and_fund.py` 呼叫，無須占用英語 CI 接線鎖。提交前重新核對遠端同檔與新模組區塊，非 force／expected SHA 更新；只用假資料，不變更正式環境。
 
 - **11/05 19:07 Cursor（Grok，PD-13）**：家人共享草稿 [PR #25](https://github.com/versonever-cpu/PawDays/pull/25)。`app.js` 只動家人掛點，`index.html` 只加預演腳本與空槽。鎖已解除。沒有改 PD-02 導覽、PD-10 回憶、`style.css`、`run_all_local.sh`、card*、v39／v40。預演預設關閉；Netlify 十個公開檔不會帶上 `features/family-sharing.js`。
 - **11/05 19:10 Grok（Cursor，Wave 3 PD-09）**：草稿 PR [#24](https://github.com/versonever-cpu/PawDays/pull/24) 已開向 develop。`node native/widget/check-widget-contract.mjs` 通過；Capacitor CLI 8.6.0 在沒有 `ios/` 時 `cap sync` 結束碼為 0。沒有 Xcode、沒有真機 WidgetKit、沒有改 v39／sw.js／清單。優先序見 `docs/LANE_09_NATIVE_AND_TRACE.md`（在該分支）與 `native/widget/fixtures/`。
