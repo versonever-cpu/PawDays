@@ -1100,6 +1100,15 @@ function row(emoji,title,subtitle,right=''){return `<div class="entry"><div clas
 function validRecordDate(date){const stamp=typeof date==='string'?Date.parse(date+'T00:00:00Z'):NaN;return /^\d{4}-\d{2}-\d{2}$/.test(date)&&date<=localDate()&&Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===date}
 function editOptions(choices,current){return choices.map(([value,label])=>'<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(label)+'</option>').join('')}
 function editButton(action,id){return `<button class="mini-button" data-action="${esc(action)}" data-id="${esc(id)}" aria-label="編輯紀錄">編輯</button>`}
+// Claude 2026-11-05 (ported from PR #20): user-initiated deletion of health, fund and activity rows, two-tap confirm like diaryDelete.
+const RECORD_DELETE_TABLES={health_records:['健康紀錄','health record'],fund_transactions:['基金紀錄','fund record'],walk_sessions:['活動紀錄','activity record']};
+function recordDeleteButton(table,id,wide=false){return `<button type="button" class="${wide?'button outline wide':'mini-button'} record-delete" data-action="recordDelete" data-table="${esc(table)}" data-id="${esc(id)}" aria-label="${esc(uiCopy('刪除這筆'+RECORD_DELETE_TABLES[table][0],'Delete this '+RECORD_DELETE_TABLES[table][1]))}">${esc(uiCopy(wide?'刪除這筆紀錄':'刪除',wide?'Delete this record':'Delete'))}</button>`}
+function recordDeleteBlocked(table,r){
+ if(table==='health_records'&&((meta.state.care_routines||[]).some(c=>c.completion_log?.entries?.some(e=>e.record?.id===r.id))||meta.routineUndo?.recordId===r.id))return uiCopy('這筆是例行照護的完成紀錄，請到「例行照護」撤回完成，不要直接刪除','This is a routine care completion; undo it from Routine care instead');
+ if(table==='health_records'&&meta.quickWeightUndo?.row?.id===r.id)return uiCopy('這筆體重剛新增，請先用畫面上的「復原」，或稍後再刪除','This weight was just added; use Undo on screen or delete it later');
+ if(table==='walk_sessions'&&(meta.walkSaveAttempt?.id===r.id||meta.walkScope?.id===r.id))return uiCopy('這筆活動仍在保存中，請完成後再刪除','This activity is still being saved; try again after it finishes');
+ return '';
+}
 function moneyBalance(){return owned('fund_transactions').reduce((s,r)=>s+(r.kind==='deposit'?Number(r.amount_minor):-Number(r.amount_minor)),0)}
 function petJoinedLabel(p){const label=p.profile_details?.joined_label;return !label||label==='到家日'?'收編日':label}
 /* Home banner for a living pet's birthday / joined day: today, or a gentle countdown within 3 days. */
@@ -3091,7 +3100,7 @@ return heading('活動紀錄','散步、玩耍，陪牠動一動。')+walkDraftB
 (pendingDraft?'':isMemorialPet(pet)&&!running?`<div class="walk-circle memorial-walk" data-memorial-walk><div class="walk-face">${petFace(pet)}</div><p class="eyeline">🌈 ${esc(pet.name)} 在紀念模式中，不再開始新的計時。</p><p class="caption">一起走過的每一段路都保留在下方。想補記以前的散步，可以用「補登一筆」。</p></div>`:`<div class="walk-circle"><div class="walk-face">${petFace(pet)}</div><p class="eyeline">${type==='play'?'來一起玩一下吧！':type==='walk'?'今天要不要一起出去走走？':'今天一起動一動吧！'}</p><div class="timer" id="timer">${timerString(walkElapsed())}</div><div class="two-buttons"><button class="button" data-action="walkToggle"${meta.walkSaving?' disabled':''}>${meta.activeWalk?'暫停計時':walkElapsed()?'繼續計時':'開始計時'}</button><button class="button secondary" data-action="walkSave"${meta.walkSaving?' disabled aria-busy="true"':!meta.activeWalk&&walkElapsed()<1?' disabled':''}>${meta.walkSaving?'儲存中…':'完成'+label}</button></div>${running?`<button class="button outline wide" style="margin-top:10px" data-action="walkReset"${meta.walkSaving?' disabled':''}>取消本次計時</button>`:''}</div>`)+
 (v25Ready()?`<button class="button outline wide" data-action="addActivity">＋ 補登一筆（忘了計時也沒關係）</button>`:cloudUpgradeNote())+
 `<div class="grid2" style="margin-top:12px"><div class="panel"><span class="emoji">📆</span><strong>${week.length} 次</strong><span class="desc">最近 7 天${byType?'・'+esc(byType):''}</span></div><div class="panel"><span class="emoji">⏱</span><strong>${minutes(week)}</strong><span class="desc">最近 7 天活動時間</span></div></div>${section('活動歷史','activityPeriod','期間統計')}`+
-(all.length?all.map(x=>{const [e,l]=ACTIVITY[activityOf(x)];return row(e,l+(x.entry_mode==='manual'?'（補登）':''),new Date(x.started_at).toLocaleString('zh-TW',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+(x.note?' · '+x.note:''),activityMinutesText(Number(x.duration_seconds)))}).join(''):empty('還沒有活動紀錄。<br>用上方計時開始散步或遊戲，或補記一筆已完成的活動。'+(v25Ready()?'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addActivity">＋ 補記活動</button>':'')))+`<p class="caption">計時會暫存在這台裝置；回到 App 可核對後恢復。清除網站資料會移除暫存。</p>`}
+(all.length?all.map(x=>{const [e,l]=ACTIVITY[activityOf(x)];return row(e,l+(x.entry_mode==='manual'?'（補登）':''),new Date(x.started_at).toLocaleString('zh-TW',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+(x.note?' · '+x.note:''),activityMinutesText(Number(x.duration_seconds))+recordDeleteButton('walk_sessions',x.id))}).join(''):empty('還沒有活動紀錄。<br>用上方計時開始散步或遊戲，或補記一筆已完成的活動。'+(v25Ready()?'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addActivity">＋ 補記活動</button>':'')))+`<p class="caption">計時會暫存在這台裝置；回到 App 可核對後恢復。清除網站資料會移除暫存。</p>`}
 function gallery(){if(!currentPet())return home();const all=galleryAssets(),imgs=all.slice(0,listLimit('gallery')),moreCount=all.length-imgs.length;return heading('回憶相簿','把牠的模樣，好好收藏。')+memoryNavigation('gallery')+`<button class="button wide" data-action="addDiary">＋ 日記與照片</button><div class="card-note">${meta.mode==='cloud'?'☁️ 已上傳的圖片儲存在私人儲存桶，以限時連結檢視。':'📱 本機試用照片存於此瀏覽器的 IndexedDB，可能因清除網站資料而遺失；完整 ZIP 備份可包含照片，請妥善保存。'}</div>${section('照片回憶')}<div class="gallery">${imgs.map(x=>`<button class="gallery-item" data-action="viewPhoto" data-id="${x.id}"><div class="thumb">${meta.photoUrls[x.id]?`<img src="${esc(meta.photoUrls[x.id])}" alt="毛孩照片" loading="lazy">`:'📷'}</div><div class="date">${new Date(x.created_at).toLocaleDateString('zh-TW')}${observationForPhoto(x)?' · 🩺 觀察':''}</div></button>`).join('')}</div>${moreCount>0?'<button type="button" class="button outline wide list-more" data-action="listMore" data-id="gallery">'+esc(uiCopy('顯示更多照片（還有 '+moreCount+' 張）','Show more photos ('+moreCount+' more)'))+'</button>':''}${imgs.some(x=>!meta.photoUrls[x.id])?'<button type="button" class="button outline wide" data-action="photoReload">重新載入照片</button><p class="smallprint">還沒顯示的照片不代表遺失；可重新載入，或稍後再開相簿。</p>':''}${!imgs.length?empty('還沒有照片。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addDiary">📷 寫日記並加入第一張照片</button>'):''}`}
 function updateConnectionUI(){
  const banner=$('connection-banner');
@@ -3983,7 +3992,7 @@ if(action==='editHealth'){
  field('日期','occurred_on','date','value="'+esc(h.occurred_on)+'" required')+
  field('體重 kg（可略過）','weight_kg','number','min="0.01" max="499.99" step="0.01" value="'+esc(h.weight_kg||'')+'"')+
  '<label class="field">紀錄內容</label><textarea class="input" name="note" maxlength="5000">'+esc(h.note)+'</textarea>'+
- visitFields(h)+'<button class="button wide" type="submit">儲存修改</button></form>');
+ visitFields(h)+'<button class="button wide" type="submit">儲存修改</button></form>'+recordDeleteButton('health_records',h.id,true));
 }
 if(action==='editMedication'){
  const m=meta.state.medications.find(x=>x.id===id&&x.pet_id===p?.id);
@@ -3999,7 +4008,7 @@ if(action==='editFund'){
  field('金額 NT$','amount','number','min="'+(fractional?'0.01':'1')+'" max="999999999" step="'+(fractional?'0.01':'1')+'" inputmode="'+(fractional?'decimal':'numeric')+'" enterkeyhint="done" data-native-keypad="1" required value="'+esc(Number(t.amount_minor)/100)+'"')+
  (t.kind==='expense'?fundCatChips(fundParts(t).cat):'')+field('備註（可略過）','note','text','maxlength="250" value="'+esc(fundParts(t).note)+'"')+
  field('日期','occurred_on','date','required value="'+esc(t.occurred_on)+'"')+
- '<button class="button wide" type="submit">儲存修改</button></form>');
+ '<button class="button wide" type="submit">儲存修改</button></form>'+recordDeleteButton('fund_transactions',t.id,true));
 }
 if(action==='addDiary')return modal('新增生活日記',`<form data-form="diary">${field('日期','occurred_on','date',`value="${localDate()}" required`)}<label class="field">今天的心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">今天發生的故事（可略過）</label><textarea class="input" maxlength="5000" name="note" placeholder="今天和毛孩做了什麼？"></textarea><label class="button secondary wide file-button diary-photo">📷 加入照片（可略過）<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-file-label></label><button class="button wide" type="submit">保存日記</button><p class="smallprint">照片只有你看得到。</p></form>`);
 if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="health"><label class="field">紀錄類型</label><select class="input" name="kind"><option value="visit">就醫</option><option value="weight">體重</option><option value="vaccine">疫苗</option><option value="test">檢查</option><option value="other">其他</option></select>${field('日期','occurred_on','date',`value="${localDate()}" required`)}${field('體重 kg（可略過）','weight_kg','number','min="0.01" max="499.99" step="0.01"')}<label class="field">紀錄內容（可略過）</label><textarea class="input" name="note" maxlength="5000" placeholder="實際看診情況、檢查項目、獸醫說明……"></textarea>${visitFields(null)}<button class="button wide">保存健康紀錄</button></form>`);
@@ -5737,6 +5746,16 @@ if(action==='diaryPhotoDetach'){
  const diaryId=m.diary_id;await detachDiaryPhotos([m]);
  if(meta.mode==='cloud'){try{await loadCloud()}catch{return toast('已移出日記，但畫面重新讀取失敗；請稍後重新同步','warning')}}else render();
  toast('照片已移出日記，仍保留在相簿','success');return handleAction('editDiary',diaryId);
+}
+if(action==='recordDelete'){
+ const p=currentPet(),table=Object.keys(RECORD_DELETE_TABLES).find(t=>meta.state[t].some(x=>x.id===id&&x.pet_id===p?.id));
+ if(!table)throw Error(uiCopy('紀錄不存在或不屬於目前毛孩','This record was not found for the current pet'));
+ const r=meta.state[table].find(x=>x.id===id),why=recordDeleteBlocked(table,r);if(why)throw Error(why);
+ const btn=document.querySelector('[data-action=recordDelete][data-id="'+CSS.escape(id)+'"]');if(!btn)return;
+ const groupShare=table==='fund_transactions'&&String(r.note||'').includes('群組「');
+ if(btn.dataset.confirm!=='1'){btn.dataset.confirm='1';btn.textContent=uiCopy('再按一次確認刪除'+(groupShare?'（只刪這隻的分攤）':'')+'，無法復原','Tap again to delete'+(groupShare?' (this pet’s share only)':'')+' — cannot be undone');return}
+ await write(table,{},'delete',r.id);
+ return afterWrite(uiCopy('已刪除這筆'+RECORD_DELETE_TABLES[table][0]+(groupShare?'；其他毛孩的分攤保留':''),'Deleted this '+RECORD_DELETE_TABLES[table][1]+(groupShare?'; other pets’ shares are kept':'')));
 }
 if(action==='diaryDelete'){
  const p=currentPet(),d=meta.state.diary_entries.find(x=>x.id===id&&x.pet_id===p?.id);if(!d)throw Error('日記不存在或不屬於目前毛孩');
