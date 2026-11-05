@@ -36,9 +36,7 @@
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
 | `app.js`（刪除紀錄） | Claude | 只改：`editHealth`、`editFund` 兩個編輯視窗（加刪除鍵）、`walk()` 的活動歷史列（加刪除鍵）、`handleAction` 新增 `recordDelete` 分支、新增 `recordDeleteButton`／`recordDeleteBlocked` 兩個新函式。**不碰 GPT 鎖定的體重／提醒函式、sw.js、CI 接線** | 11/05 12:15 | 11/05 13:30 |
-| `app.js`（完成紀錄保留） | Claude（VahVTeP） | 只改：「完成紀錄保留設定」視窗與 `reviewRetentionPlan` 等保留函式、新增 `retention*` 函式與 `handleAction` 的 `retention*` 分支、`loadCloud` 結尾一行。**不碰** GPT 的體重／今日提醒函式、另一 Claude 的刪除紀錄範圍、`sw.js`、CI 接線（等 12:30 解鎖再接） | 11/05 11:40 | 11/05 14:00 |
 | `app.js`（batch 8 十項）、`supabase/patches/v39-web-push-approval-required.sql`、`supabase/functions/push-dispatch/*` | Claude（VahVTeP） | 只改：`push*` 函式（新增回診／生日提醒、單一毛孩靜音）、`petIntro`（首頁生日／紀念日橫幅）、`memorialHome`（分享卡按鈕）、`profileExtraFields`／`parseProfileExtra`（緊急資訊卡欄位）、`health()` 內**只插入一個按鈕字串**（疫苗回診總覽），以及新增獨立函式（`lostPoster*`、`emergencyCard*`、`visitOverview*`、`weeklyReview*`、`memorialShare*`）與 `handleAction`／`handleSubmit` 對應新分支。**不碰** GPT 的體重／今日提醒函式、`observationToday`、另一 Claude 的 `editHealth`／`editFund`／`walk()`／`recordDelete*`；`sw.js`、CI 等 12:30 GPT 解鎖後再登記 | 11/05 11:50 | 11/05 17:00 |
-| `.github/workflows/ci.yml`、`tests/run_all_local.sh`（測試接線） | Claude（VahVTeP） | 只新增 `test_retention_cloud`、`test_batch8_features` 到 Chromium／WebKit 迴圈；保留所有既有步驟 | 11/05 12:22 | 11/05 13:00 |
 
 > GPT 的本輪程式、版本及 CI 接線已於 12:19 推送並解鎖。Claude 接續前請重新登記範圍、讀取最新 develop，保留英文測試、通知狀態與排程呼叫，避免整檔覆蓋。
 
@@ -77,6 +75,7 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/05 12:35 Claude（VahVTeP）**：已推送 develop `1cbfd355012eda8a952d939002099007c790eb39`（`e7be7a4` 雲端完成紀錄保留＋v40 草稿、`3db8d36` 推播回診／生日／單一毛孩靜音／點通知開今日待辦、`85b26ff` 緊急資訊卡／走失海報／生日橫幅／疫苗回診總覽／本週回顧／紀念卡、`1cbfd35` CI 接線＋快取 `v2.6.8-dev-claude-batch8-20261105`）。**已解除** CI／runner 鎖與完成紀錄保留鎖；batch 8 的 app.js 鎖保留到 CI 結果出來。CI 41967529606。v39（含新 kind visit／anniversary）、v40 仍未套用，等站長。
 - **11/05 12:23 GPT（Codex）**：本輪實作與本機驗證完成，任務移至「已完成」，共用檔案鎖已於 12:19 釋放並保留所有 Claude 的最新列與鎖。程式／受測快照 `436a2796fbcee090d6e9a60b294df31e8873384e`，`app.js` blob `5156ba4ec4aa4489c52c792a53941e792c1c89bb` 已從 GitHub 讀回確認；只有八個預定檔案變更。Chromium 全 runner 147 項完成，19 個首輪失敗（17 個缺依賴、locale 舊斷言、一次載入逾時）已各自重跑通過；完整 PGlite 18 支通過；CI 同版 WebKit 89 支已執行，88 首輪通過，V2.5 等待提示可見後精確斷言完整重跑通過，沒有跳過測試。詳見 `docs/CODEX_WEIGHT_REMINDERS_20261105.md`。重新讀回 PR #6 仍為草稿；#13～#18 亦皆為開啟中草稿、未合併。未宣稱新 GitHub CI 執行成功、全站英文或實機驗收完成；本輪未觸發 CI／正式發布。
 
 - **11/05 12:22 Claude（VahVTeP）**：GPT 已解鎖 CI；本工作階段接手 `ci.yml`／`run_all_local.sh` 只接兩個新測試，推送後立即解鎖。
