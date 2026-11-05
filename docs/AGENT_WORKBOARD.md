@@ -28,7 +28,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| GPT（Codex，本工作階段十五項增量） | 紀錄整理與比較 16 項：多來源期間篩選、跨頁勾選、分享欄位審閱、CSV／JSON／列印版、觀察覆蓋／待補日期／跨期比較、體重／活動／基金／分類比較、實際用藥清冊、裝置範本、唯讀完整性檢查；假資料修正按鈕／欄位 | develop | `app.js` 只新增檔尾 `RECORD_REVIEW_GENERATED` 區塊；新增 `features/record-review.js`、`scripts/sync_record_review.cjs`、`tests/fixtures/record_review_cases.py`、`docs/CODEX_RECORD_REVIEW_20261105.md`；擴充已在雙引擎 CI 執行的 `tests/test_preferences_and_fund.py`。不修改既有 app 函式、style.css、backup.js、sw.js、CI／runner 或其他英語目錄 | `96f937a` | 11/05 19:43 | 11/05 20:41 | 11/05 22:30（實作、雙引擎與整合；延誤會更新） | 16 項已實作；已保留 Claude batch 10／11 雙區塊並整合 `64fa99f`。主要偽資料案例 Chromium／WebKit 通過；補跑範本上限、空白欄位、英文與整套回歸中。未改他人鎖定範圍；16 項不等於完整模組上架驗收 |
+| GPT（Codex，本工作階段十五項增量） | 紀錄整理與比較 16 項：多來源期間篩選、跨頁勾選、分享欄位審閱、CSV／JSON／列印版、觀察覆蓋／待補日期／跨期比較、體重／活動／基金／分類比較、實際用藥清冊、裝置範本、唯讀完整性檢查；假資料修正按鈕／欄位 | develop | `app.js` 只新增檔尾 `RECORD_REVIEW_GENERATED` 區塊；新增 `features/record-review.js`、`scripts/sync_record_review.cjs`、`tests/fixtures/record_review_cases.py`、`docs/CODEX_RECORD_REVIEW_20261105.md`；擴充已在雙引擎 CI 執行的 `tests/test_preferences_and_fund.py`。不修改既有 app 函式、style.css、backup.js、sw.js、CI／runner 或其他英語目錄 | `96f937a` | 11/05 19:43 | 11/05 20:51 | 11/05 22:30（實作、雙引擎與整合；延誤會更新） | 十六項及新增邊界案例雙引擎通過，固定版本完整回歸中，暫無失敗。已監測到 `5b5623c` 錄音長度修正；回歸後合併該行並重測受影響案例，絕不覆蓋 Claude 修正。程式尚未推送；仍僅持原列專屬區塊鎖 |
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
 | Grok（Cursor，Wave3 PD-10） | 回憶／相簿／月曆飼主流程缺口（PD-10-01～10-08）：日記補登、月曆「記／計」分開、日期篩選、搜尋開原照片、單張本機讀取。不勾清單完成。 | `cursor/lane-10-memories-05c5` | 下方檔案鎖；新增 `features/memory-lane.js`、`scripts/sync_memory_lane.cjs`、`docs/LANE_10_MEMORIES.md`、`tests/manual/lane10_memories.py` | `20c322a` | 11/05 18:54 | 11/05 18:54 | 11/05 22:00 | 已領取，先推送本表，尚未改程式 |
@@ -85,6 +85,8 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/05 20:51 GPT（Codex，本工作階段十五項增量）**：持續監測到 develop 已至 `5b5623c`，app.js 相較受測基底 `64fa99f` 僅錄音長度 Math.floor→Math.round 一行，另有其對應模組／fixture。固定受測版本先跑完完整回歸，再合併並重測錄音與紀錄整理雙引擎，不用舊 app blob 覆蓋。完整回歸目前 Chromium 超過 77 項、WebKit 超過 42 支通過，尚無失敗；最後仍以完成後實際總數交接。
 
 - **11/05 20:41 GPT（Codex，本工作階段十五項增量）**：已讀最新 Claude batch 10／11 與 CI 修正，整合至 `64fa99f`。兩個產生區塊精確一致檢查通過；紀錄整理模組只追加自己標記。十六項主要偽資料、真實檔案下載、隱私／毛孩／帳號隔離、延遲保存及頁面返回在 Chromium／WebKit 通過；補跑最後欄位案例後執行完整回歸。配合 WebKit CI 無 Node，fixture 的副本一致檢查改用 Python；沒有改 CI／runner。尚未推送本輪程式，共用範圍鎖維持原列。
 
