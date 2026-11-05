@@ -72,3 +72,24 @@ jobs:
         run: python tests/test_walk_meds_a11y.py
       - name: Verify confirm-before-delete for records and diary photos
         run: python tests/test_delete_records.py
+
+  deploy-budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Netlify skip rule behaves as expected
+        run: |
+          set +e
+          CACHED_COMMIT_REF=bc9a1de COMMIT_REF=cef8330 bash scripts/netlify-ignore.sh; test $? -eq 0 || { echo "docs-only change should skip"; exit 1; }
+          CACHED_COMMIT_REF=HEAD COMMIT_REF=HEAD bash scripts/netlify-ignore.sh; test $? -eq 1 || { echo "same-commit rebuild should build"; exit 1; }
+          CACHED_COMMIT_REF=0000000 COMMIT_REF=HEAD bash scripts/netlify-ignore.sh; test $? -eq 1 || { echo "unknown ref should build"; exit 1; }
+      - name: Monthly production deploy budget
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python scripts/deploy_budget.py --pr-ref HEAD
+          else
+            python scripts/deploy_budget.py
+          fi

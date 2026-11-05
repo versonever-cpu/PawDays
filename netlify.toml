@@ -2,6 +2,8 @@
 [build]
   command = "mkdir -p dist/icons && cp index.html app.js backup.js style.css config.js manifest.webmanifest dist/ && cp icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png dist/icons/"
   publish = "dist"
+  # Skip deploys when no published file changed (docs/tests/skills only). See docs/DEPLOY_POLICY.md.
+  ignore = "bash scripts/netlify-ignore.sh"
 
 [[headers]]
   for = "/*"

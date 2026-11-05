@@ -34,5 +34,11 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 - P1: Keep the walk timer attributable to its originating pet, with cancellation; clear old owner data before cloud account changes and ignore stale photo requests.
 - P2: Offline write queue and error recovery; native iOS path and subscription/store policy only after data safety is verified.
 
+## Deploy budget (Netlify Free: 300 credits/month, 15 per production deploy)
+- Follow `docs/DEPLOY_POLICY.md`. Never push directly to `main`; every merge that changes a published file is one production deploy.
+- Batch site changes into the weekly Friday release; merge on other days only for data-loss, security/privacy or site-down fixes.
+- Before merging, run `python scripts/deploy_budget.py --pr-ref HEAD`. Planned cap 10, hard cap 16 deploys/month; stop at the hard cap.
+- Docs/tests/scripts/.claude-only merges are skipped by `scripts/netlify-ignore.sh` and cost nothing. Log each real deploy in the policy table.
+
 ## Communication
 Implement/test routine work directly when authorized. Report what was actually tested vs what is only configured. If blocked by third-party account setup, request only one narrowly scoped action.
