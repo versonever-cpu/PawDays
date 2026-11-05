@@ -2,6 +2,7 @@
 from pathlib import Path
 import os, shutil
 from playwright.sync_api import sync_playwright, expect
+from fixtures.record_review_cases import run_record_review_cases
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
@@ -41,4 +42,5 @@ with sync_playwright() as pw:
     assert page.locator('.fund-period-summary').inner_text()==summary and '不可顯示' not in page.locator('.modal').inner_text()
     assert not errors,errors
     browser.close()
+    run_record_review_cases(pw, ROOT)
 print('PASS: independent anniversary intent/calendar, tracker visibility/order and exact scoped fund summary')
