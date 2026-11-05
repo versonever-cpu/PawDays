@@ -1583,7 +1583,7 @@ function dailyReminderSettings(){
 function dailyMissing(){const rows=observationRows('',currentPet(),localDate()),kinds=dailyReminderSettings().kinds;return Object.entries(OBSERVATIONS).filter(([kind])=>kinds.includes(kind)&&!rows.some(r=>r.kind===kind&&observationKnown(r)))}
 function dailyReminderDue(){if(isMemorialPet(currentPet()))return false;const p=dailyReminderSettings(),now=new Date(),time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');return p.enabled&&time>=p.time&&dailyMissing().length>0}
 function dailyReminderBanner(){if(!dailyReminderDue())return '';return '<div class="card-note" role="status">⏰ 今日仍有待觀察項目：'+dailyMissing().map(([,v])=>esc(v.label)).join('、')+'。<button type="button" class="mini-button" data-action="dailyMissing">前往記錄</button></div>'}
-function dailyReminderModal(){const p=dailyReminderSettings();modal('今日記錄提醒','<p class="smallprint">設定只保留在這台裝置，依帳號與毛孩分開。App 內提示只在開啟 PawDays 時顯示；尚未提供背景推播。</p><form data-form="dailyReminder"><input type="hidden" name="reminder_key" value="'+esc(dailyReminderKey())+'"><label class="reminder-toggle"><span>啟用 App 內提醒</span><input type="checkbox" role="switch" name="enabled"'+(p.enabled?' checked':'')+'></label>'+field('每日提醒時間','reminder_time','time','required value="'+p.time+'"')+'<fieldset class="reminder-kinds"><legend>要提醒哪些項目</legend>'+Object.entries(OBSERVATIONS).map(([k,spec])=>'<label><input type="checkbox" name="remind_'+k+'"'+(p.kinds.includes(k)?' checked':'')+'> '+spec.emoji+' '+spec.label+'</label>').join('')+'</fieldset><p class="caption">只把勾選的項目放進提醒與今日待辦；隱藏卡片不會更改這裡。</p><div class="sheet-savebar"><button type="submit" class="button wide">儲存設定</button><button type="submit" class="button outline wide" data-with-calendar="1">儲存並加入行事曆</button></div></form><button type="button" class="button outline wide" data-action="dailyMissing">查看今日待觀察項目</button><p class="smallprint">「儲存並加入行事曆」會先保存這次設定，再準備 30 天提醒。系統通知：未確認。需在行事曆預覽按加入，並檢查提醒與系統設定。行事曆無法依填報自動取消，已填完仍會提醒；修改時間、停用或重複匯入前，請先自行刪除舊行程。這不是唯一通知方案，背景推播仍在執行清單中。</p>')}
+function dailyReminderModal(){const p=dailyReminderSettings();modal('今日記錄提醒','<p class="smallprint">設定只保留在這台裝置，依帳號與毛孩分開。App 內提示只在開啟 PawDays 時顯示。'+esc(pushStatusText())+'</p><form data-form="dailyReminder"><input type="hidden" name="reminder_key" value="'+esc(dailyReminderKey())+'"><label class="reminder-toggle"><span>啟用 App 內提醒</span><input type="checkbox" role="switch" name="enabled"'+(p.enabled?' checked':'')+'></label>'+field('每日提醒時間','reminder_time','time','required value="'+p.time+'"')+'<fieldset class="reminder-kinds"><legend>要提醒哪些項目</legend>'+Object.entries(OBSERVATIONS).map(([k,spec])=>'<label><input type="checkbox" name="remind_'+k+'"'+(p.kinds.includes(k)?' checked':'')+'> '+spec.emoji+' '+spec.label+'</label>').join('')+'</fieldset><p class="caption">只把勾選的項目放進提醒與今日待辦；隱藏卡片不會更改這裡。</p><div class="sheet-savebar"><button type="submit" class="button wide">儲存設定</button><button type="submit" class="button outline wide" data-with-calendar="1">儲存並加入行事曆</button></div></form><button type="button" class="button outline wide" data-action="dailyMissing">查看今日待觀察項目</button><p class="smallprint">「儲存並加入行事曆」會先保存這次設定，再準備 30 天提醒。系統通知：未確認。需在行事曆預覽按加入，並檢查提醒與系統設定。行事曆無法依填報自動取消，已填完仍會提醒；修改時間、停用或重複匯入前，請先自行刪除舊行程。雲端帳號也可在「帳號與資料安全 › 背景通知」開啟 App 關閉時的通知。</p>')}
 function dailyMissingModal(){const missing=dailyMissing();return modal('今日待觀察項目','<p class="smallprint">未填報、未觀察或不確定仍會列在這裡；不表示異常，也不要求為了完成進度填入正常。</p>'+(missing.length?missing.map(([kind,spec])=>'<button type="button" class="button outline wide" data-action="observation" data-id="'+kind+'">'+spec.emoji+' '+spec.label+' · 前往記錄</button>').join(''):'<div class="card-note">'+(dailyReminderSettings().kinds.length?'今天所選項目都有明確觀察紀錄。':'尚未選擇要提醒的項目。')+'</div>'))}
 function groomingTile(){
  const last=owned('diary_entries').filter(d=>String(d.note||'').startsWith('美容／護理｜')).sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on))[0];
@@ -2025,6 +2025,140 @@ async function deleteCloudAccount(form){
  if(meta.user?.id===uid&&meta.mode==='cloud')returnToGuest();
  close();render();toast('雲端帳號已刪除'+(result.removed_files?'（含 '+result.removed_files+' 個雲端檔案）':'')+'；已切回本機資料','success');
 }
+/* Background Web Push (owner approved 2026-11-05; needs v39 + push-dispatch). Cloud accounts only: the
+   server keeps a 7-day plan of WHEN to notify (meds, routines with a time, the daily check-in) and sends a
+   generic text unless this device turned on pet names. Doses are never sent. iPhone: iOS 16.4+ home-screen app. */
+const PUSH_DAYS=7,PUSH_MAX=500;
+function pushKey(){return 'pawdays-push:'+(meta.user?.id||'guest')}
+function pushLocal(){try{const p=JSON.parse(localStorage.getItem(pushKey())||'null');return p&&typeof p.endpoint==='string'?p:null}catch{return null}}
+function pushSupport(){
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ const standalone=navigator.standalone===true||!!globalThis.matchMedia?.('(display-mode: standalone)').matches;
+ const api='serviceWorker' in navigator&&'PushManager' in globalThis&&'Notification' in globalThis;
+ if(ios&&!standalone)return {ok:false,reason:'iphone-home',text:'iPhone 需先把 PawDays「加入主畫面」，從主畫面圖示開啟後才能開啟背景通知（iOS 16.4 以上）。'};
+ if(!api)return {ok:false,reason:'api',text:'這個瀏覽器不支援背景通知。iPhone 請更新到 iOS 16.4 以上並從主畫面開啟。'};
+ return {ok:true,reason:'',text:''};
+}
+function pushStatusText(){
+ if(meta.mode!=='cloud')return '背景通知需登入雲端帳號後開啟；本機試用只有 App 內提示。';
+ const local=pushLocal();
+ if(local&&globalThis.Notification?.permission==='granted')return '背景通知：已在這台裝置開啟'+(local.detail?'（顯示毛孩名稱）':'（通用文字）')+'。';
+ return '背景通知：未開啟。可到「帳號與資料安全 › 背景通知」開啟。';
+}
+function pushSlotTime(date,time){const d=new Date(date+'T'+time+':00');return Number.isNaN(d.getTime())?null:d}
+function pushDailyFor(pet){
+ const key='pawdays-daily-reminder:'+JSON.stringify([meta.mode,meta.user?.id||'guest',pet.id||'']);
+ try{const p=JSON.parse(localStorage.getItem(key)||'null');return p?.enabled===true&&TIME_RE.test(p.time||'')?{time:p.time,kinds:Array.isArray(p.kinds)?p.kinds.filter(k=>Object.hasOwn(OBSERVATIONS,k)):Object.keys(OBSERVATIONS)}:null}catch{return null}
+}
+/* Pure plan from the current state. Exported to tests via the global scope. */
+function pushPlan(now=new Date()){
+ const out=[],today=localDate(now),end=now.getTime()+PUSH_DAYS*86400000,add=row=>{if(out.length<PUSH_MAX)out.push(row)};
+ const alive=(meta.state.pets||[]).filter(p=>!isMemorialPet(p)),name=id=>alive.find(p=>p.id===id)?.name||'';
+ const push=(kind,pet,ref,date,time,label)=>{const at=pushSlotTime(date,time);if(!at||at.getTime()<=now.getTime()||at.getTime()>end)return;add({pet_id:pet,kind,ref_id:ref||null,slot_on:date,slot_time:time,fire_at:at.toISOString(),label:String(label).slice(0,80)})};
+ for(let i=0;i<=PUSH_DAYS;i++){
+  const date=addDays(today,i);
+  for(const m of meta.state.medications||[]){
+   if(!name(m.pet_id)||!medDueOn(m,date))continue;
+   for(const slot of medSlots(m,date)){if(!TIME_RE.test(slot||''))continue;if(doseLog(m,date,slot))continue;push('med',m.pet_id,m.id,date,slot,name(m.pet_id)+'：'+m.name)}
+  }
+  for(const pet of alive){
+   const daily=pushDailyFor(pet);if(!daily||!daily.kinds.length)continue;
+   if(date===today){const rows=observationRows('',pet,date);if(daily.kinds.every(k=>rows.some(r=>r.kind===k&&observationKnown(r))))continue}
+   push('daily',pet.id,null,date,daily.time,pet.name+'：今日觀察記錄');
+  }
+ }
+ for(const r of meta.state.care_routines||[]){
+  if(r.paused||!name(r.pet_id)||!r.next_due_on||!r.reminder_time)continue;
+  const time=String(r.reminder_time).slice(0,5);if(!TIME_RE.test(time))continue;
+  push('routine',r.pet_id,r.id,r.next_due_on<today?today:r.next_due_on,time,name(r.pet_id)+'：'+r.title);
+ }
+ return out.sort((a,b)=>a.fire_at.localeCompare(b.fire_at));
+}
+let pushSyncTimer=null;
+function pushSchedule(delay=1500){
+ if(meta.mode!=='cloud'||!pushLocal())return;
+ clearTimeout(pushSyncTimer);pushSyncTimer=setTimeout(()=>{pushSync().then(()=>{meta.pushSyncError=''},e=>{meta.pushSyncError=String(e?.message||'sync failed').slice(0,120)})},delay);
+}
+async function pushSync(){
+ if(meta.mode!=='cloud'||meta.cloudStatus!=='ready'||!pushLocal()||navigator.onLine===false)return 0;
+ const uid=meta.user?.id,plan=pushPlan(),c=await getClient();
+ if(meta.user?.id!==uid)return 0;
+ const {data,error}=await c.rpc('pawdays_push_replace',{p_rows:plan});
+ if(error)throw error;
+ meta.pushSyncedAt=Date.now();return data;
+}
+async function pushSubscription(){
+ if(!('serviceWorker' in navigator))return null;
+ const reg=await Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),3000))]);
+ try{return reg?.pushManager?await reg.pushManager.getSubscription():null}catch{return null}
+}
+function b64urlBytes(text){const t=String(text).replace(/-/g,'+').replace(/_/g,'/'),raw=atob(t+'='.repeat((4-t.length%4)%4));return Uint8Array.from(raw,ch=>ch.charCodeAt(0))}
+async function pushLoadKey(){
+ const c=await getClient(),{data,error}=await c.rpc('pawdays_push_public_key');
+ if(error){meta.pushServer=['PGRST202','42883','PGRST205','42P01'].includes(error.code)?'missing':'error';meta.pushKeyValue='';return}
+ meta.pushServer=data?'ready':'warming';meta.pushKeyValue=data||'';
+}
+async function pushSettingsSheet(){
+ if(meta.mode!=='cloud')return modal('背景通知','<div class="card-note">背景通知需要雲端帳號：提醒時間要存在伺服器，App 關閉時才能由伺服器送出。本機試用只有開啟 App 時的提示，也可以用「加入行事曆」。</div>');
+ modal('背景通知','<p class="smallprint" role="status">正在確認這台裝置與雲端設定…</p>');
+ try{await pushLoadKey()}catch{meta.pushServer='error'}
+ if(meta.modal!=='背景通知')return;
+ const support=pushSupport(),local=pushLocal(),perm=globalThis.Notification?.permission||'default';
+ let body='<p class="smallprint">App 關閉時也能收到用藥、例行照護（有設定時間的）與每日觀察提醒。只送提醒時間與簡短文字，<strong>不會送出劑量</strong>；預設只顯示「有照護提醒」，不顯示毛孩名稱。紀念模式的毛孩不會再收到提醒。</p>';
+ if(meta.pushServer==='missing')body+='<div class="card-note">雲端背景通知尚未開通：需要先套用資料庫設定 v39 並部署通知服務。開通前請使用 App 內提示或「加入行事曆」。</div>';
+ else if(meta.pushServer==='error')body+='<div class="card-note">暫時無法連到通知服務，請確認網路後再開一次。</div>';
+ else if(meta.pushServer==='warming')body+='<div class="card-note">通知服務正在第一次準備金鑰，約 10 分鐘後再開啟這個設定即可。</div>';
+ else if(!support.ok)body+='<div class="card-note">'+esc(support.text)+'</div>'+(support.reason==='iphone-home'?'<button type="button" class="button outline wide" data-action="installHelp">📲 如何加入主畫面</button>':'');
+ else if(perm==='denied')body+='<div class="card-note">通知權限已被關閉。請到 iPhone「設定 › 通知 › PawDays」開啟允許通知，再回到這裡。</div>';
+ else if(!local)body+='<button type="button" class="button wide" data-action="pushEnable">🔔 在這台裝置開啟背景通知</button><p class="smallprint">按下後 iPhone 會詢問是否允許通知，請選「允許」。每台裝置要各自開啟。</p>';
+ else body+='<div class="card-note" role="status">✅ 這台裝置已開啟背景通知'+(meta.pushSyncedAt?'，已排好未來 7 天的提醒':'')+'。</div><form data-form="pushPrefs"><label class="reminder-toggle"><span>通知顯示毛孩名稱與項目</span><input type="checkbox" role="switch" name="detail"'+(local.detail?' checked':'')+'></label><p class="caption">關閉時只顯示「有 N 項照護提醒」，鎖定畫面不會透露毛孩或藥品名稱。</p><div class="time-row two"><div>'+field('勿擾開始（可留空）','quiet_start','time','value="'+esc(local.quiet_start||'')+'"')+'</div><div>'+field('勿擾結束','quiet_end','time','value="'+esc(local.quiet_end||'')+'"')+'</div></div><p class="caption">勿擾時段內到期的提醒會略過，不會補送。</p><button type="submit" class="button wide">儲存通知偏好</button></form><button type="button" class="button outline wide" data-action="pushTest">送一則測試通知</button><button type="button" class="button outline wide" data-action="pushResync">重新排定提醒</button><button type="button" class="button danger wide" data-action="pushDisable">關閉這台裝置的背景通知</button>';
+ body+='<p class="smallprint">提醒最晚可能延遲約 10 分鐘；已在 App 內標記完成的用藥不會再通知。每日觀察提醒在當天所選項目都填完後會取消。iPhone 實際送達仍需實機確認。</p>';
+ return modal('背景通知',body);
+}
+async function pushEnable(){
+ if(meta.mode!=='cloud'||!meta.user)throw Error('請先登入雲端帳號');
+ const support=pushSupport();if(!support.ok)throw Error(support.text);
+ if(meta.pushServer!=='ready'||!meta.pushKeyValue)throw Error('通知服務尚未準備好，請重新開啟設定再試');
+ const permission=await Notification.requestPermission();
+ if(permission!=='granted')throw Error(permission==='denied'?'已拒絕通知權限；請到 iPhone 設定開啟後再試':'沒有取得通知權限，背景通知未開啟');
+ const uid=meta.user.id,reg=await Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),5000))]);
+ if(!reg?.pushManager)throw Error('App 背景服務尚未就緒；請重新開啟 App 後再試');
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64urlBytes(meta.pushKeyValue)});
+ const json=sub.toJSON(),c=await getClient();
+ if(meta.user?.id!==uid)throw Error('登入帳號已變更，背景通知未開啟');
+ const {error}=await c.rpc('pawdays_push_register',{p_endpoint:json.endpoint,p_p256dh:json.keys?.p256dh,p_auth:json.keys?.auth,p_time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Taipei',p_label:/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)?'iPad':'瀏覽器'});
+ if(error)throw Error('裝置沒有登記成功，背景通知未開啟；請稍後再試');
+ try{localStorage.setItem(pushKey(),JSON.stringify({endpoint:json.endpoint,detail:false,quiet_start:'',quiet_end:''}))}catch{}
+ try{await pushSync()}catch{toast('背景通知已開啟，但提醒尚未排好；稍後會自動重試','warning')}
+ await pushSettingsSheet();toast('這台裝置已開啟背景通知','success');
+}
+async function pushDisable(){
+ const local=pushLocal();
+ try{const sub=await pushSubscription();if(sub)await sub.unsubscribe()}catch{}
+ if(meta.mode==='cloud'&&local){try{const c=await getClient();await c.from('push_subscriptions').delete().eq('endpoint',local.endpoint)}catch{}}
+ try{localStorage.removeItem(pushKey())}catch{}
+ close();toast('這台裝置的背景通知已關閉');
+}
+async function pushSavePrefs(form){
+ const local=pushLocal();if(meta.mode!=='cloud'||!local)throw Error('這台裝置尚未開啟背景通知');
+ const v=Object.fromEntries(new FormData(form)),qs=String(v.quiet_start||''),qe=String(v.quiet_end||'');
+ if(Boolean(qs)!==Boolean(qe))throw Error('勿擾時段請同時填開始與結束，或兩個都留空');
+ if(qs&&(!TIME_RE.test(qs)||!TIME_RE.test(qe)||qs===qe))throw Error('勿擾時段無效');
+ const values={detail:v.detail==='on',quiet_start:qs||null,quiet_end:qe||null},c=await getClient();
+ const {data,error}=await c.from('push_subscriptions').update(values).eq('endpoint',local.endpoint).select('id');
+ if(error)throw Error('通知偏好未保存，請稍後再試');
+ if(!data?.length){try{localStorage.removeItem(pushKey())}catch{};throw Error('這台裝置的通知登記已失效，請重新開啟背景通知')}
+ try{localStorage.setItem(pushKey(),JSON.stringify({...local,detail:values.detail,quiet_start:qs,quiet_end:qe}))}catch{}
+ close();toast('通知偏好已保存','success');
+}
+async function pushTest(){
+ if(meta.mode!=='cloud'||!pushLocal())throw Error('這台裝置尚未開啟背景通知');
+ if(navigator.onLine===false)throw Error('裝置目前離線，無法送出測試通知');
+ const c=await getClient(),{data,error}=await c.functions.invoke('push-dispatch',{body:{action:'test'}});
+ if(error||!data?.ok){const status=error?.context?.status;throw Error(status===404?'找不到已登記的裝置或通知服務尚未部署':status===401?'登入已過期，請重新登入後再試':'測試通知沒有送出，請稍後再試')}
+ toast(data.sent?'已送出測試通知，請查看通知中心':'服務已回應，但沒有裝置成功收到；請關閉後重新開啟背景通知',data.sent?'success':'warning');
+}
 /* Memorial home extras (2026-11-05 owner request): words the owner wants to say to the pet, saved in
    profile_details.memorial_words (no new table; cloud needs the profile_details column and owner rights),
    and gentle lines "from the pet" that rotate by day. Comfort lines are fixed copy: no medical or grief advice. */
@@ -2120,7 +2254,7 @@ function anniversaryKey(){return 'pawdays-anniversary:'+JSON.stringify([meta.mod
 function anniversarySpec(kind,pet=currentPet()){if(!pet||!['birthday','joined'].includes(kind))throw Error('紀念日類型不正確');return {label:kind==='birthday'?'生日':petJoinedLabel(pet),date:kind==='birthday'?pet.birthday:pet.joined_on}}
 function anniversaryPrefs(kind){anniversarySpec(kind);try{const p=JSON.parse(localStorage.getItem(anniversaryKey()+':'+kind)||'null');return {enabled:p?.enabled===true,time:TIME_RE.test(p?.time||'')?p.time:'09:00',ahead:[0,1,3,7].includes(p?.ahead)?p.ahead:0}}catch{return {enabled:false,time:'09:00',ahead:0}}}
 function anniversarySchedule(kind){const spec=anniversarySpec(kind),pref=anniversaryPrefs(kind),next=nextAnniversary(spec.date);return next?{...next,remindOn:addDays(next.date,-pref.ahead),time:pref.time,label:spec.label,enabled:pref.enabled}:null}
-function anniversarySettings(kind){const spec=anniversarySpec(kind),p=anniversaryPrefs(kind),schedule=anniversarySchedule(kind);return modal(spec.label+'提醒設定','<p class="smallprint">生日與收編紀念日分開設定，只保存在本裝置。日期請在毛孩資料修改。</p><form data-form="anniversaryReminder"><input type="hidden" name="scope" value="'+esc(anniversaryKey())+'"><input type="hidden" name="kind" value="'+kind+'"><label class="reminder-toggle"><span>啟用此紀念日 App 內提醒</span><input type="checkbox" role="switch" name="enabled"'+(p.enabled?' checked':'')+(schedule?'':' disabled')+'></label><label class="field" for="anniversary-ahead">提前多久</label><select class="input" id="anniversary-ahead" name="ahead">'+editOptions([0,1,3,7].map(n=>[String(n),n?'提前 '+n+' 天':'當天']),String(p.ahead))+'</select>'+field('提醒時間','reminder_time','time','required value="'+p.time+'"')+'<button type="submit" class="button wide">儲存此紀念日提醒</button></form><p class="smallprint">'+(schedule?'下一次紀念日：'+esc(schedule.date)+'。':'尚未填寫日期，請先編輯毛孩資料。')+'先儲存時間與提前天數，再加入行事曆。</p>'+(schedule?'<button type="button" class="button outline wide" data-action="anniversaryCalendar" data-id="'+kind+'">⏰ 加入下一次行事曆提醒</button>':'')+'<div class="card-note">背景通知：尚未開通。已納入後續開發，現在的開關只啟用 App 內提示。行事曆匯入與實際提示聲仍須在 iPhone 確認，並非時鐘鬧鐘。</div><p class="smallprint">只加入下一次紀念日，不自動跨年續訂；改時間或停用時需自行刪除已匯入的舊行程。若提醒時間已過，不會補響。本機偏好會納入新版完整 ZIP，還原前可選擇是否套用；不會自動新增系統行事曆。</p>')}
+function anniversarySettings(kind){const spec=anniversarySpec(kind),p=anniversaryPrefs(kind),schedule=anniversarySchedule(kind);return modal(spec.label+'提醒設定','<p class="smallprint">生日與收編紀念日分開設定，只保存在本裝置。日期請在毛孩資料修改。</p><form data-form="anniversaryReminder"><input type="hidden" name="scope" value="'+esc(anniversaryKey())+'"><input type="hidden" name="kind" value="'+kind+'"><label class="reminder-toggle"><span>啟用此紀念日 App 內提醒</span><input type="checkbox" role="switch" name="enabled"'+(p.enabled?' checked':'')+(schedule?'':' disabled')+'></label><label class="field" for="anniversary-ahead">提前多久</label><select class="input" id="anniversary-ahead" name="ahead">'+editOptions([0,1,3,7].map(n=>[String(n),n?'提前 '+n+' 天':'當天']),String(p.ahead))+'</select>'+field('提醒時間','reminder_time','time','required value="'+p.time+'"')+'<button type="submit" class="button wide">儲存此紀念日提醒</button></form><p class="smallprint">'+(schedule?'下一次紀念日：'+esc(schedule.date)+'。':'尚未填寫日期，請先編輯毛孩資料。')+'先儲存時間與提前天數，再加入行事曆。</p>'+(schedule?'<button type="button" class="button outline wide" data-action="anniversaryCalendar" data-id="'+kind+'">⏰ 加入下一次行事曆提醒</button>':'')+'<div class="card-note">紀念日不使用背景通知（一年一次，建議加入行事曆）；這裡的開關只啟用 App 內提示。行事曆匯入與實際提示聲仍須在 iPhone 確認，並非時鐘鬧鐘。</div><p class="smallprint">只加入下一次紀念日，不自動跨年續訂；改時間或停用時需自行刪除已匯入的舊行程。若提醒時間已過，不會補響。本機偏好會納入新版完整 ZIP，還原前可選擇是否套用；不會自動新增系統行事曆。</p>')}
 function anniversaries(){const p=currentPet();if(!p)return '';let enabled=false;enabled=true;try{enabled=localStorage.getItem(anniversaryKey())!=='hide'}catch{};const now=new Date(),time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');return '<section>'+section('紀念日','anniversaryToggle',enabled?'隱藏倒數':'顯示倒數')+['birthday','joined'].map(kind=>{const spec=anniversarySpec(kind),n=nextAnniversary(spec.date),schedule=anniversarySchedule(kind);const due=schedule?.enabled&&schedule.remindOn<=localDate()&&n?.days>=0&&(schedule.remindOn<localDate()||time>=schedule.time);return '<div class="entry"><div class="entry-text"><strong>'+esc((kind==='birthday'?'🎂 ':'🏡 ')+spec.label)+'</strong><small>'+esc(enabled?(n?n.date+' · '+(n.days===0?'就是今天':'還有 '+n.days+' 天'):'尚未填寫日期'):'倒數已隱藏')+'</small>'+(due?'<small role="status">⏰ '+esc(spec.label)+'即將到來 · App 內提醒</small>':'')+'</div><button type="button" class="mini-button" data-action="anniversarySettings" data-id="'+kind+'" aria-label="'+esc(spec.label)+'提醒設定">'+(schedule?.enabled?'⏰ 提醒已開':'⏰ 提醒')+'</button></div>'}).join('')+([p.birthday,p.joined_on].some(d=>String(d||'').slice(5)==='02-29')?'<p class="smallprint">2 月 29 日在非閏年以 2 月最後一天顯示。</p>':'')+'</section>'}
 function trackerKey(){return 'pawdays-trackers:'+JSON.stringify([meta.mode,meta.user?.id||'guest',currentPet()?.id])}
 function trackerPrefs(){const kinds=Object.keys(OBSERVATIONS);try{const p=JSON.parse(localStorage.getItem(trackerKey())||'null');if(!Array.isArray(p?.order)||p.order.length!==kinds.length||new Set(p.order).size!==kinds.length||p.order.some(k=>!kinds.includes(k)))throw Error();return {order:p.order,hidden:Array.isArray(p.hidden)?p.hidden.filter(k=>kinds.includes(k)):[]}}catch{return {order:kinds,hidden:[]}}}
@@ -3476,7 +3610,7 @@ if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="heal
 if(action==='addMedication')return modal('新增用藥',medForm(null));
 if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field('金額 NT$','amount','number','min="1" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required')}${action==='fundExpense'?fundCatChips('醫療'):''}${field('備註（可略過）','note','text','maxlength="250" placeholder="'+(action==='fundExpense'?'例如：回診、飼料':'例如：每月存入')+'"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
 if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal">${field('醫療預備金目標 NT$','goal','number',`min="0" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
-if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<h3 class="settings-group" data-settings-group>登入與帳號</h3><div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button><button class="button outline wide" data-action="family" data-id="${esc(currentPet()?.id||'')}">👨‍👩‍👧 ${esc(uiCopy('家人共享（目前毛孩）','Family sharing (current pet)'))}</button>${googleLinkEnabled?`<button class="button outline wide" data-action="googleLinkConfirm">綁定 Google 帳號至目前的雲端帳號</button>`:`<p class="smallprint">其他登入方式的綁定尚未開通；不同 Email 或 Apple 隱藏信箱不可自動視為同一個帳號。</p>`}<button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button danger wide" data-action="logout">登出雲端帳號</button><button class="button danger wide" data-action="deleteAccountStart">刪除雲端帳號…</button><h3 class="settings-group" data-settings-group>資料備份與匯出</h3><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<h3 class="settings-group" data-settings-group>資料備份與匯出</h3><div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button><button class="button outline wide" data-action="storageCheck">🧹 本機空間檢查（不改動資料）</button><button class="button danger wide" data-action="eraseGuest">🗑️ 刪除這台裝置上的全部資料</button><h3 class="settings-group" data-settings-group>登入與帳號</h3>${googleLoginEnabled?`<div class="card-note"><strong>Google 帳號登入</strong>｜免收驗證信，可在原本的 PawDays App 完成驗證，不自動合併本機紀錄。</div><button class="button wide" data-action="googleSignin">使用 Google 帳號登入／註冊</button>`:`<div class="card-note">Google 登入準備中：需要 Google Cloud 網頁用戶端 ID，以及 Supabase 啟用 Google Provider。目前尚不能按下登入。</div>`}${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<h3 class="settings-group" data-settings-group>離線與安裝</h3><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><h3 class="settings-group" data-settings-group>方案說明</h3><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button><p class="smallprint" data-app-version>${esc(uiCopy('版本 ','Version ')+appVersion())}</p>`);
+if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<h3 class="settings-group" data-settings-group>登入與帳號</h3><div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button><button class="button outline wide" data-action="family" data-id="${esc(currentPet()?.id||'')}">👨‍👩‍👧 ${esc(uiCopy('家人共享（目前毛孩）','Family sharing (current pet)'))}</button>${googleLinkEnabled?`<button class="button outline wide" data-action="googleLinkConfirm">綁定 Google 帳號至目前的雲端帳號</button>`:`<p class="smallprint">其他登入方式的綁定尚未開通；不同 Email 或 Apple 隱藏信箱不可自動視為同一個帳號。</p>`}<button class="button outline wide" data-action="pushSettings">🔔 背景通知（App 關閉也提醒）</button><button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button danger wide" data-action="logout">登出雲端帳號</button><button class="button danger wide" data-action="deleteAccountStart">刪除雲端帳號…</button><h3 class="settings-group" data-settings-group>資料備份與匯出</h3><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<h3 class="settings-group" data-settings-group>資料備份與匯出</h3><div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button><button class="button outline wide" data-action="storageCheck">🧹 本機空間檢查（不改動資料）</button><button class="button danger wide" data-action="eraseGuest">🗑️ 刪除這台裝置上的全部資料</button><h3 class="settings-group" data-settings-group>登入與帳號</h3>${googleLoginEnabled?`<div class="card-note"><strong>Google 帳號登入</strong>｜免收驗證信，可在原本的 PawDays App 完成驗證，不自動合併本機紀錄。</div><button class="button wide" data-action="googleSignin">使用 Google 帳號登入／註冊</button>`:`<div class="card-note">Google 登入準備中：需要 Google Cloud 網頁用戶端 ID，以及 Supabase 啟用 Google Provider。目前尚不能按下登入。</div>`}${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<h3 class="settings-group" data-settings-group>離線與安裝</h3><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><h3 class="settings-group" data-settings-group>方案說明</h3><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button><p class="smallprint" data-app-version>${esc(uiCopy('版本 ','Version ')+appVersion())}</p>`);
 if(action==='installHelp')return modal('在 iPhone 加入主畫面',
  '<div class="card-note"><strong>這是 PawDays 測試版 Web App，還不是 App Store 的原生 App。</strong>加入主畫面可以像 App 一樣開啟，但仍依賴瀏覽器及網路服務，沒有保證離線運作。</div>'+
  '<div class="entry"><strong>① 用 Safari 開啟 PawDays 網址</strong></div>'+
@@ -3777,6 +3911,7 @@ async function loadCloud(){
   if(pendingJoinCode()&&!meta.modal)familyJoinSheet();
   if(meta.tab==='gallery')await refreshGalleryPhotos();
   try{await refreshAvatarUrls(true)}catch(error){console.warn('Avatar links unavailable',error)}
+  pushSchedule();
  }catch(e){if(meta.mode==='cloud'&&meta.user?.id===requestUserId&&meta.cloudReadSeq===requestSeq){meta.cloudStatus='error';meta.cloudError=e.message||'雲端錯誤';render();throw e}}
 }
 async function write(table,values,mode='insert',matchId){
@@ -4637,6 +4772,7 @@ const saveCalendar=submitter?.name==='save_intent'&&submitter.value==='calendar'
 const saveOrigin={mode:meta.mode,owner:meta.user?.id,petId:p?.id,intent:calendarSeq};
 if(type==='retention')return reviewRetentionPlan(form);
 if(type==='deleteAccount')return deleteCloudAccount(form);
+if(type==='pushPrefs')return pushSavePrefs(form);
 if(type==='quickWeight'){
  if(!p||v.petId!==p.id)throw Error('毛孩已切換，請重新開啟體重輸入');
  if(!validRecordDate(v.occurred_on))throw Error('請輸入今天或之前的有效日期');
@@ -4648,7 +4784,7 @@ if(type==='quickWeight'){
  meta.quickWeightUndo={...origin,row:{...row}};
  await afterWrite('體重已記錄，可按「復原這筆體重」撤回');return;
 }
-if(type==='anniversaryReminder'){if(v.scope!==anniversaryKey())throw Error('帳號或毛孩已切換');anniversarySpec(v.kind);const ahead=Number(v.ahead);if(!TIME_RE.test(v.reminder_time)||![0,1,3,7].includes(ahead))throw Error('提醒時間或提前天數無效');if(v.enabled&&!anniversarySchedule(v.kind))throw Error('請先填寫紀念日日期');try{localStorage.setItem(anniversaryKey()+':'+v.kind,JSON.stringify({enabled:v.enabled==='on',time:v.reminder_time,ahead}))}catch{throw Error('提醒設定未能保存')}close();render();toast('此紀念日設定已保存；背景通知尚未開通');return}
+if(type==='anniversaryReminder'){if(v.scope!==anniversaryKey())throw Error('帳號或毛孩已切換');anniversarySpec(v.kind);const ahead=Number(v.ahead);if(!TIME_RE.test(v.reminder_time)||![0,1,3,7].includes(ahead))throw Error('提醒時間或提前天數無效');if(v.enabled&&!anniversarySchedule(v.kind))throw Error('請先填寫紀念日日期');try{localStorage.setItem(anniversaryKey()+':'+v.kind,JSON.stringify({enabled:v.enabled==='on',time:v.reminder_time,ahead}))}catch{throw Error('提醒設定未能保存')}close();render();toast('此紀念日設定已保存；紀念日只提供 App 內提示與行事曆');return}
 if(type==='trackerSettings'){if(v.scope!==trackerKey())throw Error('帳號或毛孩已切換');const order=[...form.querySelectorAll('[data-tracker-row]')].map(r=>r.dataset.trackerRow);if(order.length!==6||new Set(order).size!==6||order.some(k=>!Object.hasOwn(OBSERVATIONS,k)))throw Error('卡片順序無效');try{localStorage.setItem(trackerKey(),JSON.stringify({order,hidden:order.filter(k=>!v['show_'+k])}))}catch{throw Error('卡片設定未能保存')}close();render();toast('已保存卡片顯示與順序，歷史紀錄保留');return}
 if(type==='locale'){
  if(v.locale_scope!==appearanceScope())throw Error(t('locale.switched'));if(!Object.hasOwn(LOCALES,v.locale_id))throw Error(t('locale.invalid'));
@@ -4671,7 +4807,7 @@ if(type==='dailyReminder'){
  if(!currentPet()||!TIME_RE.test(v.reminder_time||''))throw Error('請選擇有效提醒時間');
  const kinds=Object.keys(OBSERVATIONS).filter(k=>v['remind_'+k]==='on');if((v.enabled==='on'||submitter?.dataset.withCalendar==='1')&&!kinds.length)throw Error('請至少勾選一個要提醒的項目，或關閉提醒');
  try{localStorage.setItem(dailyReminderKey(),JSON.stringify({enabled:v.enabled==='on',time:v.reminder_time,kinds}))}catch{throw Error('裝置無法保存提醒設定，設定未套用')}
- close();render();toast('提醒設定已保存；背景通知尚未開通');if(submitter?.dataset.withCalendar==='1'){try{await openCalendarConfirm('daily')}catch{toast('提醒設定已保存，但行事曆未準備完成；請重新開啟提醒設定再試')}}return;
+ close();render();pushSchedule(300);toast('提醒設定已保存；'+pushStatusText().replace(/。$/,''));if(submitter?.dataset.withCalendar==='1'){try{await openCalendarConfirm('daily')}catch{toast('提醒設定已保存，但行事曆未準備完成；請重新開啟提醒設定再試')}}return;
 }
 if(type==='observationBatch')return handleAction('observationBatchSave');
 if(type==='routine'){if(form._routineScope&&JSON.stringify(form._routineScope)!==JSON.stringify([meta.mode,meta.user?.id||null,p?.id]))throw Error('帳號或毛孩已切換，請重新開啟照護設定');if(!p)throw Error('請先建立毛孩');if(!routinesReady())throw Error('雲端例行照護尚待資料庫升級開通');const id=form.dataset.id||'',original=id?routineRows().find(r=>r.id===id):null;if(id&&!original)throw Error('找不到這個例行照護');const r=parseRoutineForm(v,original);const row=original?await write('care_routines',r,'update',id):await write('care_routines',inject({pet_id:p.id,...r}));await afterWrite(original?'例行照護已更新':'已排程：'+r.title+'，下次 '+mdText(r.next_due_on));if(submitter?.dataset.withCalendar==='1'&&!r.paused){const saved=routineRows().find(x=>x.id===(row?.id||id));if(saved){try{await openCalendarConfirm('routine',saved.id,true)}catch{toast('例行照護已保存，但行事曆未準備完成；請從該項目的提醒按鈕重試')}}}return}
@@ -4972,7 +5108,7 @@ if(type==='goal'){const amt=fundWholeAmount(v.goal,true);await write('pets',{fun
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
 /* PD-23-07: one version string. The offline cache name is the source; sw.js must match (scripts/check_release_consistency.cjs). */
 function appVersion(){return OFFLINE_SHELL_CACHE.replace(/^pawdays-app-shell-/,'')}
-const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.6-dev-claude-batch6-vetphotos-20261105';
+const OFFLINE_SHELL_CACHE='pawdays-app-shell-v2.6.6-dev-claude-batch7-push-20261105';
 const OFFLINE_PUBLIC_FILES=['index.html','app.js','backup.js','style.css','config.js',
  'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 async function checkOfflineShell(){
@@ -5550,7 +5686,12 @@ if(action==='exportFull')return exportPhotosAndRecords();
 if(action==='export'){const exportMode=meta.mode,exportOwner=meta.user?.id||null;if(exportMode==='guest')await refreshCustomTrackers('guest',null);if(meta.mode!==exportMode||(meta.user?.id||null)!==exportOwner)throw Error('帳號已切換，已停止匯出');if(meta.mode==='guest'&&meta.guestError)throw Error('本機資料已鎖定，請先救援原始紀錄');if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端資料尚未讀取完成，不能匯出不完整的備份');const backup={schema:'pawdays-v2',created_at:new Date().toISOString(),mode:meta.mode,warning:'包含私人紀錄，不含照片檔案；請安全保管。',tables:ownedSnapshot(meta.state,meta.user?.id||null)};const customTrackers=captureCustomTrackers(meta.mode,meta.user?.id||null,backup.tables.pets);if(customTrackers)backup.custom_trackers=customTrackers;const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=`pawdays-records-${localDate()}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);return toast('已匯出文字紀錄 JSON（不含照片）')}
 if(action==='logout')return modal('確認登出雲端帳號','<div class="card-note">登出不會刪除雲端毛孩與照片。下次請使用已連結至此帳號的登入方式；使用 Email 登入時，寄信額度可能暫時不足。</div><button class="button outline wide" data-action="close">取消，保持登入</button><button class="button danger wide" data-action="confirmLogout">我確認要登出</button>');
 if(action==='deleteAccountStart')return deleteAccountSheet();
-if(action==='confirmLogout'){const c=await getClient();const {error}=await c.auth.signOut();if(error)throw error;if(meta.mode==='cloud')returnToGuest();toast('已登出雲端帳號；已切回本機資料')}}
+if(action==='pushSettings')return pushSettingsSheet();
+if(action==='pushEnable')return pushEnable();
+if(action==='pushDisable')return pushDisable();
+if(action==='pushTest')return pushTest();
+if(action==='pushResync'){if(meta.mode!=='cloud'||!pushLocal())throw Error('這台裝置尚未開啟背景通知');const n=await pushSync();toast('已重新排定 '+(n||0)+' 則未來 7 天的提醒','success');return pushSettingsSheet()}
+if(action==='confirmLogout'){const c=await getClient();const local=pushLocal();if(local){try{await c.from('push_subscriptions').delete().eq('endpoint',local.endpoint)}catch{};try{const sub=await pushSubscription();if(sub)await sub.unsubscribe()}catch{};try{localStorage.removeItem(pushKey())}catch{}}const {error}=await c.auth.signOut();if(error)throw error;if(meta.mode==='cloud')returnToGuest();toast('已登出雲端帳號；已切回本機資料')}}
 document.addEventListener('keydown',event=>{
  const sheet=$('overlay').querySelector('.modal');if(!sheet||document.querySelector('dialog[open]'))return;
  if(event.key==='Enter'&&event.target.matches?.('[data-native-keypad="1"]')){event.preventDefault();event.target.blur();return;}

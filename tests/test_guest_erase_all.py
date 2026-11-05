@@ -83,7 +83,7 @@ with tempfile.TemporaryDirectory() as td:
             assert '已全部刪除' not in page.locator('#toast').inner_text()
             # cloud account: nothing to delete here, honest note
             page.evaluate("meta.mode='cloud';meta.user={id:'u1',email:'u1@example.invalid'};handleAction('eraseGuest')")
-            assert '尚未開通' in page.locator('[data-erase-cloud]').inner_text()
+            assert '刪除雲端帳號' in page.locator('[data-erase-cloud]').inner_text()
             assert page.locator('form[data-form=eraseGuest]').count()==0
             assert not errors,errors
             browser.close()

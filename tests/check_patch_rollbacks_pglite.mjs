@@ -46,7 +46,7 @@ const diff=(a,b)=>{const A=JSON.parse(a),B=JSON.parse(b),out=[];for(const k of O
 // The rollback is the commented "-- 回滾" block at the end of each draft: "-- begin;" … "-- commit;"
 const rollbackOf=name=>{const lines=read(`supabase/patches/${name}.sql`).split('\n');const i=lines.findIndex(l=>/^--\s*回滾/.test(l));if(i<0)return null;
   const out=[];for(const l of lines.slice(i+1)){if(!l.startsWith('--'))break;out.push(l.replace(/^--\s?/,''));if(/^--\s*commit;/.test(l))break}return out.join('\n')};
-const DRAFTS=['v29-record-archive-approval-required','v28-family-sharing-approval-required','v30-offline-op-ledger-approval-required','v32-pet-groups-approval-required','v33-safe-deletion-approval-required','v34-media-diary-index-approval-required','v35-pet-documents-approval-required','v36-dose-actual-time-approval-required','v37-observation-photos-approval-required','v38-recorder-indexes-approval-required'];
+const DRAFTS=['v29-record-archive-approval-required','v28-family-sharing-approval-required','v30-offline-op-ledger-approval-required','v32-pet-groups-approval-required','v33-safe-deletion-approval-required','v34-media-diary-index-approval-required','v35-pet-documents-approval-required','v36-dose-actual-time-approval-required','v37-observation-photos-approval-required','v38-recorder-indexes-approval-required','v39-web-push-approval-required'];
 const data0=await rows(),stack=[];
 for(const name of DRAFTS){
   const sql=read(`supabase/patches/${name}.sql`),rb=rollbackOf(name);

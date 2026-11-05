@@ -1,5 +1,5 @@
 /* PawDays app shell only. No private records, authentication responses, or cross-origin assets are cached. */
-const SHELL_CACHE='pawdays-app-shell-v2.6.6-dev-claude-batch6-vetphotos-20261105';
+const SHELL_CACHE='pawdays-app-shell-v2.6.6-dev-claude-batch7-push-20261105';
 const APP_SHELL=[
  './index.html','./app.js','./backup.js','./style.css','./config.js',
  './manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'
@@ -31,6 +31,27 @@ self.addEventListener('message',event=>{
    port.postMessage({key});
   }catch(error){port.postMessage({error:error instanceof IcsError?error.message:'無法建立行事曆檔案'})}
  })());
+});
+// Web Push: the server sends only a title, a short body, a tag and an in-app path. Doses and medical text are
+// never sent; pet names only when the user turned on "顯示毛孩名稱" for this device.
+function pushNote(data){
+ let note={};
+ try{note=data?data.json():{}}catch{note={}}
+ const text=(v,max)=>typeof v==='string'?v.slice(0,max):'';
+ const url=text(note.url,200);
+ return {title:text(note.title,60)||'PawDays 提醒',body:text(note.body,300)||'有照護提醒，點開查看。',tag:text(note.tag,40)||'pawdays-reminder',url:/^\.?\/?[A-Za-z0-9#?=&._-]*$/.test(url)?url:'./'};
+}
+self.addEventListener('push',event=>{
+ const note=pushNote(event.data);
+ event.waitUntil(self.registration.showNotification(note.title,{body:note.body,tag:note.tag,renotify:true,icon:'./icons/icon-192.png',badge:'./icons/icon-192.png',data:{url:note.url}}));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ const target=new URL(event.notification.data?.url||'./',self.registration.scope).href;
+ event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
+  for(const client of list)if(new URL(client.url).origin===self.location.origin&&'focus' in client){client.postMessage({type:'push-open'});return client.focus()}
+  return self.clients.openWindow?self.clients.openWindow(target):undefined;
+ }));
 });
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(SHELL_CACHE)

@@ -1,0 +1,72 @@
+// v39 draft: Web Push subscriptions + reminder plan. Isolated PGlite only; never production.
+// Base = production order through v38 (v28 sharing, v29 archive, v37 photos, v38 indexes).
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+const root=new URL('..',import.meta.url),db=new PGlite(),read=f=>readFileSync(new URL(f,root),'utf8');
+await db.exec(`create role anon nologin;create role authenticated nologin;create role service_role nologin;
+create schema auth;create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;
+create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner uuid);
+alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;
+create function storage.foldername(name text) returns text[] language sql immutable as $$select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1]$$;
+grant usage on schema public to anon,authenticated,service_role;`);
+await db.exec(read('supabase/001_init.sql').replace(/create extension if not exists pgcrypto;/i,''));
+for(const p of ['v25-features-approval-required','v261-observations-approval-required','pet-profile-details','v27-care-routines-approval-required','routine-atomic-transactions','care-brushing-fixed-anchor','frequency-and-care-reversal','v29-record-archive-approval-required','v28-family-sharing-approval-required','v37-observation-photos-approval-required','v38-recorder-indexes-approval-required'])await db.exec(read(`supabase/patches/${p}.sql`));
+const A='00000000-0000-0000-0000-00000000000a',B='00000000-0000-0000-0000-00000000000b',C='00000000-0000-0000-0000-00000000000c';
+const PA='10000000-0000-0000-0000-000000000001',PB='10000000-0000-0000-0000-000000000002';
+await db.exec(`insert into auth.users values('${A}'),('${B}'),('${C}');
+insert into public.pets(id,owner_id,name,species,joined_on) values('${PA}','${A}','假狗','dog','2025-01-01'),('${PB}','${B}','假貓','cat','2025-01-01');
+insert into public.pet_members(pet_id,owner_id,member_id,display_name) values('${PA}','${A}','${C}','家人');`);
+const patch=read('supabase/patches/v39-web-push-approval-required.sql');await db.exec(patch);
+const secret1=(await db.query('select cron_secret from pawdays_private.push_config')).rows[0].cron_secret;
+await db.exec(patch);
+const check=(n,ok)=>{assert.ok(ok,n);console.log('ok   '+n)};
+const fails=async sql=>{try{await db.exec(sql);return false}catch{return true}};
+const q=async sql=>(await db.query(sql)).rows;
+check('re-runnable; cron secret generated once (64 hex) and kept',(await q('select cron_secret from pawdays_private.push_config'))[0].cron_secret===secret1&&/^[0-9a-f]{64}$/.test(secret1));
+const as=u=>db.exec(`reset role;set role authenticated;select set_config('request.jwt.claim.sub','${u}',false);`);
+const K='B'+'x'.repeat(86),AU='a'.repeat(22),EP='https://fcm.googleapis.com/fcm/send/fake-1';
+await as(A);
+await db.exec(`select public.pawdays_push_register('${EP}','${K}','${AU}','Asia/Taipei','iPhone')`);
+await db.exec(`update public.push_subscriptions set detail=true, quiet_start='22:00', quiet_end='07:00'`);
+check('owner registers and sets detail/quiet hours',(await q('select detail,quiet_start from public.push_subscriptions'))[0].detail===true);
+check('owner cannot rewrite endpoint or keys directly',await fails(`update public.push_subscriptions set endpoint='https://evil.example/x'`));
+check('non-https endpoint refused',await fails(`select public.pawdays_push_register('http://x.example/a','${K}','${AU}')`));
+check('cannot read config or the private schema',await fails('select * from pawdays_private.push_config')&&await fails('select * from public.pawdays_push_config()'));
+check('cannot set VAPID keys',await fails(`select public.pawdays_push_set_vapid('x','{}'::jsonb)`));
+check('public key readable (null before first dispatch)',(await q('select public.pawdays_push_public_key() k'))[0].k===null);
+const now=Date.now(),iso=m=>new Date(now+m*60000).toISOString();
+const plan=[{pet_id:PA,kind:'med',ref_id:'20000000-0000-0000-0000-000000000001',slot_on:'2026-11-05',slot_time:'08:00',fire_at:iso(30),label:'假狗：保健品'},
+ {pet_id:PA,kind:'daily',slot_on:'2026-11-05',slot_time:'20:00',fire_at:iso(60)},
+ {pet_id:PA,kind:'daily',slot_on:'2026-11-05',slot_time:'20:00',fire_at:iso(60)},
+ {pet_id:PA,kind:'routine',slot_on:'2026-11-20',fire_at:iso(60*24*20)},
+ {pet_id:PA,kind:'daily',slot_on:'2026-11-01',fire_at:iso(-60)}];
+check('replace inserts valid rows, drops duplicates, past and >8 days',(await q(`select public.pawdays_push_replace('${JSON.stringify(plan)}'::jsonb) n`))[0].n===2);
+check('replace again is idempotent',(await q(`select public.pawdays_push_replace('${JSON.stringify(plan)}'::jsonb) n`))[0].n===2&&(await q('select count(*)::int n from public.push_reminders'))[0].n===2);
+check('reminder for someone else\'s pet refused',await fails(`select public.pawdays_push_replace('${JSON.stringify([{pet_id:PB,kind:'daily',slot_on:'2026-11-05',fire_at:iso(30)}])}'::jsonb)`));
+check('client cannot insert test or pre-sent rows',await fails(`insert into public.push_reminders(kind,slot_on,fire_at) values('test','2026-11-05',now())`)&&await fails(`insert into public.push_reminders(kind,slot_on,fire_at,sent_at) values('daily','2026-11-05',now(),now())`));
+check('plan size capped at 500',await fails(`select public.pawdays_push_replace((select jsonb_agg(jsonb_build_object('kind','daily','slot_on','2026-11-05','fire_at',now()+interval '1 hour')) from generate_series(1,501)))`));
+await as(C);
+check('family member may plan reminders for the shared pet',(await q(`select public.pawdays_push_replace('${JSON.stringify([{pet_id:PA,kind:'daily',slot_on:'2026-11-05',slot_time:'21:00',fire_at:iso(90)}])}'::jsonb) n`))[0].n===1);
+check('member sees only own rows',(await q('select count(*)::int n from public.push_reminders'))[0].n===1&&(await q('select count(*)::int n from public.push_subscriptions'))[0].n===0);
+await as(B);
+check('other account sees nothing and cannot delete',(await q('select count(*)::int n from public.push_reminders'))[0].n===0);
+await db.exec(`select public.pawdays_push_register('${EP}','${K}','${AU}')`);
+await db.exec('reset role');
+const moved=(await q(`select owner_id,detail,quiet_start from public.push_subscriptions where endpoint='${EP}'`))[0];
+check('same device signing into another account moves the endpoint and resets privacy options',moved.owner_id===B&&moved.detail===false&&moved.quiet_start===null);
+await db.exec(`set role service_role`);
+check('service role reads config and sets VAPID once',(await q(`select public.pawdays_push_set_vapid('PUB','{"d":"x"}'::jsonb) x`))[0].x===true&&(await q(`select public.pawdays_push_set_vapid('PUB2','{}'::jsonb) x`))[0].x===false&&(await q('select vapid_public from public.pawdays_push_config()'))[0].vapid_public==='PUB');
+await db.exec('reset role');
+await as(A);check('public key now visible to signed-in users',(await q('select public.pawdays_push_public_key() k'))[0].k==='PUB');
+await db.exec('reset role;set role anon');
+check('anon cannot call register/replace or read tables',await fails(`select public.pawdays_push_register('${EP}','${K}','${AU}')`)&&await fails('select * from public.push_reminders'));
+await db.exec('reset role');
+await db.exec(`delete from public.pets where id='${PA}'`);
+check('deleting the pet removes its pending reminders',(await q(`select count(*)::int n from public.push_reminders where pet_id='${PA}'`))[0].n===0);
+await db.exec(`delete from auth.users where id='${B}'`);
+check('deleting the account removes its devices',(await q('select count(*)::int n from public.push_subscriptions'))[0].n===0);
+console.log('v39 web push PGlite checks passed');
