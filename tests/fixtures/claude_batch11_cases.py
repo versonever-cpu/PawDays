@@ -147,7 +147,7 @@ with tempfile.TemporaryDirectory() as td:
                 page.evaluate("""()=>{const f=document.querySelector('form[data-form=voiceSave]');f.elements.end.value='1.0';f.elements.end.dispatchEvent(new Event('input',{bubbles:true}))}""")
                 modal().locator('[name=voice_name]').fill('假的短汪');modal().locator('form[data-form=voiceSave] button[type=submit]').click()
                 page.wait_for_selector('[data-voice-manage] .voice-row')
-                assert '假的短汪' in modal().inner_text() and '1.0 秒' in modal().inner_text() and page.evaluate("voiceList().then(l=>l.length)")==1
+                t=modal().inner_text();assert '假的短汪' in t and '1.0 秒' in t and page.evaluate("voiceList().then(l=>l.length)")==1,t
                 # Opening sound on app open.
                 modal().locator('[data-voice-open]').check();page.wait_for_timeout(100)
                 reload();page.wait_for_selector('[data-voice-splash]',timeout=10000)

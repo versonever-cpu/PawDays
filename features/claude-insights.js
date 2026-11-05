@@ -447,10 +447,12 @@ async function voiceManage(){
   (list.length?'<label class="check-row"><input type="checkbox" data-voice-open'+(pr.play_on_open?' checked':'')+'> '+esc(uiCopy('打開 App 時先播放開場聲音','Play the opening sound when the app opens'))+'</label>':'')+
   '<p class="smallprint">'+esc(uiCopy('錄音只存在這台裝置，不會上傳，也不在備份 ZIP 裡。','Clips stay on this device; they are not uploaded or included in the backup ZIP.'))+'</p></div>');
 }
+/* The trim form stays hidden until the clip is decoded (voiceTrimUi), also when editing: otherwise a trim made
+   while a slow decoder (WebKit) is still working would be reset to the full length when decoding finishes. */
 function voiceEditor(clip=null){
  const p=currentPet();if(!p)throw Error(uiCopy('請先建立毛孩檔案','Create a pet profile first'));
  return modal(clip?uiCopy('剪輯錄音','Trim clip'):uiCopy('錄下毛孩的聲音','Record your pet'),'<div data-voice-editor>'+(clip?'':'<div data-voice-stage="record"><button type="button" class="button wide" data-action="voiceRecStart">🎙 '+esc(uiCopy('開始錄音','Start recording'))+'</button><p class="caption" data-voice-timer aria-live="polite">'+esc(uiCopy('最長 10 秒，會自動停止。','Up to 10 seconds; stops automatically.'))+'</p><label class="button secondary wide file-button">📁 '+esc(uiCopy('或從檔案選取','Or pick an audio file'))+'<input type="file" accept="audio/*" data-voice-file></label></div>')+
-  '<form data-form="voiceSave" data-voice-stage="trim"'+(clip?'':' hidden')+'><input type="hidden" name="clip_id" value="'+esc(clip?.id||'')+'"><p data-voice-length class="caption"></p>'+
+  '<form data-form="voiceSave" data-voice-stage="trim" hidden><input type="hidden" name="clip_id" value="'+esc(clip?.id||'')+'"><p data-voice-length class="caption"></p>'+
   '<label class="field" for="voice-start">'+esc(uiCopy('從第幾秒開始','Start (s)'))+' <output data-voice-start-out>0.0</output></label><input class="input" id="voice-start" name="start" type="range" min="0" max="10" step="0.1" value="0">'+
   '<label class="field" for="voice-end">'+esc(uiCopy('到第幾秒結束','End (s)'))+' <output data-voice-end-out>0.0</output></label><input class="input" id="voice-end" name="end" type="range" min="0" max="10" step="0.1" value="0">'+
   '<p class="caption" data-voice-cut></p><button type="button" class="button outline wide" data-action="voicePreview">▶ '+esc(uiCopy('試聽剪輯後','Preview trim'))+'</button>'+
