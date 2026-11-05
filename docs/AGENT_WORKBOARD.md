@@ -26,18 +26,20 @@
 
 ## 進行中
 
-| 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 狀態 |
-|---|---|---|---|---|---|---|---|
-| GPT（Codex） | 英文介面翻譯（其餘頁面硬編碼中文）、表單空白／數字邊界 | develop | `app.js` 內英文對照與 `uiCopy` 字串（依 `docs/CODEX_FOLLOWUP_20261104.md`） | `07fbacf` 前後 | 11/04 | 11/04 20:36（WIP 提交） | **請 GPT 確認並更新本列** |
-| Claude（本工作階段） | 比對 PR #20 八項修正在 develop 是否已存在（唯讀），再移植缺少的部分 | develop | 目前唯讀比對，**未鎖任何共用檔**；要改 `app.js` 前會先在下方檔案鎖登記不重疊的函式範圍 | `28c3e21` | 11/05 11:40 | 11/05 12:00 | 比對中 |
+| 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
+|---|---|---|---|---|---|---|---|---|
+| GPT（Codex） | 接續英文介面：體重記錄／圖表界線與今日提醒，含驗證錯誤及空狀態；表單空白／數字邊界回歸 | develop | `app.js` 限下方函式範圍；`sw.js` 版本；CI／runner 僅新增測試接線；新增 `tests/test_english_weight_reminders.py`、`docs/CODEX_WEIGHT_REMINDERS_20261105.md` | `a423f44718fad302e8a6689e445b2afdf1b8d4bb` | 11/05 11:37 | 11/05 11:37 | 11/05 12:30（實作＋自測，若阻礙更新本列） | 進行中；已核對最新 develop，保留 Claude 唯讀 PR #20 比對與所有既有提交 |
+| Claude（本工作階段） | 比對 PR #20 八項修正在 develop 是否已存在（唯讀），再移植缺少的部分 | develop | 目前唯讀比對，**未鎖任何共用檔**；要改 `app.js` 前會先在下方檔案鎖登記不重疊的函式範圍 | `28c3e21` | 11/05 11:40 | 11/05 12:00 | 未提供 | 比對中 |
 
 ## 檔案鎖
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `app.js`（英文字串部分） | GPT（Codex） | 英文介面 | 11/04 | 請 GPT 填寫 |
+| `app.js`（體重／今日提醒英文字串與驗證） | GPT（Codex） | `quickWeightForm`、`weightAxisModal`、`dailyReminderModal`、`dailyMissingModal` 及對應驗證文案；必要版本常數。**不改 PR #20 的登出、打卡交易、基金格式、Esc、用藥停用或刪除邏輯** | 11/05 11:37 | 11/05 12:30 |
+| `sw.js`（快取版本） | GPT（Codex） | 此輪前端版本更新，與 app.js 一致 | 11/05 11:37 | 11/05 12:30 |
+| `.github/workflows/ci.yml`、`tests/run_all_local.sh`（測試接線） | GPT（Codex） | 僅接入本輪新測試，保留全部既有步驟 | 11/05 11:37 | 11/05 12:30 |
 
-> Claude 要改 `app.js` 前必須先等 GPT 解鎖，或在本表協調只改不重疊的函式並寫明範圍。
+> GPT 原本籠統的英文字串鎖改為上述明確範圍。Claude 若移植 PR #20，請先登記不重疊函式；提交前重新讀取最新 develop，以同一基底合併，避免整檔覆蓋。
 
 ## 待確認／待分配
 
@@ -45,16 +47,34 @@
 |---|---|---|
 | PR #20（草稿，目標 `main`） | Claude 在**舊版 main** 上做的修正：登出後散步計時歸零、儲存中按完成打卡不遺失、負數金額 `−NT$`、Esc 關閉對話框、停用／恢復用藥、刪除紀錄（含照片）、Netlify 只改文件就跳過部署與額度檢查。**不會合併到 main**；需逐項比對 develop 是否已有（develop 已有 v33 安全刪除、本機全部刪除等），只移植缺少的部分 | Claude，等 `app.js` 解鎖後 |
 | Netlify 跳過部署規則 | PR #20 的 `scripts/netlify-ignore.sh` 與額度腳本可移植到 develop，避免正式發布後只改文件也耗點 | Claude（只動 `netlify.toml` 時需先鎖） |
-| PR #13–#18、`cursor/*` 分支 | 10/29 後沒有更新，狀態不明 | 請 GPT 標註：已併入 develop／放棄／仍在做 |
+| PR #13–#18、對應 `cursor/*` 分支 | 已逐筆核對，見下表；原提交皆未合併，舊草稿已由新版取代或選擇性移植 | GPT 已標註；本輪不關 PR、不刪分支 |
+
+## PR #13～#18 狀態（11/05 11:34 台灣時間）
+
+GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29；各 head 與本輪基準 develop 的比較皆為 `diverged`，各有 1 個原分支提交未進入 develop 歷史。這能確認「原提交未合併」，不能單憑此判斷功能未移植。下表另參照 [舊分支清理清單](BRANCH_CLEANUP.md) 與各功能交接文件；**已取代／採納部分內容不等於整個模組已驗收完成**。
+
+| PR／分支 | GitHub 狀態 | develop 的內容與後續判定 |
+|---|---|---|
+| [#13 家庭共享](https://github.com/versonever-cpu/PawDays/pull/13)／`cursor/family-sharing-mvp-665d` | 開啟中的草稿；未合併 | **舊草稿已被新版設計取代，非目前工作分支**。新版主照顧者＋逐項權限見 [FAMILY_SHARING.md](FAMILY_SHARING.md)；該文件記載 v28 已套用，但本輪未查正式庫或驗證真實兩帳號流程。PR 內的 `v30-family-actor-approval-required.sql` 不等於新版已套用內容，也不同於離線 v30。 |
+| [#14 實際服藥／紀錄變化提醒](https://github.com/versonever-cpu/PawDays/pull/14)／`cursor/dose-actual-health-cues-b8eb` | 開啟中的草稿；未合併 | **舊草稿已由 develop 後續實作取代，非目前工作分支**。實際服藥時間由 [11/03 批次](CLAUDE_TEN_ITEMS_20261103.md) 與 [Codex CSV 後續](CODEX_FOLLOWUP_20261104.md) 接續；原 PR 的延後狀態、提醒規則及雲端 schema 不可直接當成已接入／已驗收。 |
+| [#15 文件管理](https://github.com/versonever-cpu/PawDays/pull/15)／`cursor/lane-17-documents-8591` | 開啟中的草稿；未合併 | **舊草稿已被新版文件／ZIP v7 實作取代，非目前工作分支**。見 [PET_DOCUMENTS.md](PET_DOCUMENTS.md)；本機可用不代表雲端上傳與 iPhone 實機驗收完成。原 PR 的 ZIP v5 設計不是現行契約。 |
+| [#16 基金／看診包匯出](https://github.com/versonever-cpu/PawDays/pull/16)／`cursor/fund-visit-export-9ad2` | 開啟中的草稿；未合併 | **舊草稿由 develop 分頁、自訂分類、CSV 等後續實作取代，非目前工作分支**。見 [十項前端交接](TEN_FEATURE_IMPLEMENTATION_REVIEW_20261030.md)；原 PR 的多幣別、家庭共同及 PDF 等完整範圍不可一併標成完成。 |
+| [#17 待辦暖杏色](https://github.com/versonever-cpu/PawDays/pull/17)／`cursor/pending-task-color-2f6a` | 開啟中的草稿；未合併 | **相關前端差異與測試已選擇性移植進 develop；原 PR 未直接合併**。見 [V262_VISUAL_FEEDBACK.md](V262_VISUAL_FEEDBACK.md) 的「待完成狀態」及最終驗證；此舊分支不再作為工作基底。 |
+| [#18 自訂追蹤原型](https://github.com/versonever-cpu/PawDays/pull/18)／`cursor/lane-12-custom-track-ccd2` | 開啟中的草稿；未合併 | **預設關閉的舊原型已被後續本機自訂追蹤／ZIP v9 取代，非目前工作分支**。見 [CUSTOM_TRACKERS_20261031.md](CUSTOM_TRACKERS_20261031.md)；雲端支援及正式完整驗收仍不能宣稱完成。 |
+
+本輪保留所有 PR 與分支，未關閉、未刪除，也未標為 GitHub 已合併。上表只描述六個已核對分支，不推論其他 `cursor/*` 分支的工作狀態。
 
 ## 已完成
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| GPT（Codex） | 工作看板及 PR #13～#18 核對 | 六筆皆為開啟中草稿、原提交未合併；#17 已選擇性移植，其他由新版設計取代，保留驗收限制；已明確登記後續開發範圍與 ETA | 11/05 11:37 |
 | Claude（另一工作階段） | 第 3 批十項（`docs/CLAUDE_BATCH3_20261105.md`） | 已推送 develop | 11/05 |
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/05 11:37 GPT（Codex）**：站長要求雙方共用即時工作紀錄並繼續功能開發。本輪領取體重／今日提醒英文及表單邊界，預計 12:30 完成自測；原 app.js 籠統字串鎖縮小為明確函式，讓 Claude 可登記 PR #20 的不重疊範圍。已保留 Claude 最新 12:00 看板內容（雙方時間記錄以原紀錄保留）。環境 git fetch 因代理連線失敗，改以 GitHub 連接器讀取；更新以看板 blob SHA 防止覆蓋。PR #13～#18 的 GitHub 狀態與內容沿革列於上表，未操作正式資料庫、main、部署或分支清理。
 
 - **11/05 12:00 Claude**：站長已轉告 GPT。開始唯讀比對 PR #20；GPT 尚未更新本表，`app.js` 鎖仍視為 GPT 持有。
 
