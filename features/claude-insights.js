@@ -568,5 +568,69 @@ async function b11Startup(){
  try{launchPrompt()}catch(e){insightReport(e)}
 }
 b11Startup();
+/* ── Claude batch 12 (2026-11-05): fixes from the site-wide button/field audit ──
+   ① 44 px tap targets for the batch 10/11 chips, links and arrows.
+   ② Full-width digits (０-９．) typed on a Chinese keyboard are converted before validation; "4,5" in a decimal
+      field and "1,000" in a whole-number field are read as 4.5 and 1000.
+   ③ Clear amount messages: negative, more than 9 digits, or zero (instead of "no scientific notation").
+   ④ Medication and routine dates more than 5 years ahead are refused as a likely year typo.
+   ⑤ Deleting a pet also removes its voice clips and its device-only insight/goal settings, and the opening sound
+      never plays a clip whose pet no longer exists (it used to play under another pet's name). */
+function b12Styles(){if(document.getElementById('b12-styles'))return;const s=document.createElement('style');s.id='b12-styles';
+ /* doubled class: these must win over insight-styles/b11-styles, which may be inserted after this sheet */
+ s.textContent='.insight-chip.insight-chip{min-height:44px}.insight-fill-last.insight-fill-last{min-height:44px;display:inline-flex;align-items:center}.home-order-btns.home-order-btns .mini-button,.voice-row.voice-row .mini-button{min-height:44px}';
+ document.head.appendChild(s)}
+function b12Digits(v){return String(v).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[．。]/g,'.').replace(/[，]/g,',').replace(/[－−]/g,'-').trim()}
+function b12Normalize(form){
+ for(const el of form.querySelectorAll('input')){if(el.disabled||el.type==='number'||el.type==='hidden')continue;
+  const mode=el.inputMode||el.getAttribute('inputmode')||'';if(!['numeric','decimal'].includes(mode)&&el.type!=='tel')continue;
+  let v=b12Digits(el.value);
+  if(mode==='decimal'&&/^\d+,\d{1,2}$/.test(v))v=v.replace(',','.');
+  if(mode==='numeric'&&/^\d{1,3}(,\d{3})+$/.test(v))v=v.replace(/,/g,'');
+  if(v!==el.value)el.value=v}
+}
+function b12Amount(form,type){
+ const el=type==='goal'?form.elements.goal:form.elements.amount;if(!el||el.disabled)return;const v=String(el.value||'').trim();if(!v)return;
+ if(/^-/.test(v))throw Error(uiCopy('金額不能是負數；支出請改用「基金支出」','The amount cannot be negative; record spending as an expense'));
+ if(/^\d+$/.test(v)&&v.replace(/^0+/,'').length>9)throw Error(uiCopy('金額最多 999,999,999 元','The amount can be at most 999,999,999'));
+ if(type!=='goal'&&/^0+(\.0*)?$/.test(v))throw Error(uiCopy('金額需大於 0','The amount must be more than 0'));
+}
+function b12FarDates(form){
+ const limit=addDays(localDate(),5*365);
+ for(const el of form.querySelectorAll('input[type=date]'))if(!el.disabled&&el.value&&el.value>limit)throw Error(uiCopy('日期在 5 年以後（'+el.value+'），請確認年份','The date '+el.value+' is more than 5 years away; check the year'));
+}
+/* Only touch the voice store when this device has saved a clip; never open IndexedDB on an opaque (file/about:blank) page. */
+function b12VoiceUsed(){if(location.origin==='null')return false;try{return !!localStorage.getItem('pawdays-voice-present')}catch{return false}}
+function b12PetsLoaded(){return meta.state.pets.length>0&&(meta.mode!=='cloud'||meta.cloudStatus==='ready')}
+function b12PurgePetPrefs(){
+ try{const ids=new Set(meta.state.pets.map(p=>p.id)),drop=[];
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^pawdays-(insights|fund-goals):/.test(k||''))continue;
+   try{const [mode,user,pet]=JSON.parse(k.slice(k.indexOf(':')+1));if(mode===meta.mode&&user===(meta.user?.id||'guest')&&pet&&!ids.has(pet))drop.push(k)}catch{}}
+  drop.forEach(k=>localStorage.removeItem(k))}catch{}
+}
+const b12VoiceList=voiceList;
+voiceList=async function(){
+ const all=await b12VoiceList();if(!b12PetsLoaded())return all;
+ const ids=new Set(meta.state.pets.map(p=>p.id)),orphans=all.filter(c=>c.pet_id&&!ids.has(c.pet_id));if(!orphans.length)return all;
+ await voiceTx('readwrite',st=>Promise.all(orphans.map(c=>voiceReq(st.delete(String(c.id))))));
+ const pr=voicePrefs();if(orphans.some(c=>c.id===pr.launch_id))b11Write(voicePrefsKey(),{...pr,launch_id:'',play_on_open:false});
+ return all.filter(c=>!orphans.includes(c));
+};
+const b12Splash=voiceSplash;
+voiceSplash=async function(){try{if(voicePrefs().launch_id&&b12VoiceUsed())await voiceList()}catch(e){insightReport(e)}return b12Splash()};
+/* The submit listener runs validateNumericFields before handleSubmit, so conversion and amount messages go there first. */
+const b12BaseNumeric=validateNumericFields;
+validateNumericFields=function(form,...rest){const type=form?.dataset?.form;if(form)b12Normalize(form);if(['fund','fundEdit','goal'].includes(type))b12Amount(form,type);return b12BaseNumeric(form,...rest)};
+const b12BaseSubmit=handleSubmit;
+handleSubmit=async function(form,submitter){
+ const type=form?.dataset?.form;
+ if(form)b12Normalize(form);
+ if(['fund','fundEdit','goal'].includes(type))b12Amount(form,type);
+ if(['medication','medicationEdit','routine'].includes(type))b12FarDates(form);
+ const r=await b12BaseSubmit(form,submitter);
+ if(type==='petDelete'&&b12PetsLoaded()){b12PurgePetPrefs();if(b12VoiceUsed())try{await voiceList()}catch(e){insightReport(e)}}
+ return r;
+};
+b12Styles();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

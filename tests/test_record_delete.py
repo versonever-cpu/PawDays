@@ -103,3 +103,4 @@ print('NOT TESTED: cloud deletion/RLS, family-member permissions, iPhone')
 import runpy
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_insights_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_batch11_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_audit_cases.py'),run_name='__main__')
