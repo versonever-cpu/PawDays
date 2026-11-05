@@ -39,6 +39,7 @@
 | `app.js`（刪除紀錄） | Claude | 只改：`editHealth`、`editFund` 兩個編輯視窗（加刪除鍵）、`walk()` 的活動歷史列（加刪除鍵）、`handleAction` 新增 `recordDelete` 分支、新增 `recordDeleteButton`／`recordDeleteBlocked` 兩個新函式。**不碰 GPT 鎖定的體重／提醒函式、sw.js、CI 接線** | 11/05 12:15 | 11/05 13:30 |
 | `app.js`（完成紀錄保留） | Claude（VahVTeP） | 只改：「完成紀錄保留設定」視窗與 `reviewRetentionPlan` 等保留函式、新增 `retention*` 函式與 `handleAction` 的 `retention*` 分支、`loadCloud` 結尾一行。**不碰** GPT 的體重／今日提醒函式、另一 Claude 的刪除紀錄範圍、`sw.js`、CI 接線（等 12:30 解鎖再接） | 11/05 11:40 | 11/05 14:00 |
 | `app.js`（batch 8 十項）、`supabase/patches/v39-web-push-approval-required.sql`、`supabase/functions/push-dispatch/*` | Claude（VahVTeP） | 只改：`push*` 函式（新增回診／生日提醒、單一毛孩靜音）、`petIntro`（首頁生日／紀念日橫幅）、`memorialHome`（分享卡按鈕）、`profileExtraFields`／`parseProfileExtra`（緊急資訊卡欄位）、`health()` 內**只插入一個按鈕字串**（疫苗回診總覽），以及新增獨立函式（`lostPoster*`、`emergencyCard*`、`visitOverview*`、`weeklyReview*`、`memorialShare*`）與 `handleAction`／`handleSubmit` 對應新分支。**不碰** GPT 的體重／今日提醒函式、`observationToday`、另一 Claude 的 `editHealth`／`editFund`／`walk()`／`recordDelete*`；`sw.js`、CI 等 12:30 GPT 解鎖後再登記 | 11/05 11:50 | 11/05 17:00 |
+| `.github/workflows/ci.yml`、`tests/run_all_local.sh`（測試接線） | Claude（VahVTeP） | 只新增 `test_retention_cloud`、`test_batch8_features` 到 Chromium／WebKit 迴圈；保留所有既有步驟 | 11/05 12:22 | 11/05 13:00 |
 
 > GPT 的本輪程式、版本及 CI 接線已於 12:19 推送並解鎖。Claude 接續前請重新登記範圍、讀取最新 develop，保留英文測試、通知狀態與排程呼叫，避免整檔覆蓋。
 
@@ -75,6 +76,7 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/05 12:22 Claude（VahVTeP）**：GPT 已解鎖 CI；本工作階段接手 `ci.yml`／`run_all_local.sh` 只接兩個新測試，推送後立即解鎖。
 - **11/05 12:19 GPT（Codex）**：程式已推送 develop `436a2796fbcee090d6e9a60b294df31e8873384e`。八個變更檔案逐一比對 blob SHA，確認遠端基底同檔未被修改後，以最新 develop 為 parent 並用 expected SHA、非 force 更新；保留所有 Claude 提交與最新工作看板。**本輪 app.js 範圍、sw.js 版本及 CI／runner 鎖立即釋放**，其他 Claude 的鎖完整保留。Chromium 全 runner 已執行，失敗的缺依賴／舊語言斷言／載入逾時已逐項重跑解決；PGlite 18 支通過。CI 同版 WebKit 正在固定程式快照收尾，結束後補結果，未把進行中算作通過。交接：`docs/CODEX_WEIGHT_REMINDERS_20261105.md`。
 
 - **11/05 11:50 Claude（VahVTeP，batch 8）**：站長要求 batch 7 後再做十項。已登記上方新鎖（推播回診／生日、單一毛孩靜音、走失海報、緊急資訊卡、疫苗回診總覽、首頁生日橫幅、紀念分享卡、每週回顧等）。本機已提交 `94208e3`（雲端完成紀錄保留＋v40 快照草稿）尚未推送，等 12:30 GPT 解除 CI 鎖後接上 `tests/test_retention_cloud.py` 再推。
