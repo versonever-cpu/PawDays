@@ -43,6 +43,7 @@ with sync_playwright() as pw:
     # daily prompt off, timer refused, pet list shows rainbow
     page.evaluate("()=>{const k=Object.keys(__store).find(k=>k.includes('daily'));}")
     assert page.evaluate("dailyReminderDue()") is False
+    page.evaluate("meta.tab='health';render()");assert page.locator('[data-memorial-health]').count()==1
     page.evaluate("meta.tab='walk';render()")
     r=page.evaluate("handleAction('walkToggle').then(()=>'started',e=>e.message)")
     assert '紀念模式' in r and not page.evaluate('meta.activeWalk'),r
@@ -50,6 +51,11 @@ with sync_playwright() as pw:
     assert '🌈 紀念模式' in page.locator('.modal').inner_text()
     page.evaluate("close()")
     print('ok   daily prompts off, timer refused, pet list labelled')
+    cal=page.evaluate("handleAction('medCalendar','m1').then(()=>'opened',e=>e.message)")
+    assert '紀念模式' in cal,cal
+    assert page.evaluate("handleAction('anniversaryCalendar','birthday').then(()=>'ok',e=>e.message)")!='紀念模式中不再加入新的照護提醒到行事曆；紀念日提醒仍可加入'
+    page.evaluate("close()")
+    print('ok   care reminders refused for the calendar, anniversaries still allowed')
     # another pet stays normal
     page.evaluate("""()=>{meta.state.pets.push({id:'p2',name:'阿黃',species:'dog',joined_on:'2025-01-01',fund_target_minor:0});saveGuest();changePet('p2');meta.tab='home';render()}""")
     assert '快速記錄' in page.locator('#screen').inner_text()
@@ -60,6 +66,7 @@ with sync_playwright() as pw:
     page.locator('form[data-form=petEdit] button[type=submit]').first.click();page.wait_for_timeout(200)
     page.evaluate("meta.tab='home';render()")
     assert '快速記錄' in page.locator('#screen').inner_text() and not page.evaluate("currentPet().profile_details.stopped_on")
+    page.evaluate("meta.tab='health';render()");assert page.locator('[data-memorial-health]').count()==0
     assert page.evaluate("JSON.stringify({d:meta.state.diary_entries,m:meta.state.medications})")==before
     assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
     print('ok   clearing the date restores normal mode with records intact')

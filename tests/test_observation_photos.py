@@ -51,6 +51,9 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate(f"handleAction('editObservation','{oid}')")
             page.wait_for_function("document.querySelectorAll('[data-obs-thumb]').length===2")
             page.wait_for_function("[...document.querySelectorAll('[data-obs-thumb]')].every(i=>i.src.startsWith('blob:'))")
+            th=page.locator('[data-obs-thumb]').first;th.click();assert 'obs-thumb-big' in th.get_attribute('class') and th.get_attribute('aria-pressed')=='true'
+            th.press('Enter');assert 'obs-thumb-big' not in (th.get_attribute('class') or '')
+            assert page.locator(F).count()==1,'form stays open'
             page.locator(F+' input[name=obs_photos]').set_input_files([str(t/'c.png'),str(t/'d.png')])
             page.locator(F+' button[type=submit]').click()
             page.wait_for_function("document.querySelector('[data-observation-feedback]')?.textContent.includes('最多 3 張')")
@@ -76,6 +79,22 @@ with tempfile.TemporaryDirectory() as td:
             page.wait_for_function("document.querySelector('#toast')?.textContent.includes('1 張照片未存入')")
             assert page.evaluate('meta.state.media_assets.length')==3
             print('ok   invalid image rejected after the text was saved, with a warning')
+            # 5b. vet pack lists and shows the linked photos; album labels them
+            page.evaluate("close()")
+            page.evaluate("handleAction('vetSummary')")
+            txt=page.locator('#care-handoff-text').input_value()
+            assert '觀察照片 2 張' in txt,txt
+            page.locator('.vet-photos summary').click()
+            page.wait_for_function("document.querySelectorAll('[data-vet-photo]').length===2&&[...document.querySelectorAll('[data-vet-photo]')].every(i=>i.src.startsWith('blob:'))")
+            assert '偏軟' in page.locator('.vet-photos').inner_text()
+            page.evaluate("close();meta.tab='gallery';render()")
+            assert page.locator('.gallery-item', has_text='🩺 觀察').count()==2
+            linked=page.evaluate(f"meta.state.media_assets.find(m=>m.observation_id==='{oid}').id")
+            page.wait_for_function(f"!!meta.photoUrls['{linked}']")
+            page.evaluate(f"handleAction('viewPhoto','{linked}')")
+            assert '附在健康觀察' in page.locator('.modal').inner_text()
+            page.evaluate("close();meta.tab='health';render()")
+            print('ok   vet pack shows observation photos; album labels them')
             # 6. delete observation -> photos remain in album, links cleared
             page.evaluate(f"handleAction('editObservation','{oid}')")
             page.evaluate(f"handleAction('observationDelete','{oid}')")
@@ -84,6 +103,17 @@ with tempfile.TemporaryDirectory() as td:
             assert page.evaluate("meta.state.media_assets.length===3&&meta.state.media_assets.every(m=>!m.observation_id)")
             assert page.evaluate(f"Object.keys(localStorage).every(k=>!String(localStorage.getItem(k)).includes('\"observation_id\":\"{oid}\"'))"),'persisted unlink'
             print('ok   deleting the observation keeps all photos in the album')
+            # 6b. undo a new observation with a photo: the photo stays in the album and the toast says so
+            page.evaluate("handleAction('observation','stool')")
+            page.locator(F+' input[name=status][value=formed]').check()
+            page.locator(F+' input[name=obs_photos]').set_input_files([str(t/'d.png')])
+            page.locator(F+' button[type=submit]').click()
+            page.wait_for_function("meta.state.health_observations.length===1&&meta.state.media_assets.length===4")
+            page.evaluate("handleAction('observationUndo')")
+            page.wait_for_function("meta.state.health_observations.length===0")
+            page.wait_for_function("document.querySelector('#toast')?.textContent.includes('1 張照片仍保留在相簿')")
+            assert page.evaluate("meta.state.media_assets.length===4&&meta.state.media_assets.every(m=>!m.observation_id)")
+            print('ok   undo keeps the photo in the album and says so')
             # 7. backup validation: a photo linked to another pet's observation is refused
             res=page.evaluate("""async()=>{const enc=new TextEncoder();
               const tables={pets:[{id:'p1',name:'狗',species:'dog',joined_on:'2025-01-01'},{id:'p2',name:'貓',species:'cat',joined_on:'2025-01-01'}],diary_entries:[],health_records:[],medications:[],medication_logs:[],fund_transactions:[],walk_sessions:[],care_routines:[],

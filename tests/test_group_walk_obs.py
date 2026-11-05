@@ -28,6 +28,10 @@ with sync_playwright() as pw:
     ev("()=>{__store['pawdays-activity-draft:'+JSON.stringify(['guest',null,'p2'])]='{}'}")
     act('petGroupWalk');msg=act('groupWalkStart');assert '小黑' in msg and '進行中' in msg and draft() is None,msg
     ev("()=>{delete __store['pawdays-activity-draft:'+JSON.stringify(['guest',null,'p2'])]}")
+    ev("()=>{meta.state.pets[1].profile_details={stopped_on:'2026-10-01'};saveGuest()}")
+    act('petGroupWalk');msg=act('groupWalkStart');assert '紀念模式' in msg and '小黑' in msg and draft() is None,msg
+    ev("()=>{delete meta.state.pets[1].profile_details;saveGuest();close()}")
+    print('ok   group walk refused while a member is in memorial mode')
     print('ok   cannot start a group timer while a member already has a single-pet timer')
     act('petGroupWalk');p.locator('.modal input[name=group_walk_type][value=play]').check(force=True)
     assert act('groupWalkStart')=='';d=draft()

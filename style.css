@@ -520,3 +520,10 @@ fieldset{min-width:0;max-width:100%}
 .memorial-stats small,.memorial-stats strong{display:block;font-size:12px}
 .memorial-stats small{color:var(--muted);margin-bottom:4px}
 [data-theme=dark] .memorial-home{background:var(--paper);color:var(--ink);border-color:var(--line)}
+.vet-photos{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.vet-photos summary{font-weight:700;cursor:pointer}
+.vet-photos figure{margin:10px 0}
+.vet-photos img{width:100%;max-height:50dvh;object-fit:contain;border-radius:10px;background:#f1ede6}
+.vet-photos figcaption{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.obs-photo-row img.obs-thumb-big{width:100%;height:auto;max-height:55dvh;object-fit:contain}
+.obs-photo-row figure:has(img.obs-thumb-big){flex-basis:100%}
