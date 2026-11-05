@@ -6711,11 +6711,7 @@ function voiceEditor(clip=null){
   '<button class="button wide" type="submit">'+esc(uiCopy('儲存錄音','Save clip'))+'</button></form></div>');
 }
 function voiceTrimUi(buffer){
-<<<<<<< Updated upstream
  const sheet=document.querySelector('.modal [data-voice-editor]');if(!sheet)return;const form=sheet.querySelector('form[data-form=voiceSave]'),dur=Math.round(buffer.duration*10)/10;/* round: Safari resamples, so a 3 s file can decode as 2.9999 s */
-=======
- const sheet=document.querySelector('.modal [data-voice-editor]');if(!sheet)return;const form=sheet.querySelector('form[data-form=voiceSave]'),dur=Math.floor(buffer.duration*10+0.01)/10;/* +0.01: resampled decodes (WebKit) report 2.9999… for a 3.0 s clip */
->>>>>>> Stashed changes
  sheet._buffer=buffer;sheet.querySelector('[data-voice-stage=record]')?.setAttribute('hidden','');form.hidden=false;
  for(const n of ['start','end']){form.elements[n].max=String(dur)}form.elements.start.value='0';form.elements.end.value=String(Math.min(dur,VOICE_MAX));
  form.querySelector('[data-voice-length]').textContent=uiCopy('原始長度 '+dur.toFixed(1)+' 秒；剪輯後最長 10 秒。','Original '+dur.toFixed(1)+' s; up to 10 s after trimming.');voiceTrimSync(form);

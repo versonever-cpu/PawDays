@@ -126,11 +126,7 @@ with tempfile.TemporaryDirectory() as td:
                 # Pick a 3-second file, trim 0.5–2.5 s, save.
                 modal().locator('[data-voice-file]').set_input_files(str(sample))
                 page.wait_for_selector('form[data-form=voiceSave]:not([hidden])',timeout=10000)
-<<<<<<< Updated upstream
                 vl=modal().locator('[data-voice-length]').inner_text();assert '原始長度 3.0 秒' in vl,vl
-=======
-                vl=modal().locator('[data-voice-length]').inner_text();assert '原始長度 3.0 秒' in vl,vl+' | decoded '+str(page.evaluate("document.querySelector('.modal [data-voice-editor]')?._buffer?.duration"))
->>>>>>> Stashed changes
                 page.evaluate("""()=>{const f=document.querySelector('form[data-form=voiceSave]');f.elements.start.value='0.5';f.elements.start.dispatchEvent(new Event('input',{bubbles:true}));f.elements.end.value='2.5';f.elements.end.dispatchEvent(new Event('input',{bubbles:true}))}""")
                 assert '剪輯後 2.0 秒' in modal().locator('[data-voice-cut]').inner_text()
                 # Range guard: an end before start is pushed to keep at least 0.5 s.
