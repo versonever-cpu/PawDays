@@ -35,7 +35,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `app.js`（體重／今日提醒英文字串與驗證） | GPT（Codex） | `quickWeightForm`、`weightAxisModal`、`dailyReminderModal`、`dailyMissingModal` 及對應驗證文案；必要版本常數。**不改 PR #20 的登出、打卡交易、基金格式、Esc、用藥停用或刪除邏輯** | 11/05 11:37 | 11/05 12:30 |
+| `app.js`（體重／今日提醒英文字串與驗證） | GPT（Codex） | `quickWeightForm`、`quickUndoNotice`、`weightTrend`、`weightAxisModal`、`dailyReminderBanner`、`dailyReminderModal`、`dailyMissingModal`、對應 submit 驗證／回饋文案，以及 `observationToday` 提醒入口文案；新增局部顯示／驗證輔助函式；必要版本常數。**不改 PR #20 的登出、打卡交易、基金格式、Esc、用藥停用或刪除邏輯** | 11/05 11:37 | 11/05 12:30 |
 | `sw.js`（快取版本） | GPT（Codex） | 此輪前端版本更新，與 app.js 一致 | 11/05 11:37 | 11/05 12:30 |
 | `.github/workflows/ci.yml`、`tests/run_all_local.sh`（測試接線） | GPT（Codex） | 僅接入本輪新測試，保留全部既有步驟 | 11/05 11:37 | 11/05 12:30 |
 | `app.js`（刪除紀錄） | Claude | 只改：`editHealth`、`editFund` 兩個編輯視窗（加刪除鍵）、`walk()` 的活動歷史列（加刪除鍵）、`handleAction` 新增 `recordDelete` 分支、新增 `recordDeleteButton`／`recordDeleteBlocked` 兩個新函式。**不碰 GPT 鎖定的體重／提醒函式、sw.js、CI 接線** | 11/05 12:15 | 11/05 13:30 |
