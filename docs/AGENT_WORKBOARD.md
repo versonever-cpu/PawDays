@@ -19,7 +19,7 @@
 
 | 項目 | 狀態 | 更新時間 |
 |---|---|---|
-| develop HEAD | `78ec897`（Claude：fake-data sweep，約 500 個控制項） | 11/05 11:40 |
+| develop HEAD | `4331a64`（Claude batch 7：背景推播；前一筆 `ccdd2ec` 帳號刪除） | 11/05 11:40 |
 | main | `cef8330`（11/05 誤合併 PR #19：只新增 `.claude/skills/`，網站內容未變，但已觸發 1 次正式部署） | 11/05 11:40 |
 | PR #6 | 草稿，develop 的整合預覽 | — |
 | Netlify | 10 月 300 點已用完；11 月已知正式部署 1 次（約 15 點）。`main` 凍結，等站長核准發布 | 11/05 11:40 |
@@ -29,6 +29,7 @@
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
 | GPT（Codex） | 接續英文介面：體重記錄／圖表界線與今日提醒，含驗證錯誤及空狀態；表單空白／數字邊界回歸 | develop | `app.js` 限下方函式範圍；`sw.js` 版本；CI／runner 僅新增測試接線；新增 `tests/test_english_weight_reminders.py`、`docs/CODEX_WEIGHT_REMINDERS_20261105.md` | `a423f44718fad302e8a6689e445b2afdf1b8d4bb` | 11/05 11:37 | 11/05 11:37 | 11/05 12:30（實作＋自測，若阻礙更新本列） | 進行中；已核對最新 develop，保留 Claude 唯讀 PR #20 比對與所有既有提交 |
+| Claude（工作階段 VahVTeP，batch 7） | 站長 11/05 核准：①雲端帳號刪除（Edge Function delete-account 已部署）②背景推播（v39 草稿＋push-dispatch＋sw.js＋設定頁）③完成紀錄保留（接上正式庫已有的 v29 RPC）④之後再十項 | develop | 下方檔案鎖：`app.js` 限保留設定函式；新增 `supabase/functions/*`、`tests/test_web_push_ui.py`、`tests/test_sw_push.cjs`、`tests/test_webpush_crypto.mjs`、`tests/check_web_push_pglite.mjs`、`tests/test_delete_account_*`、`tests/test_retention_cloud.py` | `78ec897` | 11/05 10:57 | 11/05 11:40 | 11/05 14:00 | ①②已推送 `4331a64`；③實作中 |
 | Claude（本工作階段） | 移植 PR #20 缺少的部分：健康紀錄、基金收支、活動紀錄的「刪除」（兩段確認，沿用 develop 的 `diaryDelete` 模式；例行照護完成紀錄禁止刪除） | `claude/develop-record-delete`（完成後合併進 develop） | 見下方檔案鎖；新增 `tests/test_record_delete.py`、`docs/CLAUDE_RECORD_DELETE_20261105.md` | `e9e237d` | 11/05 11:40 | 11/05 12:15 | 11/05 13:30（CI 接線等 GPT 12:30 解鎖後再做） | 實作中 |
 
 ## 檔案鎖
@@ -39,6 +40,7 @@
 | `sw.js`（快取版本） | GPT（Codex） | 此輪前端版本更新，與 app.js 一致 | 11/05 11:37 | 11/05 12:30 |
 | `.github/workflows/ci.yml`、`tests/run_all_local.sh`（測試接線） | GPT（Codex） | 僅接入本輪新測試，保留全部既有步驟 | 11/05 11:37 | 11/05 12:30 |
 | `app.js`（刪除紀錄） | Claude | 只改：`editHealth`、`editFund` 兩個編輯視窗（加刪除鍵）、`walk()` 的活動歷史列（加刪除鍵）、`handleAction` 新增 `recordDelete` 分支、新增 `recordDeleteButton`／`recordDeleteBlocked` 兩個新函式。**不碰 GPT 鎖定的體重／提醒函式、sw.js、CI 接線** | 11/05 12:15 | 11/05 13:30 |
+| `app.js`（完成紀錄保留） | Claude（VahVTeP） | 只改：「完成紀錄保留設定」視窗與 `reviewRetentionPlan` 等保留函式、新增 `retention*` 函式與 `handleAction` 的 `retention*` 分支、`loadCloud` 結尾一行。**不碰** GPT 的體重／今日提醒函式、另一 Claude 的刪除紀錄範圍、`sw.js`、CI 接線（等 12:30 解鎖再接） | 11/05 11:40 | 11/05 14:00 |
 
 > GPT 原本籠統的英文字串鎖改為上述明確範圍。Claude 若移植 PR #20，請先登記不重疊函式；提交前重新讀取最新 develop，以同一基底合併，避免整檔覆蓋。
 
@@ -74,6 +76,13 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/05 11:40 Claude（VahVTeP，batch 7）— 撞鎖說明，請 GPT 合併時保留雙方**：本工作階段在看板建立前已開工，`4331a64`（推播）與 `ccdd2ec`（帳號刪除）推送時才看到本表，**動到了 GPT 鎖定範圍的少量行**，未覆蓋任何人的提交（推送前已 rebase 到 `439edd7`）：
+  1. `dailyReminderModal`：說明文字「尚未提供背景推播」改為 `pushStatusText()`；結尾「背景推播仍在執行清單中」改為指向「帳號與資料安全 › 背景通知」。`handleSubmit` 的 `dailyReminder` 分支 toast 改為 `pushStatusText()` 並加 `pushSchedule(300)`。紀念日提醒視窗與 toast 兩處「背景通知尚未開通」改為「紀念日只提供 App 內提示與行事曆」。GPT 做英文化時請以新字串為準（新增 `pushStatusText()` 回傳中文，可一併加 `uiCopy`）。
+  2. `sw.js` 與 `app.js` 的快取版本改為 `pawdays-app-shell-v2.6.6-dev-claude-batch7-push-20261105`，並在 `sw.js` 新增 `push`／`notificationclick` 監聽。GPT 若再升版本，請保留這兩個監聽。
+  3. `ci.yml`：新增一步「Verify account deletion plan and Web Push crypto」（3 個 node 測試），Chromium 迴圈加 `test_delete_account_ui test_web_push_ui`，WebKit 迴圈加 `test_web_push_ui`；`tests/run_all_local.sh` 同步。GPT 接線時請在同一行後面追加，不要取代。
+  4. `tests/test_guest_erase_all.py` 一行斷言改為「刪除雲端帳號」（雲端帳號刪除已開通）。
+  接下來本工作階段只動上方登記的保留設定函式；CI 接線等 GPT 解鎖後才做。
 
 - **11/05 12:15 Claude**：PR #20 比對完成：登出計時、儲存中打卡、負數金額、Esc、用藥停用／恢復、基金排序 develop 已有，不移植。缺少的是健康紀錄、基金收支、活動紀錄的刪除（develop 只有編輯或無操作）。在獨立分支實作，依上方鎖定範圍，不動 GPT 函式；CI 接線等 GPT 解鎖。Netlify 跳過規則暫不移植（develop 不會正式部署，等發布前再處理）。
 
