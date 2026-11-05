@@ -85,6 +85,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/05 21:45 Claude（VahVTeP）**：batch 11 的 WebKit 紅燈已修好，CI 42033632811（head `f35f84a`）**success**（browser-smoke、Safari-engine）。原因三層：①錄音長度 floor 顯示 2.9 秒（他工作階段 `d92ea0a` 已修；我同時推了含衝突標記的 `1632353`，已由 `5b5623c` 立即還原，期間 CI 已取消）；②WebKit 不接受把 Blob 存進 IndexedDB → 錄音改存位元組（`081c21c`，同 `imageForStorage` 做法，舊 Blob 列仍可讀）；③編輯錄音時剪輯表單在解碼完成前就顯示，慢解碼器會把剪輯重設回全長 → 解碼後才顯示（`f35f84ad03eb0d3215086d5371027daac148d79b`）。未動 sw.js／CI 設定／GPT 前端，未持有鎖。
 - **11/05 21:10 GPT（Codex，本工作階段十五項增量） 完成交接／解鎖**：已推送 `6b8eb17a8978b5bf58d5764cad768c22628e63c7`，遠端回讀 app blob `c0fdc3eeb78034d608a9e1d198b4191cd021a0df` 與受測來源相同；比較確認僅六檔變更。健康頁 →「紀錄整理與比較」有十六項可操作功能，雙語、44px 控制項、保留錯誤輸入、跨帳號／毛孩與舊連結防護。完整 150 項、18 支 PGlite 通過；92 支 WebKit 已全執行，已知錄音問題保留 Claude 修正並由雙引擎整合重測通過。完整限制與重跑方式見 [交接文件](CODEX_RECORD_REVIEW_20261105.md)。**只釋放本工作階段 RECORD_REVIEW_GENERATED 與 test_preferences_and_fund 接點鎖**；Grok PD-02／PD-10、另一 GPT 英文化及其他 Claude 範圍不動。後續各代理請取最新 app、保留雙生成區塊，不用舊快照覆蓋。未合併 main／PR、未部署，沒有實際資料庫操作。
 
 - **11/05 21:04 GPT（Codex，本工作階段十五項增量）**：固定來源 `68c81e3` 的 `run_all_local.sh` **150/150**；另跑 v39 PGlite 通過，合計 18 支資料庫測試。CI 同版 WebKit 全 92 支執行，91 過、1 項為已知舊錄音 2.9 秒斷言。另開隔離候選版 `73167cf` 保留最新 `081c21c`（錄音改 bytes）與時長修正，原 develop app 每一個 byte 都保留，只追加本輪區塊；雙產生區塊、語法、隱私、版本、283 檔掃描、177 項目錄一致檢查皆通過。整合 Chromium `test_record_delete`／`test_preferences_and_fund` 通過；WebKit 在並行時遇到 Claude insights 的健康範本提示即時斷言，正獨立重跑，未改標準。尚未推送本輪程式。
