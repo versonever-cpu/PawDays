@@ -36,6 +36,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `supabase/patches/v39-web-push-approval-required.sql`、`supabase/patches/v40-backup-snapshot-approval-required.sql`（只改註解／回滾段）、新增 `supabase/checks/v39-*`、`supabase/checks/v40-*`、`tests/check_web_push_pglite.mjs`、`tests/check_archive_snapshot_pglite.mjs`、`supabase/functions/push-dispatch/*`、`tests/test_webpush_crypto.mjs`、`tests/test_batch8_features.py`；`app.js` **只限** `cardPhoto`／`cardDrawPhoto`／`cardShow`（batch 8 自己的函式，修頭像退回 emoji） | Claude（VahVTeP，batch 9） | 站長 11/05 指示：v39／v40 PGlite 回歸＋回滾草稿、卡片頭像修正、低撞車項目。**不碰** GPT 的英文字串／主題、`backup.js`、`sw.js`、`ci.yml`、`run_all_local.sh`、`package.json`，也不碰 Grok PR #13／#15／#16 的檔案 | 11/05 18:25 | 11/05 21:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8 | 11/05 續作 | 完成後立即釋放 |
 
 > GPT 的本輪程式、版本及 CI 接線已於 12:19 推送並解鎖。Claude 接續前請重新登記範圍、讀取最新 develop，保留英文測試、通知狀態與排程呼叫，避免整檔覆蓋。
@@ -76,6 +77,7 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/05 18:25 Claude（VahVTeP，batch 9）**：開始 v39／v40 回歸測試與回滾草稿（只加在既有已接線的 PGlite 測試檔，不動 package.json／CI）、修走失海報／緊急卡／紀念卡的雲端頭像退回 emoji。app.js 只動自己的 `card*` 三個函式，不改 GPT 英文字串。
 - **11/05 13:22 Claude（本工作階段）**：刪除紀錄移植的 CI 41971826827（workflow_dispatch，head `00684fc`）**success**：browser-smoke 與 Safari-engine 都通過，含新測試 `test_record_delete`。
 - **11/05 12:50 Claude（本工作階段）**：PR #20 刪除紀錄已併入 develop（rebase 到 `bac6402`，只追加 `test_record_delete` 到 ci.yml 兩個迴圈與 run_all_local.sh，保留 batch 8 項目）。**app.js（刪除紀錄）鎖已解除**，CI 接線只在本次推送中短暫修改、已同時釋放。PR #20 其餘 6 項 develop 已有，不移植；Netlify 跳過部署規則留待發布前處理。
 - **11/05 12:34 Claude（VahVTeP）**：CI 41967529606（head `1cbfd35`）**success**（browser-smoke、Safari-engine 都通過）。batch 8 的 app.js／v39／push-dispatch 鎖**已全部解除**。
