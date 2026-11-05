@@ -1,7 +1,7 @@
 """Fund ledger lane (PD-15) and vet-pack CSV/PDF (PD-16-06).
 
 Loads features/*.js before app.js. Fake guest data only.
-PD-15-07 is not implemented; the page only says the template is undecided.
+PD-15-07 templates do not post until the owner confirms, and they are TWD only.
 """
 from pathlib import Path
 import os, shutil
@@ -12,7 +12,7 @@ def boot(page):
     page.set_content((ROOT/'index.html').read_text())
     page.add_style_tag(content=(ROOT/'style.css').read_text())
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}});window.PAWDAYS_CONFIG={}}""")
-    for name in ('features/fund-ledger.js','features/visit-pack-export.js','app.js'):
+    for name in ('features/fund-ledger.js','features/fund-templates.js','features/visit-pack-export.js','app.js'):
         page.add_script_tag(content=(ROOT/name).read_text())
 
 with sync_playwright() as pw:
@@ -28,7 +28,8 @@ with sync_playwright() as pw:
     assert '不保管資金' in role and '不提供轉帳' in role
     assert page.locator('[data-action=fundTransfer]').count()==0
     assert '記帳貓' in page.locator('[data-fund-pet]').inner_text()
-    assert '尚未定案' in page.locator('[data-fund-recurring]').inner_text()
+    recurring=page.locator('[data-fund-recurring]').inner_text()
+    assert '不會自動入帳' in recurring and '新台幣' in recurring and '尚未定案' not in recurring
     assert page.locator('.fund-month').count()==0
 
     def expense(amount,cat,note='',date=None,attribution=None,currency=None):
@@ -200,6 +201,56 @@ with sync_playwright() as pw:
         assert page.locator('[data-action=shareCareText]').is_visible()
         assert page.locator('.modal').evaluate('(n)=>n.scrollWidth<=n.clientWidth+1'),width
         page.evaluate('close()')
+    page.set_viewport_size({'width':390,'height':844})
+    page.evaluate("""()=>{
+      const feb=PawDaysFundTemplates.addPeriod('2026-01-31','month',1);
+      const leap=PawDaysFundTemplates.addPeriod('2024-02-29','year',1);
+      if(feb!=='2026-02-28'||leap!=='2025-02-28')throw Error(feb+' '+leap);
+      meta.currentPet=meta.state.pets[0].id;meta.tab='fund';render();
+    }""")
+    before_count=page.evaluate('meta.state.fund_transactions.length')
+    before_figure=page.locator('.figure').inner_text()
+    page.locator('[data-action=fundTemplateEdit]:not([data-id])').click()
+    form=page.locator('form[data-form=fundTemplate]')
+    form.locator('[name=name]').fill('每月飼料')
+    form.locator('[name=amount]').fill('1500')
+    form.locator('.fund-cats label:has([value=飼料零食])').click()
+    form.locator('[name=group]').select_option('home')
+    assert form.locator('[name=currency]').count()==0
+    form.locator('button[type=submit]').click()
+    form.wait_for(state='detached')
+    assert page.evaluate('meta.state.fund_transactions.length')==before_count
+    assert page.locator('.figure').inner_text()==before_figure
+    assert '待記 2026-10-29' in page.locator('[data-fund-template-due]').inner_text()
+    assert '家庭共同' in page.locator('[data-fund-template]').inner_text()
+    page.locator('[data-action=fundTemplateQueue]').click()
+    assert page.evaluate('meta.state.fund_transactions.length')==before_count
+    page.locator('[data-action=fundTemplatePost]').click()
+    posting=page.locator('form[data-form=fundTemplatePost]')
+    assert posting.locator('[name=currency]').count()==0
+    assert posting.locator('[name=amount]').input_value()=='1500'
+    assert posting.locator('[name=attribution][value=home]').is_checked()
+    assert posting.locator('[name=ledger_pet]').input_value()==page.evaluate('currentPet().id')
+    posting.locator('button[type=submit]').click()
+    posting.wait_for(state='detached')
+    posted=page.evaluate("""()=>{const row=meta.state.fund_transactions.at(-1);return {count:meta.state.fund_transactions.length,amount:row.amount_minor,...PawDaysFundLedger.parseNote(row.note)}}""")
+    assert posted['count']==before_count+1 and posted['amount']==150000 and posted['currency']=='TWD' and posted['category']=='飼料零食' and posted['attribution']=='home'
+    assert '2026-11-29' in page.locator('[data-fund-template-due]').inner_text()
+    page.locator('[data-action=fundTemplateSkip]').click()
+    assert '2026-12-29' in page.locator('[data-fund-template-due]').inner_text()
+    assert page.evaluate('meta.state.fund_transactions.length')==before_count+1
+    page.locator('[data-action=fundTemplatePause]').click()
+    assert page.locator('[data-action=fundTemplatePost]').count()==0
+    assert '已暫停' in page.locator('[data-fund-template-due]').inner_text()
+    page.locator('[data-fund-template] [data-action=fundTemplateEdit]').click()
+    page.locator('[data-action=fundTemplateDelete]').click()
+    page.locator('form[data-form=fundTemplateDelete] button[type=submit]').click()
+    page.locator('form[data-form=fundTemplateDelete]').wait_for(state='detached')
+    assert page.locator('[data-fund-template]').count()==0
+    assert page.evaluate("""()=>meta.state.fund_transactions.some(r=>PawDaysFundLedger.parseNote(r.note).category==='飼料零食'&&r.amount_minor===150000)""")
+    page.set_viewport_size({'width':320,'height':844})
+    page.evaluate("meta.tab='fund';render()")
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     assert not errors,errors
     browser.close()
 print('PASS lane 15/16: fund page, pet default, categories, currency, CSV BOM and print HTML')

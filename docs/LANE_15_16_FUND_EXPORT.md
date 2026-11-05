@@ -30,17 +30,13 @@
 
 ### PD-15-07 重複支出範本
 
-未定案，也沒有做自動記帳。畫面上只提示「尚未定案，現在不會自動產生週期支出」。
+持有人已定案要做（PR #9 清單 v1.7，Wave 2）。這輪有可用的範本，但清單沒有勾成完成，也還沒有 iPhone 實機驗收。
 
-建議草稿（給持有人決定，不是規格定案）：
+範本存在這台裝置（依帳號分開），不進 ZIP，也不新增資料庫欄位。可以設定名稱、每 1–12 週／月／年、新台幣金額、分類、第一次日期。毛孩可留空，留空時記帳再用當時的毛孩。群組可留空，或標成家庭共同。寵物群組名冊（PD-24-01）還沒有做，這裡不能新建照顧群組，也不會變成家庭共享權限。
 
-- 若以後要做，範本只負責預填下一筆，使用者每次確認才寫成一筆基金紀錄。
-- 不自動在每月產生支出，不把尚未確認的範本算進餘額。
-- 可暫停、可跳過；刪除範本不刪已經保存的歷史。
-- 幣別、分類、歸屬沿用本輪寫在備註裡的模型。
-- 不連結銀行或信用卡，也不做成轉帳。
+首發幣別只有新台幣。範本表單與「記下一筆」都沒有其他幣別。
 
-在持有人寫下採用或不採用之前，不要把這份草稿說成已實作。
+範本不會自動入帳，也沒有確認前不算進餘額。畫面上會產生下次待記。按「記下一筆」仍要再確認，才寫成一筆支出，並把待記往後推一期。月底會對齊，例如 1 月 31 日的每月範本，2 月是 2 月 28 日或 29 日。「這次不記」只推後日期。暫停後不會出現記帳按鈕。刪除範本不會刪掉已經記過的支出。
 
 ### PD-16-06 看診包 PDF／CSV
 
@@ -58,12 +54,12 @@
 - 自訂分類清單不跟著 ZIP 走。換裝置後，舊紀錄仍看得到名稱，但新裝置的選項要再設定。
 - 雲端沒有新欄位。換幣別與換算資訊只活在 `note` 裡，長度上限仍是 300 字。
 - 匯率不會更新，也不會改餘額。
-- 重複支出沒有產品決定。
-- 清單檔這輪故意沒改，所以清單狀態不會自動出現這些證據。
+- 重複支出範本只在這台裝置，不會跟著 ZIP，也不會在背景自動入帳。寵物群組名冊仍未做。
+- 清單檔這輪故意沒改，所以清單狀態不會自動出現這些證據。PD-15-07 沒有勾成完成。
 
 ## 這輪實際跑過的檢查
 
-- `node --check`：`app.js`、`backup.js`、`sw.js`、`config.js`、`features/fund-ledger.js`、`features/visit-pack-export.js`，以及建置後的 `dist/app.js`。
+- `node --check`：`app.js`、`backup.js`、`sw.js`、`config.js`、`features/fund-ledger.js`、`features/fund-templates.js`、`features/visit-pack-export.js`，以及建置後的 `dist/app.js`。
 - `python3 features/bundle_for_netlify.py` 之後，`dist` 裡仍只有原來的十個瀏覽器檔。
 - `python tests/test_lane_15_16_fund_export.py`（CI 既有步驟 `tests/test_fund_categories.py` 會轉呼叫這支，所以不用改 workflow）。同一套也用這支 CI 入口再跑過一次。
 - 回歸：`tests/test_local_ui.py`、`tests/test_reports_themes.py`、`tests/test_batch_observations.py`、`tests/test_preferences_and_fund.py`、`tests/test_v262_maintenance.py`、`tests/test_memories_calendar.py`。這些測試沒有載入 `features/`，用來確認舊的記帳與看診分享還在。

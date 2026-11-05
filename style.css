@@ -198,6 +198,13 @@ input[type=date].input::-webkit-date-and-time-value,input[type=time].input::-web
 .fund-catalog small,.fund-custom small{color:var(--muted)}
 .vet-export{margin-top:8px}
 .vet-export .button{min-height:48px}
+.fund-templates{margin:14px 0}
+.fund-templates h3{font-size:16px;margin-bottom:6px}
+.fund-template{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;background:var(--paper)}
+.fund-template strong,.fund-template small{display:block}
+.fund-template small{color:var(--muted);margin-top:4px;line-height:1.5}
+.fund-template-actions .button,.fund-templates>.button,.fund-template-pause{min-height:44px}
+.fund-template-pause{display:flex;align-items:center;gap:8px;margin-top:12px}
 .dose-title{margin:0;font-weight:700;font-size:16px;color:var(--ink)}.dose-title span{font-weight:500;font-size:13px;color:var(--muted);margin-left:6px}
 .dose-head{margin:14px 0 8px}
 .quick-minutes{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 4px}

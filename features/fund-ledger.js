@@ -274,7 +274,7 @@
   return ui.heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。')+
    '<p class="caption" data-fund-role>基金分頁是記帳與醫療預備金紀錄，不保管資金，也不提供轉帳。</p>'+
    '<p class="caption" data-fund-pet>記帳預設記入目前毛孩：'+esc(pet.name)+'。家庭共同支出要另外明確選擇，不會變成沒有歸屬。</p>'+
-   '<p class="caption" data-fund-recurring>重複支出範本尚未定案，現在不會自動產生週期支出。</p>'+
+   (global.PawDaysFundTemplates&&bridge.templateKey?global.PawDaysFundTemplates.sectionHtml(bridge):'<p class="caption" data-fund-recurring>重複支出範本尚未定案，現在不會自動產生週期支出。</p>')+
    '<div class="panel"><p class="caption">目前新台幣記帳餘額</p><div class="figure">'+formatTwd(net)+'</div>'+foreignHtml+'<div class="stat" style="margin-top:11px"><small>儲蓄目標 '+formatTwd(goal)+'</small><small>'+pct.toFixed(0)+'%</small></div><div class="progress"><span style="width:'+pct+'%"></span></div><p class="caption">目標只對照新台幣帳面。</p><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button></div>'+
    '<div class="two-buttons fund-actions" style="margin-top:12px"><button class="button" type="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" type="button" data-action="fundExpense">－ 記錄支出</button></div>'+
    '<div class="fund-actions"><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button><button type="button" class="button outline wide" data-action="fundCategories">管理支出分類</button></div>'+

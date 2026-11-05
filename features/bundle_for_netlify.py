@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
-SOURCES = ('features/fund-ledger.js', 'features/visit-pack-export.js')
+SOURCES = ('features/fund-ledger.js', 'features/fund-templates.js', 'features/visit-pack-export.js')
 
 
 def main():
