@@ -76,9 +76,14 @@ with sync_playwright() as pw:
     assert 'memorialWord"' not in ro['old'] and '版本較舊' in ro['old']
     assert 'data-form="memorialWord"' in ro['ok']
     print('ok   family members and old cloud schema are read-only')
+    page.evaluate("meta.tab='walk';render()")
+    assert page.locator('[data-memorial-walk]').count()==1 and page.locator('[data-action=walkToggle]').count()==0
+    assert page.locator('[data-action=addActivity]').count()==1
+    print('ok   memorial walk tab: no start button, backfill still available')
     # normal pet: no words section
     page.evaluate("""()=>{meta.state.pets.push({id:'p2',name:'阿黃',species:'dog',joined_on:'2025-01-01',fund_target_minor:0});saveGuest();changePet('p2');meta.tab='home';render()}""")
     assert page.locator('.memorial-words').count()==0
+    page.evaluate("meta.tab='walk';render()");assert page.locator('[data-action=walkToggle]').count()==1
     assert not errors,errors
     browser.close()
 print('PASS memorial words and comfort, round avatar')
