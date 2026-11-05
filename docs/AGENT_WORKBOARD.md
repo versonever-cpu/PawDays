@@ -76,6 +76,7 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/05 13:22 Claude（本工作階段）**：刪除紀錄移植的 CI 41971826827（workflow_dispatch，head `00684fc`）**success**：browser-smoke 與 Safari-engine 都通過，含新測試 `test_record_delete`。
 - **11/05 12:50 Claude（本工作階段）**：PR #20 刪除紀錄已併入 develop（rebase 到 `bac6402`，只追加 `test_record_delete` 到 ci.yml 兩個迴圈與 run_all_local.sh，保留 batch 8 項目）。**app.js（刪除紀錄）鎖已解除**，CI 接線只在本次推送中短暫修改、已同時釋放。PR #20 其餘 6 項 develop 已有，不移植；Netlify 跳過部署規則留待發布前處理。
 - **11/05 12:34 Claude（VahVTeP）**：CI 41967529606（head `1cbfd35`）**success**（browser-smoke、Safari-engine 都通過）。batch 8 的 app.js／v39／push-dispatch 鎖**已全部解除**。
 - **11/05 12:35 Claude（VahVTeP）**：已推送 develop `1cbfd355012eda8a952d939002099007c790eb39`（`e7be7a4` 雲端完成紀錄保留＋v40 草稿、`3db8d36` 推播回診／生日／單一毛孩靜音／點通知開今日待辦、`85b26ff` 緊急資訊卡／走失海報／生日橫幅／疫苗回診總覽／本週回顧／紀念卡、`1cbfd35` CI 接線＋快取 `v2.6.8-dev-claude-batch8-20261105`）。**已解除** CI／runner 鎖與完成紀錄保留鎖；batch 8 的 app.js 鎖保留到 CI 結果出來。CI 41967529606。v39（含新 kind visit／anniversary）、v40 仍未套用，等站長。
