@@ -1,14 +1,19 @@
 """Claude batch 10 (2026-11-05): insights and entry shortcuts, verified with fake local data only.
 Real IndexedDB on a local origin; no cloud. Covers the 16 items in docs/CLAUDE_BATCH10_20261105.md."""
 from pathlib import Path
-import os, shutil, tempfile, datetime, subprocess
+import os, shutil, tempfile, datetime
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[2]
 # The browser copy in app.js must match features/claude-insights.js (no CI file edit needed).
-subprocess.run(['node','scripts/sync_claude_insights.cjs','--check'],cwd=ROOT,check=True)
+# Checked in Python so it also runs in the WebKit CI container, which has no node.
+_start='/* BEGIN GENERATED CLAUDE INSIGHTS — edit features/claude-insights.js */';_end='/* END GENERATED CLAUDE INSIGHTS */'
+_app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-insights.js').read_text().rstrip()
+assert _app.count(_start)==1 and _app.count(_end)==1,'generated insights markers missing'
+assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_insights.cjs before testing'
+print('PASS claude insights block in app.js matches features/claude-insights.js')
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 with tempfile.TemporaryDirectory() as td:

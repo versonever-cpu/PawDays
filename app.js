@@ -6498,10 +6498,12 @@ function insightDecorate(){
 }
 const insightBaseRender=render,insightBaseAction=handleAction,insightBaseSubmit=handleSubmit;
 const INSIGHT_ACTIONS={insightFundYear:insightFundYear,insightFundTop:insightFundTop,insightBudget:insightBudgetSheet,insightRepeatExpense:insightRepeatExpense,insightHealthKind:insightHealthKind,insightWeight:insightWeight,insightHealthCopy:insightHealthCopy,insightGoal:insightGoalSheet,insightActivityWeeks:insightActivityWeeks,insightActivityHours:insightActivityHours,insightOverview:insightOverview};
-render=function(...args){const r=insightBaseRender.apply(this,args);try{insightStyles();insightDecorate()}catch(e){console.error('insights',e)}return r};
+/* An insight decoration failure must never break the page; rethrow outside so it still shows in dev tools/tests (no console call: see tests/audit_frontend_privacy.cjs). */
+function insightReport(e){setTimeout(()=>{throw e},0)}
+render=function(...args){const r=insightBaseRender.apply(this,args);try{insightStyles();insightDecorate()}catch(e){insightReport(e)}return r};
 handleAction=async function(action,id,...rest){
  if(Object.hasOwn(INSIGHT_ACTIONS,action)){const r=await INSIGHT_ACTIONS[action](id);insightEnhanceSheet(document.querySelector('.modal'));return r}
- const r=await insightBaseAction(action,id,...rest);try{insightEnhanceSheet(document.querySelector('.modal'))}catch(e){console.error('insights',e)}return r;
+ const r=await insightBaseAction(action,id,...rest);try{insightEnhanceSheet(document.querySelector('.modal'))}catch(e){insightReport(e)}return r;
 };
 handleSubmit=async function(form,submitter){
  const type=form.dataset.form;
