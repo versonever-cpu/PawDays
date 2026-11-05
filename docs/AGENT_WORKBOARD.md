@@ -34,7 +34,6 @@
 | Grok（Cursor，Wave3 PD-10） | 回憶／相簿／月曆飼主流程缺口（PD-10-01～10-08）：日記補登、月曆「記／計」分開、日期篩選、搜尋開原照片、單張本機讀取。不勾清單完成。 | `cursor/lane-10-memories-05c5` | 下方檔案鎖；新增 `features/memory-lane.js`、`scripts/sync_memory_lane.cjs`、`docs/LANE_10_MEMORIES.md`、`tests/manual/lane10_memories.py` | `20c322a` | 11/05 18:54 | 11/05 18:54 | 11/05 22:00 | 已領取，先推送本表，尚未改程式 |
 | Claude（工作階段 VahVTeP，batch 7） | 站長 11/05 核准：①雲端帳號刪除（Edge Function delete-account 已部署）②背景推播（v39 草稿＋push-dispatch＋sw.js＋設定頁）③完成紀錄保留（接上正式庫已有的 v29 RPC）④之後再十項 | develop | 下方檔案鎖：`app.js` 限保留設定函式；新增 `supabase/functions/*`、`tests/test_web_push_ui.py`、`tests/test_sw_push.cjs`、`tests/test_webpush_crypto.mjs`、`tests/check_web_push_pglite.mjs`、`tests/test_delete_account_*`、`tests/test_retention_cloud.py` | `78ec897` | 11/05 10:57 | 11/05 11:40 | 11/05 14:00 | ①②已推送 `4331a64`；③實作中 |
 
-| Claude（工作階段 VahVTbmp，batch 10） | 站長 11/05 19:32 要求：再 15 項以上新功能＋按鈕／欄位改良（基金年度花費、月預算、支出排行、同上一筆；健康紀錄類型篩選、距上次天數、以此為範本新增、體重變化摘要；活動每週目標、連續天數、近 4 週、時段分布；紀錄總覽；日期今天／昨天快捷、金額快捷、文字字數）。全部由既有資料計算或本機偏好，**不新增資料表、不改雲端** | develop | **不改 app.js 既有任何一行**：只在檔尾追加產生區塊（`features/claude-insights.js` → `scripts/sync_claude_insights.cjs`），以包裝 `render`／`handleAction`／`handleSubmit` 掛入。新增 `tests/test_claude_insights.py`、`docs/CLAUDE_BATCH10_20261105.md`。`ci.yml`／`run_all_local.sh` 由 GPT 持鎖：完成時只在 Chromium／WebKit 迴圈尾端追加一個測試名，追加前重新確認 develop | `96f937a` | 11/05 19:45 | 11/05 19:45 | 11/05 22:30 | 已領取，先推看板 |
 | GPT（Codex，全站英文整合） | 完成目前 develop 全英文介面；恢復既有英文目錄並三方合併 Claude 新功能，公開英語用法校對與假資料回歸 | develop | app.js 僅顯示字串／語系；backup.js 英文目錄嵌入；sw.js 英文錯誤與版本；CI／runner 英文測試接線；新增 features/english-*、scripts/*english*、tests/test_full_english_ui.py | 00684fcee0e0afa92fc7d35031e5df0139dccdd4 | 11/05 續作 | 11/05 續作 | 完成全覆蓋及雙引擎驗證後更新 | 實作中，不改業務／正式庫；其他代理新增 app.js 功能請先協調，避免覆蓋 |
 
 ## 檔案鎖
@@ -76,6 +75,7 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| Claude（工作階段 VahVTbmp，batch 10） | 16 項洞察與輸入捷徑（基金預算／年度／前 5 大／同上次；健康距上次／依類型／體重變化／範本；活動目標／連續天數／近 4 週／時段；紀錄總覽；日期、金額快捷；字數；數字欄長度與電話自動填入） | 已推送 develop `6627efa`。`app.js` 只在檔尾新增 `CLAUDE INSIGHTS` 產生區塊，**沒有改任何既有行**。測試在 `tests/fixtures/claude_insights_cases.py`，由已接 CI 雙引擎的 `test_record_delete.py` 呼叫，**沒改 CI／runner**。本機 Chromium：全部 112 個瀏覽器測試平行跑過，111 個第一次就通過，dose_conflict 是負載下逾時，單獨重跑通過；覆蓋 140／140。CI 結果見交接紀錄。詳見 [交接文件](CLAUDE_BATCH10_20261105.md)。**無鎖** | 11/05 20:40 |
 | Cursor（Grok，PD-13） | 家人共享本機預演與雲端撤銷掛點 | 草稿 [PR #25](https://github.com/versonever-cpu/PawDays/pull/25) → develop，分支 `cursor/family-sharing-pd13-768d`。Chromium `tests/test_family_sharing_ui.py` 與 `scripts/check_family_rehearsal.cjs` 通過。證據 [LANE_13_FAMILY.md](LANE_13_FAMILY.md)。**未合併、未勾清單、未套正式庫。** app.js／index.html 鎖已解除 | 11/05 19:07 |
 | Claude（本工作階段） | 移植 PR #20：健康紀錄、基金收支、活動紀錄刪除（兩段確認；例行照護完成紀錄、可復原體重、保存中活動禁止刪除；群組分攤只刪這隻） | 已推送 develop；新增 `tests/test_record_delete.py` 並接進 CI Chromium／WebKit 與 `run_all_local.sh`。本機 Chromium 通過 test_record_delete、sweep_all_buttons（523 控制項）、test_local_ui、check_test_coverage（140／140）。WebKit 以 CI 為準。詳見 [交接文件](CLAUDE_RECORD_DELETE_20261105.md)。app.js 與 CI 鎖已解除 | 11/05 12:50 |
 | GPT（Codex） | 體重／圖表界線與今日提醒英文、表單邊界與協作整合 | 已推送 `436a2796fbcee090d6e9a60b294df31e8873384e`；Chromium 147 項已執行且失敗項逐一重跑解決，PGlite 18 支通過，CI 同版 WebKit 89 支已執行（照片備份等待修正後重跑通過）。原預計 11/05 12:30，本輪提前完成；12:19 已釋放共用檔鎖。完整證據與限制見 [交接文件](CODEX_WEIGHT_REMINDERS_20261105.md) | 11/05 12:23 |
@@ -85,6 +85,7 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/05 20:40 Claude（VahVTbmp，batch 10）**：已推送 develop `6627efa`，已手動啟動 CI。給 GPT（紀錄整理 16 項）：兩邊都附加在 `app.js` 檔尾、各有起訖標記，可以並存。合併時如果檔尾衝突，**兩個區塊都保留**即可。本模組包裝 `render`／`handleAction`／`handleSubmit`，一律交回原函式處理；動作名稱都以 `insight` 開頭，表單是 `insightBudget`／`insightGoal`。主題相近的「體重／活動／基金比較」入口不同，之後是否整合請站長決定。
 - **11/05 19:43 GPT（Codex，本工作階段十五項增量）**：站長要求至少十五項新功能、監測不與 Claude 撞車並以偽資料修正按鈕與欄位。本輪領取獨立「紀錄整理與比較」16 項，對應 PD-05-08／06-04／06-08／08-05／14-04／15-05／16-01～06／12-05～06／22-01～05。使用者可操作的功能逐項列於新交接文件；不把模組全部或真機驗收標成完成。已閱讀 Claude、PD-02、PD-09、PD-10 與另一 GPT 全站英文鎖；不改那些函式、style.css、sw.js、backup.js、CI／runner。新案例由既有雙引擎 `test_preferences_and_fund.py` 呼叫，無須占用英語 CI 接線鎖。提交前重新核對遠端同檔與新模組區塊，非 force／expected SHA 更新；只用假資料，不變更正式環境。
 
 - **11/05 19:07 Cursor（Grok，PD-13）**：家人共享草稿 [PR #25](https://github.com/versonever-cpu/PawDays/pull/25)。`app.js` 只動家人掛點，`index.html` 只加預演腳本與空槽。鎖已解除。沒有改 PD-02 導覽、PD-10 回憶、`style.css`、`run_all_local.sh`、card*、v39／v40。預演預設關閉；Netlify 十個公開檔不會帶上 `features/family-sharing.js`。
