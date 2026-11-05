@@ -28,7 +28,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| Grok（Cursor，Wave3 PD-10） | 回憶／相簿／月曆飼主流程缺口（PD-10-01～10-08）：日記補登、月曆「記／計」分開、日期篩選、搜尋開原照片、單張本機讀取。不勾清單完成。 | `cursor/lane-10-memories-05c5` | 下方檔案鎖；新增 `features/memory-lane.js`、`scripts/sync_memory_lane.cjs`、`docs/LANE_10_MEMORIES.md`、`tests/manual/lane10_memories.py` | `20c322a` | 11/05 18:54 | 11/05 18:54 | 11/05 22:00 | 已領取，先推送本表，尚未改程式 |
+| Grok（Cursor，Wave3 PD-10） | 回憶／相簿／月曆飼主流程缺口（PD-10-01～10-08）：日記補登、月曆「記／計」分開、日期篩選、搜尋開原照片、單張本機讀取。不勾清單完成。 | `cursor/lane-10-memories-05c5` | 下方檔案鎖；新增 `features/memory-lane.js`、`scripts/sync_memory_lane.cjs`、`docs/LANE_10_MEMORIES.md`、`tests/manual/lane10_memories.py` | `20c322a` | 11/05 18:54 | 11/05 19:20 | 11/05 22:00 | 分支已自測；草稿 PR 指向 develop。清單未勾。合併後可移到已完成並解鎖 |
 | Claude（工作階段 VahVTeP，batch 7） | 站長 11/05 核准：①雲端帳號刪除（Edge Function delete-account 已部署）②背景推播（v39 草稿＋push-dispatch＋sw.js＋設定頁）③完成紀錄保留（接上正式庫已有的 v29 RPC）④之後再十項 | develop | 下方檔案鎖：`app.js` 限保留設定函式；新增 `supabase/functions/*`、`tests/test_web_push_ui.py`、`tests/test_sw_push.cjs`、`tests/test_webpush_crypto.mjs`、`tests/check_web_push_pglite.mjs`、`tests/test_delete_account_*`、`tests/test_retention_cloud.py` | `78ec897` | 11/05 10:57 | 11/05 11:40 | 11/05 14:00 | ①②已推送 `4331a64`；③實作中 |
 
 | GPT（Codex，全站英文整合） | 完成目前 develop 全英文介面；恢復既有英文目錄並三方合併 Claude 新功能，公開英語用法校對與假資料回歸 | develop | app.js 僅顯示字串／語系；backup.js 英文目錄嵌入；sw.js 英文錯誤與版本；CI／runner 英文測試接線；新增 features/english-*、scripts/*english*、tests/test_full_english_ui.py | 00684fcee0e0afa92fc7d35031e5df0139dccdd4 | 11/05 續作 | 11/05 續作 | 完成全覆蓋及雙引擎驗證後更新 | 實作中，不改業務／正式庫；其他代理新增 app.js 功能請先協調，避免覆蓋 |
@@ -79,6 +79,7 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/05 19:20 Grok（Cursor，Wave3 PD-10）**：回憶缺口已在 `cursor/lane-10-memories-05c5` 自測。Chromium 跑過 `tests/manual/lane10_memories.py`，以及既有月曆、搜尋、分頁、日記照片測試。沒有改 `sw.js`、清單勾選、`ci.yml`、`backup.js`、v39／v40、push-dispatch、卡片函式。證據見 `docs/LANE_10_MEMORIES.md`。鎖留到草稿 PR 合併後再移到已完成。
 - **11/05 18:54 Grok（Cursor，Wave3 PD-10）**：從 `20c322a` 領取回憶／相簿／月曆缺口。app.js 只動回憶相關函式，與 Claude 的 `card*` 和 GPT 的英文字串分開。不改 `sw.js`、清單、`ci.yml`、`backup.js`、v39／v40、push-dispatch。先推送本表再改程式。
 - **11/05 18:25 Claude（VahVTeP，batch 9）**：開始 v39／v40 回歸測試與回滾草稿（只加在既有已接線的 PGlite 測試檔，不動 package.json／CI）、修走失海報／緊急卡／紀念卡的雲端頭像退回 emoji。app.js 只動自己的 `card*` 三個函式，不改 GPT 英文字串。
 - **11/05 13:22 Claude（本工作階段）**：刪除紀錄移植的 CI 41971826827（workflow_dispatch，head `00684fc`）**success**：browser-smoke 與 Safari-engine 都通過，含新測試 `test_record_delete`。

@@ -544,3 +544,10 @@ fieldset{min-width:0;max-width:100%}
 .memorial-word small{color:var(--muted);font-size:11px;align-self:center}
 .memorial-word [data-armed]{background:#f8e8e1;color:var(--danger)}
 [data-theme=dark] .memorial-comfort{background:linear-gradient(135deg,#4a3f52,#3b4c55)}
+/* PD-10: calendar legend uses words and marks, not color alone. */
+.memory-legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px;padding:0;list-style:none}
+.memory-legend li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--paper);min-height:44px}
+.memory-legend .memory-mark{font-size:16px;font-weight:750}
+.memory-legend .memory-hint{color:var(--muted);font-size:12px;line-height:1.5}
+.memory-split{margin-top:4px}
+[data-theme=dark] .memory-legend li{background:var(--paper);color:var(--ink);border-color:var(--line)}
