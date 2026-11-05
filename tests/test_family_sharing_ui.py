@@ -9,7 +9,8 @@
 - full backup / JSON export of a cloud account contain only pets the account owns;
 - guest mode and a database without v28 show plain "not available" notes instead of broken buttons."""
 from pathlib import Path
-import os, shutil, tempfile, json, hashlib, re
+import os, shutil, tempfile, json, hashlib, re, subprocess
+subprocess.check_call(['node','scripts/check_family_rehearsal.cjs'], cwd=Path(__file__).resolve().parents[1])
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
@@ -44,6 +45,7 @@ MEMBER=lambda **f:{'pet_id':'p-own','owner_id':'u-owner','member_id':'u-member',
 with tempfile.TemporaryDirectory() as td:
     t=Path(td)
     for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest']: shutil.copy(ROOT/f,t/f)
+    (t/'features').mkdir(); shutil.copy(ROOT/'features'/'family-sharing.js', t/'features'/'family-sharing.js')
     (t/'index.html').write_text((ROOT/'index.html').read_text().replace('<script type="module" src="app.js"></script>','<script src="app.js"></script>'))
     (t/'icons').mkdir()
     for f in ['icon-192.png','icon-512.png','apple-touch-icon.png']: shutil.copy(ROOT/'icons'/f,t/'icons'/f)
@@ -57,6 +59,7 @@ with tempfile.TemporaryDirectory() as td:
             # ---- invite link capture: code leaves the address bar, guest is asked to sign in first
             code='Abcdefghjkmnpqrstuvwxyz2345'
             page.goto(base+'#join='+code)
+            assert page.locator('[data-family-rehearsal-entry]').count()==0,'rehearsal stays off without the local flag'
             assert page.evaluate('location.hash')=='',page.evaluate('location.hash')
             assert page.evaluate("sessionStorage.getItem('pawdays-join')")==code
             page.wait_for_selector('[data-join-needs-login]')
@@ -141,12 +144,85 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('form[data-form=familyJoin] [name=display_name]').fill('爸爸');page.evaluate("__calls.length=0");page.locator('form[data-form=familyJoin] button[type=submit]').click()
             page.wait_for_function("!sessionStorage.getItem('pawdays-join')")
             assert page.evaluate('__calls')==[{'rpc':'pawdays_accept_invite','args':{'invite_code':code,'member_name':'爸爸'}}]
+            # cloud: unused invite can be cancelled; the code itself is not stored in this list
+            page.evaluate(SEED,['u-owner',[MEMBER()]])
+            page.evaluate("""()=>{const base=window.__reply;window.__invites=[{id:'inv1',pet_id:'p-own',expires_at:new Date(Date.now()+864e5).toISOString(),used_at:null,created_at:new Date().toISOString()}];window.__reply=(c)=>{
+              if(c.table==='pet_invites'&&c.op==='select')return {data:window.__invites,error:null};
+              if(c.table==='pet_invites'&&c.op==='delete'){window.__invites=[];return {data:[{id:'inv1'}],error:null}}
+              return base(c)};}""")
+            page.evaluate("__calls.length=0");page.evaluate("handleAction('family','p-own')");page.wait_for_selector('[data-family-invite]')
+            page.locator('.modal [data-action=familyInviteRevoke]').click();assert page.evaluate("__calls.filter(c=>c.op==='delete').length")==0
+            assert '再按一次' in page.locator('.modal [data-action=familyInviteRevoke]').inner_text()
+            page.locator('.modal [data-action=familyInviteRevoke]').click();page.wait_for_selector('[data-family-invites-empty]')
+            deleted=[c for c in page.evaluate('__calls') if c.get('op')=='delete'][-1]
+            assert deleted['table']=='pet_invites' and ['id','inv1'] in deleted['filters'] and ['pet_id','p-own'] in deleted['filters'],deleted
+            page.locator('.modal [data-action=familyOwnerStay]').click();stay=page.locator('.modal').inner_text()
+            assert '不能直接離開' in stay and '不會因為移交或退出而刪除' in stay,stay
+            page.evaluate("close()")
             # an expired invite shows a plain message, never the raw error
             page.evaluate("sessionStorage.setItem('pawdays-join',%s);window.__rpcReply=()=>({data:null,error:{code:'22023',message:'invalid invite'}});familyJoinSheet()"%json.dumps(code))
             page.locator('form[data-form=familyJoin] [name=display_name]').fill('爸爸');page.locator('form[data-form=familyJoin] button[type=submit]').click()
             page.wait_for_selector('.form-error');e=page.locator('.form-error').inner_text();assert '重新邀請' in e and 'invalid invite' not in e,e
             assert not errors,errors
+            ctx2=browser.new_context(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
+            page2=ctx2.new_page();err2=[];page2.on('pageerror',lambda e:err2.append(str(e)))
+            page2.goto(base+'?family-rehearsal=1')
+            page2.wait_for_selector('[data-family-rehearsal-entry]')
+            assert page2.evaluate('meta.state.pets.length')==0
+            page2.locator('[data-family-rehearsal-entry]').click()
+            page2.wait_for_selector('[data-family-rehearsal]')
+            opened=page2.locator('.modal').inner_text()
+            assert '本機預演' in opened and '你是主照顧者' in opened and '寫日記（含照片）' in page2.locator('[data-family-areas]').inner_text()
+            page2.locator('[data-action=familyRehearsalInvite]').click();page2.wait_for_selector('[data-invite-link]')
+            link=page2.locator('[data-invite-link]').input_value();found=re.search(r'#join=([A-Za-z0-9]{28})$',link)
+            assert found,link
+            book=page2.evaluate("localStorage.getItem('pawdays-family-rehearsal-book')")
+            assert found.group(1) not in book and hashlib.sha256(found.group(1).encode()).hexdigest() in book
+            page2.locator('[data-action=familyRehearsalRole][data-id=rehearsal-member]').click();page2.wait_for_selector('form[data-form=familyRehearsalJoin]')
+            assert page2.locator('[name=invite_code]').input_value()==found.group(1)
+            page2.locator('[name=display_name]').fill('媽媽');page2.locator('form[data-form=familyRehearsalJoin] button[type=submit]').click()
+            page2.wait_for_selector('[data-family-mine]');assert page2.locator('[data-family-mine]').inner_text().count('✅')==0
+            page2.locator('[data-action=familyRehearsalRole][data-id=rehearsal-owner]').click();page2.wait_for_selector('[data-action=familyRehearsalRemove]')
+            page2.locator('[data-action=familyRehearsalRemove]').click();assert '再按一次' in page2.locator('[data-action=familyRehearsalRemove]').inner_text()
+            page2.locator('[data-action=familyRehearsalRemove]').click();page2.wait_for_selector('[data-family-empty]')
+            assert page2.locator('[data-family-cache]').count()==1
+            page2.locator('[data-action=familyRehearsalInvite]').click();page2.wait_for_selector('[data-invite-link]')
+            page2.locator('[data-action=familyRehearsalRole][data-id=rehearsal-member]').click();page2.wait_for_selector('form[data-form=familyRehearsalJoin]')
+            page2.locator('[name=display_name]').fill('媽媽');page2.locator('form[data-form=familyRehearsalJoin] button[type=submit]').click();page2.wait_for_selector('[data-family-mine]')
+            page2.locator('[data-action=familyRehearsalRole][data-id=rehearsal-owner]').click();page2.wait_for_selector('form[data-form=familyRehearsalPerms]')
+            page2.locator('form[data-form=familyRehearsalPerms] [name=can_dose]').check();page2.locator('form[data-form=familyRehearsalPerms] [name=can_observe]').check()
+            page2.locator('form[data-form=familyRehearsalPerms] button[type=submit]').click()
+            page2.wait_for_function("JSON.parse(localStorage.getItem('pawdays-family-rehearsal-book')).members[0].can_dose===true")
+            page2.locator('[data-action=familyRehearsalRole][data-id=rehearsal-member]').click();page2.wait_for_selector('[data-action=familyRehearsalDose]')
+            assert page2.locator('[data-family-mine]').inner_text().count('✅')==2
+            page2.locator('[data-action=familyRehearsalDose]').click();page2.locator('[data-action=familyRehearsalFeed]').click();page2.wait_for_selector('[data-family-trail]')
+            page2.locator('[data-action=familyRehearsalDose]').click();page2.wait_for_selector('[data-family-rehearsal-error]')
+            assert '沒有重複新增' in page2.locator('[data-family-rehearsal-error]').inner_text()
+            page2.locator('[data-action=familyRehearsalRole][data-id=rehearsal-owner]').click();page2.wait_for_selector('[data-dose-family-hint]')
+            owner_txt=page2.locator('.modal').inner_text()
+            assert '記錄者：媽媽' in owner_txt and '避免重複給藥' in owner_txt and '避免重複餵食' in owner_txt,owner_txt
+            page2.locator('[data-action=familyRehearsalInvite]').click();page2.wait_for_selector('[data-action=familyRehearsalRevoke]')
+            page2.locator('[data-action=familyRehearsalRevoke]').click();assert '再按一次' in page2.locator('[data-action=familyRehearsalRevoke]').inner_text()
+            page2.locator('[data-action=familyRehearsalRevoke]').click();page2.wait_for_selector('[data-family-invites-empty]')
+            page2.locator('[data-action=familyRehearsalOwnerStay]').click();assert '不能直接離開' in page2.locator('[data-family-notice]').inner_text()
+            page2.locator('[name=confirm_name]').fill('別的名字');page2.locator('form[data-form=familyRehearsalTransfer] button[type=submit]').click()
+            page2.wait_for_selector('[data-family-rehearsal-error]');assert '不一致' in page2.locator('[data-family-rehearsal-error]').inner_text()
+            page2.locator('[name=confirm_name]').fill('麻糬');page2.locator('form[data-form=familyRehearsalTransfer] button[type=submit]').click()
+            page2.wait_for_function("JSON.parse(localStorage.getItem('pawdays-family-rehearsal-book')).pet.ownerId==='rehearsal-member'")
+            assert '你是家人' in page2.locator('[data-family-role]').inner_text() and page2.locator('[data-family-mine]').inner_text().count('✅')==5
+            page2.locator('[data-action=familyRehearsalLeave]').click();assert '再按一次' in page2.locator('[data-action=familyRehearsalLeave]').inner_text()
+            page2.locator('[data-action=familyRehearsalLeave]').click();page2.wait_for_selector('[data-family-no-access]')
+            assert page2.evaluate("PawDaysFamily.project(PawDaysFamily.parse(localStorage.getItem(PawDaysFamily.BOOK)),'rehearsal-owner')") is None
+            assert page2.evaluate("PawDaysFamily.canSee(PawDaysFamily.parse(localStorage.getItem(PawDaysFamily.BOOK)),'stranger')") is False
+            page2.locator('[data-action=familyRehearsalRole][data-id=rehearsal-member]').click();page2.wait_for_selector('[data-family-trail]')
+            assert '記錄者' in page2.locator('[data-family-trail]').inner_text()
+            assert page2.evaluate('meta.state.pets.length')==0 and page2.evaluate('meta.state.diary_entries.length')==0
+            page2.locator('[data-action=familyRehearsalOff]').click()
+            page2.wait_for_function("!localStorage.getItem('pawdays-family-rehearsal')")
+            assert page2.locator('[data-family-rehearsal-entry]').count()==0
+            assert not err2,err2
+            ctx2.close()
             browser.close()
     finally:
         srv.shutdown()
-print('PASS: family sharing app flow — permissions, invite hash, remove, hand-over, member write scope, join, owned-only backups')
+print('PASS: family sharing app flow — permissions, invite hash, remove, hand-over, member write scope, join, owned-only backups, invite revoke, local rehearsal')
