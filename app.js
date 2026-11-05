@@ -124,6 +124,95 @@ function scopeKey(mode,ownerId){if(!['guest','cloud'].includes(mode)||mode==='gu
 return Object.freeze({TYPES,LIMITS,empty,validate,normalizeDefinition,decimal,apply,pet,history,lastValue,summary,toPortable,fromPortable,exportCsv,scopeKey});
 });
 /* END GENERATED CUSTOM TRACKERS */
+/* BEGIN GENERATED PET GROUPS — edit features/pet-groups.js */
+/* Pet groups are a collection of pets owned by one account.
+   This is not family sharing: no invites, roles, or other people.
+   The generated copy in app.js is what the browser runs. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PawDaysPetGroups=api})(globalThis,function(){
+'use strict';
+const GUEST_KEY='pawdays-pet-groups-v1:guest';
+const LIMITS=Object.freeze({groups:20,members:10,name:40});
+const LOCALES=Object.freeze(['zh-TW','zh-CN','yue','en','ja','ko']);
+const COPY=Object.freeze({
+ 'zh-TW':{
+  'filter.label':'依群組篩選',
+  'filter.all':'全部毛孩',
+  'filter.empty':'這個群組裡目前沒有毛孩。',
+  'filter.note':'群組只是把你的毛孩放在一起，不會邀請家人，也不會分享紀錄。',
+  'search.group':'先選群組（可略過）',
+  'search.outside':'這隻毛孩不在所選群組'
+ },
+ 'zh-CN':{
+  'filter.label':'按群组筛选',
+  'filter.all':'全部宠物',
+  'filter.empty':'这个群组里目前没有宠物。',
+  'filter.note':'群组只是把你的宠物放在一起，不会邀请家人，也不会分享记录。',
+  'search.group':'先选群组（可留空）',
+  'search.outside':'这只宠物不在所选群组'
+ },
+ 'yue':{
+  'filter.label':'按群組篩',
+  'filter.all':'全部毛孩',
+  'filter.empty':'呢個群組而家冇毛孩。',
+  'filter.note':'群組只係將你嘅毛孩放埋一齊，唔會邀請屋企人，亦唔會分享紀錄。',
+  'search.group':'先揀群組（可以留空）',
+  'search.outside':'呢隻毛孩唔喺你揀嘅群組'
+ },
+ 'en':{
+  'filter.label':'Filter by group',
+  'filter.all':'All pets',
+  'filter.empty':'This group has no pets right now.',
+  'filter.note':'A group only organizes your pets. It does not invite people or share records.',
+  'search.group':'Group (optional)',
+  'search.outside':'That pet is not in the selected group'
+ },
+ 'ja':{
+  'filter.label':'グループで絞り込む',
+  'filter.all':'すべてのペット',
+  'filter.empty':'このグループにはまだペットがいません。',
+  'filter.note':'グループは自分のペットをまとめるだけです。家族の招待や記録の共有はしません。',
+  'search.group':'グループ（任意）',
+  'search.outside':'このペットは選んだグループにいません'
+ },
+ 'ko':{
+  'filter.label':'그룹으로 보기',
+  'filter.all':'모든 반려동물',
+  'filter.empty':'이 그룹에는 아직 반려동물이 없습니다.',
+  'filter.note':'그룹은 내 반려동물을 모아 두는 목록입니다. 가족을 초대하거나 기록을 공유하지 않습니다.',
+  'search.group':'그룹 (선택)',
+  'search.outside':'선택한 그룹에 없는 반려동물입니다'
+ }
+});
+function text(locale,key){const pack=COPY[locale]||COPY['zh-TW'];return pack[key]||COPY['zh-TW'][key]||key}
+function readLive(raw,petIds){
+ const pets=new Set(Array.isArray(petIds)?petIds:[]);
+ const groups=(Array.isArray(raw?.groups)?raw.groups:[]).filter(g=>g&&typeof g.id==='string'&&typeof g.name==='string'&&g.name.trim())
+  .slice(0,LIMITS.groups).map(g=>({id:g.id,name:g.name.trim().slice(0,LIMITS.name),members:[...new Set(Array.isArray(g.members)?g.members:[])].filter(id=>pets.has(id)).slice(0,LIMITS.members)}));
+ return {groups,batches:(Array.isArray(raw?.batches)?raw.batches:[]).filter(x=>typeof x==='string').slice(-100)};
+}
+function validateBackup(raw,petIds){
+ if(!petIds||typeof petIds.has!=='function')throw Error('備份的寵物群組格式不正確');
+ if(!Array.isArray(raw)||!raw.length||raw.length>LIMITS.groups)throw Error('備份的寵物群組數量或格式不正確');
+ const ids=new Set(),names=new Set();
+ return raw.map(g=>{
+  if(!g||typeof g!=='object'||Array.isArray(g)||Object.keys(g).some(k=>!['id','name','members'].includes(k)))throw Error('備份的寵物群組格式不正確');
+  if(typeof g.id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(g.id)||ids.has(g.id))throw Error('備份的寵物群組 ID 重複或不正確');
+  if(typeof g.name!=='string'||!g.name.trim()||g.name!==g.name.trim()||g.name.length>LIMITS.name||names.has(g.name))throw Error('備份的寵物群組名稱重複或不正確');
+  if(!Array.isArray(g.members)||g.members.length<2||g.members.length>LIMITS.members||new Set(g.members).size!==g.members.length||g.members.some(m=>typeof m!=='string'||!petIds.has(m)))throw Error('備份的寵物群組成員不在這份備份裡');
+  ids.add(g.id);names.add(g.name);return {id:g.id,name:g.name,members:[...g.members]};
+ });
+}
+function filterPets(pets,groups,groupId){
+ const list=Array.isArray(pets)?pets:[];
+ if(!groupId)return list.slice();
+ const group=Array.isArray(groups)?groups.find(g=>g&&g.id===groupId):null;
+ if(!group)return list.slice();
+ const members=new Set(group.members||[]);
+ return list.filter(p=>p&&members.has(p.id));
+}
+return Object.freeze({GUEST_KEY,LIMITS,LOCALES,text,readLive,validateBackup,filterPets,separateFromFamily:true});
+});
+/* END GENERATED PET GROUPS */
 /* PawDays V2 / prototype implementation. Never insert privileged keys into this file. */
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'pawdays-v2-guest';
@@ -316,24 +405,31 @@ function chooseValidPet(){if(!meta.state.pets.some(p=>p.id===meta.currentPet))me
    Preview counts first, exact-name confirmation, single localStorage commit with rollback, then photo bytes. */
 // PD-24-01 寵物群組（本機試用版）：群組只是分類，存在獨立的本機鍵，不進 meta.state、不改任何紀錄格式。
 // 「一起記錄」為每位成員各寫一筆一般紀錄，所以既有畫面、搜尋、ZIP、封存都不用改；用藥刻意排除。
-const PET_GROUP_KEY='pawdays-pet-groups-v1:guest',PET_GROUP_MAX_GROUPS=20,PET_GROUP_MAX_MEMBERS=10;
+const PG=globalThis.PawDaysPetGroups;
+const PET_GROUP_KEY=PG.GUEST_KEY,PET_GROUP_MAX_GROUPS=PG.LIMITS.groups,PET_GROUP_MAX_MEMBERS=PG.LIMITS.members;
 function readPetGroups(){let d=null;try{d=JSON.parse(localStorage.getItem(PET_GROUP_KEY)||'null')}catch{d=null}
- const pets=new Set(meta.state.pets.map(x=>x.id));
- const groups=(Array.isArray(d?.groups)?d.groups:[]).filter(g=>g&&typeof g.id==='string'&&typeof g.name==='string'&&g.name.trim())
-  .slice(0,PET_GROUP_MAX_GROUPS).map(g=>({id:g.id,name:g.name.trim().slice(0,40),members:[...new Set(Array.isArray(g.members)?g.members:[])].filter(id=>pets.has(id)).slice(0,PET_GROUP_MAX_MEMBERS)}));
- return {groups,batches:(Array.isArray(d?.batches)?d.batches:[]).filter(x=>typeof x==='string').slice(-100)}}
+ return PG.readLive(d,meta.state.pets.map(p=>p.id))}
+function petListGroupId(){const id=meta.petListGroup||'';return id&&readPetGroups().groups.some(g=>g.id===id)?id:''}
+function petsForList(){return meta.mode==='guest'?PG.filterPets(meta.state.pets,readPetGroups().groups,petListGroupId()):meta.state.pets}
+function petGroupFilterBar(){
+ if(meta.mode!=='guest')return '';
+ const groups=readPetGroups().groups;if(!groups.length)return '';
+ const active=petListGroupId(),loc=currentLocale();
+ return '<div class="group-filter" role="group" aria-label="'+esc(PG.text(loc,'filter.label'))+'"><button type="button" class="chip-button'+(active?'':' on')+'" data-action="petListFilter" data-id="" aria-pressed="'+(active?'false':'true')+'">'+esc(PG.text(loc,'filter.all'))+'</button>'+
+  groups.map(g=>'<button type="button" class="chip-button'+(g.id===active?' on':'')+'" data-action="petListFilter" data-id="'+esc(g.id)+'" aria-pressed="'+(g.id===active)+'">'+esc(g.name)+'</button>').join('')+
+  '</div><p class="smallprint">'+esc(PG.text(loc,'filter.note'))+'</p>'}
+function searchPetOptions(groupId,selectedId){
+ const pets=meta.mode==='guest'?PG.filterPets(meta.state.pets,readPetGroups().groups,groupId||''):meta.state.pets;
+ const pick=pets.some(p=>p.id===selectedId)?selectedId:pets[0]?.id;
+ return pets.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===pick?' selected':'')+'>'+esc(p.name)+'</option>').join('')}
+function recordSearchPetFields(){
+ const loc=currentLocale(),groups=meta.mode==='guest'?readPetGroups().groups:[];
+ const filter=groups.length?'<label class="field" for="search-group">'+esc(PG.text(loc,'search.group'))+'</label><select class="input" id="search-group" name="search_group" data-pet-group-filter><option value="">'+esc(PG.text(loc,'filter.all'))+'</option>'+groups.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('')+'</select>':'';
+ return filter+'<label class="field">毛孩</label><select class="input" name="search_pet">'+searchPetOptions('',currentPet()?.id)+'</select>'}
 function savePetGroups(d){try{localStorage.setItem(PET_GROUP_KEY,JSON.stringify({version:1,groups:d.groups,batches:d.batches.slice(-100)}))}catch{throw Error('本機儲存空間不足，群組未保存')}}
 // ZIP v6：只有本機群組非空時才寫入 manifest.groups 並升到 v6；舊版 App 只認 v1–v5，會拒絕而不是默默丟掉群組。
 // 冪等批次紀錄（batches）不進備份。
-function validateBackupGroups(raw,petIds){
- if(!Array.isArray(raw)||!raw.length||raw.length>PET_GROUP_MAX_GROUPS)throw Error('備份的寵物群組數量或格式不正確');
- const ids=new Set(),names=new Set();
- return raw.map(g=>{
-  if(!g||typeof g!=='object'||Array.isArray(g)||Object.keys(g).some(k=>!['id','name','members'].includes(k)))throw Error('備份的寵物群組格式不正確');
-  if(typeof g.id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(g.id)||ids.has(g.id))throw Error('備份的寵物群組 ID 重複或不正確');
-  if(typeof g.name!=='string'||!g.name.trim()||g.name!==g.name.trim()||g.name.length>40||names.has(g.name))throw Error('備份的寵物群組名稱重複或不正確');
-  if(!Array.isArray(g.members)||g.members.length<2||g.members.length>PET_GROUP_MAX_MEMBERS||new Set(g.members).size!==g.members.length||g.members.some(m=>typeof m!=='string'||!petIds.has(m)))throw Error('備份的寵物群組成員不在這份備份裡');
-  ids.add(g.id);names.add(g.name);return {id:g.id,name:g.name,members:[...g.members]}})}
+function validateBackupGroups(raw,petIds){return PG.validateBackup(raw,petIds)}
 // 共同散步／玩耍計時：每個群組一份暫存，鍵含模式與帳號，重新整理不遺失，也不會被別的帳號看到。
 // 時間來源一律是這台裝置的時鐘；暫停期間不計入 duration_seconds。結束時為每位成員各寫一筆。
 function groupWalkKey(gid){return 'pawdays-group-activity:'+JSON.stringify([meta.mode,meta.user?.id||null,gid])}
@@ -2633,9 +2729,10 @@ function home(){
 const MEMORY_TYPES=[['','全部類型'],['observation','日常觀察'],['diary','日記'],['health','健康／回診'],['medication','用藥'],['activity','活動'],['fund','收支'],['photo','照片']];
 function eventCategory(e){return ({editObservation:'observation',editDiary:'diary',editHealth:'health',editMedication:'medication',editFund:'fund'})[e.action]||({walk:'activity',gallery:'photo'})[e.tab]||'health'}
 function filterMemoryEvents(date){return memoryEvents(date).filter(e=>(!meta.memoryType||eventCategory(e)===meta.memoryType)&&(!meta.memoryState||(meta.memoryState==='planned')===e.planned))}
-function recordSearchModal(){if(!currentPet())throw Error('請先建立毛孩');modal('搜尋紀錄','<form data-form="recordSearch"><input type="hidden" name="scope" value="'+esc(JSON.stringify([meta.mode,meta.user?.id||'guest']))+'">'+field('關鍵字（可留空）','query','search','maxlength="100" placeholder="日記、備註、食物、診所…"')+'<label class="field">毛孩</label><select class="input" name="search_pet">'+meta.state.pets.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===currentPet()?.id?' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><label class="field">類型</label><select class="input" name="search_type">'+editOptions(MEMORY_TYPES,'')+'</select><div class="time-row two"><div>'+field('開始日期','search_from','date')+'</div><div>'+field('結束日期','search_to','date')+'</div></div><button type="submit" class="button wide">搜尋</button></form><p class="smallprint">搜尋目前已載入的私人紀錄；不搜尋照片影像內容。先選毛孩，結果僅屬於該毛孩。</p><div id="record-search-results" aria-live="polite"></div>')}
+function recordSearchModal(){if(!currentPet())throw Error('請先建立毛孩');modal('搜尋紀錄','<form data-form="recordSearch"><input type="hidden" name="scope" value="'+esc(JSON.stringify([meta.mode,meta.user?.id||'guest']))+'">'+field('關鍵字（可留空）','query','search','maxlength="100" placeholder="日記、備註、食物、診所…"')+recordSearchPetFields()+'<label class="field">類型</label><select class="input" name="search_type">'+editOptions(MEMORY_TYPES,'')+'</select><div class="time-row two"><div>'+field('開始日期','search_from','date')+'</div><div>'+field('結束日期','search_to','date')+'</div></div><button type="submit" class="button wide">搜尋</button></form><p class="smallprint">搜尋目前已載入的私人紀錄；不搜尋照片影像內容。先選毛孩，結果僅屬於該毛孩。</p><div id="record-search-results" aria-live="polite"></div>')}
 function recordSearchRows(v){
  const pet=meta.state.pets.find(p=>p.id===v.search_pet);if(!pet)throw Error('找不到這隻毛孩');
+ if(v.search_group){if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');const g=readPetGroups().groups.find(x=>x.id===v.search_group);if(!g||!g.members.includes(pet.id))throw Error(PG.text(currentLocale(),'search.outside'))}
  const from=v.search_from||'',to=v.search_to||'';if(from&&!validDate(from)||to&&!validDate(to)||from&&to&&from>to)throw Error('請核對搜尋日期範圍');
  if(!MEMORY_TYPES.some(([k])=>k===v.search_type))throw Error('搜尋類型不正確');
  const q=String(v.query||'').trim().toLocaleLowerCase(),rows=[],add=(type,date,title,detail,action,id)=>{if((!v.search_type||type===v.search_type)&&(!from||date>=from)&&(!to||date<=to)&&(!q||(title+' '+detail).toLocaleLowerCase().includes(q)))rows.push({type,date,title,detail,action,id,petId:pet.id})};
@@ -3935,7 +4032,7 @@ function requestModalClose(pendingAction=null){
  }close();
 }
 function close(){meta.customViewSeq=(meta.customViewSeq||0)+1;const customURL=document.querySelector('.modal')?._customExportURL;if(customURL)URL.revokeObjectURL(customURL);clearCareDocument();document.querySelector('.app-layout').inert=false;const focus=modalReturnFocus;modalReturnFocus=null;discardAvatarCrop();discardCalendarDraft();discardPreparedBackup();googleIntentSeq++;if(googleFlow)googleFlow.rawNonce=null;googleFlow=null;meta.modal='';$('overlay').innerHTML='';if(focus?.isConnected)focus.focus({preventScroll:true})}
-function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji pet-face">${petFace(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>${isMemorialPet(x)?'🌈 紀念模式 · 相伴 '+memorialDays(x)+' 天':'相伴第 '+daysTogether(x.joined_on)+' 天'}</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button>${meta.mode==='cloud'?`<button class="mini-button" data-action="family" data-id="${x.id}">${isSharedPet(x)?'👨‍👩‍👧 '+esc(uiCopy('共享','Shared')):esc(uiCopy('家人','Family'))}</button>`:''}</div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>${petGroupsSection()}`);
+function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${petGroupFilterBar()}${petsForList().map(x=>`<div class="pet-card"><div class="entry-emoji pet-face">${petFace(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>${isMemorialPet(x)?'🌈 紀念模式 · 相伴 '+memorialDays(x)+' 天':'相伴第 '+daysTogether(x.joined_on)+' 天'}</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button>${meta.mode==='cloud'?`<button class="mini-button" data-action="family" data-id="${x.id}">${isSharedPet(x)?'👨‍👩‍👧 '+esc(uiCopy('共享','Shared')):esc(uiCopy('家人','Family'))}</button>`:''}</div>`).join('')}${petsForList().length||!meta.state.pets.length?'':empty(PG.text(currentLocale(),'filter.empty'))}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>${petGroupsSection()}`);
 if(action==='verifyBackup')return modal('檢查已下載的 ZIP 備份',
  '<div class="card-note">此功能只在手機本機讀取 ZIP，檢查紀錄、照片、大小與完整性；不會上傳、還原或覆寫目前任何資料。請選擇 PawDays 原始 ZIP，不要選解壓縮後的資料夾。</div>'+
  '<form data-form="verifyBackup"><label class="field" for="verify-archive">從 iPhone「檔案」選取 ZIP</label>'+
@@ -5873,6 +5970,7 @@ if(action==='close'){
  return requestModalClose();
 }if(action==='backdrop'){return}if(action==='account'||action==='premium'||action==='installHelp'||action==='pets'||action==='addPet'||action==='addDiary'||action==='addHealth'||action==='addMedication'||action==='fundDeposit'||action==='fundExpense'||action==='fundGoal')return openModal(action);
 if(action==='choosePet'){close();return changePet(id)}
+if(action==='petListFilter'){if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');meta.petListGroup=id&&petGroup(id)?id:'';return openModal('pets')}
 if(action==='editPet')return openModal('editPet',id);
 if(action==='petGroupEdit'){
  if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');
@@ -5911,6 +6009,7 @@ if(action==='petGroupDelete'){
  if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');
  const d=readPetGroups(),g=d.groups.find(x=>x.id===id);if(!g)throw Error('找不到這個群組');
  if(readGroupWalk(id))throw Error('這個群組正在計時，請先結束或取消計時再刪除');
+ if(meta.petListGroup===id)meta.petListGroup='';
  savePetGroups({...d,groups:d.groups.filter(x=>x.id!==id)});openModal('pets');toast('已刪除群組「'+g.name+'」；各毛孩的紀錄都保留');return}
 if(['petDocuments','docAdd','docOpen','docEdit','docDeleteAsk','docDeleteNow'].includes(action)){
  if(action==='petDocuments')revokeDocUrl();
@@ -6138,7 +6237,7 @@ document.addEventListener('input',event=>{const input=event.target;if(input.form
 document.addEventListener('click',event=>{const t=event.target;if(!t?.matches?.('input[data-batch-chip]'))return;const form=t.form,b=form?._batch;if(!b)return;
  // Tapping the selected chip again clears that item, so one sheet can be corrected without reopening.
  if(b.chips[t.name]===t.value){t.checked=false;b.chips[t.name]=''}else b.chips[t.name]=t.value;syncObservationBatch(form)});
-document.addEventListener('change',event=>{const t=event.target;resumeDraftEditing(t.form||t);if(t.matches('[data-retention-choice]')&&['retention','retentionCloud'].includes(t.form?.dataset.form))syncRetentionForm(t.form);if(t.matches('[data-share-part]')){try{changeShareSelection(t.closest('.modal'))}catch(e){toast(e.message)}return}
+document.addEventListener('change',event=>{const t=event.target;resumeDraftEditing(t.form||t);if(t.matches('[data-pet-group-filter]')&&t.form?.dataset.form==='recordSearch'){const pet=t.form.elements.search_pet;if(pet)pet.innerHTML=searchPetOptions(t.value,pet.value);return}if(t.matches('[data-retention-choice]')&&['retention','retentionCloud'].includes(t.form?.dataset.form))syncRetentionForm(t.form);if(t.matches('[data-share-part]')){try{changeShareSelection(t.closest('.modal'))}catch(e){toast(e.message)}return}
 if(t.form?.matches('form[data-form=medication],form[data-form=medicationEdit]')&&(t.matches('[data-repeat-select]')||['cycle_days','cycle_times'].includes(t.name)))syncMedicationCycle(t.form);
 if(t.form?.dataset.form==='weightAxis'&&t.name==='axis_mode')syncWeightAxis(t.form);
 if(t.form?.dataset.form==='observationTrends'&&t.name==='trend_kind'){const select=t.form.elements.trend_metric,options=trendMetrics(t.value);select.innerHTML=editOptions(options,options.some(([k])=>k===select.value)?select.value:'records')}

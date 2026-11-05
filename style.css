@@ -544,3 +544,6 @@ fieldset{min-width:0;max-width:100%}
 .memorial-word small{color:var(--muted);font-size:11px;align-self:center}
 .memorial-word [data-armed]{background:#f8e8e1;color:var(--danger)}
 [data-theme=dark] .memorial-comfort{background:linear-gradient(135deg,#4a3f52,#3b4c55)}
+/* Pet groups filter the existing pet list. A group is not a family invite. */
+.group-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.group-filter .chip-button{min-height:44px;padding:0 14px}

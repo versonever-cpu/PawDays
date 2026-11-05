@@ -9,3 +9,4 @@ if((begin<0)!==(finish<0))throw Error('Incomplete generated contract markers');
 const next=begin<0?block+app:app.slice(0,begin)+block+app.slice(finish+end.length).replace(/^\n/,'');
 if(process.argv.includes('--check')){if(next!==app)throw Error('Run node scripts/sync_custom_trackers.cjs before testing');console.log('PASS custom-tracker browser contract matches canonical module')}
 else fs.writeFileSync('app.js',next);
+require('./sync_pet_groups.cjs');
