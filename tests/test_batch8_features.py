@@ -2,7 +2,9 @@
 emergency info fields (validation, saved in profile_details.emergency, kept by restore validation), emergency
 sheet + card PNG, lost-pet poster (validation; typed phone never stored), home birthday / joined banner,
 vaccine & revisit overview, weekly review counts, memorial share card (memorial pets only), and every new
-button opens without page errors."""
+button opens without page errors.
+Batch 9: the card avatar is read as bytes (IndexedDB / private storage download / loaded link) so it is drawn
+instead of the emoji; unreadable photos still give a PNG with a visible note."""
 from pathlib import Path
 import os, shutil, json
 from playwright.sync_api import sync_playwright
@@ -96,6 +98,42 @@ with sync_playwright() as pw:
     assert d['diary']==1 and d['walks']==1 and d['minutes']==30 and d['observations']==2 and d['observationDays']==1 and d['spend']==500 and d['health']==1,d
     t=sheet();assert '2026-10-30 ～ 2026-11-05' in t and '不代表健康狀態' in t,t
     print('ok   vaccine & revisit overview and weekly review counts from fake records')
+    # ---- batch 9: card avatar uses the pet photo instead of falling back to the emoji
+    def png(rgb):
+        return ev("""(rgb=>new Promise(r=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle=rgb;x.fillRect(0,0,64,64);c.toBlob(b=>b.arrayBuffer().then(a=>r(Array.from(new Uint8Array(a)))),'image/png')}))""",rgb)
+    blue,green=bytes(png('rgb(0,0,255)')),bytes(png('rgb(0,200,0)'))
+    page.route('https://photos.example/blocked.png',lambda r:r.abort('accessdenied'))  # stands in for a link the browser may not read (no CORS / network error)
+    page.route('https://photos.example/cors.png',lambda r:r.fulfill(status=200,content_type='image/png',body=blue,headers={'Access-Control-Allow-Origin':'*'}))
+    page.route('https://photos.example/expired.png',lambda r:r.fulfill(status=400,body='expired',headers={'Access-Control-Allow-Origin':'*'}))
+    pixel="""async()=>{const b=await createImageBitmap(meta.cardFile);const c=document.createElement('canvas');c.width=b.width;c.height=b.height;const x=c.getContext('2d');x.drawImage(b,0,0);return Array.from(x.getImageData(158,240,1,1).data)}"""
+    def card(url):
+        ev("""(u=>{const p=meta.state.pets[0];p.avatar_media_id='av1';meta.state.media_assets=(meta.state.media_assets||[]).filter(m=>m.id!=='av1').concat([{id:'av1',pet_id:p.id,object_path:'local:av1',created_at:'2026-11-01T00:00:00Z'}]);meta.photoUrls.av1=u;close()})""",url)
+        ev("cardFileBefore=meta.cardFile")
+        ev("handleAction('emergencySheet')");page.locator('.modal [data-action=emergencyCard]').click()
+        page.wait_for_function("meta.cardFile&&meta.cardFile!==cardFileBefore&&document.querySelector('.modal img.card-preview')")
+        return ev(pixel)
+    ev("""window.cardFileBefore=null""")
+    red_url=ev("""new Promise(r=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='rgb(255,0,0)';x.fillRect(0,0,64,64);c.toBlob(b=>r(URL.createObjectURL(b)),'image/png')})""")
+    px=card(red_url);assert ev("meta.cardPhotoDrawn") is True and px[0]>230 and px[1]<30 and px[2]<30,px
+    assert '沒有載入到大頭照' not in sheet()
+    print('ok   on-device avatar (blob link) is drawn on the card, not the emoji')
+    px=card('https://photos.example/cors.png');assert ev("meta.cardPhotoDrawn") is True and px[2]>230 and px[0]<30,px
+    print('ok   cross-origin avatar link is read as bytes first, drawn without tainting the canvas')
+    px=card('https://photos.example/blocked.png');assert ev("meta.cardPhotoDrawn") is False and not (px[2]>200 and px[0]<30),px
+    assert '沒有載入到大頭照' in sheet() and ev("meta.cardFile.type")=='image/png'
+    print('ok   unreadable avatar: PNG still produced with the emoji and a visible note')
+    # cloud: expired signed link, but the private storage download still returns the bytes
+    r=ev("""(async()=>{const g=window.getClient,m=meta.mode,ig=window.idbGet;const green=new Blob([new Uint8Array(%s)],{type:'image/png'});
+      meta.state.media_assets.find(x=>x.id==='av1').object_path='u/pet/av1.png';meta.photoUrls.av1='https://photos.example/expired.png';
+      window.getClient=async()=>({storage:{from:()=>({download:async path=>path==='u/pet/av1.png'?{data:green,error:null}:{data:null,error:{message:'x'}}})}});
+      meta.mode='cloud';try{const img=await cardPhoto(meta.state.pets[0]);const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(img,0,0,8,8);return [img.width,...x.getImageData(4,4,1,1).data]}
+      finally{meta.mode=m;window.getClient=g}})()"""%list(green))
+    assert r[0]==64 and r[2]>150 and r[1]<30,r
+    r=ev("""(async()=>{const g=window.getClient,m=meta.mode;window.getClient=async()=>({storage:{from:()=>({download:async()=>({data:new Blob(['<html>'],{type:'text/html'}),error:null})})}});meta.mode='cloud';
+      try{return await cardPhoto(meta.state.pets[0])}finally{meta.mode=m;window.getClient=g}})()""")
+    assert r is None,'non-image download and expired link: emoji fallback'
+    ev("delete meta.state.pets[0].avatar_media_id;delete meta.photoUrls.av1;close()")
+    print('ok   cloud: expired signed link still works through the private storage download; non-image bytes refused')
     # ---- restore validation keeps a bad emergency object out
     r=ev("(()=>{try{validateEmergency({contact_phone:'<script>'});return 'accepted'}catch(e){return e.message}})()");assert '格式不正確' in r,r
     assert not errors,errors

@@ -2400,16 +2400,38 @@ function cardText(ctx,text,x,y,{size=36,weight=600,color='#26382e',max=900,lines
  const rows=cardWrap(ctx,text,max,lines);rows.forEach((r,i)=>ctx.fillText(r,x,y+i*size*lineHeight));return y+rows.length*size*lineHeight;
 }
 function cardRound(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-/* Load the pet photo for drawing. Cross-origin photos that do not allow CORS would taint the canvas, so they are skipped. */
+/* Load the pet photo for drawing. The bytes are read into a Blob first (guest: IndexedDB; cloud: private storage
+   download; else the already-loaded link) and decoded from a same-origin object URL / ImageBitmap, so a signed
+   cross-origin link can never taint the canvas, and an expired link does not matter. null → emoji fallback. */
+async function cardPhotoBlob(p){
+ const id=p?.avatar_media_id;if(!id)return null;
+ const m=(meta.state.media_assets||[]).find(x=>x.id===id),mode=meta.mode,user=meta.user?.id||null;
+ const same=()=>meta.mode===mode&&(meta.user?.id||null)===user;
+ const ok=b=>b instanceof Blob&&b.size>0&&(!b.type||b.type.startsWith('image/'))?b:null;
+ if(mode==='guest'){try{const b=ok(await idbGet(id));if(b&&same())return b}catch{}}
+ if(mode==='cloud'&&m?.object_path&&!String(m.object_path).startsWith('local:')){
+  try{const c=await getClient();const {data,error}=await c.storage.from(BUCKET).download(m.object_path);const b=!error&&ok(data);if(b&&same())return b}catch{}
+ }
+ const url=meta.photoUrls?.[id];if(!url)return null;
+ try{const r=await fetch(url,/^(blob|data):/.test(url)?{}:{mode:'cors',credentials:'omit'});if(!r.ok)return null;const b=ok(await r.blob());return b&&same()?b:null}catch{return null}
+}
+async function cardDecode(blob){
+ if(typeof createImageBitmap==='function'){try{return await createImageBitmap(blob)}catch{}}
+ const url=URL.createObjectURL(blob);
+ try{return await new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=url})}
+ finally{setTimeout(()=>{try{URL.revokeObjectURL(url)}catch{}},0)}
+}
 function cardPhoto(p){
- const url=p?.avatar_media_id&&meta.photoUrls?.[p.avatar_media_id];if(!url)return Promise.resolve(null);
- return new Promise(resolve=>{const img=new Image();if(!/^(blob|data):/.test(url))img.crossOrigin='anonymous';const t=setTimeout(()=>resolve(null),4000);img.onload=()=>{clearTimeout(t);resolve(img)};img.onerror=()=>{clearTimeout(t);resolve(null)};img.src=url});
+ if(!p?.avatar_media_id)return Promise.resolve(null);
+ const work=cardPhotoBlob(p).then(b=>b?cardDecode(b):null).catch(()=>null);
+ return Promise.race([work,new Promise(r=>setTimeout(()=>r(null),6000))]);
 }
 function cardDrawPhoto(ctx,img,p,x,y,size,round){
  ctx.save();if(round){ctx.beginPath();ctx.arc(x+size/2,y+size/2,size/2,0,Math.PI*2);ctx.closePath()}else cardRound(ctx,x,y,size,size,size*.12);
  ctx.fillStyle='#e8f0e8';ctx.fill();ctx.clip();
- if(img){const s=Math.min(img.naturalWidth||img.width,img.naturalHeight||img.height)||1,sx=((img.naturalWidth||img.width)-s)/2,sy=((img.naturalHeight||img.height)-s)/2;ctx.drawImage(img,sx,sy,s,s,x,y,size,size)}
- else{ctx.font=Math.round(size*.55)+'px '+CARD_FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p?.species==='cat'?'🐱':'🐶',x+size/2,y+size/2+size*.04)}
+ const w=img?(img.naturalWidth||img.width||0):0,h=img?(img.naturalHeight||img.height||0):0;
+ if(w&&h){const s=Math.min(w,h),sx=(w-s)/2,sy=(h-s)/2;ctx.drawImage(img,sx,sy,s,s,x,y,size,size);meta.cardPhotoDrawn=true}
+ else{ctx.font=Math.round(size*.55)+'px '+CARD_FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p?.species==='cat'?'🐱':'🐶',x+size/2,y+size/2+size*.04);meta.cardPhotoDrawn=false}
  ctx.restore();
 }
 async function cardBlob(canvas){
@@ -2419,8 +2441,9 @@ async function cardBlob(canvas){
 async function cardShow(title,draw,filename,note=''){
  const scope=[meta.mode,meta.user?.id||'guest',meta.currentPet].join('|');
  modal(title,'<p class="smallprint" role="status">正在產生圖片…</p>');
- let blob;
- try{blob=await cardBlob(await draw(true))}catch{blob=await cardBlob(await draw(false))}
+ let blob;meta.cardPhotoDrawn=false;
+ try{blob=await cardBlob(await draw(true))}catch{meta.cardPhotoDrawn=false;blob=await cardBlob(await draw(false))}
+ if(!meta.cardPhotoDrawn&&currentPet()?.avatar_media_id)note=(note?note+' ':'')+'這次沒有載入到大頭照，已先用圖示代替；可回到首頁等照片顯示後再產生一次。';
  if(meta.modal!==title||scope!==[meta.mode,meta.user?.id||'guest',meta.currentPet].join('|'))return null;
  if(meta.cardUrl)try{URL.revokeObjectURL(meta.cardUrl)}catch{}
  meta.cardUrl=URL.createObjectURL(blob);meta.cardFile=typeof File==='function'?new File([blob],filename,{type:'image/png'}):null;
