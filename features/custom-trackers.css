@@ -12,7 +12,7 @@
 .ct-danger { background: #8d3d32; }
 .ct-text { min-height: 44px; border: 0; background: transparent; color: #315d86; padding: 8px 0; }
 .ct-card, .ct-link, .ct form, .ct-export { background: white; border-radius: 16px; padding: 12px; margin: 12px 0; }
-.ct-link { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.ct-link { display: flex; flex-direction: column; align-items: flex-start; text-align: left; color: #173326; background: white; border: 1px solid #d7e3da; }
 .ct-kind { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
 .ct label, .ct fieldset { display: block; margin: 10px 0; }
 .ct input, .ct select, .ct textarea { width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid #c9d5cc; border-radius: 10px; padding: 8px 10px; background: white; }
