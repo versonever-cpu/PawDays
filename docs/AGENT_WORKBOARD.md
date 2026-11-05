@@ -54,20 +54,20 @@
 | 其餘英文介面與表單續作 | 本輪完成體重／今日提醒範圍；其他頁面、行事曆確認及真人母語／iPhone 驗收仍未完成。Codex 下輪重新領取明確函式範圍並估時，目前不保留共用檔案鎖 | GPT（Codex），待重新領取 |
 | PR #20（草稿，目標 `main`）——**刪除紀錄已移植完成 11/05 12:50** | Claude 在**舊版 main** 上做的修正：登出後散步計時歸零、儲存中按完成打卡不遺失、負數金額 `−NT$`、Esc 關閉對話框、停用／恢復用藥、刪除紀錄（含照片）、Netlify 只改文件就跳過部署與額度檢查。**不會合併到 main**；需逐項比對 develop 是否已有（develop 已有 v33 安全刪除、本機全部刪除等），只移植缺少的部分 | Claude，等 `app.js` 解鎖後 |
 | Netlify 跳過部署規則 | PR #20 的 `scripts/netlify-ignore.sh` 與額度腳本可移植到 develop，避免正式發布後只改文件也耗點 | Claude（只動 `netlify.toml` 時需先鎖） |
-| PR #13–#18、對應 `cursor/*` 分支 | 已逐筆核對，見下表；原提交皆未合併，舊草稿已由新版取代或選擇性移植 | GPT 已標註；本輪不關 PR、不刪分支 |
+| PR #13–#18、對應 `cursor/*` 分支 | 已於 20:52 重查，見下表；皆為未合併草稿，#16／#18 有 11/05 新增工作，不能一概當作已棄用 | GPT 已標註；本輪不關 PR、不刪分支 |
 
-## PR #13～#18 狀態（11/05 12:23 台灣時間重新核對）
+## PR #13～#18 狀態（11/05 20:52 台灣時間重新核對）
 
-GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29；各 head 與初次核對基準 develop `28c3e21414f67768024634398dd832c92753cbdc` 的比較皆為 `diverged`，各有 1 個原分支提交未進入 develop 歷史。這能確認「原提交未合併」，不能單憑此判斷功能未移植。下表另參照 [舊分支清理清單](BRANCH_CLEANUP.md) 與各功能交接文件；**已取代／採納部分內容不等於整個模組已驗收完成**。
+GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d226d6f6a9258e5a05906d64cc2455ce5482` 重新比較皆為 `diverged`：#13／#14／#15／#17 各 1 個分支提交未進入 develop 歷史，**#16 有 2 個、#18 有 3 個**。#16／#18 在 11/05 有新增工作，不能再把整個 PR 都當成沒有後續的舊草稿。這些數字能確認「提交未合併」，不能單憑此判斷功能未移植。下表另參照 [舊分支清理清單](BRANCH_CLEANUP.md) 與各功能交接文件；**已取代／採納部分內容不等於整個模組已驗收完成**。
 
 | PR／分支 | GitHub 狀態 | develop 的內容與後續判定 |
 |---|---|---|
 | [#13 家庭共享](https://github.com/versonever-cpu/PawDays/pull/13)／`cursor/family-sharing-mvp-665d` | 開啟中的草稿；未合併 | **舊草稿已被新版設計取代，非目前工作分支**。新版主照顧者＋逐項權限見 [FAMILY_SHARING.md](FAMILY_SHARING.md)；該文件記載 v28 已套用，但本輪未查正式庫或驗證真實兩帳號流程。PR 內的 `v30-family-actor-approval-required.sql` 不等於新版已套用內容，也不同於離線 v30。 |
 | [#14 實際服藥／紀錄變化提醒](https://github.com/versonever-cpu/PawDays/pull/14)／`cursor/dose-actual-health-cues-b8eb` | 開啟中的草稿；未合併 | **舊草稿已由 develop 後續實作取代，非目前工作分支**。實際服藥時間由 [11/03 批次](CLAUDE_TEN_ITEMS_20261103.md) 與 [Codex CSV 後續](CODEX_FOLLOWUP_20261104.md) 接續；原 PR 的延後狀態、提醒規則及雲端 schema 不可直接當成已接入／已驗收。 |
 | [#15 文件管理](https://github.com/versonever-cpu/PawDays/pull/15)／`cursor/lane-17-documents-8591` | 開啟中的草稿；未合併 | **舊草稿已被新版文件／ZIP v7 實作取代，非目前工作分支**。見 [PET_DOCUMENTS.md](PET_DOCUMENTS.md)；本機可用不代表雲端上傳與 iPhone 實機驗收完成。原 PR 的 ZIP v5 設計不是現行契約。 |
-| [#16 基金／看診包匯出](https://github.com/versonever-cpu/PawDays/pull/16)／`cursor/fund-visit-export-9ad2` | 開啟中的草稿；未合併 | **舊草稿由 develop 分頁、自訂分類、CSV 等後續實作取代，非目前工作分支**。見 [十項前端交接](TEN_FEATURE_IMPLEMENTATION_REVIEW_20261030.md)；原 PR 的多幣別、家庭共同及 PDF 等完整範圍不可一併標成完成。 |
+| [#16 基金／看診包匯出](https://github.com/versonever-cpu/PawDays/pull/16)／`cursor/fund-visit-export-9ad2` | 開啟中的草稿；未合併；head `0303fac`，分支 2 個提交未進 develop | 原分頁／分類／CSV 的部分已有 develop 後續實作，但 **11/05 新增 TWD 週／月／年重複支出範本，不能整筆標為已取代**。範本須逐筆確認入帳、可暫停／跳過；其新檔 `features/fund-templates.js` 仍只在 PR 分支。本輪只讀 PR、提交與檔案清單，未執行該分支測試；ZIP、iPhone、群組、匯率等限制見 PR 說明。後續另行整合評估，不能直接勾 PD-15-07 完成。 |
 | [#17 待辦暖杏色](https://github.com/versonever-cpu/PawDays/pull/17)／`cursor/pending-task-color-2f6a` | 開啟中的草稿；未合併 | **相關前端差異與測試已選擇性移植進 develop；原 PR 未直接合併**。見 [V262_VISUAL_FEEDBACK.md](V262_VISUAL_FEEDBACK.md) 的「待完成狀態」及最終驗證；此舊分支不再作為工作基底。 |
-| [#18 自訂追蹤原型](https://github.com/versonever-cpu/PawDays/pull/18)／`cursor/lane-12-custom-track-ccd2` | 開啟中的草稿；未合併 | **預設關閉的舊原型已被後續本機自訂追蹤／ZIP v9 取代，非目前工作分支**。見 [CUSTOM_TRACKERS_20261031.md](CUSTOM_TRACKERS_20261031.md)；雲端支援及正式完整驗收仍不能宣稱完成。 |
+| [#18 自訂追蹤原型](https://github.com/versonever-cpu/PawDays/pull/18)／`cursor/lane-12-custom-track-ccd2` | 開啟中的草稿；未合併；head `4f7224c`，分支 3 個提交未進 develop | develop 已有本機自訂追蹤／ZIP v9，見 [CUSTOM_TRACKERS_20261031.md](CUSTOM_TRACKERS_20261031.md)；**11/05 原型另新增首頁／帳號入口及分類按鈕可讀性修正**，不能誤記為仍未接入口。PR 自述仍預設關閉、只繁中、本機且不進 ZIP／雲端、未接 CI；外部 `features/` 也尚未納入十資產發布。保留為待比對草稿，不能整檔覆蓋目前 develop；本輪未執行其分支測試。 |
 
 本輪保留所有 PR 與分支，未關閉、未刪除，也未標為 GitHub 已合併。上表只描述六個已核對分支，不推論其他 `cursor/*` 分支的工作狀態。
 
@@ -85,6 +85,8 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/05 20:52 GPT（Codex）PR 複查**：#13～#18 仍全為 open／draft、未合併，但 #16 新增重複支出範本提交、#18 新增 App 入口與分類字色修正，已更正上方舊有「各一個提交／皆被取代」概括說法。只讀取 PR、提交、檔案與分支比較；未合併、關閉、刪分支或宣稱其分支測試由本輪驗證。PR #6 也仍為 draft。
 
 - **11/05 20:51 GPT（Codex，本工作階段十五項增量）**：持續監測到 develop 已至 `5b5623c`，app.js 相較受測基底 `64fa99f` 僅錄音長度 Math.floor→Math.round 一行，另有其對應模組／fixture。固定受測版本先跑完完整回歸，再合併並重測錄音與紀錄整理雙引擎，不用舊 app blob 覆蓋。完整回歸目前 Chromium 超過 77 項、WebKit 超過 42 支通過，尚無失敗；最後仍以完成後實際總數交接。
 
