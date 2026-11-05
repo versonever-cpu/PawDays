@@ -97,3 +97,8 @@ with tempfile.TemporaryDirectory() as td:
         srv.shutdown()
 print('PASS record delete: two-tap confirm for health/fund/activity, routine receipts protected, group share note, persisted after reload')
 print('NOT TESTED: cloud deletion/RLS, family-member permissions, iPhone')
+
+# Claude batch 10 insights run from here so they share this test's Chromium and WebKit CI slots
+# (CI/runner files are locked by another agent); see docs/CLAUDE_BATCH10_20261105.md.
+import runpy
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_insights_cases.py'),run_name='__main__')

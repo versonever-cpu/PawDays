@@ -1,0 +1,186 @@
+"""Claude batch 10 (2026-11-05): insights and entry shortcuts, verified with fake local data only.
+Real IndexedDB on a local origin; no cloud. Covers the 16 items in docs/CLAUDE_BATCH10_20261105.md."""
+from pathlib import Path
+import os, shutil, tempfile, datetime, subprocess
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
+from threading import Thread
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[2]
+# The browser copy in app.js must match features/claude-insights.js (no CI file edit needed).
+subprocess.run(['node','scripts/sync_claude_insights.cjs','--check'],cwd=ROOT,check=True)
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+with tempfile.TemporaryDirectory() as td:
+    t=Path(td)
+    for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest']: shutil.copy(ROOT/f,t/f)
+    (t/'index.html').write_text((ROOT/'index.html').read_text().replace('<script type="module" src="app.js"></script>','<script src="app.js"></script>'))
+    (t/'icons').mkdir()
+    for f in ['icon-192.png','icon-512.png','apple-touch-icon.png']: shutil.copy(ROOT/'icons'/f,t/'icons'/f)
+    (t/'config.js').write_text('window.PAWDAYS_CONFIG={};\n')
+    srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(t)));Thread(target=srv.serve_forever,daemon=True).start()
+    url=f'http://127.0.0.1:{srv.server_port}/index.html'
+    try:
+        with sync_playwright() as pw:
+            browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+            page=browser.new_page(viewport={'width':390,'height':844})
+            errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            page.goto(url)
+            page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('假資料小豆');page.locator('form[data-form=pet] button[type=submit]').click()
+            page.wait_for_function("meta.state.pets.length===1")
+            pid=page.evaluate('meta.state.pets[0].id')
+            today=page.evaluate('localDate()');ago=lambda n: page.evaluate(f"addDays(localDate(),{-n})")
+            year=today[:4];month=today[:7]
+            modal=lambda: page.locator('.modal')
+            toast=lambda: page.locator('#toast').inner_text()
+
+            # Fake fund data: this month 1,200 spent (900 medical + 300 food), one deposit; an older expense last year.
+            seed=[('d1','deposit',500000,'每月存入',today),('e1','expense',90000,'分類：醫療\n假回診',today),('e2','expense',30000,'分類：飼料零食\n假飼料',today),('e3','expense',250000,'分類：醫療\n假手術',f'{int(year)-1}-06-01')]
+            page.evaluate("rows=>{for(const [id,kind,amt,note,on] of rows)meta.state.fund_transactions.push({id:'fake-'+id,pet_id:meta.state.pets[0].id,kind,amount_minor:amt,note,occurred_on:on,created_at:new Date(Date.parse(on+'T10:00:00Z')).toISOString()});saveGuest()}",seed)
+            page.locator('.tabbar [data-tab=fund]').click()
+            panel=page.locator('[data-insight-panel=fund]');assert panel.count()==1
+            # 1. Budget: set NT$1,000 -> over by NT$200; reload keeps it; 0 removes it.
+            panel.locator('[data-action=insightBudget]').click()
+            modal().locator('[name=budget]').fill('1000');modal().locator('button[type=submit]').click()
+            page.wait_for_selector('[data-insight-budget][data-over]')
+            assert 'NT$200' in page.locator('[data-insight-budget]').inner_text(),page.locator('[data-insight-budget]').inner_text()
+            page.reload();page.wait_for_function("meta.state.pets.length===1");page.locator('.tabbar [data-tab=fund]').click()
+            assert page.locator('[data-insight-budget][data-over]').count()==1,'budget preference must survive reload'
+            page.locator('[data-action=insightBudget]').click();modal().locator('[name=budget]').fill('12345678')
+            modal().locator('button[type=submit]').click();page.wait_for_timeout(150)
+            assert page.locator('[data-insight-budget]').count()==1,'invalid budget must not save'
+            modal().locator('[name=budget]').fill('0');modal().locator('button[type=submit]').click()
+            page.wait_for_function("!document.querySelector('[data-insight-budget]')")
+            # 2. Yearly spending: this year total 1,200; navigate to last year 2,500.
+            page.locator('[data-action=insightFundYear]').click()
+            assert 'NT$1,200' in modal().locator('[data-insight-total]').inner_text()
+            assert modal().locator('.insight-bars li').count()==12
+            modal().locator(f'[data-action=insightFundYear][data-id="{int(year)-1}"]').click()
+            assert 'NT$2,500' in modal().locator('[data-insight-total]').inner_text()
+            page.evaluate("handleAction('close')")
+            # 3. Largest expenses this year: medical 900 first, last year's surgery excluded.
+            page.locator('[data-action=insightFundTop]').click()
+            top=modal().locator('[data-insight-top] .entry')
+            assert top.count()==2 and '900' in top.first.inner_text() and '假回診' in top.first.inner_text(),modal().inner_text()
+            page.evaluate("handleAction('close')")
+            # 4. Repeat last expense, plus amount chips and date chips (14, 15).
+            page.locator('[data-action=insightRepeatExpense]').click()
+            form=modal().locator('form[data-form=fund]')
+            assert form.locator('[name=amount]').input_value() in ('900','300'),form.locator('[name=amount]').input_value()
+            assert form.locator('[data-insight-repeat-note]').count()==1
+            form.locator('[data-insight-amount="0"]').click();assert form.locator('[name=amount]').input_value()==''
+            form.locator('[data-insight-amount="500"]').click();form.locator('[data-insight-amount="100"]').click()
+            assert form.locator('[name=amount]').input_value()=='600'
+            form.locator('[data-insight-date="-1"]').click();assert form.locator('[name=occurred_on]').input_value()==ago(1)
+            form.locator('[data-insight-date="0"]').click();assert form.locator('[name=occurred_on]').input_value()==today
+            form.locator('button:not([type=button])').last.click()
+            page.wait_for_function("meta.state.fund_transactions.length===5")
+            assert page.evaluate("meta.state.fund_transactions.at(-1).amount_minor")==60000
+            # Plain expense sheet offers "fill from last expense".
+            page.locator('[data-action=fundExpense]').click()
+            modal().locator('[data-insight-fill-last]').click()
+            assert modal().locator('[name=amount]').input_value()=='600'
+            page.evaluate("handleAction('close')")
+            if modal().count(): modal().locator('[data-action=discardDraft]').click()
+
+            # Fake health data: visit 10 days ago, vaccine 40 days ago, weights 4.0 (100 days ago) -> 4.2 (35 days ago) -> 4.5 (today).
+            hs=[('h1','visit',None,'假回診：耳朵',10),('h2','vaccine',None,'假疫苗',40),('h3','weight',4.0,'',100),('h4','weight',4.2,'',35),('h5','weight',4.5,'',0)]
+            page.evaluate("rows=>{for(const [id,kind,w,note,n] of rows)meta.state.health_records.push({id:'fake-'+id,pet_id:meta.state.pets[0].id,kind,weight_kg:w,note,occurred_on:addDays(localDate(),-n),created_at:new Date().toISOString()});saveGuest()}",hs)
+            page.locator('.tabbar [data-tab=health]').click()
+            # 5. Days since last of each kind.
+            since=page.locator('[data-insight-panel=health]')
+            assert '10 天前' in since.locator('[data-since=visit]').inner_text() and '40 天前' in since.locator('[data-since=vaccine]').inner_text()
+            assert '今天' in since.locator('[data-since=weight]').inner_text() and since.locator('[data-since=test]').count()==0
+            # 6. Browse by type with counts.
+            since.locator('[data-action=insightHealthKind]').click()
+            assert modal().locator('[data-insight-kind=visit] .entry').count()==1
+            modal().locator('[data-action=insightHealthKind][data-id=weight]').click()
+            assert modal().locator('[data-insight-kind=weight] .entry').count()==3
+            assert modal().locator('[role=radio][aria-checked=true]').inner_text().strip().endswith('3')
+            page.evaluate("handleAction('close')")
+            # 7. Weight change: vs 30 days (4.2 -> +0.30 kg, +7.1%), vs 90 days (4.0 -> +0.50 kg), 1 year has no data.
+            since.locator('[data-action=insightWeight]').click()
+            w=modal().locator('[data-insight-weight]')
+            assert '+0.30 kg（+7.1%）' in w.locator('[data-weight-span="30"]').inner_text(),w.inner_text()
+            assert '+0.50 kg' in w.locator('[data-weight-span="90"]').inner_text()
+            assert '沒有足夠早' in w.locator('[data-weight-span="365"]').inner_text()
+            assert '不代表健康判斷' in w.inner_text()
+            page.evaluate("handleAction('close')")
+            # 8. Template: guard against unsaved edits, then copy type + notes into a new record dated today.
+            page.evaluate("handleAction('editHealth','fake-h1')")
+            note=modal().locator('form[data-form=healthEdit] [name=note]')
+            assert modal().locator('[data-insight-count]').inner_text()=='6 / 5000'
+            note.fill('改過但沒存');assert modal().locator('[data-insight-count]').inner_text()=='5 / 5000'
+            modal().locator('[data-action=insightHealthCopy]').click();page.wait_for_timeout(100)
+            assert modal().locator('form[data-form=healthEdit]').count()==1 and '請先儲存或取消' in toast(),toast()
+            note.fill('假回診：耳朵');modal().locator('[data-action=insightHealthCopy]').click()
+            form=modal().locator('form[data-form=health]')
+            assert form.locator('[name=kind]').input_value()=='visit' and form.locator('[name=note]').input_value()=='假回診：耳朵'
+            assert form.locator('[name=occurred_on]').input_value()==today and form.locator('[data-insight-template-note]').count()==1
+            form.locator('button:not([type=button])').first.click()
+            page.wait_for_function("meta.state.health_records.length===6")
+            assert '今天' in page.locator('[data-since=visit]').inner_text()
+
+            # Fake activity: today 30 min, yesterday 20, two days ago 10, ten days ago 40 (evening).
+            def at(n,h): return page.evaluate(f"(()=>{{const d=new Date();d.setDate(d.getDate()-{n});d.setHours({h},0,0,0);return d.toISOString()}})()")
+            ws=[('w1',0,7,1800),('w2',1,12,1200),('w3',2,7,600),('w4',10,19,2400)]
+            page.evaluate("rows=>{for(const [id,iso,sec] of rows)meta.state.walk_sessions.push({id:'fake-'+id,pet_id:meta.state.pets[0].id,started_at:iso,ended_at:new Date(Date.parse(iso)+sec*1000).toISOString(),duration_seconds:sec,activity_type:'walk',created_at:iso});saveGuest()}",[(i,at(n,h),s) for i,n,h,s in ws])
+            page.locator('.tabbar [data-tab=walk]').click()
+            wp=page.locator('[data-insight-panel=walk]')
+            # 10. Streak: 3 days in a row, best 3.
+            assert '連續 3 天' in wp.locator('[data-insight-streak]').inner_text() and '最長 3 天' in wp.locator('[data-insight-streak]').inner_text(),wp.inner_text()
+            # 9. Weekly goal with preset chip: 60 min, last 7 days = 60 -> reached.
+            wp.locator('[data-action=insightGoal]').click();modal().locator('[data-insight-goal-preset="60"]').click()
+            assert modal().locator('[name=weekly_goal]').input_value()=='60'
+            modal().locator('button[type=submit]').click()
+            page.wait_for_selector('[data-insight-goal]')
+            assert '已達成' in page.locator('[data-insight-goal]').inner_text(),page.locator('[data-insight-goal]').inner_text()
+            # 11. Last 4 weeks: this week 60 min / 3, one week ago 40 min / 1.
+            page.locator('[data-action=insightActivityWeeks]').click()
+            weeks=modal().locator('[data-insight-weeks] li')
+            assert weeks.count()==4 and '60 分・3 次' in weeks.nth(0).inner_text() and '40 分・1 次' in weeks.nth(1).inner_text(),modal().inner_text()
+            page.evaluate("handleAction('close')")
+            # 12. Time of day: 2 early, 1 daytime, 1 evening.
+            page.locator('[data-action=insightActivityHours]').click()
+            hrs=modal().locator('[data-insight-hours] li')
+            assert '2 次' in hrs.nth(0).inner_text() and '1 次' in hrs.nth(1).inner_text() and '1 次' in hrs.nth(2).inner_text() and '0 次' in hrs.nth(3).inner_text(),modal().inner_text()
+            page.evaluate("handleAction('close')")
+
+            # 13. Home overview counts.
+            page.locator('.tabbar [data-tab=home]').click()
+            page.locator('[data-action=insightOverview]').click()
+            ov=modal().locator('[data-insight-overview]').inner_text()
+            assert '健康紀錄' in ov and '6 筆' in ov and '5 筆' in ov and '4 筆' in ov and f'第一筆紀錄 {int(year)-1}-06-01' in ov,ov
+            page.evaluate("handleAction('close')")
+
+            # Field polish: converted numeric inputs are length-capped; lost poster phone autofills.
+            page.evaluate("handleAction('quickWeight')")
+            assert modal().locator('input[data-numeric-input="1"]').first.get_attribute('maxlength')=='12'
+            page.evaluate("handleAction('close')")
+            page.evaluate("handleAction('lostPoster')")
+            assert modal().locator('[name=lost_phone]').get_attribute('autocomplete')=='tel'
+            page.evaluate("handleAction('close')")
+            # Other pets do not see this pet's device preferences.
+            page.evaluate("handleAction('addPet')");page.locator('[name=name]').fill('假資料二號');page.locator('form[data-form=pet] button[type=submit]').click()
+            page.wait_for_function("meta.state.pets.length===2")
+            page.evaluate("meta.currentPet=meta.state.pets.find(p=>p.name==='假資料二號').id;meta.tab='walk';render()")
+            assert page.locator('[data-insight-goal]').count()==0 and '今天還沒有活動' in page.locator('[data-insight-streak]').inner_text()
+            # English copy is provided for the new panels (uiCopy), no Chinese left in them.
+            page.evaluate("Object.hasOwn(LOCALES,'en')&&localStorage.setItem('pawdays-locale:'+appearanceScope(),'en')")
+            assert page.evaluate("currentLocale()")=='en'
+            if True:
+                import re
+                page.evaluate("meta.currentPet=meta.state.pets.find(p=>p.name==='假資料小豆').id")
+                for tab,key in [('fund','fund'),('health','health'),('walk','walk')]:
+                    page.evaluate(f"meta.tab='{tab}';render()")
+                    txt=page.locator(f'[data-insight-panel={key}]').inner_text()
+                    assert not re.search(r'[\u4e00-\u9fff]',txt),(tab,txt)
+                page.evaluate("handleAction('insightWeight')")
+                assert 'not a health judgement' in modal().inner_text()
+                page.evaluate("handleAction('close')")
+            assert not errors,errors
+            browser.close()
+    finally:
+        srv.shutdown()
+print('PASS claude insights: budget, yearly/top spending, repeat expense, since-last, browse by type, weight change, template, weekly goal, streak, 4 weeks, time of day, overview, date/amount chips, char counter; prefs per pet and persisted')
+print('NOT TESTED: cloud accounts (preferences are device-only by design), real iPhone, English wording review')
