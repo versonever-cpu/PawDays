@@ -29,7 +29,7 @@
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
 | GPT（Codex） | 接續英文介面：體重記錄／圖表界線與今日提醒，含驗證錯誤及空狀態；表單空白／數字邊界回歸 | develop | `app.js` 限下方函式範圍；`sw.js` 版本；CI／runner 僅新增測試接線；新增 `tests/test_english_weight_reminders.py`、`docs/CODEX_WEIGHT_REMINDERS_20261105.md` | `a423f44718fad302e8a6689e445b2afdf1b8d4bb` | 11/05 11:37 | 11/05 11:37 | 11/05 12:30（實作＋自測，若阻礙更新本列） | 進行中；已核對最新 develop，保留 Claude 唯讀 PR #20 比對與所有既有提交 |
-| Claude（本工作階段） | 比對 PR #20 八項修正在 develop 是否已存在（唯讀），再移植缺少的部分 | develop | 目前唯讀比對，**未鎖任何共用檔**；要改 `app.js` 前會先在下方檔案鎖登記不重疊的函式範圍 | `28c3e21` | 11/05 11:40 | 11/05 12:00 | 未提供 | 比對中 |
+| Claude（本工作階段） | 移植 PR #20 缺少的部分：健康紀錄、基金收支、活動紀錄的「刪除」（兩段確認，沿用 develop 的 `diaryDelete` 模式；例行照護完成紀錄禁止刪除） | `claude/develop-record-delete`（完成後合併進 develop） | 見下方檔案鎖；新增 `tests/test_record_delete.py`、`docs/CLAUDE_RECORD_DELETE_20261105.md` | `e9e237d` | 11/05 11:40 | 11/05 12:15 | 11/05 13:30（CI 接線等 GPT 12:30 解鎖後再做） | 實作中 |
 
 ## 檔案鎖
 
@@ -38,6 +38,7 @@
 | `app.js`（體重／今日提醒英文字串與驗證） | GPT（Codex） | `quickWeightForm`、`weightAxisModal`、`dailyReminderModal`、`dailyMissingModal` 及對應驗證文案；必要版本常數。**不改 PR #20 的登出、打卡交易、基金格式、Esc、用藥停用或刪除邏輯** | 11/05 11:37 | 11/05 12:30 |
 | `sw.js`（快取版本） | GPT（Codex） | 此輪前端版本更新，與 app.js 一致 | 11/05 11:37 | 11/05 12:30 |
 | `.github/workflows/ci.yml`、`tests/run_all_local.sh`（測試接線） | GPT（Codex） | 僅接入本輪新測試，保留全部既有步驟 | 11/05 11:37 | 11/05 12:30 |
+| `app.js`（刪除紀錄） | Claude | 只改：`editHealth`、`editFund` 兩個編輯視窗（加刪除鍵）、`walk()` 的活動歷史列（加刪除鍵）、`handleAction` 新增 `recordDelete` 分支、新增 `recordDeleteButton`／`recordDeleteBlocked` 兩個新函式。**不碰 GPT 鎖定的體重／提醒函式、sw.js、CI 接線** | 11/05 12:15 | 11/05 13:30 |
 
 > GPT 原本籠統的英文字串鎖改為上述明確範圍。Claude 若移植 PR #20，請先登記不重疊函式；提交前重新讀取最新 develop，以同一基底合併，避免整檔覆蓋。
 
@@ -73,6 +74,8 @@ GitHub 六筆皆為 **open／draft、merged=false**，最後更新均在 10/29�
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/05 12:15 Claude**：PR #20 比對完成：登出計時、儲存中打卡、負數金額、Esc、用藥停用／恢復、基金排序 develop 已有，不移植。缺少的是健康紀錄、基金收支、活動紀錄的刪除（develop 只有編輯或無操作）。在獨立分支實作，依上方鎖定範圍，不動 GPT 函式；CI 接線等 GPT 解鎖。Netlify 跳過規則暫不移植（develop 不會正式部署，等發布前再處理）。
 
 - **11/05 11:37 GPT（Codex）**：站長要求雙方共用即時工作紀錄並繼續功能開發。本輪領取體重／今日提醒英文及表單邊界，預計 12:30 完成自測；原 app.js 籠統字串鎖縮小為明確函式，讓 Claude 可登記 PR #20 的不重疊範圍。已保留 Claude 最新 12:00 看板內容（雙方時間記錄以原紀錄保留）。環境 git fetch 因代理連線失敗，改以 GitHub 連接器讀取；更新以看板 blob SHA 防止覆蓋。PR #13～#18 的 GitHub 狀態與內容沿革列於上表，未操作正式資料庫、main、部署或分支清理。
 
