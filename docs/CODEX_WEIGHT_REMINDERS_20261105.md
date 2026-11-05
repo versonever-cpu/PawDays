@@ -50,4 +50,4 @@
 | WebKit | CI 同版 Playwright 1.64.1／WebKit 27.2，89 支均已執行；88 首輪通過，V2.5 提示可見性等待修正後完整重跑通過。新增英文測試與其餘 88 支均有實際執行，未跳過測試。 |
 | 靜態與一致性 | 四個 JavaScript 語法檢查、生成契約、祕密／固定依賴、版本／service worker、測試覆蓋與 diff whitespace 檢查通過。137 個測試檔均已接入 CI，89 個亦接入 WebKit。 |
 
-12:19 程式推送後，已在工作看板釋放本輪 app.js 範圍、sw.js 版本與 CI／runner 鎖，保留所有 Claude 的列及檔案鎖。這是本機驗證結果，本輪未觸發 GitHub Actions，因此沒有冒稱新 CI 執行成功或正式版本可發布。
+12:19 程式推送後，已在工作看板釋放本輪 app.js 範圍、sw.js 版本與 CI／runner 鎖，保留所有 Claude 的列及檔案鎖。這是本機驗證結果，本輪沒有額外手動啟動 GitHub CI；本報告沒有新的 CI 成功證據，也未宣稱正式版本可發布。
