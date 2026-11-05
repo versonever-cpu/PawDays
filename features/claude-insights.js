@@ -494,15 +494,17 @@ async function voiceSaveForm(form){
  if(!name||name.length>20)throw Error(uiCopy('請填寫 20 字內的名稱','Enter a name of up to 20 characters'));
  const list=await voiceList(),old=id?list.find(c=>c.id===id):null;if(id&&!old)throw Error(uiCopy('這段錄音已不存在','This clip no longer exists'));
  if(!old&&list.length>=voiceLimit())throw Error(uiCopy('免費方案只能保存 '+voiceLimit()+' 段錄音，請先刪除或剪輯現有錄音','The free plan keeps '+voiceLimit()+' clip; delete or trim the existing one first'));
- const now=new Date().toISOString(),clip={id:old?.id||crypto.randomUUID(),scope:b11Scope(),pet_id:old?.pet_id||p.id,name,duration:Math.round((e-s)*10)/10,blob:voiceWav(b,s,e),mime:'audio/wav',created_at:old?.created_at||now,updated_at:now};
+ const now=new Date().toISOString(),clip={id:old?.id||crypto.randomUUID(),scope:b11Scope(),pet_id:old?.pet_id||p.id,name,duration:Math.round((e-s)*10)/10,bytes:new Uint8Array(await voiceWav(b,s,e).arrayBuffer()),mime:'audio/wav',created_at:old?.created_at||now,updated_at:now};
  await voiceTx('readwrite',st=>voiceReq(st.put(clip)));voiceMark();
  const pr=voicePrefs();if(!pr.launch_id)b11Write(voicePrefsKey(),{...pr,launch_id:clip.id});
  await voiceManage();toast(uiCopy('錄音已儲存（'+clip.duration.toFixed(1)+' 秒）','Clip saved ('+clip.duration.toFixed(1)+' s)'),'success');
 }
+/* Clips are stored as bytes, like album photos (imageForStorage): WebKit refuses Blob values in IndexedDB in some sessions. */
+function voiceClipBlob(c){return c?.blob instanceof Blob?c.blob:new Blob([c?.bytes||new Uint8Array()],{type:c?.mime||'audio/wav'})}
 async function voiceGet(id){const c=await voiceTx('readonly',st=>voiceReq(st.get(String(id))));return c&&c.scope===b11Scope()?c:null}
 function voicePlayBlob(blob){if(meta.voiceAudio){meta.voiceAudio.pause();URL.revokeObjectURL(meta.voiceAudio.src)}const a=new Audio(URL.createObjectURL(blob));meta.voiceAudio=a;a.addEventListener('ended',()=>URL.revokeObjectURL(a.src),{once:true});return a.play().then(()=>a)}
-async function voicePlay(id){const c=await voiceGet(id);if(!c)throw Error(uiCopy('這段錄音已不存在','This clip no longer exists'));await voicePlayBlob(c.blob)}
-async function voiceEdit(id){const c=await voiceGet(id);if(!c)throw Error(uiCopy('這段錄音已不存在','This clip no longer exists'));voiceEditor(c);await voiceUseBlob(c.blob)}
+async function voicePlay(id){const c=await voiceGet(id);if(!c)throw Error(uiCopy('這段錄音已不存在','This clip no longer exists'));await voicePlayBlob(voiceClipBlob(c))}
+async function voiceEdit(id){const c=await voiceGet(id);if(!c)throw Error(uiCopy('這段錄音已不存在','This clip no longer exists'));voiceEditor(c);await voiceUseBlob(voiceClipBlob(c))}
 async function voiceDelete(id){
  const btn=document.querySelector('.modal [data-action=voiceDelete][data-id="'+CSS.escape(String(id))+'"]');if(!btn)return;
  if(!btn.dataset.confirm){btn.dataset.confirm='1';btn.textContent=uiCopy('再按一次確認刪除','Tap again to delete');return}
@@ -514,8 +516,8 @@ async function voiceSplash(){
  const pr=voicePrefs();if(!pr.play_on_open||!pr.launch_id||meta.modal)return;let c=null;try{c=await voiceGet(pr.launch_id)}catch{}if(!c)return;
  const p=meta.state.pets.find(x=>x.id===c.pet_id)||currentPet(),title=uiCopy('🐾 '+(p?.name||'')+' 的聲音','🐾 '+(p?.name||'')+'\'s voice');
  modal(title,'<div data-voice-splash><p class="voice-splash-face">'+(p?petFace(p):'🐾')+'</p><p data-voice-splash-state>'+esc(uiCopy('點一下播放，聽完就進首頁','Tap to play, then continue to Home'))+'</p><button type="button" class="button wide" data-action="voiceSplashPlay">▶ '+esc(uiCopy('聽聽牠的聲音','Play'))+'</button><button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('直接進入','Skip'))+'</button></div>');
- const sheet=document.querySelector('.modal');sheet._voiceBlob=c.blob;
- try{const a=await voicePlayBlob(c.blob);voiceSplashPlaying(sheet,a)}catch{/* iPhone needs a tap first: the button stays. */}
+ const sheet=document.querySelector('.modal');sheet._voiceBlob=voiceClipBlob(c);
+ try{const a=await voicePlayBlob(voiceClipBlob(c));voiceSplashPlaying(sheet,a)}catch{/* iPhone needs a tap first: the button stays. */}
  await new Promise(resolve=>{const t=setInterval(()=>{if(meta.modal!==title){clearInterval(t);resolve()}},250)});
 }
 function voiceSplashPlaying(sheet,a){const s=sheet.querySelector('[data-voice-splash-state]');if(s)s.textContent=uiCopy('正在播放…','Playing…');a.addEventListener('ended',()=>{if(sheet.isConnected&&document.querySelector('.modal')===sheet)close()},{once:true})}

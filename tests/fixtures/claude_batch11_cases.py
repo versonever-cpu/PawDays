@@ -139,8 +139,8 @@ with tempfile.TemporaryDirectory() as td:
                 assert '假的汪汪' in modal().inner_text() and '2.0 秒' in modal().inner_text() and '開場聲音' in modal().inner_text()
                 assert modal().locator('[data-voice-full]').count()==1 and modal().locator('[data-action=voiceRecord]').count()==0,'free limit is one clip'
                 cid=page.evaluate("document.querySelector('.voice-row').dataset.voiceId")
-                # Saved bytes are a real WAV of ~2 s at 22.05 kHz.
-                size=page.evaluate(f"voiceGet('{cid}').then(c=>c.blob.size)");assert 80000<size<100000,size
+                # Saved bytes (stored as bytes, not a Blob: WebKit) are a real WAV of ~2 s at 22.05 kHz.
+                size=page.evaluate(f"voiceGet('{cid}').then(c=>!c.blob&&c.bytes instanceof Uint8Array?voiceClipBlob(c).size:-1)");assert 80000<size<100000,size
                 # Edit: trim again to 1.0 s and rename.
                 modal().locator(f'[data-action=voiceEdit][data-id="{cid}"]').click()
                 page.wait_for_selector('form[data-form=voiceSave]:not([hidden])',timeout=10000)
