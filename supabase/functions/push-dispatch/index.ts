@@ -5,7 +5,7 @@
 // Never sends doses or medical text; names appear only when the user turned on "顯示毛孩名稱" for that device.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { generateVapid, sendPush } from './webpush.mjs';
-import { buildNotification, inQuietHours, planDue } from './schedule.mjs';
+import { buildNotification, canSeeReminder, inQuietHours, planDue, staleRefIds, testCooldown } from './schedule.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validUserId = (id: unknown) => typeof id === 'string' && UUID.test(id);
@@ -73,6 +73,8 @@ Deno.serve(async (req: Request) => {
       if (!validUserId(uid)) return json({ error: 'auth' }, 401, cors);
       const { data: subs } = await admin.from('push_subscriptions').select('*').eq('owner_id', uid);
       if (!subs?.length) return json({ error: 'no-device' }, 404, cors);
+      const wait = testCooldown(subs, now.getTime());
+      if (wait > 0) return json({ error: 'too-soon', retry_after: wait }, 429, { ...cors, 'Retry-After': String(wait) });
       const result = await deliver(admin, subs, [{ kind: 'test' }], vapid, now, true);
       return json({ ok: true, ...result }, 200, cors);
     }
@@ -93,14 +95,9 @@ Deno.serve(async (req: Request) => {
     const { data: visits } = visitIds.length ? await admin.from('health_records').select('id,next_visit_at').in('id', visitIds) : { data: [] };
     const { data: routines } = routineIds.length ? await admin.from('care_routines').select('id,paused').in('id', routineIds) : { data: [] };
     // A visit whose record was deleted or whose revisit time was cleared/moved since planning is stale; so is a paused routine.
-    const stale = new Set<string>();
-    for (const r of due) {
-      if (r.kind === 'visit' && r.ref_id) { const v = (visits || []).find((x: any) => x.id === r.ref_id); if (!v?.next_visit_at || Date.parse(v.next_visit_at) < now.getTime() - 3 * 3600000) stale.add(r.ref_id); }
-      if (r.kind === 'routine' && r.ref_id) { const c = (routines || []).find((x: any) => x.id === r.ref_id); if (!c || c.paused) stale.add(r.ref_id); }
-    }
+    const stale = staleRefIds(due, visits, routines, now.getTime());
     const memorial = new Set((pets || []).filter((p: any) => p.profile_details?.stopped_on).map((p: any) => p.id));
-    const canSee = (r: any) => !r.pet_id || (pets || []).some((p: any) => p.id === r.pet_id && p.owner_id === r.owner_id)
-      || (members || []).some((m: any) => m.pet_id === r.pet_id && m.member_id === r.owner_id);
+    const canSee = (r: any) => canSeeReminder(r, pets, members);
     const taken = new Set((logs || []).filter((l: any) => l.status === 'taken' || l.status === 'skipped')
       .map((l: any) => l.medication_id + '|' + l.dose_on + '|' + String(l.dose_time || '').slice(0, 5)));
     const visible = due.filter(canSee), lost = due.filter((r: any) => !canSee(r)).map((r: any) => r.id);

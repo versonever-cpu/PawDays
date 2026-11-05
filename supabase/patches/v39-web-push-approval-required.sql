@@ -178,7 +178,7 @@ do $$ begin
   end if;
 end $$;
 
--- 回滾（rollback）：
+-- 回滾（rollback）：摘要如下；完整、已測試版本見 supabase/checks/v39-web-push-rollback.sql，套用後唯讀檢查見 supabase/checks/v39-v40-verify.sql
 -- begin;
 -- do $c$ begin if exists (select 1 from pg_namespace where nspname = 'cron') then
 --   perform cron.unschedule(jobid) from cron.job where jobname = 'pawdays-push-dispatch'; end if; end $c$;

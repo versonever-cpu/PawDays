@@ -120,7 +120,7 @@ grant execute on function public.pawdays_backup_snapshot(uuid) to authenticated;
 
 commit;
 
--- 回滾（rollback）：
+-- 回滾（rollback）：摘要如下；完整、已測試版本見 supabase/checks/v40-backup-snapshot-rollback.sql，套用後唯讀檢查見 supabase/checks/v39-v40-verify.sql
 -- begin;
 -- drop function if exists public.pawdays_backup_snapshot(uuid);
 -- commit;

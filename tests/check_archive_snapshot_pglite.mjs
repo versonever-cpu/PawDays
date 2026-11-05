@@ -214,4 +214,28 @@ check('with v32+v33 also installed the snapshot is still exact for the 10 tables
 check('known gap made explicit: cloud groups (v32) are NOT in the snapshot yet',!('pet_groups' in s3.tables)&&!('pet_group_members' in s3.tables));
 await as(db3,B);const sb3=await snap(db3);
 check('B snapshot with groups installed still contains nothing of A',!JSON.stringify(sb3).includes(A)&&!JSON.stringify(sb3).includes('家裡的貓'));
+// ---------- batch 9 (2026-11-05): production-order base, verify script, rollback draft, reapply ----------
+// Production order (no v30): pet-profile-details, v29 archive, v28 sharing, v37 photos, v38 indexes, then v40.
+const db4=await boot({v29:false,v30:false});
+await db4.exec('create role service_role nologin;grant usage on schema public to anon,authenticated,service_role;');
+for(const p of ['pet-profile-details','v29-record-archive-approval-required','v28-family-sharing-approval-required','v37-observation-photos-approval-required','v38-recorder-indexes-approval-required'])await db4.exec(read(`supabase/patches/${p}.sql`));
+await seed(db4);await db4.exec(DRAFT);await db4.exec(DRAFT);
+const verify4=async()=>{await su(db4);return Object.fromEntries((await db4.query(read('supabase/checks/v39-v40-verify.sql'))).rows.map(r=>[r.item,r.ok]))};
+let v4=await verify4();
+check('production order: v40 applies twice; verify script reports every v40 item ok',['v40 snapshot function present','v40 runs as caller (security invoker, stable)','v40 anon cannot call, signed-in users can'].every(k=>v4[k]===true));
+check('production order: verify script reports v39 not installed (no error)',v4['v39 functions present']===false);
+await as(db4,A);const s4=await snap(db4),o4=await oracle(db4,A);
+check('production order: snapshot exact for A',contract(s4,o4,A).length===0);
+await db4.exec('reset role;set role anon');
+check('production order: anon cannot call the snapshot',!!(await err(()=>snap(db4))));
+await su(db4);
+const rows4=async()=>(await one(db4,`select (select count(*) from public.pets)+(select count(*) from public.medication_logs)+(select count(*) from public.record_archive)::int n`)).n;
+const r0=await rows4(),RB=read('supabase/checks/v40-backup-snapshot-rollback.sql');
+await db4.exec(RB);
+check('v40 rollback removes only the snapshot function, data untouched',(await one(db4,`select to_regprocedure('public.pawdays_backup_snapshot(uuid)') f`)).f===null&&await rows4()===r0&&(await one(db4,`select to_regclass('public.record_archive') t`)).t!==null);
+v4=await verify4();
+check('verify script after v40 rollback: v40 items not ok',v4['v40 snapshot function present']===false&&v4['v40 anon cannot call, signed-in users can']===false);
+await db4.exec(RB);check('v40 rollback safe to run twice',true);
+await db4.exec(DRAFT);await as(db4,A);
+check('v40 reapplied after rollback: snapshot identical to before',JSON.stringify(contract(await snap(db4),await oracle(db4,A),A))==='[]');
 console.log('archive snapshot PGlite checks passed (data contract only; real multi-connection MVCC still to be verified)');

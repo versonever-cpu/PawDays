@@ -35,3 +35,30 @@ export function planDue(reminders, takenKeys, memorialPets, staleRefs = new Set(
   }
   return { skip, byOwner };
 }
+/** Ref ids whose source changed after planning: a visit that was deleted, had its revisit time cleared, or whose
+ *  revisit time is more than 3 h in the past (moved earlier); a routine that was deleted or paused. */
+export function staleRefIds(due, visits, routines, nowMs) {
+  const stale = new Set();
+  for (const r of due || []) {
+    if (!r.ref_id) continue;
+    if (r.kind === 'visit') { const v = (visits || []).find(x => x.id === r.ref_id); const at = v?.next_visit_at ? Date.parse(v.next_visit_at) : NaN; if (!Number.isFinite(at) || at < nowMs - 3 * 3600000) stale.add(r.ref_id); }
+    if (r.kind === 'routine') { const c = (routines || []).find(x => x.id === r.ref_id); if (!c || c.paused) stale.add(r.ref_id); }
+  }
+  return stale;
+}
+/** A reminder may only go to its owner while that owner still owns the pet or is still a family member of it. */
+export function canSeeReminder(r, pets, members) {
+  if (!r.pet_id) return true;
+  return (pets || []).some(p => p.id === r.pet_id && p.owner_id === r.owner_id)
+    || (members || []).some(m => m.pet_id === r.pet_id && m.member_id === r.owner_id);
+}
+/** Seconds the caller must still wait before another test notification (0 = allowed). Any delivery to any of the
+ *  caller's devices in the last `seconds` counts, so the test button cannot be used to spam a device. */
+export function testCooldown(subs, nowMs, seconds = 60) {
+  let wait = 0;
+  for (const s of subs || []) {
+    const t = s?.last_sent_at ? Date.parse(s.last_sent_at) : NaN;
+    if (Number.isFinite(t)) wait = Math.max(wait, Math.ceil((t + seconds * 1000 - nowMs) / 1000));
+  }
+  return Math.max(0, Math.min(seconds, wait));
+}

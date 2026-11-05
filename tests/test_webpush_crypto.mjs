@@ -2,8 +2,9 @@
 // (RFC 8291 decrypt) and a node:crypto ES256 verify of the VAPID JWT. No network.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { generateVapid, vapidAuthorization, encryptPayload, b64u, unb64u, sendPush } from '../supabase/functions/push-dispatch/webpush.mjs';
-import { inQuietHours, buildNotification, planDue, localMinutes } from '../supabase/functions/push-dispatch/schedule.mjs';
+import { inQuietHours, buildNotification, planDue, localMinutes, staleRefIds, canSeeReminder, testCooldown } from '../supabase/functions/push-dispatch/schedule.mjs';
 // Browser side keys
 const ua = crypto.createECDH('prime256v1'); ua.generateKeys();
 const uaPub = ua.getPublicKey(); const authSecret = crypto.randomBytes(16);
@@ -70,4 +71,25 @@ assert.deepEqual(plan2.skip, ['w']);
 assert.equal(plan2.byOwner.get('u1').length, 2);
 assert.match(buildNotification([{ kind: 'visit' }], true).body, /回診提醒/);
 assert.doesNotMatch(buildNotification([{ kind: 'visit', label: '小白：明天 10:30 回診' }], false).body, /小白/);
-console.log('PASS web push: RFC 8291 payload decrypts with an independent receiver, VAPID ES256 verifies, quiet hours, generic text, taken/memorial/stale-visit skip');
+// batch 9: stale/visibility rules as pure functions, and the test-button cooldown
+const NOW = Date.parse('2026-11-05T12:00:00Z');
+const dueS = [{ kind: 'visit', ref_id: 'v-ok' }, { kind: 'visit', ref_id: 'v-gone' }, { kind: 'visit', ref_id: 'v-null' }, { kind: 'visit', ref_id: 'v-moved' }, { kind: 'visit', ref_id: 'v-bad' },
+  { kind: 'routine', ref_id: 'r-ok' }, { kind: 'routine', ref_id: 'r-paused' }, { kind: 'routine', ref_id: 'r-gone' }, { kind: 'med', ref_id: 'm1' }, { kind: 'daily' }];
+const st = staleRefIds(dueS, [{ id: 'v-ok', next_visit_at: '2026-11-05T14:00:00Z' }, { id: 'v-null', next_visit_at: null }, { id: 'v-moved', next_visit_at: '2026-11-05T08:00:00Z' }, { id: 'v-bad', next_visit_at: 'nope' }],
+  [{ id: 'r-ok', paused: false }, { id: 'r-paused', paused: true }], NOW);
+assert.deepEqual([...st].sort(), ['r-gone', 'r-paused', 'v-bad', 'v-gone', 'v-moved', 'v-null']);
+assert.equal(staleRefIds(null, null, null, NOW).size, 0);
+const petsV = [{ id: 'p1', owner_id: 'A' }], membersV = [{ pet_id: 'p1', member_id: 'C' }];
+assert.equal(canSeeReminder({ pet_id: 'p1', owner_id: 'A' }, petsV, membersV), true);
+assert.equal(canSeeReminder({ pet_id: 'p1', owner_id: 'C' }, petsV, membersV), true);
+assert.equal(canSeeReminder({ pet_id: 'p1', owner_id: 'B' }, petsV, membersV), false, 'removed family member gets nothing');
+assert.equal(canSeeReminder({ pet_id: 'p9', owner_id: 'A' }, petsV, membersV), false, 'deleted pet gets nothing');
+assert.equal(canSeeReminder({ pet_id: null, owner_id: 'A' }, [], []), true);
+assert.equal(testCooldown([{ last_sent_at: null }, {}], NOW), 0);
+assert.equal(testCooldown([{ last_sent_at: '2026-11-05T11:59:30Z' }, { last_sent_at: '2026-11-05T11:50:00Z' }], NOW), 30);
+assert.equal(testCooldown([{ last_sent_at: '2026-11-05T11:59:00Z' }], NOW), 0);
+assert.equal(testCooldown([{ last_sent_at: '2026-11-05T12:30:00Z' }], NOW), 60, 'clock skew never blocks for more than the window');
+const src = readFileSync(new URL('../supabase/functions/push-dispatch/index.ts', import.meta.url), 'utf8');
+assert.match(src, /testCooldown\(subs, now\.getTime\(\)\)/);assert.match(src, /429/);
+assert.match(src, /staleRefIds\(due, visits, routines, now\.getTime\(\)\)/);assert.match(src, /canSeeReminder\(r, pets, members\)/);
+console.log('PASS web push: RFC 8291 payload decrypts with an independent receiver, VAPID ES256 verifies, quiet hours, generic text, taken/memorial/stale-visit skip, visibility rules, test cooldown');
