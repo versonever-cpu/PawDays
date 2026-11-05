@@ -1,5 +1,5 @@
 // Backup consistency snapshot (review-only draft). Isolated PGlite + fake data only; never production.
-// Loads supabase/drafts/v29-backup-snapshot-review-only.sql for real and checks the data contract.
+// Loads supabase/patches/v40-backup-snapshot-approval-required.sql for real and checks the data contract.
 // PGlite is a single connection: it CANNOT prove multi-connection MVCC isolation. See the plan doc
 // for the two-session psql script that must be run on a real (free, local) PostgreSQL.
 import {readFileSync} from 'node:fs';
@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 const root=new URL('..',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8');
-const DRAFT=read('supabase/drafts/v29-backup-snapshot-review-only.sql');
+const DRAFT=read('supabase/patches/v40-backup-snapshot-approval-required.sql');
 const BASE=['v25-features-approval-required','v261-observations-approval-required','v27-care-routines-approval-required','routine-atomic-transactions','care-brushing-fixed-anchor','frequency-and-care-reversal'];
 async function boot({v29=true,v30=true}={}){
  const db=new PGlite();

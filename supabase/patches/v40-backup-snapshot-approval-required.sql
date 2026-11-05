@@ -1,6 +1,8 @@
--- PawDays｜完整備份一致快照 RPC（REVIEW ONLY，未取得正式遷移版號）
--- 狀態：草案，只供審閱與本機 PGlite 測試（tests/check_archive_snapshot_pglite.mjs）。
---       禁止套用正式庫；正式套用是另一個明確動作，舊 v29／v30 授權不涵蓋本檔。
+-- PawDays v40｜完整備份一致快照 RPC（APPROVAL REQUIRED，尚未套用到正式資料庫）
+-- 狀態：草案（原 supabase/drafts/v29-backup-snapshot-review-only.sql，2026-11-05 升為 v40）。
+--       本機 PGlite 測試：tests/check_archive_snapshot_pglite.mjs。正式套用需持有人在對話中明確同意。
+-- 為什麼需要：雲端「完成紀錄保留」一旦啟用並產生封存資料，完整 ZIP 備份必須讀到主表與封存區的
+--       同一時間點；沒有本函式時 App 會停止備份（避免漏資料），所以 App 只在本函式存在時才允許啟用保留。
 -- 對齊：supabase/patches/v29-record-archive-approval-required.sql（record_archive 欄位與 tombstone 語意）。
 --       不修改、不取代 v29／v30 的任何函式、資料表、政策或權限；不排程、不加 service_role。
 -- 設計說明：docs/CLAUDE_ARCHIVE_SNAPSHOT_PLAN_20261030.md
@@ -14,6 +16,8 @@
 -- 為什麼不分頁：ZIP 的 records.json 本來就限制 2 MB（app.js 匯出與還原兩端都檢查），
 --       超過也無法產生可還原的 ZIP。所以一次回傳、設 1,900,000 位元組上限即可；
 --       分頁會變成多個陳述式，反而失去一致性。超限時直接拒絕，不回傳部分資料。
+
+begin;
 
 create or replace function public.pawdays_backup_snapshot(p_pet_id uuid default null)
 returns jsonb
@@ -114,4 +118,9 @@ $$;
 revoke all on function public.pawdays_backup_snapshot(uuid) from public, anon;
 grant execute on function public.pawdays_backup_snapshot(uuid) to authenticated;
 
--- 回滾：drop function if exists public.pawdays_backup_snapshot(uuid);
+commit;
+
+-- 回滾（rollback）：
+-- begin;
+-- drop function if exists public.pawdays_backup_snapshot(uuid);
+-- commit;

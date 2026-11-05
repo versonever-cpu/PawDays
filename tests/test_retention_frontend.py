@@ -58,8 +58,9 @@ with sync_playwright() as pw:
  f=review();ev("meta.currentPet='p2'");confirm(f);expect(p.locator('#toast')).to_contain_text('已改變');assert ev('retentionRaw()') is None
  f=open_settings();assert f.locator('[name=method]').input_value()=='off'
  ev("meta.currentPet='p1'");f=review();ev("meta.mode='cloud';meta.user={id:'owner-a'}");confirm(f);expect(p.locator('#toast')).to_contain_text('已改變');assert ev('retentionRaw()') is None
+ # Cloud accounts now use the server-side sheet (tests/test_retention_cloud.py); the local plan stays guest-only.
+ ev("meta.mode='guest';meta.user=null;close()")
  f=review('delete','365');confirm(f);assert ev('JSON.parse(retentionRaw()).enabled') is False
- ev("meta.user={id:'owner-b'}");f=open_settings();assert f.locator('[name=method]').input_value()=='off'
  # Corrupt/previously active local data cannot activate processing; new plans are inactive.
  ev("__store[retentionStorageKey()]=JSON.stringify({version:1,enabled:true,method:'archive',keep_days:90,kinds:['care'],revision:1})")
  assert ev('retentionPrefs(retentionRaw()).enabled') is False

@@ -906,6 +906,7 @@ function retentionPrefs(raw){
  try{const v=JSON.parse(raw);if(v?.version!==1||!['off','archive','delete'].includes(v.method)||!Number.isInteger(v.keep_days)||v.keep_days<30||v.keep_days>3650||!Array.isArray(v.kinds)||!v.kinds.length||v.kinds.length>2||new Set(v.kinds).size!==v.kinds.length||v.kinds.some(k=>!['medication','care'].includes(k))||!Number.isSafeInteger(v.revision)||v.revision<0)return fallback;return {...v,enabled:false}}catch{return fallback}
 }
 function retentionModal(){
+ if(meta.mode==='cloud'&&currentPet())return retentionCloudModal();
  if(!currentPet())return modal('完成紀錄保留設定','<p class="card-note">請先建立毛孩檔案，再設定這隻毛孩的紀錄保留方式。</p><button type="button" class="button wide" data-action="addPet">建立毛孩檔案</button>');
  const raw=retentionRaw(),p=retentionPrefs(raw),days=[30,90,180,365].includes(p.keep_days)?String(p.keep_days):'custom';
  modal('完成紀錄保留設定','<div class="card-note retention-status" role="status"><strong>自動處理：關閉</strong><p>封存／刪除尚未開通。此處只儲存待啟用設定，不會移動或刪除任何紀錄。功能開通前，仍需重新確認才可啟用。</p></div>'+
@@ -924,8 +925,9 @@ function syncRetentionForm(form,force=false){
  // Rewriting the pressed button during an unchanged blur can also cancel its click.
  if(!changed&&!force)return;form._retentionChoices=choices;
  const off=form.elements.method.value==='off',options=form.querySelector('[data-retention-options]'),custom=form.querySelector('[data-retention-custom]');options.hidden=off;options.disabled=off;custom.hidden=form.elements.days.value!=='custom';form.elements.keep_days.disabled=off||custom.hidden;
- form.querySelector('[data-retention-method-note]').textContent=form.elements.method.value==='delete'?'依目前方案，刪除會先封存，保留 30 天供還原；緩衝期滿後在下次處理時才永久刪除。功能尚未開通，正式啟用前需再次確認並先備份。':'封存的目標是保留長期歷史、減少日常清單顯示；不等於釋出資料庫容量，也不保證減少同步流量。';
- form.querySelector('[data-retention-review]').textContent=off?'儲存：保留全部紀錄':'下一步：啟用前確認';
+ if(form.dataset.form==='retentionCloud')form.querySelector('[data-retention-method-note]').textContent=form.elements.method.value==='delete'?'刪除會先封存並保留 30 天，期間可以還原；30 天後在下次處理時永久刪除。':'封存＝從日常清單移到長期封存區，可隨時還原，完整備份也會一起帶走。';
+ else form.querySelector('[data-retention-method-note]').textContent=form.elements.method.value==='delete'?'依目前方案，刪除會先封存，保留 30 天供還原；緩衝期滿後在下次處理時才永久刪除。功能尚未開通，正式啟用前需再次確認並先備份。':'封存的目標是保留長期歷史、減少日常清單顯示；不等於釋出資料庫容量，也不保證減少同步流量。';
+ form.querySelector('[data-retention-review]').textContent=off?'儲存：保留全部紀錄':form.dataset.form==='retentionCloud'?'下一步：預覽影響筆數':'下一步：啟用前確認';
  // WebKit can dispatch a delayed change on blur after submit. Invalidate consent
  // only when an option actually changes, not when its unchanged value is repeated.
  form.querySelector('[data-retention-confirm]').replaceChildren();delete form._retentionPending;form.querySelector('[data-retention-review]').hidden=false;refreshNumericInputs(form.closest('.modal'));
@@ -962,6 +964,137 @@ function confirmRetentionPlan(){
   if(!form.elements.retention_ack?.checked)throw Error('請先勾選說明，再儲存待啟用設定');
   return saveRetentionPlan(form,pending.selection);
  }catch(error){if(form?.isConnected){const feedback=document.createElement('p');feedback.dataset.retentionError='';feedback.className='form-error card-note';feedback.setAttribute('role','alert');feedback.tabIndex=-1;feedback.textContent=error.message;form.querySelector('[data-action=confirmRetentionPlan]')?.before(feedback);feedback.focus()}throw error}
+}
+/* Cloud completed-record retention (owner approved 2026-11-05), wired to the v29 RPCs already in production.
+   Preview shows the real count from the server; enabling needs the v40 consistent backup snapshot so ZIP backups
+   keep working once records move to the archive. Runs on confirm and once a day when the app opens. */
+const RETENTION_NULL_PET='00000000-0000-0000-0000-000000000000',RETENTION_BATCHES=8;
+function retentionZone(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Taipei'}catch{return 'Asia/Taipei'}}
+function retentionOwnsPet(p){return !!p&&meta.mode==='cloud'&&(!p.owner_id||p.owner_id===meta.user?.id)}
+async function retentionCloudRead(c,petId){
+ const r=await c.from('completed_record_retention').select('*').eq('pet_id',petId);
+ if(r.error){if(['42P01','PGRST205'].includes(r.error.code))return {available:false,setting:null};throw Error('保留設定讀取失敗，請稍後再試')}
+ return {available:true,setting:(r.data||[])[0]||null};
+}
+async function retentionSnapshotReady(c){
+ const r=await c.rpc('pawdays_backup_snapshot',{p_pet_id:RETENTION_NULL_PET});
+ return !(r.error&&['PGRST202','42883'].includes(r.error.code));
+}
+async function retentionArchiveRows(c,petId,limit=200){
+ const r=await c.from('record_archive').select('source_table,id,record_on,row_data,purge_after,restored_at,archived_at').eq('pet_id',petId).is('restored_at',null).order('record_on',{ascending:false}).limit(limit);
+ if(r.error)throw Error('封存紀錄讀取失敗，請稍後再試');
+ return r.data||[];
+}
+function retentionArchiveLabel(a){
+ const d=a.row_data||{};
+ if(a.source_table==='medication_logs'){const m=(meta.state.medications||[]).find(x=>x.id===d.medication_id);return '💊 '+(m?.name||'已吃藥紀錄')+(d.dose_time?' '+String(d.dose_time).slice(0,5):'')}
+ return '✅ '+String(d.note||'例行照護').replace(/^例行照護｜/,'').split('\n')[0].slice(0,40);
+}
+async function retentionCloudModal(){
+ const pet=currentPet();
+ if(!retentionOwnsPet(pet))return modal('完成紀錄保留設定','<div class="card-note">這是家人共享給你的毛孩。完成紀錄的封存或刪除只有主照顧者可以設定。</div>');
+ modal('完成紀錄保留設定','<p class="smallprint" role="status">正在讀取雲端保留設定…</p>');
+ const scope=retentionScope();let state,snapshot=false,archive=[];
+ try{const c=await getClient();state=await retentionCloudRead(c,pet.id);if(state.available){snapshot=await retentionSnapshotReady(c);archive=await retentionArchiveRows(c,pet.id)}}
+ catch(error){if(meta.modal==='完成紀錄保留設定'&&scope===retentionScope())modal('完成紀錄保留設定','<div class="card-note">'+esc(error.message||'雲端讀取失敗')+'</div>');return}
+ if(meta.modal!=='完成紀錄保留設定'||scope!==retentionScope())return;
+ if(!state.available)return modal('完成紀錄保留設定','<div class="card-note">雲端資料庫尚未提供紀錄保留功能（v29）。所有紀錄都完整保留。</div>');
+ const s=state.setting,on=!!s?.enabled,method=on?s.strategy:'off',keep=s?.keep_days||180,kinds=s?.kinds||['medication','care'],days=[30,90,180,365].includes(keep)?String(keep):'custom';
+ meta.retentionCloud={scope,setting:s,snapshot,archiveCount:archive.length};
+ const status=on?'<strong>自動處理：開啟</strong><p>'+(s.strategy==='delete'?'刪除':'封存')+'超過 '+s.keep_days+' 天的'+esc(kinds.map(k=>k==='medication'?'已吃藥':'已完成例行照護').join('、'))+'紀錄。'+(s.last_run_at?'上次處理：'+esc(new Date(s.last_run_at).toLocaleString('zh-TW'))+'，'+s.last_count+' 筆。':'尚未執行。')+'每天第一次開啟 App 時自動處理。</p>':'<strong>自動處理：關閉</strong><p>所有完成紀錄都保留在日常清單。</p>';
+ modal('完成紀錄保留設定','<div class="card-note retention-status" role="status">'+status+'</div><p class="caption">毛孩：'+esc(pet.name)+' · 設定存在雲端，所有登入此帳號的裝置一致。</p>'+
+  (archive.length?'<button type="button" class="button outline wide" data-action="retentionArchive">🗄️ 查看封存紀錄（'+(archive.length>=200?'200+':archive.length)+' 筆）· 可還原</button>':'')+
+  (snapshot?'':'<div class="card-note" data-retention-snapshot>啟用前需要先開通「一致備份快照」（資料庫 v40，待核准）。開通前可以預覽會影響幾筆，但不能啟用，以免完整備份停止運作。</div>')+
+  '<form data-form="retentionCloud" novalidate><input type="hidden" name="scope" value="'+esc(scope)+'"><label class="field" for="retention-method">保留方式</label><select id="retention-method" class="input" name="method" data-retention-choice>'+editOptions([['off','保留全部紀錄（不自動處理）'],['archive','封存較早的完成紀錄'],['delete','刪除較早的完成紀錄（先封存 30 天）']],method)+'</select>'+
+  '<fieldset class="retention-options" data-retention-options><legend>處理範圍</legend><label class="field" for="retention-days">只處理多久以前的完成紀錄</label><select id="retention-days" class="input" name="days" data-retention-choice>'+editOptions([['30','超過 30 天'],['90','超過 90 天'],['180','超過 180 天'],['365','超過 365 天'],['custom','自訂天數']],days)+'</select>'+
+  '<div data-retention-custom>'+field('保留天數（30～3650 天）','keep_days','number','min="30" max="3650" step="1" inputmode="numeric" data-retention-choice value="'+keep+'" required')+'</div>'+
+  '<label class="retention-check"><input type="checkbox" name="kind_medication" data-retention-choice'+(kinds.includes('medication')?' checked':'')+'> 已吃藥紀錄</label><label class="retention-check"><input type="checkbox" name="kind_care" data-retention-choice'+(kinds.includes('care')?' checked':'')+'> 已完成的例行照護（含梳毛）</label>'+
+  '<p class="smallprint" data-retention-method-note></p><p class="smallprint">永遠不處理：待辦、仍可按綠色按鈕還原的照護、體重、就醫、觀察、日記、照片與基金。</p></fieldset>'+
+  '<div data-retention-confirm aria-live="polite"></div><button type="submit" class="button wide" data-retention-review>檢查設定</button><button type="button" class="button outline wide" data-action="close">取消</button></form>');
+ const form=document.querySelector('form[data-form=retentionCloud]');syncRetentionForm(form,true);
+ form.closest('.modal')._initial=modalDraftSnapshot(form.closest('.modal'));
+}
+async function retentionCloudReview(form){
+ const selection=retentionSelection(form),pet=currentPet(),st=meta.retentionCloud;
+ if(!st||st.scope!==retentionScope())throw Error('帳號或毛孩已切換，請重新開啟保留設定');
+ const c=await getClient(),zone=retentionZone();
+ if(selection.method==='off'){
+  if(!st.setting?.enabled){close();toast('維持保留全部紀錄，沒有變更');return}
+  const {error}=await c.rpc('pawdays_save_retention',{p_pet_id:pet.id,p_expected_revision:st.setting.revision,p_enabled:false,p_strategy:'archive',p_days:st.setting.keep_days,p_grace_days:st.setting.purge_grace_days||30,p_kinds:st.setting.kinds,p_zone:st.setting.time_zone||zone,p_fingerprint:null,p_confirmation_id:uuid(),p_ack:false});
+  if(error)throw Error(error.code==='40001'?'設定已在其他裝置變更，請重新開啟後再試':'保留設定未能關閉，請稍後再試');
+  close();toast('已關閉自動處理；已封存的紀錄仍在封存區，可隨時還原；待刪除的封存已取消刪除','success');return;
+ }
+ const {data:preview,error}=await c.rpc('pawdays_retention_preview',{p_pet_id:pet.id,p_days:selection.keep_days,p_kinds:selection.kinds,p_zone:zone});
+ if(error||!preview)throw Error('無法預覽影響筆數，請稍後再試；沒有處理任何紀錄');
+ if(!form.isConnected||st.scope!==retentionScope())return;
+ form._retentionPending={selection,preview,zone,confirmation:uuid(),revision:st.setting?.revision||0,scope:st.scope};
+ const box=form.querySelector('[data-retention-confirm]'),del=selection.method==='delete';
+ box.innerHTML='<div class="card-note retention-review"><h4 tabindex="-1">確認'+(del?'刪除':'封存')+'範圍</h4><p>毛孩：'+esc(pet.name)+'<br>處理 '+esc(preview.cutoff)+' 以前（不含當日）的'+esc(selection.kinds.map(k=>k==='medication'?'已吃藥':'已完成例行照護').join('、'))+'紀錄。</p>'+
+  '<p data-retention-count><strong>目前符合：'+Number(preview.count)+' 筆</strong>（已吃藥 '+Number(preview.medication)+'、例行照護 '+Number(preview.care)+'）'+(preview.oldest?'，最早 '+esc(preview.oldest):'')+'。'+(Number(preview.protected)?'另有 '+Number(preview.protected)+' 筆仍可按綠色按鈕還原，會保留。':'')+'</p>'+
+  (del?'<p>先封存並保留 30 天可還原，期滿後下次處理時永久刪除，之後無法復原，歷史統計也會少掉這些紀錄。</p>':'<p>封存後日常清單不再顯示，可在「查看封存紀錄」隨時還原。</p>')+
+  (st.snapshot?'<label class="retention-check"><input type="checkbox" name="retention_ack"> 我已確認上面的範圍與筆數</label>'+(del?'<label class="retention-check"><input type="checkbox" name="retention_backup"> 我已下載完整備份（帳號與資料安全 › 備份全部資料）</label>':'')+'<button type="button" class="button wide" data-action="retentionCloudConfirm">啟用並立即處理</button>':'<p class="form-error">一致備份快照（v40）尚未開通，現在只能預覽，不能啟用。</p>')+
+  '<button type="button" class="button outline wide" data-action="editRetentionPlan">返回修改</button></div>';
+ form.querySelector('[data-retention-review]').hidden=true;box.querySelector('h4').focus();
+}
+async function retentionRun(c,petId,revision){
+ let archived=0,purged=0,more=true,batches=0;
+ while(more&&batches<RETENTION_BATCHES){
+  const {data,error}=await c.rpc('pawdays_run_retention',{p_pet_id:petId,p_expected_revision:revision,p_run_id:uuid()});
+  if(error)throw Error(error.code==='40001'?'保留設定已變更，這次沒有處理':'自動處理沒有完成，已處理的紀錄都在封存區');
+  archived+=Number(data?.archived||0);purged+=Number(data?.purged||0);more=data?.has_more===true;batches++;
+ }
+ return {archived,purged,more};
+}
+async function retentionCloudConfirm(){
+ const form=document.querySelector('form[data-form=retentionCloud]'),pending=form?._retentionPending,pet=currentPet();
+ if(!pending)throw Error('請先檢查保留設定');
+ if(pending.scope!==retentionScope()||JSON.stringify(pending.selection)!==JSON.stringify(retentionSelection(form)))throw Error('帳號、毛孩或設定已改變，請返回修改後重新預覽');
+ if(!meta.retentionCloud?.snapshot)throw Error('一致備份快照尚未開通，不能啟用');
+ if(!form.elements.retention_ack?.checked)throw Error('請先勾選確認範圍與筆數');
+ if(pending.selection.method==='delete'&&!form.elements.retention_backup?.checked)throw Error('選擇刪除前，請先下載完整備份並勾選');
+ if(meta.busy)throw Error('目前有其他資料操作進行中，請稍後再試');
+ const c=await getClient(),sel=pending.selection;
+ const {data:saved,error}=await c.rpc('pawdays_save_retention',{p_pet_id:pet.id,p_expected_revision:pending.revision,p_enabled:true,p_strategy:sel.method,p_days:sel.keep_days,p_grace_days:30,p_kinds:sel.kinds,p_zone:pending.zone,p_fingerprint:pending.preview.fingerprint,p_confirmation_id:pending.confirmation,p_ack:true});
+ if(error)throw Error(error.code==='40001'?'預覽之後紀錄或設定有變動，請返回修改並重新預覽；沒有處理任何紀錄':'保留設定未能啟用，沒有處理任何紀錄');
+ let result={archived:0,purged:0,more:false};
+ try{result=await retentionRun(c,pet.id,saved.revision)}catch(e){close();toast('已啟用，但第一次處理沒有完成：'+e.message+'；明天開啟 App 時會再試','warning');return}
+ try{localStorage.setItem('pawdays-retention-ran:'+meta.user.id,localDate())}catch{}
+ close();toast('已啟用並封存 '+result.archived+' 筆'+(result.more?'，其餘會在下次開啟時繼續':'')+'；可在保留設定查看或還原','success');
+ if(result.archived)try{await loadCloud()}catch{}
+}
+async function retentionAutoRun(){
+ if(meta.mode!=='cloud'||meta.cloudStatus!=='ready'||!meta.user||navigator.onLine===false)return;
+ const uid=meta.user.id,key='pawdays-retention-ran:'+uid,today=localDate();
+ try{if(localStorage.getItem(key)===today)return;localStorage.setItem(key,today)}catch{return}
+ let total=0;
+ try{
+  const c=await getClient(),r=await c.from('completed_record_retention').select('pet_id,revision,last_run_at').eq('enabled',true);
+  if(r.error||meta.user?.id!==uid)return;
+  for(const s of r.data||[]){
+   if(!meta.state.pets.some(p=>p.id===s.pet_id&&retentionOwnsPet(p)))continue;
+   if(s.last_run_at&&localDate(new Date(s.last_run_at))===today)continue;
+   try{total+=(await retentionRun(c,s.pet_id,s.revision)).archived}catch{}
+   if(meta.user?.id!==uid)return;
+  }
+ }catch{return}
+ if(total){meta.retentionAutoArchived=total;try{await loadCloud()}catch{}toast('已依保留設定封存 '+total+' 筆較早的完成紀錄')}
+}
+async function retentionArchiveSheet(limit=50){
+ const pet=currentPet();if(!retentionOwnsPet(pet))throw Error('只有主照顧者可以查看封存紀錄');
+ const c=await getClient(),rows=await retentionArchiveRows(c,pet.id,Math.min(limit,200));
+ meta.retentionArchiveRows=rows;meta.retentionArchiveLimit=limit;
+ return modal('封存紀錄','<p class="smallprint">毛孩：'+esc(pet.name)+' · 由新到舊。勾選後按「還原」，紀錄會回到日常清單。</p>'+(rows.length?'<form data-form="retentionRestore"><div class="retention-archive-list">'+rows.map(a=>'<label class="retention-check"><input type="checkbox" name="item" value="'+esc(a.source_table+':'+a.id)+'"> <span>'+esc(mdText(a.record_on))+' · '+esc(retentionArchiveLabel(a))+(a.purge_after?' <small class="form-error">'+esc(String(a.purge_after).slice(0,10))+' 後刪除</small>':'')+'</span></label>').join('')+'</div>'+(rows.length>=limit&&limit<200?'<button type="button" class="button outline wide" data-action="retentionArchiveMore">顯示更多</button>':'')+'<button type="submit" class="button wide">還原選取的紀錄</button></form>':'<div class="card-note">目前沒有封存紀錄。</div>')+'<button type="button" class="button outline wide" data-action="retentionSettings">返回保留設定</button>');
+}
+async function retentionRestore(form){
+ const pet=currentPet(),items=[...form.querySelectorAll('input[name=item]:checked')].map(n=>{const [table,id]=n.value.split(':');return {table,id}});
+ if(!items.length)throw Error('請先勾選要還原的紀錄');if(items.length>250)throw Error('一次最多還原 250 筆');
+ if(!retentionOwnsPet(pet))throw Error('只有主照顧者可以還原');
+ const c=await getClient(),{data,error}=await c.rpc('pawdays_restore_archived',{p_pet_id:pet.id,p_items:items});
+ if(error)throw Error('還原沒有完成，封存資料保持不變；請稍後再試');
+ const list=data?.items||[],ok=list.filter(x=>x.status==='restored'||x.status==='already_restored').length,conflict=list.filter(x=>x.status==='conflict').length;
+ try{await loadCloud()}catch{}
+ await retentionArchiveSheet(meta.retentionArchiveLimit||50);
+ toast('已還原 '+ok+' 筆'+(conflict?'；'+conflict+' 筆因同時段已有新紀錄或藥物已刪除而保留在封存區':''),conflict?'warning':'success');
 }
 function row(emoji,title,subtitle,right=''){return `<div class="entry"><div class="entry-emoji">${emoji}</div><div class="entry-text"><strong>${esc(title)}</strong><small>${esc(subtitle)}</small></div>${right?`<div class="entry-end">${right}</div>`:''}</div>`}
 function validRecordDate(date){const stamp=typeof date==='string'?Date.parse(date+'T00:00:00Z'):NaN;return /^\d{4}-\d{2}-\d{2}$/.test(date)&&date<=localDate()&&Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===date}
@@ -3718,7 +3851,7 @@ async function readArchiveForBackup(client,petIds){
  throw Error('封存區分頁讀取未正常結束');
 }
 
-// 一致備份快照（review-only 草案 supabase/drafts/v29-backup-snapshot-review-only.sql）。
+// 一致備份快照（待核准 supabase/patches/v40-backup-snapshot-approval-required.sql）。
 // 回傳 null＝伺服器尚未提供此函式；其他錯誤一律停止備份。
 const SNAPSHOT_ERRORS={SNAPSHOT_LOGIN_REQUIRED:'請先登入再備份',SNAPSHOT_PET_DENIED:'找不到這隻毛孩，或你沒有權限',SNAPSHOT_TABLE_TOO_LARGE:'有一類紀錄超過單次備份上限，請先匯出純文字 JSON',SNAPSHOT_ARCHIVE_TOO_LARGE:'封存紀錄超過單次備份上限',SNAPSHOT_TOO_LARGE:'文字紀錄超過單次 ZIP 的 2 MB 上限，請先匯出純文字 JSON',SNAPSHOT_INCONSISTENT:'資料正在變動，請稍後再試'};
 async function readBackupSnapshot(client,ownerId){
@@ -3941,7 +4074,7 @@ async function loadCloud(){
   if(pendingJoinCode()&&!meta.modal)familyJoinSheet();
   if(meta.tab==='gallery')await refreshGalleryPhotos();
   try{await refreshAvatarUrls(true)}catch(error){console.warn('Avatar links unavailable',error)}
-  pushSchedule();
+  pushSchedule();retentionAutoRun();
  }catch(e){if(meta.mode==='cloud'&&meta.user?.id===requestUserId&&meta.cloudReadSeq===requestSeq){meta.cloudStatus='error';meta.cloudError=e.message||'雲端錯誤';render();throw e}}
 }
 async function write(table,values,mode='insert',matchId){
@@ -4801,6 +4934,8 @@ if(['customDefinition','customRecord','customState','customHistory','customDay']
 const saveCalendar=submitter?.name==='save_intent'&&submitter.value==='calendar';
 const saveOrigin={mode:meta.mode,owner:meta.user?.id,petId:p?.id,intent:calendarSeq};
 if(type==='retention')return reviewRetentionPlan(form);
+if(type==='retentionCloud')return retentionCloudReview(form);
+if(type==='retentionRestore')return retentionRestore(form);
 if(type==='deleteAccount')return deleteCloudAccount(form);
 if(type==='pushPrefs')return pushSavePrefs(form);
 if(type==='quickWeight'){
@@ -5201,7 +5336,7 @@ if(action==='language')return languageModal();
 if(action==='appearance')return appearanceModal();
 if(action==='retentionSettings')return retentionModal();
 if(action==='confirmRetentionPlan')return confirmRetentionPlan();
-if(action==='editRetentionPlan'){const form=document.querySelector('form[data-form=retention]');if(form){syncRetentionForm(form,true);form.elements.method.focus()}return}
+if(action==='editRetentionPlan'){const form=document.querySelector('form[data-form=retention],form[data-form=retentionCloud]');if(form){syncRetentionForm(form,true);form.elements.method.focus()}return}
 if(action==='assessmentFilter')return openHealthAssessment(document.querySelector('[name=assessment_from]')?.value,document.querySelector('[name=assessment_to]')?.value);
 if(action==='dailyReminder')return dailyReminderModal();
 if(action==='dailyMissing')return dailyMissingModal();
@@ -5718,6 +5853,9 @@ if(action==='export'){const exportMode=meta.mode,exportOwner=meta.user?.id||null
 if(action==='logout')return modal('確認登出雲端帳號','<div class="card-note">登出不會刪除雲端毛孩與照片。下次請使用已連結至此帳號的登入方式；使用 Email 登入時，寄信額度可能暫時不足。</div><button class="button outline wide" data-action="close">取消，保持登入</button><button class="button danger wide" data-action="confirmLogout">我確認要登出</button>');
 if(action==='deleteAccountStart')return deleteAccountSheet();
 if(action==='pushSettings')return pushSettingsSheet();
+if(action==='retentionCloudConfirm')return retentionCloudConfirm();
+if(action==='retentionArchive')return retentionArchiveSheet();
+if(action==='retentionArchiveMore')return retentionArchiveSheet((meta.retentionArchiveLimit||50)+50);
 if(action==='pushEnable')return pushEnable();
 if(action==='pushDisable')return pushDisable();
 if(action==='pushTest')return pushTest();
@@ -5738,7 +5876,7 @@ document.addEventListener('input',event=>{const input=event.target;if(input.form
 document.addEventListener('click',event=>{const t=event.target;if(!t?.matches?.('input[data-batch-chip]'))return;const form=t.form,b=form?._batch;if(!b)return;
  // Tapping the selected chip again clears that item, so one sheet can be corrected without reopening.
  if(b.chips[t.name]===t.value){t.checked=false;b.chips[t.name]=''}else b.chips[t.name]=t.value;syncObservationBatch(form)});
-document.addEventListener('change',event=>{const t=event.target;resumeDraftEditing(t.form||t);if(t.matches('[data-retention-choice]')&&t.form?.dataset.form==='retention')syncRetentionForm(t.form);if(t.matches('[data-share-part]')){try{changeShareSelection(t.closest('.modal'))}catch(e){toast(e.message)}return}
+document.addEventListener('change',event=>{const t=event.target;resumeDraftEditing(t.form||t);if(t.matches('[data-retention-choice]')&&['retention','retentionCloud'].includes(t.form?.dataset.form))syncRetentionForm(t.form);if(t.matches('[data-share-part]')){try{changeShareSelection(t.closest('.modal'))}catch(e){toast(e.message)}return}
 if(t.form?.matches('form[data-form=medication],form[data-form=medicationEdit]')&&(t.matches('[data-repeat-select]')||['cycle_days','cycle_times'].includes(t.name)))syncMedicationCycle(t.form);
 if(t.form?.dataset.form==='weightAxis'&&t.name==='axis_mode')syncWeightAxis(t.form);
 if(t.form?.dataset.form==='observationTrends'&&t.name==='trend_kind'){const select=t.form.elements.trend_metric,options=trendMetrics(t.value);select.innerHTML=editOptions(options,options.some(([k])=>k===select.value)?select.value:'records')}

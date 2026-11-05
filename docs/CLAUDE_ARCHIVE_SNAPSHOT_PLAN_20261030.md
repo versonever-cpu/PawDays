@@ -4,7 +4,7 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `supabase/drafts/v29-backup-snapshot-review-only.sql` | **review-only 草案，未套用、沒有正式版號**；不修改 v29／v30 的任何物件 |
+| `supabase/patches/v40-backup-snapshot-approval-required.sql` | **review-only 草案，未套用、沒有正式版號**；不修改 v29／v30 的任何物件 |
 | `tests/check_archive_snapshot_pglite.mjs` | PGlite 偽資料測試，會實際載入草案 |
 | 本文件 | 現況重現、選案、API 契約、限制、驗證結果，附真實多連線測試腳本 |
 
@@ -146,10 +146,10 @@ alter default privileges in schema public grant all on tables to anon, authentic
 SQL
 sed 's/create extension if not exists pgcrypto;//I' $R/supabase/001_init.sql | q
 for p in v25-features-approval-required v261-observations-approval-required v27-care-routines-approval-required routine-atomic-transactions care-brushing-fixed-anchor frequency-and-care-reversal v29-record-archive-approval-required v30-offline-op-ledger-approval-required; do q -f $R/supabase/patches/$p.sql; done
-q -f $R/supabase/drafts/v29-backup-snapshot-review-only.sql
+q -f $R/supabase/patches/v40-backup-snapshot-approval-required.sql
 # Test-only variants with a 3 s pause between the main-table reads and the archive read.
 # STABLE (as drafted) vs. a VOLATILE copy that takes a fresh snapshot per query (what multi-request clients effectively do).
-python3 - "$R/supabase/drafts/v29-backup-snapshot-review-only.sql" > /tmp/pgmvcc/variants.sql <<'PY'
+python3 - "$R/supabase/patches/v40-backup-snapshot-approval-required.sql" > /tmp/pgmvcc/variants.sql <<'PY'
 import sys
 s=open(sys.argv[1],encoding='utf-8').read()
 s=s.split('revoke all on function')[0]
