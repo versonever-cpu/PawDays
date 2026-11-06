@@ -35,7 +35,6 @@
 
 ## 進行中
 
-| GPT（本工作階段，介面／無障礙獨立稽核） | 對 batch20+分享審閱建立可重跑的 20 主題控制元件嚴格檢查：可見文字與提示、3:1 非文字對比、44px、欄位標籤與重複操作識別。只新增獨立稽核工具與文件，不修改其他代理持有的 app.js／CSS／CI | develop | 新增 `tests/fixtures/control_accessibility_audit.js`、`tests/test_control_accessibility_audit.cjs`、`docs/CODEX_UI_AUDIT_20261107.md`；不鎖任何共用檔 | `90e3cd4` | 11/07 03:10 | 11/07 03:10 | 本輪 | 已領取，待完成獨立稽核；不宣稱替代正式瀏覽器／iPhone 測試 |
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
 | GPT（Codex，本工作階段分享審閱與文字匯出） | PD-16-02／03／04／06：至少15項分享審閱新功能；版本／字行統計、預覽、復原／重做／還原、選取遮蔽／複製、逐字查找、段落／行選取、空白行整理、全文／片段TXT、JSON文字稿與檔案內容預覽；修分享／clipboard／舊連結及遲到回應 | develop | app.js 僅新增 SHARE_REVIEW_GENERATED；新增 features/share-review.js、scripts/sync_share_review.cjs、tests/fixtures/share_review_cases.py、docs/CODEX_SHARE_REVIEW_20261107.md；tests/test_reports_themes.py 僅接fixture。不改原share核心／Claude insights、錄音／文件／record-review、style.css、backup.js、sw.js、CI／runner、清單及其他代理掛點 ；tests/test_record_delete.py 僅兩處提示文字／可見等待，不改資料斷言或fixture接線 | `fd7230d` | 11/07 01:01 | 11/07 01:41 | 11/07 03:00（台灣時間，含雙引擎及回歸） | 分享原v2.5入口提示已修正，Chrome最終5入口通過；WebKit刪除提示診斷：資料正確、textContent正確，但過場visibility hidden時innerText為空。領取兩處測試改為等提示可見後驗證，不改產品刪除邏輯／fixture；再重跑。完整150／92接續中，未推程式，ETA維持 |
@@ -82,6 +81,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 已完成
 
+| GPT（本工作階段，介面／無障礙獨立稽核） | 新增獨立 WCAG 3:1 非文字控制對比、4.5:1 文字、44px 觸控、欄位名稱與疑似重複操作識別稽核；JS 語法及 6 個核心計算／防呆檢查已執行通過。未將新掃描接入 Chromium／WebKit；不宣稱全站已通過嚴格標準。Claude batch20 已推到 `90e3cd4`，分享審閱在領取中、CI 執行中。[稽核紀錄](CODEX_UI_AUDIT_20261107.md) | 11/07 |
 | GPT（本工作階段，離線佇列安全驗證） | PD-20-02 未啟用草案修正 UTF-8 20KB 邊界、不可序列化輸入、base 格式及帳號預檢；新增多位元組／拒絕後資料隔離回歸測試。已讀回 GitHub 驗證，**本輪未執行 Playwright 或 WebKit**，CI 因 draft 跳過。v30 SQL 未套用，不接 App、不影響真實資料。見 [交接](CODEX_OFFLINE_QUEUE_HARDENING_20261107.md) | 11/07 03:00 |
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
