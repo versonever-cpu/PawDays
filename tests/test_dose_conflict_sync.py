@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     btn.click()
     page.wait_for_function("meta.state.medication_logs.length===1&&!meta.busy")
     toast=page.locator('#toast').inner_text()
-    page.wait_for_function("document.querySelector('#toast').textContent.includes('沒有重複新增')");toast=page.locator('#toast').inner_text()
+    page.wait_for_function("document.querySelector('#toast').textContent.includes('沒有重複新增')");toast=page.evaluate("document.querySelector('#toast').textContent")  # textContent: innerText is empty once the toast starts hiding on a slow runner
     assert '沒有重複新增' in toast and '已記錄為已吃藥' in toast,toast
     assert 'duplicate key' not in toast and '23505' not in toast,toast
     assert page.evaluate('window.__inserts')==1,'exactly one insert attempt'
