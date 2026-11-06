@@ -41,6 +41,25 @@ with sync_playwright() as pw:
  with page.expect_download(timeout=15000) as download:
   page.locator('.backup-save-link').click()
  assert download.value.suggested_filename.endswith('.zip')
+ # Test the same strict UI inventory in a real WebKit layout, using fake local records.
+ page.evaluate("close()")
+ page.add_script_tag(content=(ROOT/'tests'/'fixtures'/'control_accessibility_audit.js').read_text())
+ audited=0;findings={}
+ for mode,accent,surface in ([('light',a,'soft') for a in ('forest','blue','plum','clay','tide')]
+                             +[('dark',a,s) for s in ('soft','black','warm') for a in ('forest','blue','plum','clay','tide')]):
+  page.evaluate("""([m,a,s])=>{
+    localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:m,accent:a,surface:s}));
+    applyAppearance();
+  }""",[mode,accent,surface])
+  for tab in ('home','diary','health','walk','fund'):
+   data=page.evaluate("""t=>{
+     meta.tab=t;render();
+     return PawDaysControlAudit.inspect({scope:document.querySelector('#screen')});
+   }""",tab)
+   audited+=1
+   for issue in data['issues']:findings[issue['kind']]=findings.get(issue['kind'],0)+1
+ assert audited==100,audited
+ print('WEBKIT UI AUDIT',audited,'report-only possible issues:',sorted(findings.items()))
  assert not errs,errs
  browser.close()
 print('PASS: WebKit narrow-screen pet, diary edit, fund and ZIP export')
