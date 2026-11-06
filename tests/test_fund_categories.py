@@ -25,6 +25,8 @@ with sync_playwright() as pw:
     # deposit form and disappear once a transaction exists (no redundant action).
     quick=page.locator('#screen .empty [data-action=fundDeposit]')
     assert quick.count()==1 and '第一筆' in quick.inner_text()
+    bounds=quick.bounding_box()
+    assert bounds and bounds['height']>=44 and bounds['width']>=44,bounds
     quick.click()
     assert page.locator('form[data-form=fund]').count()==1
     assert page.locator('form[data-form=fund] .fund-cats').count()==0
