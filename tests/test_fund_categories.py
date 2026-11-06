@@ -21,7 +21,17 @@ with sync_playwright() as pw:
         if date:f.locator('[name=occurred_on]').fill(date)
         f.locator('button:not([type=button])').first.click();f.wait_for(state='detached')
     assert page.locator('.fund-month').count()==0
+    # Empty ledger offers a nearby first-deposit shortcut; it must use the existing
+    # deposit form and disappear once a transaction exists (no redundant action).
+    quick=page.locator('#screen .empty [data-action=fundDeposit]')
+    assert quick.count()==1 and '第一筆' in quick.inner_text()
+    quick.click()
+    assert page.locator('form[data-form=fund]').count()==1
+    assert page.locator('form[data-form=fund] .fund-cats').count()==0
+    page.evaluate('close()')
+    assert page.evaluate('meta.state.fund_transactions.length')==0
     expense(3000,'醫療','回診')
+    assert page.locator('#screen .empty [data-action=fundDeposit]').count()==0
     expense(1000,'飼料零食')
     expense(500,'醫療',date='2026-09-15')
     rows=page.evaluate('meta.state.fund_transactions')
