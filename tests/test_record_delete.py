@@ -49,6 +49,22 @@ with tempfile.TemporaryDirectory() as td:
             }""")
             assert palette['ink']==palette['danger'] and palette['border']==palette['danger'],palette
             assert palette['width']>=1 and palette['height']>=44,palette
+            # Same semantics on a warm dark surface, independent of the accent.
+            page.evaluate("""()=>{
+              localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({
+                mode:'dark',accent:'clay',surface:'warm'}));applyAppearance();
+            }""")
+            dark=btn.evaluate("""n=>{
+              const css=getComputedStyle(n),ref=document.createElement('span');
+              ref.style.color='var(--danger)';document.body.append(ref);
+              const danger=getComputedStyle(ref).color;ref.remove();
+              return {ink:css.color,border:css.borderTopColor,danger};
+            }""")
+            assert dark['ink']==dark['danger'] and dark['border']==dark['danger'],dark
+            page.evaluate("""()=>{
+              localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({
+                mode:'light',accent:'forest',surface:'soft'}));applyAppearance();
+            }""")
             btn.click()
             assert '再按一次確認刪除' in btn.inner_text() and '無法復原' in btn.inner_text()
             assert count('health_records')==1,'first tap must not delete'
