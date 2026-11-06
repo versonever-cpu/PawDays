@@ -5,7 +5,7 @@ import os, shutil, tempfile
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
@@ -59,6 +59,8 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate(f"handleAction('editHealth','{hid2}')")
             page.locator('.modal [data-action=recordDelete]').click()
             page.wait_for_timeout(100)
+            expect(page.locator('#toast')).to_contain_text('例行照護')
+            expect(page.locator('#toast')).to_be_visible()
             assert count('health_records')==1 and '例行照護' in toast(), toast()
             page.evaluate("meta.state.care_routines=meta.state.care_routines.filter(r=>r.id!=='fake-routine');handleAction('close')")
 
@@ -74,6 +76,8 @@ with tempfile.TemporaryDirectory() as td:
             assert '只刪這隻的分攤' in fb.inner_text()
             fb.click()
             page.wait_for_function("meta.state.fund_transactions.length===1")
+            expect(page.locator('#toast')).to_contain_text('其他毛孩的分攤保留')
+            expect(page.locator('#toast')).to_be_visible()
             assert '其他毛孩的分攤保留' in toast()
             assert 'NT$900' in page.locator('.figure').inner_text(),page.locator('.figure').inner_text()
 
