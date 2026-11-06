@@ -15,6 +15,15 @@
 7. **不動 `main`、不合併 PR #6**、不改正式資料庫、不刪真實資料、不升級付費方案（同 AGENTS.md）。
 8. 時間一律寫台灣時間（UTC+8）。
 
+### 站長常設條件（11/06 起，直到功能全部開發完成）
+站長指令是「繼續開發／執行開發清單」時，每一輪都要同時做到：
+1. 至少 **15 項新功能**；
+2. 用**假資料**實際輸入驗證；
+3. 改良按鈕、欄位或顏色，讓使用更順手；
+4. **修正發現的 BUG**。
+
+回報時逐項列出，並分開寫「實測過」與「只寫了程式」。
+
 ## 目前基準
 
 | 項目 | 狀態 | 更新時間 |
@@ -28,6 +37,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
+| Claude（本工作階段，batch 19） | 站長常設條件第一輪：15 項以上新功能（表單快捷日期／時間、心情與紀錄類型按鈕、體重比較、陪伴天數、月支出比較、顏色標示等）、假資料驗證、按鈕／欄位／顏色改良、BUG 修正 | develop | **不鎖共用檔**：只改 `features/claude-insights.js`；新增 `tests/fixtures/claude_b19_*`、`docs/CLAUDE_BATCH19_*`。不碰 PD-16 分享審閱、導覽、回憶、原生殼範圍 | `HEAD` | 11/07 | 11/07 | 11/07 | 實作中 |
 | GPT（Codex，本工作階段分享審閱與文字匯出） | PD-16-03／04／06：看診包與交接文字審閱、復原重做、選取遮蔽／複製、還原產生文字、唯讀預覽、TXT下載；分享／複製失敗、遲到回應及舊連結防護 | develop | app.js 僅新增 SHARE_REVIEW_GENERATED；新增 features/share-review.js、scripts/sync_share_review.cjs、tests/fixtures/share_review_cases.py、docs/CODEX_SHARE_REVIEW_20261107.md；tests/test_reports_themes.py 僅接fixture。不改原share核心／Claude insights、錄音／文件／record-review、style.css、backup.js、sw.js、CI／runner、清單及其他代理掛點 | `fd7230d` | 11/07 01:01 | 11/07 01:01 | 11/07 03:00（台灣時間，含雙引擎及回歸） | 已領取，先推看板再實作；偽資料／本機檔案，不連正式雲端或測試帳號，不勾清單完成 |
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
