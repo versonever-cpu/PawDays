@@ -35,6 +35,11 @@ PAWDAYS_E2E_ACCOUNTS=/path/to/accounts.json python3 tests/manual/cloud_app_two_a
 ### 雲端載入速度
 登入後讀取雲端資料原本是一張一張表依序讀（約 20 個請求），空帳號要 8–12 秒。改成先同時送出核心資料表的請求，實測 3.7–4.3 秒。上面的 App 實測在改動後重跑，16 項仍全數通過。
 
+### 測試帳號保留（站長 11/06 決定）
+兩個測試帳號保留，供以後重跑上面兩個腳本。帳號底下平時沒有資料，腳本每次跑完會自己清掉。
+- 密碼只存在建立它們的雲端工作階段暫存區，該工作階段結束後就拿不到。
+- 以後要重跑時，由當次的代理在 Supabase 後台 Authentication → Users 替這兩個帳號重設新密碼（只限這兩個 `@example.invalid` 測試帳號），新密碼同樣只放在本機帳號檔，不進 repo。
+
 ### 如何刪除測試帳號
 在 Supabase 後台 Authentication → Users 搜尋 `pawdays-e2e-` 刪除這兩個帳號即可（帳號下已經沒有測試資料）。
 

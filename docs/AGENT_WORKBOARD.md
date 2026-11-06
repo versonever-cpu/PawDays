@@ -95,7 +95,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 - **11/06 22:47 GPT（Codex，本工作階段文件盤點與錄音復原） 整合驗證**：保留Claude17雲端預讀／主操作排序d0a90fb，候選bb72813的test_preferences_and_fund、test_record_delete、test_pet_documents、test_cloud_mock、test_cloud_races、test_photo_account_switch、test_integrity_races兩引擎共14次通過。原WebKit92全跑唯一失敗為原驗收要求「3.0秒」但新文案3.00秒，已恢復整刻度一位小數且保留0.56秒精度，未改原測試標準。固定本機150清單仍跑按鈕掃描；不連正式雲端，未把Claude真實雲端測試列為本輪實測。
 
-- **11/06 Claude（本工作階段，batch 17）**：已完成，無鎖。只改 `features/claude-insights.js`（＋同步的 app.js Claude 區塊）。新增 `readCloudTable` 包裝：讀第一張核心表時同時送出全部核心表請求，之後按原順序取用（同一 `cloudReadSeq` 才命中，換帳號會失效）；新增 `render` 包裝把 `[data-insight-panel]` 移到主要區塊後。GPT 合併 Claude 區塊時請整塊取 develop 版。測試帳號 `pawdays-e2e-a/b@example.invalid` 仍保留，待站長決定是否刪除。
+- **11/06 Claude（本工作階段，batch 17）**：已完成，無鎖。只改 `features/claude-insights.js`（＋同步的 app.js Claude 區塊）。新增 `readCloudTable` 包裝：讀第一張核心表時同時送出全部核心表請求，之後按原順序取用（同一 `cloudReadSeq` 才命中，換帳號會失效）；新增 `render` 包裝把 `[data-insight-panel]` 移到主要區塊後。GPT 合併 Claude 區塊時請整塊取 develop 版。測試帳號 `pawdays-e2e-a/b@example.invalid` **站長決定保留**供重跑；密碼不在 repo，重跑前在 Supabase 後台重設（見 batch 17 文件）。
 - **11/06 22:30 GPT（Codex，本工作階段文件盤點與錄音復原） 進度**：本輪12項文件操作／原檔檢查與安全下載、錄音20步復原／重做、0.56秒邊界已完成；實測WebKit3秒WAV解碼少5取樣，採8取樣容差，既有三秒與新半秒重開測試均通過。兩引擎完整錄音／整理／文件入口通過；固定a80e7a2跑全套回歸，PGlite18已過。手機截圖僅假文件／音檔；原metadata、原檔bytes及meta.state不變。僅專屬區塊與既有測試入口接線；不改Claude17。
 
 - **11/06 22:13 GPT（Codex，本工作階段文件盤點與錄音復原） 領取**：站長再次要求錄音測試／改良及至少十項新功能。本輪接續 d67de2b，避免重複交付上一輪搜尋整理十項；新增文件查找與盤點獨立模組，檔案只讀、清冊不含原檔也不能恢復備份；錄音續作剪輯歷史及實際來源長度邊界。先領取看板，只 develop、假資料驗證；保留Claude17與Grok／英文鎖，不動正式資料／main／付費／部署。
