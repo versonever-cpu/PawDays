@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as td:
 
             # Fake fund data: this month 1,200 spent (900 medical + 300 food), one deposit; an older expense last year.
             seed=[('d1','deposit',500000,'每月存入',today),('e1','expense',90000,'分類：醫療\n假回診',today),('e2','expense',30000,'分類：飼料零食\n假飼料',today),('e3','expense',250000,'分類：醫療\n假手術',f'{int(year)-1}-06-01')]
-            page.evaluate("rows=>{for(const [id,kind,amt,note,on] of rows)meta.state.fund_transactions.push({id:'fake-'+id,pet_id:meta.state.pets[0].id,kind,amount_minor:amt,note,occurred_on:on,created_at:new Date(Date.parse(on+'T10:00:00Z')).toISOString()});saveGuest()}",seed)
+            page.evaluate("rows=>{for(const [id,kind,amt,note,on] of rows)meta.state.fund_transactions.push({id:'fake-'+id,pet_id:meta.state.pets[0].id,kind,amount_minor:amt,note,occurred_on:on,created_at:new Date(Math.min(Date.parse(on+'T10:00:00Z'),Date.now()-60000)).toISOString()});saveGuest()}",seed)  # seeded rows are always older than ones the test saves (CI runs before 10:00 UTC too)
             page.locator('.tabbar [data-tab=fund]').click()
             panel=page.locator('[data-insight-panel=fund]');assert panel.count()==1
             # 1. Budget: set NT$1,000 -> over by NT$200; reload keeps it; 0 removes it.
@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory() as td:
             # Plain expense sheet offers "fill from last expense".
             page.locator('[data-action=fundExpense]').click()
             modal().locator('[data-insight-fill-last]').click()
-            assert modal().locator('[name=amount]').input_value()=='600'
+            v=modal().locator('[name=amount]').input_value();assert v=='600',v
             page.evaluate("handleAction('close')")
             if modal().count(): modal().locator('[data-action=discardDraft]').click()
 

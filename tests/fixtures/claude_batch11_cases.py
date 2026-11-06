@@ -114,8 +114,8 @@ with tempfile.TemporaryDirectory() as td:
             # ④ Voice clips.
             if page.evaluate("!!(window.AudioContext||window.webkitAudioContext)"):
                 page.evaluate("meta.tab='home';render()");page.locator('[data-action=voiceManage]').click()
-                page.wait_for_selector('[data-voice-manage]')
-                assert '免費方案可保存 1 段' in modal().inner_text() and '不會收費' in modal().inner_text()
+                page.wait_for_selector('[data-voice-manage]');page.wait_for_selector('.modal [data-voice-plan]')  # voice studio reads the list asynchronously
+                t=modal().inner_text();assert '免費方案可保存 1 段' in t and '不會收費' in t,t
                 modal().locator('[data-action=voiceRecord]').click()
                 if not WEBKIT:
                     modal().locator('[data-action=voiceRecStart]').click();page.wait_for_timeout(1500)
