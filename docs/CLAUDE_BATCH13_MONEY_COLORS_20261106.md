@@ -34,3 +34,7 @@
 
 ## 仍待站長決定
 - 支出大於基金餘額時：目前允許，餘額會變負數並顯示紅色。要不要另外提醒或阻擋，仍需站長決定。
+
+## 截圖
+- `docs/screenshots/fund_colors.png`：餘額 -NT$620 顯示紅色。
+- `docs/screenshots/fund_period_colors.png`：期間摘要，存入綠、支出與負數紅。
