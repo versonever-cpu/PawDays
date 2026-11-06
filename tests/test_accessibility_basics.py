@@ -62,6 +62,7 @@ with sync_playwright() as pw:
     combos=[('light',a,'soft') for a in ('forest','blue','plum','clay','tide')]
     combos += [('dark',a,s) for s in ('soft','black','warm') for a in ('forest','blue','plum','clay','tide')]
     issue_counts={}
+    issue_examples={}
     audit_scans=0
     for mode,accent,surface in combos:
         page.evaluate("""([m,a,s])=>{
@@ -77,6 +78,9 @@ with sync_playwright() as pw:
             audit_scans+=1
             for issue in result['issues']:
                 key=issue['kind'];issue_counts[key]=issue_counts.get(key,0)+1
+                examples=issue_examples.setdefault(key,{})
+                detail=(issue['element'],issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
+                examples.setdefault(str(detail),f'{mode}/{accent}/{surface}')
         for action in ('addDiary','addHealth','fundExpense','petProfile'):
             result=page.evaluate("""action=>{
               if(document.querySelector('.modal'))close();
@@ -90,6 +94,8 @@ with sync_playwright() as pw:
     assert audit_scans==180,audit_scans
     print('AUDIT 20 themes x (5 tabs + 4 forms) =',audit_scans,
           'report-only findings (not yet validated defects):',sorted(issue_counts.items()))
+    for kind in sorted(issue_examples):
+        print('AUDIT EXAMPLES',kind, list(issue_examples[kind].items())[:12])
     assert not errors,errors
     browser.close()
 print('PASS: error links, hidden decorative icons, current tab, dialog focus, reduced motion and 200% zoom layout')
