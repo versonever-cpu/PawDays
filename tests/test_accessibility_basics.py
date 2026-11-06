@@ -96,6 +96,9 @@ with sync_playwright() as pw:
             audit_scans+=1
             for issue in result['issues']:
                 key=issue['kind'];issue_counts[key]=issue_counts.get(key,0)+1
+                examples=issue_examples.setdefault(key,{})
+                detail=(issue['element'],issue.get('text',''),issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
+                examples.setdefault(str(detail),f'{mode}/{accent}/{surface}/{action}')
             page.evaluate('close()')
     assert audit_scans==180,audit_scans
     print('AUDIT 20 themes x (5 tabs + 4 forms) =',audit_scans,
