@@ -2,6 +2,7 @@
 from pathlib import Path
 import os,shutil
 from playwright.sync_api import sync_playwright,expect
+from fixtures.share_review_cases import run_share_review_cases
 ROOT=Path(__file__).resolve().parents[1]
 def contrast(rgb1,rgb2):
  def lum(rgb):
@@ -78,4 +79,5 @@ with sync_playwright() as pw:
    bad=p.locator('.modal button:visible,.modal summary:visible').evaluate_all('ns=>ns.filter(n=>n.getBoundingClientRect().height<44).map(n=>n.textContent)');assert not bad,(width,action,bad)
    ev('close()')
  assert not errors,errors;b.close()
+ run_share_review_cases(pw, ROOT)
 print('PASS batch 3: exact category donut, filtered/private printable files, edit protection, scope checks, theme persistence, contrast and 3-width layout')
