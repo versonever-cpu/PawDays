@@ -58,7 +58,16 @@ with sync_playwright() as pw:
    }""",tab)
    audited+=1
    for issue in data['issues']:findings[issue['kind']]=findings.get(issue['kind'],0)+1
- assert audited==100,audited
+  for action in ('addDiary','addHealth','fundExpense','petProfile'):
+   data=page.evaluate("""action=>{
+     if(document.querySelector('.modal'))close();
+     handleAction(action,action==='petProfile'?currentPet().id:undefined);
+     return PawDaysControlAudit.inspect({scope:document.querySelector('.modal')||document.body});
+   }""",action)
+   audited+=1
+   for issue in data['issues']:findings[issue['kind']]=findings.get(issue['kind'],0)+1
+   page.evaluate("close()")
+ assert audited==180,audited
  print('WEBKIT UI AUDIT',audited,'report-only possible issues:',sorted(findings.items()))
  assert not errs,errs
  browser.close()
