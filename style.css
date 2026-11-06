@@ -369,6 +369,8 @@ html[data-theme] .pet-switch.pet-switch{border-color:var(--green)}
 html[data-theme] .account-ctl.account-ctl,html[data-theme] .close.close{border:1px solid var(--green)}
 /* Destructive actions keep danger-colour affordance even when grouped with neutral mini buttons. */
 html[data-theme] button.record-delete.record-delete{border:1.5px solid var(--danger);color:var(--danger);background:var(--paper)}
+/* Beat batch 20's runtime .button.outline.button.outline border without affecting neutral actions. */
+html[data-theme] button.button.outline.record-delete.record-delete{border-color:var(--danger)}
 html[data-theme] button.record-delete.record-delete:focus-visible{outline-color:var(--danger)}
 [data-theme] .mini-link.reminder-button{border-color:var(--green)}
 /* Existing common action buttons measured 42px on iPhone-width WebKit. */
