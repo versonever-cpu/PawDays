@@ -7,6 +7,8 @@ from fixtures.voice_studio_cases import run_voice_studio_cases
 from fixtures.voice_transport_cases import run_voice_transport_cases
 from fixtures.voice_interrupt_cases import run_voice_interrupt_cases
 from fixtures.review_workflow_cases import run_review_workflow_cases
+from fixtures.document_browser_cases import run_document_browser_cases
+from fixtures.voice_history_cases import run_voice_history_cases
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
@@ -51,4 +53,6 @@ with sync_playwright() as pw:
     run_voice_transport_cases(pw, ROOT)
     run_voice_interrupt_cases(pw, ROOT)
     run_review_workflow_cases(pw, ROOT)
+    run_document_browser_cases(pw, ROOT)
+    run_voice_history_cases(pw, ROOT)
 print('PASS: independent anniversary intent/calendar, tracker visibility/order and exact scoped fund summary')

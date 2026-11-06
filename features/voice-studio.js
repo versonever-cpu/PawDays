@@ -113,7 +113,9 @@ const PawDaysVoiceStudio=(()=>{
     root.insertAdjacentHTML('beforeend',action('cancel-capture',copy('取消讀取音檔','Cancel loading audio'),'hidden data-vs-cancel-load')+(clip?'<div data-vs-recovery hidden>'+action('retry-source',copy('重試讀取原錄音','Retry loading the saved clip'))+action('pick-file',copy('改選其他音檔','Choose another audio file'))+action('record-again',copy('重新錄音','Record again'))+'</div>':''));
     // A single picker keeps the existing file-input contract, including old tests and Safari.
     if(!root.querySelector('[data-voice-file]'))root.insertAdjacentHTML('beforeend','<input type="file" accept="audio/*" data-voice-file hidden>');
-    updateName(v);markInitial(v);return v;
+    form.querySelector('.vs-actions').insertAdjacentHTML('afterbegin',action('undo',copy('復原剪輯','Undo trim'),'data-vs-history="undo" disabled')+action('redo',copy('重做剪輯','Redo trim'),'data-vs-history="redo" disabled'));
+    form.querySelector('.vs-actions').insertAdjacentHTML('afterend','<p class="caption">'+html(copy('復原／重做只在這個視窗保留最多 20 步；更換音檔會重新開始，不會復原已保存的錄音。','Undo/redo keeps up to 20 steps in this view. Loading another file resets it; it does not undo saved audio.'))+'</p>');
+    v.history=[];v.historyIndex=-1;updateName(v);markInitial(v);return v;
   }
   async function edit(id){
     const old=view,origin={identity:identity(),scope:b11Scope(),root:document.querySelector('.modal')},token=++serial;if(old){if(old.busy)return;busy(old,true)}
@@ -135,6 +137,11 @@ const PawDaysVoiceStudio=(()=>{
     let range;try{range=selection(v)}catch{}
     for(const b of v.root.querySelectorAll('[data-vs-nudge]'))b.disabled=v.busy||!range||!shifted(v,range,b.dataset.vsNudge,Number(b.dataset.vsDelta));
     for(const b of v.root.querySelectorAll('[data-vs-edge]'))b.disabled=v.busy||!v.buffer;
+    for(const b of v.root.querySelectorAll('[data-vs-history]'))b.disabled=v.busy||(b.dataset.vsHistory==='undo'?v.historyIndex<=0:v.historyIndex>=v.history.length-1);
+  }
+  function rememberRange(v,range){
+    if(v.restoringHistory)return;const previous=v.history[v.historyIndex];if(previous&&previous.start===range.start&&previous.end===range.end)return;
+    v.history.splice(v.historyIndex+1);v.history.push(range);if(v.history.length>21)v.history.shift();v.historyIndex=v.history.length-1;
   }
   function applyRange(v,range){
     v.form.elements.voice_start_exact.value=String(range.start);v.form.elements.voice_end_exact.value=String(range.end);sync(v,'end',true);
@@ -158,7 +165,7 @@ const PawDaysVoiceStudio=(()=>{
     f.querySelector('[data-voice-start-out]').textContent=s.toFixed(1);f.querySelector('[data-voice-end-out]').textContent=e.toFixed(1);f.querySelector('[data-voice-cut]').textContent=copy('剪輯後 '+(e-s).toFixed(1)+' 秒','Trimmed: '+(e-s).toFixed(1)+' s');
     for(const [name,value] of [['start',s],['end',e]])f.elements[name].setAttribute('aria-valuetext',value.toFixed(1)+copy(' 秒',' seconds'));
     const rect=f.querySelector('[data-vs-wave-range]');rect.setAttribute('x',String(288*s/max));rect.setAttribute('width',String(288*(e-s)/max));
-    fineState(v);previewProgress(v,0,e-s);
+    rememberRange(v,{start:s,end:e});fineState(v);previewProgress(v,0,e-s);
   }
   function selection(v){
     const f=v.form,parse=n=>{let value=typeof b12Digits==='function'?b12Digits(n.value):n.value.trim();if(/^\d+,\d$/.test(value))value=value.replace(',','.');return /^\d{1,3}(?:\.\d)?$/.test(value)?Number(value):NaN},start=parse(f.elements.voice_start_exact),end=parse(f.elements.voice_end_exact);
@@ -182,11 +189,14 @@ const PawDaysVoiceStudio=(()=>{
     try{
       const bytes=await blob.arrayBuffer();requireView(v);if(seq!==v.loadSeq)return;
       const buffer=await voiceDecode(bytes);requireView(v);if(seq!==v.loadSeq)return;
-      if(!Number.isFinite(buffer.duration)||buffer.duration<MIN-0.0001||buffer.duration>MAX_SOURCE+0.0001||!buffer.length||buffer.numberOfChannels>8)throw Error(copy('原始音檔需為 0.5～120 秒且最多 8 聲道；請先縮短音檔再選取。','Source audio must be 0.5–120 seconds with up to 8 channels. Shorten the file and try again.'));
-      v.buffer=buffer;v.root._buffer=buffer;v.max=Math.round(buffer.duration*10)/10;v.phase='ready';v.audioChanged=!initial;
+      // WebKit's PCM resampler can discard a few samples; allow eight, never a whole tenth.
+      const tolerance=Math.max(0.0001,8/buffer.sampleRate);
+      if(!Number.isFinite(buffer.duration)||buffer.duration<MIN-tolerance||buffer.duration>MAX_SOURCE+tolerance||!buffer.length||buffer.numberOfChannels>8)throw Error(copy('原始音檔需為 0.5～120 秒且最多 8 聲道；請先縮短音檔再選取。','Source audio must be 0.5–120 seconds with up to 8 channels. Shorten the file and try again.'));
+      v.buffer=buffer;v.root._buffer=buffer;v.max=Math.floor((buffer.duration+tolerance)*10)/10;v.phase='ready';v.audioChanged=!initial;v.history=[];v.historyIndex=-1;
       for(const name of ['start','end','voice_start_exact','voice_end_exact'])v.form.elements[name].max=String(v.max);
       v.form.elements.start.value='0';v.form.elements.end.value=String(Math.min(v.max,MAX));
-      v.form.querySelector('[data-voice-length]').textContent=copy('原始長度 '+v.max.toFixed(1)+' 秒；剪輯後最長 10 秒。','Original '+v.max.toFixed(1)+' s; up to 10 s after trimming.');
+      const originalSeconds=Math.abs(buffer.duration-Math.round(buffer.duration*10)/10)<=tolerance?buffer.duration.toFixed(1):buffer.duration.toFixed(2);
+      v.form.querySelector('[data-voice-length]').textContent=copy('原始長度 '+originalSeconds+' 秒；以 0.1 秒剪輯，可選至 '+v.max.toFixed(1)+' 秒。','Original '+originalSeconds+' s; trim in 0.1-second steps up to '+v.max.toFixed(1)+' s.');
       v.form.querySelector('[data-vs-wave-path]').setAttribute('d',wavePath(buffer));sync(v);ready(v);status(v,copy('音檔已準備，可以剪輯、試聽或下載；按儲存後才會更新錄音。','Audio is ready to trim, preview or download. Choose Save clip to update the saved recording.'));if(initial)markInitial(v);
     }catch(e){if(alive(v)&&seq===v.loadSeq){ready(v);fail(v,e)}}finally{clearTimeout(timeout);if(alive(v)&&v.phase!=='decoding')submit.disabled=false}
   }
@@ -332,6 +342,7 @@ const PawDaysVoiceStudio=(()=>{
   async function ownAction(name,node){
     const v=view;if(name==='reload')return manage();requireView(v);if(v.busy)return;
     if(name==='cancel-capture')return cancelCapture(v);
+    if(name==='undo'||name==='redo'){const index=v.historyIndex+(name==='undo'?-1:1);if(v.kind!=='editor'||v.phase!=='ready'||index<0||index>=v.history.length)return;v.historyIndex=index;v.restoringHistory=true;try{applyRange(v,v.history[index])}finally{v.restoringHistory=false;}return;}
     if(name==='nudge'){const next=shifted(v,selection(v),node.dataset.vsNudge,Number(node.dataset.vsDelta));if(next)applyRange(v,next);return}
     if(name==='edge'){if(v.buffer){const end=node.dataset.vsEdge==='last'?v.max:Math.min(MAX,v.max);applyRange(v,{start:node.dataset.vsEdge==='last'?Math.max(0,end-MAX):0,end})}return}
     if(name==='repeat'){stopPreview();v.repeat=!v.repeat;node.setAttribute('aria-pressed',String(v.repeat));node.textContent=v.repeat?copy('循環試聽：開','Repeat preview: on'):copy('循環試聽：關','Repeat preview: off');status(v,v.repeat?copy('已開啟循環，請點「試聽剪輯後」開始；會重播到停止或離開視窗。','Repeat enabled. Choose Preview trim to start; it repeats until stopped or you leave the view.'):copy('已關閉循環，重新點試聽可播放一次。','Repeat turned off. Choose Preview trim to play once.'));return}
