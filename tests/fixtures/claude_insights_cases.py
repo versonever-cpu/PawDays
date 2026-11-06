@@ -189,3 +189,7 @@ with tempfile.TemporaryDirectory() as td:
         srv.shutdown()
 print('PASS claude insights: budget, yearly/top spending, repeat expense, since-last, browse by type, weight change, template, weekly goal, streak, 4 weeks, time of day, overview, date/amount chips, char counter; prefs per pet and persisted')
 print('NOT TESTED: cloud accounts (preferences are device-only by design), real iPhone, English wording review')
+
+# English-native layer (Claude, 2026-11-07): same fake-data harness, both engines via PAWDAYS_BROWSER.
+import runpy as _runpy
+_runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_english_cases.py'),run_name='__main__')
