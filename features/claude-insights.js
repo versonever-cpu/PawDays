@@ -632,5 +632,29 @@ handleSubmit=async function(form,submitter){
  return r;
 };
 b12Styles();
+/* ---- Batch 13: money colours — negative/expense red, positive/deposit green. Signs (+ − -) stay as the non-colour cue. ---- */
+function b13Styles(){if(document.getElementById('b13-styles'))return;const s=document.createElement('style');s.id='b13-styles';
+ s.textContent=':root{--money-pos:#1d7a3a;--money-neg:#c0392b}[data-theme=dark]{--money-pos:#8fe0a6;--money-neg:#ff9e94}'+
+ '.fund-amount.deposit.deposit,.money-pos.money-pos{color:var(--money-pos)}.fund-amount.expense.expense,.money-neg.money-neg{color:var(--money-neg)}';
+ document.head.appendChild(s)}
+function b13Sign(text){const t=String(text||'').replace(/\s+/g,' ').trim();
+ if(/^(存入 ?|\+ ?|Deposit(ed)? )NT\$/i.test(t))return 1;
+ if(/^(支出 ?|− ?|- ?|Expense )NT\$/i.test(t))return -1;
+ const m=t.match(/^(-?)NT\$(-?)([\d,.]+)/);if(!m)return 0;if(m[1]||m[2])return Number(m[3].replace(/,/g,''))>0?-1:0;return Number(m[3].replace(/,/g,''))>0?1:0}
+function b13Mark(el,sign){if(!el)return;el.classList.toggle('money-pos',sign>0);el.classList.toggle('money-neg',sign<0)}
+function b13Paint(root){
+ if(!root||!root.querySelectorAll)return;
+ root.querySelectorAll('.figure').forEach(el=>{if(/NT\$/.test(el.textContent))b13Mark(el,b13Sign(el.textContent))});
+ root.querySelectorAll('.fund-month-total,[data-insight-total]').forEach(el=>b13Mark(el,b13Sign(el.textContent)?-1:0));
+ root.querySelectorAll('.fund-diff').forEach(el=>{const t=el.textContent;b13Mark(el,/比上月多|more than last/i.test(t)&&!/多 NT\$0$/.test(t)?-1:/比上月少|less than last/i.test(t)?1:0)});
+ root.querySelectorAll('.fund-period-summary .entry').forEach(e=>{const label=e.querySelector('.entry-text')?.textContent||'',v=e.lastElementChild;if(!v||v===e.querySelector('.entry-text'))return;const n=b13Sign(v.textContent);b13Mark(v,!n?0:/存入|deposit/i.test(label)?1:/支出|expense/i.test(label)?-1:n)});
+ root.querySelectorAll('[data-insight-budget] .caption').forEach(el=>b13Mark(el,el.closest('[data-insight-budget]').dataset.over?-1:1));
+ root.querySelectorAll('.modal').forEach(m=>{if(!m.querySelector('form[data-form=fundPeriod]'))return;m.querySelectorAll('.entry').forEach(e=>{const k=e.querySelector('.entry-emoji')?.textContent.trim(),sm=e.querySelector('.entry-text small');if(sm&&/NT\$/.test(sm.textContent))b13Mark(sm,k==='＋'?1:k==='−'?-1:0)})});
+ root.querySelectorAll('.entry-end,.entry-end span,.entry-end strong,.entry-end small,.entry-end b').forEach(el=>{if(el.classList.contains('fund-amount'))return;const first=[...el.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()||n.nodeType===1);if(!first||first.nodeType!==3)return;const n=b13Sign(first.textContent);if(n)b13Mark(el,n)});
+}
+let b13Queued=false,b13Watching=false;
+function b13Schedule(){if(b13Queued)return;b13Queued=true;Promise.resolve().then(()=>{b13Queued=false;try{b13Paint(document.body)}catch(e){insightReport(e)}})}
+function b13Start(){try{b13Styles();b13Paint(document.body);if(typeof MutationObserver==='function'&&document.body&&!b13Watching){b13Watching=true;new MutationObserver(b13Schedule).observe(document.body,{childList:true,subtree:true})}}catch(e){insightReport(e)}}
+b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;
