@@ -37,7 +37,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| GPT（本工作階段，基金快捷整合修正） | 修正新空白基金快捷與頁首 fundDeposit 同 action 的選取衝突；沿用既有 emptyAdd 路由、維持原記帳行為與英文；重跑測試 | develop | app.js 僅 fund() 空白按鈕及 emptyAdd whitelist；tests/test_fund_categories.py 新測試 selector；不碰他人 generated blocks | `bd77e9a` | 11/07 04:05 | 11/07 04:05 | 本輪 | 進行中 |
 
 
 
@@ -87,6 +86,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| GPT（本工作階段，基金快捷整合修正） | 修正基金空白快捷造成的重複 action selector 問題，保留就近操作 | `fbf6b2d` 改走專用 `emptyAdd data-id=fundDeposit`，`37e1c01`、`61a38c0` 補完整測試；GitHub 回讀 app.js 已確認唯一主 `fundDeposit` 與有效白名單。最新版 [CI 42278457208](https://github.com/versonever-cpu/PawDays/actions/runs/42278457208) 首個 WebKit 冒煙步驟已成功，但**全套仍未完成**。未部署／未動正式資料／PR #6 草稿不合併 | 11/07 |
 | GPT（本工作階段，最新 CI 候選） | 基金首次存入便捷鈕新增 44px 實測斷言；整合版 PR #6 草稿觸發兩引擎 CI | `tests/test_fund_categories.py` 已提交 `bd77e9a`，正式版功能不變；GitHub run [42277897798](https://github.com/versonever-cpu/PawDays/actions/runs/42277897798) 已啟動，**當時尚未完成／不能宣稱全綠**。原次 run 42276075964 的 WebKit Node 缺失已修 `5280280`；PR marker 已移除，仍是 draft，未修改正式庫 | 11/07 |
 | GPT（本工作階段，介面回歸擴展） | 20 主題 ×（5 主頁＋4 表單）× Chromium／WebKit；新增 180 情境稽核、文字／非文字對比、標籤、44px、重複候選掃描，改善 alpha 與候選範圍 | GitHub 第一次 `42275596859` 兩引擎失敗均定位為本輪測試接線；第二輪 `42276075964` WebKit 180 情境第一步成功，但後段 `test_accessibility_basics.py` 缺 Node 失敗，已以 `5280280` 修復。該輪 Chromium 仍在執行，**最終新版無雙引擎全綠證據**。已放開檔案，見 [詳情](CODEX_UI_REGRESSION_20261107.md) | 11/07 |
 | GPT（本工作階段，基金空白狀態捷徑） | 基金流水帳沒有紀錄時顯示「存入第一筆基金」，英文為「+ Add your first deposit」，沿用 fundDeposit | 只改 fund() 空白訊息、追加 tests/test_fund_categories.py 假資料斷言：快捷啟動原存入表單、取消不寫入、首次有紀錄後不再顯示。程式 `4009b9e`、測試 `305c9fa` 已提交，**尚未取得該版完整雙引擎測試**；不宣稱可上架 | 11/07 |
