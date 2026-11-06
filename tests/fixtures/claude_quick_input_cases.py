@@ -119,4 +119,4 @@ with tempfile.TemporaryDirectory() as td:
     finally:
         srv.shutdown()
 print('PASS quick input: overspend reminder after save (only when crossing zero), money ±100…1000 + custom amounts, goal/budget, weight steps, minute presets')
-print('NOT TESTED: iPhone prompt dialog look, group fund split overspend (not warned yet)')
+print('NOT TESTED: iPhone prompt dialog look, group fund overspend reminder (same code path, not exercised here)')

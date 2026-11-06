@@ -697,7 +697,7 @@ function b15Enhance(root){
    let box=null;
    if(money&&input.name===money)box=b15MoneyBox(input);
    else if(B15_SETS[input.name]){const vals=B15_SETS[input.name].filter(n=>b15Within(input,n));if(vals.length)box=b15Box(input,vals.map(n=>insightChip(String(n),uiCopy('設為 '+n,'Set to '+n),'quickSet',String(n))))}
-   else{const steps=B15_STEPS[input.name]||[1];box=b15Box(input,[...steps.map(n=>insightChip('−'+n,uiCopy('減 '+n,'Minus '+n),'quickStep',String(-n))),...steps.map(n=>insightChip('+'+n,uiCopy('加 '+n,'Plus '+n),'quickStep',String(n)))])}
+   else{const steps=B15_STEPS[input.name]||[1],br=document.createElement('span');br.className='quick-break';br.setAttribute('aria-hidden','true');box=b15Box(input,[...steps.slice().reverse().map(n=>insightChip('−'+n,uiCopy('減 '+n,'Minus '+n),'quickStep',String(-n))),...(steps.length>1?[br]:[]),...steps.map(n=>insightChip('+'+n,uiCopy('加 '+n,'Plus '+n),'quickStep',String(n)))])}
    if(box)input.after(box);
   }
  })}
@@ -743,6 +743,42 @@ function b15Styles(){if(document.getElementById('b15-styles'))return;const s=doc
 b15Styles();
 const b15BasePaint=b13Paint;
 b13Paint=function(root){b15BasePaint(root);try{b15Enhance(root)}catch(e){insightReport(e)}};
+/* ======================= Claude batch 16 (2026-11-06) =======================
+   Text fields: "recently used" chips (clinic, medicine name, dose, food type/brand, breed, unit, fund note).
+   Values come only from records already loaded in this account/mode — nothing new is stored. */
+const B16_COLS={clinic_name:['clinic_name'],dose:['dose'],food_type:['food_type','food'],food_brand:['food_brand','brand'],breed:['breed'],custom_unit:['custom_unit','unit']};
+const B16_NAME_FORMS=new Set(['medication','medicationEdit']);
+function b16Stamp(r){return String(r?.updated_at||r?.created_at||r?.occurred_on||'')}
+function b16Values(field,form){
+ const out=[],seen=new Set(),rows=[];
+ if(field==='name'&&B16_NAME_FORMS.has(form.dataset.form))for(const r of meta.state.medications||[])rows.push([b16Stamp(r),r.name]);
+ else if(field==='note'&&(form.dataset.form==='fund'||form.dataset.form==='fundEdit')){const kind=form.elements.kind?.value;for(const r of meta.state.fund_transactions||[])if(!kind||r.kind===kind)rows.push([b16Stamp(r),fundParts(r).note])}
+ else if(B16_COLS[field])for(const [k,list] of Object.entries(meta.state||{})){if(!Array.isArray(list)||k==='pets'&&field!=='breed')continue;for(const r of list)for(const c of B16_COLS[field])if(r&&typeof r[c]==='string')rows.push([b16Stamp(r),r[c]])}
+ else return out;
+ rows.sort((a,b)=>b[0].localeCompare(a[0]));
+ for(const [,v] of rows){const t=String(v||'').trim();if(!t||t.length>40||seen.has(t))continue;seen.add(t);out.push(t);if(out.length>=4)break}
+ return out}
+function b16Enhance(root){
+ if(!root?.querySelectorAll)return;
+ root.querySelectorAll('.modal form').forEach(form=>{
+  for(const input of form.querySelectorAll('input[type=text],input:not([type])')){
+   if(input.disabled||input.readOnly||input.nextElementSibling?.matches?.('[data-recent-for]'))continue;
+   const vals=b16Values(input.name,form).filter(v=>v!==input.value.trim());if(!vals.length)continue;
+   const box=document.createElement('div');box.className='insight-chips recent-chips';box.dataset.recentFor=input.name;
+   const cap=document.createElement('small');cap.className='recent-label';cap.textContent=uiCopy('最近：','Recent:');box.append(cap);
+   for(const v of vals)box.append(insightChip(v,uiCopy('填入 '+v,'Fill in '+v),'recentValue',v));
+   input.after(box);
+  }
+ })}
+document.addEventListener('click',event=>{
+ const t=event.target?.closest?.('[data-recent-value]');if(!t)return;
+ const form=t.closest('form'),input=form?.elements?.[t.closest('[data-recent-for]')?.dataset.recentFor];if(!input||input.length&&!input.tagName)return;
+ input.value=t.dataset.recentValue;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));input.setCustomValidity?.('');
+});
+function b16Styles(){if(document.getElementById('b16-styles'))return;const s=document.createElement('style');s.id='b16-styles';s.textContent='.recent-chips.recent-chips{align-items:center;gap:5px}.recent-chips .recent-label{opacity:.7;font-size:.8rem}.recent-chips.recent-chips .insight-chip{max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:44px;padding-top:0;padding-bottom:0}';document.head.appendChild(s)}
+b16Styles();
+const b16BasePaint=b13Paint;
+b13Paint=function(root){b16BasePaint(root);try{b16Enhance(root)}catch(e){insightReport(e)}};
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

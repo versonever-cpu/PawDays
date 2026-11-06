@@ -28,7 +28,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| Claude（本工作階段，batch 16） | 站長「所有需要輸入的欄位提供便捷按鈕」續：文字欄位「最近用過」快捷鈕（診所、藥名、份量、食物種類／品牌、品種、單位、基金備註），只讀現有紀錄，不新增儲存 | develop | **不鎖共用檔**：只改 `features/claude-insights.js`；新增 `tests/fixtures/claude_recent_text_cases.py` | `aa2e5d4` | 11/06 | 11/06 | 11/06 | 實作中 |
 | GPT（Codex，本工作階段錄音與十項整理續作） | PD-11-08 錄音中斷復原與合成錄製測試；續作 PD-05-08／14-04／15-05／16-03／22-01 的十項紀錄整理操作：搜尋、排序、已選、本頁選取／清除、反選結果、今天／本月、等長期間移動、完整明細 | develop | features/voice-studio.js、features/record-review.js；app.js 僅 VOICE_STUDIO_GENERATED 與 RECORD_REVIEW_GENERATED；tests/test_preferences_and_fund.py 僅接新 fixtures；新增 tests/fixtures/review_workflow_cases.py、tests/fixtures/voice_interrupt_cases.py、docs/CODEX_REVIEW_WORKFLOW_20261106.md。不改 style.css、backup.js、sw.js、CI／runner、Claude insights、導覽／回憶／全站英文範圍 | `0c23a80` | 11/06 21:08 | 11/06 21:08 | 11/07 00:00（台灣時間，含雙引擎與完整回歸） | 已領取；先推工作看板再改程式，只用本機偽資料與合成音檔，未勾整份清單完成 |
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
@@ -90,6 +89,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/06 Claude（本工作階段，batch 16）**：已完成，無鎖。文字欄位「最近用過」按鈕（藥名、份量、診所、食物種類／品牌、品種、單位、基金備註），只讀已載入紀錄、不新增儲存；`docs/CLAUDE_BATCH16_RECENT_TEXT_20261106.md`。本機 Chromium 112 項全過（含 batch 15）。batch 15 CI run 42224562895 進行中。
 
 - **11/06 Claude（本工作階段，batch 15）**：已完成，無鎖。站長決定：①超支「跳提醒」——存完後若餘額由 0 以上變負數，儲存訊息加黃色提醒（不阻擋；只在跨過 0 時提醒）②所有數字欄位快捷鈕：金額 ±100/300/500/800/1000＋自訂（最多 5 個，本機）、體重 ±0.1/0.5/1、分鐘、次數、天數。只改 `features/claude-insights.js`；`docs/CLAUDE_BATCH15_QUICK_INPUT_20261106.md`。**給其他代理**：新增的數字欄位會自動得到 ±1 快捷鈕；不想要請把欄位名稱加進 `B15_SKIP`。本機 Chromium 112 項全過。
 
