@@ -36,6 +36,7 @@ const PawDaysVoiceStudio=(()=>{
   function stopPlayer(intentional=true){const p=player;player=null;if(!p)return;p.cancelled=p.cancelled||intentional;for(const [name,fn] of p.transportListeners||[])p.audio.removeEventListener(name,fn);try{p.audio.pause()}catch{}URL.revokeObjectURL(p.url);if(meta.voiceAudio===p.audio)meta.voiceAudio=null;if(p.button?.isConnected){p.button.textContent=p.resetLabel||'▶';p.button.setAttribute('aria-pressed','false');p.button.removeAttribute('aria-busy');if(p.resetAria!=null)p.button.setAttribute('aria-label',p.resetAria)}resetTransport(p)}
   function stopCapture(v,keep=false){
     const r=v?.capture;if(!r)return;v.capture=null;clearInterval(r.timer);clearTimeout(r.limit);r.keep=keep;
+    for(const [track,fn] of r.trackListeners||[])track.removeEventListener?.('ended',fn);
     if(!keep){r.cancelled=true;if(typeof r.audioChangedBefore==='boolean')v.audioChanged=r.audioChangedBefore}
     try{if(r.recorder?.state!=='inactive')r.recorder?.stop()}catch{}
     r.stream?.getTracks().forEach(t=>t.stop());if(meta.voiceRec===r)meta.voiceRec=null;
@@ -173,7 +174,7 @@ const PawDaysVoiceStudio=(()=>{
   }
   async function useBlob(v,blob,initial=false){
     requireView(v);if(v.busy)throw Error(copy('正在保存，請完成後再更換音檔。','Finish saving before replacing the audio.'));
-    stopCapture(v);stopPreview();stopPlayer();revoke(v);clearTimeout(v.decodeTimer);v.seq++;const seq=++v.loadSeq;ready(v);
+    stopCapture(v);stopPreview();stopPlayer();revoke(v);clearError(v);clearTimeout(v.decodeTimer);v.seq++;const seq=++v.loadSeq;ready(v);
     if(!blob?.size||blob.size>MAX_FILE)throw Error(copy('請選擇非空白、8 MB 以內的音檔。','Choose a nonempty audio file up to 8 MB.'));
     v.phase='decoding';v.form.hidden=true;v.root.querySelector('[data-vs-cancel-load]').hidden=false;const recovery=v.root.querySelector('[data-vs-recovery]');if(recovery)recovery.hidden=true;status(v,copy('正在讀取音檔，完成前不會更動剪輯…','Reading audio; your trim stays unchanged until it is ready…'));
     const timeout=setTimeout(()=>{if(alive(v)&&seq===v.loadSeq){cancelCapture(v);fail(v,Error(copy('音檔讀取時間過長，尚未更動原錄音。請重試或選擇其他音檔。','Audio loading took too long. The saved clip is unchanged. Retry or choose another file.')))}},15000);v.decodeTimer=timeout;
@@ -201,12 +202,15 @@ const PawDaysVoiceStudio=(()=>{
     try{
       stream=await navigator.mediaDevices.getUserMedia({audio:true});
       if(!alive(v)||seq!==v.seq||document.visibilityState==='hidden'){stream.getTracks().forEach(t=>t.stop());if(alive(v)&&seq===v.seq)ready(v);return}
-      const recorder=new MediaRecorder(stream),chunks=[],started=performance.now();rec={stream,recorder,seq,keep:false,cancelled:false,audioChangedBefore:v.audioChanged};v.capture=rec;meta.voiceRec=rec;
+      const recorder=new MediaRecorder(stream),chunks=[],started=performance.now();rec={stream,recorder,seq,keep:false,cancelled:false,audioChangedBefore:v.audioChanged,trackListeners:[]};v.capture=rec;meta.voiceRec=rec;
+      const interrupted=()=>{if(!alive(v)||v.capture!==rec||seq!==v.seq)return;stopCapture(v);ready(v);fail(v,Error(copy('麥克風已中斷，這次錄音尚未保存；原音檔與名稱仍保留，可重錄或選取音檔。','The microphone was interrupted. This recording was not saved; the previous audio and name are kept. Record again or choose a file.')))};
+      for(const track of stream.getTracks()){track.addEventListener?.('ended',interrupted);rec.trackListeners.push([track,interrupted])}
       recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
       recorder.onerror=()=>{if(alive(v)&&v.capture===rec){stopCapture(v);ready(v);fail(v,Error(copy('錄音中斷，尚未保存。請重新錄製或選取音檔。','Recording was interrupted and was not saved. Record again or choose a file.')))}};
       recorder.onstop=async()=>{
-        clearInterval(rec.timer);clearTimeout(rec.limit);stream.getTracks().forEach(t=>t.stop());if(meta.voiceRec===rec)meta.voiceRec=null;if(v.capture===rec)v.capture=null;
-        if(rec.cancelled||!rec.keep||!alive(v)||seq!==v.seq)return;
+        clearInterval(rec.timer);clearTimeout(rec.limit);for(const [track,fn] of rec.trackListeners)track.removeEventListener?.('ended',fn);stream.getTracks().forEach(t=>t.stop());if(meta.voiceRec===rec)meta.voiceRec=null;if(v.capture===rec)v.capture=null;
+        if(rec.cancelled||!alive(v)||seq!==v.seq)return;
+        if(!rec.keep){v.audioChanged=rec.audioChangedBefore;ready(v);fail(v,Error(copy('錄音意外停止，尚未保存；原音檔與名稱仍保留，可重錄或選取音檔。','Recording stopped unexpectedly and was not saved. The previous audio and name are kept. Record again or choose a file.')));return;}
         ready(v);await useBlob(v,new Blob(chunks,{type:recorder.mimeType||'audio/webm'}));
       };
       recorder.start();v.phase='recording';v.audioChanged=true;btn.disabled=false;btn.dataset.action='voiceRecStop';btn.textContent='■ '+copy('停止錄音','Stop recording');if(timer){timer.setAttribute('role','timer');timer.setAttribute('aria-live','off')}status(v,copy('正在錄音；最長 10 秒會自動停止。','Recording; stops automatically after 10 seconds.'));
