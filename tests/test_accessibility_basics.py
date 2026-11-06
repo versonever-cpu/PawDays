@@ -123,6 +123,11 @@ with sync_playwright() as pw:
         }""")
         assert input_ratio>=3,(mode,accent,surface,input_ratio)
         page.evaluate('close()')
+        page.evaluate("meta.tab='health';render()")
+        inline=page.locator('#screen button.mini-link').first
+        if inline.count():
+            decoration=inline.evaluate("n=>getComputedStyle(n).textDecorationLine")
+            assert 'underline' in decoration,(mode,accent,surface,decoration)
         page.evaluate("meta.tab='home';render()")
         persistent=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')}).issues
           .filter(i=>i.kind==='nontext-contrast'&&/pet-switch|observation-group|reminder-button/.test(i.element))""")
