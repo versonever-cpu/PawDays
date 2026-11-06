@@ -39,6 +39,16 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate(f"handleAction('editHealth','{hid}')")
             btn=page.locator('.modal [data-action=recordDelete]')
             assert btn.count()==1 and btn.get_attribute('aria-label')=='刪除這筆健康紀錄'
+            # Destructive actions must remain distinguishable from green edit buttons.
+            palette=btn.evaluate("""n=>{
+              const css=getComputedStyle(n),ref=document.createElement('span');
+              ref.style.color='var(--danger)';document.body.append(ref);
+              const danger=getComputedStyle(ref).color;ref.remove();
+              return {ink:css.color,border:css.borderTopColor,danger,
+                width:parseFloat(css.borderTopWidth),height:n.getBoundingClientRect().height};
+            }""")
+            assert palette['ink']==palette['danger'] and palette['border']==palette['danger'],palette
+            assert palette['width']>=1 and palette['height']>=44,palette
             btn.click()
             assert '再按一次確認刪除' in btn.inner_text() and '無法復原' in btn.inner_text()
             assert count('health_records')==1,'first tap must not delete'
