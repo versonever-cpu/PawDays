@@ -87,7 +87,7 @@ with sync_playwright() as pw:
                 examples=issue_examples.setdefault(key,{})
                 detail=(issue['element'],issue.get('text',''),issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
                 examples.setdefault(str(detail),f'{mode}/{accent}/{surface}')
-        for action in ('addDiary','addHealth','fundExpense','petProfile'):
+        for action in ('addDiary','addHealth','fundExpense','petProfile','fundDeposit','addMedication','addActivity','appearance','vetSummary','careHandoff'):
             result=page.evaluate("""action=>{
               if(document.querySelector('.modal'))close();
               handleAction(action,action==='petProfile'?currentPet().id:undefined);
@@ -120,8 +120,8 @@ with sync_playwright() as pw:
         }""")
         assert input_ratio>=3,(mode,accent,surface,input_ratio)
         page.evaluate('close()')
-    assert audit_scans==180,audit_scans
-    print('AUDIT 20 themes x (5 tabs + 4 forms) =',audit_scans,
+    assert audit_scans==300,audit_scans
+    print('AUDIT 20 themes x (5 tabs + 10 forms) =',audit_scans,
           'report-only findings (not yet validated defects):',sorted(issue_counts.items()))
     for kind in sorted(issue_examples):
         print('AUDIT EXAMPLES',kind, list(issue_examples[kind].items())[:12])
