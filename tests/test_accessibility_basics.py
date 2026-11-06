@@ -5,7 +5,10 @@ import os, shutil, subprocess
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 # Keep the standalone colour-contract test exercised by the existing Chromium CI entry.
-subprocess.run(['node','tests/test_control_accessibility_audit.cjs'],check=True,cwd=ROOT)
+if shutil.which('node'):
+    subprocess.run(['node','tests/test_control_accessibility_audit.cjs'],check=True,cwd=ROOT)
+else:
+    print('Node-only colour-contract check runs in Chromium CI; WebKit container continues browser audit')
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
     ctx=browser.new_context(viewport={'width':390,'height':844},reduced_motion='reduce')
