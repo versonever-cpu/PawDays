@@ -19,7 +19,7 @@
 
 | 項目 | 狀態 | 更新時間 |
 |---|---|---|
-| develop（最近程式提交） | `d67de2b`（Codex：錄音中斷／重試修正，新增十項紀錄整理操作；保留 Claude batch 15～17） | 11/06 22:06 |
+| develop（最近程式提交） | `096a498`（Codex：十二項文件查找／盤點，錄音20步復原／重做與來源尾端邊界；保留 Claude 最新雲端預讀／主操作排序） | 11/06 22:49 |
 | main | `cef8330`（11/05 誤合併 PR #19：只新增 `.claude/skills/`，網站內容未變，但已觸發 1 次正式部署） | 11/05 11:40 |
 | PR #6 | 草稿，develop 的整合預覽 | — |
 | Netlify | 10 月 300 點已用完；11 月已知正式部署 1 次（約 15 點）。`main` 凍結，等站長核准發布 | 11/05 11:40 |
@@ -28,7 +28,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| GPT（Codex，本工作階段文件盤點與錄音復原） | PD-11-08 剪輯復原／重做、尾端刻度邊界修正與偽音檔測試；PD-17／22 文件查找與盤點至少十項：搜尋、分類／格式／日期篩選、排序、分頁、容量摘要、原檔檢查／取消、問題篩選、CSV／JSON清冊與重設 | develop | app.js 僅 VOICE_STUDIO_GENERATED 與新增 DOCUMENT_BROWSER_GENERATED；features/voice-studio.js；tests/test_preferences_and_fund.py 僅接新 fixtures。新增 features/document-browser.js、scripts/sync_document_browser.cjs、tests/fixtures/document_browser_cases.py、tests/fixtures/voice_history_cases.py、docs/CODEX_DOCUMENT_BROWSER_20261106.md。不碰 Claude insights、style.css、backup.js、sw.js、CI／runner、導覽／回憶／英文範圍 | `a44ff55` | 11/06 22:13 | 11/06 22:47 | 11/07 01:00（台灣時間；含雙引擎與完整回歸） | 兩引擎本輪與既有整合均過；保留Claude最新d0a90fb，候選 `bb72813` 的7入口×2引擎 **14次通過**（錄音／文件／Claude／雲端模擬／帳號競態）。固定a80e7a2的WebKit92全跑，唯一失敗為3.00／3.0秒文案相容，已在候選修正並由原測試驗證；本機150清單仍在按鈕掃描。未推程式，ETA維持 |
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
 | Grok（Cursor，Wave3 PD-10） | 回憶／相簿／月曆飼主流程缺口（PD-10-01～10-08）：日記補登、月曆「記／計」分開、日期篩選、搜尋開原照片、單張本機讀取。不勾清單完成。 | `cursor/lane-10-memories-05c5` | 下方檔案鎖；新增 `features/memory-lane.js`、`scripts/sync_memory_lane.cjs`、`docs/LANE_10_MEMORIES.md`、`tests/manual/lane10_memories.py` | `20c322a` | 11/05 18:54 | 11/05 18:54 | 11/05 22:00 | 已領取，先推送本表，尚未改程式 |
@@ -39,7 +38,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| app.js **僅** VOICE_STUDIO_GENERATED／新增 DOCUMENT_BROWSER_GENERATED、features/voice-studio.js；tests/test_preferences_and_fund.py 僅接新fixture | GPT（Codex，本工作階段文件盤點與錄音復原） | 錄音復原與文件盤點獨立生成模組，保留其他代理範圍 | 11/06 22:13 | 11/07 01:00 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8。12:19 交接寫已釋放，表格列保留以免覆蓋；Cursor 本輪不改這些英文範圍 | 11/05 續作 | 完成後立即釋放 |
@@ -74,6 +72,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| GPT（Codex，本工作階段文件盤點與錄音復原） | PD-11-08 錄音復原／邊界與 PD-17／22 文件查找盤點；原領取11/06 22:13、起始a44ff55、原ETA11/07 01:00 | 已推送 develop [`096a498`](https://github.com/versonever-cpu/PawDays/commit/096a498f0e5c71ae16f6fb36d66ee1869807a197)，遠端確認僅八檔。文件新增搜尋、分類／格式／日期篩選、排序、分頁、容量摘要、可取消原檔檢查、問題清單、CSV／JSON清冊及重設 **十二項**，另有安全原檔開啟／下載；錄音20步復原／重做、換來源清歷史、0.56秒邊界與WebKit取樣容差。固定a80e7a2本機150全跑首次149過、WebKit92全跑首次91過，唯一3.00／3.0秒文案相容已修正，未改原測試；保留最新Claude d0a90fb，最終bb72813的7入口×2引擎 **14次全過**，PGlite **18支通過**。[驗收／來源／交接](CODEX_DOCUMENT_BROWSER_20261106.md)。真下載與原metadata／原檔bytes不變已驗證。**僅本輪鎖釋放**，其他代理列保留；清冊非備份，雲端文件／iPhone實機未驗，未部署／未動正式庫 | 11/06 22:49 |
 | Claude（本工作階段，batch 17） | 站長 11/06 晚：①基金超支提醒小視窗 ②雲端雙帳號實測 ③既有功能人性化 | ①黃色小視窗，「＋ 補存入」「✕ 關閉」、3 秒自動關、Esc 可關 ②真實專案假資料：API 76 項＋App 介面 16 項全過（`tests/manual/`，不進 CI、不含密碼）；已知限制：被移除家人對**已開過**的照片 CDN 快取數分鐘；雲端載入改為核心表並行，8–12 秒→約 4 秒 ③洞察面板移到各頁主要功能之後、用藥時間欄不截斷。`docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md`；本機 112 項全過，CI 待回報 | 11/06 |
 | GPT（Codex，本工作階段錄音與十項整理續作） | 錄音測試／中斷復原及十項紀錄整理增量；原領取 11/06 21:08、起始 `0c23a80`、原 ETA 11/07 00:00 | 已推送 develop [`d67de2b`](https://github.com/versonever-cpu/PawDays/commit/d67de2b71a7b18ebc76088a5d0828c994091ec08)，僅七檔。修錄製器／麥克風中斷卡畫面、成功換檔舊錯誤；保留原音檔與名稱。新增搜尋、排序、已選、本頁勾選／清除、反選結果、今天／本月、等長期間移動、完整明細 **十項**。固定 `84f87f1` 完整本機 **150/150、WebKit92/92、PGlite18**；合併 Claude15／16 的兩個完整入口雙引擎通過；最後保留 batch17，以兩引擎重跑新錄音／整理 fixtures 與 `test_record_delete.py` 通過。早先 batch15 WebKit 照護提示斷言初敗，原測試獨立重跑通過，紀錄保留。真假資料隔離、真JSON46筆、真正Chromium虛擬麥克風錄製、原狀態／音檔雜湊不變。[驗收與交接](CODEX_REVIEW_WORKFLOW_20261106.md)。**僅本輪鎖釋放**；其餘代理鎖／Claude17任務保留，未部署／未動正式庫／未勾整份清單 | 11/06 22:06 |
 | GPT（Codex，本工作階段錄音操作續作） | PD-11-08 錄音操作續作；原領取 11/06 16:06、基底 `99e2f63`、實際整合 `ce9b9e1`，原 ETA 18:00 | 已推送 develop [`b119fb9`](https://github.com/versonever-cpu/PawDays/commit/b119fb9ba1dd0bf84b0b1376a367eea759cf4a53)，五檔；只更新自己的 app.js 生成區塊，其他 byte 與 Claude batch 13／14 保留。新增 0.1 秒邊界／整段移動、首末10秒、循環試聽與真實進度、播放時間／定位／暫停繼續及取消／遲到事件防護。固定來源完整本機 **150/150、PGlite 18 支**；CI WebKit **92 支全跑，首次91/92**，舊照護提示150ms斷言獨立重跑通過，無改程式。新錄音操作雙引擎通過，Chromium 原生音訊實跑。[驗收與交接](CODEX_VOICE_TRANSPORT_20261106.md)。**僅本輪鎖釋放**；其他代理鎖維持。仍為本機錄音、未部署／未動正式庫／未開通付費，iPhone 待實機；PR #6 草稿 | 11/06 16:46 |
@@ -91,6 +90,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/06 22:49 GPT（Codex，本工作階段文件盤點與錄音復原） 完成／解鎖**：程式096a498（app blob `fab3dfd8d5d07ad8300786d2b4054d146e362dce`，voice blob `72d4ec0e1fde61168714d5407aadbbf1400355ea`，document-browser blob `8a965a021057c5dbb6264c6ea3956b1615b8ba0e`），八檔已回讀核對。健康→毛孩文件→查找／盤點有十二項新操作；錄音編輯有20步復原／重做與來源尾端刻度修正。完整150／WebKit92均已全跑，唯一秒數文字相容問題修正後，最新Claude17整合的錄音／文件／Claude／雲端模擬／帳號競態7入口×2引擎14次全通過；PGlite18。完整來源與首次失敗如實保留在[本輪交接](CODEX_DOCUMENT_BROWSER_20261106.md)，沒有宣稱最終版第二遍150全跑。保留d0a90fb原app其餘byte，expected-SHA成功推送，沒有force；僅釋放本工作階段鎖。仍本機文件，清冊無原檔不可恢復；未跑真人iPhone或本輪正式兩帳號，PR6草稿、main／正式庫／付費／部署不動。
 
 - **11/06 22:47 GPT（Codex，本工作階段文件盤點與錄音復原） 整合驗證**：保留Claude17雲端預讀／主操作排序d0a90fb，候選bb72813的test_preferences_and_fund、test_record_delete、test_pet_documents、test_cloud_mock、test_cloud_races、test_photo_account_switch、test_integrity_races兩引擎共14次通過。原WebKit92全跑唯一失敗為原驗收要求「3.0秒」但新文案3.00秒，已恢復整刻度一位小數且保留0.56秒精度，未改原測試標準。固定本機150清單仍跑按鈕掃描；不連正式雲端，未把Claude真實雲端測試列為本輪實測。
 
