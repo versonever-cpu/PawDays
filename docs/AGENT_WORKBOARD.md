@@ -37,7 +37,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| GPT（本工作階段，最新候選整合測試） | 新增基金首次存入快捷的 iPhone 44px 控制驗證，觸發最新版 draft PR 雙引擎 CI，保留首輪失敗證據與安全限制 | develop | 只改 `tests/test_fund_categories.py` 的本輪新增測試斷言；不碰 app.js、其他代理模組與正式庫 | `fc95cb5` | 11/07 03:50 | 11/07 03:50 | 本輪 | 進行中 |
 
 
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
@@ -86,6 +85,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| GPT（本工作階段，最新 CI 候選） | 基金首次存入便捷鈕新增 44px 實測斷言；整合版 PR #6 草稿觸發兩引擎 CI | `tests/test_fund_categories.py` 已提交 `bd77e9a`，正式版功能不變；GitHub run [42277897798](https://github.com/versonever-cpu/PawDays/actions/runs/42277897798) 已啟動，**當時尚未完成／不能宣稱全綠**。原次 run 42276075964 的 WebKit Node 缺失已修 `5280280`；PR marker 已移除，仍是 draft，未修改正式庫 | 11/07 |
 | GPT（本工作階段，介面回歸擴展） | 20 主題 ×（5 主頁＋4 表單）× Chromium／WebKit；新增 180 情境稽核、文字／非文字對比、標籤、44px、重複候選掃描，改善 alpha 與候選範圍 | GitHub 第一次 `42275596859` 兩引擎失敗均定位為本輪測試接線；第二輪 `42276075964` WebKit 180 情境第一步成功，但後段 `test_accessibility_basics.py` 缺 Node 失敗，已以 `5280280` 修復。該輪 Chromium 仍在執行，**最終新版無雙引擎全綠證據**。已放開檔案，見 [詳情](CODEX_UI_REGRESSION_20261107.md) | 11/07 |
 | GPT（本工作階段，基金空白狀態捷徑） | 基金流水帳沒有紀錄時顯示「存入第一筆基金」，英文為「+ Add your first deposit」，沿用 fundDeposit | 只改 fund() 空白訊息、追加 tests/test_fund_categories.py 假資料斷言：快捷啟動原存入表單、取消不寫入、首次有紀錄後不再顯示。程式 `4009b9e`、測試 `305c9fa` 已提交，**尚未取得該版完整雙引擎測試**；不宣稱可上架 | 11/07 |
 | GPT（本工作階段，介面／無障礙獨立稽核） | 新增獨立 WCAG 3:1 非文字控制對比、4.5:1 文字、44px 觸控、欄位名稱與疑似重複操作識別稽核；JS 語法及 6 個核心計算／防呆檢查已執行通過。未將新掃描接入 Chromium／WebKit；不宣稱全站已通過嚴格標準。Claude batch20 已推到 `90e3cd4`，分享審閱在領取中、CI 執行中。[稽核紀錄](CODEX_UI_AUDIT_20261107.md) | 11/07 |
