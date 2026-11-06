@@ -7056,6 +7056,34 @@ function b17Styles(){if(document.getElementById('b17-styles'))return;const s=doc
  '[data-theme=dark] .fund-notice{background:#4a3d1f;color:#ffe6a8;border-color:#a9883c}[data-theme=dark] .fund-notice .fund-notice-close{background:transparent;color:#ffe6a8;border-color:#a9883c}';
  document.head.appendChild(s)}
 b17Styles();
+/* ② Faster cloud loading: loadCloud reads the 8 core tables one after another (~0.5 s each from Taiwan to the
+   Sydney project, 8–12 s for an empty account in tests). When the first table is requested, start all 8 reads at
+   once and hand each result to loadCloud when it asks for it. Same queries, same order of use, same error per table;
+   each prefetched result is used once and only within the same load (meta.cloudReadSeq). */
+const b17BaseRead=readCloudTable;let b17Prefetch=null;
+readCloudTable=function(client,table){
+ if(table===CORE_TABLES[0]){const map=new Map();for(const t of CORE_TABLES){const pr=b17BaseRead(client,t);pr.catch(()=>{});map.set(t,pr)}b17Prefetch={client,seq:meta.cloudReadSeq,map}}
+ const hit=b17Prefetch&&b17Prefetch.client===client&&b17Prefetch.seq===meta.cloudReadSeq?b17Prefetch.map.get(table):null;
+ if(hit){b17Prefetch.map.delete(table);return hit}
+ return b17BaseRead(client,table)};
+/* Batch 17 part 3 (UX): put each tab's main job first. The insight panels moved below the balance/actions (fund),
+   the timer (walk), the record buttons (health) and the pet card (home), so daily entry needs no scrolling. */
+const B17_AFTER={fund:'.two-buttons',walk:'.walk-circle',health:'.two-buttons',home:'.pet-overview'};
+function b17Reorder(){
+ const screen=$('screen'),panel=screen?.querySelector(':scope>[data-insight-panel]');if(!panel||panel.dataset.b17Moved)return;
+ const sel=B17_AFTER[meta.tab];if(!sel)return;
+ let anchor=null;for(const el of screen.querySelectorAll(':scope>'+sel)){if(meta.tab==='health'){if(el.compareDocumentPosition(panel)&Node.DOCUMENT_POSITION_PRECEDING)anchor=el}else{anchor=el;break}}
+ if(meta.tab==='health'){let n=anchor?.nextElementSibling;while(n&&(n.matches('.two-buttons')||n.matches('button.wide'))){anchor=n;n=n.nextElementSibling}}
+ if(meta.tab==='walk'||meta.tab==='fund')while(anchor?.nextElementSibling?.matches('button.wide'))anchor=anchor.nextElementSibling;
+ if(anchor&&anchor!==panel){anchor.after(panel);panel.dataset.b17Moved='1'}
+}
+const b17BaseRender=render;
+render=function(...args){const r=b17BaseRender.apply(this,args);try{b17Reorder()}catch(e){insightReport(e)}return r};
+(function(){if(document.getElementById('b17-ux-styles'))return;const s=document.createElement('style');s.id='b17-ux-styles';
+ /* Three medication times fit a 390px phone: the picker icon no longer squeezes the time ("08:00 P"). */
+ s.textContent='.time-row.time-row .input{padding-left:6px;padding-right:4px;font-variant-numeric:tabular-nums}.time-row.time-row .input::-webkit-calendar-picker-indicator{margin-left:0;padding:0;width:14px}'+
+  '.insight-panel.insight-panel[data-b17-moved],.home-tools.home-tools[data-b17-moved]{margin-top:12px;margin-bottom:4px}';
+ document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;
