@@ -35,9 +35,9 @@
 
 ## 進行中
 
-| GPT（本工作階段，主題與控制回歸接線） | 把獨立無障礙稽核接至已在 CI 執行的 test_accessibility_basics.py，20 主題、五頁、常用表單；修正稽核的透明色及重複識別假陽性；不改正式 UI 的功能／資料、安全元件 | develop | `tests/test_accessibility_basics.py`、`tests/fixtures/control_accessibility_audit.js`、`tests/test_control_accessibility_audit.cjs`、新文件 `docs/CODEX_UI_REGRESSION_20261107.md`，不碰其他人 app.js、style.css、CI | `55eaf55` | 11/07 03:15 | 11/07 03:15 | 本輪 | 進行中；先接監測，未驗證前不刪任何使用者入口 |
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
+| GPT（本工作階段，主題與控制回歸接線） | 把獨立無障礙稽核接至已在 CI 執行的 test_accessibility_basics.py，20 主題、五頁、常用表單；修正稽核的透明色及重複識別假陽性；不改正式 UI 的功能／資料、安全元件 | develop | `tests/test_accessibility_basics.py`、`tests/fixtures/control_accessibility_audit.js`、`tests/test_control_accessibility_audit.cjs`、新文件 `docs/CODEX_UI_REGRESSION_20261107.md`，不碰其他人 app.js、style.css、CI | `55eaf55` | 11/07 03:15 | 11/07 03:15 | 本輪 | 進行中；先接監測，未驗證前不刪任何使用者入口 |
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
 | Grok（Cursor，Wave3 PD-10） | 回憶／相簿／月曆飼主流程缺口（PD-10-01～10-08）：日記補登、月曆「記／計」分開、日期篩選、搜尋開原照片、單張本機讀取。不勾清單完成。 | `cursor/lane-10-memories-05c5` | 下方檔案鎖；新增 `features/memory-lane.js`、`scripts/sync_memory_lane.cjs`、`docs/LANE_10_MEMORIES.md`、`tests/manual/lane10_memories.py` | `20c322a` | 11/05 18:54 | 11/05 18:54 | 11/05 22:00 | 已領取，先推送本表，尚未改程式 |
@@ -82,10 +82,10 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 已完成
 
-| GPT（本工作階段，介面／無障礙獨立稽核） | 新增獨立 WCAG 3:1 非文字控制對比、4.5:1 文字、44px 觸控、欄位名稱與疑似重複操作識別稽核；JS 語法及 6 個核心計算／防呆檢查已執行通過。未將新掃描接入 Chromium／WebKit；不宣稱全站已通過嚴格標準。Claude batch20 已推到 `90e3cd4`，分享審閱在領取中、CI 執行中。[稽核紀錄](CODEX_UI_AUDIT_20261107.md) | 11/07 |
-| GPT（本工作階段，離線佇列安全驗證） | PD-20-02 未啟用草案修正 UTF-8 20KB 邊界、不可序列化輸入、base 格式及帳號預檢；新增多位元組／拒絕後資料隔離回歸測試。已讀回 GitHub 驗證，**本輪未執行 Playwright 或 WebKit**，CI 因 draft 跳過。v30 SQL 未套用，不接 App、不影響真實資料。見 [交接](CODEX_OFFLINE_QUEUE_HARDENING_20261107.md) | 11/07 03:00 |
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| GPT（本工作階段，介面／無障礙獨立稽核） | 新增獨立 WCAG 3:1 非文字控制對比、4.5:1 文字、44px 觸控、欄位名稱與疑似重複操作識別稽核；JS 語法及 6 個核心計算／防呆檢查已執行通過。未將新掃描接入 Chromium／WebKit；不宣稱全站已通過嚴格標準。Claude batch20 已推到 `90e3cd4`，分享審閱在領取中、CI 執行中。[稽核紀錄](CODEX_UI_AUDIT_20261107.md) | 11/07 |
+| GPT（本工作階段，離線佇列安全驗證） | PD-20-02 未啟用草案修正 UTF-8 20KB 邊界、不可序列化輸入、base 格式及帳號預檢；新增多位元組／拒絕後資料隔離回歸測試。已讀回 GitHub 驗證，**本輪未執行 Playwright 或 WebKit**，CI 因 draft 跳過。v30 SQL 未套用，不接 App、不影響真實資料。見 [交接](CODEX_OFFLINE_QUEUE_HARDENING_20261107.md) | 11/07 03:00 |
 | GPT（Codex，本工作階段分享審閱與文字匯出） | PD-16-02／03／04／06；開始11/07 01:01、起始fd7230d，原ETA03:00／修訂03:20 | 已推develop [`c57ac35`](https://github.com/versonever-cpu/PawDays/commit/c57ac3581744488092e0c956d9241539943d7a0d)，遠端app blob `3ea5310c34d459cb3b595db181178677b18d2997`與受測相同。16項均有假資料驗證；完整首輪149/150、WebKit90/92的提示問題已修，最終六入口×雙引擎12次全過；PGlite18。正常合併Claude batch20及其他代理新測試，兩次競態拒絕後非force推送，僅七檔差異。保留原app所有位元組，僅釋放本工作階段兩處鎖定列。[16項逐項驗收／來源／限制](CODEX_SHARE_REVIEW_20261107.md)。手機換行／44px／200%、真TXT／JSON下載、原始紀錄不變已驗；真iPhone／LINE／原生分享面板未驗。 | 11/07 03:03 |
 | Claude（本工作階段，batch 20） | 站長 11/07 截圖回饋＋常設條件 | 16 項新功能（走失海報主照片三選一、最多 4 張特徵照片＋說明、海報顏色、特徵快捷字、晶片顯示開關、聯絡人稱呼快捷；看診包逐日「週幾 日期（狀態）次數、外觀」、主要狀況／開始時間／近 3·7·14 天快捷；外觀即時預覽與「加強對比」；單行欄位字數、電話自動整理、必填標示）＋6 個 BUG 修正（第 19 批彩色按鈕深色看不見、毛孩卡按鈕與底色太近、外框按鈕／欄位邊框幾乎看不見、兩行字對比不足、深色扣款快捷鈕、開發中重複元件）。20 種淺深色×主色×底色組合全數通過對比檢查（`tests/fixtures/contrast_audit.js`）。`docs/CLAUDE_BATCH20_FEEDBACK_20261107.md`；本機 111 項全過，CI 待回報 | 11/07 |
 | Claude（本工作階段，batch 19） | 站長常設條件第一輪 | 16 項新功能（回診／時間／療程／例行照護快捷、心情與紀錄類型彩色按鈕、體重比較、生日倒數、本月 vs 上月、日記與時間軸顏色、記住支出分類、回到最上面、撥打診所）＋3 個 BUG 修正（瀏覽器擋下無中文說明、下次回診早於紀錄、未來日期訊息模糊）；假資料表單實測。`docs/CLAUDE_BATCH19_FEATURES_20261107.md`；本機 111 項全過；CI 42261578160（73aa3b0）與 42261711060（159e863）Chromium＋WebKit 皆綠 | 11/07 |
