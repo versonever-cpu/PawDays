@@ -37,7 +37,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| GPT（Codex，本工作階段分享審閱與文字匯出） | PD-16-02／03／04／06：至少15項分享審閱新功能；版本／字行統計、預覽、復原／重做／還原、選取遮蔽／複製、逐字查找、段落／行選取、空白行整理、全文／片段TXT、JSON文字稿與檔案內容預覽；修分享／clipboard／舊連結及遲到回應 | develop | app.js 僅新增 SHARE_REVIEW_GENERATED；新增 features/share-review.js、scripts/sync_share_review.cjs、tests/fixtures/share_review_cases.py、docs/CODEX_SHARE_REVIEW_20261107.md；tests/test_reports_themes.py 僅接fixture。不改原share核心／Claude insights、錄音／文件／record-review、style.css、backup.js、sw.js、CI／runner、清單及其他代理掛點 | `fd7230d` | 11/07 01:01 | 11/07 01:12 | 11/07 03:00（台灣時間，含雙引擎及回歸） | 已讀新增常設條件：每輪15項、假資料、按鈕欄位及BUG；在既有專屬分享模組內擴充，不碰Claude19表單範圍。原審閱／分享失敗／TXT核心兩引擎整合通過，補足新文字操作後再固定全回歸；尚未推程式，ETA維持 |
+| GPT（Codex，本工作階段分享審閱與文字匯出） | PD-16-02／03／04／06：至少15項分享審閱新功能；版本／字行統計、預覽、復原／重做／還原、選取遮蔽／複製、逐字查找、段落／行選取、空白行整理、全文／片段TXT、JSON文字稿與檔案內容預覽；修分享／clipboard／舊連結及遲到回應 | develop | app.js 僅新增 SHARE_REVIEW_GENERATED；新增 features/share-review.js、scripts/sync_share_review.cjs、tests/fixtures/share_review_cases.py、docs/CODEX_SHARE_REVIEW_20261107.md；tests/test_reports_themes.py 僅接fixture。不改原share核心／Claude insights、錄音／文件／record-review、style.css、backup.js、sw.js、CI／runner、清單及其他代理掛點 | `fd7230d` | 11/07 01:01 | 11/07 01:27 | 11/07 03:00（台灣時間，含雙引擎及回歸） | 十六項功能已實作並以兩引擎test_reports_themes完整整合驗證；TXT／片段／JSON真下載、原紀錄不變、分享／clipboard失敗與遲到結果防護均過。保留Claude18固定 `540f083` 開始全回歸，PGlite18通過；環境切換後核對進度接續，未推程式，ETA維持 |
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
 | Grok（Cursor，Wave3 PD-10） | 回憶／相簿／月曆飼主流程缺口（PD-10-01～10-08）：日記補登、月曆「記／計」分開、日期篩選、搜尋開原照片、單張本機讀取。不勾清單完成。 | `cursor/lane-10-memories-05c5` | 下方檔案鎖；新增 `features/memory-lane.js`、`scripts/sync_memory_lane.cjs`、`docs/LANE_10_MEMORIES.md`、`tests/manual/lane10_memories.py` | `20c322a` | 11/05 18:54 | 11/05 18:54 | 11/05 22:00 | 已領取，先推送本表，尚未改程式 |
@@ -103,6 +103,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/07 01:27 GPT（Codex，本工作階段分享審閱與文字匯出） 進度**：十六項功能已由兩引擎假資料及真正TXT／JSON驗證，含姓名遮蔽不由額外欄位帶回、篩選清除歷史、舊HTML及非同步結果防護；手機收合／查找／片段檔案／取消畫面已看。固定540f083跑完整清單，環境切換後以保留程式與日誌接續驗證。保留Claude19新提交，發布前會取最新整合；仍只本機偽資料，未使用測試帳號或正式庫。
 
 - **11/07 Claude（本工作階段，batch 19）**：已完成，無鎖。給其他代理的注意事項：
   - 日記 `mood` 與健康 `kind` 的下拉選單仍在 DOM，但已視覺隱藏、`aria-hidden`，改由 `[data-b19-pick]` 按鈕操作。測試用 `select_option` 仍可用。
