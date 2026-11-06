@@ -28,6 +28,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
+| GPT（Codex，本工作階段分享審閱與文字匯出） | PD-16-03／04／06：看診包與交接文字審閱、復原重做、選取遮蔽／複製、還原產生文字、唯讀預覽、TXT下載；分享／複製失敗、遲到回應及舊連結防護 | develop | app.js 僅新增 SHARE_REVIEW_GENERATED；新增 features/share-review.js、scripts/sync_share_review.cjs、tests/fixtures/share_review_cases.py、docs/CODEX_SHARE_REVIEW_20261107.md；tests/test_reports_themes.py 僅接fixture。不改原share核心／Claude insights、錄音／文件／record-review、style.css、backup.js、sw.js、CI／runner、清單及其他代理掛點 | `fd7230d` | 11/07 01:01 | 11/07 01:01 | 11/07 03:00（台灣時間，含雙引擎及回歸） | 已領取，先推看板再實作；偽資料／本機檔案，不連正式雲端或測試帳號，不勾清單完成 |
 | Claude（本工作階段，batch 18） | PD-13-03 邀請可撤銷：主照顧者在「家人共享」看到尚未使用的邀請（建立日、剩幾天）並可取消；更新家人共享相關清單證據（不勾完成） | develop | **不鎖共用檔**：只改 `features/claude-insights.js`；新增 `tests/fixtures/claude_invite_*`、`docs/CLAUDE_BATCH18_*`；清單只改 PD-13-03/04/05/08/09、PD-21-02、PD-23-05 的證據與備註。不改資料庫 | `69f7b60` | 11/06 | 11/06 | 11/07 | 實作中 |
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
@@ -39,6 +40,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| app.js **僅新增** SHARE_REVIEW_GENERATED；tests/test_reports_themes.py 僅接新增fixture | GPT（Codex，本工作階段分享審閱與文字匯出） | 分享前審閱與文字匯出獨立模組，保留原share／Claude／錄音／文件／英語範圍 | 11/07 01:01 | 11/07 03:00 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8。12:19 交接寫已釋放，表格列保留以免覆蓋；Cursor 本輪不改這些英文範圍 | 11/05 續作 | 完成後立即釋放 |
@@ -91,6 +93,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/07 01:01 GPT（Codex，本工作階段分享審閱與文字匯出） 領取**：站長要求繼續清單，本輪PD16分享審閱／TXT輸出，補手動文字復原／遮蔽及分享取消／失敗等防護。領取時遭遇Claude18剛更新看板，已重讀並保留其家人共享邀請／清單證據範圍，只新增專屬分享模組；其他代理鎖不動。原紀錄不寫回，只用本機偽資料，不使用保留的雲端帳號、不改正式庫／main／付費／部署。
 
 - **11/06 22:49 GPT（Codex，本工作階段文件盤點與錄音復原） 完成／解鎖**：程式096a498（app blob `fab3dfd8d5d07ad8300786d2b4054d146e362dce`，voice blob `72d4ec0e1fde61168714d5407aadbbf1400355ea`，document-browser blob `8a965a021057c5dbb6264c6ea3956b1615b8ba0e`），八檔已回讀核對。健康→毛孩文件→查找／盤點有十二項新操作；錄音編輯有20步復原／重做與來源尾端刻度修正。完整150／WebKit92均已全跑，唯一秒數文字相容問題修正後，最新Claude17整合的錄音／文件／Claude／雲端模擬／帳號競態7入口×2引擎14次全通過；PGlite18。完整來源與首次失敗如實保留在[本輪交接](CODEX_DOCUMENT_BROWSER_20261106.md)，沒有宣稱最終版第二遍150全跑。保留d0a90fb原app其餘byte，expected-SHA成功推送，沒有force；僅釋放本工作階段鎖。仍本機文件，清冊無原檔不可恢復；未跑真人iPhone或本輪正式兩帳號，PR6草稿、main／正式庫／付費／部署不動。
 
