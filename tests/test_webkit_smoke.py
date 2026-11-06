@@ -96,7 +96,7 @@ with sync_playwright() as pw:
   page.evaluate("close()")
   page.locator('.tabbar [data-tab=home]').click()
   persistent=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')}).issues
-    .filter(i=>i.kind==='nontext-contrast'&&/pet-switch|observation-group|reminder-button/.test(i.element))""")
+    .filter(i=>i.kind==='nontext-contrast'&&/pet-switch|panel-button|reminder-button/.test(i.element))""")
   assert not persistent,(mode,accent,surface,persistent[:5])
  assert audited==300,audited
  print('WEBKIT UI AUDIT',audited,'report-only possible issues:',sorted(findings.items()))
