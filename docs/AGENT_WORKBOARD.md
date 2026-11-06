@@ -37,6 +37,8 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
+| GPT（本工作階段，基金快捷整合修正） | 修正新空白基金快捷與頁首 fundDeposit 同 action 的選取衝突；沿用既有 emptyAdd 路由、維持原記帳行為與英文；重跑測試 | develop | app.js 僅 fund() 空白按鈕及 emptyAdd whitelist；tests/test_fund_categories.py 新測試 selector；不碰他人 generated blocks | `bd77e9a` | 11/07 04:05 | 11/07 04:05 | 本輪 | 進行中 |
+
 
 
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
