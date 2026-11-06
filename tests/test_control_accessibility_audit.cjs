@@ -13,6 +13,8 @@ near(metrics.contrast(rgb('rgb(255,255,255)'),rgb('rgb(255,255,255)')),1);
 near(metrics.contrast(rgb('rgb(119,119,119)'),rgb('rgb(255,255,255)')),4.478);
 assert.ok(metrics.contrast(rgb('rgb(175,175,175)'),rgb('rgb(255,255,255)'))<3,'Faint borders must fail WCAG 1.4.11');
 assert.ok(metrics.contrast(rgb('rgb(65,107,84)'),rgb('rgb(255,253,250)'))>=3,'The standard accent outline clears 3:1');
+assert.ok(metrics.contrast(rgb('rgb(192,228,203)'),rgb('rgb(58,75,64)'))>=3,'Dark forest borders clear 3:1');
+assert.ok(metrics.contrast(rgb('rgb(246,210,196)'),rgb('rgb(42,34,28)'))>=3,'Warm dark borders clear 3:1');
 assert.equal(metrics.toRgb('color(srgb 1 0.5 0)')[0],255);
 assert.equal(metrics.toRgb('rgb(12 34 56)')[1],34);
 assert.equal(metrics.toRgb('rgba(100, 200, 10, 0.5)')[3],0.5);
