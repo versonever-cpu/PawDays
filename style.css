@@ -358,12 +358,12 @@ summary{min-height:44px;padding-block:8px;line-height:1.7;cursor:pointer}
    Accent ink tokens already meet the 4.5:1 text criterion on form surfaces;
    preserve warning/success/error buttons and invalid field borders. */
 [data-theme] :is(.button.secondary,.button.outline):not(.reminder-button):not(.danger){border:1px solid var(--green)}
-[data-theme] .mini-button:not(.dose-check):not(.reminder-button):not(.task-state){border:1px solid var(--green)}
+[data-theme] .mini-button:not(.dose-check):not(.routine-check):not(.reminder-button):not(.task-state){border:1px solid var(--green)}
 [data-theme] .chip-button:not(.on){border-color:var(--green)}
 [data-theme] :is(input.input,select.input,textarea.input):not([aria-invalid=true]){border-color:var(--green)}
 /* Verified WebKit findings: pet chooser, observation cards and reminder links
    used low-contrast (about 1.7:1) edges. Give all a theme-aware visible rim. */
-[data-theme] .pet-switch{border-color:var(--green)}
+html[data-theme] .pet-switch.pet-switch{border-color:var(--green)}
 [data-theme] .panel.panel-button.observation-group{border-color:var(--green)}
 [data-theme] .mini-link.reminder-button{border-color:var(--green)}
 /* Existing common action buttons measured 42px on iPhone-width WebKit. */
