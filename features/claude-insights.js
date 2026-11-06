@@ -1044,6 +1044,225 @@ let b19ModalOpen=false;
   '.b19-invalid.b19-invalid{border-color:var(--b19-bad)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--b19-bad) 30%,transparent)}.b19-form-error.b19-form-error{color:var(--b19-bad);font-weight:600;margin:8px 0 0}'+
   '.b19-top.b19-top{position:fixed;left:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:#416b54;color:#fff;font-size:1.3rem;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:40;cursor:pointer}.b19-top[hidden]{display:none}';
  document.head.append(s)})();
+/* Claude batch 20 (2026-11-07, owner feedback round):
+   F1 lost poster: main photo = profile photo / album photo / phone photo
+   F2 lost poster: up to 4 feature photos (album or phone)   F3 a short caption per feature photo
+   F4 lost poster: five header colours                        F5 feature quick words
+   F6 lost poster: choose whether the chip number is printed
+   F7 vet pack: observations listed per day as 週幾 日期（狀態）次數、外觀
+   F8 vet pack: quick words for 主要狀況                       F9 vet pack: quick picks for 從什麼時候開始
+   F10 vet pack: 近 3／7／14 天 range picks                    F11 appearance: live preview, restored on cancel
+   F12 appearance: 加強對比 option (device only)               F13 remaining-character counters on long single-line fields
+   F14 phone fields tidy into 0912-345-678 / 02-1234-5678 on leaving the field
+   F15 required fields marked 「必填」 (CSS only, label text unchanged)                        F16 lost poster: contact-name quick picks (emergency contact／主人／家人)
+   B1 batch-19 colour buttons were unreadable in dark mode (light text on a white pill) and too faint in light mode
+   B2 「編輯毛孩資料」/「緊急／走失」 blended into the pet card in every theme
+   B3 outline / secondary / small buttons, ✕ and input borders nearly invisible in several of the 20 theme combinations
+   B4 two text lines (month comparison, walk greeting) under 4.5:1 contrast
+   Photos picked for the poster stay in memory only: nothing is saved or uploaded. */
+const B20_POSTER_COLORS=[['red','#b4412f','紅'],['orange','#a34a0c','橘'],['blue','#1d4f91','藍'],['green','#2f6b45','綠'],['ink','#26382e','深灰']];
+const B20_FEATURE_WORDS=['有戴項圈','有晶片','已結紮','怕生，請勿追趕','請勿餵食','親人','膽小會躲起來'];
+const b20Poster={main:'avatar',mainMedia:null,mainFile:null,feats:[],color:'red',chip:true,petId:null};
+function b20PosterReset(p){for(const f of b20Poster.feats)if(f.url&&f.file)try{URL.revokeObjectURL(f.url)}catch(e){}if(b20Poster.mainFile?.url)try{URL.revokeObjectURL(b20Poster.mainFile.url)}catch(e){}Object.assign(b20Poster,{main:'avatar',mainMedia:null,mainFile:null,feats:[],color:'red',chip:true,petId:p?.id||null})}
+function b20AlbumPhotos(){const p=currentPet();return galleryAssets().filter(m=>m.pet_id===p?.id&&meta.photoUrls?.[m.id]).slice(0,12)}
+function b20Span(text,data,cls='mini-button b20-pick'){const b=document.createElement('span');b.className=cls;b.setAttribute('role','button');b.tabIndex=0;Object.entries(data).forEach(([k,v])=>b.dataset[k]=v);b.textContent=text;return b}
+function b20PosterUi(form){
+ if(form.querySelector('[data-b20-poster]'))return;const p=currentPet();if(b20Poster.petId!==p?.id)b20PosterReset(p);
+ const box=document.createElement('section');box.className='b20-poster';box.dataset.b20Poster='';
+ const chip=p?.profile_details?.emergency?.chip;
+ box.innerHTML='<p class="field">'+esc(uiCopy('主照片','Main photo'))+'</p><div class="b20-seg" role="group" data-b20-main-group></div><div class="b20-album" data-b20-album hidden></div><input type="file" accept="image/*" data-b20-main-file hidden>'+
+  '<p class="field">'+esc(uiCopy('特徵照片（最多 4 張，可留空）','Feature photos (up to 4, optional)'))+'</p><div class="b20-feats" data-b20-feats></div><div class="b20-row"><input type="file" accept="image/*" multiple data-b20-feat-file hidden></div>'+
+  '<p class="field">'+esc(uiCopy('海報顏色','Poster colour'))+'</p><div class="b20-seg" role="group" data-b20-colors></div>'+
+  (chip?'<label class="b20-check"><input type="checkbox" data-b20-chip'+(b20Poster.chip?' checked':'')+'> '+esc(uiCopy('海報上顯示晶片號碼','Show chip number'))+'</label>':'')+
+  '<p class="smallprint">'+esc(uiCopy('照片只用來產生這張海報，不會保存或上傳。','Photos are only used for this poster; nothing is saved or uploaded.'))+'</p>';
+ const main=box.querySelector('[data-b20-main-group]');
+ [['avatar',uiCopy('大頭照','Profile')],['album',uiCopy('從相簿選','From album')],['phone',uiCopy('從手機選','From phone')]].forEach(([k,t])=>main.append(b20Span(t,{b20Main:k},'b20-opt')));
+ const colors=box.querySelector('[data-b20-colors]');B20_POSTER_COLORS.forEach(([k,c,t])=>{const s=b20Span(t,{b20Color:k},'b20-opt b20-color');s.style.setProperty('--b20-swatch',c);colors.append(s)});
+ const feats=form.querySelector('[name=lost_features]');
+ if(feats){const words=document.createElement('div');words.className='insight-chips b20-words';words.dataset.b20Words='';B20_FEATURE_WORDS.forEach(w=>words.append(b20Span(w,{b20Word:w})));feats.after(words)}
+ const nm=form.querySelector('[name=lost_name]'),who=String(p?.profile_details?.emergency?.contact_name||'').trim();
+ if(nm&&!form.querySelector('[data-b20-names]')){const n=document.createElement('div');n.className='insight-chips';n.dataset.b20Names='';[...new Set([who,uiCopy('主人','Owner'),uiCopy('家人','Family')].filter(x=>x&&x.length<=20))].forEach(x=>n.append(b20Span(x,{b20Name:x})));nm.after(n)}
+ form.querySelector('button[type=submit]')?.before(box);b20PosterPaint(form)}
+function b20PosterPaint(form){
+ const box=form.querySelector('[data-b20-poster]');if(!box)return;
+ box.querySelectorAll('[data-b20-main]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.b20Main===b20Poster.main)));
+ box.querySelectorAll('[data-b20-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.b20Color===b20Poster.color)));
+ const album=box.querySelector('[data-b20-album]'),mode=box.dataset.albumFor||'';
+ album.hidden=!mode;album.innerHTML='';
+ if(mode){const list=b20AlbumPhotos();if(!list.length)album.innerHTML='<p class="caption">'+esc(uiCopy('相簿裡還沒有已載入的照片，可改用「從手機選」。','No album photos loaded yet — use "From phone".'))+'</p>';
+  for(const m of list){const on=mode==='main'?b20Poster.mainMedia===m.id:b20Poster.feats.some(f=>f.media===m.id);const b=b20Span('',{b20Album:m.id},'b20-thumb');b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',uiCopy('照片 '+(m.taken_on||String(m.created_at||'').slice(0,10)),'Photo'));const img=document.createElement('img');img.src=meta.photoUrls[m.id];img.alt='';b.append(img);album.append(b)}
+  const done=b20Span(uiCopy('完成','Done'),{b20AlbumDone:'1'});album.append(done)}
+ const feats=box.querySelector('[data-b20-feats]');feats.innerHTML='';
+ b20Poster.feats.forEach((f,i)=>{const row=document.createElement('div');row.className='b20-feat';row.innerHTML='<img alt="" src="'+esc(f.url)+'"><input class="input" maxlength="12" data-b20-caption="'+i+'" placeholder="'+esc(uiCopy('說明，例如：右耳缺口','Caption, e.g. notch in right ear'))+'" value="'+esc(f.caption||'')+'" aria-label="'+esc(uiCopy('特徵照片 '+(i+1)+' 說明','Feature photo '+(i+1)+' caption'))+'">';row.append(b20Span(uiCopy('移除','Remove'),{b20Remove:String(i)},'mini-button b20-remove'));feats.append(row)});
+ if(b20Poster.feats.length<4){const add=document.createElement('div');add.className='b20-row';add.append(b20Span(uiCopy('＋ 從手機加入','＋ From phone'),{b20FeatPhone:'1'}),b20Span(uiCopy('＋ 從相簿加入','＋ From album'),{b20FeatAlbum:'1'}));feats.append(add)}
+ const st=box.querySelector('[data-b20-main-status]')||Object.assign(document.createElement('p'),{className:'caption'});st.dataset.b20MainStatus='';
+ st.textContent=b20Poster.main==='album'&&b20Poster.mainMedia?uiCopy('已選相簿照片','Album photo selected'):b20Poster.main==='phone'&&b20Poster.mainFile?uiCopy('已選手機照片：'+b20Poster.mainFile.name,'Phone photo: '+b20Poster.mainFile.name):b20Poster.main==='avatar'?uiCopy('使用大頭照','Using profile photo'):uiCopy('還沒選照片，會先用大頭照','No photo yet — the profile photo is used');
+ box.querySelector('[data-b20-main-group]').after(st)}
+function b20AddFeatFiles(files,form){for(const f of [...files]){if(b20Poster.feats.length>=4)break;if(!String(f.type||'').startsWith('image/'))continue;b20Poster.feats.push({file:f,url:URL.createObjectURL(f),caption:''})}b20PosterPaint(form)}
+document.addEventListener('click',event=>{
+ const t=event.target.closest?.('[data-b20-main],[data-b20-color],[data-b20-word],[data-b20-name],[data-b20-album],[data-b20-album-done],[data-b20-remove],[data-b20-feat-phone],[data-b20-feat-album]');if(!t)return;
+ const form=t.closest('form[data-form=lostPoster]');if(!form)return;const box=form.querySelector('[data-b20-poster]');event.preventDefault();
+ if(t.dataset.b20Main){b20Poster.main=t.dataset.b20Main;box.dataset.albumFor=t.dataset.b20Main==='album'?'main':'';if(t.dataset.b20Main==='phone')box.querySelector('[data-b20-main-file]').click()}
+ else if(t.dataset.b20Color)b20Poster.color=t.dataset.b20Color;
+ else if(t.dataset.b20Word){const ta=form.querySelector('[name=lost_features]');const cur=ta.value.trim();if(!cur.includes(t.dataset.b20Word)){const next=cur?cur+'、'+t.dataset.b20Word:t.dataset.b20Word;if(next.length<=120){ta.value=next;ta.dispatchEvent(new Event('input',{bubbles:true}))}}return}
+ else if(t.dataset.b20Name){const nm=form.querySelector('[name=lost_name]');nm.value=t.dataset.b20Name;nm.dispatchEvent(new Event('input',{bubbles:true}));return}
+ else if(t.dataset.b20Album){const id=t.dataset.b20Album;if(box.dataset.albumFor==='main'){b20Poster.mainMedia=id;b20Poster.main='album'}else{const i=b20Poster.feats.findIndex(f=>f.media===id);if(i>=0)b20Poster.feats.splice(i,1);else if(b20Poster.feats.length<4)b20Poster.feats.push({media:id,url:meta.photoUrls[id],caption:''})}}
+ else if(t.dataset.b20AlbumDone)box.dataset.albumFor='';
+ else if(t.dataset.b20Remove){const [f]=b20Poster.feats.splice(Number(t.dataset.b20Remove),1);if(f?.file)try{URL.revokeObjectURL(f.url)}catch(e){}}
+ else if(t.dataset.b20FeatPhone){box.querySelector('[data-b20-feat-file]').click();return}
+ else if(t.dataset.b20FeatAlbum)box.dataset.albumFor='feat';
+ b20PosterPaint(form)});
+document.addEventListener('change',event=>{const t=event.target,form=t.closest?.('form[data-form=lostPoster]');if(!form)return;
+ if(t.matches('[data-b20-main-file]')){const f=t.files?.[0];if(f&&String(f.type||'').startsWith('image/')){if(b20Poster.mainFile?.url)try{URL.revokeObjectURL(b20Poster.mainFile.url)}catch(e){}b20Poster.mainFile={file:f,name:f.name,url:URL.createObjectURL(f)};b20Poster.main='phone'}t.value='';b20PosterPaint(form)}
+ else if(t.matches('[data-b20-feat-file]')){b20AddFeatFiles(t.files||[],form);t.value=''}
+ else if(t.matches('[data-b20-chip]'))b20Poster.chip=t.checked});
+document.addEventListener('input',event=>{const t=event.target;if(t.matches?.('[data-b20-caption]')){const f=b20Poster.feats[Number(t.dataset.b20Caption)];if(f)f.caption=t.value.slice(0,12)}});
+async function b20LoadImage(item){
+ const race=work=>Promise.race([work.catch(()=>null),new Promise(r=>setTimeout(()=>r(null),6000))]);
+ if(item?.file)return race(cardDecode(item.file));if(item?.media)return race(cardPhoto({avatar_media_id:item.media}));return null}
+const b20BasePosterForm=lostPosterForm;
+lostPosterForm=function(){const r=b20BasePosterForm.apply(this,arguments);const p=currentPet();if(b20Poster.petId!==p?.id)b20PosterReset(p);const f=document.querySelector('form[data-form=lostPoster]');if(f){const n=f.querySelector('.smallprint');if(n)n.innerHTML=esc(uiCopy('以下內容只用來產生這張海報，','These details are only used for this poster and are '))+'<strong>'+esc(uiCopy('不會保存','not saved'))+'</strong>'+esc(uiCopy('。照片可用大頭照、相簿或手機照片。','. Use the profile photo, an album photo or one from your phone.'));b20PosterUi(f)}return r};
+const b20BasePoster=lostPoster;
+lostPoster=function(form){
+ const p=currentPet();if(!p)throw Error('請先建立毛孩檔案');const v=lostPosterValues(Object.fromEntries(new FormData(form)));
+ const chip=b20Poster.chip!==false?p.profile_details?.emergency?.chip:'',color=(B20_POSTER_COLORS.find(c=>c[0]===b20Poster.color)||B20_POSTER_COLORS[0])[1];
+ const feats=b20Poster.feats.slice(0,4).map(f=>({...f})),mainItem=b20Poster.main==='album'&&b20Poster.mainMedia?{media:b20Poster.mainMedia}:b20Poster.main==='phone'&&b20Poster.mainFile?{file:b20Poster.mainFile.file}:null;
+ return cardShow('走失協尋海報',async withPhoto=>{
+  let img=null;if(withPhoto){img=mainItem?await b20LoadImage(mainItem):null;if(!img)img=await cardPhoto(p)}
+  const pics=withPhoto?await Promise.all(feats.map(b20LoadImage)):[],has=feats.length>0;
+  const c=document.createElement('canvas');c.width=1080;c.height=2200;const ctx=c.getContext('2d');
+  ctx.fillStyle='#fffdfa';ctx.fillRect(0,0,1080,2200);ctx.fillStyle=color;ctx.fillRect(0,0,1080,190);
+  cardText(ctx,'協尋毛孩',540,34,{size:96,weight:900,color:'#fff',align:'center'});
+  const size=has?500:600,top=has?220:230;cardDrawPhoto(ctx,img,p,(1080-size)/2,top,size,false);
+  let y=top+size+30;
+  if(has){const n=feats.length,w=n>3?230:260,gap=20,x0=(1080-(n*w+(n-1)*gap))/2;
+   feats.forEach((f,i)=>{const x=x0+i*(w+gap),pic=pics[i];ctx.save();cardRound(ctx,x,y,w,w,w*.1);ctx.fillStyle='#e8f0e8';ctx.fill();ctx.clip();const iw=pic?(pic.naturalWidth||pic.width||0):0,ih=pic?(pic.naturalHeight||pic.height||0):0;if(iw&&ih){const s=Math.min(iw,ih);ctx.drawImage(pic,(iw-s)/2,(ih-s)/2,s,s,x,y,w,w)}ctx.restore();
+    ctx.strokeStyle=color;ctx.lineWidth=5;cardRound(ctx,x,y,w,w,w*.1);ctx.stroke();
+    if(f.caption)cardText(ctx,f.caption,x+w/2,y+w+8,{size:28,weight:700,align:'center',max:w+gap-4})});
+   y+=w+(feats.some(f=>f.caption)?78:24)}
+  y=cardText(ctx,p.name,540,y,{size:has?76:84,weight:900,align:'center',max:980});
+  y=cardText(ctx,petLine(p),540,y+4,{size:34,weight:500,color:'#4d5f53',align:'center',max:980,lines:2});
+  y=cardText(ctx,v.date+' 走失　'+v.place,540,y+16,{size:38,weight:700,align:'center',max:980,lines:2});
+  if(v.features)y=cardText(ctx,v.features,540,y+10,{size:34,weight:500,align:'center',max:960,lines:has?2:3});
+  if(chip)y=cardText(ctx,'晶片 '+chip,540,y+8,{size:32,weight:600,color:'#4d5f53',align:'center'});
+  const H=Math.max(1440,Math.ceil(y)+70+190),out=document.createElement('canvas');out.width=1080;out.height=H;const o=out.getContext('2d');o.fillStyle='#fffdfa';o.fillRect(0,0,1080,H);o.drawImage(c,0,0,1080,H-190,0,0,1080,H-190);
+  o.fillStyle='#26382e';o.fillRect(0,H-190,1080,190);
+  cardText(o,(v.name?v.name+'　':'')+b20Phone(v.phone),540,H-168,{size:72,weight:900,color:'#fff',align:'center',max:1020});
+  cardText(o,v.reward||'看到請來電，請勿追趕，謝謝您',540,H-70,{size:34,weight:600,color:'#ffffffd9',align:'center',max:1020});
+  return out;
+ },'pawdays-lost-'+v.date+'.png','電話與照片只出現在這張圖片，不會保存。張貼前請確認公開電話沒有問題。');
+};
+/* F7 vet pack: one line per day — 週幾 日期（狀態）次數、外觀. */
+function b20Weekday(d){return '週'+WEEKDAY_LABELS[isoWeekday(d)-1]}
+function b20DayLine(kind,rows){
+ const spec=OBSERVATIONS[kind],d=rows[0].occurred_on;
+ const states=[...new Set(rows.map(r=>kind==='appetite'&&r.food_type?r.food_type+' '+observationStatus(r):observationStatus(r)))];
+ const known=rows.filter(observationKnown);let tail='';
+ if(spec.count){const withCount=known.filter(r=>r.event_count!=null&&r.event_count!=='');const n=withCount.length?withCount.reduce((s,r)=>s+Number(r.event_count||0),0):known.filter(r=>!['none'].includes(r.status)).length;tail=n+' 次'}
+ if(spec.unit){const a=known.filter(r=>r.amount!=null&&r.amount!=='');if(a.length)tail=Number(a.reduce((s,r)=>s+Number(r.amount),0).toFixed(2))+' '+spec.unit}
+ const all=known.flatMap(r=>Object.values(observationAttributes(r).attrs)).filter(x=>x&&x!=='不確定'),looks=[...new Set(all)].map(x=>rows.length>1?x+' '+all.filter(y=>y===x).length:x);
+ return '　'+b20Weekday(d)+' '+shortMd(d)+'（'+states.join('、')+'）'+[tail,...looks].filter(Boolean).join('、')}
+const b20BaseBrief=observationBriefLines;
+observationBriefLines=function(from=addDays(localDate(),-6),to=localDate()){
+ const base=b20BaseBrief(from,to);if(!observationsReady())return base;
+ try{
+  const total=dayNumber(to)-dayNumber(from)+1,all=observationRows().filter(r=>r.occurred_on>=from&&r.occurred_on<=to);
+  const out=[base[0]];
+  Object.entries(OBSERVATIONS).forEach(([kind,spec])=>{const rows=all.filter(r=>r.kind===kind);if(!rows.length)return;
+   const days=[...new Set(rows.map(r=>r.occurred_on))].sort();
+   const known=rows.filter(observationKnown),cnt=spec.count?known.filter(r=>r.event_count!=null&&r.event_count!==''):[];
+   out.push('• '+spec.label+'（'+uiCopy(total+' 天中 '+days.length+' 天有記錄',days.length+' of '+total+' days recorded')+(cnt.length?'，共 '+cnt.reduce((s,r)=>s+Number(r.event_count||0),0)+' 次':'')+'）');
+   days.forEach(d=>out.push(b20DayLine(kind,rows.filter(r=>r.occurred_on===d))))});
+  /* keep the original summary lines that follow the per-item lines (empty items, changed days, notes, footer) */
+  base.slice(1).filter(l=>!/^• (食慾|喝水|便便|尿尿|嘔吐|精神)：/.test(l)).forEach(l=>out.push(l));
+  return out}catch(e){insightReport(e);return base}};
+/* F8–F10 vet pack quick picks. */
+const B20_VET_WORDS=['食慾變差','嘔吐','拉肚子','便秘','精神差','咳嗽','皮膚癢','走路怪怪的','喝水變多','體重變化'];
+function b20VetUi(modalEl){
+ const ta=modalEl.querySelector('#care-handoff-text');if(!ta||modalEl.querySelector('[data-b20-vet]'))return;
+ const box=document.createElement('div');box.className='b20-vet';box.dataset.b20Vet='';
+ const w=document.createElement('div');w.className='insight-chips';B20_VET_WORDS.forEach(x=>w.append(b20Span(x,{b20Vet:'word',value:x})));
+ const s=document.createElement('div');s.className='insight-chips';[['0','今天'],['1','昨天'],['3','3 天前'],['7','1 週前']].forEach(([n,t])=>s.append(b20Span(t,{b20Vet:'since',value:n})));
+ box.innerHTML='<p class="field">'+esc(uiCopy('主要狀況（點一下加入）','Main concern (tap to add)'))+'</p>';box.append(w);
+ const l=document.createElement('p');l.className='field';l.textContent=uiCopy('從什麼時候開始','Since when');box.append(l,s);ta.before(box);
+ const more=modalEl.querySelector('details.batch-more');if(more&&!more.querySelector('[data-b20-range]')){const r=document.createElement('div');r.className='insight-chips';r.dataset.b20Range='';[['3','近 3 天'],['7','近 7 天'],['14','近 14 天']].forEach(([n,t])=>r.append(b20Span(t,{b20Vet:'range',value:n})));more.querySelector('summary')?.after(r)}}
+function b20SetLine(ta,prefix,text,mode){const lines=ta.value.split('\n'),i=lines.findIndex(l=>l.startsWith(prefix));if(i<0)return false;const cur=lines[i].slice(prefix.length).trim();
+ if(mode==='add'){if(cur.split('、').includes(text))return true;lines[i]=prefix+(cur?cur+'、'+text:text)}else lines[i]=prefix+text;ta.value=lines.join('\n');ta.dispatchEvent(new Event('input',{bubbles:true}));return true}
+document.addEventListener('click',event=>{const t=event.target.closest?.('[data-b20-vet]');if(!t||!t.dataset.value)return;const m=t.closest('.modal');const ta=m?.querySelector('#care-handoff-text');if(!ta)return;event.preventDefault();
+ if(t.dataset.b20Vet==='word'){b20SetLine(ta,'• 主要狀況：',t.dataset.value,'add');toast(uiCopy('已加入「'+t.dataset.value+'」到主要狀況','Added to main concern'))}
+ else if(t.dataset.b20Vet==='since'){const n=Number(t.dataset.value),d=addDays(localDate(),-n);b20SetLine(ta,'• 從什麼時候開始：',b20Weekday(d)+' '+shortMd(d)+(n?' 起，約 '+(n===7?'1 週':n+' 天'):'（今天）'),'set');toast(uiCopy('已填入「從什麼時候開始」','Start date added'))}
+ else if(t.dataset.b20Vet==='range'){const to=localDate(),from=addDays(to,-(Number(t.dataset.value)-1));const f=m.querySelector('#vet-from'),e=m.querySelector('#vet-to');if(f&&e){f.value=from;e.value=to;Promise.resolve(handleAction('vetSummaryFilter')).catch(err=>toast(err.message||String(err)))}}});
+/* F11 + F12 appearance live preview and stronger contrast. */
+function b20ContrastKey(){return 'pawdays-contrast:'+appearanceScope()}
+function b20Contrast(){try{return localStorage.getItem(b20ContrastKey())==='high'}catch(e){return false}}
+const b20BaseApply=applyAppearance;
+applyAppearance=function(){const r=b20BaseApply.apply(this,arguments);if(b20Contrast())document.documentElement.dataset.contrast='high';else delete document.documentElement.dataset.contrast;return r};
+let b20Previewing=false;
+function b20Preview(form){const mode=form.querySelector('[name=appearance_mode]')?.value,acc=form.querySelector('[name=appearance_accent]:checked')?.value,surf=form.querySelector('[name=appearance_surface]:checked')?.value,hi=form.querySelector('[data-b20-contrast]')?.checked;
+ const dark=mode==='dark'||mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches,h=document.documentElement;b20Previewing=true;
+ h.dataset.theme=dark?'dark':'light';if(acc)h.dataset.accent=acc;if(surf)h.dataset.surface=surf;h.style.colorScheme=dark?'dark':'light';if(hi)h.dataset.contrast='high';else delete h.dataset.contrast}
+function b20AppearanceUi(form){if(form.querySelector('[data-b20-contrast]'))return;
+ const l=document.createElement('label');l.className='b20-check';l.innerHTML='<input type="checkbox" data-b20-contrast'+(b20Contrast()?' checked':'')+'> '+esc(uiCopy('加強對比（文字更深、外框更明顯）','Stronger contrast (darker text, clearer outlines)'));
+ const sample=document.createElement('div');sample.className='b20-sample';sample.dataset.b20Sample='';sample.setAttribute('aria-hidden','true');
+ sample.innerHTML='<strong>'+esc(uiCopy('預覽','Preview'))+'</strong><span class="b20-sample-row"><span class="button">'+esc(uiCopy('主要按鈕','Primary'))+'</span><span class="button secondary">'+esc(uiCopy('次要','Secondary'))+'</span><span class="mini-button">'+esc(uiCopy('編輯','Edit'))+'</span></span><span class="caption">'+esc(uiCopy('選了就會先套用；按「取消」或關閉會還原。','Changes preview right away; closing without saving restores them.'))+'</span>';
+ const submit=form.querySelector('button[type=submit]');submit?.before(l,sample)}
+document.addEventListener('change',event=>{const f=event.target.closest?.('form[data-form=appearance]');if(f)b20Preview(f)});
+const b20BaseClose=close;
+close=function(){const r=b20BaseClose.apply(this,arguments);if(b20Previewing){b20Previewing=false;applyAppearance()}return r};
+const b20BaseSubmit=handleSubmit;
+handleSubmit=async function(form,submitter){
+ if(form?.dataset?.form==='appearance'){const hi=form.querySelector('[data-b20-contrast]')?.checked,key=b20ContrastKey();const r=await b20BaseSubmit.call(this,form,submitter);try{if(hi)localStorage.setItem(key,'high');else localStorage.removeItem(key)}catch(e){}b20Previewing=false;applyAppearance();return r}
+ return b20BaseSubmit.call(this,form,submitter)};
+/* F13–F16 field helpers. */
+function b20Phone(v){const raw=String(v||'').trim();if(!/^\d+$/.test(raw))return raw; /* only digits-only input; keep what the owner typed otherwise */const d=raw.replace(/\D/g,'');
+ if(/^09\d{8}$/.test(d))return d.slice(0,4)+'-'+d.slice(4,7)+'-'+d.slice(7);if(/^0[2-8]\d{7,8}$/.test(d)){const a=d.startsWith('037')||d.startsWith('049')||d.startsWith('082')||d.startsWith('089')?3:2;return d.slice(0,a)+'-'+d.slice(a,d.length-4)+'-'+d.slice(-4)}return raw}
+document.addEventListener('blur',event=>{const t=event.target;if(t?.matches?.('input[type=tel]')){const n=b20Phone(t.value);if(n!==t.value){t.value=n;t.dispatchEvent(new Event('input',{bubbles:true}))}}},true);
+function b20Count(el){const c=el._b20Count;if(!c)return;const n=[...el.value].length,max=Number(el.maxLength);c.textContent=n+' / '+max;c.dataset.near=String(n>=max*.9)}
+document.addEventListener('input',event=>{const t=event.target;if(t?.matches?.('[data-b20-counted]'))b20Count(t)});
+function b20Fields(root){
+ const modalEl=root.querySelector?.('.modal');if(!modalEl)return;
+ for(const el of modalEl.querySelectorAll('input[type=text][maxlength]')){if(el.dataset.b20Counted!==undefined||Number(el.maxLength)<40||el.closest('[data-b20-poster]')||el.nextElementSibling?.matches?.('[data-insight-count],[data-b20-count]'))continue;el.dataset.b20Counted='';const c=document.createElement('span');c.className='b20-count';c.dataset.b20Count='';c.setAttribute('aria-hidden','true');let at=el;while(at.nextElementSibling?.matches?.('[data-recent-for]'))at=at.nextElementSibling;at.after(c);el._b20Count=c;b20Count(el)} /* placed after other helpers' chips so their "right after the field" checks still hold */
+ for(const el of modalEl.querySelectorAll('input[required],select[required],textarea[required]')){const id=el.id,lab=id?modalEl.querySelector('label[for="'+CSS.escape(id)+'"]'):null;const word=uiCopy('必填','Required');if(lab&&lab.dataset.b20Req!==word)lab.dataset.b20Req=word}
+ const vet=modalEl.querySelector('#care-handoff-text');if(vet&&meta.modal==='看診準備包')b20VetUi(modalEl);
+ const pf=modalEl.querySelector('form[data-form=lostPoster]');if(pf)b20PosterUi(pf);
+ const af=modalEl.querySelector('form[data-form=appearance]');if(af)b20AppearanceUi(af)}
+document.addEventListener('keydown',event=>{const t=event.target;if(t?.matches?.('.b20-opt,.b20-pick,.b20-thumb,.b20-remove,[data-b20-vet]')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();t.click()}});
+const b20BasePaint=b13Paint;
+b13Paint=function(root){b20BasePaint(root);try{b20Fields(document.body)}catch(e){insightReport(e)}};
+(function(){if(document.getElementById('b20-styles'))return;const s=document.createElement('style');s.id='b20-styles';
+ s.textContent=
+  /* B1 readable batch-19 colour buttons in light and dark */
+  ':root{--b19-happy:#b02f5c;--b19-calm:#2d6a43;--b19-playful:#94500f;--b19-tired:#455b8a;--b19-other:#78600c;--b19-visit:#a3402b;--b19-weight:#2b5f97;--b19-vaccine:#226d49;--b19-test:#673e9e;--b19-up:#94500f;--b19-down:#2b5f97;--b19-bad:#ad2f1f;--b20-edge:color-mix(in srgb,var(--green) 42%,var(--paper));--b20-field:color-mix(in srgb,var(--muted) 62%,var(--paper))}'+
+  '[data-theme=dark]{--b19-happy:#ffbdd3;--b19-calm:#9fdcb3;--b19-playful:#ffc38a;--b19-tired:#bccbf0;--b19-other:#f3d77f;--b19-visit:#ffc6ba;--b19-weight:#a7cdf3;--b19-vaccine:#9be4bd;--b19-test:#d6bdf8;--b19-up:#ffc38a;--b19-down:#a7cdf3;--b19-bad:#ffaea6;--b20-edge:color-mix(in srgb,var(--green) 60%,var(--paper));--b20-field:color-mix(in srgb,var(--muted) 70%,var(--paper))}'+
+  '[data-theme=dark] .quick-chips.quick-chips.quick-chips.quick-chips [data-insight-amount^="-"]{color:#ffc0b8}'+
+  '.b19-seg-btn.b19-seg-btn{background:var(--paper);border-color:var(--b20-edge)}.b19-seg-btn.b19-seg-btn[aria-pressed=true]{background:color-mix(in srgb,currentColor 12%,var(--paper))}'+
+  /* B2 pet card buttons stand out on every hero background */
+  '.pet-overview .hero .mini-button.mini-button{background:var(--paper);color:var(--green);border:1.5px solid var(--green);box-shadow:none;font-weight:700;padding:9px 13px;margin:2px 4px 2px 0}'+
+  /* B3 consistent, visible edges for every button style and field */
+  '.button.outline.button.outline,.pet-switch.pet-switch,.account-ctl.account-ctl{border:1.5px solid var(--b20-edge)}'+
+  '.button.secondary.button.secondary,.mini-button.mini-button{box-shadow:inset 0 0 0 1px var(--b20-edge)}'+
+  '.panel-button.panel-button{border-color:var(--b20-edge)}'+
+  '.close.close{box-shadow:inset 0 0 0 1.5px var(--b20-edge)}'+
+  '.button.danger.button.danger{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--danger) 55%,var(--paper))}[data-theme=dark] .button.danger.button.danger{box-shadow:inset 0 0 0 1.5px #e8a18a}'+
+  '.input.input{border-color:var(--b20-field)}'+
+  /* B4 text contrast */
+  '.eyeline.eyeline{color:color-mix(in srgb,var(--muted) 75%,var(--ink))}'+
+  /* F12 stronger contrast */
+  '[data-contrast=high]{--muted:color-mix(in srgb,var(--ink) 82%,var(--paper));--line:color-mix(in srgb,var(--ink) 45%,var(--paper));--b20-edge:var(--green);--b20-field:color-mix(in srgb,var(--ink) 65%,var(--paper))}'+
+  '[data-contrast=high] .caption,[data-contrast=high] .smallprint{font-size:12px}'+
+  /* poster, vet and field helpers */
+  '.b20-seg.b20-seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.b20-opt.b20-opt{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--b20-edge);background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer}'+
+  '.b20-opt[aria-pressed=true]{background:var(--action-bg,var(--green));color:var(--action-ink,#fff);border-color:var(--action-bg,var(--green))}'+
+  '.b20-color.b20-color::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--b20-swatch);box-shadow:0 0 0 2px var(--paper)}'+
+  '.b20-album.b20-album{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}.b20-thumb.b20-thumb{display:block;aspect-ratio:1;border-radius:12px;overflow:hidden;border:3px solid transparent;cursor:pointer;min-height:44px}.b20-thumb img{width:100%;height:100%;object-fit:cover;display:block}.b20-thumb[aria-pressed=true]{border-color:var(--green)}'+
+  '.b20-album>.b20-pick{grid-column:1/-1;text-align:center}'+
+  '.b20-feat.b20-feat{display:flex;align-items:center;gap:8px;margin:6px 0}.b20-feat img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex-shrink:0}.b20-feat .input{flex:1;min-width:0}'+
+  '.b20-row.b20-row{display:flex;flex-wrap:wrap;gap:6px}.b20-pick.b20-pick,.b20-remove.b20-remove{display:inline-flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer}'+
+  '.b20-check.b20-check{display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0;font-size:14px}.b20-check input{width:22px;height:22px}'+
+  '.b20-count.b20-count{display:block;text-align:right;font-size:11px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}.b20-count[data-near=true]{color:var(--b19-bad);font-weight:700}'+
+  'label[data-b20-req]::after{content:attr(data-b20-req);display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;color:var(--danger);border:1px solid currentColor;vertical-align:1px}'+
+  '.b20-vet.b20-vet{margin:6px 0 10px}.b20-sample.b20-sample{display:grid;gap:8px;margin:12px 0;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}.b20-sample-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.b20-sample .button{margin:0!important;pointer-events:none}.b20-sample .mini-button{pointer-events:none;display:inline-flex;align-items:center}';
+ document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

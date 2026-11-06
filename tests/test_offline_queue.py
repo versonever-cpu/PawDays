@@ -29,6 +29,18 @@ with tempfile.TemporaryDirectory() as td:
   assert '最後看到' in rejects(f"{Qs}.enqueue('{A}',{{table:'diary_entries',op:'update',row:{{id:'{R1}'}}}})")
   assert '帳號欄位' in rejects(f"{Qs}.enqueue('{A}',{{table:'diary_entries',op:'insert',row:{{id:'{R1}',owner_id:'{B}'}}}})")
   print('ok   invalid operations rejected before storage')
+  # UTF-8 bytes, not JavaScript UTF-16 characters: Chinese text can exceed the actual 20 KB cap.
+  assert '過大' in rejects(f"{Qs}.enqueue('{A}',{{table:'diary_entries',op:'insert',row:{{id:'{R1}',note:'貓'.repeat(7000)}}}})")
+  assert '過大' in rejects(f"{Qs}.enqueue('{A}',{{table:'diary_entries',op:'update',row:{{id:'{R1}',note:'ok'}},base:{{id:'{R1}',note:'貓'.repeat(7000)}}}})")
+  assert '無法安全序列化' in rejects(f"(()=>{{const row={{id:'{R1}'}};row.self=row;return {Qs}.enqueue('{A}',{{table:'diary_entries',op:'insert',row}})}})()")
+  assert '有效的帳號' in rejects(f"{Qs}.enqueue('bad-owner',{{table:'diary_entries',op:'insert',row:{{id:'{R1}'}}}})")
+  assert ev(f"async()=>(await {Qs}.list('{A}')).length")==0
+  within=ev(f"async()=>{Qs}.enqueue('{A}',{{table:'diary_entries',op:'insert',row:{{id:'{R1}',note:'貓'.repeat(6000)}}}})")
+  assert ev(f"async()=>(await {Qs}.list('{A}')).length")==1
+  assert ev(f"async()=>{Qs}.discard('{A}','{within}')") is True
+  assert ev(f"async()=>(await {Qs}.list('{A}')).length")==0
+  print('ok   UTF-8 bounds, malformed snapshot, account checks, valid Chinese entry')
+
   ids=ev(f"""async()=>[await {Qs}.enqueue('{A}',{{table:'diary_entries',op:'insert',row:{{id:'{R1}',note:'一'}}}}),
    await {Qs}.enqueue('{A}',{{table:'diary_entries',op:'update',row:{{id:'{R1}',note:'二'}},base:{{id:'{R1}',note:'一'}}}}),
    await {Qs}.enqueue('{A}',{{table:'health_observations',op:'insert',row:{{id:'{R2}',kind:'stool'}}}}),

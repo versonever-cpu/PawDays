@@ -1,0 +1,20 @@
+// Independent, credential-free contract test. Run: node tests/test_control_accessibility_audit.cjs
+const fs=require('node:fs');
+const vm=require('node:vm');
+const assert=require('node:assert/strict');
+const src=fs.readFileSync('tests/fixtures/control_accessibility_audit.js','utf8');
+const sandbox={window:{}};
+vm.runInNewContext(src,sandbox,{filename:'control_accessibility_audit.js',timeout:5000});
+const {metrics,inspect}=sandbox.window.PawDaysControlAudit;
+const rgb=metrics.toRgb;
+const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<0.03,`Expected ${expected}, got ${actual}`);
+near(metrics.contrast(rgb('rgb(0,0,0)'),rgb('rgb(255,255,255)')),21);
+near(metrics.contrast(rgb('rgb(255,255,255)'),rgb('rgb(255,255,255)')),1);
+near(metrics.contrast(rgb('rgb(119,119,119)'),rgb('rgb(255,255,255)')),4.478);
+assert.equal(metrics.toRgb('color(srgb 1 0.5 0)')[0],255);
+assert.equal(metrics.toRgb('rgb(12 34 56)')[1],34);
+assert.equal(metrics.toRgb('rgba(100, 200, 10, 0.5)')[3],0.5);
+assert.equal(metrics.toRgb('not-a-color'),null);
+assert.equal(metrics.composite([255,0,0,0.5],[0,0,255,1])[0],127.5);
+assert.throws(()=>inspect({document:{}}),/document is required/i);
+console.log('PASS strict WCAG colour math, transparency, parsing, and document fail-closed');

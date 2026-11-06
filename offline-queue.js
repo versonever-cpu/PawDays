@@ -13,6 +13,13 @@ const TABLES=['diary_entries','health_records','fund_transactions','walk_session
 const OPS=['insert','update','delete'];
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_OPS=2000,MAX_BYTES=20000;
+const utf8=new TextEncoder();
+function checkPayloadSize(value){
+ let json;
+ try{json=JSON.stringify(value)}catch{throw Error('離線操作內容無法安全序列化')}
+ if(typeof json!=='string')throw Error('離線操作內容無法安全序列化');
+ if(utf8.encode(json).byteLength>MAX_BYTES)throw Error('單筆離線操作過大');
+}
 
 function ownerDb(owner){if(typeof owner!=='string'||!UUID.test(owner))throw Error('離線佇列需要有效的帳號');return PREFIX+owner.toLowerCase()}
 function req(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||Error('離線佇列存取失敗'))})}
@@ -35,11 +42,16 @@ function validate(op){
  if(!op.row||typeof op.row!=='object'||Array.isArray(op.row)||typeof op.row.id!=='string'||!UUID.test(op.row.id))throw Error('離線操作必須先有固定的紀錄 ID');
  if(op.op!=='insert'&&(!op.base||op.base.id!==op.row.id))throw Error('修改或刪除必須附上最後看到的紀錄');
  if(Object.hasOwn(op.row,'owner_id'))throw Error('離線操作不可指定帳號欄位');
- if(JSON.stringify(op.row).length>MAX_BYTES||op.base&&JSON.stringify(op.base).length>MAX_BYTES)throw Error('單筆離線操作過大');
+ checkPayloadSize(op.row);
+ if(op.base!==undefined&&op.base!==null){
+  if(typeof op.base!=='object'||Array.isArray(op.base))throw Error('修改前紀錄格式錯誤');
+  checkPayloadSize(op.base);
+ }
 }
 async function list(owner){return withStore(owner,'readonly',s=>req(s.getAll()))}
 async function count(owner){const all=await list(owner);return {pending:all.filter(o=>o.state==='pending').length,conflict:all.filter(o=>o.state==='conflict').length,total:all.length}}
 async function enqueue(owner,op){
+ ownerDb(owner);
  validate(op);
  const item={op_id:newId(),owner_id:owner.toLowerCase(),table:op.table,op:op.op,row:structuredClone(op.row),base:op.base?structuredClone(op.base):null,state:'pending',attempts:0,created_at:new Date().toISOString(),last_error:null,result:null};
  return withStore(owner,'readwrite',async s=>{
