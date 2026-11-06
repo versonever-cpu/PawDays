@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 _start = '/* BEGIN GENERATED CLAUDE ENGLISH NATIVE — edit features/english-native.js */'
 _end = '/* END GENERATED CLAUDE ENGLISH NATIVE */'
 _app = (ROOT / 'app.js').read_text()
-_src = (ROOT / 'features' / 'english-native.js').read_text().rstrip()
+_src = (ROOT / 'features' / 'english-native-strings.js').read_text().rstrip() + '\n' + (ROOT / 'features' / 'english-native.js').read_text().rstrip()
 assert _app.count(_start) == 1 and _app.count(_end) == 1, 'English-native markers missing'
 assert _app[_app.index(_start):_app.index(_end) + len(_end)] == _start + '\n' + _src + '\n' + _end, 'Run node scripts/sync_english_native.cjs before testing'
 print('PASS English-native block in app.js matches features/english-native.js')
