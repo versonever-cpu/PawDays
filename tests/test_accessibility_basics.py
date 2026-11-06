@@ -72,8 +72,18 @@ with sync_playwright() as pw:
             audit_scans+=1
             for issue in result['issues']:
                 key=issue['kind'];issue_counts[key]=issue_counts.get(key,0)+1
-    assert audit_scans==100,audit_scans
-    print('AUDIT 20 themes x 5 tabs =',audit_scans,
+        for action in ('addDiary','addHealth','fundExpense','petProfile'):
+            result=page.evaluate("""action=>{
+              if(document.querySelector('.modal'))close();
+              handleAction(action,action==='petProfile'?currentPet().id:undefined);
+              return PawDaysControlAudit.inspect({scope:document.querySelector('.modal')||document.body});
+            }""",action)
+            audit_scans+=1
+            for issue in result['issues']:
+                key=issue['kind'];issue_counts[key]=issue_counts.get(key,0)+1
+            page.evaluate('close()')
+    assert audit_scans==180,audit_scans
+    print('AUDIT 20 themes x (5 tabs + 4 forms) =',audit_scans,
           'report-only findings (not yet validated defects):',sorted(issue_counts.items()))
     assert not errors,errors
     browser.close()
