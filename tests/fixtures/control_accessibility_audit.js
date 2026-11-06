@@ -38,18 +38,24 @@
     if(!doc||typeof doc.querySelectorAll!=='function')throw Error('A document is required');
     const target=options.scope||doc.body;
     const issues=[],statistics={controls:0,fields:0,text:0};
-    const add=(kind,el,extra={})=>issues.push({kind,element:describe(el),...extra});
+    const add=(kind,el,extra={})=>issues.push({
+      kind,element:describe(el),
+      text:(el.getAttribute?.('aria-label')||el.innerText||el.getAttribute?.('placeholder')||'').trim().slice(0,48),
+      ...extra
+    });
     function describe(el){
       const id=el.id?'#'+el.id:'';
+      const cls=typeof el.className==='string'&&el.className.trim()
+        ?'.'+el.className.trim().split(/\s+/).slice(0,3).join('.'):'';
       const action=el.getAttribute?.('data-action');
-      return (el.tagName.toLowerCase()+id+(action?'[data-action="'+action+'"]':'')).slice(0,160);
+      return (el.tagName.toLowerCase()+id+cls+(action?'[data-action="'+action+'"]':'')).slice(0,160);
     }
     function visible(el){
       const rect=el.getBoundingClientRect();
       if(rect.width<2||rect.height<2)return false;
       for(let n=el;n&&n.nodeType===1;n=n.parentElement){
         const css=root.getComputedStyle(n);
-        if(css.display==='none'||css.visibility==='hidden'||Number(css.opacity)<0.99)return false;
+        if(n.inert||css.display==='none'||css.visibility==='hidden'||Number(css.opacity)<0.99)return false;
       }
       return true;
     }
