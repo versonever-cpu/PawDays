@@ -49,6 +49,42 @@ with sync_playwright() as pw:
         over=page.evaluate("(()=>{const m=document.querySelector('.modal');return [m.scrollWidth,m.clientWidth]})()")
         assert over[0]<=over[1]+1,(action,over)
         page.evaluate('close()')
+    # Extra development-only UI inventory. This is report-first: the strict 3:1
+    # rule can flag decorative/translucent controls which need human review.
+    # Do not delete duplicate-labelled per-record buttons based on a heuristic.
+    page.set_viewport_size({'width':390,'height':844})
+    page.add_script_tag(content=(ROOT/'tests'/'fixtures'/'control_accessibility_audit.js').read_text())
+    combos=[('light',a,'soft') for a in ('forest','blue','plum','clay','tide')]
+    combos += [('dark',a,s) for s in ('soft','black','warm') for a in ('forest','blue','plum','clay','tide')]
+    issue_counts={}
+    audit_scans=0
+    for mode,accent,surface in combos:
+        page.evaluate("""([m,a,s])=>{
+          localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:m,accent:a,surface:s}));
+          applyAppearance();
+        }""",[mode,accent,surface])
+        for tab in ('home','diary','health','walk','fund'):
+            result=page.evaluate("""tab=>{
+              if(document.querySelector('.modal'))close();
+              meta.tab=tab;render();
+              return PawDaysControlAudit.inspect({scope:document.querySelector('#screen')});
+            }""",tab)
+            audit_scans+=1
+            for issue in result['issues']:
+                key=issue['kind'];issue_counts[key]=issue_counts.get(key,0)+1
+        for action in ('addDiary','addHealth','fundExpense','petProfile'):
+            result=page.evaluate("""action=>{
+              if(document.querySelector('.modal'))close();
+              handleAction(action,action==='petProfile'?currentPet().id:undefined);
+              return PawDaysControlAudit.inspect({scope:document.querySelector('.modal')||document.body});
+            }""",action)
+            audit_scans+=1
+            for issue in result['issues']:
+                key=issue['kind'];issue_counts[key]=issue_counts.get(key,0)+1
+            page.evaluate('close()')
+    assert audit_scans==180,audit_scans
+    print('AUDIT 20 themes x (5 tabs + 4 forms) =',audit_scans,
+          'report-only findings (not yet validated defects):',sorted(issue_counts.items()))
     assert not errors,errors
     browser.close()
 print('PASS: error links, hidden decorative icons, current tab, dialog focus, reduced motion and 200% zoom layout')
