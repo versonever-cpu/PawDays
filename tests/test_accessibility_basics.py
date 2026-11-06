@@ -82,6 +82,9 @@ with sync_playwright() as pw:
               return PawDaysControlAudit.inspect({scope:document.querySelector('#screen')});
             }""",tab)
             audit_scans+=1
+            undersized=page.locator('#screen button.button:visible, #screen button.mini-button:visible, #screen button.mini-link:visible').evaluate_all(
+                "ns=>ns.filter(n=>n.getBoundingClientRect().height<44).map(n=>({text:n.textContent.trim().slice(0,40),height:n.getBoundingClientRect().height}))")
+            assert not undersized,(mode,accent,surface,tab,undersized[:5])
             for issue in result['issues']:
                 key=issue['kind'];issue_counts[key]=issue_counts.get(key,0)+1
                 examples=issue_examples.setdefault(key,{})
