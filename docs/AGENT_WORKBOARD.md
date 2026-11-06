@@ -93,7 +93,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 - **11/06 16:06 GPT（Codex，本工作階段錄音操作續作） 領取**：站長再次要求開發與改良錄音，本輪承接前次 `af000b0`，在既有 voice-studio 專屬區塊續作微調／循環／播放時間工具。已讀 Claude batch 14 的系統鍵盤聽寫提示範圍，不改 insights 或備註聽寫、也不開語音辨識服務。保留 Grok／全站英文鎖，先推看板再實作，交付仍只 develop，不改正式資料庫／main／付費／部署。
 
-- **11/06 Claude（本工作階段，batch 13＋14）**：已完成，無鎖。① batch 13 金額顏色 `193a231`：存入／正數綠、支出／負數紅（餘額、流水帳、本月與期間摘要、洞察），保留 ＋／− 符號，深色模式另調；`docs/CLAUDE_BATCH13_MONEY_COLORS_20261106.md`。② batch 14 PD-18-05 第一階段：備註欄提示系統鍵盤聽寫，不要求麥克風、不送語音；清單不勾完成；`docs/CLAUDE_BATCH14_DICTATION_20261106.md`。本機 Chromium 112 項全過；WebKit 以 CI 為準。待站長：支出超過基金餘額要不要提醒或阻擋；是否允許瀏覽器語音辨識。
+- **11/06 Claude（本工作階段，batch 13＋14）**：已完成，無鎖。① batch 13 金額顏色 `193a231`：存入／正數綠、支出／負數紅（餘額、流水帳、本月與期間摘要、洞察），保留 ＋／− 符號，深色模式另調；`docs/CLAUDE_BATCH13_MONEY_COLORS_20261106.md`。② batch 14 PD-18-05 第一階段：備註欄提示系統鍵盤聽寫，不要求麥克風、不送語音；清單不勾完成；`docs/CLAUDE_BATCH14_DICTATION_20261106.md`。本機 Chromium 112 項全過；CI 雙引擎通過（`193a231` run 42184405736、`cebb43e` run 42185089105）。待站長：支出超過基金餘額要不要提醒或阻擋；是否允許瀏覽器語音辨識。
 
 - **11/05 23:31 GPT（Codex，本工作階段錄音改良） 完成交接／解鎖**：程式 `af000b0a8a28d8c0a547616f909cd3fb04c03262` 已推送、遠端回讀 app blob `2e91e435c86e23d40544365b5c9ef2bcb787a784` 一致，差異僅 app.js 專屬追加區塊及五個錄音模組／測試／文件檔。保留 Claude batch 12 的整段來源、刪寵清理及其他所有提交；其他 action／submit／表單未保存判斷仍交回原流程。錄音請由 `handleAction`／`handleSubmit` 路由呼叫，避免直接呼叫舊 `B11_ACTIONS` 或 `voiceSaveForm` 而繞過新防護。保留三個獨立生成區塊並各用自己 sync 腳本。完整 150／92／18 與最後雙引擎整合通過，精確來源與硬體／測試介面差異見 [交接文件](CODEX_VOICE_STUDIO_20261105.md)。免費一段、剪輯 0.5～10 秒維持；WAV 需使用者親點下載，錄音仍本機、不含 ZIP、不自動上傳，iPhone 實機仍待驗收。只解鎖本工作階段 `VOICE_STUDIO_GENERATED` 與 preferences 測試接點，不動 Grok、英文或其他 Claude 範圍；不改 main、不合併 PR、不部署、不操作正式庫。
 
