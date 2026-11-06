@@ -54,6 +54,12 @@ with sync_playwright() as pw:
         over=page.evaluate("(()=>{const m=document.querySelector('.modal');return [m.scrollWidth,m.clientWidth]})()")
         assert over[0]<=over[1]+1,(action,over)
         page.evaluate('close()')
+    # Text-only actions should look like controls without relying on theme hue.
+    page.evaluate("meta.tab='health';render()")
+    link=page.locator('#screen button.mini-link').first
+    assert link.count()>0
+    decoration=link.evaluate("n=>getComputedStyle(n).textDecorationLine")
+    assert 'underline' in decoration,decoration
     # Extra development-only UI inventory. This is report-first: the strict 3:1
     # rule can flag decorative/translucent controls which need human review.
     # Do not delete duplicate-labelled per-record buttons based on a heuristic.
