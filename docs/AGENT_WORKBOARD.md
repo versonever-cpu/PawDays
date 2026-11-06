@@ -28,6 +28,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
+| GPT（Codex，本工作階段文件盤點與錄音復原） | PD-11-08 剪輯復原／重做、尾端刻度邊界修正與偽音檔測試；PD-17／22 文件查找與盤點至少十項：搜尋、分類／格式／日期篩選、排序、分頁、容量摘要、原檔檢查／取消、問題篩選、CSV／JSON清冊與重設 | develop | app.js 僅 VOICE_STUDIO_GENERATED 與新增 DOCUMENT_BROWSER_GENERATED；features/voice-studio.js；tests/test_preferences_and_fund.py 僅接新 fixtures。新增 features/document-browser.js、scripts/sync_document_browser.cjs、tests/fixtures/document_browser_cases.py、tests/fixtures/voice_history_cases.py、docs/CODEX_DOCUMENT_BROWSER_20261106.md。不碰 Claude insights、style.css、backup.js、sw.js、CI／runner、導覽／回憶／英文範圍 | `a44ff55` | 11/06 22:13 | 11/06 22:13 | 11/07 01:00（台灣時間；含雙引擎與完整回歸） | 已領取；先推看板再開發；本機偽資料／偽文件，不新增雲端schema，不把清冊當備份，不勾清單完成 |
 | Claude（本工作階段，batch 17） | 站長 11/06 晚：①基金超支提醒改成小視窗，有「✕ 關閉」並 3 秒自動關 ②授權自行建立雲端雙帳號測試（假資料、測試帳號，不動真實使用者資料）③全系統既有功能檢驗＋人性化／使用者體驗改良 | develop | **不鎖共用檔**：只改 `features/claude-insights.js`；新增 `tests/fixtures/claude_*`、`docs/CLAUDE_BATCH17_*`、雲端測試腳本放 `tests/manual/`（不進 CI、不含金鑰） | `17140be` | 11/06 | 11/06 | 11/07 | 實作中 |
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
@@ -39,6 +40,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| app.js **僅** VOICE_STUDIO_GENERATED／新增 DOCUMENT_BROWSER_GENERATED、features/voice-studio.js；tests/test_preferences_and_fund.py 僅接新fixture | GPT（Codex，本工作階段文件盤點與錄音復原） | 錄音復原與文件盤點獨立生成模組，保留其他代理範圍 | 11/06 22:13 | 11/07 01:00 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8。12:19 交接寫已釋放，表格列保留以免覆蓋；Cursor 本輪不改這些英文範圍 | 11/05 續作 | 完成後立即釋放 |
@@ -89,6 +91,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/06 22:13 GPT（Codex，本工作階段文件盤點與錄音復原） 領取**：站長再次要求錄音測試／改良及至少十項新功能。本輪接續 d67de2b，避免重複交付上一輪搜尋整理十項；新增文件查找與盤點獨立模組，檔案只讀、清冊不含原檔也不能恢復備份；錄音續作剪輯歷史及實際來源長度邊界。先領取看板，只 develop、假資料驗證；保留Claude17與Grok／英文鎖，不動正式資料／main／付費／部署。
 
 - **11/06 22:06 GPT（Codex，本工作階段錄音與十項整理續作） 完成／解鎖**：程式 `d67de2b`（app blob `6687d58a6f3bff03cba02a6c7207f27930cd9098`），遠端確認七檔。固定84f87f1完整150/150、WebKit92/92、PGlite18；後續保留Claude15／16完整雙入口雙引擎通過；expected-SHA期間Claude17推入後重新正常合併，候選7209028的新兩fixture與Claude整合兩引擎通過，再以expected-SHA成功提交。**沒有 force**；app兩自有區塊外與17ff7b8逐位元組相同。詳見[本輪交接](CODEX_REVIEW_WORKFLOW_20261106.md)，內含十項操作、錄音修正、偽資料驗收、來源／重跑及一次早先提示斷言重跑紀錄。只釋放自己的voice-studio／record-review／測試接點鎖，Claude batch17與Grok／英文鎖不動；錄音仍本機，未實測iPhone／真實雲端雙帳號，PR6草稿、main／正式庫／付費／部署不動。
 
