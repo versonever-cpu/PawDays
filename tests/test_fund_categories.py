@@ -24,6 +24,7 @@ with sync_playwright() as pw:
     # Empty ledger offers a nearby first-deposit shortcut; it must use the existing
     # deposit form and disappear once a transaction exists (no redundant action).
     quick=page.locator('#screen .empty [data-action=emptyAdd][data-id=fundDeposit]')
+    assert page.locator('#screen [data-action=fundDeposit]').count()==1,'main deposit action must remain unique'
     assert quick.count()==1 and '第一筆' in quick.inner_text()
     bounds=quick.bounding_box()
     assert bounds and bounds['height']>=44 and bounds['width']>=44,bounds
