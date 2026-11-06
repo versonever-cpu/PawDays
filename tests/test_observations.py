@@ -85,7 +85,8 @@ with sync_playwright() as pw:
     # Summary gives coverage, explicit unknown, missing dates and same-day multiple events.
     page.locator('[data-action=vetSummary]').click();summary=page.locator('#care-handoff-text').input_value()
     assert '不確定' in summary and '沒有記錄不代表正常' in summary
-    assert '便便：1/7 天有記錄' in summary and '沒有排尿 1' in summary and '共 0 次' in summary
+    # Batch 20 (owner request): one line per day as 週幾 M/D（狀態）次數、外觀, with a per-item heading.
+    assert '便便（7 天中 1 天有記錄' in summary and '（沒有排尿）' in summary and '共 0 次' in summary
     close();page.evaluate("meta.memoryDate=localDate();meta.tab='calendar';render()")
     assert page.locator('[data-action=editObservation]').count()==before-1 # One backdated row.
     # Editing a note alone preserves timestamp seconds and the original offset.
