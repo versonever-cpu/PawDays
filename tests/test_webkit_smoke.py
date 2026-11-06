@@ -55,6 +55,9 @@ with sync_playwright() as pw:
    page.locator('.tabbar [data-tab="'+tab+'"]').click()
    data=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')})""")
    audited+=1
+   undersized=page.locator('#screen button.button:visible, #screen button.mini-button:visible, #screen button.mini-link:visible').evaluate_all(
+     "ns=>ns.filter(n=>n.getBoundingClientRect().height<44).map(n=>({text:n.textContent.trim().slice(0,40),height:n.getBoundingClientRect().height}))")
+   assert not undersized,(mode,accent,surface,tab,undersized[:5])
    assert data['statistics']['controls']>=0,data
    for issue in data['issues']:
     kind=issue['kind'];findings[kind]=findings.get(kind,0)+1
