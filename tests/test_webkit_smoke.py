@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     kind=issue['kind'];findings[kind]=findings.get(kind,0)+1
     key=(issue['element'],issue.get('text',''),issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
     examples.setdefault(kind,{}).setdefault(str(key),f'{mode}/{accent}/{surface}')
-  for action in ('addDiary','addHealth','fundExpense','petProfile'):
+  for action in ('addDiary','addHealth','fundExpense','petProfile','fundDeposit','addMedication','addActivity','appearance','vetSummary','careHandoff'):
    data=page.evaluate("""action=>{
      if(document.querySelector('.modal'))close();
      handleAction(action,action==='petProfile'?currentPet().id:undefined);
@@ -91,7 +91,7 @@ with sync_playwright() as pw:
   }""")
   assert input_ratio>=3,(mode,accent,surface,input_ratio)
   page.evaluate("close()")
- assert audited==180,audited
+ assert audited==300,audited
  print('WEBKIT UI AUDIT',audited,'report-only possible issues:',sorted(findings.items()))
  for kind in sorted(examples):print('WEBKIT EXAMPLES',kind,list(examples[kind].items())[:12])
  assert not errs,errs
