@@ -34,11 +34,14 @@
 ## 修正與防護
 
 - 原分享失敗可能自動改走複製。新流程取消、失敗、不支援時都保留文字並說明，可由使用者另外選擇重試、複製或下載；不自動複製敏感內容，也不說對方已收到。
+- 分享／複製結果同時提供畫面提示與審閱區狀態；不支援分享時有複製、下載或長按選取的明確下一步，保留原v2.5入口的回饋。
 - clipboard等候中改文字／分享項目，或切換視窗／毛孩／帳號，遲到結果不能在新內容顯示成功；等候中重複操作不重送。
 - 套用段落／晶片篩選後清除原編輯歷史，避免「復原」復活已排除的內容。手動修改與篩選衝突仍沿用原有保留／重產選擇。
 - 原HTML列印檔即使遇到其他程式直接改textarea而未發input，也會在實際點擊時核對來源，拒絕舊文件。
 - TXT／JSON連結在修改、篩選、離頁與換帳號時撤銷；JSON及系統分享標題使用中性名稱，不會額外把已遮蔽的毛孩姓名帶回。
 - 按鈕／摘要至少44px，窄螢幕可換行；查找與行號欄至少16px字體，避免iPhone小字欄位縮放；錯誤有明確下一步，不自動修正成另一個行號。
+
+另修兩處既有WebKit刪除測試的等待：診斷確認資料與toast的DOM文字正確，但畫面過場尚為hidden，立即讀innerText會是空字串。改成等待正確文字及真正可見後，仍執行原資料／文字斷言；未改產品刪除邏輯、沒有弱化標準或修改Claude的fixture接線。
 
 ## 偽資料與回歸
 
@@ -46,12 +49,21 @@
 
 實際下載全文／片段TXT與JSON，比對檔案內容；驗證HTML字串不執行、選取遮蔽與JSON不帶回姓名、搜尋／行號、版本與歷史、篩選、舊連結、長文、字體／手機／英文及原 `meta.state`／持久化紀錄不變。分享／剪貼簿的成功、取消、拒絕、失敗與遲到回應使用明確測試介面，沒有當成LINE或手機作業系統已驗證。
 
-完整回歸結果與固定來源於測試結束後補入；尚未執行不列為通過。
+### 固定來源與實際結果
+
+- 固定來源 `540f083`：本機完整150項先跑50項後執行環境重啟，以同一來源、精確已通過命令清單續跑100項；合計首次149/150。WebKit完整92支同理先18支、續74支，首次90/92。沒有把中止當通過或略過未跑項目。
+- 首輪失敗為 `test_v25_features.py` 的原分享提示（兩引擎），以及 WebKit `test_record_delete.py` 的提示過場等待。前者補可見且真實的分享／不支援回饋，後者依上述診斷加入兩處可見等待，保留原斷言。
+- 最終產品來源 `01a265d`、測試修正 `c26a3b4`：reports_themes、v25_features、frontend_handoff、record_delete、preferences_and_fund、dose_conflict_sync 六入口 × Chromium／WebKit，合計 **12次通過**。涵蓋本輪16功能、原分享入口、刪除、Claude共享整理及先前錄音／文件流程。並非宣稱最終來源再完整跑150／92。
+- PGlite **18支通過**，含v39檢查／回滾／再套用；全為隔離資料庫。
+- 四個JS語法、五個生成模組同步、隱私、依賴／機密掃描、版本／發布範圍檢查通過；當時320個受追蹤文字檔、235個action均有處理。既有26處「尚未開通」仍是發布缺口，未勾為完成。
+- Chromium與WebKit為真實localhost瀏覽器；WebKit27.2（Playwright1.64.1）非iPhone實機。四張假資料畫面已檢視，包含收合、查找、檔案、分享取消；44px／手機換行／200%與英文由fixture驗證。
+
+整合最新develop後另列最終驗證；尚未執行不列為通過。
 
 ## Claude／Grok接手
 
 1. 先讀develop最新工作看板，保留其他代理範圍。只有新增 `SHARE_REVIEW_GENERATED`，原有app位元組保留；新模組包裝既有分享動作及列印準備，不改其原始函式內容。
-2. 本輪六檔：app.js、`features/share-review.js`、`scripts/sync_share_review.cjs`、`tests/fixtures/share_review_cases.py`、`tests/test_reports_themes.py`兩行接線及本文。沒有改Claude insights／清單／錄音／文件／record-review、style.css、backup.js、sw.js、CI／runner。
+2. 本輪七檔：app.js、`features/share-review.js`、`scripts/sync_share_review.cjs`、`tests/fixtures/share_review_cases.py`、`tests/test_reports_themes.py`兩行接線、`tests/test_record_delete.py`兩處提示可見等待及本文。沒有改Claude insights／清單／錄音／文件／record-review、style.css、backup.js、sw.js、CI／runner。
 3. 執行 `node scripts/sync_share_review.cjs --check`，以及既有四個生成模組check；兩引擎跑 `test_reports_themes.py`、`test_record_delete.py`、`test_preferences_and_fund.py`，保留既有篩選、Claude分享整理及先前錄音／文件驗證。
 4. 手動案例：選取姓名／聯絡文字 → 遮蔽／復原 → 查找或選段／行 → 片段TXT → JSON檢查 → 改篩選後確認復原不帶回舊敏感段 → 分享取消／失敗仍保留文字；等待時切毛孩不回填成功。
 
