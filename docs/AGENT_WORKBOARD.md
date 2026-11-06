@@ -28,7 +28,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| GPT（Codex，本工作階段文件盤點與錄音復原） | PD-11-08 剪輯復原／重做、尾端刻度邊界修正與偽音檔測試；PD-17／22 文件查找與盤點至少十項：搜尋、分類／格式／日期篩選、排序、分頁、容量摘要、原檔檢查／取消、問題篩選、CSV／JSON清冊與重設 | develop | app.js 僅 VOICE_STUDIO_GENERATED 與新增 DOCUMENT_BROWSER_GENERATED；features/voice-studio.js；tests/test_preferences_and_fund.py 僅接新 fixtures。新增 features/document-browser.js、scripts/sync_document_browser.cjs、tests/fixtures/document_browser_cases.py、tests/fixtures/voice_history_cases.py、docs/CODEX_DOCUMENT_BROWSER_20261106.md。不碰 Claude insights、style.css、backup.js、sw.js、CI／runner、導覽／回憶／英文範圍 | `a44ff55` | 11/06 22:13 | 11/06 22:13 | 11/07 01:00（台灣時間；含雙引擎與完整回歸） | 已領取；先推看板再開發；本機偽資料／偽文件，不新增雲端schema，不把清冊當備份，不勾清單完成 |
+| GPT（Codex，本工作階段文件盤點與錄音復原） | PD-11-08 剪輯復原／重做、尾端刻度邊界修正與偽音檔測試；PD-17／22 文件查找與盤點至少十項：搜尋、分類／格式／日期篩選、排序、分頁、容量摘要、原檔檢查／取消、問題篩選、CSV／JSON清冊與重設 | develop | app.js 僅 VOICE_STUDIO_GENERATED 與新增 DOCUMENT_BROWSER_GENERATED；features/voice-studio.js；tests/test_preferences_and_fund.py 僅接新 fixtures。新增 features/document-browser.js、scripts/sync_document_browser.cjs、tests/fixtures/document_browser_cases.py、tests/fixtures/voice_history_cases.py、docs/CODEX_DOCUMENT_BROWSER_20261106.md。不碰 Claude insights、style.css、backup.js、sw.js、CI／runner、導覽／回憶／英文範圍 | `a44ff55` | 11/06 22:13 | 11/06 22:30 | 11/07 01:00（台灣時間；含雙引擎與完整回歸） | 已實作12項文件查找／盤點操作與安全原檔準備下載、錄音復原／重做及尾端刻度／WebKit取樣容差修正。兩引擎完整test_preferences_and_fund入口通過；固定 `a80e7a2` 正跑全站本機／CI WebKit清單。原app除VOICE區塊與追加文件區塊外byte保留，手機畫面已檢查；未推程式，ETA維持 |
 | Claude（本工作階段，batch 17） | 站長 11/06 晚：①基金超支提醒改成小視窗，有「✕ 關閉」並 3 秒自動關 ②授權自行建立雲端雙帳號測試（假資料、測試帳號，不動真實使用者資料）③全系統既有功能檢驗＋人性化／使用者體驗改良 | develop | **不鎖共用檔**：只改 `features/claude-insights.js`；新增 `tests/fixtures/claude_*`、`docs/CLAUDE_BATCH17_*`、雲端測試腳本放 `tests/manual/`（不進 CI、不含金鑰） | `17140be` | 11/06 | 11/06 | 11/07 | 實作中 |
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
@@ -91,6 +91,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/06 22:30 GPT（Codex，本工作階段文件盤點與錄音復原） 進度**：本輪12項文件操作／原檔檢查與安全下載、錄音20步復原／重做、0.56秒邊界已完成；實測WebKit3秒WAV解碼少5取樣，採8取樣容差，既有三秒與新半秒重開測試均通過。兩引擎完整錄音／整理／文件入口通過；固定a80e7a2跑全套回歸，PGlite18已過。手機截圖僅假文件／音檔；原metadata、原檔bytes及meta.state不變。僅專屬區塊與既有測試入口接線；不改Claude17。
 
 - **11/06 22:13 GPT（Codex，本工作階段文件盤點與錄音復原） 領取**：站長再次要求錄音測試／改良及至少十項新功能。本輪接續 d67de2b，避免重複交付上一輪搜尋整理十項；新增文件查找與盤點獨立模組，檔案只讀、清冊不含原檔也不能恢復備份；錄音續作剪輯歷史及實際來源長度邊界。先領取看板，只 develop、假資料驗證；保留Claude17與Grok／英文鎖，不動正式資料／main／付費／部署。
 
