@@ -7301,6 +7301,13 @@ const PawDaysVoiceStudio=(()=>{
   const copy=(zh,en)=>uiCopy(zh,en),html=v=>esc(String(v??''));
   let installed=false,view=null,serial=0,preview=null,previewPending=null,previewSeq=0,player=null,channel=null;
   const action=(name,label,extra='')=>'<button type="button" class="button outline" data-voice-studio-action="'+name+'" '+extra+'>'+html(label)+'</button>';
+  const seconds=n=>(Number.isFinite(n)?Math.max(0,n):0).toFixed(1);
+  function previewProgress(v,elapsed=0,duration){
+    if(!alive(v))return;const box=v.root.querySelector('[data-vs-preview-progress]');if(!box)return;
+    if(duration==null)try{const r=selection(v);duration=r.end-r.start}catch{duration=0}
+    box.hidden=!v.buffer;const meter=box.querySelector('progress'),out=box.querySelector('output');meter.max=Math.max(MIN,duration||0);meter.value=Math.min(Math.max(0,elapsed),meter.max);
+    out.textContent=seconds(elapsed)+' / '+seconds(duration)+copy(' 秒',' s');
+  }
   function identity(){
     const pet=currentPet();if(!pet||!['guest','cloud'].includes(meta.mode)||meta.mode==='cloud'&&!meta.user?.id)throw Error(copy('請先選擇毛孩並確認登入狀態。','Select a pet and check your sign-in status.'));
     return JSON.stringify([meta.mode,meta.user?.id||null,pet.id]);
@@ -7317,10 +7324,10 @@ const PawDaysVoiceStudio=(()=>{
   function revoke(v){for(const url of v?.urls||[])URL.revokeObjectURL(url);if(v){v.urls.clear();v.root.querySelectorAll('[data-vs-ready]').forEach(n=>n.replaceChildren())}}
   function stopPreview(){
     const p=preview,pending=previewPending;preview=null;previewPending=null;previewSeq++;
-    if(p){try{p.source.stop()}catch{}try{p.source.disconnect()}catch{}}
-    for(const v of new Set([p?.view,pending?.view]))if(v&&alive(v)){const b=v.root.querySelector('[data-action=voicePreview]');if(b){b.textContent='▶ '+copy('試聽剪輯後','Preview trim');b.setAttribute('aria-pressed','false');b.removeAttribute('aria-busy')}}
+    if(p){cancelAnimationFrame(p.frame);try{p.source.stop()}catch{}try{p.source.disconnect()}catch{}}
+    for(const v of new Set([p?.view,pending?.view]))if(v&&alive(v)){const b=v.root.querySelector('[data-action=voicePreview]');if(b){b.textContent='▶ '+copy('試聽剪輯後','Preview trim');b.setAttribute('aria-pressed','false');b.removeAttribute('aria-busy')}previewProgress(v)}
   }
-  function stopPlayer(intentional=true){const p=player;player=null;if(!p)return;p.cancelled=p.cancelled||intentional;try{p.audio.pause()}catch{}URL.revokeObjectURL(p.url);if(meta.voiceAudio===p.audio)meta.voiceAudio=null;if(p.button?.isConnected){p.button.textContent=p.resetLabel||'▶';p.button.setAttribute('aria-pressed','false');p.button.removeAttribute('aria-busy')}}
+  function stopPlayer(intentional=true){const p=player;player=null;if(!p)return;p.cancelled=p.cancelled||intentional;for(const [name,fn] of p.transportListeners||[])p.audio.removeEventListener(name,fn);try{p.audio.pause()}catch{}URL.revokeObjectURL(p.url);if(meta.voiceAudio===p.audio)meta.voiceAudio=null;if(p.button?.isConnected){p.button.textContent=p.resetLabel||'▶';p.button.setAttribute('aria-pressed','false');p.button.removeAttribute('aria-busy');if(p.resetAria!=null)p.button.setAttribute('aria-label',p.resetAria)}resetTransport(p)}
   function stopCapture(v,keep=false){
     const r=v?.capture;if(!r)return;v.capture=null;clearInterval(r.timer);clearTimeout(r.limit);r.keep=keep;
     if(!keep){r.cancelled=true;if(typeof r.audioChangedBefore==='boolean')v.audioChanged=r.audioChangedBefore}
@@ -7330,7 +7337,7 @@ const PawDaysVoiceStudio=(()=>{
   function dispose(){const old=view;view=null;serial++;if(old){old.seq++;old.loadSeq++;clearTimeout(old.decodeTimer);stopCapture(old);for(const tx of old.transactions)try{tx.abort()}catch{}revoke(old)}stopPreview();stopPlayer()}
   function shell(){return '<p data-vs-status role="status" aria-live="polite" class="caption"></p><p id="voice-studio-error" data-vs-error role="alert" tabindex="-1" class="vs-error" hidden></p>';}
   function bind(root,kind,clip=null){
-    dispose();const v={root,kind,clip,identity:identity(),scope:b11Scope(),pet:currentPet().id,seq:0,loadSeq:0,id:++serial,urls:new Set(),transactions:new Set(),phase:'ready',capture:null,busy:false,audioChanged:false};
+    dispose();const v={root,kind,clip,identity:identity(),scope:b11Scope(),pet:currentPet().id,seq:0,loadSeq:0,id:++serial,urls:new Set(),transactions:new Set(),phase:'ready',capture:null,busy:false,audioChanged:false,repeat:false};
     view=v;root.dataset.voiceStudio='';root.insertAdjacentHTML('afterbegin',shell());return v;
   }
   function markInitial(v){const sheet=v.root.closest('.modal');if(sheet&&typeof modalDraftSnapshot==='function')sheet._initial=modalDraftSnapshot(sheet)}
@@ -7378,7 +7385,7 @@ const PawDaysVoiceStudio=(()=>{
       await voiceMarkerSync();requireView(v);const list=await readAll(v);v.rows=new Map(list.map(c=>[c.id,c]));const pr=voicePrefs(),limit=voiceLimit(),pets=new Map(meta.state.pets.map(p=>[p.id,p.name]));
       const rows=list.map(c=>'<div class="entry voice-row" data-voice-id="'+html(c.id)+'"><div class="entry-text"><strong>'+html(c.name)+'</strong><small>'+html((pets.get(c.pet_id)||copy('原毛孩','Original pet'))+' · '+Number(c.duration).toFixed(1)+copy(' 秒',' s'))+(pr.launch_id===c.id?' · '+html(copy('開場聲音','Opening sound')):'')+'</small><div class="voice-btns">'+
         '<button type="button" class="mini-button" data-action="voicePlay" data-id="'+html(c.id)+'" aria-label="'+html(copy('播放 '+c.name,'Play '+c.name))+'" aria-pressed="false">▶</button><button type="button" class="mini-button" data-action="voiceEdit" data-id="'+html(c.id)+'">'+html(copy('剪輯','Trim'))+'</button>'+action('rename',copy('改名','Rename'),'data-clip="'+html(c.id)+'"')+action('download',copy('準備 WAV 下載','Prepare WAV download'),'data-clip="'+html(c.id)+'"')+
-        (pr.launch_id===c.id?'':'<button type="button" class="mini-button" data-action="voiceLaunch" data-id="'+html(c.id)+'">'+html(copy('設為開場','Use on open'))+'</button>')+'<button type="button" class="mini-button record-delete" data-action="voiceDelete" data-id="'+html(c.id)+'">'+html(copy('刪除','Delete'))+'</button></div><div data-vs-ready data-vs-clip="'+html(c.id)+'"></div></div></div>').join('');
+        (pr.launch_id===c.id?'':'<button type="button" class="mini-button" data-action="voiceLaunch" data-id="'+html(c.id)+'">'+html(copy('設為開場','Use on open'))+'</button>')+'<button type="button" class="mini-button record-delete" data-action="voiceDelete" data-id="'+html(c.id)+'">'+html(copy('刪除','Delete'))+'</button></div>'+transportMarkup(c)+'<div data-vs-ready data-vs-clip="'+html(c.id)+'"></div></div></div>').join('');
       v.root.insertAdjacentHTML('beforeend','<p class="caption" data-voice-plan>'+html(copy('免費方案可保存 '+limit+' 段錄音（目前 '+list.length+' 段）。','Free plan keeps '+limit+' clip ('+list.length+' saved).'))+'</p>'+rows+
         (list.length<limit?'<button type="button" class="button wide" data-action="voiceRecord">🎙 '+html(copy('錄一段（最長 10 秒）','Record (up to 10 s)'))+'</button>':'<p class="card-note" data-voice-full>'+html(copy('已達免費上限。可改名、剪輯或下載現有錄音；要換一段也可在剪輯裡重新錄製。','Free limit reached. Rename, trim or download the clip. You can also replace its audio in the editor.'))+'</p>')+
         (list.length?'<label class="check-row"><input type="checkbox" data-voice-open'+(pr.play_on_open?' checked':'')+'> '+html(copy('打開 App 時先播放開場聲音','Play the opening sound when the app opens'))+'</label>':'<p>'+html(copy('還沒有錄音。可以使用麥克風或選取音檔。','No clips yet. Use the microphone or pick an audio file.'))+'</p>')+
@@ -7394,6 +7401,7 @@ const PawDaysVoiceStudio=(()=>{
     form.querySelector('[data-voice-length]').insertAdjacentHTML('afterend','<svg class="vs-wave" data-vs-wave viewBox="0 0 288 80" role="img" aria-label="'+html(copy('聲音波形與剪輯範圍','Audio waveform and selected range'))+'"><path data-vs-wave-path></path><rect data-vs-wave-range y="0" height="80"></rect></svg>');
     form.querySelector('[data-voice-cut]').insertAdjacentHTML('beforebegin','<div class="vs-grid"><label class="field">'+html(copy('精確開始秒數','Exact start in seconds'))+'<input class="input" type="text" inputmode="decimal" autocomplete="off" maxlength="5" name="voice_start_exact" step="0.1" min="0" required></label><label class="field">'+html(copy('精確結束秒數','Exact end in seconds'))+'<input class="input" type="text" inputmode="decimal" autocomplete="off" maxlength="5" name="voice_end_exact" step="0.1" min="0" required></label></div>');
     form.querySelector('[data-action=voicePreview]').setAttribute('aria-pressed','false');
+    form.querySelector('[data-action=voicePreview]').insertAdjacentHTML('afterend',action('repeat',copy('循環試聽：關','Repeat preview: off'),'aria-pressed="false" data-vs-repeat')+'<div class="vs-progress" data-vs-preview-progress hidden><span>'+html(copy('試聽進度','Preview progress'))+'</span><progress max="10" value="0" aria-label="'+html(copy('剪輯試聽進度','Trim preview progress'))+'"></progress><output aria-live="off">0.0 / 0.0</output></div>'+fineControls());
     form.insertAdjacentHTML('beforeend','<div class="vs-actions">'+action('reset',copy('重設剪輯','Reset trim'))+action('record-again',copy('重新錄音','Record again'))+action('pick-file',copy('更換音檔','Replace audio file'))+action('download-draft',copy('準備這段 WAV 下載','Prepare this trim as WAV'))+'</div><div data-vs-ready></div><p class="caption" data-vs-name-count></p><p class="smallprint">'+html(copy('音檔上限 8 MB、原始長度最長 120 秒；保存與下載只取選定的 0.5～10 秒。更換音檔後須按「儲存錄音」才會取代原錄音。','Files: up to 8 MB and 120 seconds. Save or download a selected 0.5–10 seconds. Replacement audio only overwrites the saved clip when you choose Save clip.'))+'</p>');
     root.insertAdjacentHTML('beforeend',action('cancel-capture',copy('取消讀取音檔','Cancel loading audio'),'hidden data-vs-cancel-load')+(clip?'<div data-vs-recovery hidden>'+action('retry-source',copy('重試讀取原錄音','Retry loading the saved clip'))+action('pick-file',copy('改選其他音檔','Choose another audio file'))+action('record-again',copy('重新錄音','Record again'))+'</div>':''));
     // A single picker keeps the existing file-input contract, including old tests and Safari.
@@ -7405,6 +7413,25 @@ const PawDaysVoiceStudio=(()=>{
     try{const c=await voiceTx('readonly',st=>voiceReq(st.get(String(id))));if(identity()!==origin.identity||serial!==token||document.querySelector('.modal')!==origin.root)return;if(!c||c.scope!==origin.scope)throw Error(copy('找不到這段錄音，請重新讀取清單。','This clip is missing. Reload the list.'));const v=openEditor(c);await useBlob(v,voiceClipBlob(c),true)}finally{if(old&&alive(old))busy(old,false)}
   }
   function updateName(v){const name=v.form?.elements.voice_name;if(name){v.root.querySelector('[data-vs-name-count]').textContent=copy('名稱 ','Name ')+name.value.length+' / 20';}}
+  function fineControls(){
+    const n=(kind,delta,label)=>action('nudge',label,'data-vs-nudge="'+kind+'" data-vs-delta="'+delta+'"');
+    return '<details class="vs-fine"><summary>'+html(copy('微調剪輯區段','Fine-tune the trim'))+'</summary><p class="caption">'+html(copy('每次移動 0.1 秒；區段長度維持 0.5～10 秒。','Move by 0.1 seconds; trims stay within 0.5–10 seconds.'))+'</p><div class="vs-fine-grid">'+
+      n('start',-1,copy('開始 −0.1 秒','Start −0.1 s'))+n('start',1,copy('開始 +0.1 秒','Start +0.1 s'))+n('end',-1,copy('結束 −0.1 秒','End −0.1 s'))+n('end',1,copy('結束 +0.1 秒','End +0.1 s'))+n('span',-1,copy('整段往前 0.1 秒','Move trim back 0.1 s'))+n('span',1,copy('整段往後 0.1 秒','Move trim forward 0.1 s'))+
+      action('edge',copy('選最前面 10 秒','First 10 seconds'),'data-vs-edge="first"')+action('edge',copy('選最後面 10 秒','Last 10 seconds'),'data-vs-edge="last"')+'</div></details>';
+  }
+  function shifted(v,range,kind,delta){
+    if(!['start','end','span'].includes(kind)||![-1,1].includes(delta))return null;
+    const s=Math.round(range.start*10)+(kind==='end'?0:delta),e=Math.round(range.end*10)+(kind==='start'?0:delta),max=Math.round(v.max*10);
+    return s>=0&&e<=max&&e-s>=MIN*10&&e-s<=MAX*10?{start:s/10,end:e/10}:null;
+  }
+  function fineState(v){
+    let range;try{range=selection(v)}catch{}
+    for(const b of v.root.querySelectorAll('[data-vs-nudge]'))b.disabled=v.busy||!range||!shifted(v,range,b.dataset.vsNudge,Number(b.dataset.vsDelta));
+    for(const b of v.root.querySelectorAll('[data-vs-edge]'))b.disabled=v.busy||!v.buffer;
+  }
+  function applyRange(v,range){
+    v.form.elements.voice_start_exact.value=String(range.start);v.form.elements.voice_end_exact.value=String(range.end);sync(v,'end',true);
+  }
   function wavePath(buffer){
     const bins=72,paths=[];for(let bin=0;bin<bins;bin++){let peak=0;const start=Math.floor(bin*buffer.length/bins),end=Math.floor((bin+1)*buffer.length/bins),step=Math.max(1,Math.floor((end-start)/256));
       for(let n=start;n<end;n+=step){let x=0;for(let c=0;c<buffer.numberOfChannels;c++)x+=buffer.getChannelData(c)[n]||0;peak=Math.max(peak,Math.abs(x/buffer.numberOfChannels))}const h=Math.max(1,Math.min(36,peak*36));paths.push('M'+(bin*4+2)+' '+(40-h).toFixed(1)+'V'+(40+h).toFixed(1));}
@@ -7413,7 +7440,7 @@ const PawDaysVoiceStudio=(()=>{
   function sync(v,changed='end',fromNumbers=false){
     if(!alive(v)||!v.buffer)return;stopPreview();revoke(v);v.seq++;const f=v.form,max=v.max;
     if(fromNumbers){
-      try{const r=selection(v);f.elements.start.value=String(r.start);f.elements.end.value=String(r.end);clearError(v)}catch(e){fail(v,e,['voice_start_exact','voice_end_exact']);return}
+      try{const r=selection(v);f.elements.start.value=String(r.start);f.elements.end.value=String(r.end);clearError(v)}catch(e){fail(v,e,['voice_start_exact','voice_end_exact']);fineState(v);return}
     }else{
       let s=Number(f.elements.start.value),e=Number(f.elements.end.value);
       if(changed==='start'){if(e-s>MAX)e=s+MAX;if(e-s<MIN)e=Math.min(max,s+MIN);if(e-s<MIN)s=Math.max(0,e-MIN)}else{if(e-s>MAX)s=e-MAX;if(e-s<MIN)s=Math.max(0,e-MIN);if(e-s<MIN)e=Math.min(max,s+MIN)}
@@ -7424,6 +7451,7 @@ const PawDaysVoiceStudio=(()=>{
     f.querySelector('[data-voice-start-out]').textContent=s.toFixed(1);f.querySelector('[data-voice-end-out]').textContent=e.toFixed(1);f.querySelector('[data-voice-cut]').textContent=copy('剪輯後 '+(e-s).toFixed(1)+' 秒','Trimmed: '+(e-s).toFixed(1)+' s');
     for(const [name,value] of [['start',s],['end',e]])f.elements[name].setAttribute('aria-valuetext',value.toFixed(1)+copy(' 秒',' seconds'));
     const rect=f.querySelector('[data-vs-wave-range]');rect.setAttribute('x',String(288*s/max));rect.setAttribute('width',String(288*(e-s)/max));
+    fineState(v);previewProgress(v,0,e-s);
   }
   function selection(v){
     const f=v.form,parse=n=>{let value=typeof b12Digits==='function'?b12Digits(n.value):n.value.trim();if(/^\d+,\d$/.test(value))value=value.replace(',','.');return /^\d{1,3}(?:\.\d)?$/.test(value)?Number(value):NaN},start=parse(f.elements.voice_start_exact),end=parse(f.elements.voice_end_exact);
@@ -7486,8 +7514,10 @@ const PawDaysVoiceStudio=(()=>{
     b.textContent='■ '+copy('取消試聽','Cancel preview');b.setAttribute('aria-pressed','true');b.setAttribute('aria-busy','true');
     try{
       await ctx.resume?.();requireView(v);if(token!==previewSeq)return;previewPending=null;
-      const source=ctx.createBufferSource();source.buffer=v.buffer;source.connect(ctx.destination);const p={view:v,source};preview=p;
-      b.textContent='■ '+copy('停止試聽','Stop preview');b.removeAttribute('aria-busy');source.onended=()=>{if(preview===p)stopPreview()};source.start(0,range.start,Math.min(range.end,v.buffer.duration)-range.start);
+      const source=ctx.createBufferSource();source.buffer=v.buffer;source.connect(ctx.destination);const end=Math.min(range.end,v.buffer.duration),duration=end-range.start,p={view:v,source,ctx,started:ctx.currentTime,duration,loop:v.repeat,frame:0};preview=p;
+      b.textContent='■ '+copy('停止試聽','Stop preview');b.removeAttribute('aria-busy');source.onended=()=>{if(preview===p)stopPreview()};
+      source.loop=p.loop;if(p.loop){source.loopStart=range.start;source.loopEnd=end;source.start(0,range.start)}else source.start(0,range.start,duration);
+      const frame=()=>{if(preview!==p||!alive(v))return;const elapsed=Math.max(0,ctx.currentTime-p.started);previewProgress(v,p.loop?elapsed%duration:Math.min(duration,elapsed),duration);p.frame=requestAnimationFrame(frame)};frame();
     }catch(e){if(token!==previewSeq)return;stopPreview();throw e}
   }
   async function safePlayBlob(blob){
@@ -7499,9 +7529,41 @@ const PawDaysVoiceStudio=(()=>{
   async function play(id){
     const v=view;requireView(v);if(player?.clip===id){stopPlayer();return}const c=v.rows?.get(id);if(!c||c.scope!==v.scope||v.changed)throw Error(copy('錄音清單已變更，請重新讀取後播放。','The clip list changed. Reload it before playing.'));
     // The clip was already loaded for this list: initiate play inside the actual tap, before any IndexedDB await.
-    const task=safePlayBlob(voiceClipBlob(c)),p=player;
-    if(p){p.clip=id;const b=[...v.root.querySelectorAll('[data-action=voicePlay]')].find(b=>b.dataset.id===id);p.button=b;if(b){b.textContent='■';b.setAttribute('aria-pressed','true');b.setAttribute('aria-busy','true')}}
-    try{await task;if(player===p)p?.button?.removeAttribute('aria-busy')}catch(e){if(!e.voiceCancelled)throw e}
+    clearError(v);const task=safePlayBlob(voiceClipBlob(c)),p=player;
+    if(p){p.clip=id;const b=[...v.root.querySelectorAll('[data-action=voicePlay]')].find(b=>b.dataset.id===id);p.button=b;if(b){p.resetAria=b.getAttribute('aria-label');b.textContent='■';b.setAttribute('aria-pressed','true');b.setAttribute('aria-busy','true');b.setAttribute('aria-label',copy('停止播放 '+c.name,'Stop playing '+c.name))}attachTransport(p,v,c)}
+    try{await task;if(player===p){p.pending=false;p?.button?.removeAttribute('aria-busy');refreshTransport(p)}}catch(e){if(!e.voiceCancelled)throw e}
+  }
+  function transportMarkup(c){
+    const duration=Number.isFinite(Number(c.duration))&&Number(c.duration)>0?Math.min(MAX_SOURCE,Number(c.duration)):0;
+    return '<div class="vs-transport" data-vs-transport><label class="field">'+html(copy('播放位置','Playback position'))+'<input type="range" min="0" max="'+duration+'" step="0.1" value="0" data-vs-seek disabled aria-valuetext="'+html('0.0 / '+seconds(duration)+copy(' 秒',' s'))+'"></label><output data-vs-play-time aria-live="off">0.0 / '+seconds(duration)+html(copy(' 秒',' s'))+'</output>'+action('pause',copy('暫停播放','Pause playback'),'data-clip="'+html(c.id)+'" data-vs-pause disabled aria-pressed="false"')+'<p class="caption" data-vs-transport-status>'+html(copy('播放後可暫停、繼續或移動位置。','Play the clip to pause, resume or seek.'))+'</p></div>';
+  }
+  function resetTransport(p){
+    const root=p?.transport;if(!root?.isConnected)return;const seek=root.querySelector('[data-vs-seek]'),pause=root.querySelector('[data-vs-pause]');
+    seek.value='0';seek.disabled=true;seek.setAttribute('aria-valuetext','0.0 / '+seconds(Number(seek.max))+copy(' 秒',' s'));root.querySelector('[data-vs-play-time]').textContent='0.0 / '+seconds(Number(seek.max))+copy(' 秒',' s');pause.disabled=true;pause.textContent=copy('暫停播放','Pause playback');pause.setAttribute('aria-pressed','false');root.querySelector('[data-vs-transport-status]').textContent=copy('已停止；下次播放會從頭開始。','Stopped. The next playback starts from the beginning.');
+  }
+  function refreshTransport(p){
+    if(player!==p||!p.transport?.isConnected||!alive(p.view))return;
+    const a=p.audio,known=a.readyState>=1&&Number.isFinite(a.duration)&&a.duration>0&&a.duration<=MAX_SOURCE,duration=known?a.duration:p.duration,time=known&&Number.isFinite(a.currentTime)?Math.max(0,Math.min(duration,a.currentTime)):0;
+    const seek=p.transport.querySelector('[data-vs-seek]'),pause=p.transport.querySelector('[data-vs-pause]');seek.max=String(duration);seek.value=String(time);seek.disabled=p.pending||!known;seek.setAttribute('aria-valuetext',seconds(time)+' / '+seconds(duration)+copy(' 秒',' s'));
+    p.transport.querySelector('[data-vs-play-time]').textContent=seconds(time)+' / '+seconds(duration)+copy(' 秒',' s');pause.disabled=!!p.pending;pause.textContent=a.paused?copy('繼續播放','Resume playback'):copy('暫停播放','Pause playback');pause.setAttribute('aria-pressed',String(!!a.paused));
+    p.transport.querySelector('[data-vs-transport-status]').textContent=p.pending?copy('正在等候播放回應…','Waiting for playback…'):a.paused?copy('已暫停，可繼續或移動播放位置。','Paused. Resume or move the playback position.'):known?copy('播放中','Playing'):copy('播放中；這個瀏覽器尚未提供可定位的時間資訊。','Playing. This browser has not provided seekable timing information.');
+    if(p.button){if(p.pending)p.button.setAttribute('aria-busy','true');else p.button.removeAttribute('aria-busy')}
+  }
+  function attachTransport(p,v,c){
+    p.view=v;p.duration=Number.isFinite(Number(c.duration))?Math.max(0,Math.min(MAX_SOURCE,Number(c.duration))):0;p.pending=true;
+    p.transport=[...v.root.querySelectorAll('.voice-row')].find(row=>row.dataset.voiceId===c.id)?.querySelector('[data-vs-transport]');p.transportListeners=[];
+    for(const name of ['loadedmetadata','durationchange','timeupdate','seeking','seeked','pause','playing']){const fn=()=>refreshTransport(p);p.audio.addEventListener(name,fn);p.transportListeners.push([name,fn])}refreshTransport(p);
+  }
+  async function pausePlayback(v,id){
+    requireView(v);const p=player;if(!p||p.view!==v||p.clip!==id||p.pending)return;clearError(v);
+    if(!p.audio.paused){p.audio.pause();refreshTransport(p);return}
+    p.pending=true;refreshTransport(p);
+    try{await p.audio.play();requireView(v);if(player===p){p.pending=false;refreshTransport(p)}}catch(e){if(p.cancelled||!alive(v))return;if(player===p)stopPlayer(false);throw e}
+  }
+  function seekPlayback(v,n){
+    requireView(v);const p=player;if(!p||p.view!==v||p.pending||n.disabled||!p.transport?.contains(n))return;
+    const duration=p.audio.duration,value=Number(n.value);if(p.audio.readyState<1||!Number.isFinite(duration)||duration<=0||duration>MAX_SOURCE||!Number.isFinite(value))return;
+    clearError(v);try{p.audio.currentTime=Math.max(0,Math.min(duration,value));refreshTransport(p)}catch{refreshTransport(p);throw Error(copy('這個瀏覽器目前無法移動播放位置，可繼續播放或停止後重試。','This browser cannot seek right now. Continue playing, or stop and retry.'))}
   }
   async function openingPlay(){
     const sheet=document.querySelector('.modal');if(!sheet?._voiceBlob)return;const b=sheet.querySelector('[data-action=voiceSplashPlay]');
@@ -7560,6 +7622,10 @@ const PawDaysVoiceStudio=(()=>{
   async function ownAction(name,node){
     const v=view;if(name==='reload')return manage();requireView(v);if(v.busy)return;
     if(name==='cancel-capture')return cancelCapture(v);
+    if(name==='nudge'){const next=shifted(v,selection(v),node.dataset.vsNudge,Number(node.dataset.vsDelta));if(next)applyRange(v,next);return}
+    if(name==='edge'){if(v.buffer){const end=node.dataset.vsEdge==='last'?v.max:Math.min(MAX,v.max);applyRange(v,{start:node.dataset.vsEdge==='last'?Math.max(0,end-MAX):0,end})}return}
+    if(name==='repeat'){stopPreview();v.repeat=!v.repeat;node.setAttribute('aria-pressed',String(v.repeat));node.textContent=v.repeat?copy('循環試聽：開','Repeat preview: on'):copy('循環試聽：關','Repeat preview: off');status(v,v.repeat?copy('已開啟循環，請點「試聽剪輯後」開始；會重播到停止或離開視窗。','Repeat enabled. Choose Preview trim to start; it repeats until stopped or you leave the view.'):copy('已關閉循環，重新點試聽可播放一次。','Repeat turned off. Choose Preview trim to play once.'));return}
+    if(name==='pause')return pausePlayback(v,node.dataset.clip);
     if(name==='retry-source'&&v.clip)return useBlob(v,voiceClipBlob(v.clip),true);
     if(name==='rename')return rename(node.dataset.clip);
     if(name==='download')return download(v,node.dataset.clip);
@@ -7575,6 +7641,7 @@ const PawDaysVoiceStudio=(()=>{
     const baseDirty=sheetHasUnsavedChanges;
     sheetHasUnsavedChanges=function(sheet){if(view&&alive(view)&&sheet?.contains(view.root)&&['editor','rename'].includes(view.kind))return view.audioChanged||sheet._initial!==modalDraftSnapshot(sheet);return baseDirty(sheet)};
     style.textContent+='[data-voice-studio] .voice-row .mini-button{min-height:44px}[data-voice-studio] .field,[data-voice-studio] .mini-button,[data-voice-studio] .entry-text small{font-size:.875em}[data-voice-studio] .input{font-size:max(16px,1em)}[data-voice-studio] .entry-text strong{overflow-wrap:anywhere}';
+    style.textContent+='[data-voice-studio] .vs-fine{margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:8px}[data-voice-studio] .vs-fine summary{min-height:44px;padding:10px;cursor:pointer;font-weight:700}[data-voice-studio] .vs-fine-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}[data-voice-studio] .vs-fine-grid .button{margin:0;font-size:.875em}[data-voice-studio] .vs-progress{display:grid;grid-template-columns:1fr auto;gap:8px;margin:12px 0;font-size:.875em}[data-voice-studio] .vs-progress progress{width:100%;grid-column:1/-1}[data-voice-studio] .vs-transport{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}[data-voice-studio] .vs-transport output{display:block;font-variant-numeric:tabular-nums}[data-voice-studio] .vs-transport .field{margin-top:0}@media(max-width:350px){[data-voice-studio] .vs-fine-grid{grid-template-columns:minmax(0,1fr)}}';
     const routes={voiceManage:manage,voiceRecord:()=>openEditor(),voiceEdit:edit,voiceRecStart:()=>record(view),voiceRecStop:()=>stopCapture(view,true),voicePreview:()=>previewTrim(view),voicePlay:play,voiceDelete:remove,voiceLaunch:launch,voiceSplashPlay:openingPlay};
     handleAction=async function(name,id,...rest){
       if(Object.hasOwn(routes,name)){const before=view;try{return await routes[name](id)}catch(e){if(view&&(!before||view===before))fail(view,e);else if(!view)toast(e.message||String(e),'error');return}}
@@ -7593,7 +7660,7 @@ const PawDaysVoiceStudio=(()=>{
     },true);
     document.addEventListener('submit',event=>{if(!view||event.target!==view.form||!['voiceSave','voiceStudioRename'].includes(event.target.dataset.form))return;event.preventDefault();event.stopImmediatePropagation();handleSubmit(event.target,event.submitter)},true);
     document.addEventListener('input',event=>{
-      const v=view,n=event.target;if(!v||!v.root.contains(n)||v.kind!=='editor')return;
+      const v=view,n=event.target;if(!v||!v.root.contains(n))return;if(n.matches('[data-vs-seek]')){event.stopImmediatePropagation();try{seekPlayback(v,n)}catch(e){fail(v,e)}return}if(v.kind!=='editor')return;
       if(['start','end','voice_start_exact','voice_end_exact','voice_name'].includes(n.name)){event.stopImmediatePropagation();if(v.busy)return;revoke(v);v.seq++;if(['start','end'].includes(n.name))sync(v,n.name);else if(['voice_start_exact','voice_end_exact'].includes(n.name))sync(v,n.name,true);else updateName(v)}
     },true);
     document.addEventListener('change',event=>{

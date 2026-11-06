@@ -4,6 +4,7 @@ import os, shutil
 from playwright.sync_api import sync_playwright, expect
 from fixtures.record_review_cases import run_record_review_cases
 from fixtures.voice_studio_cases import run_voice_studio_cases
+from fixtures.voice_transport_cases import run_voice_transport_cases
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
@@ -45,4 +46,5 @@ with sync_playwright() as pw:
     browser.close()
     run_record_review_cases(pw, ROOT)
     run_voice_studio_cases(pw, ROOT)
+    run_voice_transport_cases(pw, ROOT)
 print('PASS: independent anniversary intent/calendar, tracker visibility/order and exact scoped fund summary')
