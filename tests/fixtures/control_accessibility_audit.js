@@ -121,7 +121,10 @@
     // Computed text colour contrast, excluding SVG/icon-only and hidden descendants.
     for(const el of target.querySelectorAll('*')){
       if(!visible(el)||el.closest('svg,[aria-hidden="true"]'))continue;
-      if(!Array.from(el.childNodes).some(n=>n.nodeType===3&&n.textContent.trim()))continue;
+      // Emoji artwork can inherit a CSS color that is never painted on-screen.
+      // Audit readable characters, not the nominal colour of a colour emoji glyph.
+      if(!Array.from(el.childNodes).some(n=>n.nodeType===3
+        &&n.textContent.trim().replace(/[\p{Extended_Pictographic}\uFE0F\u200D\s]/gu,'')))continue;
       statistics.text++;
       const css=root.getComputedStyle(el),color=toRgb(css.color);
       if(!color)continue;
