@@ -14,6 +14,8 @@ near(metrics.contrast(rgb('rgb(119,119,119)'),rgb('rgb(255,255,255)')),4.478);
 assert.equal(metrics.toRgb('color(srgb 1 0.5 0)')[0],255);
 assert.equal(metrics.toRgb('rgb(12 34 56)')[1],34);
 assert.equal(metrics.toRgb('rgba(100, 200, 10, 0.5)')[3],0.5);
+assert.equal(metrics.toRgb('rgb(100 200 10 / 50%)')[3],0.5);
+assert.equal(metrics.toRgb('rgba(100 200 10 / 0%)')[3],0);
 assert.equal(metrics.toRgb('not-a-color'),null);
 assert.equal(metrics.composite([255,0,0,0.5],[0,0,255,1])[0],127.5);
 assert.throws(()=>inspect({document:{}}),/document is required/i);
