@@ -58,7 +58,7 @@ with sync_playwright() as pw:
    assert data['statistics']['controls']>=0,data
    for issue in data['issues']:
     kind=issue['kind'];findings[kind]=findings.get(kind,0)+1
-    key=(issue['element'],issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
+    key=(issue['element'],issue.get('text',''),issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
     examples.setdefault(kind,{}).setdefault(str(key),f'{mode}/{accent}/{surface}')
   for action in ('addDiary','addHealth','fundExpense','petProfile'):
    data=page.evaluate("""action=>{
