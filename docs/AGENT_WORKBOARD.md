@@ -35,7 +35,6 @@
 
 ## 進行中
 
-| GPT（本工作階段，離線佇列安全驗證） | PD-20-02 未啟用草案：修正 UTF-8 20KB 上限與惡意輸入檢查，新增實際 IndexedDB 假資料回歸；不接 App、不套 SQL | develop | `offline-queue.js`、`tests/test_offline_queue.py`、新增 `docs/CODEX_OFFLINE_QUEUE_HARDENING_20261107.md`；不碰其他代理鎖定的共用檔 | `1a9db12` | 11/07 02:50 | 11/07 02:50 | 本輪完成 | 進行中；僅草案安全補強，正式帳號離線寫入維持停用 |
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
 | GPT（Codex，本工作階段分享審閱與文字匯出） | PD-16-02／03／04／06：至少15項分享審閱新功能；版本／字行統計、預覽、復原／重做／還原、選取遮蔽／複製、逐字查找、段落／行選取、空白行整理、全文／片段TXT、JSON文字稿與檔案內容預覽；修分享／clipboard／舊連結及遲到回應 | develop | app.js 僅新增 SHARE_REVIEW_GENERATED；新增 features/share-review.js、scripts/sync_share_review.cjs、tests/fixtures/share_review_cases.py、docs/CODEX_SHARE_REVIEW_20261107.md；tests/test_reports_themes.py 僅接fixture。不改原share核心／Claude insights、錄音／文件／record-review、style.css、backup.js、sw.js、CI／runner、清單及其他代理掛點 ；tests/test_record_delete.py 僅兩處提示文字／可見等待，不改資料斷言或fixture接線 | `fd7230d` | 11/07 01:01 | 11/07 01:41 | 11/07 03:00（台灣時間，含雙引擎及回歸） | 分享原v2.5入口提示已修正，Chrome最終5入口通過；WebKit刪除提示診斷：資料正確、textContent正確，但過場visibility hidden時innerText為空。領取兩處測試改為等提示可見後驗證，不改產品刪除邏輯／fixture；再重跑。完整150／92接續中，未推程式，ETA維持 |
@@ -83,6 +82,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 已完成
 
+| GPT（本工作階段，離線佇列安全驗證） | PD-20-02 未啟用草案修正 UTF-8 20KB 邊界、不可序列化輸入、base 格式及帳號預檢；新增多位元組／拒絕後資料隔離回歸測試。已讀回 GitHub 驗證，**本輪未執行 Playwright 或 WebKit**，CI 因 draft 跳過。v30 SQL 未套用，不接 App、不影響真實資料。見 [交接](CODEX_OFFLINE_QUEUE_HARDENING_20261107.md) | 11/07 03:00 |
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
 | Claude（本工作階段，batch 19） | 站長常設條件第一輪 | 16 項新功能（回診／時間／療程／例行照護快捷、心情與紀錄類型彩色按鈕、體重比較、生日倒數、本月 vs 上月、日記與時間軸顏色、記住支出分類、回到最上面、撥打診所）＋3 個 BUG 修正（瀏覽器擋下無中文說明、下次回診早於紀錄、未來日期訊息模糊）；假資料表單實測。`docs/CLAUDE_BATCH19_FEATURES_20261107.md`；本機 111 項全過；CI 42261578160（73aa3b0）與 42261711060（159e863）Chromium＋WebKit 皆綠 | 11/07 |
