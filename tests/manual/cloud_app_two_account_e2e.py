@@ -92,6 +92,18 @@ with tempfile.TemporaryDirectory() as td:
             check('membership removed in the cloud', api['rows']('pet_members', TA, f'?select=member_id&pet_id=eq.{pet_id}') == [])
             pb.reload(); pb.wait_for_function("meta.mode==='cloud'&&meta.cloudStatus==='ready'", timeout=90000)
             check('after removal, B no longer sees the pet', not pb.evaluate(f"meta.state.pets.some(p=>p.id==='{pet_id}')"))
+            # A cancels an open invite in the family sheet (two taps); the cancelled link no longer works for B.
+            pa.evaluate(f"handleAction('familyInvite','{pet_id}')"); pa.wait_for_timeout(1500)
+            link2 = pa.evaluate("document.querySelector('.modal input[data-invite-link]')?.value||''")
+            code2 = (re.search(r'#join=([A-Za-z0-9]{24,64})', link2) or [None, ''])[1]
+            pa.evaluate(f"handleAction('family','{pet_id}')"); pa.wait_for_selector('.modal [data-invite-row]', timeout=20000)
+            check('A sees the open invite in the family sheet', pa.locator('.modal [data-invite-row]').count() == 1)
+            b2 = pa.locator('.modal [data-action=familyInviteCancel]').first; b2.click(); pa.wait_for_timeout(200); b2.click()
+            pa.wait_for_selector('.modal [data-invite-none]', timeout=20000)
+            check('cancelled invite is gone in the cloud', api['rows']('pet_invites', TA, f'?select=id&pet_id=eq.{pet_id}&used_at=is.null') == [])
+            s, j = api['http']('POST', '/rest/v1/rpc/pawdays_accept_invite', TB, {'invite_code': code2, 'member_name': 'x'})
+            check('B cannot join with the cancelled link', bool(code2) and s >= 400, (code2, s, j))
+            check('B still has no access after the cancelled link', api['rows']('pets', TB, f'?select=id&id=eq.{pet_id}') == [])
             check('no page errors in either session', not errA and not errB, errA + errB)
             browser.close()
     finally:

@@ -831,6 +831,58 @@ render=function(...args){const r=b17BaseRender.apply(this,args);try{b17Reorder()
  s.textContent='.time-row.time-row .input{padding-left:6px;padding-right:4px;font-variant-numeric:tabular-nums}.time-row.time-row .input::-webkit-calendar-picker-indicator{margin-left:0;padding:0;width:14px}'+
   '.insight-panel.insight-panel[data-b17-moved],.home-tools.home-tools[data-b17-moved]{margin-top:12px;margin-bottom:4px}';
  document.head.append(s)})();
+/* Batch 18 (PD-13-03): the primary caregiver sees invites that are still open (not used, not expired) and can cancel one,
+   so a link sent to the wrong chat stops working. Uses the existing owner-only policy on pet_invites; no database change. */
+let b18Seq=0;
+function b18Days(iso){return Math.max(1,Math.ceil((Date.parse(iso)-Date.now())/864e5))}
+function b18InviteList(petId,rows){
+ if(!rows.length)return '<p class="smallprint" data-invite-none>'+esc(uiCopy('沒有尚未使用的邀請。','No open invites.'))+'</p>';
+ return '<ul class="invite-list" data-invite-list>'+rows.map(r=>'<li data-invite-row="'+esc(r.id)+'"><span>'+esc(uiCopy('建立於 '+String(r.created_at).slice(0,10)+'・還有 '+b18Days(r.expires_at)+' 天有效','Created '+String(r.created_at).slice(0,10)+' · '+b18Days(r.expires_at)+' days left'))+'</span><button type="button" class="mini-button" data-action="familyInviteCancel" data-id="'+esc(r.id)+'" data-slot="'+esc(petId)+'">'+esc(uiCopy('取消邀請','Cancel invite'))+'</button></li>').join('')+'</ul>';
+}
+async function b18LoadInvites(petId){
+ const sheet=document.querySelector('.modal'),p=meta.state.pets.find(x=>x.id===petId);
+ if(!sheet||!p||isSharedPet(p)||meta.mode!=='cloud'||!meta.user||!meta.sharing?.available)return;
+ const anchor=sheet.querySelector('[data-action=familyInvite]')||sheet.querySelector('.card-note');if(!anchor||sheet.querySelector('[data-invite-box]'))return;
+ const box=document.createElement('section');box.className='invite-box';box.dataset.inviteBox=petId;
+ box.innerHTML='<h3 class="settings-group">'+esc(uiCopy('尚未使用的邀請','Open invites'))+'</h3><p class="smallprint" data-invite-loading>'+esc(uiCopy('讀取中…','Loading…'))+'</p>';
+ anchor.after(box);
+ const user=meta.user.id,seq=++b18Seq;
+ try{
+  const c=await getClient();
+  const {data,error}=await c.from('pet_invites').select('id,created_at,expires_at').eq('pet_id',petId).is('used_at',null).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false});
+  if(seq!==b18Seq||meta.user?.id!==user||!box.isConnected)return;
+  if(error)throw error;
+  box.querySelector('[data-invite-loading]')?.remove();box.insertAdjacentHTML('beforeend',b18InviteList(petId,Array.isArray(data)?data:[]));
+ }catch(e){const l=box.isConnected&&seq===b18Seq?box.querySelector('[data-invite-loading]'):null;if(l){l.textContent=uiCopy('暫時讀不到邀請清單，稍後再開一次。','Could not load invites; try again later.');l.removeAttribute('data-invite-loading');l.dataset.inviteError='1'}}
+}
+async function b18CancelInvite(id,petId,button){
+ const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===petId);
+ if(!id||!p||isSharedPet(p))throw Error(uiCopy('只有主照顧者可以取消邀請','Only the primary caregiver can cancel invites'));
+ if(button&&button.dataset.confirm!=='1'){button.dataset.confirm='1';button.textContent=uiCopy('再按一次確認取消','Tap again to cancel');return}
+ const c=await getClient();if(!sharingAlive(ctx))throw Error(uiCopy('帳號已切換，未取消邀請','Account changed; nothing cancelled'));
+ const {data,error}=await c.from('pet_invites').delete().eq('id',id).eq('pet_id',p.id).is('used_at',null).select('id');
+ if(error)throw Error(uiCopy('取消失敗，請稍後再試','Could not cancel the invite'));
+ if(!sharingAlive(ctx))return;
+ const gone=Array.isArray(data)&&data.length>0;
+ document.querySelector('.modal [data-invite-row="'+CSS.escape(id)+'"]')?.remove();
+ const list=document.querySelector('.modal [data-invite-list]');if(list&&!list.children.length)list.outerHTML=b18InviteList(p.id,[]);
+ if(gone){toast(uiCopy('已取消邀請，那個連結不能再用了','Invite cancelled; that link no longer works'),'success');return}
+ /* Nothing deleted: the link was used in the meantime (someone joined) or already expired. Show the current family. */
+ toast(uiCopy('這個邀請剛好已被使用或過期，已重新整理家人名單','That invite was already used or expired; family list refreshed'),'warning');
+ try{await refreshSharing();if(sharingAlive(ctx)&&document.querySelector('.modal'))familySheet(p.id)}catch(e){}
+}
+const b18BaseFamily=familySheet;
+familySheet=function(petId,...rest){
+ const r=b18BaseFamily.call(this,petId,...rest);
+ try{const p=meta.state.pets.find(x=>x.id===petId)||currentPet();if(p)b18LoadInvites(p.id)}catch(e){insightReport(e)}
+ return r};
+const b18BaseAction=handleAction;
+handleAction=async function(action,id,slot,...rest){
+ if(action==='familyInviteCancel')return b18CancelInvite(id,slot,document.querySelector('.modal [data-action=familyInviteCancel][data-id="'+CSS.escape(id||'')+'"]'));
+ return b18BaseAction.call(this,action,id,slot,...rest)};
+(function(){if(document.getElementById('b18-styles'))return;const s=document.createElement('style');s.id='b18-styles';
+ s.textContent='.invite-list.invite-list{list-style:none;padding:0;margin:6px 0 10px;display:grid;gap:8px}.invite-list.invite-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.invite-list.invite-list .mini-button{min-height:44px;min-width:44px}';
+ document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

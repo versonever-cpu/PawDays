@@ -1544,48 +1544,54 @@
           "module": "家庭共享與協作",
           "title": "邀請連結",
           "acceptance_criteria": "可透過 LINE 分享；連結有限期、可撤銷，重複使用與錯誤帳號有明確處理。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [
             "PD-21-02",
             "PD-23-01"
           ],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：邀請 7 天有效、只能用一次；本批新增主照顧者在「家人共享」看到尚未使用的邀請並可取消（兩次確認）。真實專案雙測試帳號實測：取消後 B 用該連結加入被拒、仍無存取；自己接受、重複使用、亂碼皆拒絕。tests/manual/cloud_app_two_account_e2e.py、tests/manual/cloud_two_account_e2e.py、tests/fixtures/claude_invite_cancel_cases.py。 見 docs/CLAUDE_BATCH18_INVITE_CANCEL_20261106.md。"
+          ],
+          "notes": "未完成：LINE 內建瀏覽器實機開啟、錯誤帳號（已是成員）情境的介面說明。"
         },
         {
           "id": "PD-13-04",
           "module": "家庭共享與協作",
           "title": "接受與移除成員",
           "acceptance_criteria": "加入前確認家庭與權限；移除後即失去對應存取，不只是隱藏按鈕。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [
             "PD-21-02",
             "PD-23-01"
           ],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：真實專案雙測試帳號實測：B 開連結見加入表單、填稱呼後才加入；A 在家人名單兩次確認移除後，雲端成員列刪除、B 重新整理即看不到毛孩（伺服器 RLS，不只是隱藏按鈕）。tests/manual/cloud_app_two_account_e2e.py。 見 docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md。"
+          ],
+          "notes": "未完成：iPhone 實機流程。"
         },
         {
           "id": "PD-13-05",
           "module": "家庭共享與協作",
           "title": "記錄者與修改軌跡",
           "acceptance_criteria": "顯示由誰完成及修改；重要給藥紀錄可追溯，帳號刪除不破壞歷史歸屬。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [
             "PD-21-02",
             "PD-23-01"
           ],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：共享毛孩的日記、觀察顯示「記錄：稱呼」，成員寫入時 recorded_by 為本人（真實雙帳號實測）。tests/test_family_sharing_ui.py、tests/manual/cloud_two_account_e2e.py。 見 docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md。"
+          ],
+          "notes": "未完成：修改軌跡（誰在何時改過）與帳號刪除後的歸屬顯示。"
         },
         {
           "id": "PD-13-06",
@@ -1628,48 +1634,54 @@
           "module": "家庭共享與協作",
           "title": "擁有人移交與離開",
           "acceptance_criteria": "移交確認、最後一位擁有人離開、家庭解散及共享取消有資料保留規則。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [
             "PD-21-02",
             "PD-23-01"
           ],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：真實專案實測：成員不能轉讓；主照顧者轉讓後紀錄改歸新主照顧者，原主照顧者變成員且不能改名；成員可自行退出。tests/manual/cloud_two_account_e2e.py。 見 docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md。"
+          ],
+          "notes": "未完成：最後一位擁有人刪帳號、家庭解散的資料保留規則文件化與介面。"
         },
         {
           "id": "PD-13-09",
           "module": "家庭共享與協作",
           "title": "跨家庭隔離測試",
           "acceptance_criteria": "至少兩真實測試帳號驗證資料列、照片、邀請及匯出；猜 ID 與過期連結均拒絕。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [
             "PD-21-02",
             "PD-23-01"
           ],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：兩個真實測試帳號（假資料）在正式專案驗證：資料列互不可見、匿名讀不到、照片猜路徑拒絕、邀請碼亂碼／重用／自用拒絕、取消後連結失效。API 層 76 項、App 介面 20 項通過。tests/manual/cloud_two_account_e2e.py、tests/manual/cloud_app_two_account_e2e.py。 見 docs/CLAUDE_BATCH18_INVITE_CANCEL_20261106.md。"
+          ],
+          "notes": "未完成：匯出檔的跨帳號實測、過期連結（需等 7 天或調整測試時間）。"
         },
         {
           "id": "PD-13-10",
           "module": "家庭共享與協作",
           "title": "撤權後資料處理",
           "acceptance_criteria": "清除撤權者快取與 Widget；處理舊照片簽名連結的最長存活與撤銷策略。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 5,
           "dependencies": [
             "PD-21-02",
             "PD-23-01"
           ],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：已量測：被移除成員對「已開過」的照片，CDN 依帳號快取可再取得數分鐘（至少 3 分鐘）；未開過或其他帳號一律拒絕；簽名網址有效 600 秒。 見 docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md。"
+          ],
+          "notes": "未完成：撤權者本機快取清除策略、Widget；需決定是否縮短簽名網址或接受此限制。"
         },
         {
           "id": "PD-13-11",
@@ -2473,16 +2485,17 @@
           "module": "帳號、資安與資料生命週期",
           "title": "權限與私密儲存",
           "acceptance_criteria": "所有資料表及 Storage 按帳號／家庭隔離，真實雙帳號測試讀寫與猜路徑皆正確。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 1,
           "dependencies": [],
-          "owner": "待指派",
+          "owner": "Claude",
           "evidence": [
             "2026-10-30 Claude：雙帳號 RLS 回滾腳本 supabase/checks/rls-two-account-rollback.sql；PGlite 演練 tests/check_rls_rollback_script_pglite.mjs；待持有人核准於正式庫執行。證據：docs/SECURITY_AUDIT_2026-10-30.md。",
-            "2026-10-30 正式資料庫執行回滾腳本：failures=[]，12 表各只見自己 1 筆，事後無殘留。真實登入經 API／Storage 端對端待 iPhone 驗收。"
+            "2026-10-30 正式資料庫執行回滾腳本：failures=[]，12 表各只見自己 1 筆，事後無殘留。真實登入經 API／Storage 端對端待 iPhone 驗收。",
+            "2026-11-06 Claude：正式專案兩個真實測試帳號讀寫隔離、Storage 私有桶、猜路徑、匿名存取皆實測拒絕（tests/manual/cloud_two_account_e2e.py 76 項）。 見 docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md。"
           ],
-          "notes": ""
+          "notes": "未完成：全部資料表逐表納入同一真實測試、帳號刪除流程。"
         },
         {
           "id": "PD-21-03",
@@ -2782,13 +2795,15 @@
           "module": "工程交付與發行驗收",
           "title": "雙帳號與家庭實測",
           "acceptance_criteria": "不同真實測試帳號完成邀請、給藥併發、照片存取、撤權及資料刪除驗證。",
-          "status": "待開發／待驗收",
+          "status": "已有部分實作／待完整驗收",
           "release_required": true,
           "sequence": 7,
           "dependencies": [],
-          "owner": "待指派",
-          "evidence": [],
-          "notes": ""
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：不同真實測試帳號完成邀請、加入、權限、成員寫入、同劑量併發打卡（只留一筆）、照片存取、撤權、退出、轉讓；App 介面另 20 項。tests/manual/cloud_two_account_e2e.py、tests/manual/cloud_app_two_account_e2e.py。 見 docs/CLAUDE_BATCH18_INVITE_CANCEL_20261106.md。"
+          ],
+          "notes": "未完成：資料刪除（帳號刪除）驗證、iPhone 實機。"
         },
         {
           "id": "PD-23-06",
