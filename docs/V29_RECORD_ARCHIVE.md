@@ -1,6 +1,15 @@
-# V29｜完成紀錄封存長期庫與延後刪除（設計草案，approval-required）
+# V29｜完成紀錄封存長期庫與延後刪除（已套用正式庫；前端已接上，啟用待 v40）
 
-狀態：**已套用正式庫**（2026-10-29，migration `pawdays_v29_record_archive`，持有人核准）。前端尚未接上封存功能，所有毛孩預設關閉。2026-10-29（Claude）。
+狀態：**已套用正式庫**（2026-10-29，migration `pawdays_v29_record_archive`，持有人核准）。**雲端前端已接上**（2026-11-05 batch 7，`e7be7a4`），所有毛孩預設關閉。2026-11-06 更新（Claude）。
+
+## 交付核對（2026-11-06，唯讀查正式庫）
+- `supabase/checks/v29-production-parity.sql`（唯讀）在正式庫 8 列全部 `ok`：6 個函式的程式本體（去掉註解與空白）與 repo 草稿完全相同、皆為 security invoker、anon 不可呼叫；`record_archive` 與 `completed_record_retention` 都開啟 RLS。PGlite 也用同一支腳本比對（`tests/check_record_archive_pglite.mjs` 最後一項），之後若改 repo 的 v29 而沒有新的核准 migration，測試會失敗。
+- 正式庫目前：保留設定 0 列、啟用 0 列、封存 0 列；v40 一致備份快照**未安裝**。
+- 前端（`app.js` 的 `retentionCloud*`、`retentionRun`、`retentionAutoRun`、`retentionArchiveSheet`、`retentionRestore`）只呼叫正式庫既有的 4 個 RPC：`pawdays_retention_preview`、`pawdays_save_retention`、`pawdays_run_retention`、`pawdays_restore_archived`。測試 `tests/test_retention_cloud.py`（假 client、假資料，Chromium 與 WebKit CI）。
+  - 可用：讀取狀態、預覽影響筆數（伺服器計算）、查看封存清單、勾選還原（衝突會列出）、關閉保留。
+  - **啟用被刻意擋下**：要等 v40 一致備份快照套用後才能開啟，避免完整 ZIP 在封存進行中漏掉紀錄（見 `docs/CLAUDE_V39_V40_RUNBOOK.md`）。v40 是否套用由持有人決定。
+  - 家人（v28 成員）只看得到唯讀說明；保留設定、執行、還原都只限擁有者（`pawdays_retention_assert_pet`）。
+  - 本機試用維持原本只存待啟用設定的行為。
 SQL：`supabase/patches/v29-record-archive-approval-required.sql`
 驗證：`tests/check_record_archive_pglite.mjs`（已加入 `npm run test:database` 與 `tests/run_all_local.sh`）
 取代：ChatGPT `709ac3c` 的 `completed-retention-review-only.sql`，該檔已刪除，repo 只保留這一套。
@@ -53,9 +62,9 @@ SQL：`supabase/patches/v29-record-archive-approval-required.sql`
    - 本機試用沒有封存區：還原含封存紀錄的 ZIP 時會直接拒絕，並提示保留檔案，不會靜默丟掉。**雲端 ZIP 匯入（含封存還原）仍未開通**，與既有限制相同。
    - 已知限制：主表來自上次讀取雲端的快照，封存區則是備份當下才讀取。如果兩者之間剛好有自動封存在跑，可能有紀錄兩邊都沒有。這種情形偵測不到，只能偵測到「兩邊都有」。目前沒有伺服器排程，封存只會由同一個 App 觸發，所以風險低。
    - 測試：`tests/test_archive_backup.py`（Chromium 本機通過；WebKit 已加入 CI）。
-4. **家人共享（v28，未套用）**：封存庫目前只有擁有者能看到。若日後套用 v28，需決定照顧者能否看到封存紀錄。
+4. **家人共享（v28 已套用）**：封存庫只有擁有者能看到與還原，家人在 App 內只看到唯讀說明。若要讓照顧者也能看封存紀錄，需另外設計並核准新的 SQL。
 5. **照片**：本草案不處理任何 Storage 物件，照片孤兒清理仍依 `隱私與資料生命週期設計.md` 另行設計。
-6. 只在 PGlite 驗證過，還沒在真實 Supabase 測試分支上跑過。套用正式庫前，建議先在 Supabase branch 驗證（若 branch 需付費，會先詢問）。
+6. SQL 只在 PGlite 跑過完整情境；正式庫只做了唯讀的一致性檢查，尚未用真實兩個帳號實際啟用、封存、還原（目前也無法啟用，見上方 v40）。
 
 ## 本機驗證結果（2026-10-29）
 `node tests/check_record_archive_pglite.mjs`：68 項通過；`npm run test:database` 全部通過。

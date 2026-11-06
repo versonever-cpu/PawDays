@@ -154,3 +154,8 @@ check('deleting the pet cascades archive and settings',(await one(`select (selec
 console.log('v29 record archive PGlite checks passed');
 for(const t of ['completed_record_retention','record_archive'])for(const priv of ['truncate','references','trigger'])check(`${t}: authenticated has no ${priv} despite Supabase default grants`,!(await one(`select has_table_privilege('authenticated','public.${t}','${priv}') p`)).p);
 check('settings: authenticated cannot delete directly',!(await one(`select has_table_privilege('authenticated','public.completed_record_retention','delete') p`)).p);
+// 2026-11-06: the repo patch must keep hashing to what production runs (supabase/checks/v29-production-parity.sql;
+// read-only, production returned all ok on 11/06). If v29 is edited, production needs a new approved migration.
+await db.exec('reset role');
+const parity=(await db.query(read('supabase/checks/v29-production-parity.sql'))).rows;
+check('v29 parity script: 6 functions + 2 RLS tables, all match the recorded production hashes',parity.length===8&&parity.every(r=>r.ok===true));
