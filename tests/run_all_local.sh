@@ -10,6 +10,7 @@ run node tests/test_email_cooldown.cjs
 run node tests/test_image_header.cjs
 run node tests/test_calendar_privacy.cjs
 run node tests/test_english_dose_copy.cjs
+run node tests/test_control_accessibility_audit.cjs
 run node tests/audit_frontend_privacy.cjs
 run node tests/test_delete_account_plan.mjs
 run node tests/test_webpush_crypto.mjs
