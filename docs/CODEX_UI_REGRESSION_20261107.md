@@ -8,6 +8,14 @@
 - `tests/test_webkit_smoke.py`：同樣的 180 個掃描情境加入既有 WebKit CI 冒煙測試，保留原來的日記修改、基金、ZIP 真下載驗證。
 - **目前僅報告候選問題數，不自動刪按鈕、不讓未確認的辨識假陽性讓 CI 紅燈。** 嚴格比值：一般字 4.5:1、大字 3:1、非文字控制 3:1，44px 是 PawDays 的自訂操作尺寸標準。
 
+## 兩次 CI 實際結果與修正
+
+- **第一輪 `42275596859`：failed。** Chromium `Every test file runs in CI` 檢查指出新 `tests/test_control_accessibility_audit.cjs` 未被登記；WebKit 冒煙測試在讀 `meta` 時得到 `ReferenceError: Can't find variable: meta`。均已依原始日誌定位，屬測試接線錯誤，不能宣稱通過。
+- 修正：`tests/run_all_local.sh` 加入 Node 測試、`tests/test_accessibility_basics.py` 的既有 CI 入口執行 Node 契約；WebKit 改成點擊實際 `.tabbar [data-tab]` 導覽，不直接讀測試作用域無法存取的 `meta`。
+- **第二輪 `42276075964`：對應 `c427d28` 已啟動，最後查看兩個 job 仍是 in_progress。** 此輪待驗證 20 組配色 × 五頁 × 四表單，兩引擎各 180 個掃描情境。不要把執行中寫成綠燈。
+- 先前 **batch20 原版 `42273824460`：最終成功**，Chromium 與 Safari-engine 的原有檢查皆通過；但此 run 不含本輪 180 情境新稽核。
+- 第二輪啟動後已移除 PR #6 暫時的 CI marker，PR 始終維持 draft，不合併。
+
 ## 驗收進度
 - 本輪 GitHub 寫入的程式：`545255c`（解析／重複候選）、`cc47166`（單元案例）、`09aee9a`＋`f632cf4`（Chromium 180 scans）、`961d79d`＋`1c6200b`（WebKit 180 scans）。
 - 已依專案 .github/workflows/ci.yml 的 PR #6 marker 機制，讓 `1c6200b` 的草稿 PR 自動 CI 啟動；確認 run **42275596859** 已進入 `in_progress` 後把 marker 從 PR 本文移除，PR 仍是 draft，未合併。
