@@ -85,7 +85,7 @@ with sync_playwright() as pw:
             for issue in result['issues']:
                 key=issue['kind'];issue_counts[key]=issue_counts.get(key,0)+1
                 examples=issue_examples.setdefault(key,{})
-                detail=(issue['element'],issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
+                detail=(issue['element'],issue.get('text',''),issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
                 examples.setdefault(str(detail),f'{mode}/{accent}/{surface}')
         for action in ('addDiary','addHealth','fundExpense','petProfile'):
             result=page.evaluate("""action=>{
