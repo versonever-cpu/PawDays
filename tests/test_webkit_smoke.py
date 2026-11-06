@@ -55,6 +55,7 @@ with sync_playwright() as pw:
    page.locator('.tabbar [data-tab="'+tab+'"]').click()
    data=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')})""")
    audited+=1
+   assert data['statistics']['controls']>=0,data
    for issue in data['issues']:findings[issue['kind']]=findings.get(issue['kind'],0)+1
   for action in ('addDiary','addHealth','fundExpense','petProfile'):
    data=page.evaluate("""action=>{
