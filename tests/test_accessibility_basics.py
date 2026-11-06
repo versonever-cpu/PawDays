@@ -100,6 +100,26 @@ with sync_playwright() as pw:
                 detail=(issue['element'],issue.get('text',''),issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
                 examples.setdefault(str(detail),f'{mode}/{accent}/{surface}/{action}')
             page.evaluate('close()')
+        # Appearance boundaries must remain distinguishable by at least 3:1.
+        # Verify the actual computed border colours, not a presumed token value.
+        page.evaluate("meta.tab='fund';render()")
+        ratios=page.evaluate("""()=>{
+          const m=PawDaysControlAudit.metrics;
+          const ref=document.createElement('div');ref.style.backgroundColor='var(--paper)';
+          document.body.append(ref);const paper=m.toRgb(getComputedStyle(ref).backgroundColor);ref.remove();
+          return [...document.querySelectorAll('#screen .button.secondary,#screen .button.outline')]
+            .map(el=>({selector:el.className,ratio:m.contrast(m.toRgb(getComputedStyle(el).borderTopColor),paper)}));
+        }""")
+        assert ratios and all(x['ratio']>=3 for x in ratios),(mode,accent,surface,ratios)
+        page.evaluate("handleAction('fundExpense')")
+        input_ratio=page.evaluate("""()=>{
+          const m=PawDaysControlAudit.metrics;
+          const input=document.querySelector('.modal input.input[name=amount]');
+          const paper=getComputedStyle(document.querySelector('.modal')).backgroundColor;
+          return m.contrast(m.toRgb(getComputedStyle(input).borderTopColor),m.toRgb(paper));
+        }""")
+        assert input_ratio>=3,(mode,accent,surface,input_ratio)
+        page.evaluate('close()')
     assert audit_scans==180,audit_scans
     print('AUDIT 20 themes x (5 tabs + 4 forms) =',audit_scans,
           'report-only findings (not yet validated defects):',sorted(issue_counts.items()))
