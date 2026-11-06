@@ -6908,6 +6908,19 @@ function b13Paint(root){
 let b13Queued=false,b13Watching=false;
 function b13Schedule(){if(b13Queued)return;b13Queued=true;Promise.resolve().then(()=>{b13Queued=false;try{b13Paint(document.body)}catch(e){insightReport(e)}})}
 function b13Start(){try{b13Styles();b13Paint(document.body);if(typeof MutationObserver==='function'&&document.body&&!b13Watching){b13Watching=true;new MutationObserver(b13Schedule).observe(document.body,{childList:true,subtree:true})}}catch(e){insightReport(e)}}
+/* ---- Batch 14 (PD-18-05 phase 1): system dictation. The app asks for no microphone permission and sends no audio anywhere;
+   it only tells people the keyboard's own dictation works in note fields, the text stays editable, and typing always works. ---- */
+function b14Dictation(root){
+ if(!root||!root.querySelectorAll)return;
+ root.querySelectorAll('.modal form').forEach(f=>{
+  const ta=[...f.querySelectorAll('textarea')].find(t=>!t.disabled&&!t.readOnly&&t.type!=='hidden');
+  if(!ta||f.querySelector('[data-dictation-hint]'))return;
+  const p=document.createElement('p');p.className='caption dictation-hint';p.dataset.dictationHint='1';
+  p.textContent=uiCopy('🎤 可用鍵盤上的麥克風聽寫；聽寫後可直接修改文字，不開麥克風也能打字。','🎤 You can use your keyboard\'s dictation mic; edit the text afterwards, or just type.');
+  const after=ta.nextElementSibling?.matches?.('[data-insight-count]')?ta.nextElementSibling:ta;after.insertAdjacentElement('afterend',p)})
+}
+const b14BasePaint=b13Paint;
+b13Paint=function(root){b14BasePaint(root);try{b14Dictation(root)}catch(e){insightReport(e)}};
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

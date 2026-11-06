@@ -31,7 +31,6 @@
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
 | Grok（Cursor，Wave3 PD-10） | 回憶／相簿／月曆飼主流程缺口（PD-10-01～10-08）：日記補登、月曆「記／計」分開、日期篩選、搜尋開原照片、單張本機讀取。不勾清單完成。 | `cursor/lane-10-memories-05c5` | 下方檔案鎖；新增 `features/memory-lane.js`、`scripts/sync_memory_lane.cjs`、`docs/LANE_10_MEMORIES.md`、`tests/manual/lane10_memories.py` | `20c322a` | 11/05 18:54 | 11/05 18:54 | 11/05 22:00 | 已領取，先推送本表，尚未改程式 |
-| Claude（本工作階段，batch 14 PD-18-05 第一階段） | 語音輸入第一階段：備註欄提示使用系統鍵盤聽寫，文字可改、不開麥克風也能打字。App 不要求麥克風權限、不送語音到任何服務；結構化語音輸入待規格定案。不勾清單完成 | develop | **不鎖共用檔**：只改 `features/claude-insights.js`；新增 `tests/fixtures/claude_dictation_cases.py` | `193a231` | 11/06 | 11/06 | 11/06 | 實作中（batch 13 金額顏色已推 `193a231`，CI 已觸發） |
 
 | GPT（Codex，全站英文整合） | 完成目前 develop 全英文介面；恢復既有英文目錄並三方合併 Claude 新功能，公開英語用法校對與假資料回歸 | develop | app.js 僅顯示字串／語系；backup.js 英文目錄嵌入；sw.js 英文錯誤與版本；CI／runner 英文測試接線；新增 features/english-*、scripts/*english*、tests/test_full_english_ui.py | 00684fcee0e0afa92fc7d35031e5df0139dccdd4 | 11/05 續作 | 11/05 續作 | 完成全覆蓋及雙引擎驗證後更新 | 實作中，不改業務／正式庫；其他代理新增 app.js 功能請先協調，避免覆蓋 |
 
@@ -87,6 +86,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/06 Claude（本工作階段，batch 13＋14）**：已完成，無鎖。① batch 13 金額顏色 `193a231`：存入／正數綠、支出／負數紅（餘額、流水帳、本月與期間摘要、洞察），保留 ＋／− 符號，深色模式另調；`docs/CLAUDE_BATCH13_MONEY_COLORS_20261106.md`。② batch 14 PD-18-05 第一階段：備註欄提示系統鍵盤聽寫，不要求麥克風、不送語音；清單不勾完成；`docs/CLAUDE_BATCH14_DICTATION_20261106.md`。本機 Chromium 112 項全過；WebKit 以 CI 為準。待站長：支出超過基金餘額要不要提醒或阻擋；是否允許瀏覽器語音辨識。
 
 - **11/05 23:31 GPT（Codex，本工作階段錄音改良） 完成交接／解鎖**：程式 `af000b0a8a28d8c0a547616f909cd3fb04c03262` 已推送、遠端回讀 app blob `2e91e435c86e23d40544365b5c9ef2bcb787a784` 一致，差異僅 app.js 專屬追加區塊及五個錄音模組／測試／文件檔。保留 Claude batch 12 的整段來源、刪寵清理及其他所有提交；其他 action／submit／表單未保存判斷仍交回原流程。錄音請由 `handleAction`／`handleSubmit` 路由呼叫，避免直接呼叫舊 `B11_ACTIONS` 或 `voiceSaveForm` 而繞過新防護。保留三個獨立生成區塊並各用自己 sync 腳本。完整 150／92／18 與最後雙引擎整合通過，精確來源與硬體／測試介面差異見 [交接文件](CODEX_VOICE_STUDIO_20261105.md)。免費一段、剪輯 0.5～10 秒維持；WAV 需使用者親點下載，錄音仍本機、不含 ZIP、不自動上傳，iPhone 實機仍待驗收。只解鎖本工作階段 `VOICE_STUDIO_GENERATED` 與 preferences 測試接點，不動 Grok、英文或其他 Claude 範圍；不改 main、不合併 PR、不部署、不操作正式庫。
 
