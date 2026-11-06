@@ -52,10 +52,8 @@ with sync_playwright() as pw:
     applyAppearance();
   }""",[mode,accent,surface])
   for tab in ('home','diary','health','walk','fund'):
-   data=page.evaluate("""t=>{
-     meta.tab=t;render();
-     return PawDaysControlAudit.inspect({scope:document.querySelector('#screen')});
-   }""",tab)
+   page.locator('.tabbar [data-tab="'+tab+'"]').click()
+   data=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')})""")
    audited+=1
    for issue in data['issues']:findings[issue['kind']]=findings.get(issue['kind'],0)+1
   for action in ('addDiary','addHealth','fundExpense','petProfile'):
