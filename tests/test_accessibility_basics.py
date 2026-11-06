@@ -130,7 +130,7 @@ with sync_playwright() as pw:
             assert 'underline' in decoration,(mode,accent,surface,decoration)
         page.evaluate("meta.tab='home';render()")
         persistent=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')}).issues
-          .filter(i=>i.kind==='nontext-contrast'&&/pet-switch|observation-group|reminder-button/.test(i.element))""")
+          .filter(i=>i.kind==='nontext-contrast'&&/pet-switch|panel-button|reminder-button/.test(i.element))""")
         assert not persistent,(mode,accent,surface,persistent[:5])
     assert audit_scans==300,audit_scans
     print('AUDIT 20 themes x (5 tabs + 10 forms) =',audit_scans,
