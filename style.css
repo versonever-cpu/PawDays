@@ -351,6 +351,9 @@ button{overflow-wrap:anywhere}
 /* Small-screen reading and disclosure controls share the same comfortable hit area. */
 summary{min-height:44px;padding-block:8px;line-height:1.7;cursor:pointer}
 .mini-button,.mini-link{font-size:13px}
+/* Text-style actions must remain visibly actionable in every theme, without relying on accent hue alone. */
+.mini-link{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.mini-link:focus-visible{outline:3px solid var(--green);outline-offset:3px;border-radius:6px}
 .caption,.smallprint,.entry-text small{font-size:12px}
 .med-save-actions{position:sticky;bottom:0;z-index:3;background:var(--paper);padding:8px 0 max(8px,env(safe-area-inset-bottom));box-shadow:0 -6px 16px var(--paper);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .modal .med-save-actions .button{margin-top:0;font-size:14px;padding:10px 7px;min-width:0}
