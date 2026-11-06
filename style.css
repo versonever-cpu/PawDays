@@ -357,8 +357,8 @@ summary{min-height:44px;padding-block:8px;line-height:1.7;cursor:pointer}
 /* Control boundaries need 3:1 across light, dark and optional dark surfaces.
    Accent ink tokens already meet the 4.5:1 text criterion on form surfaces;
    preserve warning/success/error buttons and invalid field borders. */
-[data-theme] :is(.button.secondary,.button.outline):not(.reminder-button):not(.danger){border:1px solid var(--green)}
-[data-theme] .mini-button:not(.dose-check):not(.routine-check):not(.reminder-button):not(.task-state){border:1px solid var(--green)}
+[data-theme] :is(.button.secondary,.button.outline):not(.reminder-button):not(.danger):not(.record-delete){border:1px solid var(--green)}
+[data-theme] .mini-button:not(.dose-check):not(.routine-check):not(.reminder-button):not(.task-state):not(.record-delete){border:1px solid var(--green)}
 [data-theme] .chip-button:not(.on){border-color:var(--green)}
 [data-theme] :is(input.input,select.input,textarea.input):not([aria-invalid=true]){border-color:var(--green)}
 /* Verified WebKit findings: pet chooser, observation cards and reminder links
@@ -367,6 +367,9 @@ html[data-theme] .pet-switch.pet-switch{border-color:var(--green)}
 [data-theme] .panel.panel-button{border-color:var(--green)}
 /* The account and close controls also receive low-contrast injected rims from batch 20. */
 html[data-theme] .account-ctl.account-ctl,html[data-theme] .close.close{border:1px solid var(--green)}
+/* Destructive actions keep danger-colour affordance even when grouped with neutral mini buttons. */
+html[data-theme] button.record-delete.record-delete{border:1.5px solid var(--danger);color:var(--danger);background:var(--paper)}
+html[data-theme] button.record-delete.record-delete:focus-visible{outline-color:var(--danger)}
 [data-theme] .mini-link.reminder-button{border-color:var(--green)}
 /* Existing common action buttons measured 42px on iPhone-width WebKit. */
 .button{min-height:44px}
