@@ -44,7 +44,7 @@ with sync_playwright() as pw:
  # Test the same strict UI inventory in a real WebKit layout, using fake local records.
  page.evaluate("close()")
  page.add_script_tag(content=(ROOT/'tests'/'fixtures'/'control_accessibility_audit.js').read_text())
- audited=0;findings={}
+ audited=0;findings={};examples={}
  for mode,accent,surface in ([('light',a,'soft') for a in ('forest','blue','plum','clay','tide')]
                              +[('dark',a,s) for s in ('soft','black','warm') for a in ('forest','blue','plum','clay','tide')]):
   page.evaluate("""([m,a,s])=>{
@@ -56,7 +56,10 @@ with sync_playwright() as pw:
    data=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')})""")
    audited+=1
    assert data['statistics']['controls']>=0,data
-   for issue in data['issues']:findings[issue['kind']]=findings.get(issue['kind'],0)+1
+   for issue in data['issues']:
+    kind=issue['kind'];findings[kind]=findings.get(kind,0)+1
+    key=(issue['element'],issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
+    examples.setdefault(kind,{}).setdefault(str(key),f'{mode}/{accent}/{surface}')
   for action in ('addDiary','addHealth','fundExpense','petProfile'):
    data=page.evaluate("""action=>{
      if(document.querySelector('.modal'))close();
@@ -64,10 +67,14 @@ with sync_playwright() as pw:
      return PawDaysControlAudit.inspect({scope:document.querySelector('.modal')||document.body});
    }""",action)
    audited+=1
-   for issue in data['issues']:findings[issue['kind']]=findings.get(issue['kind'],0)+1
+   for issue in data['issues']:
+    kind=issue['kind'];findings[kind]=findings.get(kind,0)+1
+    key=(issue['element'],issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
+    examples.setdefault(kind,{}).setdefault(str(key),f'{mode}/{accent}/{surface}')
    page.evaluate("close()")
  assert audited==180,audited
  print('WEBKIT UI AUDIT',audited,'report-only possible issues:',sorted(findings.items()))
+ for kind in sorted(examples):print('WEBKIT EXAMPLES',kind,list(examples[kind].items())[:12])
  assert not errs,errs
  browser.close()
 print('PASS: WebKit narrow-screen pet, diary edit, fund and ZIP export')
