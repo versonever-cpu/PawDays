@@ -7032,6 +7032,30 @@ function b16Styles(){if(document.getElementById('b16-styles'))return;const s=doc
 b16Styles();
 const b16BasePaint=b13Paint;
 b13Paint=function(root){b16BasePaint(root);try{b16Enhance(root)}catch(e){insightReport(e)}};
+/* ======================= Claude batch 17 (2026-11-06) =======================
+   ① Overspend reminder becomes its own small popup: "✕ 關閉" closes it, otherwise it closes itself after 3 seconds.
+   The normal "saved" toast is left alone. A "＋ 補存入" shortcut opens the deposit form. */
+let b17NoticeTimer=0;
+function b17CloseNotice(){clearTimeout(b17NoticeTimer);const n=document.getElementById('fund-notice');if(n)n.remove()}
+function b17Notice(title,text,actions=[]){
+ b17CloseNotice();const n=document.createElement('div');n.id='fund-notice';n.className='fund-notice';n.setAttribute('role','alert');n.dataset.fundNotice='1';
+ const body=document.createElement('div');body.className='fund-notice-text';const st=document.createElement('strong');st.textContent=title;const p=document.createElement('span');p.textContent=text;body.append(st,p);
+ const btns=document.createElement('div');btns.className='fund-notice-btns';
+ for(const [label,fn,cls] of actions){const b=document.createElement('button');b.type='button';b.className='mini-button '+(cls||'');b.textContent=label;b.addEventListener('click',()=>{b17CloseNotice();fn?.()});btns.append(b)}
+ const x=document.createElement('button');x.type='button';x.className='mini-button fund-notice-close';x.dataset.fundNoticeClose='1';x.textContent=uiCopy('✕ 關閉','✕ Close');x.setAttribute('aria-label',uiCopy('關閉提醒','Close reminder'));x.addEventListener('click',b17CloseNotice);btns.append(x);
+ n.append(body,btns);document.body.append(n);b17NoticeTimer=setTimeout(b17CloseNotice,3000);return n}
+b15OverspendNote=function(before){
+ const after=moneyBalance();if(!(before>=0&&after<0))return;
+ const nb=v=>formatMoney(v).replace('-','-⁠');
+ b17Notice(uiCopy('⚠️ 支出已超過基金餘額','⚠️ Spending is over the fund balance'),uiCopy('餘額變成 '+nb(after)+'。需要的話記得補存入。','The balance is now '+nb(after)+'. Add a deposit if needed.'),[[uiCopy('＋ 補存入','＋ Add deposit'),()=>handleAction('fundDeposit'),'fund-notice-deposit']]);
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('fund-notice')&&!document.querySelector('.modal'))b17CloseNotice()});
+function b17Styles(){if(document.getElementById('b17-styles'))return;const s=document.createElement('style');s.id='b17-styles';
+ s.textContent='.fund-notice{position:fixed;z-index:96;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:min(92vw,420px);background:#fff4dc;color:#5b4413;border:1px solid #e0b85a;border-radius:16px;padding:12px 12px 10px 14px;box-shadow:0 12px 28px #10251f40;display:grid;gap:8px;font-size:14px;line-height:1.5}'+
+ '.fund-notice-text{display:grid;gap:2px}.fund-notice-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.fund-notice .mini-button{min-height:44px;min-width:44px;padding:0 14px;font-size:14px}.fund-notice .fund-notice-close{background:#fff;border:1px solid #e0b85a;color:#5b4413}'+
+ '[data-theme=dark] .fund-notice{background:#4a3d1f;color:#ffe6a8;border-color:#a9883c}[data-theme=dark] .fund-notice .fund-notice-close{background:transparent;color:#ffe6a8;border-color:#a9883c}';
+ document.head.appendChild(s)}
+b17Styles();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

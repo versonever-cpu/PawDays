@@ -58,30 +58,42 @@ with tempfile.TemporaryDirectory() as td:
             page.wait_for_function("meta.state.fund_transactions.length===1")
 
             # ① Overspend reminder: saving is never blocked; crossing below zero adds a warning to the saved message.
-            toast=lambda: page.locator('#toast').inner_text()
+            notice=lambda: page.locator('#fund-notice').inner_text() if page.locator('#fund-notice').count() else ''
             page.evaluate("handleAction('fundExpense')");f=modal().locator('form[data-form=fund]')
             assert f.locator('[data-insight-amount="2500"]').count()==1,'custom chips persist'
             f.locator('[name=amount]').fill('800');f.locator('button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===2")
             assert page.evaluate("moneyBalance()")==-30000
-            assert '支出已超過基金餘額' in toast() and '-⁠NT$300' in toast() and page.evaluate("document.getElementById('toast').dataset.tone")=='warning',toast()
+            assert '支出已超過基金餘額' in notice() and '-⁠NT$300' in notice(),notice()
+            assert '已記錄支出' in page.locator('#toast').inner_text()   # the normal saved message is unchanged
+            # Popup: "✕ 關閉" closes it; the close button is a 44 px target.
+            assert page.evaluate("document.querySelector('#fund-notice [data-fund-notice-close]').getBoundingClientRect().height")>=44
+            page.locator('#fund-notice [data-fund-notice-close]').click();assert page.locator('#fund-notice').count()==0
             # Already below zero: no repeated warning (owners who only log expenses are not nagged).
             page.evaluate("handleAction('fundExpense')");f=modal().locator('form[data-form=fund]')
             f.locator('[name=amount]').fill('50');f.locator('button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===3")
-            assert '超過基金餘額' not in toast(),toast()
+            assert notice()=='',notice()
             # A deposit brings it back above zero; an expense within the balance does not warn.
             page.evaluate("handleAction('fundDeposit')");f=modal().locator('form[data-form=fund]');f.locator('[name=amount]').fill('1000');f.locator('button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===4")
             page.evaluate("handleAction('fundExpense')");f=modal().locator('form[data-form=fund]');f.locator('[name=amount]').fill('100');f.locator('button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===5")
-            assert '超過基金餘額' not in toast() and page.evaluate("moneyBalance()")==55000
+            assert notice()=='' and page.evaluate("moneyBalance()")==55000
             # Editing an expense upward past the balance also reminds (and saves).
             big=page.evaluate("meta.state.fund_transactions.find(r=>r.kind==='expense'&&r.amount_minor===80000).id")
             page.evaluate(f"handleAction('editFund','{big}')");f=modal().locator('form[data-form=fundEdit]')
             f.locator('[name=amount]').fill('1500');f.locator('button[type=submit]').click()
             page.wait_for_function(f"meta.state.fund_transactions.find(r=>r.id==='{big}').amount_minor===150000")
-            assert '-⁠NT$150' in toast(),toast()
+            assert '-⁠NT$150' in notice(),notice()
+            # Left alone it closes itself after about 3 seconds.
+            page.wait_for_timeout(2500);assert page.locator('#fund-notice').count()==1
+            page.wait_for_timeout(900);assert page.locator('#fund-notice').count()==0
+            # "＋ 補存入" opens the deposit form.
+            page.evaluate("b15OverspendNote(0)")
+            page.locator('#fund-notice .fund-notice-deposit').click();page.wait_for_timeout(100)
+            assert modal().locator('form[data-form=fund] input[name=kind][value=deposit]').count()==1 and page.locator('#fund-notice').count()==0
+            page.evaluate("handleAction('close')")
 
             # Fund page: the quick-amount sheet saves, rejects bad input, and clears.
             page.evaluate("handleAction('close')");page.evaluate("render()")
@@ -118,5 +130,5 @@ with tempfile.TemporaryDirectory() as td:
             browser.close()
     finally:
         srv.shutdown()
-print('PASS quick input: overspend reminder after save (only when crossing zero), money ±100…1000 + custom amounts, goal/budget, weight steps, minute presets')
+print('PASS quick input: overspend popup after save (only when crossing zero; close button, 3 s auto-close, deposit shortcut), money ±100…1000 + custom amounts, goal/budget, weight steps, minute presets')
 print('NOT TESTED: iPhone prompt dialog look, group fund overspend reminder (same code path, not exercised here)')
