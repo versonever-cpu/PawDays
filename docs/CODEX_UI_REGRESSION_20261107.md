@@ -33,6 +33,13 @@
 全程僅 develop；main、正式資料、部署、付費及 PR #6 合併狀態不變。
 
 
+## 基金空白快捷與最新整合 CI 修正
+
+- `bd77e9a` 新快捷觸控斷言進入 CI `42277897798` 後，**WebKit 冒煙測試失敗**，原因是原 `[data-action=fundDeposit]` 定位到頁首與空白提示兩顆按鈕，Playwright strict locator 拒絕模糊選取。此問題是新快捷造成的真實程式／測試契約衝突。
+- 修正 `fbf6b2d`：空白提示改為專案共用 `data-action=emptyAdd data-id=fundDeposit`，並只將 `fundDeposit` 加入現有 `emptyAdd` 允許清單。頁首 `data-action=fundDeposit` **恢復唯一**，空白快捷仍能開啟相同存入表單。未新增資料寫入路徑。
+- 測試 `37e1c01`、`61a38c0`：精準測空白快捷、至少 44px、原頁首主按鈕只有一顆、取消後資料仍空、保存後快捷消失。以 GitHub 回讀 app.js 靜態檢查：JS 可解析，原主動作只一處，白名單含 fundDeposit，測試定位同步。
+- GitHub 最新候選 run **[42278457208](https://github.com/versonever-cpu/PawDays/actions/runs/42278457208)** 由 `61a38c0` 觸發（當時 queued）；PR #6 的短暫 CI marker 隨後移除，PR 維持草稿。**沒有把未完成的候選說成測試全綠。**
+
 ## 基金空白狀態便捷入口（獨立 UI 增量）
 
 在最新 `develop` 的 `fund()` 發現「基金流水帳」為空時只有文字 `尚無收支紀錄`，與日記、健康、活動的空白狀態不一致。已在 `app.js` 的基金空白狀態新增 **「＋ 存入第一筆基金」**，直接走既有 `fundDeposit` 表單，無新資料庫欄位或新寫入路徑；英語介面顯示 **“+ Add your first deposit”**。產生第一筆收支後，空白狀態與便捷鈕一起消失，原頁首存入／支出選擇保留。新增 `tests/test_fund_categories.py` 假資料測試：空白時有一顆上下文快捷、點開既有存入表單、關閉不產生資料、存入／支出紀錄後隱藏空白快捷。此段已提交，仍需新 commit 的 CI／WebKit 驗證。
