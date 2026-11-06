@@ -7136,6 +7136,167 @@ handleAction=async function(action,id,slot,...rest){
 (function(){if(document.getElementById('b18-styles'))return;const s=document.createElement('style');s.id='b18-styles';
  s.textContent='.invite-list.invite-list{list-style:none;padding:0;margin:6px 0 10px;display:grid;gap:8px}.invite-list.invite-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.invite-list.invite-list .mini-button{min-height:44px;min-width:44px}';
  document.head.append(s)})();
+/* ===== Batch 19 (owner standing rule: 15+ features, fake-data checks, friendlier buttons/fields/colours, bug fixes). =====
+   F1 next-visit date chips  F2 next-visit time chips  F3 activity start "just now / … ago"  F4 medication common times
+   F5 medication course length  F6 routine next-due chips  F7 diary mood buttons  F8 health type buttons
+   F9 weight vs last entry  F10 birthday countdown  F11 this month vs last month spending  F12 diary mood colours
+   F13 health type colours  F14 remember last expense category  F15 back-to-top button  F16 call the clinic
+   Bug fixes: B1 browser-only validation (silent / English) now shows a Chinese message in the form; B2 next visit earlier
+   than the record date was accepted; B3 future diary / fund dates got a vague message. */
+const B19_MOODS={'🥰':'happy','🌿':'calm','🎾':'playful','😴':'tired','💛':'other'};
+const B19_KINDS={'就醫':'visit','體重':'weight','疫苗':'vaccine','檢查':'test','其他':'other',Visit:'visit',Weight:'weight',Vaccine:'vaccine',Test:'test',Other:'other'};
+function b19Hm(d){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function b19Ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function b19AddMonths(ymd,n){const [y,m,d]=ymd.split('-').map(Number),t=new Date(Date.UTC(y,m-1+n,1)),last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();t.setUTCDate(Math.min(d,last));return t.toISOString().slice(0,10)}
+function b19Box(input,cls,chips){
+ if(!input||input.disabled||input.readOnly||input.parentElement?.querySelector(':scope>[data-b19-for="'+input.name+'"]'))return null;
+ const box=document.createElement('div');box.className='insight-chips b19-chips '+(cls||'');box.dataset.b19For=input.name;
+ for(const [text,value,label] of chips){const c=insightChip(text,label||'','b19Value',value);box.append(c)}
+ (input.nextElementSibling?.matches?.('[data-insight-dates]')?input.nextElementSibling:input).after(box);return box}
+function b19Set(input,value){if(!input)return;input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));input.setCustomValidity?.('');b19ClearInvalid(input)}
+function b19Enhance(root){
+ const sheet=root?.querySelector?.('.modal')||(root?.matches?.('.modal')?root:null);if(!sheet)return;
+ for(const form of sheet.querySelectorAll('form')){
+  const el=form.elements;
+  if(el.next_visit_date){ /* F1 + F2 */
+   b19Box(el.next_visit_date,'',[['+2 週','w2'],['+1 個月','m1'],['+3 個月','m3'],['+6 個月','m6'],['+1 年','m12']].map(([t,v])=>[uiCopy(t,t.replace('週','wk').replace('個月','mo').replace('年','yr')),v,uiCopy('下次回診設為記錄日期'+t,'Next visit '+t)]));
+   if(el.next_visit_time)b19Box(el.next_visit_time,'',['09:00','10:30','14:00','16:00','19:00'].map(t=>[t,t,uiCopy('時間設為 '+t,'Time '+t)]));
+  }
+  if(el.start_time&&form.dataset.form==='activityManual')b19Box(el.start_time,'',[[uiCopy('剛剛','Just now'),'0'],[uiCopy('30 分鐘前','30 min ago'),'30'],[uiCopy('1 小時前','1 hr ago'),'60'],[uiCopy('2 小時前','2 hr ago'),'120']].map(([t,v])=>[t,'ago'+v,uiCopy('開始時間設為'+t,'Start '+t)])); /* F3 */
+  if(form.dataset.form==='medication'&&el.reminder_time){ /* F4 + F5 */
+   const row=el.reminder_time.closest('.time-row');
+   if(row&&!row.parentElement.querySelector(':scope>[data-b19-for=med_times]')){const box=document.createElement('div');box.className='insight-chips b19-chips';box.dataset.b19For='med_times';
+    for(const [t,v] of [['早 08:00','08:00'],['中 12:00','12:00'],['晚 19:00','19:00'],['睡前 22:00','22:00']])box.append(insightChip(uiCopy(t,v),uiCopy('加入時間 '+v,'Add time '+v),'b19MedTime',v));
+    row.after(box)}
+   if(el.end_on&&el.start_on)b19Box(el.end_on,'',[[uiCopy('吃 7 天','7 days'),'d7'],[uiCopy('吃 14 天','14 days'),'d14'],[uiCopy('吃 30 天','30 days'),'d30'],[uiCopy('長期（不設結束）','Ongoing'),'clear']]);
+  }
+  if(form.dataset.form==='routine'&&el.next_due_on)b19Box(el.next_due_on,'',[[uiCopy('今天','Today'),'t0'],[uiCopy('明天','Tomorrow'),'t1'],[uiCopy('下週','Next week'),'t7'],[uiCopy('下個月','Next month'),'tm1']]); /* F6 */
+  if(form.dataset.form==='diary'&&el.mood&&el.mood.tagName==='SELECT'&&!form.querySelector('[data-b19-moods]')){ /* F7 */
+   const box=document.createElement('div');box.className='b19-seg b19-moods';box.dataset.b19Moods='';box.setAttribute('role','group');box.setAttribute('aria-label',uiCopy('今天的心情','Mood'));
+   for(const o of el.mood.options){const b=document.createElement('span');b.setAttribute('role','button');b.tabIndex=0;b.className='b19-seg-btn';b.dataset.b19Pick='mood';b.dataset.value=o.value;b.dataset.mood=o.value;b.textContent=o.text;b.setAttribute('aria-pressed',String(o.value===el.mood.value));box.append(b)}
+   el.mood.before(box);el.mood.classList.add('b19-synced');el.mood.setAttribute('aria-hidden','true');el.mood.tabIndex=-1}
+  if(['health','healthEdit'].includes(form.dataset.form)&&el.kind&&el.kind.tagName==='SELECT'&&!form.querySelector('[data-b19-kinds]')){ /* F8 */
+   const box=document.createElement('div');box.className='b19-seg b19-kinds';box.dataset.b19Kinds='';box.setAttribute('role','group');box.setAttribute('aria-label',uiCopy('紀錄類型','Record type'));
+   for(const o of el.kind.options){const b=document.createElement('span');b.setAttribute('role','button');b.tabIndex=0;b.className='b19-seg-btn';b.dataset.b19Pick='kind';b.dataset.value=o.value;b.dataset.kind=o.value;b.textContent=o.text;b.setAttribute('aria-pressed',String(o.value===el.kind.value));box.append(b)}
+   el.kind.before(box);el.kind.classList.add('b19-synced');el.kind.setAttribute('aria-hidden','true');el.kind.tabIndex=-1}
+  if(form.dataset.form==='quickWeight'&&el.weight_value&&!form.querySelector('[data-b19-weight]')){ /* F9 */
+   const out=document.createElement('p');out.className='caption b19-weight';out.dataset.b19Weight='';out.setAttribute('aria-live','polite');
+   (el.weight_value.parentElement.querySelector(':scope>[data-quick-for]')||el.weight_value).after(out);b19WeightNote(form)}
+  if(el.clinic_phone&&!form.querySelector('[data-b19-call]')){ /* F16 */
+   const a=document.createElement('a');a.className='mini-button b19-call';a.dataset.b19Call='';a.hidden=true;a.textContent=uiCopy('📞 撥打這個電話','📞 Call');el.clinic_phone.after(a);b19CallLink(el.clinic_phone)}
+  if(form.dataset.form==='fund'&&el.kind?.value==='expense'&&!form.dataset.b19Cat){ /* F14 */
+   form.dataset.b19Cat='1';const last=b19LastCategory();
+   if(last){const r=[...form.querySelectorAll('input[name=category]')].find(r=>r.value===last);if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}}
+  }
+ }
+}
+function b19WeightNote(form){
+ const out=form.querySelector('[data-b19-weight]');if(!out)return;
+ const rows=weightRecords(),last=rows[rows.length-1];
+ if(!last){out.textContent=uiCopy('這是第一筆體重紀錄。','This is the first weight entry.');out.dataset.trend='';return}
+ let now=null;try{const v=String(form.elements.weight_value.value||'').trim();if(v)now=parseWeight(b12Digits(v),form.elements.weight_unit?.value||'kg')}catch(e){now=null}
+ const base=uiCopy('上次 '+weightNumber(last.weight_kg)+' kg（'+last.occurred_on+'）','Last '+weightNumber(last.weight_kg)+' kg ('+last.occurred_on+')');
+ if(!(now>0)){out.textContent=base;out.dataset.trend='';return}
+ const diff=Math.round((now-Number(last.weight_kg))*100)/100;
+ out.dataset.trend=diff>0?'up':diff<0?'down':'same';
+ out.textContent=base+uiCopy(diff===0?'，和上次一樣':'，這次 '+(diff>0?'+':'−')+weightNumber(Math.abs(diff))+' kg',diff===0?', same as last time':', '+(diff>0?'+':'−')+weightNumber(Math.abs(diff))+' kg');
+}
+function b19CallLink(input){const a=input.parentElement?.querySelector(':scope>[data-b19-call]');if(!a)return;const n=String(input.value||'').replace(/[^\d+#*]/g,'');const ok=n.replace(/\D/g,'').length>=6;a.hidden=!ok;if(ok)a.href='tel:'+n;else a.removeAttribute('href')}
+function b19CatKey(){return 'pawdays-last-category:'+JSON.stringify([meta.mode,meta.user?.id||'',currentPet()?.id||''])}
+function b19LastCategory(){try{return localStorage.getItem(b19CatKey())||''}catch(e){return ''}}
+document.addEventListener('input',event=>{const t=event.target;if(t?.name==='weight_value'||t?.name==='weight_unit'){const f=t.closest('form[data-form=quickWeight]');if(f)b19WeightNote(f)}if(t?.name==='clinic_phone')b19CallLink(t);if(t?.matches?.('.b19-invalid'))b19ClearInvalid(t)});
+document.addEventListener('change',event=>{const t=event.target;if(t?.name==='weight_unit'){const f=t.closest('form[data-form=quickWeight]');if(f)b19WeightNote(f)}
+ if(t?.matches?.('select.b19-synced')){const box=t.form?.querySelector(t.name==='mood'?'[data-b19-moods]':'[data-b19-kinds]');box?.querySelectorAll('[data-b19-pick]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===t.value)))}
+ if(t?.matches?.('.b19-invalid'))b19ClearInvalid(t)});
+document.addEventListener('keydown',event=>{const t=event.target;if(t?.classList?.contains('b19-seg-btn')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();t.click()}});
+document.addEventListener('click',event=>{
+ const t=event.target?.closest?.('[data-b19-value],[data-b19-med-time],[data-b19-pick],[data-b19-top]');if(!t)return;
+ if(t.dataset.b19Top!==undefined){$('screen')?.scrollTo?.({top:0,behavior:'smooth'});window.scrollTo?.({top:0,behavior:'smooth'});return}
+ const form=t.closest('form');if(!form)return;const el=form.elements;
+ if(t.dataset.b19Pick){const sel=el[t.dataset.b19Pick];if(sel){b19Set(sel,t.dataset.value)}return}
+ if(t.dataset.b19MedTime!==undefined){const v=t.dataset.b19MedTime,slots=['reminder_time','time2','time3'].map(n=>el[n]).filter(Boolean);
+  if(slots.some(s=>s.value===v)){toast(uiCopy(v+' 已經在時間裡了',v+' is already set'));return}
+  const empty=slots.find(s=>!s.value);if(!empty){toast(uiCopy('最多 3 個時間；請先清掉一個','Up to 3 times; clear one first'),'warning');return}
+  b19Set(empty,v);return}
+ const name=t.closest('[data-b19-for]')?.dataset.b19For,input=name&&el[name],v=t.dataset.b19Value;if(!input)return;
+ if(name==='next_visit_date'){const base=validDate(el.occurred_on?.value||'')?el.occurred_on.value:localDate();b19Set(input,v==='w2'?addDays(base,14):b19AddMonths(base,Number(v.slice(1))));return}
+ if(name==='end_on'){if(v==='clear'){b19Set(input,'');return}const start=validDate(el.start_on?.value||'')?el.start_on.value:localDate();b19Set(input,addDays(start,Number(v.slice(1))-1));return}
+ if(name==='next_due_on'){const today=localDate();b19Set(input,v==='tm1'?b19AddMonths(today,1):addDays(today,Number(v.slice(1))));return}
+ if(name==='start_time'&&v.startsWith('ago')){const d=new Date(Date.now()-Number(v.slice(3))*60000);b19Set(input,b19Hm(d));if(el.occurred_on&&!el.occurred_on.readOnly)b19Set(el.occurred_on,b19Ymd(d));return}
+ b19Set(input,v)});
+/* B1: when the browser blocks a submit for a min/max/step/required rule, say why in Chinese inside the form and mark the field. */
+function b19ClearInvalid(input){input.classList.remove('b19-invalid');input.removeAttribute('aria-invalid')}
+function b19Reason(e){
+ const label=(e.labels?.[0]?.textContent||e.getAttribute('aria-label')||e.name||'').replace(/（.*?）/g,'').trim(),v=e.validity,date=e.type==='date';
+ if(v.valueMissing)return uiCopy('請填寫「'+label+'」','Please fill in "'+label+'"');
+ if(v.rangeOverflow)return date?uiCopy('「'+label+'」'+(e.max===localDate()?'不能晚於今天（'+e.max+'）':'不能晚於 '+e.max),'"'+label+'" cannot be after '+e.max):uiCopy('「'+label+'」最多 '+e.max,'"'+label+'" is at most '+e.max);
+ if(v.rangeUnderflow)return date?uiCopy('「'+label+'」不能早於 '+e.min,'"'+label+'" cannot be before '+e.min):uiCopy('「'+label+'」至少要 '+e.min,'"'+label+'" must be at least '+e.min);
+ if(v.stepMismatch)return uiCopy('「'+label+'」請輸入'+(Number(e.step||1)>=1?'整數':'有效的數值'),'"'+label+'" needs a whole number');
+ if(v.badInput||v.typeMismatch||v.patternMismatch)return uiCopy('「'+label+'」的格式不正確','"'+label+'" has the wrong format');
+ return e.validationMessage||uiCopy('請檢查這個欄位','Please check this field')}
+document.addEventListener('invalid',event=>{
+ const e=event.target,form=e?.form;if(!form||!form.closest('.modal'))return;
+ e.classList.add('b19-invalid');e.setAttribute('aria-invalid','true');
+ if(form.dataset.b19InvalidShown==='1')return;form.dataset.b19InvalidShown='1';queueMicrotask(()=>{delete form.dataset.b19InvalidShown});
+ const before=form.querySelector('[data-form-error]')?.textContent||'';
+ setTimeout(()=>{if(!form.isConnected)return;let box=form.querySelector('[data-form-error]');const now=box?.textContent.trim()||'';
+  if(now&&now!==before.trim())return; /* the app already explained it */
+  if(now&&box.dataset.b19Msg!==now)return;
+  if(!box){box=document.createElement('p');box.className='form-error b19-form-error';box.dataset.formError='';box.setAttribute('role','alert');form.append(box)}
+  const msg=b19Reason(e);box.textContent=msg;box.dataset.b19Msg=msg;box.hidden=false;e.scrollIntoView?.({block:'center'})},0)},true);
+/* B2 + B3: clear messages for dates the app would refuse or should not accept. */
+const b19BaseSubmit=handleSubmit;
+handleSubmit=async function(form,submitter){
+ const el=form.elements,kind=form.dataset.form,today=localDate();
+ if(['health','healthEdit'].includes(kind)&&el.next_visit_date?.value&&validDate(el.occurred_on?.value||'')&&el.next_visit_date.value<el.occurred_on.value){el.next_visit_date.focus();throw Error(uiCopy('下次回診日期不能早於這次紀錄的日期（'+el.occurred_on.value+'）','Next visit cannot be before this record ('+el.occurred_on.value+')'))}
+ if(['diary','diaryEdit','fund','fundEdit'].includes(kind)&&validDate(el.occurred_on?.value||'')&&el.occurred_on.value>today){el.occurred_on.focus();throw Error(uiCopy('日期不能是未來的日子（最晚 '+today+'）','The date cannot be in the future (latest '+today+')'))}
+ const cat=kind==='fund'&&el.kind?.value==='expense'?[...form.querySelectorAll('input[name=category]')].find(r=>r.checked)?.value:'';
+ const r=await b19BaseSubmit.call(this,form,submitter);
+ if(cat&&!document.body.contains(form))try{localStorage.setItem(b19CatKey(),cat)}catch(e){}
+ return r};
+/* F10 birthday countdown, F11 month vs last month, F12/F13 colours, F15 back to top. */
+function b19Birthday(p){
+ if(!p?.birthday||!validDate(p.birthday))return null;const today=localDate(),[,m,d]=p.birthday.split('-');let y=Number(today.slice(0,4));
+ let next=y+'-'+m+'-'+(m==='02'&&d==='29'&&!(y%4===0&&(y%100!==0||y%400===0))?'28':d);if(next<today){y++;next=y+'-'+m+'-'+(m==='02'&&d==='29'&&!(y%4===0&&(y%100!==0||y%400===0))?'28':d)}
+ return Math.round((Date.parse(next+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/864e5)}
+function b19Screen(){
+ const screen=$('screen');if(!screen)return;const p=currentPet();
+ if(meta.tab==='home'&&p){const card=screen.querySelector('.pet-overview .hero > div');const n=b19Birthday(p);
+  if(card&&n!==null&&n<=30&&!card.querySelector('[data-b19-birthday]')){const b=document.createElement('p');b.className='b19-birthday';b.dataset.b19Birthday=String(n);b.textContent=n===0?uiCopy('🎂 今天是 '+p.name+' 的生日！','🎂 Happy birthday, '+p.name+'!'):uiCopy('🎂 再 '+n+' 天就是 '+p.name+' 的生日','🎂 '+n+' days to '+p.name+"'s birthday");card.querySelector('h2')?.after(b)}}
+ if(meta.tab==='diary')for(const e of screen.querySelectorAll('.entry:not([data-b19-mood])')){const em=e.querySelector('.entry-emoji')?.textContent.trim();const m=B19_MOODS[em];if(m)e.dataset.b19Mood=m}
+ if(meta.tab==='health')for(const e of screen.querySelectorAll('.entry:not([data-b19-kind])')){const t=e.querySelector('.entry-text strong')?.textContent||'';const k=B19_KINDS[t.split(' · ')[0].trim()];if(k)e.dataset.b19Kind=k}
+ if(!document.querySelector('[data-b19-top]')){const b=document.createElement('button');b.type='button';b.className='b19-top';b.dataset.b19Top='';b.hidden=true;b.setAttribute('aria-label',uiCopy('回到最上面','Back to top'));b.textContent='↑';document.body.append(b)}
+}
+/* A short timer, not requestAnimationFrame, so this never competes with other code that schedules animation frames. */
+let b19TopTimer=0;function b19TopCheck(){clearTimeout(b19TopTimer);b19TopTimer=setTimeout(()=>{const b=document.querySelector('[data-b19-top]');if(!b)return;const sc=$('screen'),y=Math.max(sc?.scrollTop||0,window.scrollY||0);const hide=!(y>1200)||!!document.querySelector('.modal');if(b.hidden!==hide)b.hidden=hide},60)}
+document.addEventListener('scroll',b19TopCheck,true);
+function b19MonthLine(){
+ const now=localDate(),cur=now.slice(0,7),prev=b19AddMonths(now.slice(0,8)+'01',-1).slice(0,7),sum=k=>insightExpenses().filter(r=>String(r.occurred_on).slice(0,7)===k).reduce((s,r)=>s+Number(r.amount_minor||0),0);
+ const a=sum(cur),b=sum(prev);if(!a&&!b)return '';
+ const diff=a-b,tone=diff>0?'up':diff<0?'down':'same';
+ const tail=!b?uiCopy('（上月沒有支出）','(no spending last month)'):diff===0?uiCopy('，和上月一樣',' — same as last month'):uiCopy('，比上月'+(diff>0?'多 ':'少 ')+formatMoney(Math.abs(diff)),' — '+formatMoney(Math.abs(diff))+(diff>0?' more':' less')+' than last month');
+ return '<p class="b19-month" data-b19-month data-trend="'+tone+'">'+(diff>0?'↑ ':diff<0?'↓ ':'＝ ')+esc(uiCopy('本月支出 '+formatMoney(a)+'・上月 '+formatMoney(b),'This month '+formatMoney(a)+' · last month '+formatMoney(b))+tail)+'</p>'}
+const b19FundPanel=insightFundPanel;insightFundPanel=function(){const h=b19FundPanel();try{const line=b19MonthLine();return line?h.replace('</h3>','</h3>'+line):h}catch(e){insightReport(e);return h}};
+const b19BasePaint=b13Paint;
+b13Paint=function(root){b19BasePaint(root);try{b19Enhance(document.body);b19Screen();if(!!document.querySelector('.modal')!==b19ModalOpen){b19ModalOpen=!b19ModalOpen;b19TopCheck()}}catch(e){insightReport(e)}};
+let b19ModalOpen=false;
+(function(){if(document.getElementById('b19-styles'))return;const s=document.createElement('style');s.id='b19-styles';
+ s.textContent=':root{--b19-happy:#d9467a;--b19-calm:#3f8a5a;--b19-playful:#d27a1e;--b19-tired:#5a72a3;--b19-other:#b8901a;--b19-visit:#c0563f;--b19-weight:#3a74b3;--b19-vaccine:#2f8a5f;--b19-test:#7d52b5;--b19-ok:#2f7d4f;--b19-up:#b5651d;--b19-down:#2e6aa8;--b19-bad:#c0392b}'+
+  '[data-theme=dark]{--b19-happy:#ff8fb5;--b19-calm:#8fd3a5;--b19-playful:#ffb46b;--b19-tired:#a9bbe6;--b19-other:#f0cd63;--b19-visit:#ff9f8a;--b19-weight:#8fbff0;--b19-vaccine:#86dcae;--b19-test:#c8a6f5;--b19-up:#ffb874;--b19-down:#8fbff0;--b19-bad:#ff9e94}'+
+  'select.b19-synced.b19-synced{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:-1px!important;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);border:0!important;white-space:nowrap}'+
+  '.b19-seg.b19-seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.b19-seg-btn.b19-seg-btn{min-height:44px;min-width:44px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line,#d8d2c4);background:var(--surface,#fff);color:inherit;font:inherit;font-size:.95rem;cursor:pointer}'+
+  '.b19-seg-btn.b19-seg-btn[aria-pressed=true]{border-color:currentColor;font-weight:700;box-shadow:inset 0 0 0 1.5px currentColor}'+
+  '.b19-seg-btn[data-mood=happy]{color:var(--b19-happy)}.b19-seg-btn[data-mood=calm]{color:var(--b19-calm)}.b19-seg-btn[data-mood=playful]{color:var(--b19-playful)}.b19-seg-btn[data-mood=tired]{color:var(--b19-tired)}.b19-seg-btn[data-mood=other]{color:var(--b19-other)}'+
+  '.b19-seg-btn[data-kind=visit]{color:var(--b19-visit)}.b19-seg-btn[data-kind=weight]{color:var(--b19-weight)}.b19-seg-btn[data-kind=vaccine]{color:var(--b19-vaccine)}.b19-seg-btn[data-kind=test]{color:var(--b19-test)}'+
+  '.entry.entry[data-b19-mood],.entry.entry[data-b19-kind]{border-left:4px solid var(--b19-c,transparent);padding-left:10px}'+
+  '.entry[data-b19-mood=happy]{--b19-c:var(--b19-happy)}.entry[data-b19-mood=calm]{--b19-c:var(--b19-calm)}.entry[data-b19-mood=playful]{--b19-c:var(--b19-playful)}.entry[data-b19-mood=tired]{--b19-c:var(--b19-tired)}.entry[data-b19-mood=other]{--b19-c:var(--b19-other)}'+
+  '.entry[data-b19-kind=visit]{--b19-c:var(--b19-visit)}.entry[data-b19-kind=weight]{--b19-c:var(--b19-weight)}.entry[data-b19-kind=vaccine]{--b19-c:var(--b19-vaccine)}.entry[data-b19-kind=test]{--b19-c:var(--b19-test)}.entry[data-b19-kind=other]{--b19-c:#9a958a}'+
+  '.b19-weight[data-trend=up],.b19-month[data-trend=up]{color:var(--b19-up)}.b19-weight[data-trend=down],.b19-month[data-trend=down]{color:var(--b19-down)}.b19-month.b19-month{margin:0 0 8px;font-weight:600;font-variant-numeric:tabular-nums}'+
+  '.b19-birthday.b19-birthday{margin:2px 0 6px;font-weight:700;color:var(--b19-happy)}'+
+  '.b19-call.b19-call{display:inline-flex;align-items:center;min-height:44px;margin:6px 0;text-decoration:none}.b19-call[hidden]{display:none}'+
+  '.b19-invalid.b19-invalid{border-color:var(--b19-bad)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--b19-bad) 30%,transparent)}.b19-form-error.b19-form-error{color:var(--b19-bad);font-weight:600;margin:8px 0 0}'+
+  '.b19-top.b19-top{position:fixed;left:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:#416b54;color:#fff;font-size:1.3rem;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:40;cursor:pointer}.b19-top[hidden]{display:none}';
+ document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

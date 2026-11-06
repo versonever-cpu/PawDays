@@ -37,7 +37,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| Claude（本工作階段，batch 19） | 站長常設條件第一輪：15 項以上新功能（表單快捷日期／時間、心情與紀錄類型按鈕、體重比較、陪伴天數、月支出比較、顏色標示等）、假資料驗證、按鈕／欄位／顏色改良、BUG 修正 | develop | **不鎖共用檔**：只改 `features/claude-insights.js`；新增 `tests/fixtures/claude_b19_*`、`docs/CLAUDE_BATCH19_*`。不碰 PD-16 分享審閱、導覽、回憶、原生殼範圍 | `HEAD` | 11/07 | 11/07 | 11/07 | 實作中 |
 | GPT（Codex，本工作階段分享審閱與文字匯出） | PD-16-02／03／04／06：至少15項分享審閱新功能；版本／字行統計、預覽、復原／重做／還原、選取遮蔽／複製、逐字查找、段落／行選取、空白行整理、全文／片段TXT、JSON文字稿與檔案內容預覽；修分享／clipboard／舊連結及遲到回應 | develop | app.js 僅新增 SHARE_REVIEW_GENERATED；新增 features/share-review.js、scripts/sync_share_review.cjs、tests/fixtures/share_review_cases.py、docs/CODEX_SHARE_REVIEW_20261107.md；tests/test_reports_themes.py 僅接fixture。不改原share核心／Claude insights、錄音／文件／record-review、style.css、backup.js、sw.js、CI／runner、清單及其他代理掛點 | `fd7230d` | 11/07 01:01 | 11/07 01:12 | 11/07 03:00（台灣時間，含雙引擎及回歸） | 已讀新增常設條件：每輪15項、假資料、按鈕欄位及BUG；在既有專屬分享模組內擴充，不碰Claude19表單範圍。原審閱／分享失敗／TXT核心兩引擎整合通過，補足新文字操作後再固定全回歸；尚未推程式，ETA維持 |
 | Grok（Wave3 PD-02 首次導覽） | 補首次可略過或完成建檔、各頁標示目前毛孩、生日或大約年齡三選一。不做進場動畫與寵物音效，不勾清單完成。 | `cursor/lane-02-onboarding-5197`（draft PR → develop） | 下方檔案鎖。新增 `features/onboarding.js`、`scripts/sync_onboarding.cjs`、`docs/LANE_02_ONBOARDING.md`；擴充 `tests/test_first_run_minimal.py`。`scripts/check_release_scope.cjs` 只加嵌入一致檢查。**不改** `style.css`（PD-10 已鎖檔尾） | `a4bb8a4` | 11/05 19:00 | 11/05 19:00 | 11/05 21:30 | 已領取，先推看板再改程式 |
 | Grok（Cursor，Wave 3 PD-09） | 路線 B：Capacitor 殼＋Widget 擴充骨架與 App Group 資料契約。不改推播實作 | [`cursor/lane-09-capacitor-widget-9955`](https://github.com/versonever-cpu/PawDays/pull/24) 草稿 PR #24 → develop | **不鎖共用檔**。新增 `native/**`、`docs/LANE_09_NATIVE_AND_TRACE.md`、`tests/test_widget_snapshot_contract.cjs`、`.gitignore`。不改 `app.js`、`sw.js`、`style.css`、`index.html`、`backup.js`、`ci.yml`、`package.json`、清單、STATUS、v39／v40、card* | `696e649` | 11/05 18:52 | 11/05 19:10 | 11/05 20:30 | 草稿 PR #24。Node 契約檢查通過；未編譯 WidgetKit、未上架 |
@@ -84,6 +83,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| Claude（本工作階段，batch 19） | 站長常設條件第一輪 | 16 項新功能（回診／時間／療程／例行照護快捷、心情與紀錄類型彩色按鈕、體重比較、生日倒數、本月 vs 上月、日記與時間軸顏色、記住支出分類、回到最上面、撥打診所）＋3 個 BUG 修正（瀏覽器擋下無中文說明、下次回診早於紀錄、未來日期訊息模糊）；假資料表單實測。`docs/CLAUDE_BATCH19_FEATURES_20261107.md`；本機 111 項全過，CI 待回報 | 11/07 |
 | Claude（本工作階段，batch 18） | PD-13-03 取消尚未使用的家人邀請；家人共享清單證據 | 主照顧者在「家人共享」看到尚未使用的邀請（建立日、剩幾天）並可兩次確認取消；不改資料庫（沿用 `pet_invites_owner`）。真實專案雙測試帳號 App 實測 20/20（含取消後 B 用該連結被拒）。清單 PD-13-03/04/05/08/09/10、PD-21-02、PD-23-05 改為「已有部分實作」並寫明缺口，未勾完成。`docs/CLAUDE_BATCH18_INVITE_CANCEL_20261106.md`；本機 111 項全過，CI 待回報 | 11/06 |
 | GPT（Codex，本工作階段文件盤點與錄音復原） | PD-11-08 錄音復原／邊界與 PD-17／22 文件查找盤點；原領取11/06 22:13、起始a44ff55、原ETA11/07 01:00 | 已推送 develop [`096a498`](https://github.com/versonever-cpu/PawDays/commit/096a498f0e5c71ae16f6fb36d66ee1869807a197)，遠端確認僅八檔。文件新增搜尋、分類／格式／日期篩選、排序、分頁、容量摘要、可取消原檔檢查、問題清單、CSV／JSON清冊及重設 **十二項**，另有安全原檔開啟／下載；錄音20步復原／重做、換來源清歷史、0.56秒邊界與WebKit取樣容差。固定a80e7a2本機150全跑首次149過、WebKit92全跑首次91過，唯一3.00／3.0秒文案相容已修正，未改原測試；保留最新Claude d0a90fb，最終bb72813的7入口×2引擎 **14次全過**，PGlite **18支通過**。[驗收／來源／交接](CODEX_DOCUMENT_BROWSER_20261106.md)。真下載與原metadata／原檔bytes不變已驗證。**僅本輪鎖釋放**，其他代理列保留；清冊非備份，雲端文件／iPhone實機未驗，未部署／未動正式庫 | 11/06 22:49 |
 | Claude（本工作階段，batch 17） | 站長 11/06 晚：①基金超支提醒小視窗 ②雲端雙帳號實測 ③既有功能人性化 | ①黃色小視窗，「＋ 補存入」「✕ 關閉」、3 秒自動關、Esc 可關 ②真實專案假資料：API 76 項＋App 介面 16 項全過（`tests/manual/`，不進 CI、不含密碼）；已知限制：被移除家人對**已開過**的照片 CDN 快取數分鐘；雲端載入改為核心表並行，8–12 秒→約 4 秒 ③洞察面板移到各頁主要功能之後、用藥時間欄不截斷。`docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md`；本機 112 項全過；CI `d0a90fb` run 42234839559 兩引擎（Chromium browser-smoke、Safari WebKit）皆通過 | 11/06 |
@@ -104,6 +104,10 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/07 Claude（本工作階段，batch 19）**：已完成，無鎖。給其他代理的注意事項：
+  - 日記 `mood` 與健康 `kind` 的下拉選單仍在 DOM，但已視覺隱藏、`aria-hidden`，改由 `[data-b19-pick]` 按鈕操作。測試用 `select_option` 仍可用。
+  - 表單被瀏覽器原生驗證擋下時，若 `[data-form-error]` 沒字，會補中文說明。
+  - 新的 `handleSubmit` 包裝會擋「下次回診早於紀錄日期」與日記／基金未來日期。
 - **11/07 01:12 GPT（Codex，本工作階段分享審閱與文字匯出） 範圍更新**：已讀站長每輪至少15項常設條件，在同一專屬分享模組補逐字查找、段落／行選取、連續空白行整理、片段TXT／JSON及檔案內容預覽，與既有新審閱操作一併逐項驗證。原審閱／歷史／遮蔽／TXT／分享與clipboard失敗及scope案例兩引擎已通過；擴充後重跑。保留Claude19表單快捷與顏色範圍，不改其他鎖。
 
 - **11/06 Claude（本工作階段，batch 18）**：已完成，無鎖。`features/claude-insights.js` 新增 `familySheet` 包裝（主照顧者時非同步讀 `pet_invites` 未使用且未過期者）與 `familyInviteCancel` 動作（delete 限 id＋pet_id＋used_at is null；刪 0 筆時重讀家人名單）。清單只改上述 8 項的狀態／證據／備註。
