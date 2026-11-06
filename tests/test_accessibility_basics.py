@@ -1,9 +1,11 @@
 """PD-22-03: errors linked to the form and the invalid field, decorative tab icons hidden, current tab announced,
 dialogs move and return focus, reduced-motion respected, and 200% zoom (195 CSS px) without horizontal scrolling."""
 from pathlib import Path
-import os, shutil
+import os, shutil, subprocess
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
+# Keep the standalone colour-contract test exercised by the existing Chromium CI entry.
+subprocess.run(['node','tests/test_control_accessibility_audit.cjs'],check=True,cwd=ROOT)
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
     ctx=browser.new_context(viewport={'width':390,'height':844},reduced_motion='reduce')
