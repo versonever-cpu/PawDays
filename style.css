@@ -364,7 +364,9 @@ summary{min-height:44px;padding-block:8px;line-height:1.7;cursor:pointer}
 /* Verified WebKit findings: pet chooser, observation cards and reminder links
    used low-contrast (about 1.7:1) edges. Give all a theme-aware visible rim. */
 html[data-theme] .pet-switch.pet-switch{border-color:var(--green)}
-[data-theme] .panel.panel-button.observation-group{border-color:var(--green)}
+[data-theme] .panel.panel-button{border-color:var(--green)}
+/* The account and close controls also receive low-contrast injected rims from batch 20. */
+html[data-theme] .account-ctl.account-ctl,html[data-theme] .close.close{border:1px solid var(--green)}
 [data-theme] .mini-link.reminder-button{border-color:var(--green)}
 /* Existing common action buttons measured 42px on iPhone-width WebKit. */
 .button{min-height:44px}
