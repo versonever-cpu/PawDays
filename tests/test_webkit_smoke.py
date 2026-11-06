@@ -91,6 +91,10 @@ with sync_playwright() as pw:
   }""")
   assert input_ratio>=3,(mode,accent,surface,input_ratio)
   page.evaluate("close()")
+  page.locator('.tabbar [data-tab=home]').click()
+  persistent=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')}).issues
+    .filter(i=>i.kind==='nontext-contrast'&&/pet-switch|observation-group|reminder-button/.test(i.element))""")
+  assert not persistent,(mode,accent,surface,persistent[:5])
  assert audited==300,audited
  print('WEBKIT UI AUDIT',audited,'report-only possible issues:',sorted(findings.items()))
  for kind in sorted(examples):print('WEBKIT EXAMPLES',kind,list(examples[kind].items())[:12])
