@@ -132,6 +132,20 @@ with sync_playwright() as pw:
         persistent=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')}).issues
           .filter(i=>i.kind==='nontext-contrast'&&/pet-switch|panel-button|reminder-button/.test(i.element))""")
         assert not persistent,(mode,accent,surface,persistent[:5])
+        outer=page.evaluate("""()=>{
+          const m=PawDaysControlAudit.metrics,b=document.querySelector('#account-btn');
+          return m.contrast(m.toRgb(getComputedStyle(b).borderTopColor),
+            m.toRgb(getComputedStyle(b.closest('.topbar')).backgroundColor));
+        }""")
+        assert outer>=3,(mode,accent,surface,'account edge',outer)
+        page.evaluate("handleAction('appearance')")
+        close_ratio=page.evaluate("""()=>{
+          const m=PawDaysControlAudit.metrics,b=document.querySelector('.modal .close');
+          return m.contrast(m.toRgb(getComputedStyle(b).borderTopColor),
+            m.toRgb(getComputedStyle(b.closest('.modal')).backgroundColor));
+        }""")
+        assert close_ratio>=3,(mode,accent,surface,'close edge',close_ratio)
+        page.evaluate('close()')
     assert audit_scans==300,audit_scans
     print('AUDIT 20 themes x (5 tabs + 10 forms) =',audit_scans,
           'report-only findings (not yet validated defects):',sorted(issue_counts.items()))
