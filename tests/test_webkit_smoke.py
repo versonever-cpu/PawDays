@@ -72,6 +72,25 @@ with sync_playwright() as pw:
     key=(issue['element'],issue.get('name',''),issue.get('ratio'),issue.get('width'),issue.get('height'))
     examples.setdefault(kind,{}).setdefault(str(key),f'{mode}/{accent}/{surface}')
    page.evaluate("close()")
+  # Same computed border check in WebKit; status colours remain untouched.
+  page.locator('.tabbar [data-tab=fund]').click()
+  ratios=page.evaluate("""()=>{
+    const m=PawDaysControlAudit.metrics;
+    const ref=document.createElement('div');ref.style.backgroundColor='var(--paper)';
+    document.body.append(ref);const paper=m.toRgb(getComputedStyle(ref).backgroundColor);ref.remove();
+    return [...document.querySelectorAll('#screen .button.secondary,#screen .button.outline')]
+      .map(el=>({selector:el.className,ratio:m.contrast(m.toRgb(getComputedStyle(el).borderTopColor),paper)}));
+  }""")
+  assert ratios and all(x['ratio']>=3 for x in ratios),(mode,accent,surface,ratios)
+  page.evaluate("handleAction('fundExpense')")
+  input_ratio=page.evaluate("""()=>{
+    const m=PawDaysControlAudit.metrics;
+    const input=document.querySelector('.modal input.input[name=amount]');
+    const paper=getComputedStyle(document.querySelector('.modal')).backgroundColor;
+    return m.contrast(m.toRgb(getComputedStyle(input).borderTopColor),m.toRgb(paper));
+  }""")
+  assert input_ratio>=3,(mode,accent,surface,input_ratio)
+  page.evaluate("close()")
  assert audited==180,audited
  print('WEBKIT UI AUDIT',audited,'report-only possible issues:',sorted(findings.items()))
  for kind in sorted(examples):print('WEBKIT EXAMPLES',kind,list(examples[kind].items())[:12])
