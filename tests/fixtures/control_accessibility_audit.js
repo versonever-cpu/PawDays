@@ -14,9 +14,11 @@
     }
     const rgb=s.match(/rgba?\(\s*([^)]+)\)/i);
     if(!rgb)return null;
-    const p=rgb[1].split(/[\s,/]+/).filter(Boolean).map(Number);
-    return p.length>=3&&p.slice(0,3).every(Number.isFinite)
-      ? [...p.slice(0,3),Number.isFinite(p[3])?p[3]:1] : null;
+    const parts=rgb[1].split(/[\s,/]+/).filter(Boolean);
+    const p=parts.map(Number);
+    if(parts.length<3||!p.slice(0,3).every(Number.isFinite))return null;
+    const a=parts[3]===undefined?1:parts[3].endsWith('%')?parseFloat(parts[3])/100:Number(parts[3]);
+    return [...p.slice(0,3),Number.isFinite(a)?Math.max(0,Math.min(1,a)):1];
   };
   function composite(top,bottom){
     const a=Math.max(0,Math.min(1,top[3]??1));
@@ -71,7 +73,7 @@
       const css=root.getComputedStyle(el),rect=el.getBoundingClientRect();
       const isField=el.matches('input,select,textarea');
       const isButton=el.matches('button,[role="button"],summary');
-      const label=(el.getAttribute('aria-label')||el.labels&&Array.from(el.labels).map(n=>n.textContent).join(' ')||el.textContent||el.getAttribute('title')||'').trim();
+      const label=(el.getAttribute('aria-label')||el.labels&&Array.from(el.labels).map(n=>n.textContent).join(' ')||el.getAttribute('aria-labelledby')&&el.getAttribute('aria-labelledby').split(/\s+/).map(id=>doc.getElementById?.(id)?.textContent||'').join(' ')||el.textContent||el.getAttribute('title')||'').trim();
       if(isButton&&!label)add('unlabelled-control',el);
       if(isField){
         statistics.fields++;
@@ -97,8 +99,11 @@
       if(isButton){
         const action=el.getAttribute('data-action')||'';
         const key=action+'|'+label.replace(/\s+/g,' ').toLowerCase();
-        if(key!=='|'&&label){
-          const form=el.closest('form')||el.closest('.modal')||el.closest('.panel')||target;
+        // Only matching explicit actions inside the SAME form/modal are plausible duplicates.
+        // Identical list-row labels can refer to entirely different records.
+        if(action&&label){
+          const form=el.closest('form')||el.closest('.modal');
+          if(!form)continue;
           if(!duplicates.has(form))duplicates.set(form,new Map());
           const map=duplicates.get(form);map.set(key,[...(map.get(key)||[]),el]);
         }
