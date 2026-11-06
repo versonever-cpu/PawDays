@@ -98,6 +98,20 @@ with sync_playwright() as pw:
   persistent=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')}).issues
     .filter(i=>i.kind==='nontext-contrast'&&/pet-switch|panel-button|reminder-button/.test(i.element))""")
   assert not persistent,(mode,accent,surface,persistent[:5])
+  outer=page.evaluate("""()=>{
+    const m=PawDaysControlAudit.metrics,b=document.querySelector('#account-btn');
+    return m.contrast(m.toRgb(getComputedStyle(b).borderTopColor),
+      m.toRgb(getComputedStyle(b.closest('.topbar')).backgroundColor));
+  }""")
+  assert outer>=3,(mode,accent,surface,'account edge',outer)
+  page.evaluate("handleAction('appearance')")
+  close_ratio=page.evaluate("""()=>{
+    const m=PawDaysControlAudit.metrics,b=document.querySelector('.modal .close');
+    return m.contrast(m.toRgb(getComputedStyle(b).borderTopColor),
+      m.toRgb(getComputedStyle(b.closest('.modal')).backgroundColor));
+  }""")
+  assert close_ratio>=3,(mode,accent,surface,'close edge',close_ratio)
+  page.evaluate("close()")
  assert audited==300,audited
  print('WEBKIT UI AUDIT',audited,'report-only possible issues:',sorted(findings.items()))
  for kind in sorted(examples):print('WEBKIT EXAMPLES',kind,list(examples[kind].items())[:12])
