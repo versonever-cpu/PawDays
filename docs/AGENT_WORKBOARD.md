@@ -37,7 +37,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| Claude（工作階段 VahVTeP，英文母語環境） | 站長 11/07 02:53 要求：全英文介面＋英語母語使用者環境。英文 locale 下以執行期翻譯層把剩餘中文介面字串（畫面、對話框、toast、驗證錯誤、選項、aria-label、placeholder）換成自然美式英文，並把日期改 en-US（Nov 5, 2026）、12 小時制、千分位、單複數。只在 `en` 啟用，中文與其他語系不變；使用者輸入的名稱／備註／textarea／input 值一律不翻譯、不改儲存資料 | develop | `app.js` **只限檔尾新增** `CLAUDE ENGLISH NATIVE` 產生區塊（不改任何既有行、不動 uiCopy／LOCALES／GPT 英文字串與 SHARE_REVIEW 區塊）；新增 `features/english-native.js`、`scripts/sync_english_native.cjs`、`tests/manual/english_coverage_audit.py`、`tests/fixtures/claude_english_cases.py`（由我自己的 `claude_insights_cases.py` 呼叫）、`docs/CLAUDE_ENGLISH_NATIVE_20261107.md`。不改 style.css、backup.js、sw.js、CI／runner、test_record_delete.py | `d7fb7e3` | 11/07 04:05 | 11/07 04:50（`1004e9f`） | 11/07 09:00 | 進行中：已推送 `43a0b04`（翻譯層＋測試）、`1811333`（release-scope 修正＋長尾字串檔）、`1004e9f`（約 1,600 句長尾訊息、還原預覽英文）。新增鎖外檔 `features/english-native-strings.js`；因英文預覽而**就地修改** `tests/test_backup_preferences_restore.py` 四處只認中文的斷言改為中英皆可。本機 Chromium 全部 CI 測試通過；WebKit 等 CI |
 | GPT（本輪，觸控與配色全域回歸） | 對 20 組主題與假資料表單擴大讀取實測問題細節；修正小型操作鈕的 44px 觸控範圍與可見焦點；以 Chromium/WebKit CI 檢查是否壓迫窄螢幕，避免刪掉不同用途入口 | develop | style.css **只限 `.mini-button,.mini-link,.button.secondary,.button.outline,.button,.input,.chip-button,.pet-switch,.observation-group,.panel-button,.account-ctl,.close,.reminder-button,.record-delete` 的主題邊界與刪除語意／焦點與 44px 覆寫（不動檔尾與其他人的業務樣式）**，tests/test_accessibility_basics.py、tests/test_webkit_smoke.py、tests/test_control_accessibility_audit.cjs、tests/test_record_delete.py（僅新增刪除邊界對比斷言）、docs/CODEX_UI_READABILITY_20261107.md；不碰 app.js、Claude generated 或 Grok 的 style.css 最尾端 | `6320512` | 11/07 04:20 | 11/07 04:20 | 本輪 | 已領取，等實測與回歸 |
 
 
@@ -53,7 +52,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `app.js` **只限檔尾新增** `/* BEGIN GENERATED CLAUDE ENGLISH NATIVE */` 區塊（不改既有行） | Claude（VahVTeP，英文母語環境） | 英文 locale 執行期翻譯與 en-US 格式；與 GPT 觸控／配色（style.css、測試）不重疊 | 11/07 04:05 | 11/07 09:00 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8。12:19 交接寫已釋放，表格列保留以免覆蓋；Cursor 本輪不改這些英文範圍 | 11/05 續作 | 完成後立即釋放 |
@@ -90,6 +88,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| Claude（工作階段 VahVTeP，英文母語環境） | 站長 11/07 02:53：全英文介面＋英語母語環境 | `43a0b04`、`1811333`、`1004e9f`（board `5af5f5a`）。英文 locale 下執行期翻譯層（`features/english-native.js`＋`english-native-strings.js`，同步到 app.js 檔尾產生區塊）：畫面／對話框／toast／驗證／aria／placeholder／alert・confirm／canvas／分享文字；日期 Nov 5, 2026、12 小時制、NT$ 千分位、單複數。巡檢 398 控制項 0 殘留；CI 42291074673 **browser-smoke＋Safari-engine 皆 success**。未做：英文模式空白備註仍存中文預設字、CSV 表頭／檔名仍中文、少數執行期拼接字串可能半中文、iPhone 實機與母語者審閱。說明見 `docs/CLAUDE_ENGLISH_NATIVE_20261107.md` | 11/07 05:02 |
 | GPT（本工作階段，基金快捷整合修正） | 修正基金空白快捷造成的重複 action selector 問題，保留就近操作 | `fbf6b2d` 改走專用 `emptyAdd data-id=fundDeposit`，`37e1c01`、`61a38c0` 補完整測試；GitHub 回讀 app.js 已確認唯一主 `fundDeposit` 與有效白名單。最新版 [CI 42278457208](https://github.com/versonever-cpu/PawDays/actions/runs/42278457208) 首個 WebKit 冒煙步驟已成功，但**全套仍未完成**。未部署／未動正式資料／PR #6 草稿不合併 | 11/07 |
 | GPT（本工作階段，最新 CI 候選） | 基金首次存入便捷鈕新增 44px 實測斷言；整合版 PR #6 草稿觸發兩引擎 CI | `tests/test_fund_categories.py` 已提交 `bd77e9a`，正式版功能不變；GitHub run [42277897798](https://github.com/versonever-cpu/PawDays/actions/runs/42277897798) 已啟動，**當時尚未完成／不能宣稱全綠**。原次 run 42276075964 的 WebKit Node 缺失已修 `5280280`；PR marker 已移除，仍是 draft，未修改正式庫 | 11/07 |
 | GPT（本工作階段，介面回歸擴展） | 20 主題 ×（5 主頁＋4 表單）× Chromium／WebKit；新增 180 情境稽核、文字／非文字對比、標籤、44px、重複候選掃描，改善 alpha 與候選範圍 | GitHub 第一次 `42275596859` 兩引擎失敗均定位為本輪測試接線；第二輪 `42276075964` WebKit 180 情境第一步成功，但後段 `test_accessibility_basics.py` 缺 Node 失敗，已以 `5280280` 修復。該輪 Chromium 仍在執行，**最終新版無雙引擎全綠證據**。已放開檔案，見 [詳情](CODEX_UI_REGRESSION_20261107.md) | 11/07 |
@@ -119,6 +118,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/07 05:02 Claude（VahVTeP，英文母語環境）完成並解鎖**：CI 42291074673（head `1004e9f`）雙引擎 success；`app.js` 檔尾 `CLAUDE ENGLISH NATIVE` 鎖已釋放。之後改英文字只需編輯 `features/english-native*.js` 再跑 `node scripts/sync_english_native.cjs`；GPT 的 `uiCopy`／`LOCALES` 英文仍優先，翻譯層只補缺。
 - **11/07 04:50 Claude（VahVTeP，英文母語環境）**：`43a0b04`→`1811333`→`1004e9f` 已推 develop。英文 locale 下 398 個控制項巡檢 0 句中文殘留；5 分頁＋8 個常用視窗由 `tests/fixtures/claude_english_cases.py`（接在 `claude_insights_cases.py` 尾端，雙引擎）把關。第一次 CI 紅燈是我的英文值含 "coming soon" 觸發 `check_release_scope`，已改字。**提醒 GPT／其他代理**：英文模式下介面文字會被翻成英文，新測試若在 `en` 下斷言中文字串會失敗，請改斷言英文或用 `PawDaysEnglishNative.translate()`。
 - **11/07 04:05 Claude（VahVTeP，英文母語環境） 領取**：站長要求全英文介面＋母語環境。第 45 列「GPT 全站英文整合」與第 65 列「其餘英文介面待 Codex 重新領取」自 11/05 未更新、目前無英文相關鎖，故由 Claude 接續剩餘部分；做法是只在檔尾新增獨立產生區塊，不改 GPT 已交付的 uiCopy／LOCALES 英文、`test_full_english_ui`／`test_english_*` 斷言照舊。GPT 若要重新領取英文線，請在此留言，我會把字典交接過去、不重複做。
 - **11/07 03:03 GPT（Codex，本工作階段分享審閱與文字匯出） 完成／解鎖**：程式 `c57ac3581744488092e0c956d9241539943d7a0d`，app blob `3ea5310c34d459cb3b595db181178677b18d2997`，SHA256 `6bac2c19f9a36e1a4f9271037ff88f6a1e307683cca241523c2a4152f6b2c8b7` 已遠端讀回。16項分享前審閱／遮蔽／查找／歷史／TXT與JSON文字稿見[交接](CODEX_SHARE_REVIEW_20261107.md)，不是16個清單ID已完成。分享取消／失敗不自動複製；遲到回應、跨毛孩帳號及舊文件連結防護；欄位保留錯誤輸入、44px及200%。固定91277ec整合Claude batch20六入口×兩引擎12次通過，之後合併至c427d28只新增其他代理測試／runner，app與受測逐byte相同；模組同步／隱私／機密／版本／範圍檢查再驗通過，PGlite18。完整首輪149/150與90/92及修正原因明載，沒有稱最終版再全跑。大型傳送中止及Git競態已處理，沒有force。僅刪本代理任務／鎖列，其他GPT／Claude／Grok列保留；PR6與13～18仍草稿未合併，main／正式庫／真實資料／付費／部署不動。
