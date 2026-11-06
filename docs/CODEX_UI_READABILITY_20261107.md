@@ -21,3 +21,19 @@
 - 現階段功能仍有 checklist 部分完成項；本輪是回歸／可讀性改良，**不是 15 個新的完整功能**。
 
 已知歷史：Supabase 正式專案的唯讀 security advisor 檢查另見 [SUPABASE_READONLY_AUDIT_20261107.md](SUPABASE_READONLY_AUDIT_20261107.md)。不做未經批准的正式資料操作。
+
+
+## WebKit 逐元件證據與後續修正
+
+- 原始 [42280378699](https://github.com/versonever-cpu/PawDays/actions/runs/42280378699) 的 WebKit 70/70 CI 步驟通過；180情境仍有 705 nontext / 45 text / 40 touch 重複候選。從真實瀏覽器 log 取樣顯示：
+  - `button.pet-switch` 邊界約 **1.74:1**；
+  - `button.button.outline` 的紀錄總覽、首頁排序、聲音與紀錄推薦等約 **1.74:1**；
+  - `button.panel.panel-button.observation-group` 的飲食／排泄／嘔吐／護理卡約 **1.74:1**；
+  - `button.mini-link.reminder-button` 的提醒設定約 **1.67:1**；
+  - `button.button.wide[data-action=addDiary]` 與 `button.button.secondary.wide[data-action=fundGoal]` 各 **42px 高**，低於 PawDays 44px 手機目標；
+  - 深色模式 `button.avatar.avatar-button` 及 `div.walk-face` 的「文字」比值被列為 **1.66–2.18:1**，但取樣文字是彩色 `🐕` Emoji。此為使用繼承色估算彩色圖像的假陽性，不能當一般文字不足。
+- `347bba3`：針對上述確定的可見按鈕與卡片，調整 `.pet-switch`、`.panel.panel-button.observation-group`、`.mini-link.reminder-button` 的主題外框，並讓 `.button` 至少 44px 高。先前 `aeb69f7` 也補一般 `.button.secondary/.outline`、非狀態小按鈕、未選取類別與正常輸入框的主題外框。沒有改業務資料與按鈕 action。
+- `f9b07c6`：稽核器在文字對比步驟排除純 Emoji 文字節點，保留有真正字母、數字與漢字的可讀文字核查；對 avatar 仍保留非文字邊框候選供人工核對真實頭像環圈。
+- 將配色掃描擴大為每瀏覽器 **20 種 ×（5 個頁籤＋10 個視窗）＝300 個情境**，新增用藥、活動補記、存入基金、外觀、看診準備包和照護交接卡。兩引擎強制檢查主題計算後的基金 secondary/outline 按鈕、支出金額欄 3:1，以及首頁已知低對比元件、所有常見 `.button/.mini-button/.mini-link` 44px 點擊高度。
+- 最新候選 [42282214026](https://github.com/versonever-cpu/PawDays/actions/runs/42282214026) 基於 `54606de` 已啟動；查詢時兩個 CI job **尚在執行**，因此上述新 CSS、300情境及硬性 3:1/44px 斷言**尚不可標為正式通過**。
+
