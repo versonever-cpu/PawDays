@@ -120,6 +120,10 @@ with sync_playwright() as pw:
         }""")
         assert input_ratio>=3,(mode,accent,surface,input_ratio)
         page.evaluate('close()')
+        page.evaluate("meta.tab='home';render()")
+        persistent=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')}).issues
+          .filter(i=>i.kind==='nontext-contrast'&&/pet-switch|observation-group|reminder-button/.test(i.element))""")
+        assert not persistent,(mode,accent,surface,persistent[:5])
     assert audit_scans==300,audit_scans
     print('AUDIT 20 themes x (5 tabs + 10 forms) =',audit_scans,
           'report-only findings (not yet validated defects):',sorted(issue_counts.items()))
