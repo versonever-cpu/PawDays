@@ -3,9 +3,9 @@
 ## What it does
 When the app language is **English** (`currentLocale()==='en'`), every screen is shown in natural US English, even where the app source still has Chinese copy. When the language is anything else, the layer does nothing and restores any text it changed.
 
-- Source: `features/english-native.js`. The browser copy lives at the very end of `app.js` between
+- Source: `features/english-native.js` (engine, core terms, rules) and `features/english-native-strings.js` (≈1,600 long-tail messages: validation, sign-in, backup/restore, retention, custom trackers, voice studio, record summary, documents). The browser copy lives at the very end of `app.js` between
   `/* BEGIN GENERATED CLAUDE ENGLISH NATIVE … */` and `/* END GENERATED CLAUDE ENGLISH NATIVE */`.
-  Edit the feature file, then run `node scripts/sync_english_native.cjs` (`--check` to verify).
+  Edit the feature files, then run `node scripts/sync_english_native.cjs` (`--check` to verify).
 - Covers: visible text, `aria-label`, `placeholder`, `title`, `alt`, `<option>` text, toasts, empty states, validation messages, `alert/confirm/prompt`, canvas text (lost-pet poster, cards) and `navigator.share` title/text.
 - Never touches: what the user typed (inputs, textareas, contenteditable), stored records, pet names, language autonyms, `[data-no-translate]`.
 - GPT's `LOCALES.en` / `uiCopy(zh,en)` strings stay the source of truth; the layer only fills gaps. Three `LOCALES.en` notes are overridden at run time because the app is now fully English (`locale.note`, `locale.saved`, `locale.partial`).
@@ -31,5 +31,6 @@ Home · Memories · Health · Activity · Care fund (GPT's tab names) · Gotcha 
 1. In English mode, a diary or health record saved with an empty note still stores the **Chinese default note** (e.g. 今天很開心, 就醫). Lists show it in English; the edit box shows the stored Chinese. Fixing it means changing the save logic (app.js, outside this lane).
 2. Currency is NT$ only; no USD option.
 3. Downloaded CSV headers and file names are still Chinese.
-4. About 2,000 rarely-seen app.js messages (custom-tracker validation, Google/cloud sign-in errors, CSV) are not in the dictionary yet; they appear only on uncommon paths. Next batch.
+4. Static check of every Chinese string literal in app.js: 2,635 literals, about 2,200 translate as written; the rest are sentence fragments joined at run time (most of those are covered by the run-time rules). Strings built from fragments on rarely used screens may still show partly in Chinese.
 5. Not verified: iPhone Safari on a real device, review by a native English speaker.
+6. Existing tests that run the app in English and looked for Chinese text were updated in place to accept either language (`tests/test_backup_preferences_restore.py`).

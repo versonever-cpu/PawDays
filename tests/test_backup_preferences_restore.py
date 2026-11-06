@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+import re
 import os,shutil,json,zipfile,base64
 from playwright.sync_api import sync_playwright,expect
 
@@ -78,8 +79,10 @@ with TemporaryDirectory() as temp:
 
         # Optional preference apply, real files picker, reload and another device context.
         ctx,p=setup_target();form=review(p,path)
-        text=form.locator('[data-restore-review]').inner_text();assert '3 個自訂分類' in text and '3 個觀察範本' in text and '1 份文件' in text
-        assert '2 隻毛孩、1 筆紀錄、1 張照片' in text,text
+        text=form.locator('[data-restore-review]').inner_text()
+        # The target device is set to English, so the review reads in English (Claude 11/07 English-native layer).
+        if p.evaluate('currentLocale()')=='en':assert '3 custom categories' in text and '3 observation templates' in text and '1 document' in text and '2 pets, 1 record, 1 photo' in text,text
+        else:assert '3 個自訂分類' in text and '3 個觀察範本' in text and '1 份文件' in text and '2 隻毛孩、1 筆紀錄、1 張照片' in text,text
         assert_files(p,False,False)
         for width in [320,390,430]:
             p.set_viewport_size({'width':width,'height':844})
@@ -140,7 +143,7 @@ with TemporaryDirectory() as temp:
         # Changed state after review cannot be overwritten by an old confirmation.
         ctx,p=setup_target();form=review(p,path);form.locator('[name=restore_preferences]').check()
         p.evaluate("()=>localStorage.setItem(backupPreferenceKeys('guest',null,['prefs-p1']).pets[0].fund_categories,JSON.stringify([{name:'預覽後新增',active:true}]))")
-        form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_contain_text('預覽後')
+        form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_contain_text(re.compile('預覽後|after the preview'))  # zh-TW or English UI
         assert_empty(p);assert_files(p,False,False)
         assert p.evaluate("JSON.parse(localStorage.getItem(backupPreferenceKeys('guest',null,['prefs-p1']).pets[0].fund_categories))[0].name")=='預覽後新增'
         assert form.locator('[data-restore-review]').count()==0
@@ -149,7 +152,7 @@ with TemporaryDirectory() as temp:
         # A setting changes after real attachment commits: remove only newly inserted files.
         ctx,p=setup_target();form=review(p,path);form.locator('[name=restore_preferences]').check()
         p.evaluate("""()=>{const original=restoreDocumentFiles;restoreDocumentFiles=async rows=>{await original(rows);localStorage.setItem(backupPreferenceKeys('guest',null,['prefs-p1']).pets[0].fund_categories,JSON.stringify([{name:'附件讀取期間新增',active:true}]))}}""")
-        form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_contain_text('還原期間')
+        form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_contain_text(re.compile('還原期間|during the restore'))  # zh-TW or English UI
         assert_empty(p);assert_files(p,False,False)
         assert p.evaluate("JSON.parse(localStorage.getItem(backupPreferenceKeys('guest',null,['prefs-p1']).pets[0].fund_categories))[0].name")=='附件讀取期間新增'
         ctx.close();print('PASS a preference change during real IndexedDB work stops restore, cleans staged files and preserves the newer value',flush=True)
@@ -166,7 +169,7 @@ with TemporaryDirectory() as temp:
         # Auth switch during file work leaves the guest store untouched.
         ctx,p=setup_target();form=review(p,path);form.locator('[name=restore_preferences]').check();baseline=p.evaluate('JSON.stringify(Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])))')
         p.evaluate("""()=>{const original=restoreDocumentFiles;restoreDocumentFiles=async rows=>{await original(rows);meta.mode='cloud';meta.user={id:'synthetic-switched-user'}}}""")
-        form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_contain_text('帳號')
+        form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_contain_text(re.compile('帳號|account'))  # zh-TW or English UI
         assert p.evaluate('JSON.stringify(Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])))')==baseline;assert_files(p,False,False)
         assert p.evaluate('meta.mode')=='cloud' and not p.evaluate('meta.restoring')
         ctx.close();print('PASS switching to another synthetic account during restore never writes guest records/preferences or leaves new attachment bytes',flush=True)
