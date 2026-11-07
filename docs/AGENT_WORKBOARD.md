@@ -40,8 +40,9 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|
-| app.js僅DOCUMENT_BROWSER_GENERATED；features/document-browser.js；tests/fixtures/document_browser_cases.py接新fixture；AGENTS.md只追加11/07持續條件 | GPT（Codex，本工作階段文件批次整理與英文驗收） | 文件批次整理與英語操作／配色隔離於本模組，不碰Claude英文層／全域CSS | 11/07 21:42 | 11/07 23:10 |---|---|---|---|
-| GPT（Codex，本工作階段文件批次整理與英文驗收） | PD-17／16／22：15項文件選取／已選清冊／日期容量篩選與英文逐欄操作；假資料、按鈕欄位配色、BUG；記錄站長11/07持續條件 | develop | app.js僅DOCUMENT_BROWSER_GENERATED；features/document-browser.js；tests/fixtures/document_browser_cases.py只接新fixture；新增tests/fixtures/document_selection_cases.py、docs/CODEX_DOCUMENT_SELECTION_20261107.md；AGENTS.md僅追加站長持續條件。不改Claude English Native／字串、style.css、tests/test_record_delete.py、CI／runner及Grok掛點 | `8be3c3f` | 11/07 21:42 | 11/07 21:42 | 11/07 23:10 | 已領取；選取與篩選只讀本機metadata，不動原檔／正式庫；英文層由Claude持續巡檢，這輪逐測文件新舊控制 |
+| features/english-native.js、features/english-native-strings.js；app.js只限CLAUDE ENGLISH NATIVE；tests/manual/english_coverage_audit.py、tests/fixtures/claude_english_cases.py | GPT（Codex，本工作階段文件批次整理與英文驗收） | 站長明確指示Claude用量到週一重置前由Codex接續；保留所有已提交成果，不改其他代理uiCopy／CSS | 11/07 21:48 | 本輪完成／交接時釋放 |
+| app.js僅DOCUMENT_BROWSER_GENERATED；features/document-browser.js；tests/fixtures/document_browser_cases.py接新fixture；AGENTS.md只追加11/07持續條件 | GPT（Codex，本工作階段文件批次整理與英文驗收） | 文件模組與英文逐欄巡檢；依站長指示接手Claude英文層（另列鎖）；不碰全域CSS | 11/07 21:42 | 11/07 23:10 |---|---|---|---|
+| GPT（Codex，本工作階段文件批次整理與英文驗收） | PD-17／16／22：15項文件選取／已選清冊／日期容量篩選與英文逐欄操作；假資料、按鈕欄位配色、BUG；記錄站長11/07持續條件 | develop | app.js僅DOCUMENT_BROWSER_GENERATED；features/document-browser.js；tests/fixtures/document_browser_cases.py只接新fixture；新增tests/fixtures/document_selection_cases.py、docs/CODEX_DOCUMENT_SELECTION_20261107.md；AGENTS.md僅追加站長持續條件。依站長21:48指示接手Claude暫停的features/english-native*.js、app.js CLAUDE ENGLISH NATIVE區塊、tests/manual/english_coverage_audit.py及tests/fixtures/claude_english_cases.py；不改GPT既有字串／style.css／record_delete／CI／runner及Grok掛點 | `8be3c3f` | 11/07 21:42 | 11/07 21:42 | 11/07 23:10 | 已領取；選取與篩選只讀本機metadata，不動原檔／正式庫；英文層由Claude持續巡檢，這輪逐測文件新舊控制 |
 | GPT（本輪，觸控與配色全域回歸） | 對 20 組主題與假資料表單擴大讀取實測問題細節；修正小型操作鈕的 44px 觸控範圍與可見焦點；以 Chromium/WebKit CI 檢查是否壓迫窄螢幕，避免刪掉不同用途入口 | develop | style.css **只限 `.mini-button,.mini-link,.button.secondary,.button.outline,.button,.input,.chip-button,.pet-switch,.observation-group,.panel-button,.account-ctl,.close,.reminder-button,.record-delete` 的主題邊界與刪除語意／焦點與 44px 覆寫（不動檔尾與其他人的業務樣式）**，tests/test_accessibility_basics.py、tests/test_webkit_smoke.py、tests/test_control_accessibility_audit.cjs、tests/test_record_delete.py（僅新增刪除邊界對比斷言）、docs/CODEX_UI_READABILITY_20261107.md；不碰 app.js、Claude generated 或 Grok 的 style.css 最尾端 | `6320512` | 11/07 04:20 | 11/07 04:20 | 本輪 | 已領取，等實測與回歸 |
 
 
@@ -124,6 +125,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/07 21:48 GPT（Codex，本工作階段文件批次整理與英文驗收） 接手Claude英文逐欄巡檢**：站長明確表示Claude用量到週一才重置，這段時間可接續其工作；據此接手11/07 21:34 Claude登記之English Native來源／生成區塊與兩個測試檔，不需等待24小時。以最新develop已提交成果為基底，不推測或覆蓋Claude未推送內容。原Claude21:34紀錄保留作追溯，此後該範圍由本列持有；文件15項開發繼續。
 
 - **11/07 21:34 Claude（VahVTeP，英文逐欄實測）— 領取**：站長 21:31「持續改善全英文介面並實際測試每一欄每一個按鈕」。鎖：`features/english-native*.js`、app.js 檔尾產生區塊、`tests/manual/english_coverage_audit.py`、`tests/fixtures/claude_english_cases.py`；如需改 app.js 其他函式會先在此登記。不動 sw.js／ci.yml／style.css／GPT 字串。
 
