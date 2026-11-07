@@ -250,7 +250,7 @@ with sync_playwright() as pw:
     ev("window.__offlineCheckOriginal=checkOfflineShell;window.__offlineJobs=[];checkOfflineShell=()=>new Promise(resolve=>__offlineJobs.push(resolve));undefined")
     ev("window.__offlineRun=handleAction('offlineCheck');undefined")
     page.wait_for_function('__offlineJobs.length===1')
-    ev("async()=>{await handleAction('petProfile');window.__offlineNewSheet=document.querySelector('.modal')}")
+    ev("async()=>{await handleAction('petProfile',currentPet().id);window.__offlineNewSheet=document.querySelector('.modal')}")
     ev("async()=>{__offlineJobs[0](Array.from({length:4},(_,i)=>['Synthetic public check '+i,true,'']));await __offlineRun}")
     assert ev("document.querySelector('.modal')===__offlineNewSheet"),'a late offline check must not replace the current sheet'
     ev("window.__offlineRun=handleAction('offlineCheck');undefined")
@@ -264,7 +264,7 @@ with sync_playwright() as pw:
     assert 'Synthetic public check 3' in page.locator('.modal').inner_text()
     no_chinese('completed offline-check result')
     ev("checkOfflineShell=()=>new Promise((resolve,reject)=>{window.__offlineReject=reject});window.__offlineRun=handleAction('offlineCheck');undefined")
-    ev("async()=>{await handleAction('petProfile');window.__offlineErrorSheet=document.querySelector('.modal')}")
+    ev("async()=>{await handleAction('petProfile',currentPet().id);window.__offlineErrorSheet=document.querySelector('.modal')}")
     ev("async()=>{__offlineReject(Error('Synthetic late failure'));await __offlineRun;checkOfflineShell=__offlineCheckOriginal}")
     assert ev("document.querySelector('.modal')===__offlineErrorSheet"),'a late failure must not affect the newer view'
     ev('close()')
