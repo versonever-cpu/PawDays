@@ -15,12 +15,15 @@
 7. **不動 `main`、不合併 PR #6**、不改正式資料庫、不刪真實資料、不升級付費方案（同 AGENTS.md）。
 8. 時間一律寫台灣時間（UTC+8）。
 
-### 站長常設條件（11/06 起，直到功能全部開發完成）
+### 站長常設條件（11/07 21:42依最新指令更新，直到功能全部開發完成）
 站長指令是「繼續開發／執行開發清單」時，每一輪都要同時做到：
-1. 至少 **15 項新功能**；
+1. 至少 **10 項新功能**（依11/07最新指令；本輪文件整理仍以15項為目標）；
 2. 用**假資料**實際輸入驗證；
 3. 改良按鈕、欄位或顏色，讓使用更順手；
-4. **修正發現的 BUG**。
+4. **修正發現的 BUG**；
+5. 持續改善**全英文介面**，實際操作欄位與按鈕並記錄覆蓋範圍；保留使用者原文，不用僅掃描文字代替功能驗證。
+
+之後指令包含「執行開發／繼續開發／執行開發清單」即自動帶入以上條件，不需站長重述。
 
 回報時逐項列出，並分開寫「實測過」與「只寫了程式」。
 
@@ -36,7 +39,9 @@
 ## 進行中
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
-|---|---|---|---|---|---|---|---|---|
+|---|---|---|---|---|
+| app.js僅DOCUMENT_BROWSER_GENERATED；features/document-browser.js；tests/fixtures/document_browser_cases.py接新fixture；AGENTS.md只追加11/07持續條件 | GPT（Codex，本工作階段文件批次整理與英文驗收） | 文件批次整理與英語操作／配色隔離於本模組，不碰Claude英文層／全域CSS | 11/07 21:42 | 11/07 23:10 |---|---|---|---|
+| GPT（Codex，本工作階段文件批次整理與英文驗收） | PD-17／16／22：15項文件選取／已選清冊／日期容量篩選與英文逐欄操作；假資料、按鈕欄位配色、BUG；記錄站長11/07持續條件 | develop | app.js僅DOCUMENT_BROWSER_GENERATED；features/document-browser.js；tests/fixtures/document_browser_cases.py只接新fixture；新增tests/fixtures/document_selection_cases.py、docs/CODEX_DOCUMENT_SELECTION_20261107.md；AGENTS.md僅追加站長持續條件。不改Claude English Native／字串、style.css、tests/test_record_delete.py、CI／runner及Grok掛點 | `8be3c3f` | 11/07 21:42 | 11/07 21:42 | 11/07 23:10 | 已領取；選取與篩選只讀本機metadata，不動原檔／正式庫；英文層由Claude持續巡檢，這輪逐測文件新舊控制 |
 | GPT（本輪，觸控與配色全域回歸） | 對 20 組主題與假資料表單擴大讀取實測問題細節；修正小型操作鈕的 44px 觸控範圍與可見焦點；以 Chromium/WebKit CI 檢查是否壓迫窄螢幕，避免刪掉不同用途入口 | develop | style.css **只限 `.mini-button,.mini-link,.button.secondary,.button.outline,.button,.input,.chip-button,.pet-switch,.observation-group,.panel-button,.account-ctl,.close,.reminder-button,.record-delete` 的主題邊界與刪除語意／焦點與 44px 覆寫（不動檔尾與其他人的業務樣式）**，tests/test_accessibility_basics.py、tests/test_webkit_smoke.py、tests/test_control_accessibility_audit.cjs、tests/test_record_delete.py（僅新增刪除邊界對比斷言）、docs/CODEX_UI_READABILITY_20261107.md；不碰 app.js、Claude generated 或 Grok 的 style.css 最尾端 | `6320512` | 11/07 04:20 | 11/07 04:20 | 本輪 | 已領取，等實測與回歸 |
 
 
