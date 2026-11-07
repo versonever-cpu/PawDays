@@ -123,6 +123,7 @@ def run_document_selection_cases(pw, root):
 
         bound('from','2026-11-06');bound('to','2026-11-02')
         expect(pane.locator('[data-docb-kind=json]')).to_be_disabled()
+        expect(picks().first).to_be_disabled()
         click('apply-range')
         expect(pane.locator('[data-docb-error]')).to_contain_text('end date cannot be before')
         assert pane.locator('[data-docb-bound=to]').input_value()=='2026-11-02'

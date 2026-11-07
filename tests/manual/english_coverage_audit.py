@@ -94,7 +94,8 @@ with sync_playwright() as pw:
             found[key]['count'] += 1
 
     def reset(tab, pet):
-        page.evaluate("""([t,p])=>{document.querySelectorAll('dialog').forEach(d=>{try{d.close()}catch{}d.remove()});try{close()}catch{};meta.busy=false;meta.activeWalk=null;meta.tab=t;meta.currentPet=p;localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');const n=document.getElementById('toast');if(n){n.textContent='';n.classList.remove('show')}render()}""", [tab, pet])
+        page.wait_for_function("!meta.busy && !document.querySelector(\'form[data-saving=true]\')",timeout=15000)
+        page.evaluate("""([t,p])=>{document.querySelectorAll('dialog').forEach(d=>{try{d.close()}catch{}d.remove()});try{close()}catch{};meta.activeWalk=null;meta.tab=t;meta.currentPet=p;localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');const n=document.getElementById('toast');if(n){n.textContent='';n.classList.remove('show')}render()}""", [tab, pet])
 
     LIST = """(scope)=>{const root=document.querySelector(scope);if(!root)return [];return [...root.querySelectorAll('[data-action],[data-tab]')].filter(b=>b.offsetParent!==null&&!b.disabled).map((b,i)=>({i,action:b.dataset.action||('tab:'+b.dataset.tab),id:b.dataset.id||'',text:(b.innerText||b.getAttribute('aria-label')||'').trim().slice(0,30)}))}"""
     CLICK = """([scope,action,id])=>{const root=document.querySelector(scope);const b=[...root.querySelectorAll('[data-action],[data-tab]')].filter(b=>b.offsetParent!==null&&!b.disabled).find(b=>(b.dataset.action||('tab:'+b.dataset.tab))===action&&(b.dataset.id||'')===id);if(b){b.setAttribute('data-audit-click-target','1');return true}return false}"""
@@ -150,7 +151,7 @@ with sync_playwright() as pw:
                         node.select_option(value,timeout=1000)
                         if node.count():assert node.input_value()==value
                         applied.append(value)
-                    item.update(outcome='operated',options=applied)
+                    item.update(outcome='operated' if applied else 'no-selectable-option',options=applied)
                 elif spec['type']=='checkbox':
                     prior=node.is_checked();node.set_checked(not prior,timeout=1000);node.set_checked(prior,timeout=1000);item['outcome']='operated'
                 elif spec['type']=='radio':node.check(timeout=1000);item['outcome']='operated'
@@ -181,6 +182,7 @@ with sync_playwright() as pw:
         if submit.count() and submit.first.is_visible():
             try:
                 submit.first.click(timeout=2500)
+                page.wait_for_function("!meta.busy && !document.querySelector('form[data-saving=true]')",timeout=15000)
                 control_operations.append({'form':fname,'action':'submit','outcome':'clicked'})
             except Exception as exc:control_operations.append({'form':fname,'action':'submit','outcome':'click-failed','error':str(exc)[:2200]})
         return ''

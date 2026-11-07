@@ -246,6 +246,31 @@ with sync_playwright() as pw:
     assert ev('JSON.stringify(meta.state)')==before
     print('PASS English sharing: literal editable text, preview and native-share payload, stored records unchanged')
 
+    # A finished offline check cannot replace a newer sheet or a different account context.
+    ev("window.__offlineCheckOriginal=checkOfflineShell;window.__offlineJobs=[];checkOfflineShell=()=>new Promise(resolve=>__offlineJobs.push(resolve));undefined")
+    ev("window.__offlineRun=handleAction('offlineCheck');undefined")
+    page.wait_for_function('__offlineJobs.length===1')
+    ev("handleAction('petProfile');window.__offlineNewSheet=document.querySelector('.modal');undefined")
+    ev("async()=>{__offlineJobs[0](Array.from({length:4},(_,i)=>['Synthetic public check '+i,true,'']));await __offlineRun}")
+    assert ev("document.querySelector('.modal')===__offlineNewSheet"),'a late offline check must not replace the current sheet'
+    ev("window.__offlineRun=handleAction('offlineCheck');undefined")
+    page.wait_for_function('__offlineJobs.length===2')
+    ev("window.__offlinePriorUser=meta.user;window.__offlinePriorMode=meta.mode;window.__offlineScopeSheet=document.querySelector('.modal');meta.mode='cloud';meta.user={id:'synthetic-other-context'};undefined")
+    ev("async()=>{__offlineJobs[1](Array.from({length:4},(_,i)=>['Synthetic public check '+i,true,'']));await __offlineRun}")
+    assert ev("document.querySelector('.modal')===__offlineScopeSheet"),'a completed check from another context cannot show a new result'
+    ev("meta.mode=__offlinePriorMode;meta.user=__offlinePriorUser;window.__offlineRun=handleAction('offlineCheck');undefined")
+    page.wait_for_function('__offlineJobs.length===3')
+    ev("async()=>{__offlineJobs[2](Array.from({length:4},(_,i)=>['Synthetic public check '+i,true,'']));await __offlineRun;checkOfflineShell=__offlineCheckOriginal}")
+    assert 'Synthetic public check 3' in page.locator('.modal').inner_text()
+    no_chinese('completed offline-check result')
+    ev("checkOfflineShell=()=>new Promise((resolve,reject)=>{window.__offlineReject=reject});window.__offlineRun=handleAction('offlineCheck');undefined")
+    ev("handleAction('petProfile');window.__offlineErrorSheet=document.querySelector('.modal');undefined")
+    ev("async()=>{__offlineReject(Error('Synthetic late failure'));await __offlineRun;checkOfflineShell=__offlineCheckOriginal}")
+    assert ev("document.querySelector('.modal')===__offlineErrorSheet"),'a late failure must not affect the newer view'
+    ev('close()')
+    assert ev('JSON.stringify(meta.state)')==before
+    print('PASS offline check: late completion preserves newer views and account scope; current results remain English')
+
     # Switching back restores Chinese everywhere, including static chrome.
     ev("close();localStorage.setItem('pawdays-locale:'+appearanceScope(),'zh-TW');meta.tab='home';render()")
     page.wait_for_timeout(50)
