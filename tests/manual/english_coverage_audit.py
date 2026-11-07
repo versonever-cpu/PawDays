@@ -74,6 +74,7 @@ with sync_playwright() as pw:
         executable_path=shutil.which('chromium') or shutil.which('google-chrome'), args=['--no-sandbox'])
     page = browser.new_page(viewport={'width':390,'height':844},timezone_id='America/Los_Angeles',locale='en-US',service_workers='block',accept_downloads=True)
     page.route('**/*',lambda route:route.continue_() if route.request.url.startswith(origin) else route.abort())
+    page.set_default_timeout(2500)
     page.clock.set_fixed_time('2026-11-05T21:00:00-08:00')
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.dismiss())
     page.goto(origin);page.wait_for_selector('[data-action=addPet]')
@@ -93,7 +94,7 @@ with sync_playwright() as pw:
             found[key]['count'] += 1
 
     def reset(tab, pet):
-        page.evaluate("""([t,p])=>{document.querySelectorAll('dialog').forEach(d=>{try{d.close()}catch{}d.remove()});try{close()}catch{};meta.busy=false;meta.activeWalk=null;meta.tab=t;meta.currentPet=p;const n=document.getElementById('toast');if(n){n.textContent='';n.classList.remove('show')}render()}""", [tab, pet])
+        page.evaluate("""([t,p])=>{document.querySelectorAll('dialog').forEach(d=>{try{d.close()}catch{}d.remove()});try{close()}catch{};meta.busy=false;meta.activeWalk=null;meta.tab=t;meta.currentPet=p;localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');const n=document.getElementById('toast');if(n){n.textContent='';n.classList.remove('show')}render()}""", [tab, pet])
 
     LIST = """(scope)=>{const root=document.querySelector(scope);if(!root)return [];return [...root.querySelectorAll('[data-action],[data-tab]')].filter(b=>b.offsetParent!==null&&!b.disabled).map((b,i)=>({i,action:b.dataset.action||('tab:'+b.dataset.tab),id:b.dataset.id||'',text:(b.innerText||b.getAttribute('aria-label')||'').trim().slice(0,30)}))}"""
     CLICK = """([scope,action,id])=>{const root=document.querySelector(scope);const b=[...root.querySelectorAll('[data-action],[data-tab]')].filter(b=>b.offsetParent!==null&&!b.disabled).find(b=>(b.dataset.action||('tab:'+b.dataset.tab))===action&&(b.dataset.id||'')===id);if(b){b.setAttribute('data-audit-click-target','1');return true}return false}"""
@@ -106,11 +107,11 @@ with sync_playwright() as pw:
             return False
         node=page.locator('[data-audit-click-target="1"]')
         try:
-            node.click(timeout=1800)
+            node.click(timeout=5000)
             control_operations.append({'scope':scope,'action':action,'id':ident,'outcome':'clicked'})
             return True
         except Exception as exc:
-            control_operations.append({'scope':scope,'action':action,'id':ident,'outcome':'click-failed','error':str(exc).splitlines()[0]})
+            control_operations.append({'scope':scope,'action':action,'id':ident,'outcome':'click-failed','error':str(exc)[:2200]})
             return False
         finally:
             page.locator('[data-audit-click-target="1"]').evaluate_all("ns=>ns.forEach(n=>n.removeAttribute('data-audit-click-target'))")
@@ -121,13 +122,18 @@ with sync_playwright() as pw:
         if not form.count():return ''
         fields=form.locator('input,select,textarea')
         snapshot=fields.evaluate_all("ns=>ns.map((n,i)=>({index:i,name:n.name,type:n.type,tag:n.tagName,value:n.value,min:n.min,max:n.max,step:n.step,readonly:n.readOnly,disabled:n.disabled}))")
+        snapshot.sort(key=lambda n:n['tag']=='SELECT')
         for spec in snapshot:
             item={'where':where,'form':fname,'name':spec['name'],'type':spec['type'],'index':spec['index']}
-            node=form.locator('input,select,textarea').nth(spec['index'])
+            selector=spec['tag'].lower()+'[name='+json.dumps(spec['name'])+']'
+            if spec['type'] in ('checkbox','radio') and form.locator(selector).count()>1:selector+='[value='+json.dumps(spec['value'])+']'
+            node=form.locator(selector).first
             try:
-                if not node.count():item['outcome']='removed-by-an-earlier-field'
+                if not node.count() or node.evaluate('(n)=>n.type')!=spec['type']:item['outcome']='removed-by-an-earlier-field'
                 elif spec['disabled'] or spec['readonly'] or not node.is_visible():item['outcome']='hidden-disabled-or-readonly'
                 elif spec['type']=='file':item['outcome']='file-covered-by-dedicated-file-tests'
+                elif spec['name']=='locale':
+                    node.select_option('en',timeout=1200);item['outcome']='operated'
                 elif spec['tag']=='SELECT':
                     values=node.locator('option').evaluate_all('ns=>ns.filter(n=>!n.disabled).map(n=>n.value)')
                     applied=[]
@@ -153,6 +159,7 @@ with sync_playwright() as pw:
                     elif kind=='number' or node.get_attribute('inputmode') in ('decimal','numeric'):
                         low=float(spec['min'] or 0);high=float(spec['max'] or 1000000);value=str(min(high,max(low,1))).removesuffix('.0')
                     elif kind=='tel':value='0912000111'
+                    elif 'microchip' in name:value='900123456789012'
                     elif 'date' in name or name.endswith('_on'):value='2026-11-05'
                     else:value='Synthetic English input'
                     node.fill(value,timeout=1200)
@@ -163,7 +170,7 @@ with sync_playwright() as pw:
         submit=form.locator('button[type=submit],input[type=submit]')
         if submit.count() and submit.first.is_visible():
             try:submit.first.click(timeout=1800)
-            except Exception as exc:control_operations.append({'form':fname,'action':'submit','outcome':'click-failed','error':str(exc).splitlines()[0]})
+            except Exception as exc:control_operations.append({'form':fname,'action':'submit','outcome':'click-failed','error':str(exc)[:2200]})
         return ''
 
     pets = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']

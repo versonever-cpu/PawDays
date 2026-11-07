@@ -20,6 +20,27 @@ const PawDaysEnglishNative=(()=>{
     Values: {0} number · {s0} plural "s" · {@0} date · {%0} weekday date · {$0} pet name · {«0} quoted item ·
     {md0} month/day from numbers 0 and 1. */
  const D={
+ // Found by actual field entry: schedule variants, custom fields and validation feedback.
+ '每年':'Every year','下次':'Next','補登':'Past entry','星期幾':'Weekdays',
+ '每 # 天 # 次':'{1} dose{s1} every {0} day{s0}',
+ '第 # 天 #:#':'Day {0} at {1}:{2}','第 # 天':'Day {0}','第 # 次':'Dose {0}',
+ '第 # 次在第幾天':'Day for dose {0}','第 # 次的時間':'Time for dose {0}',
+ '每幾天、共幾次':'Days in cycle and total doses',
+ '例如 1 天 2 次、3 天 4 次。請照獸醫安排逐次選擇日期與時間，不會自動推算用藥間隔。':'For example, 2 doses over 1 day or 4 over 3 days. Enter each date and time as arranged by your vet. The app does not calculate dose intervals.',
+ '% 起':'from {%0}','下次 %（今天）':'Next {%0} (today)',
+ '還有 # 天':'in {0} day{s0}',
+ '每年，此次 # 次，至 @':'Every year, {0} occurrence{s0}, through {@0}',
+ '這段期間尚無支出，存入另列於收支摘要。':'No expenses in this period. Deposits are listed separately in the fund summary.',
+ '正在檢查及準備公開程式檔… 不會刪除或上傳毛孩資料。':'Checking and preparing public app files… Pet data will not be deleted or uploaded.',
+ '其他活動紀錄已補登':'Past activity logged.',
+ '上限切換正負號 ＋／−':'Upper limit: switch positive / negative + / −',
+ '下限切換正負號 ＋／−':'Lower limit: switch positive / negative + / −',
+ '例如：ml、次':'For example: mL, times','例如：每日喝水量':'For example: daily water intake',
+ '儲存追蹤項目':'Save tracked item','記錄什麼':'What would you like to track?',
+ '最多六位小數；需要負數可按正負號按鈕。這些界線不代表醫療建議。':'Up to six decimal places. Use the sign button for negative values. These limits are not medical advice.',
+ '正在開啟行事曆':'Opening the calendar','若沒有出現行程預覽':'If no event preview appears',
+ '請點下方按鈕繼續':'use the button below to continue','可在下方讀取每日明細':'View daily details below',
+ '散步 # 次':'{0} walk{s0}','玩耍 # 次':'{0} play session{s0}','其他活動 # 次':'{0} other activit{y0}',
  '正在產生圖片…':'Generating image…',
  // ── navigation, headings, common words
  '今天':'Today','昨天':'Yesterday','上個月':'Last month','下個月':'Next month','本月支出':'Spent this month','全部':'All','其他':'Other','查看':'View','開啟':'Open','編輯':'Edit','分享':'Share','切換':'Switch','取消':'Cancel','搜尋':'Search','檢查':'Check','重複':'Repeat','提醒':'Reminder','照片':'Photos','日記':'Journal','活動':'Activity','照護':'Care','用藥':'Medications','疫苗':'Vaccines','體重':'Weight','生日':'Birthday','年齡':'Age','品種':'Breed','性別':'Sex','名稱':'Name','備註':'Notes','金額':'Amount','分類':'Category','類型':'Type','日期':'Date','時間':'Time','時段':'Time of day','項目':'Item','數據':'Data','比例':'Share','次數':'Count','涵蓋':'Covers','月份':'Month','毛孩':'Pet','到':'to','從':'From','當天':'That day','待完成':'To do','使用中':'In use','未填':'Not filled in','尚無資料':'No data yet','尚未填寫':'Not filled in yet','尚未填寫日期':'No date yet','已記錄':'Recorded','未分類':'Uncategorized','正常':'Normal','多':'More','少':'Less','不確定':'Not sure','未觀察':'Not observed','未填／未確定':'Not recorded / not sure','？':'?',
@@ -104,6 +125,12 @@ const PawDaysEnglishNative=(()=>{
  if(typeof PAWDAYS_EN_STRINGS==='object')for(const k of Object.keys(PAWDAYS_EN_STRINGS))if(!Object.hasOwn(D,k))D[k]=PAWDAYS_EN_STRINGS[k];
  /* Regex rules for copy whose structure the token keys can't express. Each returns English or null. */
  const RULES=[
+  [/^未能儲存[：:]\s*(.+)$/s,m=>'Could not save: '+tx(m[1])],
+  [/^Safari 無法啟用[：:]\s*(.+)$/s,m=>'Safari could not be enabled: '+tx(m[1])],
+  [/^下次 (.+?)（今天）\s*·\s*(.+)$/,m=>'Next '+polish(m[1])+' (today) · '+tx(m[2])],
+  [/^下次 (.+)$/s,m=>'Next '+tx(m[1])],
+  [/^([\d、-]+)。遇到不存在的日期，以當月最後一天安排；下一期回到原日期。$/,m=>polish(m[1]) + '. If a date does not exist, the last day of that month is used. The next occurrence returns to the original date.'],
+  [/^固定日期：下次仍依原排程（(.+)）。這裡補記目前這一期；早於上一筆完成的歷史請至健康紀錄新增。完成會記錄到醫療時間軸。$/,m=>'Fixed dates: the next occurrence stays on the original schedule ('+tx(m[1])+'). This logs the current occurrence. Add older history in Health records. Completion appears on the medical timeline.'],
   [/^(.+?) (\d+) 筆$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+' ('+m[2]+')'}],
   [/^(.+?) (\d+) 天$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+' ('+m[2]+' day'+(m[2]==='1'?'':'s')+')'}],
   [/^和平常不同的天數：(.+)$/,m=>'Days different from usual: '+m[1].split(/[、，,]\s*/).map(x=>tx(x)).join(', ')],

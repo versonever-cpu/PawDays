@@ -108,6 +108,30 @@ with sync_playwright() as pw:
         assert tr(zh) == en, (zh, tr(zh))
     print('PASS en-US formats: Oct 20, 2026 · Thu, Nov 12 · 8:30 PM · NT$12,345 · singular/plural · pet names kept')
 
+    # Exercise the conditional medication fields that a label-only scan never opens.
+    ev("close();handleAction('addMedication')")
+    med_form=page.locator('form[data-form=medication]')
+    med_form.locator('[name=name]').fill('Synthetic schedule input')
+    for mode in ['every_n_days','weekly','once','cycle']:
+        med_form.locator('[name=repeat_kind]').select_option(mode)
+        if mode=='every_n_days':med_form.locator('[name=repeat_interval]').fill('3')
+        elif mode=='weekly':
+            for day in med_form.locator('[name=weekday]').all():day.check();day.uncheck()
+        elif mode=='cycle':
+            med_form.locator('[name=cycle_days]').fill('3');med_form.locator('[name=cycle_times]').fill('4')
+            for index,time in enumerate(['08:30','09:00','20:30','21:00']):
+                med_form.locator(f'[name=cycle_day_{index}]').select_option(str(index%3))
+                med_form.locator(f'[name=cycle_time_{index}]').fill(time)
+            assert med_form.locator('[name=cycle_day_3]').get_attribute('aria-label')=='Day for dose 4'
+            assert med_form.locator('[name=cycle_time_3]').get_attribute('aria-label')=='Time for dose 4'
+        no_chinese('conditional medication fields '+mode)
+    ev('close()')
+    assert ev('JSON.stringify(meta.state)')==before
+    assert tr('未能儲存：Enter weight in steps of 0.01 kg (10 g).')=='Could not save: Enter weight in steps of 0.01 kg (10 g).'
+    assert tr('Last 7 days · 散步 1 次 · 玩耍 2 次 · 其他活動 1 次')=='Last 7 days · 1 walk · 2 play sessions · 1 other activity'
+    assert tr('下次 11/5（四）（今天）· 每年')=='Next Thu, Nov 5 (today) · Every year'
+    print('PASS conditional English fields: all weekday toggles, explicit cycle days/times, dynamic labels and unmodified records')
+
     # Stored data and typed text never change.
     ev("close();meta.tab='diary';render();handleAction('addDiary')")
     page.wait_for_selector('#overlay textarea')
