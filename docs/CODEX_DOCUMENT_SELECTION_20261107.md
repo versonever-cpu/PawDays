@@ -31,6 +31,9 @@
 - 英文層會把文件自訂名稱「就醫」翻成英文，造成畫面與清冊內容不一致。已用兩引擎重現，再將名稱、原檔名、備註及逐字預覽標示為原文，不改儲存內容。
 - 英文層會再次翻譯手動分享草稿的唯讀預覽及原生分享payload；用啟動前安裝的分享測試介面重現，修成保持編輯文字原樣。分享取消／失敗仍沿用原有真實回饋。
 - WebKit英文走訪發現「正在產生圖片…」漏翻，補為Generating image…，不靠加長等待來隱藏。
+- 離線準備原本完成後會無條件開結果視窗，可能蓋掉使用者剛開的新畫面；新增當前視窗／mode／user／pet guard，遲到成功與失敗都不影響新內容，不改公開cache或紀錄契約。
+- 範圍尚未套用或檢查進行中時，逐列checkbox會停用，避免瀏覽器已勾選、記憶體集合卻被guard拒絕的不一致。
+- 英文護理／心情快捷不再自動填中文；摘要同時辨識舊中文與新英文前綴，不改舊筆記。
 - 原檔檢查時間改為逐文件保存；取消新一輪檢查不再讓先前成功的結果輸出空白檢查時間。選取檢查顯示本輪正確分母。
 - 文件模組內的按鈕、欄位、核取方塊及摘要使用清楚邊界與焦點；不是只靠顏色區別。20組淺深色／主色／底色實際掃描，文字4.5:1、控制邊界3:1；320／390／430px、200%與44px標籤操作區另驗。全域style.css由另一代理持有，本輪未編輯。
 
@@ -40,11 +43,23 @@
 
 Claude原英文腳本基準：Chromium／WebKit各457控制項，後者發現1處圖片等待文案；該腳本原本只用JS填空欄，不能稱逐欄驗收。新版改成隔離localhost、實際點擊與fill／check／select_option，輸出每欄操作結果、失敗與跳過原因。可達狀態範圍與檔案／登入／原生介面限制會明列，沒有以零中文掃描代替功能測試。
 
-完整回歸、操作報告數量與最終固定來源於測試完成後補列；尚未完成不列通過。
+### 實際完成結果與固定來源
+
+- **47fb2cb**：重建既有runner的精確命令清單，以獨立日誌完整執行 **151/151**，包括全按鈕sweep入口；同版WebKit CI清單完整 **92/92**。未中止或跳過。PGlite既有17支＋v39檢查／回滾／再套用1支，合計 **18支通過**，未碰正式庫。
+- **4910a81**：英語動態文案補齊後，reports_themes、preferences_and_fund、record_delete、english_weight_reminders、locale_numpad_theme、reminder_choices_activity六入口×兩引擎，**12次全過**，包含先前錄音／文件／Claude整合。不是宣稱最新原始碼重新全跑151／92。
+- **47ece54**產品來源：文件fixture在兩引擎通過包含待套用範圍時逐列禁用；同版原生英文fixture後續以正確替代視窗參數重驗兩引擎通過，含遲到成功／失敗／帳號context及正常結果。測試最初漏await並漏傳petProfile的毛孩ID，已修正設置、保留原斷言；原4910a81以同一修正後測試確認失敗，修正版通過，未把測試設置錯誤當成功。
+- **1d38b59**：新增護理／心情快捷的locale預填、舊中文與新英文護理日記摘要相容；原生英文fixture兩引擎再次完整通過，四個Unicode-ID快捷逐一點擊、實際保存假日記與清理、心情快捷、週期／星期欄位、US$、原文分享及離線檢查均覆蓋。
+- 最終廣泛英文巡檢（產品app為47ece54）：**Chromium／WebKit各401次走訪、877次實際click紀錄、357次欄位操作，0中文UI殘留、0page error、0click失敗、0填欄失敗**。重開、送出或同一欄位多次操作各自計數，不能說有877個不同按鈕。收合區會先實際展開；停用與重設後已不在該狀態的控制另列，不當作已點擊。四個護理快捷因Unicode CSS定位器漏選，修正定位器後由上述1d38b59補充測試實點；medCalendar在該狀態不可用，實機Calendar未驗。
+- 每欄／每鈕分類與次數見 [英文操作證據JSON](CODEX_ENGLISH_CONTROL_COVERAGE_20261107.json)。主要範圍為本機可達狀態及兩層視窗；檔案、登入、硬體與原生介面依各獨立測試／未驗限制判讀，沒有宣稱所有可能狀態或真人帳號已驗收。
+- 最終JS語法、七個生成模組、隱私／機密／依賴／版本／發布範圍與測試清單核對均通過。既有26處「尚未開通」仍是開發／發布缺口；未勾完成。五張合成文件畫面已人工檢視（收合、選取、檔案、錯誤、深色）。
+
+上述十五項皆有實際偽資料驗證，沒有只寫程式就列通過的新功能。這輪補修的原文與英文預填有先失敗、後通過的證據；唯讀工具前後metadata／meta.state／原檔bytes相同。
+
+最終App Git blob：`41cdbb65b52a1d207296604a485337ddcf5246ea`；SHA-256：`49e883c43a6e8c26ab4fc6a5e441e7323137476b918d41532d661427ad085c1a`。發布提交與最新develop SHA見共享工作板完成列。
 
 ## 交接與限制
 
-只改app.js的DOCUMENT_BROWSER_GENERATED及接手的CLAUDE ENGLISH NATIVE兩個區塊，保留其他位元組；來源為features/document-browser.js與features/english-native.js。請各自執行sync腳本，不用整份舊app覆蓋。文件fixture只追加新fixture呼叫，Claude英文fixture保留原斷言並新增啟動前分享介面驗證。
+只改app.js的DOCUMENT_BROWSER_GENERATED及接手的CLAUDE ENGLISH NATIVE兩個區塊，另依看板領取offlineCheck action的遲到結果guard、groomingDiary／moodDiary預填及groomingTile中英前綴辨識；其餘位元組保留。來源模組為features/document-browser.js與features/english-native.js。請各自執行sync腳本，不用整份舊app覆蓋。文件fixture只追加新fixture呼叫，Claude英文fixture保留原斷言並新增啟動前分享介面驗證。
 
 執行範例：`python3 tests/test_preferences_and_fund.py`、`python3 tests/fixtures/claude_english_cases.py`，以及`PAWDAYS_BROWSER=webkit`。英文逐欄報告：`python3 tests/manual/english_coverage_audit.py --out /tmp/english-fields.json --max 0`。先讀develop最新工作板再接手。
 
