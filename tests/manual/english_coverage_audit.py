@@ -106,8 +106,8 @@ with sync_playwright() as pw:
         if scope in ('#screen','.topbar') and page.locator('.modal').count():page.evaluate('close()')
         attribute='data-tab' if action.startswith('tab:') else 'data-action'
         value=action[4:] if action.startswith('tab:') else action
-        selector='['+attribute+'='+json.dumps(value)+']'
-        selector+='[data-id='+json.dumps(ident)+']' if ident else ':is(:not([data-id]),[data-id=""])'
+        selector='['+attribute+'='+json.dumps(value,ensure_ascii=False)+']'
+        selector+='[data-id='+json.dumps(ident,ensure_ascii=False)+']' if ident else ':is(:not([data-id]),[data-id=""])'
         # A semantic locator survives legitimate rerenders; a temporary DOM marker does not.
         node=page.locator(scope).first.locator(selector).first
         if not node.count():

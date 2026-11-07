@@ -1776,8 +1776,9 @@ function dailyMissingModal(){
  (missing.length?missing.map(([kind,spec])=>'<button type="button" class="button outline wide" data-action="observation" data-id="'+kind+'">'+spec.emoji+' '+esc(reminderKindLabel(kind))+' · '+esc(uiCopy('前往記錄','Record'))+'</button>').join(''):'<div class="card-note">'+esc(dailyReminderSettings().kinds.length?uiCopy('今天所選項目都有明確觀察紀錄。','All selected items have an observation recorded today.'):uiCopy('尚未選擇要提醒的項目。','No reminder items selected yet.'))+'</div>'));
 }
 function groomingTile(){
- const last=owned('diary_entries').filter(d=>String(d.note||'').startsWith('美容／護理｜')).sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on))[0];
- const what=last?String(last.note).slice(6).split(/\n/)[0]:'';
+ const prefixes=['美容／護理｜','Grooming / care | '];
+ const last=owned('diary_entries').filter(d=>prefixes.some(prefix=>String(d.note||'').startsWith(prefix))).sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on))[0];
+ const what=last?String(last.note).slice(prefixes.find(prefix=>String(last.note).startsWith(prefix)).length).split(/\n/)[0]:'';
  return '<button type="button" class="panel panel-button observation-group grooming" data-action="groomingMenu"><strong>✂️ 美容護理 <span class="record-plus" aria-hidden="true">＋</span></strong><span class="desc">'+esc(last?'上次 '+what+' · '+mdText(last.occurred_on):'還沒有紀錄')+'</span><span class="observation-last">洗澡、剪指甲、刷牙、梳毛</span></button>';
 }
 function observationToday(){
@@ -5685,8 +5686,8 @@ if(action==='foodObservation'){if(!['乾糧','罐頭','零食','其他食物'].i
 if(action==='medicalMenu')return modal('用藥／醫療','<button class="button outline wide" data-action="addMedication">💊 用藥／驅蟲備忘</button><button class="button outline wide" data-action="addHealth">🩺 看診／疫苗／檢查紀錄</button><p class="smallprint">依獸醫指示自行填寫，不提供用藥或疫苗療程建議。</p>');
 if(action==='recordRecommendations')return recordRecommendations();
 if(action==='groomingMenu')return modal('美容／護理','<p class="smallprint">以生活日記保存，不建立醫療或固定排程。</p>'+['洗澡','剪指甲','刷牙','梳毛'].map(label=>'<button type="button" class="button outline wide" data-action="groomingDiary" data-id="'+label+'">'+label+'</button>').join(''));
-if(action==='groomingDiary'){if(!['洗澡','剪指甲','刷牙','梳毛'].includes(id))throw Error('護理項目不正確');openModal('addDiary');document.querySelector('form[data-form=diary] [name=note]').value='美容／護理｜'+id+'\n';return}
-if(action==='moodDiary'){openModal('addDiary');document.querySelector('form[data-form=diary] [name=note]').value='心情／睡眠｜\n';return}
+if(action==='groomingDiary'){if(!['洗澡','剪指甲','刷牙','梳毛'].includes(id))throw Error('護理項目不正確');openModal('addDiary');document.querySelector('form[data-form=diary] [name=note]').value=isEnglishUI()?'Grooming / care | '+({洗澡:'Bath',剪指甲:'Nail trim',刷牙:'Toothbrushing',梳毛:'Brushing'})[id]+'\n':'美容／護理｜'+id+'\n';return}
+if(action==='moodDiary'){openModal('addDiary');document.querySelector('form[data-form=diary] [name=note]').value=isEnglishUI()?'Mood / sleep | \n':'心情／睡眠｜\n';return}
 if(action==='observation')return observationForm(id);
 if(action==='editObservation'){
  const row=observationRows().find(r=>r.id===id);if(!row)throw Error('找不到目前毛孩的觀察');

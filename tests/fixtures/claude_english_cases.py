@@ -3,7 +3,7 @@ Checks: generated block in sync; English UI has no Chinese copy on the main tabs
 en-US dates / 12-hour times; stored data and typed text never change; switching back restores Chinese;
 alert/confirm and canvas text go through the same translator."""
 from pathlib import Path
-import os, re, shutil, tempfile
+import os, re, shutil, tempfile, json
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
@@ -131,6 +131,30 @@ with sync_playwright() as pw:
     assert tr('Last 7 days · 散步 1 次 · 玩耍 2 次 · 其他活動 1 次')=='Last 7 days · 1 walk · 2 play sessions · 1 other activity'
     assert tr('下次 11/5（四）（今天）· 每年')=='Next Thu, Nov 5 (today) · Every year'
     print('PASS conditional English fields: all weekday toggles, explicit cycle days/times, dynamic labels and unmodified records')
+
+    # Audit Unicode-ID shortcuts through actual clicks; app-generated defaults must be English.
+    ev("window.__englishShortcutDiary=JSON.stringify(meta.state.diary_entries);meta.state.diary_entries.push({id:'dddddddd-0000-4000-8000-000000000099',pet_id:currentPet().id,occurred_on:'2026-01-01',mood:'calm',note:'美容／護理｜梳毛\\nLegacy synthetic note',created_at:'2026-01-01T00:00:00Z'});close();meta.tab='health';render()")
+    assert 'Brushing' in page.locator('#screen .grooming .desc').inner_text(),'legacy Chinese grooming notes must remain discoverable'
+    for index,(zh,en) in enumerate([('洗澡','Bath'),('剪指甲','Nail trim'),('刷牙','Toothbrushing'),('梳毛','Brushing')]):
+        page.locator('#screen [data-action=groomingMenu]').click()
+        page.locator('[data-action=groomingDiary][data-id='+json.dumps(zh,ensure_ascii=False)+']').click()
+        form=page.locator('form[data-form=diary]')
+        assert form.locator('[name=note]').input_value()=='Grooming / care | '+en+'\n'
+        if index==0:
+            form.locator('[name=note]').fill('Grooming / care | Bath\nSynthetic grooming entry')
+            prior=ev('meta.state.diary_entries.length')
+            form.locator('button[type=submit]').click()
+            page.wait_for_function('n=>meta.state.diary_entries.length===n+1',arg=prior)
+            page.wait_for_function("!meta.busy && !document.querySelector('form[data-saving=true]')")
+            ev("meta.tab='health';render()")
+            assert 'Bath' in page.locator('#screen .grooming .desc').inner_text(),'new English notes must still appear as the latest grooming record'
+        else:ev('close()')
+    page.locator('#screen [data-action=recordRecommendations]').click()
+    page.locator('.modal [data-action=moodDiary]').click()
+    assert page.locator('form[data-form=diary] [name=note]').input_value()=='Mood / sleep | \n'
+    ev("close();meta.state.diary_entries=JSON.parse(__englishShortcutDiary);saveGuest();render()")
+    assert ev('JSON.stringify(meta.state)')==before
+    print('PASS English shortcuts: four Unicode-ID grooming buttons, mood prefill, real saved English note and latest-record recognition')
 
     # Stored data and typed text never change.
     ev("close();meta.tab='diary';render();handleAction('addDiary')")
