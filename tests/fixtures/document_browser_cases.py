@@ -180,3 +180,6 @@ def run_document_browser_cases(pw, root):
         expect(page.locator('[data-docb-entry]')).to_have_count(0)
         assert not errors,errors
         print('PASS document browser: new inventory tools, real files, failure recovery, phone layout and unchanged originals',flush=True)
+
+    from fixtures.document_selection_cases import run_document_selection_cases
+    run_document_selection_cases(pw,root)

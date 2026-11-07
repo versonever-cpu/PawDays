@@ -97,3 +97,9 @@ Implement/test routine work directly when authorized. Report what was actually t
 ## 2026-11-05 Claude ＆ GPT shared workboard (mandatory)
 - Before starting and after every push, read and update `docs/AGENT_WORKBOARD.md` on `develop`. Claim the task and lock shared files (`app.js`, `style.css`, `index.html`, `sw.js`, `backup.js`, `AGENTS.md`, `.github/workflows/*`, `supabase/patches/*`) there first; push the board before editing code.
 - Never edit a file another agent holds a lock on; locks older than 24 hours may be taken over only with a note in the board's handoff log. Never force-push; on rejection fetch, merge and re-test.
+
+## 2026-11-07 standing development conditions (latest owner direction)
+- Every instruction to execute or continue development automatically includes at least ten new functions, actual synthetic-data entry and verification, improvements to buttons/fields/colours, and fixes for bugs found. Do not require the owner to repeat these conditions.
+- Continue improving the full English interface. Exercise fields and buttons, retain original user content, and record exactly what was operated and what remains unverified; a text scan alone is not functional acceptance.
+- Report new functions individually, distinguish executed tests from code-only work, and keep the shared develop workboard current before editing and after pushing. Existing production/main/billing guardrails remain.
+- The owner explicitly asks Codex to continue Claude's paused work while Claude's usage is exhausted until Monday. Record each takeover and its exact files on the workboard, preserve Claude's submitted changes, and do not assume access to unpublished work.

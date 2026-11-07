@@ -20,6 +20,7 @@ const PawDaysEnglishNative=(()=>{
     Values: {0} number · {s0} plural "s" · {@0} date · {%0} weekday date · {$0} pet name · {«0} quoted item ·
     {md0} month/day from numbers 0 and 1. */
  const D={
+ '正在產生圖片…':'Generating image…',
  // ── navigation, headings, common words
  '今天':'Today','昨天':'Yesterday','上個月':'Last month','下個月':'Next month','本月支出':'Spent this month','全部':'All','其他':'Other','查看':'View','開啟':'Open','編輯':'Edit','分享':'Share','切換':'Switch','取消':'Cancel','搜尋':'Search','檢查':'Check','重複':'Repeat','提醒':'Reminder','照片':'Photos','日記':'Journal','活動':'Activity','照護':'Care','用藥':'Medications','疫苗':'Vaccines','體重':'Weight','生日':'Birthday','年齡':'Age','品種':'Breed','性別':'Sex','名稱':'Name','備註':'Notes','金額':'Amount','分類':'Category','類型':'Type','日期':'Date','時間':'Time','時段':'Time of day','項目':'Item','數據':'Data','比例':'Share','次數':'Count','涵蓋':'Covers','月份':'Month','毛孩':'Pet','到':'to','從':'From','當天':'That day','待完成':'To do','使用中':'In use','未填':'Not filled in','尚無資料':'No data yet','尚未填寫':'Not filled in yet','尚未填寫日期':'No date yet','已記錄':'Recorded','未分類':'Uncategorized','正常':'Normal','多':'More','少':'Less','不確定':'Not sure','未觀察':'Not observed','未填／未確定':'Not recorded / not sure','？':'?',
  '一':'Mon','二':'Tue','三':'Wed','四':'Thu','五':'Fri','六':'Sat','日':'Sun','天':'days','週':'weeks','個月':'months','年':'years',
@@ -245,7 +246,7 @@ const PawDaysEnglishNative=(()=>{
  const original=new Map();// node -> original text / attribute map
  function active(){try{return currentLocale()==='en'}catch{return false}}
  function remember(node,key,value){let m=original.get(node);if(!m){m={};original.set(node,m)}if(!(key in m))m[key]=value}
- function doText(n){const el=n.parentElement;if(!el||el.closest('script,style,[contenteditable],[data-no-translate],.locale-choices span'))return;if(el.closest('textarea')&&!el.closest('#care-handoff-text'))return;const v=n.nodeValue;if(!v||!NEED.test(v))return;const t=tx(v);if(t!==v){remember(n,'#text',v);n.nodeValue=t;if(el.id==='care-handoff-text'&&el.value===v)el.value=t}}
+ function doText(n){const el=n.parentElement;if(!el||el.closest('script,style,[contenteditable],[data-no-translate],[data-sr-preview-text],.sr-file-content,.locale-choices span'))return;if(el.closest('textarea')&&!el.closest('#care-handoff-text'))return;const v=n.nodeValue;if(!v||!NEED.test(v))return;const t=tx(v);if(t!==v){remember(n,'#text',v);n.nodeValue=t;if(el.id==='care-handoff-text'&&el.value===v)el.value=t}}
  const ATTRS=['aria-label','placeholder','title','alt'];
  function doAttrs(el){if(el.closest&&el.closest('[data-no-translate],.locale-choices'))return;for(const a of ATTRS){const v=el.getAttribute?.(a);if(v&&NEED.test(v)){const t=tx(v);if(t!==v){remember(el,a,v);el.setAttribute(a,t)}}}}
  function walk(root){
@@ -287,7 +288,7 @@ const PawDaysEnglishNative=(()=>{
   const C=window.CanvasRenderingContext2D?.prototype;
   if(C&&!C.__en){for(const k of ['fillText','strokeText','measureText']){const f=C[k];if(typeof f!=='function')continue;C[k]=function(text,...rest){return f.call(this,active()&&typeof text==='string'?tx(text):text,...rest)}}C.__en=true}
   const nav=window.navigator;
-  if(nav?.share&&!nav.share.__en){const f=nav.share.bind(nav);const g=d=>f(active()&&d?{...d,...(d.title?{title:tx(d.title)}:{}),...(d.text?{text:tx(d.text)}:{})}:d);g.__en=true;try{nav.share=g}catch{}}
+  if(nav?.share&&!nav.share.__en){const f=nav.share.bind(nav);const g=d=>{const editor=document.querySelector('#care-handoff-text');const authoredDraft=editor&&typeof d?.text==='string'&&d.text===editor.value;return f(active()&&d&&!authoredDraft?{...d,...(d.title?{title:tx(d.title)}:{}),...(d.text?{text:tx(d.text)}:{})}:d)};g.__en=true;try{nav.share=g}catch{}}
  }
  function install(){
   if(typeof document==='undefined'||typeof MutationObserver==='undefined')return;

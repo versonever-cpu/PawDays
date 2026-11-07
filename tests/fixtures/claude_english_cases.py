@@ -37,6 +37,8 @@ with sync_playwright() as pw:
     browser = pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER') == 'webkit' else pw.chromium.launch(
         executable_path=shutil.which('chromium') or shutil.which('google-chrome'), args=['--no-sandbox'])
     page = browser.new_page(viewport={'width': 390, 'height': 844}, timezone_id='America/New_York', locale='en-US')
+    # Install a native-share adapter before app startup so the real English wrapper is exercised.
+    page.add_init_script("window.__englishNativeShares=[];Object.defineProperty(navigator,'share',{configurable:true,writable:true,value:async data=>{__englishNativeShares.push(data)}})")
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     dialogs = []
@@ -206,6 +208,19 @@ with sync_playwright() as pw:
       s.diary_entries=s.diary_entries.filter(r=>keep.has(r.id));s.health_records=s.health_records.filter(r=>r.id==='aaaaaaaa-0000-4000-8000-000000000001');
       s.fund_transactions=s.fund_transactions.filter(r=>r.id==='ffffffff-0000-4000-8000-000000000001');s.pets=s.pets.filter(p=>p.id==='11111111-1111-4111-8111-111111111111');meta.currentPet=s.pets[0].id;saveGuest();close();render()}""")
     before = ev('JSON.stringify(meta.state)')
+
+    # User-edited sharing text and exact previews must survive the English wrapper unchanged.
+    ev("shareTextModal('分享文字','Generated English draft','Review the draft')")
+    page.locator('#care-handoff-text').fill('今天很開心\n就醫\n原文 🐾')
+    page.locator('.sr-tools>summary').click()
+    page.locator('[data-sr-preview]>summary').click()
+    assert page.locator('[data-sr-preview-text]').text_content()=='今天很開心\n就醫\n原文 🐾'
+    page.locator('[data-action=shareCareText]').click()
+    page.wait_for_function('__englishNativeShares.length===1')
+    assert ev('__englishNativeShares[0].text')=='今天很開心\n就醫\n原文 🐾','English must never rewrite an edited draft during native sharing'
+    ev('close()')
+    assert ev('JSON.stringify(meta.state)')==before
+    print('PASS English sharing: literal editable text, preview and native-share payload, stored records unchanged')
 
     # Switching back restores Chinese everywhere, including static chrome.
     ev("close();localStorage.setItem('pawdays-locale:'+appearanceScope(),'zh-TW');meta.tab='home';render()")
