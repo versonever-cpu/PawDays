@@ -102,11 +102,18 @@ with sync_playwright() as pw:
     SUBMIT = """async(fname)=>{const m=document.querySelector('dialog[open]')||document.querySelector('.modal');const f=m&&m.querySelector('form[data-form="'+fname+'"]');if(!f)return '';try{await handleSubmit(f);return ''}catch(e){return String(e&&e.message||'')}}"""
 
     def click_control(scope,action,ident):
+        if scope in ('#screen','.topbar') and page.locator('.modal').count():page.evaluate('close()')
         if not page.evaluate(CLICK,[scope,action,ident]):
             control_operations.append({'scope':scope,'action':action,'id':ident,'outcome':'not-present-after-reset'})
             return False
         node=page.locator('[data-audit-click-target="1"]')
         try:
+            # offsetParent also lists controls inside closed disclosures. Open their summaries first.
+            ancestors=node.evaluate('n=>{const a=[];for(let p=n.parentElement;p;p=p.parentElement)if(p.tagName==="DETAILS"&&!p.open)a.push(p);a.reverse().forEach((p,i)=>p.dataset.auditDisclosure=String(i));return a.length}')
+            for index in range(ancestors):page.locator(f'details[data-audit-disclosure="{index}"] > summary').click(timeout=2500)
+            if not node.is_enabled():
+                control_operations.append({'scope':scope,'action':action,'id':ident,'outcome':'disabled-in-current-state'})
+                return False
             node.click(timeout=5000)
             control_operations.append({'scope':scope,'action':action,'id':ident,'outcome':'clicked'})
             return True
@@ -114,7 +121,8 @@ with sync_playwright() as pw:
             control_operations.append({'scope':scope,'action':action,'id':ident,'outcome':'click-failed','error':str(exc)[:2200]})
             return False
         finally:
-            page.locator('[data-audit-click-target="1"]').evaluate_all("ns=>ns.forEach(n=>n.removeAttribute('data-audit-click-target'))")
+            page.locator('[data-audit-click-target],[data-audit-disclosure]').evaluate_all("ns=>ns.forEach(n=>{n.removeAttribute('data-audit-click-target');n.removeAttribute('data-audit-disclosure')})")
+            if len(control_operations)%50==0:print('audit progress: controls='+str(len(control_operations))+' fields='+str(len(field_operations)),flush=True)
 
     def fill_fields(fname,where):
         sheet=page.locator('dialog[open],.modal').last
@@ -167,9 +175,13 @@ with sync_playwright() as pw:
                     item.update(outcome='operated',input=value)
             except Exception as exc:item.update(outcome='operation-failed',error=str(exc).splitlines()[0])
             field_operations.append(item)
-        submit=form.locator('button[type=submit],input[type=submit]')
+        for disabled in form.locator('button[type=submit]:disabled,input[type=submit]:disabled').all():
+            control_operations.append({'form':fname,'action':'submit','outcome':'disabled-in-current-state','label':disabled.text_content()})
+        submit=form.locator('button[type=submit]:enabled:not([data-med-calendar]),input[type=submit]:enabled')
         if submit.count() and submit.first.is_visible():
-            try:submit.first.click(timeout=1800)
+            try:
+                submit.first.click(timeout=2500)
+                control_operations.append({'form':fname,'action':'submit','outcome':'clicked'})
             except Exception as exc:control_operations.append({'form':fname,'action':'submit','outcome':'click-failed','error':str(exc)[:2200]})
         return ''
 
