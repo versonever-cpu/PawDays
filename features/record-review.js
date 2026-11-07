@@ -147,7 +147,7 @@ const PawDaysRecordReview = (() => {
     const n=dayNumber(f.to)-dayNumber(f.from)+1,previous={from:shift(f.from,-n),to:shift(f.from,-1)},rows=within(s.rows,f.from,f.to,f.sources),prior=within(s.rows,previous.from,previous.to,f.sources);
     return {filters:f,previous,rows,prior,coverage:coverage(rows,f.from,f.to),observations:[observationStats(rows),observationStats(prior)],weights:[weightStats(rows),weightStats(prior)],activities:[activityStats(rows),activityStats(prior)],funds:[fundStats(rows),fundStats(prior)],categories:[categoryStats(rows),categoryStats(prior)]};
   }
-  function money(value){const n=BigInt(value),abs=n<0n?-n:n;return (n<0n?'−':'')+(BASE==='USD'?cv('US$','$'):'NT$')+(abs/100n).toLocaleString('en-US')+'.'+String(abs%100n).padStart(2,'0');}
+  function money(value){const n=BigInt(value),abs=n<0n?-n:n;return (n<0n?'−':'')+(BASE==='USD'?'US$':'NT$')+(abs/100n).toLocaleString('en-US')+'.'+String(abs%100n).padStart(2,'0');}
   function duration(value){const n=BigInt(value);return String(n/60n)+cv(' 分 ',' min ')+String(n%60n)+cv(' 秒',' sec');}
   function statusName(row){
     if(row.type==='medication')return row.status==='taken'?cv('已給','Given'):row.status==='skipped'?cv('略過','Skipped'):cv('未確認','Unconfirmed');

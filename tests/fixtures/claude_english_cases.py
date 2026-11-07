@@ -40,7 +40,8 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     dialogs = []
-    page.on('dialog', lambda d: (dialogs.append(d.message), d.dismiss()))
+    accept_dialogs = []  # push True to accept the next dialog instead of dismissing it
+    page.on('dialog', lambda d: (dialogs.append(d.message), d.accept() if accept_dialogs and accept_dialogs.pop() else d.dismiss()))
     page.goto(url)
     page.wait_for_function("typeof meta==='object'&&typeof PawDaysEnglishNative==='object'")
     ev = page.evaluate
@@ -100,7 +101,7 @@ with sync_playwright() as pw:
                    ('• Fake supplement | Test | Every day 8:00 AM · Thu, Nov 5 起至 Thu, Nov 5 | After meals | 近 7 天有吃 1/2 次',
                     '• Fake supplement | Test | Every day 8:00 AM · from Thu, Nov 5 to Thu, Nov 5 | After meals | given 1 of 2 doses in the last 7 days'),
                    ('已帶入上次: Poop (Well formed). 時間仍是這次, 請核對後儲存.', 'Filled in from last time: Poop (Well formed). The time stays as this entry’s — check it, then save.'),
-                   ('上次 1 kg（1000 g） · 11/5', 'Last: 1 kg (1,000 g) · Nov 5'), ('已存入 US$12.50', 'Added $12.50'), ('金額 US$', 'Amount ($)'),
+                   ('上次 1 kg（1000 g） · 11/5', 'Last: 1 kg (1,000 g) · Nov 5'), ('已存入 US$12.50', 'Added US$12.50'), ('金額 US$', 'Amount (US$)'),
                    ('群組「Pals」共同支出 NT$300・Food', 'Group “Pals” shared expense NT$300 · Food')]:
         assert tr(zh) == en, (zh, tr(zh))
     print('PASS en-US formats: Oct 20, 2026 · Thu, Nov 12 · 8:30 PM · NT$12,345 · singular/plural · pet names kept')
@@ -133,7 +134,7 @@ with sync_playwright() as pw:
     page.locator('#overlay input[name=occurred_on]').fill('2026-11-05')
     submit_sheet()
     new_diary = ev("JSON.stringify(meta.state.diary_entries.filter(r=>r.occurred_on==='2026-11-05').map(r=>r.note))")
-    assert new_diary == '["Happiness Moment"]', new_diary
+    assert new_diary == '["Happy"]', new_diary
     ev("close();meta.tab='health';render();handleAction('addHealth')")
     page.wait_for_selector('#overlay select[name=kind]')
     page.select_option('#overlay select[name=kind]', 'visit')
@@ -142,11 +143,17 @@ with sync_playwright() as pw:
     # An older Chinese default opens in English for editing; the record itself is untouched until saved.
     ev("close();handleAction('editDiary','dddddddd-0000-4000-8000-000000000001')")
     page.wait_for_selector('#overlay textarea')
-    assert ev("document.querySelector('#overlay textarea').value") == 'Happiness Moment'
+    assert ev("document.querySelector('#overlay textarea').value") == 'Happy'
+    # Notes saved earlier with the older '… Moment' wording still read back in Chinese.
+    assert ev("['Happiness Moment','Sleepy Moment','📷 Photo Memory','今天很開心'].map(noteForLocale).join('|')") == 'Happy|Tired|📷 Memory|Happy'
+    ev("(()=>{const d=document.createElement('p');d.id='legacy-note';d.textContent='Happiness Moment';document.querySelector('#screen').append(d)})()")
+    page.wait_for_timeout(60)
+    assert ev("document.querySelector('#legacy-note').textContent") == 'Happy', 'older Moment notes should read as the one-word default'
+    ev("document.querySelector('#legacy-note').remove()")
     assert ev("meta.state.diary_entries[0].note") == NOTE
-    print('PASS English mode saves English default notes (Happiness Moment, Vet visit); old Chinese defaults edit in English')
+    print('PASS English mode saves English default notes (Happy, Vet visit); old Chinese defaults edit in English')
 
-    # US dollars: one currency per pet, cents allowed, never converted.
+    # US dollars: one currency per pet, cents allowed, never converted; always labelled US$.
     ev("close();meta.state.pets.push({id:'22222222-2222-4222-8222-222222222222',name:'Mochi',species:'dog',joined_on:'2025-01-01',fund_target_minor:50000,profile_details:{},created_at:'2025-01-01T00:00:00Z'});saveGuest();meta.currentPet='22222222-2222-4222-8222-222222222222';meta.tab='fund';render();handleAction('fundGoal')")
     page.wait_for_selector('#overlay select[name=currency]')
     no_chinese('sheet fundGoal')
@@ -161,12 +168,28 @@ with sync_playwright() as pw:
     assert ev("meta.state.fund_transactions.filter(r=>r.pet_id===currentPet().id).map(r=>r.amount_minor)") == [1250]
     ev("close();meta.tab='fund';render()")
     fund_usd = visible_text()
-    assert '$12.50' in fund_usd and 'NT$' not in fund_usd and 'US$' not in fund_usd, [l for l in fund_usd.split('\n') if '$' in l]
+    assert 'US$12.50' in fund_usd and 'NT$' not in fund_usd and not re.search(r'(?<!US)\$\d', fund_usd), [l for l in fund_usd.split('\n') if '$' in l]
     no_chinese('tab fund (USD)')
     ev("close();handleAction('fundGoal')")
-    page.wait_for_timeout(80)
-    assert ev("!document.querySelector('#overlay select[name=currency]')"), 'currency must lock after the first fund record'
-    assert 'US dollar' in visible_text()
+    page.wait_for_selector('#overlay select[name=currency]')
+    assert ev("document.querySelector('#overlay select[name=currency]').selectedOptions[0].textContent") == 'US dollar (US$)'
+    assert ev("document.querySelector('#overlay [data-currency-warning]').hidden")
+    page.select_option('#overlay select[name=currency]', 'TWD')
+    assert not ev("document.querySelector('#overlay [data-currency-warning]').hidden"), 'changing currency must show the no-conversion notice'
+    no_chinese('sheet fundGoal currency notice')
+    n_dialogs = len(dialogs)
+    submit_sheet()  # dismissed confirm: nothing changes
+    assert len(dialogs) == n_dialogs + 1 and dialogs[-1].startswith('Change the fund currency from US$ to NT$?') and 'not converted' not in dialogs[-1] and '1 logged amount and' in dialogs[-1], dialogs[-1:]
+    assert ev("currentPet().profile_details.currency") == 'USD'
+    accept_dialogs.append(True)
+    submit_sheet()
+    assert ev("currentPet().profile_details.currency") == 'TWD' and ev("meta.state.fund_transactions.filter(r=>r.pet_id===currentPet().id).map(r=>r.amount_minor)") == [1250], 'currency change must relabel, never convert'
+    ev("close();handleAction('fundGoal')")
+    page.wait_for_selector('#overlay select[name=currency]')
+    page.select_option('#overlay select[name=currency]', 'USD')
+    accept_dialogs.append(True)
+    submit_sheet()
+    assert ev("currentPet().profile_details.currency") == 'USD'
     ev("close();meta.currentPet='11111111-1111-4111-8111-111111111111';meta.tab='fund';render()")
     assert 'NT$12,345' in visible_text(), 'the other pet keeps NT$'
     ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'zh-TW');meta.currentPet='22222222-2222-4222-8222-222222222222';render()")
@@ -175,9 +198,9 @@ with sync_playwright() as pw:
     ev("meta.tab='diary';meta.currentPet='11111111-1111-4111-8111-111111111111';render()")
     page.wait_for_timeout(50)
     zh_diary = visible_text()
-    assert '今天很開心' in zh_diary and 'Happiness Moment' not in zh_diary, 'English default should read in Chinese in zh mode'
+    assert '今天很開心' in zh_diary and 'Happy' not in zh_diary, 'English default should read in Chinese in zh mode'
     ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');meta.tab='home';render()")
-    print('PASS US dollars per pet: $12.50 in English, US$12.50 in Chinese, cents kept, currency locks after first record, NT$ pets unchanged')
+    print('PASS US dollars per pet: US$12.50 in both languages, cents kept, currency change confirms without converting, NT$ pets unchanged')
     # The rest of this file compares against the data before these added records.
     ev("""()=>{const keep=new Set(['dddddddd-0000-4000-8000-000000000001']);const s=meta.state;
       s.diary_entries=s.diary_entries.filter(r=>keep.has(r.id));s.health_records=s.health_records.filter(r=>r.id==='aaaaaaaa-0000-4000-8000-000000000001');

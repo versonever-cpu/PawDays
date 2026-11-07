@@ -27,6 +27,14 @@ Home · Memories · Health · Activity · Care fund (GPT's tab names) · Gotcha 
 - `tests/fixtures/claude_english_cases.py` — chained from `tests/fixtures/claude_insights_cases.py`, so it runs in CI on Chromium and WebKit (`PAWDAYS_BROWSER`). Checks: block in sync; no Chinese UI copy on the 5 tabs and 8 common sheets; en-US dates, 12-hour time, NT$ separators, plurals; stored data and typed text unchanged; confirm() and canvas in English; switching back to 繁體中文 restores everything.
 - `tests/manual/english_coverage_audit.py` — manual crawler: opens every tab, control and sheet one level deep, submits empty forms and lists any leftover Chinese. Last run: 1,156 → 0 leftover strings (user data excluded).
 
+## Update 11/07 evening (owner request: one-word moods, unlocked currency, US$ label)
+- **Mood notes are one word.** happy → *Happy*, calm → *Calm*, playful → *Playful*, tired → *Tired*, other → *Everyday*, photo only → *📷 Memory*.
+  Notes saved earlier with the “… Moment” wording still read back: in English they show as the new word (screen and edit box), in 繁體中文 as the Chinese default.
+- **Currency is no longer locked.** *Savings goal* always offers NT$ / US$. When the fund already has records, picking the other currency shows a notice,
+  and saving asks to confirm: nothing is converted at an exchange rate — every logged amount and the goal keep their numbers under the new currency.
+  Cancel leaves everything as it was. (There is no exchange-rate source; converting would need one.)
+- **US$ everywhere.** US-dollar amounts read `US$12.50` in both languages (no bare `$`), so they can’t be confused with NT$.
+
 ## Update 11/07 (owner request: Happiness Moment, all-English UI, US dollars)
 - **Default notes.** When a note is left empty, the app fills one in. In English mode it is now saved in English:
   happy → *Happiness Moment*, calm → *Calm Moment*, playful → *Playful Moment*, tired → *Sleepy Moment*, other → *Everyday Moment*,
@@ -35,8 +43,8 @@ Home · Memories · Health · Activity · Care fund (GPT's tab names) · Gotcha 
   An older Chinese default opens in English in the edit box (and the English default reads in Chinese in 繁體中文 mode). Notes the owner typed are never changed.
   Table: `DEFAULT_NOTES` in app.js (`defaultNote()`, `noteForLocale()`).
 - **US dollars.** Each pet’s fund has one currency: NT$ (default for every existing pet) or US$. Stored as `pets.profile_details.currency`
-  — no new column, no SQL. Set it in *Savings goal*; it locks after the first fund record so old amounts are never relabeled.
-  US$ amounts accept cents (`amount_minor` is still the smallest unit). Display: `$12.50` in English, `US$12.50` in Chinese. Never converted.
+  — no new column, no SQL. Set it in *Savings goal* (no longer locked — see the evening update above).
+  US$ amounts accept cents (`amount_minor` is still the smallest unit). Display: `US$12.50` in both languages (evening update). Never converted.
   Record review and the monthly budget follow the pet’s currency. A pet group whose members use different currencies can’t split a shared expense.
   Cloud accounts need the existing `profile_details` column (already used by emergency info); shared (family) pets can’t change it.
 - **Coverage.** The run-time layer now also handles lines that mix English and Chinese pieces (observation summaries, vet summary, medication date ranges,
