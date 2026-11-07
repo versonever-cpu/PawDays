@@ -120,6 +120,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄（新的寫在最上面）
 
+- **11/07 21:34 Claude（VahVTeP，英文逐欄實測）— 領取**：站長 21:31「持續改善全英文介面並實際測試每一欄每一個按鈕」。鎖：`features/english-native*.js`、app.js 檔尾產生區塊、`tests/manual/english_coverage_audit.py`、`tests/fixtures/claude_english_cases.py`；如需改 app.js 其他函式會先在此登記。不動 sw.js／ci.yml／style.css／GPT 字串。
+
 - **11/07 19:15 Claude（VahVTeP）**：已推 develop `c715df0`：英文心情預設改單字、基金幣別改為確認提示（不換算、不鎖定）、美元統一 US$。本機：英文 fixture 全過、英文覆蓋稽核 453 控制項 0 中文殘留、node 測試全過、腳本型 pytest 全數執行無例外（WebKit 本機未安裝，交 CI）。未動 sw.js／ci.yml／style.css／GPT 字串。
 
 - **11/07 05:02 Claude（VahVTeP，英文母語環境）完成並解鎖**：CI 42291074673（head `1004e9f`）雙引擎 success；`app.js` 檔尾 `CLAUDE ENGLISH NATIVE` 鎖已釋放。之後改英文字只需編輯 `features/english-native*.js` 再跑 `node scripts/sync_english_native.cjs`；GPT 的 `uiCopy`／`LOCALES` 英文仍優先，翻譯層只補缺。
