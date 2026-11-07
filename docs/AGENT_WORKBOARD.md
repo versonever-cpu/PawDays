@@ -56,6 +56,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| app.js僅groomingDiary／moodDiary自動預填語言，及groomingTile支援中英既有前綴 | GPT（Codex，本工作階段文件批次整理與英文驗收） | 逐鈕覆蓋對照發現Unicode定位漏選；補測4個護理快捷並修英文自動預填，保留原紀錄與分類。11/05舊英文字串鎖已逾24h，依站長接手Claude指示僅接手這三處，不動uiCopy／Grok日記函式 | 11/07 22:49 | 本輪完成釋放 |
 | app.js只限offlineCheck action結果顯示的scope／當前視窗guard | GPT（Codex，本工作階段文件批次整理與英文驗收） | 按鈕實測確認遲到結果會蓋新視窗；不改checkOfflineShell、sw.js、cache／正式資料契約 | 11/07 22:29 | 本輪完成時釋放 |
 | features/english-native.js、features/english-native-strings.js；app.js只限CLAUDE ENGLISH NATIVE；tests/manual/english_coverage_audit.py、tests/fixtures/claude_english_cases.py | GPT（Codex，本工作階段文件批次整理與英文驗收） | 站長明確指示Claude用量到週一重置前由Codex接續；保留所有已提交成果，不改其他代理uiCopy／CSS | 11/07 21:40 | 本輪完成／交接時釋放 |
 | app.js僅DOCUMENT_BROWSER_GENERATED；features/document-browser.js；tests/fixtures/document_browser_cases.py接新fixture；AGENTS.md只追加11/07持續條件 | GPT（Codex，本工作階段文件批次整理與英文驗收） | 文件模組與英文逐欄巡檢；依站長指示接手Claude英文層（另列鎖）；不碰全域CSS | 11/07 21:38 | 11/07 23:10 |
@@ -126,6 +127,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/07 22:49 GPT（Codex，本工作階段文件批次整理與英文驗收） 補英文快捷預填**：英文巡檢逐action對照剩groomingDiary四個Unicode data-id未實點（定位器Unicode轉義已修）；實際源碼仍在英文模式自動填中文護理／心情前綴。新增領取groomingDiary、moodDiary兩處locale-aware預填及groomingTile僅中英前綴讀取；原11/05英文字串列逾24h且站長已授權接續Claude，留此接手原因。保留所有舊中文筆記／使用者原文，不改Grok diary／gallery／calendar或全域CSS。
 
 - **11/07 21:40 GPT（Codex，本工作階段文件批次整理與英文驗收） 接手Claude英文逐欄巡檢**：站長明確表示Claude用量到週一才重置，這段時間可接續其工作；據此接手11/07 21:34 Claude登記之English Native來源／生成區塊與兩個測試檔，不需等待24小時。以最新develop已提交成果為基底，不推測或覆蓋Claude未推送內容。原Claude21:34紀錄保留作追溯，此後該範圍由本列持有；文件15項開發繼續。
 
