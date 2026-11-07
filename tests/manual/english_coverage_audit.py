@@ -104,14 +104,23 @@ with sync_playwright() as pw:
 
     def click_control(scope,action,ident):
         if scope in ('#screen','.topbar') and page.locator('.modal').count():page.evaluate('close()')
-        if not page.evaluate(CLICK,[scope,action,ident]):
+        attribute='data-tab' if action.startswith('tab:') else 'data-action'
+        value=action[4:] if action.startswith('tab:') else action
+        selector='['+attribute+'='+json.dumps(value)+']'
+        selector+='[data-id='+json.dumps(ident)+']' if ident else ':is(:not([data-id]),[data-id=""])'
+        # A semantic locator survives legitimate rerenders; a temporary DOM marker does not.
+        node=page.locator(scope).first.locator(selector).first
+        if not node.count():
             control_operations.append({'scope':scope,'action':action,'id':ident,'outcome':'not-present-after-reset'})
             return False
-        node=page.locator('[data-audit-click-target="1"]')
         try:
-            # offsetParent also lists controls inside closed disclosures. Open their summaries first.
-            ancestors=node.evaluate('n=>{const a=[];for(let p=n.parentElement;p;p=p.parentElement)if(p.tagName==="DETAILS"&&!p.open)a.push(p);a.reverse().forEach((p,i)=>p.dataset.auditDisclosure=String(i));return a.length}')
-            for index in range(ancestors):page.locator(f'details[data-audit-disclosure="{index}"] > summary').click(timeout=2500)
+            for _ in range(8):
+                closed=node.locator('xpath=ancestor::details[not(@open)]')
+                if not closed.count():break
+                closed.first.locator('xpath=./summary').click(timeout=2500)
+            if not node.is_visible():
+                control_operations.append({'scope':scope,'action':action,'id':ident,'outcome':'hidden-in-current-state'})
+                return False
             if not node.is_enabled():
                 control_operations.append({'scope':scope,'action':action,'id':ident,'outcome':'disabled-in-current-state'})
                 return False
@@ -122,7 +131,6 @@ with sync_playwright() as pw:
             control_operations.append({'scope':scope,'action':action,'id':ident,'outcome':'click-failed','error':str(exc)[:2200]})
             return False
         finally:
-            page.locator('[data-audit-click-target],[data-audit-disclosure]').evaluate_all("ns=>ns.forEach(n=>{n.removeAttribute('data-audit-click-target');n.removeAttribute('data-audit-disclosure')})")
             if len(control_operations)%50==0:print('audit progress: controls='+str(len(control_operations))+' fields='+str(len(field_operations)),flush=True)
 
     def fill_fields(fname,where):
