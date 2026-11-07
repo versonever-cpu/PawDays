@@ -134,7 +134,20 @@ const fresh = () => Object.fromEntries(TABLES.map(t=>[t,[]]));
 const uuid = () => crypto.randomUUID?.() || `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const localDate = (d = new Date()) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const formatMoney = minor => (Number(minor||0)<0?'-':'') + 'NT$' + (Math.abs(Number(minor||0))/100).toLocaleString('zh-TW',{maximumFractionDigits:2});
+/* Claude (11/07): fund currency per pet. TWD stays the default for every existing pet; USD is stored as
+   pets.profile_details.currency (no new column). Amounts are never converted between currencies. */
+const FUND_CURRENCIES=['TWD','USD'];
+function petCurrency(p){const c=(p===undefined?(typeof currentPet==='function'?currentPet():null):p)?.profile_details?.currency;return c==='USD'?'USD':'TWD'}
+function moneySymbol(cur=petCurrency()){return cur==='USD'?(isEnglishUI()?'$':'US$'):'NT$'}
+function moneyLabel(zh,cur=petCurrency()){return zh+' '+(cur==='USD'?'US$':'NT$')}
+const formatMoney = (minor,cur=petCurrency()) => {const n=Number(minor||0),sign=n<0?'-':'';if(cur==='USD')return sign+moneySymbol('USD')+(Math.abs(n)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return sign+'NT$'+(Math.abs(n)/100).toLocaleString('zh-TW',{maximumFractionDigits:2})};
+/* Claude (11/07): notes the app fills in when the owner leaves them blank. In English mode they are saved in
+   English; an exact default is shown in the current language when the record is edited. User text is never changed. */
+const DEFAULT_NOTES=[['今天很開心','Happiness Moment'],['平靜的一天','Calm Moment'],['活力滿滿的一天','Playful Moment'],['有點累的一天','Sleepy Moment'],['今天的小日子','Everyday Moment'],['📷 照片回憶','📷 Photo Memory'],['就醫','Vet visit'],['體重','Weight'],['疫苗','Vaccine'],['檢查','Test'],['其他','Other'],['健康紀錄','Health record'],['支出','Expense'],['存入','Deposit']];
+function isEnglishUI(){try{return currentLocale()==='en'}catch{return false}}
+function defaultNote(zh){if(!isEnglishUI())return zh;const d=DEFAULT_NOTES.find(([z])=>z===zh);return d?d[1]:zh}
+function dataLabel(v){const s=String(v??'');if(!s||!isEnglishUI()||typeof PawDaysEnglishNative!=='object')return s;const known=(typeof FUND_CATS!=='undefined'&&FUND_CATS.some(([c])=>c===s))||DEFAULT_NOTES.some(([z])=>z===s);return known?PawDaysEnglishNative.translate(s):s}
+function noteForLocale(stored){const s=String(stored??''),en=isEnglishUI(),d=DEFAULT_NOTES.find(x=>x[en?0:1]===s);return d?d[en?1:0]:s}
 const petEmoji = p => p?.species==='cat'?'🐈':'🐕';
 const labelKind = {visit:'就醫',weight:'體重',vaccine:'疫苗',test:'檢查',other:'其他'};
 const moodIcon = {happy:'🥰',calm:'🌿',playful:'🎾',tired:'😴',other:'💛'};
@@ -361,7 +374,7 @@ function groupFundShares(form){const g=petGroup(form.querySelector('[name=group_
  if(!ps.length||!/^\d+$/.test(String(form.querySelector('[name=amount]')?.value||''))||!Number.isSafeInteger(amt)||amt<=0)return {ps,split,shares:null};
  const total=amt*100;return {ps,split,shares:split==='even'?splitEvenMinor(total,ps.length):split==='first'?ps.map((_,i)=>i?0:total):null}}
 function syncGroupFundPreview(form){const out=form.querySelector('[data-group-fund-preview]');if(!out)return;const {ps,split,shares}=groupFundShares(form);
- out.textContent=!split?'請先選擇分攤方式':!shares?'請填寫金額（平均分攤時，總額至少每隻 0.01 元）':ps.map((x,i)=>shares[i]?x.name+' '+formatMoney(shares[i]):'').filter(Boolean).join('、')+(split==='first'&&ps.length>1?'；其他毛孩不記這筆':'')}
+ out.textContent=!split?'請先選擇分攤方式':!shares?'請填寫金額（平均分攤時，總額至少每隻 0.01 元）':ps.map((x,i)=>shares[i]?x.name+' '+formatMoney(shares[i],petCurrency(x)):'').filter(Boolean).join('、')+(split==='first'&&ps.length>1?'；其他毛孩不記這筆':'')}
 function petGroupsSection(){
  if(meta.mode!=='guest')return '<div class="line"></div><p class="smallprint">寵物群組：雲端帳號尚未開通（需要先套用資料庫設定 v32）。</p>';
  const {groups}=readPetGroups();
@@ -988,7 +1001,7 @@ async function retentionArchiveRows(c,petId,limit=200){
 function retentionArchiveLabel(a){
  const d=a.row_data||{};
  if(a.source_table==='medication_logs'){const m=(meta.state.medications||[]).find(x=>x.id===d.medication_id);return '💊 '+(m?.name||'已吃藥紀錄')+(d.dose_time?' '+String(d.dose_time).slice(0,5):'')}
- return '✅ '+String(d.note||'例行照護').replace(/^例行照護｜/,'').split('\n')[0].slice(0,40);
+ return '✅ '+String(d.note||'例行照護').replace(/^(?:例行照護｜|Routine care \| )/,'').split('\n')[0].slice(0,40);
 }
 async function retentionCloudModal(){
  const pet=currentPet();
@@ -1484,7 +1497,7 @@ async function commitRoutineCompletion(c,done,note){
  const period=routinePeriod(c.original),target=Number(c.original.repeat_times||1),slot=c.slot??Array.from({length:target},(_,i)=>i).find(i=>!period.entries.some(e=>e.slot===i));
  if(!Number.isInteger(slot)||slot<0||slot>=target||period.entries.some(e=>e.slot===slot))throw Error('這次照護已完成，請重新檢查狀態');
  c.createdAt??=new Date().toISOString();
- const record={id:c.recordId,pet_id:c.petId,...(c.owner?{owner_id:c.owner}:{}),kind:['vaccine','rabies'].includes(c.original.kind)?'vaccine':'other',occurred_on:done,note:'例行照護｜'+c.original.title+(note?'｜'+note:''),created_at:c.createdAt};
+ const record={id:c.recordId,pet_id:c.petId,...(c.owner?{owner_id:c.owner}:{}),kind:['vaccine','rabies'].includes(c.original.kind)?'vaccine':'other',occurred_on:done,note:isEnglishUI()?'Routine care | '+c.original.title+(note?' | '+note:''):'例行照護｜'+c.original.title+(note?'｜'+note:''),created_at:c.createdAt};
  const receiptRecord={...record};delete receiptRecord.owner_id;period.entries.push({slot,on:done,record:receiptRecord});
  const next={last_done_on:done,schedule_anchor_on:c.original.anchor==='fixed'?(c.original.schedule_anchor_on||period.period_on):null,completion_log:period,...(period.entries.length===target?routineNextAfterDone(c.original,done):{next_due_on:period.period_on,paused:false})};
  const result=await writeRoutineTransaction(c,next,record,'complete');return {next,result};
@@ -2851,7 +2864,7 @@ function trackerSettings(){const p=trackerPrefs();modal('管理日常觀察卡�
 function fundPeriodSummary(from=localDate().slice(0,7)+'-01',to=localDate()){
  if(!currentPet()||!validDate(from)||!validDate(to)||from>to)throw Error('請核對有效的起訖日期');const all=owned('fund_transactions'),rows=all.filter(r=>r.occurred_on>=from&&r.occurred_on<=to),sum=(list,kind)=>list.filter(r=>r.kind===kind).reduce((n,r)=>{const next=n+Number(r.amount_minor);if(!Number.isSafeInteger(next)||Number(r.amount_minor)<0)throw Error('金額無法精確統計，請核對紀錄');return next},0),income=sum(rows,'deposit'),expense=sum(rows,'expense'),before=all.filter(r=>r.occurred_on<from),opening=sum(before,'deposit')-sum(before,'expense');
  if(![opening,income-expense,opening+income-expense].every(Number.isSafeInteger))throw Error('統計金額超出可精確計算範圍');
- return modal('基金期間摘要','<p class="caption">'+esc(currentPet().name)+' · 新台幣記帳，不涉及轉帳或資金保管</p><form data-form="fundPeriod"><input type="hidden" name="scope" value="'+esc(trackerKey())+'"><div class="time-row two"><div>'+field('開始日期','period_from','date','required value="'+from+'"')+'</div><div>'+field('結束日期','period_to','date','required value="'+to+'"')+'</div></div><button type="submit" class="button wide">更新摘要</button></form><div class="fund-period-summary">'+[['期初帳面餘額',opening],['期間存入（不算消費）',income],['期間支出',expense],['期間淨變動',income-expense],['期末帳面餘額',opening+income-expense]].map(([label,n])=>'<div class="entry"><div class="entry-text"><strong>'+label+'</strong></div><strong>'+('NT$'+(n/100).toLocaleString('zh-TW',{maximumFractionDigits:2}))+'</strong></div>').join('')+'</div>'+fundCategoryChart(from,to)+'<p class="smallprint">共 '+rows.length+' 筆；依紀錄日期與目前毛孩計算，包含目前載入的資料。目前以新台幣記帳。</p>'+rows.slice().sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)).map(r=>row(r.kind==='deposit'?'＋':'−',r.note,r.occurred_on+' · '+('NT$'+(Number(r.amount_minor)/100).toLocaleString('zh-TW',{maximumFractionDigits:2})),editButton('editFund',r.id))).join(''));
+ return modal('基金期間摘要','<p class="caption">'+esc(currentPet().name)+' · '+(petCurrency()==='USD'?'美元記帳':'新台幣記帳')+'，不涉及轉帳或資金保管</p><form data-form="fundPeriod"><input type="hidden" name="scope" value="'+esc(trackerKey())+'"><div class="time-row two"><div>'+field('開始日期','period_from','date','required value="'+from+'"')+'</div><div>'+field('結束日期','period_to','date','required value="'+to+'"')+'</div></div><button type="submit" class="button wide">更新摘要</button></form><div class="fund-period-summary">'+[['期初帳面餘額',opening],['期間存入（不算消費）',income],['期間支出',expense],['期間淨變動',income-expense],['期末帳面餘額',opening+income-expense]].map(([label,n])=>'<div class="entry"><div class="entry-text"><strong>'+label+'</strong></div><strong>'+formatMoney(n)+'</strong></div>').join('')+'</div>'+fundCategoryChart(from,to)+'<p class="smallprint">共 '+rows.length+' 筆；依紀錄日期與目前毛孩計算，包含目前載入的資料。'+(petCurrency()==='USD'?'目前以美元記帳。':'目前以新台幣記帳。')+'</p>'+rows.slice().sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)).map(r=>row(r.kind==='deposit'?'＋':'−',r.note,r.occurred_on+' · '+formatMoney(r.amount_minor),editButton('editFund',r.id))).join(''));
 }
 function fundCategoryData(from,to){
  if(!currentPet()||!validDate(from)||!validDate(to)||from>to)throw Error('請核對分類統計日期');
@@ -2994,7 +3007,25 @@ function fundWholeAmount(raw,allowZero=false){
  if(!Number.isSafeInteger(value)||value>999999999||(!allowZero&&value===0))throw Error('金額超出允許範圍');
  return value;
 }
+function fundAmountMinor(raw,cur=petCurrency(),allowZero=false){
+ // NT$ stays whole dollars; US$ accepts cents (amount_minor is always the smallest unit).
+ if(cur!=='USD')return fundWholeAmount(raw,allowZero)*100;
+ const input=String(raw??'').trim();
+ if(!input)throw Error('請輸入金額');
+ if(!/^\d{1,9}(?:\.\d{1,2})?$/.test(input))throw Error('金額最多兩位小數，不支援科學記號');
+ const [whole,cents='']=input.split('.'),minor=Number(whole)*100+Number(cents.padEnd(2,'0'));
+ if(!Number.isSafeInteger(minor)||minor>99999999900||(!allowZero&&minor===0))throw Error('金額超出允許範圍');
+ return minor;
+}
+function fundCurrencyEditable(p){return !!p&&memorialWordsEditable(p)&&!owned('fund_transactions').length}
+function fundCurrencyField(p){
+ const cur=petCurrency(p),name=cur==='USD'?'美元（US$）':'新台幣（NT$）';
+ if(!fundCurrencyEditable(p))return '<p class="smallprint" data-fund-currency="'+cur+'">基金幣別：'+name+(owned('fund_transactions').length?'。已有基金紀錄，幣別不能更改，舊金額不會被改標成其他幣別。':'。')+'</p>';
+ return '<label class="field" for="fund-currency">基金幣別</label><select class="input" id="fund-currency" name="currency">'+editOptions([['TWD','新台幣（NT$）'],['USD','美元（US$）']],cur)+'</select><p class="smallprint">每隻毛孩的基金使用一種幣別，金額不會自動換算。記下第一筆基金紀錄後就不能更改。</p>';
+}
+function fundAmountAttrs(cur=petCurrency(),allowZero=false){return cur==='USD'?'min="'+(allowZero?'0':'0.01')+'" max="999999999" step="0.01" inputmode="decimal"':'min="'+(allowZero?'0':'1')+'" max="999999999" step="1" inputmode="numeric"'}
 function fundEditAmountMinor(raw,row){
+ if(petCurrency()==='USD')return fundAmountMinor(raw,'USD');
  // Existing split expenses can contain cents; preserve them when editing a note or date.
  if(Number(row.amount_minor)%100===0)return fundWholeAmount(raw)*100;
  const input=String(raw??'').trim();
@@ -3008,7 +3039,7 @@ function fundParts(t){
  const cat=m?m[1]:'';return {cat,note:(cat?lines.slice(1):lines).join('\n').trim()};
 }
 function fundNote(kind,cat,note){
- note=String(note||'').trim();if(kind!=='expense'||!cat)return note||(kind==='expense'?'支出':'存入');
+ note=String(note||'').trim();if(kind!=='expense'||!cat)return note||defaultNote(kind==='expense'?'支出':'存入');
  cat=fundCategoryName(cat);
  return ('分類：'+cat+(note?'\n'+note:'')).slice(0,300);
 }
@@ -4002,7 +4033,7 @@ if(action==='editDiary'){
  field('日期','occurred_on','date','value="'+esc(d.occurred_on)+'" required')+
  '<label class="field">當天心情</label><select class="input" name="mood">'+
  editOptions([['happy','🥰 開心'],['calm','🌿 平靜'],['playful','🎾 活潑'],['tired','😴 疲累'],['other','💛 其他']],d.mood)+'</select>'+
- '<label class="field">今天發生的故事</label><textarea class="input" name="note" maxlength="5000">'+esc(d.note)+'</textarea>'+
+ '<label class="field">今天發生的故事</label><textarea class="input" name="note" maxlength="5000">'+esc(noteForLocale(d.note))+'</textarea>'+
  diaryPhotoSection(d)+'<label class="button secondary wide file-button diary-photo">📷 再加入一張照片（可略過）<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-file-label></label>'+
  '<p class="smallprint">原照片不會被改動；移出日記的照片仍保留在相簿。</p><button class="button wide" type="submit">儲存修改</button></form>'+
  '<button type="button" class="button danger wide" data-action="diaryDelete" data-id="'+esc(d.id)+'">刪除這篇日記…</button><p class="smallprint">刪除日記不會刪除照片；附在這篇的照片會留在相簿。</p>');
@@ -4014,7 +4045,7 @@ if(action==='editHealth'){
  '<label class="field">紀錄類型</label><select class="input" name="kind">'+editOptions([['visit','就醫'],['weight','體重'],['vaccine','疫苗'],['test','檢查'],['other','其他']],h.kind)+'</select>'+
  field('日期','occurred_on','date','value="'+esc(h.occurred_on)+'" required')+
  field('體重 kg（可略過）','weight_kg','number','min="0.01" max="499.99" step="0.01" value="'+esc(h.weight_kg||'')+'"')+
- '<label class="field">紀錄內容</label><textarea class="input" name="note" maxlength="5000">'+esc(h.note)+'</textarea>'+
+ '<label class="field">紀錄內容</label><textarea class="input" name="note" maxlength="5000">'+esc(noteForLocale(h.note))+'</textarea>'+
  visitFields(h)+'<button class="button wide" type="submit">儲存修改</button></form>'+recordDeleteButton('health_records',h.id,true));
 }
 if(action==='editMedication'){
@@ -4028,16 +4059,16 @@ if(action==='editFund'){
  const fractional=Number(t.amount_minor)%100!==0;
  return modal('編輯基金紀錄','<form data-form="fundEdit"><input type="hidden" name="recordId" value="'+esc(t.id)+'">'+
  '<label class="field">交易類型</label><select name="kind" class="input">'+editOptions([['deposit','存入'],['expense','支出']],t.kind)+'</select>'+
- field('金額 NT$','amount','number','min="'+(fractional?'0.01':'1')+'" max="999999999" step="'+(fractional?'0.01':'1')+'" inputmode="'+(fractional?'decimal':'numeric')+'" enterkeyhint="done" data-native-keypad="1" required value="'+esc(Number(t.amount_minor)/100)+'"')+
- (t.kind==='expense'?fundCatChips(fundParts(t).cat):'')+field('備註（可略過）','note','text','maxlength="250" value="'+esc(fundParts(t).note)+'"')+
+ field(moneyLabel('金額'),'amount','number',(petCurrency()==='USD'?fundAmountAttrs():'min="'+(fractional?'0.01':'1')+'" max="999999999" step="'+(fractional?'0.01':'1')+'" inputmode="'+(fractional?'decimal':'numeric')+'"')+' enterkeyhint="done" data-native-keypad="1" required value="'+esc(Number(t.amount_minor)/100)+'"')+
+ (t.kind==='expense'?fundCatChips(fundParts(t).cat):'')+field('備註（可略過）','note','text','maxlength="250" value="'+esc(noteForLocale(fundParts(t).note))+'"')+
  field('日期','occurred_on','date','required value="'+esc(t.occurred_on)+'"')+
  '<button class="button wide" type="submit">儲存修改</button></form>'+recordDeleteButton('fund_transactions',t.id,true));
 }
 if(action==='addDiary')return modal('新增生活日記',`<form data-form="diary">${field('日期','occurred_on','date',`value="${localDate()}" required`)}<label class="field">今天的心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">今天發生的故事（可略過）</label><textarea class="input" maxlength="5000" name="note" placeholder="今天和毛孩做了什麼？"></textarea><label class="button secondary wide file-button diary-photo">📷 加入照片（可略過）<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-file-label></label><button class="button wide" type="submit">保存日記</button><p class="smallprint">照片只有你看得到。</p></form>`);
 if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="health"><label class="field">紀錄類型</label><select class="input" name="kind"><option value="visit">就醫</option><option value="weight">體重</option><option value="vaccine">疫苗</option><option value="test">檢查</option><option value="other">其他</option></select>${field('日期','occurred_on','date',`value="${localDate()}" required`)}${field('體重 kg（可略過）','weight_kg','number','min="0.01" max="499.99" step="0.01"')}<label class="field">紀錄內容（可略過）</label><textarea class="input" name="note" maxlength="5000" placeholder="實際看診情況、檢查項目、獸醫說明……"></textarea>${visitFields(null)}<button class="button wide">保存健康紀錄</button></form>`);
 if(action==='addMedication')return modal('新增用藥',medForm(null));
-if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field('金額 NT$','amount','number','min="1" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required')}${action==='fundExpense'?fundCatChips('醫療'):''}${field('備註（可略過）','note','text','maxlength="250" placeholder="'+(action==='fundExpense'?'例如：回診、飼料':'例如：每月存入')+'"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
-if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal">${field('醫療預備金目標 NT$','goal','number',`min="0" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
+if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field(moneyLabel('金額'),'amount','number',fundAmountAttrs()+' enterkeyhint="done" data-native-keypad="1" required')}${action==='fundExpense'?fundCatChips('醫療'):''}${field('備註（可略過）','note','text','maxlength="250" placeholder="'+(action==='fundExpense'?'例如：回診、飼料':'例如：每月存入')+'"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
+if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal">${fundCurrencyField(p)}${field(moneyLabel('醫療預備金目標'),'goal','number',`min="0" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
 if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<h3 class="settings-group" data-settings-group>登入與帳號</h3><div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button><button class="button outline wide" data-action="family" data-id="${esc(currentPet()?.id||'')}">👨‍👩‍👧 ${esc(uiCopy('家人共享（目前毛孩）','Family sharing (current pet)'))}</button>${googleLinkEnabled?`<button class="button outline wide" data-action="googleLinkConfirm">綁定 Google 帳號至目前的雲端帳號</button>`:`<p class="smallprint">其他登入方式的綁定尚未開通；不同 Email 或 Apple 隱藏信箱不可自動視為同一個帳號。</p>`}<button class="button outline wide" data-action="pushSettings">🔔 背景通知（App 關閉也提醒）</button><button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button danger wide" data-action="logout">登出雲端帳號</button><button class="button danger wide" data-action="deleteAccountStart">刪除雲端帳號…</button><h3 class="settings-group" data-settings-group>資料備份與匯出</h3><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<h3 class="settings-group" data-settings-group>資料備份與匯出</h3><div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button><button class="button outline wide" data-action="storageCheck">🧹 本機空間檢查（不改動資料）</button><button class="button danger wide" data-action="eraseGuest">🗑️ 刪除這台裝置上的全部資料</button><h3 class="settings-group" data-settings-group>登入與帳號</h3>${googleLoginEnabled?`<div class="card-note"><strong>Google 帳號登入</strong>｜免收驗證信，可在原本的 PawDays App 完成驗證，不自動合併本機紀錄。</div><button class="button wide" data-action="googleSignin">使用 Google 帳號登入／註冊</button>`:`<div class="card-note">Google 登入準備中：需要 Google Cloud 網頁用戶端 ID，以及 Supabase 啟用 Google Provider。目前尚不能按下登入。</div>`}${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<h3 class="settings-group" data-settings-group>離線與安裝</h3><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><h3 class="settings-group" data-settings-group>方案說明</h3><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button><p class="smallprint" data-app-version>${esc(uiCopy('版本 ','Version ')+appVersion())}</p>`);
 if(action==='installHelp')return modal('在 iPhone 加入主畫面',
  '<div class="card-note"><strong>這是 PawDays 測試版 Web App，還不是 App Store 的原生 App。</strong>加入主畫面可以像 App 一樣開啟，但仍依賴瀏覽器及網路服務，沒有保證離線運作。</div>'+
@@ -4525,7 +4556,7 @@ function csvRowsForTable(table){
 // Extra CSV columns are derived at export-time; original notes are preserved.
 function csvRowCell(table,r,key){
  if(table==='fund_transactions'&&(key==='category'||key==='memo')){
-  const parts=fundParts(r);return key==='category'?parts.cat:parts.note;
+  const parts=fundParts(r);return key==='category'?dataLabel(parts.cat):parts.note;
  }
  if(table==='health_observations'&&(key==='food_brand'||key==='note_text')){
   const parts=foodBrandParts(r);
@@ -5211,7 +5242,7 @@ if(type==='quickWeight'){
  const kg=parseWeight(clean('weight_value'),v.weight_unit);
  confirmWeightDifference(form,kg,v.occurred_on);
  const origin={mode:meta.mode,owner:meta.user?.id||null,petId:p.id};
- const row=await write('health_records',inject({pet_id:p.id,kind:'weight',occurred_on:v.occurred_on,note:'體重',weight_kg:kg}));
+ const row=await write('health_records',inject({pet_id:p.id,kind:'weight',occurred_on:v.occurred_on,note:defaultNote('體重'),weight_kg:kg}));
  if(meta.mode!==origin.mode||(meta.user?.id||null)!==origin.owner||currentPet()?.id!==origin.petId)return;
  meta.quickWeightUndo={...origin,row:{...row}};
  await afterWrite(uiCopy("體重已記錄，可按「復原這筆體重」撤回","Weight recorded. Choose “Undo this weight” to remove this entry."));return;
@@ -5319,7 +5350,7 @@ if(type==='diaryEdit'||type==='healthEdit'){
  const table=type==='diaryEdit'?'diary_entries':'health_records';
  const row=meta.state[table].find(x=>x.id===v.recordId&&x.pet_id===p?.id);
  if(!row)throw Error('找不到目前毛孩的紀錄');
- const note=clean('note')||(type==='diaryEdit'?row.note:(labelKind[v.kind]||'健康紀錄'));
+ const note=clean('note')||(type==='diaryEdit'?row.note:defaultNote(labelKind[v.kind]||'健康紀錄'));
  if(!note||note.length>5000||!validRecordDate(v.occurred_on))throw Error('紀錄內容或日期不正確');
  let update;
  if(type==='diaryEdit'){
@@ -5411,10 +5442,11 @@ if(type==='petGroupDiary'||type==='petGroupFund'||type==='petGroupObs'){
   if(!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫心情和內容');
   table='diary_entries';rows=ps.map(x=>({pet_id:x.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));
  }else{
+  if(new Set(ps.map(x=>petCurrency(x))).size>1)throw Error('群組裡的毛孩使用不同的基金幣別，共同支出無法分攤；請到各自毛孩的基金頁分別記錄');
   fundWholeAmount(v.amount);const {split,shares}=groupFundShares(form);if(!['even','first'].includes(split))throw Error('請選擇平均分攤或整筆記在第一隻');
   if(!shares)throw Error('請填寫正確金額；平均分攤時總額不能少於每隻 0.01 元');
   // fundNote() 會把超過 300 字的備註截斷；群組支出先自行檢查，超長就拒絕並保留表單，不靜默存一半。
-  const body='群組「'+g.name+'」共同支出 '+formatMoney(Number(v.amount)*100)+(clean('note')?'・'+clean('note'):''),note=fundNote('expense',v.category||'',body);
+  const body=isEnglishUI()?'Group “'+g.name+'” shared expense '+formatMoney(Number(v.amount)*100,petCurrency(ps[0]))+(clean('note')?' · '+clean('note'):''):'群組「'+g.name+'」共同支出 '+formatMoney(Number(v.amount)*100,petCurrency(ps[0]))+(clean('note')?'・'+clean('note'):''),note=fundNote('expense',v.category||'',body);
   if(clean('note').length>200||!note.endsWith(body))throw Error('備註太長，加上群組名稱和分類後超過 300 字；請縮短備註再保存');
   table='fund_transactions';rows=ps.map((x,i)=>({pet_id:x.id,kind:'expense',amount_minor:shares[i],note,occurred_on:v.occurred_on})).filter(r=>r.amount_minor>0);
  }
@@ -5520,8 +5552,8 @@ if(type==='verifyEmailOtp'){
  return;
 }
 if(!p)throw Error('請先建立毛孩檔案');
-if(type==='diary'){if(!clean('note'))v.note=(form.querySelector('[name=photo]')?.files?.[0]?'📷 照片回憶':({happy:'今天很開心',calm:'平靜的一天',playful:'活力滿滿的一天',tired:'有點累的一天',other:'今天的小日子'})[v.mood]||'今天的小日子');if(!validRecordDate(v.occurred_on)||!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫有效的日記日期、心情和內容');const file=form.querySelector('[name=photo]').files[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))throw Error('照片需為 JPG、PNG 或 WebP 且小於 5 MB');const row=await write('diary_entries',inject({pet_id:p.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));if(!row)return;let warn='';if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存：'+(e?.message||'裝置拒絕保存此圖片，請確認手機儲存空間')}await afterWrite('日記已儲存'+warn);return}
-if(type==='health'){if(!clean('note'))v.note=labelKind[v.kind]||'健康紀錄';if(!validRecordDate(v.occurred_on)||!['visit','weight','vaccine','test','other'].includes(v.kind)||!clean('note')||clean('note').length>5000)throw Error('健康紀錄日期、類型或說明不正確');const w=clean('weight_kg')?parseWeight(clean('weight_kg')):null;if(v.kind==='weight'&&w===null)throw Error('體重紀錄需要填寫體重');if(w!==null)confirmWeightDifference(form,w,v.occurred_on);await write('health_records',inject({pet_id:p.id,kind:v.kind,occurred_on:v.occurred_on,note:clean('note'),weight_kg:w,...parseVisit(v)}));await afterWrite(v.kind==='weight'?'體重已保存':'健康紀錄已保存');return}
+if(type==='diary'){if(!clean('note'))v.note=defaultNote(form.querySelector('[name=photo]')?.files?.[0]?'📷 照片回憶':({happy:'今天很開心',calm:'平靜的一天',playful:'活力滿滿的一天',tired:'有點累的一天',other:'今天的小日子'})[v.mood]||'今天的小日子');if(!validRecordDate(v.occurred_on)||!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫有效的日記日期、心情和內容');const file=form.querySelector('[name=photo]').files[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))throw Error('照片需為 JPG、PNG 或 WebP 且小於 5 MB');const row=await write('diary_entries',inject({pet_id:p.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));if(!row)return;let warn='';if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存：'+(e?.message||'裝置拒絕保存此圖片，請確認手機儲存空間')}await afterWrite('日記已儲存'+warn);return}
+if(type==='health'){if(!clean('note'))v.note=defaultNote(labelKind[v.kind]||'健康紀錄');if(!validRecordDate(v.occurred_on)||!['visit','weight','vaccine','test','other'].includes(v.kind)||!clean('note')||clean('note').length>5000)throw Error('健康紀錄日期、類型或說明不正確');const w=clean('weight_kg')?parseWeight(clean('weight_kg')):null;if(v.kind==='weight'&&w===null)throw Error('體重紀錄需要填寫體重');if(w!==null)confirmWeightDifference(form,w,v.occurred_on);await write('health_records',inject({pet_id:p.id,kind:v.kind,occurred_on:v.occurred_on,note:clean('note'),weight_kg:w,...parseVisit(v)}));await afterWrite(v.kind==='weight'?'體重已保存':'健康紀錄已保存');return}
 if(type==='medication'){const med=parseMedForm(v,form);const row=await write('medications',inject({pet_id:p.id,...med,active:true}));if(!row)return;await afterMedicationWrite(row.id,saveCalendar,saveOrigin);return}
 if(type==='fundCategoryAdd'||type==='fundCategoryRename'){
  if(v.scope!==fundCategoryKey())throw Error('帳號或毛孩已切換，請重新開啟分類管理');
@@ -5529,14 +5561,14 @@ if(type==='fundCategoryAdd'||type==='fundCategoryRename'){
  else renameFundCategory(Number(v.index),v.old_name,v.category_name);
  fundCategoryManage();return;
 }
-if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on)||!clean('note')||clean('note').length>300)throw Error('基金紀錄日期、類型或備註不正確');const amt=fundWholeAmount(v.amount);await write('fund_transactions',inject({pet_id:p.id,kind:v.kind,amount_minor:amt*100,note:clean('note'),occurred_on:v.occurred_on}));await afterWrite((v.kind==='deposit'?'已存入 NT$':'已記錄支出 NT$')+amt.toLocaleString('zh-TW'));return}
+if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on)||!clean('note')||clean('note').length>300)throw Error('基金紀錄日期、類型或備註不正確');const minor=fundAmountMinor(v.amount);await write('fund_transactions',inject({pet_id:p.id,kind:v.kind,amount_minor:minor,note:clean('note'),occurred_on:v.occurred_on}));await afterWrite((v.kind==='deposit'?'已存入 ':'已記錄支出 ')+formatMoney(minor));return}
 if(type==='memorialWord'){
  if(!p||!isMemorialPet(p))throw Error('只有紀念模式的毛孩可以留言');if(!memorialWordsEditable(p))throw Error(isSharedPet(p)?'只有主照顧者可以留言':'雲端資料庫版本較舊，暫時不能保存');
  const text=String(v.text||'').replace(/\r\n?/g,'\n').trim();if(!text)throw Error('請先寫下想說的話');if(text.length>MEMORIAL_WORD_MAX)throw Error('每則最多 '+MEMORIAL_WORD_MAX+' 字');
  const list=memorialWords(p);if(list.length>=MEMORIAL_WORDS_MAX)throw Error('留言已達 '+MEMORIAL_WORDS_MAX+' 則，請先刪除較舊的留言');
  const words=[...list,{id:uuid(),text,on:localDate()}];validateMemorialWords(words);
  await write('pets',{profile_details:{...(p.profile_details||{}),memorial_words:words}},'update',p.id);await afterWrite('已留下這句話');return}
-if(type==='goal'){const amt=fundWholeAmount(v.goal,true);await write('pets',{fund_target_minor:amt*100},'update',p.id);await afterWrite('儲蓄目標已更新');return}}
+if(type==='goal'){const amt=fundWholeAmount(v.goal,true),cur=FUND_CURRENCIES.includes(v.currency)?v.currency:petCurrency(p),patch={fund_target_minor:amt*100};if(cur!==petCurrency(p)){if(!fundCurrencyEditable(p))throw Error(owned('fund_transactions').length?'已有基金紀錄，幣別不能更改；舊金額不會被改標成其他幣別':'這個帳號目前不能更改基金幣別');patch.profile_details={...(p.profile_details||{}),currency:cur}}await write('pets',patch,'update',p.id);await afterWrite(cur!==petCurrency(p)||patch.profile_details?'儲蓄目標與基金幣別已更新':'儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
 /* PD-23-07: one version string. The offline cache name is the source; sw.js must match (scripts/check_release_consistency.cjs). */
@@ -5775,7 +5807,7 @@ if(action==='recordDelete'){
  if(!table)throw Error(uiCopy('紀錄不存在或不屬於目前毛孩','This record was not found for the current pet'));
  const r=meta.state[table].find(x=>x.id===id),why=recordDeleteBlocked(table,r);if(why)throw Error(why);
  const btn=document.querySelector('[data-action=recordDelete][data-id="'+CSS.escape(id)+'"]');if(!btn)return;
- const groupShare=table==='fund_transactions'&&String(r.note||'').includes('群組「');
+ const groupShare=table==='fund_transactions'&&/群組「|Group “/.test(String(r.note||''));
  if(btn.dataset.confirm!=='1'){btn.dataset.confirm='1';btn.textContent=uiCopy('再按一次確認刪除'+(groupShare?'（只刪這隻的分攤）':'')+'，無法復原','Tap again to delete'+(groupShare?' (this pet’s share only)':'')+' — cannot be undone');return}
  await write(table,{},'delete',r.id);
  return afterWrite(uiCopy('已刪除這筆'+RECORD_DELETE_TABLES[table][0]+(groupShare?'；其他毛孩的分攤保留':''),'Deleted this '+RECORD_DELETE_TABLES[table][1]+(groupShare?'; other pets’ shares are kept':'')));
@@ -5979,7 +6011,8 @@ if(['petGroupRecord','petGroupDiary','petGroupFund','petGroupWalk','petGroupObs'
    (spec.count?field('次數（可略過；選「沒有」會記為 0 次）','event_count','number','min="1" max="100" step="1" inputmode="numeric"'):'')+
    '<label class="field">備註（可略過）</label><textarea class="input" name="note" maxlength="2000"></textarea><button class="button wide" type="submit">為每隻各記一筆</button></form>')}
  if(action==='petGroupDiary')return modal('共同日記：'+g.name,'<form data-form="petGroupDiary">'+hidden+who+field('日期','occurred_on','date','value="'+localDate()+'" required')+'<label class="field">心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">一起做了什麼</label><textarea class="input" maxlength="5000" name="note" required placeholder="例如：一起去公園"></textarea><button class="button wide" type="submit">為每隻各存一篇</button></form>');
- return modal('共同支出：'+g.name,'<form data-form="petGroupFund">'+hidden+who+field('總金額 NT$','amount','number','min="1" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required')+fundCatChips('')+
+ if(new Set(groupPets(g).map(x=>petCurrency(x))).size>1)return modal('共同支出：'+g.name,who+'<p class="card-note" data-group-currency-mixed>群組裡的毛孩使用不同的基金幣別（新台幣與美元），共同支出無法分攤。請到各自毛孩的基金頁分別記錄。</p>');
+ return modal('共同支出：'+g.name,'<form data-form="petGroupFund">'+hidden+who+field(moneyLabel('總金額',petCurrency(groupPets(g)[0])),'amount','number','min="1" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required')+fundCatChips('')+
   '<label class="field">怎麼記</label><div class="batch-chips"><label><input type="radio" name="split" value="even" required><span>平均分攤</span></label><label><input type="radio" name="split" value="first"><span>整筆記在「'+esc(ps[0].name)+'」</span></label></div><p class="card-note" data-group-fund-preview aria-live="polite">請先選擇分攤方式</p>'+
   field('備註（可略過）','note','text','maxlength="200" placeholder="例如：一起買的飼料"')+field('日期','occurred_on','date','value="'+localDate()+'" required')+'<button class="button wide" type="submit">保存共同支出</button></form>')}
 if(action==='deletePetStart'){
@@ -6294,7 +6327,7 @@ function insightFundPanel(){
 function insightBudgetSheet(){
  const b=insightPrefs().budget_minor;
  return modal(uiCopy('每月支出預算','Monthly budget'),'<form data-form="insightBudget"><p class="caption">'+esc(uiCopy('只用來顯示本月已用多少，不會阻擋記帳。設定只存在這台裝置、這隻毛孩；填 0 可取消。','Only shows how much of this month is used; it never blocks entries. Saved on this device for this pet only; enter 0 to remove it.'))+'</p>'+
-  field(uiCopy('每月預算 NT$','Monthly budget NT$'),'budget','number','min="0" max="9999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required value="'+(b?Math.round(b/100):'')+'"')+
+  field(uiCopy(moneyLabel('每月預算'),'Monthly budget ('+moneySymbol()+')'),'budget','number','min="0" max="9999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required value="'+(b?Math.round(b/100):'')+'"')+
   '<button class="button wide" type="submit">'+esc(uiCopy('儲存預算','Save budget'))+'</button></form>');
 }
 /* 2. Yearly spending: per-month bars, total, monthly average and category split. */
@@ -6931,9 +6964,9 @@ function b15Num(n){return Number(n).toLocaleString('zh-TW',{maximumFractionDigit
 function b15Box(input,rows){const box=document.createElement('div');box.className='insight-chips quick-chips';box.dataset.quickFor=input.name;for(const r of rows)box.append(r);return box}
 function b15MoneyBox(input){
  const base=[100,300,500,800,1000],mine=b15Custom().filter(n=>!base.includes(n)),all=[...base,...mine],chips=[];
- for(const n of all)chips.push(insightChip('+'+b15Num(n),uiCopy('金額加 '+b15Num(n)+' 元','Add NT$'+b15Num(n)),'insightAmount',String(n)));
+ for(const n of all)chips.push(insightChip('+'+b15Num(n),uiCopy('金額加 '+moneySymbol()+b15Num(n),'Add '+moneySymbol()+b15Num(n)),'insightAmount',String(n)));
  const br=()=>{const e=document.createElement('span');e.className='quick-break';e.setAttribute('aria-hidden','true');return e};chips.push(br());
- for(const n of all)chips.push(insightChip('−'+b15Num(n),uiCopy('金額減 '+b15Num(n)+' 元','Subtract NT$'+b15Num(n)),'insightAmount',String(-n)));
+ for(const n of all)chips.push(insightChip('−'+b15Num(n),uiCopy('金額減 '+moneySymbol()+b15Num(n),'Subtract '+moneySymbol()+b15Num(n)),'insightAmount',String(-n)));
  chips.push(br());
  chips.push(insightChip(uiCopy('清除','Clear'),uiCopy('清除金額','Clear amount'),'insightAmount','0'));
  const c=insightChip(uiCopy('⚙️ 自訂','⚙️ Custom'),uiCopy('自訂快捷金額','Set your own quick amounts'),'quickCustom','1');chips.push(c);
@@ -7529,6 +7562,7 @@ void 0;
    Read-only record review. No database writes, uploads, clinical assessment or restore. */
 const PawDaysRecordReview = (() => {
   'use strict';
+  let BASE = 'TWD'; // fund currency of the reviewed pet (profile_details.currency); amounts are never converted
   const SOURCES = [
     ['observations', 'health_observations', '日常觀察', 'Observations'],
     ['health', 'health_records', '健康與體重', 'Health and weight'],
@@ -7575,7 +7609,7 @@ const PawDaysRecordReview = (() => {
   function snapshot(){
     if(typeof csvExportReady==='function')csvExportReady();
     if(meta.busy)throw Error(cv('目前仍在儲存資料，請完成後更新預覽。','Records are still being saved. Update the preview after saving finishes.'));
-    const scope=identity(),p=currentPet(),owner=meta.mode==='cloud'?meta.user?.id:null;
+    const scope=identity(),p=currentPet(),owner=meta.mode==='cloud'?meta.user?.id:null;BASE=typeof petCurrency==='function'?petCurrency(p):'TWD';
     if(meta.mode==='cloud'&&(!owner||p.owner_id&&p.owner_id!==owner))throw Error(cv('這份整理報告目前限主照顧者產生；共享紀錄仍可由原入口查看。','Only the primary carer can create this report. Shared records remain available in their usual views.'));
     const rows=[],issues=[],seen=new Map(),meds=new Map();
     if(meta.state.medications!=null&&!Array.isArray(meta.state.medications))throw Error(cv('用藥來源格式需要核對，請先保存完整備份或原始資料救援檔。','The medication source has an invalid format. Save a full backup or the original recovery file first.'));
@@ -7596,11 +7630,12 @@ const PawDaysRecordReview = (() => {
         if(type==='activity'&&!validDay(day)&&Number.isFinite(Date.parse(raw.started_at)))day=localDate(new Date(raw.started_at));
         if(!validDay(day))issue('date',type,day,key);
         let note=text(raw.note),category='',brand='';
-        if(type==='fund'&&typeof fundParts==='function'){const f=fundParts(raw);category=text(f.cat);note=text(f.note);}
+        if(type==='fund'&&typeof fundParts==='function'){const f=fundParts(raw);category=text(typeof dataLabel==='function'?dataLabel(f.cat):f.cat);note=text(f.note);}
+        if(typeof noteForLocale==='function')note=noteForLocale(note);
         if(type==='observations'&&typeof foodBrandParts==='function'){const f=foodBrandParts(raw);brand=text(f.brand);note=text(f.note);}
         const row={key,type,day:validDay(day)?day:'',kind:text(raw.kind),status:text(raw.status),note,category,brand,food:text(raw.food_type),
           unit:text(raw.unit),quantity:decimal(raw.amount),quantityRaw:text(raw.amount),events:decimal(raw.event_count,true),eventsRaw:text(raw.event_count),
-          weight:null,minor:null,currency:text(raw.currency||raw.currency_code||'TWD').toUpperCase(),duration:null,
+          weight:null,minor:null,currency:text(raw.currency||raw.currency_code||BASE).toUpperCase(),duration:null,
           scheduled:text(raw.dose_time),given:text(raw.given_at),started:text(raw.started_at),created:text(raw.created_at),
           clinic:text(raw.clinic_name),name:type==='medication'?text(med?.name):'',
           recorder:text(raw.recorded_by_name||raw.recorder_name)||(owner&&raw.recorded_by===owner?cv('本人','You'):''),
@@ -7648,12 +7683,12 @@ const PawDaysRecordReview = (() => {
     return ['walk','play'].map(kind=>{const rs=rows.filter(r=>r.type==='activity'&&r.kind===kind),valid=rs.filter(r=>r.duration!=null);return {kind,count:rs.length,unknown:rs.length-valid.length,seconds:valid.reduce((n,r)=>n+BigInt(r.duration),0n).toString()};});
   }
   function fundStats(rows){
-    const rs=rows.filter(r=>r.type==='fund'),good=rs.filter(r=>r.currency==='TWD'&&r.minor!=null&&['deposit','expense'].includes(r.kind));
+    const rs=rows.filter(r=>r.type==='fund'),good=rs.filter(r=>r.currency===BASE&&r.minor!=null&&['deposit','expense'].includes(r.kind));
     const sum=kind=>good.filter(r=>r.kind===kind).reduce((n,r)=>n+BigInt(r.minor),0n);
-    return {deposit:sum('deposit').toString(),expense:sum('expense').toString(),net:(sum('deposit')-sum('expense')).toString(),unknown:rs.filter(r=>r.minor==null||!['deposit','expense'].includes(r.kind)).length,otherCurrency:rs.filter(r=>r.currency!=='TWD').length};
+    return {deposit:sum('deposit').toString(),expense:sum('expense').toString(),net:(sum('deposit')-sum('expense')).toString(),unknown:rs.filter(r=>r.minor==null||!['deposit','expense'].includes(r.kind)).length,otherCurrency:rs.filter(r=>r.currency!==BASE).length};
   }
   function categoryStats(rows){
-    const groups=new Map();for(const r of rows.filter(r=>r.type==='fund'&&r.kind==='expense'&&r.currency==='TWD'&&r.minor!=null)){
+    const groups=new Map();for(const r of rows.filter(r=>r.type==='fund'&&r.kind==='expense'&&r.currency===BASE&&r.minor!=null)){
       const key=r.category||cv('未分類','Uncategorised'),g=groups.get(key)||{category:key,minor:0n,count:0};g.minor+=BigInt(r.minor);g.count++;groups.set(key,g);
     }
     return [...groups.values()].map(g=>({...g,minor:g.minor.toString()})).sort((a,b)=>BigInt(a.minor)>BigInt(b.minor)?-1:BigInt(a.minor)<BigInt(b.minor)?1:a.category.localeCompare(b.category));
@@ -7670,7 +7705,7 @@ const PawDaysRecordReview = (() => {
     const n=dayNumber(f.to)-dayNumber(f.from)+1,previous={from:shift(f.from,-n),to:shift(f.from,-1)},rows=within(s.rows,f.from,f.to,f.sources),prior=within(s.rows,previous.from,previous.to,f.sources);
     return {filters:f,previous,rows,prior,coverage:coverage(rows,f.from,f.to),observations:[observationStats(rows),observationStats(prior)],weights:[weightStats(rows),weightStats(prior)],activities:[activityStats(rows),activityStats(prior)],funds:[fundStats(rows),fundStats(prior)],categories:[categoryStats(rows),categoryStats(prior)]};
   }
-  function money(value){const n=BigInt(value),abs=n<0n?-n:n;return (n<0n?'−':'')+'NT$'+(abs/100n).toLocaleString('en-US')+'.'+String(abs%100n).padStart(2,'0');}
+  function money(value){const n=BigInt(value),abs=n<0n?-n:n;return (n<0n?'−':'')+(BASE==='USD'?cv('US$','$'):'NT$')+(abs/100n).toLocaleString('en-US')+'.'+String(abs%100n).padStart(2,'0');}
   function duration(value){const n=BigInt(value);return String(n/60n)+cv(' 分 ',' min ')+String(n%60n)+cv(' 秒',' sec');}
   function statusName(row){
     if(row.type==='medication')return row.status==='taken'?cv('已給','Given'):row.status==='skipped'?cv('略過','Skipped'):cv('未確認','Unconfirmed');
@@ -7753,7 +7788,7 @@ const PawDaysRecordReview = (() => {
     renderPanel();selectionCount();
   }
   function selectionCount(){if(ui){ui.root.querySelector('[data-review-selection]').textContent=cv('篩選 '+ui.analysis.rows.length+' 筆；勾選 '+ui.selected.size+' 筆。','Filtered: '+ui.analysis.rows.length+'; selected: '+ui.selected.size+'.');}}
-  function rowValue(r){if(r.type==='fund')return r.minor==null?cv('金額未確認','Amount unconfirmed'):r.currency==='TWD'?money(r.minor):r.currency+' '+r.minor+' '+cv('最小單位','minor units');if(r.type==='health'&&r.weight!=null)return numberText(r.weight)+' kg';if(r.type==='activity')return r.duration==null?cv('時長未確認','Duration unconfirmed'):duration(r.duration);if(r.type==='observations')return (r.quantity!=null?numberText(r.quantity)+' '+r.unit+' · ':r.events!=null?numberText(r.events)+cv(' 次 · ',' events · '):'')+statusName(r);return statusName(r);}
+  function rowValue(r){if(r.type==='fund')return r.minor==null?cv('金額未確認','Amount unconfirmed'):r.currency===BASE?money(r.minor):r.currency+' '+r.minor+' '+cv('最小單位','minor units');if(r.type==='health'&&r.weight!=null)return numberText(r.weight)+' kg';if(r.type==='activity')return r.duration==null?cv('時長未確認','Duration unconfirmed'):duration(r.duration);if(r.type==='observations')return (r.quantity!=null?numberText(r.quantity)+' '+r.unit+' · ':r.events!=null?numberText(r.events)+cv(' 次 · ',' events · '):'')+statusName(r);return statusName(r);}
   // Display search is deliberately based on the same privacy projection as exports.
   const searchText=value=>text(value).normalize('NFKC').toLocaleLowerCase('en-US');
   function displayRows(){
@@ -7786,7 +7821,7 @@ const PawDaysRecordReview = (() => {
     out+='<h4>'+escHTML(cv('體重比較','Weight comparison'))+'</h4>'+table([cv('期間','Period'),cv('筆數','Records'),cv('第一筆 → 最後一筆','First → last'),cv('最小 → 最大 kg','Min → max kg')],a.weights.map((w,i)=>[i?cv('前期','Previous'):cv('本期','Current'),String(w.count),w.count?w.first.day+' '+numberText(w.first.weight)+' → '+w.last.day+' '+numberText(w.last.weight):cv('未提供','Not provided'),w.count?numberText(w.min)+' → '+numberText(w.max):cv('未提供','Not provided')]));
     out+='<p class="caption">'+escHTML(cv('同日多筆全部保留，首末依日期、建立時間與固定順序；不以平均值覆蓋原紀錄。','All same-day records are kept. First and last use date, creation time and a stable order. No averages replace records.'))+'</p>';
     out+='<h4>'+escHTML(cv('活動比較','Activity comparison'))+'</h4>'+table([cv('類型','Type'),cv('本期筆數／已知時間／未知時長','Current records / known duration / unknown'),cv('前期筆數／已知時間／未知時長','Previous records / known duration / unknown')],comparisonRows(...a.activities,(c,p)=>[c.kind==='play'?cv('玩耍','Play'):cv('散步','Walk'),c.count+' / '+duration(c.seconds)+' / '+c.unknown,p.count+' / '+duration(p.seconds)+' / '+p.unknown]));
-    out+='<h4>'+escHTML(cv('基金收支比較','Fund cash-flow comparison'))+'</h4>'+table([cv('期間','Period'),cv('存入（不是消費）','Deposits (not spending)'),cv('支出','Expenses'),cv('淨變動','Net change')],a.funds.map((m,i)=>[i?cv('前期','Previous'):cv('本期','Current'),money(m.deposit),money(m.expense),money(m.net)]))+'<p class="caption">'+escHTML(cv('只合計有效的新台幣金額；原有其他幣別不混加，也不換算。','Only valid TWD amounts are summed. Other original currencies are not added or converted.'))+' '+a.funds.map((m,i)=>(i?cv('前期','Previous'):cv('本期','Current'))+': '+cv('無法統計 ','Unusable amounts ')+m.unknown+'；'+cv('其他幣別 ','Other currencies ')+m.otherCurrency).join(' / ')+'</p>';
+    out+='<h4>'+escHTML(cv('基金收支比較','Fund cash-flow comparison'))+'</h4>'+table([cv('期間','Period'),cv('存入（不是消費）','Deposits (not spending)'),cv('支出','Expenses'),cv('淨變動','Net change')],a.funds.map((m,i)=>[i?cv('前期','Previous'):cv('本期','Current'),money(m.deposit),money(m.expense),money(m.net)]))+'<p class="caption">'+escHTML((BASE==='USD'?cv('只合計有效的美元金額；原有其他幣別不混加，也不換算。','Only valid USD amounts are summed. Other original currencies are not added or converted.'):cv('只合計有效的新台幣金額；原有其他幣別不混加，也不換算。','Only valid TWD amounts are summed. Other original currencies are not added or converted.')))+' '+a.funds.map((m,i)=>(i?cv('前期','Previous'):cv('本期','Current'))+': '+cv('無法統計 ','Unusable amounts ')+m.unknown+'；'+cv('其他幣別 ','Other currencies ')+m.otherCurrency).join(' / ')+'</p>';
     const cats=[...new Set(a.categories.flat().map(g=>g.category))];out+='<h4>'+escHTML(cv('支出分類變化','Expense category changes'))+'</h4>'+table([cv('分類','Category'),cv('本期支出','Current expenses'),cv('前期支出','Previous expenses'),cv('差額','Change')],cats.map(cat=>{const c=a.categories[0].find(g=>g.category===cat)?.minor||'0',p=a.categories[1].find(g=>g.category===cat)?.minor||'0';return [cat,money(c),money(p),money((BigInt(c)-BigInt(p)).toString())];}));
     return '<div class="review-stats">'+out+'</div>';
   }
@@ -9502,10 +9537,10 @@ const PAWDAYS_EN_STRINGS={
  "驗證碼不正確、已使用或已過期。請確認最新郵件中的六位數字":"The code is wrong, used, or expired. Check the 6 digits in the latest email.",
  "已成功登入，但雲端紀錄暫時無法讀取；請稍後再試":"Signed in, but cloud records couldn’t load. Try again later.",
  "六位數驗證成功，已登入目前 PawDays App":"Code verified. You’re signed in to this PawDays app.",
- "平靜的一天":"A calm day",
- "活力滿滿的一天":"A day full of energy",
- "有點累的一天":"A bit of a tired day",
- "今天的小日子":"A little moment today",
+ "平靜的一天":"Calm Moment",
+ "活力滿滿的一天":"Playful Moment",
+ "有點累的一天":"Sleepy Moment",
+ "今天的小日子":"Everyday Moment",
  "請填寫有效的日記日期、心情和內容":"Enter a valid date, mood, and entry.",
  "裝置拒絕保存此圖片，請確認手機儲存空間":"This device wouldn’t save the image. Check your phone’s storage.",
  "健康紀錄日期、類型或說明不正確":"Invalid health record date, type, or description.",
@@ -10182,7 +10217,7 @@ const PawDaysEnglishNative=(()=>{
  // ── navigation, headings, common words
  '今天':'Today','昨天':'Yesterday','上個月':'Last month','下個月':'Next month','本月支出':'Spent this month','全部':'All','其他':'Other','查看':'View','開啟':'Open','編輯':'Edit','分享':'Share','切換':'Switch','取消':'Cancel','搜尋':'Search','檢查':'Check','重複':'Repeat','提醒':'Reminder','照片':'Photos','日記':'Journal','活動':'Activity','照護':'Care','用藥':'Medications','疫苗':'Vaccines','體重':'Weight','生日':'Birthday','年齡':'Age','品種':'Breed','性別':'Sex','名稱':'Name','備註':'Notes','金額':'Amount','分類':'Category','類型':'Type','日期':'Date','時間':'Time','時段':'Time of day','項目':'Item','數據':'Data','比例':'Share','次數':'Count','涵蓋':'Covers','月份':'Month','毛孩':'Pet','到':'to','從':'From','當天':'That day','待完成':'To do','使用中':'In use','未填':'Not filled in','尚無資料':'No data yet','尚未填寫':'Not filled in yet','尚未填寫日期':'No date yet','已記錄':'Recorded','未分類':'Uncategorized','正常':'Normal','多':'More','少':'Less','不確定':'Not sure','未觀察':'Not observed','未填／未確定':'Not recorded / not sure','？':'?',
  '一':'Mon','二':'Tue','三':'Wed','四':'Thu','五':'Fri','六':'Sat','日':'Sun','天':'days','週':'weeks','個月':'months','年':'years',
- '生活日記':'Journal','回憶日記':'Memory journal','回憶時間軸':'Memory timeline','回憶月曆':'Memory calendar','回憶檢視':'Memory views','回憶相簿':'Memory album','照片回憶':'Photo memories','健康紀錄':'Health records','健康檔案':'Health profile','醫療時間軸':'Medical timeline','寵物基金':'Care fund','基金流水帳':'Fund ledger','基金支出':'Fund expenses','基金期間摘要':'Fund summary for a period','例行照護':'Routine care','日常觀察':'Daily observations','日常觀察趨勢':'Observation trends','今日觀察':'Today’s observations','觀察歷史':'Observation history','活動紀錄':'Activity log','活動歷史':'Activity history','活動統計':'Activity stats','活動期間統計':'Activity stats for a period','飲食紀錄':'Food log','疫苗紀錄':'Vaccination records','用藥紀錄明細':'Medication log details','用藥與提醒':'Medications and reminders','用藥打卡':'Medication check-in','目前用藥':'Current medications','用藥／醫療':'Medications / medical','健康／回診':'Health / follow-ups','即將回診':'Upcoming vet visits','本週回顧':'This week in review','今天的摘要':'Today’s summary','今日待辦進度':'Today’s to-do progress','快速記錄':'Quick log','個人化與備忘':'Personal details and notes','毛孩備忘錄':'Pet notes','毛孩檔案':'Pet profile','管理毛孩':'Manage pets','寵物群組':'Pet groups','自訂追蹤歷史':'Custom tracker history','追蹤項目':'Tracked items','紀念日':'Special dates','收編日':'Gotcha day','我們相伴':'Together since','走失協尋海報':'Lost pet poster','緊急資訊卡':'Emergency info card','緊急與走失':'Emergency and lost pet','看診準備包':'Vet visit prep','照護交接卡':'Pet sitter card','毛孩照護交接卡':'Pet sitter card','健康評估表':'Health check sheet','六類日常觀察評估表':'Six-category observation sheet','疫苗與回診總覽':'Vaccines and follow-ups','預防類例行照護':'Preventive routine care','毛孩文件':'Pet documents','帳號與資料安全':'Account and data safety','登入與帳號':'Sign-in and account','資料備份與匯出':'Backup and export','離線與安裝':'Offline use and install','顯示與偏好':'Display and preferences','方案說明':'Plans','會員方案｜規劃中':'Membership plans | in planning','手機提醒':'Phone reminders','提醒限制':'Reminder limits','提醒時間':'Reminder time','提示時間':'Alert time','提前多久':'How early','準時':'On time','準時提醒':'At the time','重要：':'Important:','部分介面':'Partially translated','部分界面':'Partially translated','一部のみ翻訳':'Partially translated','原文':'Original',
+ '生活日記':'Journal','回憶日記':'Memory journal','回憶時間軸':'Memory timeline','回憶月曆':'Memory calendar','回憶檢視':'Memory views','回憶相簿':'Memory album','照片回憶':'Photo memories','📷 照片回憶':'📷 Photo Memory','健康紀錄':'Health records','健康檔案':'Health profile','醫療時間軸':'Medical timeline','寵物基金':'Care fund','基金流水帳':'Fund ledger','基金支出':'Fund expenses','基金期間摘要':'Fund summary for a period','例行照護':'Routine care','日常觀察':'Daily observations','日常觀察趨勢':'Observation trends','今日觀察':'Today’s observations','觀察歷史':'Observation history','活動紀錄':'Activity log','活動歷史':'Activity history','活動統計':'Activity stats','活動期間統計':'Activity stats for a period','飲食紀錄':'Food log','疫苗紀錄':'Vaccination records','用藥紀錄明細':'Medication log details','用藥與提醒':'Medications and reminders','用藥打卡':'Medication check-in','目前用藥':'Current medications','用藥／醫療':'Medications / medical','健康／回診':'Health / follow-ups','即將回診':'Upcoming vet visits','本週回顧':'This week in review','今天的摘要':'Today’s summary','今日待辦進度':'Today’s to-do progress','快速記錄':'Quick log','個人化與備忘':'Personal details and notes','毛孩備忘錄':'Pet notes','毛孩檔案':'Pet profile','管理毛孩':'Manage pets','寵物群組':'Pet groups','自訂追蹤歷史':'Custom tracker history','追蹤項目':'Tracked items','紀念日':'Special dates','收編日':'Gotcha day','我們相伴':'Together since','走失協尋海報':'Lost pet poster','緊急資訊卡':'Emergency info card','緊急與走失':'Emergency and lost pet','看診準備包':'Vet visit prep','照護交接卡':'Pet sitter card','毛孩照護交接卡':'Pet sitter card','健康評估表':'Health check sheet','六類日常觀察評估表':'Six-category observation sheet','疫苗與回診總覽':'Vaccines and follow-ups','預防類例行照護':'Preventive routine care','毛孩文件':'Pet documents','帳號與資料安全':'Account and data safety','登入與帳號':'Sign-in and account','資料備份與匯出':'Backup and export','離線與安裝':'Offline use and install','顯示與偏好':'Display and preferences','方案說明':'Plans','會員方案｜規劃中':'Membership plans | in planning','手機提醒':'Phone reminders','提醒限制':'Reminder limits','提醒時間':'Reminder time','提示時間':'Alert time','提前多久':'How early','準時':'On time','準時提醒':'At the time','重要：':'Important:','部分介面':'Partially translated','部分界面':'Partially translated','一部のみ翻訳':'Partially translated','原文':'Original',
  // ── observations
  '食慾':'Appetite','喝水':'Drinking','便便':'Poop','尿尿':'Pee','嘔吐':'Vomiting','精神':'Energy','黃金與泉水':'Poop & pee','體重／身材':'Weight / body condition','食慾變差':'Eating less','和平常差不多':'About the same as usual','比平常多':'More than usual','比平常少':'Less than usual','剩一些':'Left some','吃完':'Finished it','沒吃':'Didn’t eat','喝水變多':'Drinking more','沒有喝':'Didn’t drink','成形':'Well formed','偏軟':'Soft','偏硬':'Hard','水狀':'Watery','拉肚子':'Diarrhea','便秘':'Constipated','偏黑':'Dark','偏紅／可見血色':'Reddish / visible blood','沒有排便':'No poop','沒有排尿':'No pee','淡黃色':'Pale yellow','深黃色':'Dark yellow','棕色':'Brown','紅':'Red','橘':'Orange','綠':'Green','藍':'Blue','深灰':'Dark gray','有嘔吐':'Vomited','沒有嘔吐':'No vomiting','吐毛球／毛髮':'Hairball / hair','吐黃水':'Yellow bile','白色泡沫':'White foam','未消化飼料':'Undigested food','可見異物':'Foreign object visible','有活力':'Energetic','比較疲倦':'More tired than usual','精神差':'Lethargic','咳嗽':'Coughing','皮膚癢':'Itchy skin','走路怪怪的':'Walking oddly','膽小會躲起來':'Shy, may hide','怕生，請勿追趕':'Shy with strangers — please don’t chase','請勿餵食':'Please don’t feed','排泄地點':'Where','貓砂盆':'Litter box','尿墊':'Pee pad','戶外':'Outdoors','糞便外觀':'Poop appearance','尿液外觀':'Urine appearance','嘔吐外觀':'What came up','吃下的份量 g':'Amount eaten (g)','實際吃下的份量 g':'Amount actually eaten (g)','喝水量 mL':'Water intake (mL)','觀察到的喝水量 mL':'Water intake observed (mL)','已填數量（mL）':'Amount entered (mL)','這次觀察到的次數':'Times observed','次數、外觀、備註':'Count, appearance, notes','份量、備註':'Amount, notes','觀察項目':'Observation item','觀察類型':'Observation type','填報狀態':'Entry status','明確填報筆數':'Records with a clear answer','有變化的填報筆數':'Records with a change','統計方式':'How it’s counted','記錄涵蓋':'Records cover','按日摘要':'Daily summary','按小時':'By hour','按日期':'By date','依日期整理':'Sort by date','依日期重新整理':'Re-sort by date','全部觀察':'All observations','觀察歷史瀏覽方式':'How to browse history','常用觀察範本':'Saved observation templates','帶入上次狀態':'Use last status','需要「未觀察／不確定」或單項詳細欄位：':'Need “not observed / not sure” or details for one item:','儲存觀察':'Save observation','儲存（尚未選擇）':'Save (nothing selected yet)','管理日常觀察卡片':'Manage observation cards','今日尚未記錄':'Nothing logged today','今日待辦':'Today’s to-dos',
  '食慾狀態（請選一項）':'Appetite (pick one)','喝水狀態（請選一項）':'Drinking (pick one)','便便狀態（請選一項）':'Poop (pick one)','尿尿狀態（請選一項）':'Pee (pick one)','嘔吐狀態（請選一項）':'Vomiting (pick one)','精神狀態（請選一項）':'Energy (pick one)',
@@ -10202,7 +10237,7 @@ const PawDaysEnglishNative=(()=>{
  '已保存卡片顯示與順序，歷史紀錄保留':'Card order and visibility saved. Your history is unchanged.',
  '儲存顯示與順序':'Save order and visibility','顯示已撤回紀錄':'Show withdrawn records','例如便便、皮膚、傷口的樣子，看診時給獸醫參考。照片只存在這台裝置，也會出現在相簿。':'For example poop, skin or a wound — handy to show your vet. Photos stay on this device and also appear in your album.','選擇觀察照片':'Choose observation photos',
  // ── home & pets
- '建立毛孩檔案':'Create a pet profile','新增毛孩':'Add a pet','切換毛孩':'Switch pet','毛孩名字':'Pet’s name','毛孩大頭照':'Pet photo','更換毛孩照片':'Change pet photo','編輯毛孩檔案':'Edit pet profile','編輯毛孩資料':'Edit pet details','毛孩檔案已更新':'Pet profile updated','刪除毛孩':'Delete pet','刪除這隻毛孩…':'Delete this pet…','永久刪除這隻毛孩':'Permanently delete this pet','其他毛孩不受影響。':'Your other pets aren’t affected.','這個動作無法復原。':'This can’t be undone.','公':'Male','母':'Female','已結紮':'Spayed / neutered','未結紮':'Not spayed / neutered','結紮':'Spayed / neutered','有晶片':'Microchipped','有戴項圈':'Wears a collar','晶片號碼':'Microchip number','種類':'Species','🐈 貓咪':'🐈 Cat','🐕 狗狗':'🐕 Dog','識別色':'Profile color','選擇識別色':'Choose a profile color','選擇顏色 ›':'Choose color ›','套用顏色':'Apply color','套用名稱':'Apply name','色碼（# 加六位英數字）':'Color code (# plus six characters)','生日未知':'Birthday unknown','估計幾歲':'Estimated age','估計精度':'How precise','只確定大約幾歲':'Only the rough age','可估計到月份':'To the month','這是哪一天估計的':'Date of the estimate','不知道生日？填約略年齡':'Don’t know the birthday? Enter an approximate age','不會推算或建立假的生日；有精確生日時優先使用生日。':'We won’t guess or make up a birthday. An exact birthday is always used first.','奔向彩虹的日子':'Rainbow Bridge date','清除彩虹日期':'Clear Rainbow Bridge date','已清除日期，請儲存修改':'Date cleared — tap Save changes','特徵':'Markings','品牌':'Brand','過敏／不能吃的東西':'Allergies / foods to avoid','過敏／注意（你填的）':'Allergies / notes (from you)','照護備註（餵食、習性、注意事項）':'Care notes (feeding, habits, things to watch)','餵食與日常習性':'Feeding and daily habits','常去的動物醫院':'Usual vet clinic','獸醫診所':'Vet clinic','診所名稱':'Clinic name','診所電話':'Clinic phone','醫院電話':'Clinic phone','緊急聯絡人':'Emergency contact','聯絡人稱呼':'Contact name','聯絡人電話':'Contact phone','聯絡電話':'Phone','親人':'Friendly','飼主':'Owner','編輯緊急資訊':'Edit emergency info','🆘 緊急資訊':'🆘 Emergency info','緊急／走失':'Emergency / lost','尚未填寫晶片、常去醫院或緊急聯絡人。':'No microchip, usual clinic or emergency contact yet.','會顯示在「緊急資訊卡」與「走失協尋海報」。電話只保存你填的內容。':'Shown on the emergency info card and the lost pet poster. Phone numbers are saved exactly as you enter them.','給保母、寄宿或緊急時使用。資料來自毛孩檔案，可在「編輯毛孩資料 › 緊急資訊」修改。':'For sitters, boarding or emergencies. Details come from the pet profile — edit them in Edit pet details › Emergency info.','產生緊急資訊卡圖片':'Create emergency card image','產生走失協尋海報':'Create lost pet poster','產生海報':'Create poster','走失日期':'Date lost','最後出現地點':'Last seen near','酬謝說明':'Reward details','關鍵字':'Keywords','下載 PNG':'Download PNG','圖片只在這台裝置產生，不會上傳。卡上的電話與晶片號碼是你填的內容，分享前請確認對象。':'The image is made on this device and never uploaded. Phone and microchip numbers come from what you entered — check who you’re sharing with first.','只更新這隻毛孩的基本資料，原有日記、健康及基金紀錄都會保留。':'Only this pet’s basic details change. Journal, health and fund records are kept.','點照片更換大頭照；請先儲存其他修改。':'Tap the photo to change it. Save any other changes first.','選好照片後可拖曳、縮放調整位置，確認後才會更換大頭照。':'After picking a photo you can drag and zoom to fit. The photo changes only when you confirm.','從手機照片選取':'Choose from Photos','現拍毛孩照片':'Take a photo','📷 現拍照片':'📷 Take a photo','📷 相簿':'📷 Album','🖼️ 從照片選取':'🖼️ Choose from Photos','請選擇一張照片':'Choose a photo','免費測試版最多先建立兩隻；正式付費權限\u5c1a未開通。':'The free preview supports up to two pets. Paid plans aren’t available yet.','把牠的模樣，好好收藏。':'Keep every look, every moment.','照片只有你看得到。':'Only you can see your photos.','每一天的小事，都是重要的回憶。':'The little things each day become the memories that matter.','每天都有值得留下的一個瞬間。':'Every day has a moment worth keeping.','今天也很美好':'Today was a good day too','今天很開心':'Had a happy day','今天要不要一起出去走走？':'Want to go for a walk today?','來一起玩一下吧！':'Let’s play for a bit!','還沒有照片。':'No photos yet.','相伴':'Together',
+ '建立毛孩檔案':'Create a pet profile','新增毛孩':'Add a pet','切換毛孩':'Switch pet','毛孩名字':'Pet’s name','毛孩大頭照':'Pet photo','更換毛孩照片':'Change pet photo','編輯毛孩檔案':'Edit pet profile','編輯毛孩資料':'Edit pet details','毛孩檔案已更新':'Pet profile updated','刪除毛孩':'Delete pet','刪除這隻毛孩…':'Delete this pet…','永久刪除這隻毛孩':'Permanently delete this pet','其他毛孩不受影響。':'Your other pets aren’t affected.','這個動作無法復原。':'This can’t be undone.','公':'Male','母':'Female','已結紮':'Spayed / neutered','未結紮':'Not spayed / neutered','結紮':'Spayed / neutered','有晶片':'Microchipped','有戴項圈':'Wears a collar','晶片號碼':'Microchip number','種類':'Species','🐈 貓咪':'🐈 Cat','🐕 狗狗':'🐕 Dog','識別色':'Profile color','選擇識別色':'Choose a profile color','選擇顏色 ›':'Choose color ›','套用顏色':'Apply color','套用名稱':'Apply name','色碼（# 加六位英數字）':'Color code (# plus six characters)','生日未知':'Birthday unknown','估計幾歲':'Estimated age','估計精度':'How precise','只確定大約幾歲':'Only the rough age','可估計到月份':'To the month','這是哪一天估計的':'Date of the estimate','不知道生日？填約略年齡':'Don’t know the birthday? Enter an approximate age','不會推算或建立假的生日；有精確生日時優先使用生日。':'We won’t guess or make up a birthday. An exact birthday is always used first.','奔向彩虹的日子':'Rainbow Bridge date','清除彩虹日期':'Clear Rainbow Bridge date','已清除日期，請儲存修改':'Date cleared — tap Save changes','特徵':'Markings','品牌':'Brand','過敏／不能吃的東西':'Allergies / foods to avoid','過敏／注意（你填的）':'Allergies / notes (from you)','照護備註（餵食、習性、注意事項）':'Care notes (feeding, habits, things to watch)','餵食與日常習性':'Feeding and daily habits','常去的動物醫院':'Usual vet clinic','獸醫診所':'Vet clinic','診所名稱':'Clinic name','診所電話':'Clinic phone','醫院電話':'Clinic phone','緊急聯絡人':'Emergency contact','聯絡人稱呼':'Contact name','聯絡人電話':'Contact phone','聯絡電話':'Phone','親人':'Friendly','飼主':'Owner','編輯緊急資訊':'Edit emergency info','🆘 緊急資訊':'🆘 Emergency info','緊急／走失':'Emergency / lost','尚未填寫晶片、常去醫院或緊急聯絡人。':'No microchip, usual clinic or emergency contact yet.','會顯示在「緊急資訊卡」與「走失協尋海報」。電話只保存你填的內容。':'Shown on the emergency info card and the lost pet poster. Phone numbers are saved exactly as you enter them.','給保母、寄宿或緊急時使用。資料來自毛孩檔案，可在「編輯毛孩資料 › 緊急資訊」修改。':'For sitters, boarding or emergencies. Details come from the pet profile — edit them in Edit pet details › Emergency info.','產生緊急資訊卡圖片':'Create emergency card image','產生走失協尋海報':'Create lost pet poster','產生海報':'Create poster','走失日期':'Date lost','最後出現地點':'Last seen near','酬謝說明':'Reward details','關鍵字':'Keywords','下載 PNG':'Download PNG','圖片只在這台裝置產生，不會上傳。卡上的電話與晶片號碼是你填的內容，分享前請確認對象。':'The image is made on this device and never uploaded. Phone and microchip numbers come from what you entered — check who you’re sharing with first.','只更新這隻毛孩的基本資料，原有日記、健康及基金紀錄都會保留。':'Only this pet’s basic details change. Journal, health and fund records are kept.','點照片更換大頭照；請先儲存其他修改。':'Tap the photo to change it. Save any other changes first.','選好照片後可拖曳、縮放調整位置，確認後才會更換大頭照。':'After picking a photo you can drag and zoom to fit. The photo changes only when you confirm.','從手機照片選取':'Choose from Photos','現拍毛孩照片':'Take a photo','📷 現拍照片':'📷 Take a photo','📷 相簿':'📷 Album','🖼️ 從照片選取':'🖼️ Choose from Photos','請選擇一張照片':'Choose a photo','免費測試版最多先建立兩隻；正式付費權限\u5c1a未開通。':'The free preview supports up to two pets. Paid plans aren’t available yet.','把牠的模樣，好好收藏。':'Keep every look, every moment.','照片只有你看得到。':'Only you can see your photos.','每一天的小事，都是重要的回憶。':'The little things each day become the memories that matter.','每天都有值得留下的一個瞬間。':'Every day has a moment worth keeping.','今天也很美好':'Today was a good day too','今天很開心':'Happiness Moment','今天要不要一起出去走走？':'Want to go for a walk today?','來一起玩一下吧！':'Let’s play for a bit!','還沒有照片。':'No photos yet.','相伴':'Together',
  '還沒填：大頭照、生日或約略年齡、品種、性別、結紮、過敏／不能吃的東西。都可以略過，之後想到再回來補；不會再跳出提醒。':'Not filled in yet: photo, birthday or approximate age, breed, sex, spayed/neutered, allergies. You can skip any of these and add them later — we won’t remind you again.',
  '還沒填：大頭照、結紮。都可以略過，之後想到再回來補；不會再跳出提醒。':'Not filled in yet: photo, spayed/neutered. You can skip these and add them later — we won’t remind you again.',
  '設定後，年齡與相伴天數留在那一天，首頁會顯示在彩虹橋畔悠遊的天數，並切換成「紀念模式」：首頁改為回憶，不再顯示今日提醒與快速記錄，也不開始新的計時。所有紀錄都保留；用藥與例行照護請另外結束，iPhone 行事曆中的提醒需自行刪除。清除日期即恢復一般模式。':'Once set, age and days together stop on that date, Home shows days since they crossed the Rainbow Bridge, and the app switches to memorial mode: Home shows memories instead of today’s reminders and quick log, and no new timers start. All records are kept. End medications and routine care separately, and delete any iPhone Calendar reminders yourself. Clear the date to go back to normal mode.',
@@ -10237,11 +10272,48 @@ const PawDaysEnglishNative=(()=>{
  '上次 #/#':'Last: {md0}','上次 #/# · NT$#':'Last: {md0} · NT${2}','上次 #/# · # 分':'Last: {md0} · {2} min','下次 %（還有 # 天）· 每 # 個月 · 上次 %':'Next {%0} (in {0} day{s0}) · every {1} month{s1} · last {%1}','下次 %（今天）· 每 # 個月':'Next {%0} (today) · every {0} month{s0}','下一次紀念日：@。先儲存時間與提前天數，再加入行事曆。':'Next date: {@0}. Save the time and how many days ahead first, then add it to your calendar.','下次日期會從完成日期起算（每 # 個月）。這裡補記目前這一期；早於上一筆完成的歷史請至健康紀錄新增。完成會記錄到醫療時間軸。':'The next date counts from the day it’s done (every {0} month{s0}). Log the current cycle here; add anything older than the last completion in Health records. Completions appear in the medical timeline.','今天已有填報 # / # 項':'{0} of {1} logged today','今日待辦 # / #':'Today’s to-dos {0} / {1}','已完成 #，共 # 項':'{0} of {1} done','最近 # 天':'Last {0} days','近 # 天':'Last {0} days','最近 # 天・散步 # 次':'Last {0} days · {1} walk{s1}','最近 # 天・散步 # 次・玩耍 # 次':'Last {0} days · {1} walk{s1} · {2} play session{s2}','最近 # 天日常觀察（#/#–#/#）':'Daily observations, last {0} days ({md1}–{md3})','最近一次就醫：@':'Last vet visit: {@0}','相伴第 # 天':'Day {0} together','符合條件 # 筆':'{0} match{es0}','符合條件 # 筆 · @':'{0} match{es0} · {@0}','找到 # 筆，顯示 # 筆':'Found {0}, showing {1}','共 # 筆，顯示 # 筆；餘額和統計包含全部紀錄。':'{0} total, showing {1}. Balance and stats include every record.','共 # 筆；依紀錄日期與目前毛孩計算，包含目前載入的資料。目前以新台幣記帳。':'{0} total, by record date for this pet, including loaded data. Amounts are in New Taiwan dollars.','明確 # 筆':'{0} clear','未確定 # 筆':'{0} not sure','未觀察／不確定 # 筆':'{0} not observed / not sure','有變化紀錄 # 筆':'{0} with changes','第 # 個時間':'Time {0}','提前 # 分鐘':'{0} min early','提前 # 天':'{0} day{s0} early','準時＋提前 # 分鐘':'On time + {0} min early','成員（#～# 隻）':'Members ({0}–{1} pets)','附照片（可略過，最多 # 張）':'Photos (optional, up to {0})','備份全部資料（含照片，單次最多 # MB）':'Back up everything (with photos, up to {0} MB per backup)','毛孩紀錄與 # 張照片已打包完成（# MB）。請點下方按鈕，將檔案存到手機。':'Your pet records and {0} photo{s0} are packed ({1} MB). Tap the button below to save the file to your phone.','本機偏好：# 個自訂分類、# 個觀察範本':'Device preferences: {0} custom categor{ies0}, {1} observation template{s1}','查看已吃藥 # 次':'View {0} dose{s0} given','查看已完成 # 項':'View {0} completed','查看已完成照護 # 項':'View {0} completed care item{s0}','健康與照護紀錄：# 筆':'Health and care records: {0}','日記：# 筆':'Journal entries: {0}','基金收支：# 筆':'Fund records: {0}','用藥：# 筆':'Medications: {0}','支出 NT$#':'Spent NT${0}','未分類 NT$#':'Uncategorized NT${0}','儲蓄目標 NT$#':'Savings goal NT${0}','已記錄支出 NT$#':'Expense logged: NT${0}','# 次 · # 分':'{0} time{s0} · {1} min','# 次 · # 分鐘':'{0} time{s0} · {1} min','# 次 · # 分 · # 天有活動紀錄':'{0} time{s0} · {1} min · active on {2} day{s2}','#/#/# 下午#:#':'{date012}, {pm3}','#/#/# 上午#:#':'{date012}, {am3}','每天 #:# · % 起（長期）':'Every day at {0}:{1} · from {%0} (ongoing)','Next visit +# 個月':'Next visit +{0} month{s0}','Next visit +# 年':'Next visit +{0} year{s0}','Next visit +# 週':'Next visit +{0} week{s0}','已排程：«»，下次 %':'Scheduled: {«0}, next {%0}','«» 已完成，下次 %':'{«0} done, next {%0}','«» 已記錄完成。':'{«0} marked done.','«»：取消這次完成':'{«0}: undo this completion','«»：記錄今天完成':'{«0}: mark done today','補記：«»':'Log past: {«0}','再按一次確認刪除«»':'Tap again to delete {«0}','編輯«»或更換照護項目':'Edit {«0} or change the care item','新增文件：$':'Add document: {$0}','$ 的文件':'{$0}’s documents','$｜健康評估表':'{$0} | Health check sheet','更換 $ 的大頭照':'Change {$0}’s photo','會刪除«»以及下列所有紀錄與這台裝置上的照片：':'This deletes {«0} and all the records below, plus their photos on this device:','請輸入毛孩名字«»確認':'Type your pet’s name, {«0}, to confirm','Type “刪除全部資料” to confirm':'Type “delete all data” to confirm','毛孩：$ · 僅保存於這台裝置，依帳號與毛孩分開，不會套用至其他裝置。':'Pet: {$0} · saved on this device only, separately for each account and pet. Not applied to other devices.','$ 有未結束的玩耍：#:#:#（包含離開 App 的時間）':'{$0} has an unfinished play session: {0}:{1}:{2} (includes time away from the app)','$ 有未結束的散步：#:#:#（包含離開 App 的時間）':'{$0} has an unfinished walk: {0}:{1}:{2} (includes time away from the app)','自訂追蹤 · $':'Custom trackers · {$0}','日常觀察統計 @ ～ @':'Daily observation stats {@0} – {@1}','喝水，@ 至 @；可在下方讀取每日明細':'Drinking, {@0} to {@1}. Daily details are below.','@ 至 @':'{@0} to {@1}','NT$# 尚未成為真實成交原價，不能以虛構折扣促銷。終身版不承諾無限雲端容量；需等 Apple 正式內購驗證後才開放。':'NT${0} isn’t yet a real list price, so it can’t be promoted as a discount. The lifetime plan doesn’t promise unlimited cloud storage and opens only after Apple in-app purchase verification.','已記錄：«» · #:# 已吃藥 ✅':'Logged: {«0} · {0}:{1} given ✅','已還原：«» · #:#，待吃藥':'Undone: {«0} · {0}:{1}, not given yet','收編日 · @':'Gotcha day · {@0}','生日 · @':'Birthday · {@0}','其他 · 例行照護｜«»':'Other · Routine care | {«0}',
  '過敏／不能吃：':'Allergies / foods to avoid: ','年齡：# 歲 # 個月（生日 @）':'Age: {0} yr {1} mo (born {@0})','【最近 # 天日常觀察（#/#–#/#）】':'— Daily observations, last {0} days ({md1}–{md3}) —','【日常觀察統計 @ ～ @】':'— Daily observation stats {@0} – {@1} —',
  '主要狀況：':'Main concern: ','從什麼時候開始：':'Since when: ','沒有記錄：':'Not logged: ','（沒有記錄不代表正常；逐筆時間見 App「健康 → 觀察歷史」）':'(No record doesn’t mean normal. See each entry’s time in the app under Health → Observation history.)','（請補充診所名稱與電話）':'(Add the clinic name and phone)','毛孩：':'Pet: ',
+ '基金幣別':'Fund currency','新台幣（NT$）':'New Taiwan dollar (NT$)','美元（NT$）':'US dollar (US$)',
+ '每隻毛孩的基金使用一種幣別，金額不會自動換算。記下第一筆基金紀錄後就不能更改。':'Each pet’s fund uses one currency, and amounts are never converted. It can’t be changed after the first fund record.',
+ '基金幣別：新台幣（NT$）。':'Fund currency: New Taiwan dollar (NT$).','基金幣別：美元（NT$）。':'Fund currency: US dollar (US$).',
+ '基金幣別：新台幣（NT$）。已有基金紀錄，幣別不能更改，舊金額不會被改標成其他幣別。':'Fund currency: New Taiwan dollar (NT$). This fund already has records, so the currency is locked and past amounts are never relabeled.',
+ '基金幣別：美元（NT$）。已有基金紀錄，幣別不能更改，舊金額不會被改標成其他幣別。':'Fund currency: US dollar (US$). This fund already has records, so the currency is locked and past amounts are never relabeled.',
+ '已有基金紀錄，幣別不能更改；舊金額不會被改標成其他幣別':'This fund already has records, so the currency can’t be changed. Past amounts are never relabeled.',
+ '這個帳號目前不能更改基金幣別':'The fund currency can’t be changed on this account right now.',
+ '儲蓄目標與基金幣別已更新':'Savings goal and fund currency updated',
+ '美元記帳，不涉及轉帳或資金保管':'Kept in US dollars. No transfers or money is held.',
+ '共 # 筆；依紀錄日期與目前毛孩計算，包含目前載入的資料。目前以美元記帳。':'{0} total, by record date for this pet, including loaded data. Amounts are in US dollars.',
+ '群組裡的毛孩使用不同的基金幣別（新台幣與美元），共同支出無法分攤。請到各自毛孩的基金頁分別記錄。':'Pets in this group use different fund currencies (NT$ and US$), so a shared expense can’t be split. Log it on each pet’s fund page instead.',
+ '群組裡的毛孩使用不同的基金幣別，共同支出無法分攤；請到各自毛孩的基金頁分別記錄':'Pets in this group use different fund currencies, so a shared expense can’t be split. Log it on each pet’s fund page instead.',
+ '已存入 NT$#':'Added NT${0}','金額 NT$':'Amount (NT$)','醫療預備金目標 NT$':'Medical fund goal (NT$)','總金額 NT$':'Total (NT$)','每月預算 NT$':'Monthly budget (NT$)','金額加 NT$#':'Add NT${0}','金額減 NT$#':'Subtract NT${0}',
+ '再記':'Log again','存範本':'Save as template','儲存新名稱':'Save new name','舊紀錄不會被改寫。改名後的舊分類會保留，方便查看歷史。':'Old records aren’t rewritten. The old category name is kept so your history stays easy to read.',
+ '撤回會移除這一筆紀錄並更新今日摘要、月曆與看診包。請先確認內容。':'Withdrawing removes this record and updates today’s summary, the calendar and the vet visit pack. Check it first.','確認撤回這一筆':'Withdraw this record',
+ '修改不改寫原記錄者':'editing doesn’t change who logged it','飼主備註':'Owner notes','飼主備註重點':'Owner note highlights','本日已填紀錄小計':'Today’s logged subtotal',
+ '僅合計已填數值；不同項目、食物、單位分開，不推估全天總量。':'Only amounts you filled in are added up. Items, foods and units are kept separate, and no full-day total is estimated.',
+ '帶入上次內容（保留本次時間）':'Use last entry (keep this time)','查看更多（目前 # / # 筆）':'Show more ({0} of {1})','復原這次 # 項':'Undo these {0} item{s0}','已復原這次 # 項觀察':'Undid {0} observation{s0}',
+ '# / # 天有明確數據 · 已填合計 # 筆':'Clear data on {0} of {1} days · {2} logged','吃完':'Finished it','和平常差不多':'About the same as usual','成形':'Well formed','有嘔吐':'Vomited','棕色':'Brown','淡黃色':'Pale yellow','吐毛球':'Hairball','毛髮':'hair','貓砂盆':'Litter box','尿尿':'Pee','精神':'Energy','乾糧':'Dry food','罐頭':'Wet food','零食':'Treats',
+ '每 # 個月':'every {0} month{s0}','每 # 週':'every {0} week{s0}','每 # 天':'every {0} day{s0}',
  };
  // Long-tail messages live in features/english-native-strings.js (synced just above this block); entries here win.
  if(typeof PAWDAYS_EN_STRINGS==='object')for(const k of Object.keys(PAWDAYS_EN_STRINGS))if(!Object.hasOwn(D,k))D[k]=PAWDAYS_EN_STRINGS[k];
  /* Regex rules for copy whose structure the token keys can't express. Each returns English or null. */
  const RULES=[
+  [/^(.+?) (\d+) 筆$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+' ('+m[2]+')'}],
+  [/^(.+?) (\d+) 天$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+' ('+m[2]+' day'+(m[2]==='1'?'':'s')+')'}],
+  [/^和平常不同的天數：(.+)$/,m=>'Days different from usual: '+m[1].split(/[、，,]\s*/).map(x=>tx(x)).join(', ')],
+  [/^(.+?) 已記錄[。.]$/,m=>{const t=mixed(m[1]);return CJK.test(t)?null:t+' logged.'}],
+  [/^(.+?) 已完成$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+' done'}],
+  [/^已再記一筆(.+?)；可從日常觀察復原$/,m=>'Logged another '+tx(m[1]).toLowerCase()+' entry. You can undo it from Daily observations.'],
+  [/^已記錄 (\d+) 項[:：] ?(.+)$/,m=>'Logged '+m[1]+' item'+(m[1]==='1'?'':'s')+': '+mixed(m[2])],
+  [/^儲存 (\d+) 項[:：] ?(.+)$/,m=>'Save '+m[1]+' item'+(m[1]==='1'?'':'s')+': '+mixed(m[2])],
+  [/^已帶入上次[:：] ?(.+?)[.。] ?時間仍是這次[,，] ?請核對後儲存[.。]$/,m=>'Filled in from last time: '+mixed(m[1])+'. The time stays as this entry’s — check it, then save.'],
+  [/^編輯(.+?)觀察$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:'Edit '+t.toLowerCase()+' observation'}],
+  [/^上次 (\d+(?:\.\d+)?) kg[（(](\d+) g[）)] · (\d{1,2})\/(\d{1,2})$/,m=>'Last: '+m[1]+' kg ('+Number(m[2]).toLocaleString('en-US')+' g) · '+md(m[3],m[4])],
+  [/^([^·|]+?) 起至 ([^·|]+)$/,m=>{const a=polish(frags(tx(m[1]))),b=polish(frags(tx(m[2])));return CJK.test(a+b)?null:'from '+a+' to '+b}],
+  [/^上次 ([^·|]+)$/,m=>{const t=polish(frags(tx(m[1])));return CJK.test(t)?null:'last '+t}],
+  [/^週([日一二三四五六]) (\d{1,2})\/(\d{1,2})(.*)$/,m=>{const rest=m[4]?mixed(m[4]):'';return CJK.test(rest)?null:WD[m[1]]+', '+md(m[2],m[3])+rest}],
+  [/^([A-Za-z][A-Za-z /&’'()-]*): (.+)$/,m=>{const t=mixed(m[2]);return t===m[2]?null:m[1]+': '+t}],
+  [/^群組「(.+?)」共同支出 ((?:NT|US)?\$[\d,.]+)(?:・([\s\S]*))?$/,m=>'Group “'+m[1]+'” shared expense '+m[2]+(m[3]?' · '+m[3]:'')],
+  [/^例行照護｜([^｜\n]+)(?:｜([\s\S]*))?$/,m=>'Routine care | '+tx(m[1])+(m[2]?' | '+m[2]:'')],
   [/^(.+?) (\d{1,2}):(\d{2}) 取消已吃藥$/,m=>'Undo '+m[1]+' at '+t12(m[2],m[3])],
   [/^(.+?) (\d{1,2}):(\d{2}) 記錄已吃藥$/,m=>'Mark '+m[1]+' at '+t12(m[2],m[3])+' as given'],
   [/^已記錄：(.+?) · (\d{1,2}):(\d{2}) 已吃藥 ✅$/,m=>'Logged: '+m[1]+' · '+t12(m[2],m[3])+' given ✅'],
@@ -10317,12 +10389,27 @@ const PawDaysEnglishNative=(()=>{
   r=r.replace(/NT\$(\d{4,})(?![\d,])/g,(_,n)=>'NT$'+Number(n).toLocaleString('en-US'));
   return r.replace(/ {2,}/g,' ').replace(/\( /g,'(').replace(/ \)/g,')').replace(/ ([,.;:])/g,'$1').replace(/\. $/,'.').replace(/\s+$/,m=>m.includes('\n')?m:'');
  }
+ // Fragments that GPT's English text sometimes still carries around Chinese words.
+ const FRAGS=[[/\((\d+) 筆已填\)/g,'($1 logged)'],[/[（(]有填份量 (\d+) \/ (\d+) 筆明確觀察[）)]/g,(_,a,b)=>'(amount given for '+a+' of '+b+' clear observation'+(b==='1'?'':'s')+')'],
+  [/[（(]有填次數 (\d+) \/ (\d+) 筆明確觀察[）)]/g,(_,a,b)=>'(count given for '+a+' of '+b+' clear observation'+(b==='1'?'':'s')+')'],[/共 (\d+) 次/g,(_,n)=>n+' time'+(n==='1'?'':'s')+' in all'],
+  [/已填 (\d+(?:\.\d+)?) ?(g|mL|ml)\b/g,'$1 $2 logged'],[/近 (\d+) 天有吃 (\d+)\/(\d+) 次/g,(_,d,a,b)=>'given '+a+' of '+b+' dose'+(b==='1'?'':'s')+' in the last '+d+' days'],
+  [/(\d{1,2})\/(\d{1,2}) \(([日一二三四五六])\)/g,(_,m,d,w)=>WD[w]+', '+md(m,d)],[/(\d{1,2})\/(\d{1,2}) \((Sun|Mon|Tue|Wed|Thu|Fri|Sat)\)/g,(_,m,d,w)=>w+', '+md(m,d)],
+  [/((?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), [A-Z][a-z]{2} \d{1,2}) 起至 ((?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), [A-Z][a-z]{2} \d{1,2})/g,'from $1 to $2'],[/((?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), [A-Z][a-z]{2} \d{1,2}) 起(?!至)/g,'from $1']];
+ function frags(s){for(const [re,f] of FRAGS)s=s.replace(re,f);return s}
+ // Mixed English/Chinese runs: translate each Chinese piece between separators on its own.
+ let mixDepth=0;
+ function mixed(s){
+  s=frags(s);if(!CJK.test(s)||mixDepth>2)return s;
+  mixDepth++;try{return s.split(/(\s*[,;()·|]\s*|: |\s+\/\s+|[.。](?=\s|$))/).map(p=>{if(!p||!CJK.test(p))return p;let t=core(p.trim());if(CJK.test(t))t=p.split(/(\s+)/).map(q=>CJK.test(q)?core(q):q).join('');return CJK.test(t)?p:p.replace(p.trim(),polish(t))}).join('');}finally{mixDepth--}
+ }
  const SEP1=/( · |｜| \| )/;
  function segments(s){const a=seg1(s,SEP1);if(a&&a.full)return a;const b=seg1(s,SEP);if(b&&b.full)return b;return a||b}
  function seg1(s,SEP){const parts=s.split(SEP);if(parts.length<2)return null;let changed=false,full=true;const out=parts.map(p=>{if(!p||SEP.test(p)||!CJK.test(p))return p;const t=core(p);if(t!==p)changed=true;if(CJK.test(t))full=false;return t});return changed?{text:out.join(''),full}:null}
  function core(s){
   // 1) whole string
   let r=lookup(s);if(r!=null)return r;
+  // 1a) known fragments (dates in ASCII brackets, 'X 起至 Y', logged counts)
+  {const f=frags(s);if(f!==s)return CJK.test(f)?core(f):f}
   // 2) heading lines 【X】
   let m=s.match(/^【(.+)】$/);if(m){const inner=core(m[1]);return '— '+inner.replace(/^— | —$/g,'')+' —'}
   // 2a) every segment translates
@@ -10333,13 +10420,17 @@ const PawDaysEnglishNative=(()=>{
   for(const [pre,suf] of SPLITS){let a=s.match(pre)[0];a=a.replace(/[\d.,]+\s*$/,'');const b=s.slice(a.length).match(suf)[0];const mid=s.slice(a.length,s.length-b.length);if(!mid||(!a&&!b)||!CJK.test(mid))continue;const inner=core(mid);if(inner!==mid){let p2=punct(a);if(/^[’']s/.test(inner))p2=p2.replace(/\s+$/,'');return p2+inner+punct(b)}}
   // 4) "A（B）"
   m=s.match(/^(.+?)（(.+)）$/);if(m){const a=core(m[1]),b=core(m[2]);if(a!==m[1]||b!==m[2])return a+' ('+b+')'}
-  // 5) segments (partial)
+  // 5) mixed English + Chinese (English prefix already present)
+  if(mixDepth<2&&/[A-Za-z]{3}/.test(s)){const t=mixed(s);if(!CJK.test(t))return t}
+  // 6) segments (partial)
   const seg=segments(s);if(seg)return seg.text;
   return s;
  }
  function tx(s){
   if(typeof s!=='string'||!NEED.test(s))return s;
   if(cache.has(s))return cache.get(s);
+  // US-dollar amounts reuse the NT$ patterns, then show as $ (a US reader's symbol).
+  if(!s.includes('NT$')&&/US\$|(?<![A-Za-z])\$\d/.test(s)){const o=tx(s.replace(/US\$|(?<![A-Za-z])\$(?=\d)/g,'NT$')).replace(/NT\$/g,'$');cache.set(s,o);return o}
   let out;
   if(s.includes('\n'))out=s.split('\n').map(l=>tx(l)).join('\n');
   else{const lead=s.match(/^\s*/)[0],trail=s.match(/\s*$/)[0],body=s.trim();const r=core(body);if(r!==body)out=lead+polish(r)+trail;else{const p=polish(body);out=CJK.test(p)?s:lead+p+trail}}
@@ -10359,12 +10450,20 @@ const PawDaysEnglishNative=(()=>{
   while((n=w.nextNode())){if(n.nodeType===3)doText(n);else doAttrs(n)}
  }
  function restore(){for(const [node,m] of original){for(const [k,v] of Object.entries(m)){if(k==='#text'){if(node.isConnected&&CJK.test(v))node.nodeValue=v}else if(node.isConnected)node.setAttribute(k,v)}}original.clear();cache.clear()}
+ // Notes the app filled in while in English (e.g. "Happiness Moment") read in Chinese again in zh mode.
+ // Exact matches only (optionally after an emoji); typed text and form fields are never touched.
+ let ZH=null;
+ function zhMap(){if(ZH)return ZH;ZH=new Map();try{for(const [z,e] of DEFAULT_NOTES)ZH.set(e,z)}catch{}return ZH}
+ function zhText(n){const el=n.parentElement;if(!el||el.closest('script,style,textarea,[contenteditable],[data-no-translate]'))return;const v=n.nodeValue;if(!v||!/[A-Za-z]/.test(v)||v.length>40)return;const t=v.trim(),map=zhMap();
+  let r=map.get(t);if(r==null){const m=t.match(/^([^A-Za-z\s]+\s)(.+)$/u);if(m&&map.has(m[2]))r=m[1]+map.get(m[2])}if(r!=null)n.nodeValue=v.replace(t,r)}
+ function zhWalk(root){if(!root)return;if(root.nodeType===3){zhText(root);return}if(root.nodeType!==1&&root.nodeType!==9&&root.nodeType!==11)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))zhText(n)}
+ function zhDefaults(records){if(!zhMap().size)return;if(!records){zhWalk(document.documentElement);return}for(const r of records){if(r.type==='childList')for(const n of r.addedNodes)zhWalk(n);else if(r.type==='characterData')zhText(r.target)}}
  let lastActive=false,busy=false;
  function sweep(records){
   if(busy)return;busy=true;
   try{
    const on=active();
-   if(!on){if(lastActive)restore();lastActive=false;return}
+   if(!on){if(lastActive)restore();lastActive=false;zhDefaults(records);return}
    if(!lastActive){names=petNames();cache.clear();lastActive=true;walk(document.documentElement);return}
    const nn=petNames();if(nn.join('\u0000')!==names.join('\u0000')){names=nn;cache.clear()}
    for(const r of records||[]){

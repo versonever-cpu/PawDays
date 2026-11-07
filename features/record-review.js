@@ -4,6 +4,7 @@
    Read-only record review. No database writes, uploads, clinical assessment or restore. */
 const PawDaysRecordReview = (() => {
   'use strict';
+  let BASE = 'TWD'; // fund currency of the reviewed pet (profile_details.currency); amounts are never converted
   const SOURCES = [
     ['observations', 'health_observations', '日常觀察', 'Observations'],
     ['health', 'health_records', '健康與體重', 'Health and weight'],
@@ -50,7 +51,7 @@ const PawDaysRecordReview = (() => {
   function snapshot(){
     if(typeof csvExportReady==='function')csvExportReady();
     if(meta.busy)throw Error(cv('目前仍在儲存資料，請完成後更新預覽。','Records are still being saved. Update the preview after saving finishes.'));
-    const scope=identity(),p=currentPet(),owner=meta.mode==='cloud'?meta.user?.id:null;
+    const scope=identity(),p=currentPet(),owner=meta.mode==='cloud'?meta.user?.id:null;BASE=typeof petCurrency==='function'?petCurrency(p):'TWD';
     if(meta.mode==='cloud'&&(!owner||p.owner_id&&p.owner_id!==owner))throw Error(cv('這份整理報告目前限主照顧者產生；共享紀錄仍可由原入口查看。','Only the primary carer can create this report. Shared records remain available in their usual views.'));
     const rows=[],issues=[],seen=new Map(),meds=new Map();
     if(meta.state.medications!=null&&!Array.isArray(meta.state.medications))throw Error(cv('用藥來源格式需要核對，請先保存完整備份或原始資料救援檔。','The medication source has an invalid format. Save a full backup or the original recovery file first.'));
@@ -71,11 +72,12 @@ const PawDaysRecordReview = (() => {
         if(type==='activity'&&!validDay(day)&&Number.isFinite(Date.parse(raw.started_at)))day=localDate(new Date(raw.started_at));
         if(!validDay(day))issue('date',type,day,key);
         let note=text(raw.note),category='',brand='';
-        if(type==='fund'&&typeof fundParts==='function'){const f=fundParts(raw);category=text(f.cat);note=text(f.note);}
+        if(type==='fund'&&typeof fundParts==='function'){const f=fundParts(raw);category=text(typeof dataLabel==='function'?dataLabel(f.cat):f.cat);note=text(f.note);}
+        if(typeof noteForLocale==='function')note=noteForLocale(note);
         if(type==='observations'&&typeof foodBrandParts==='function'){const f=foodBrandParts(raw);brand=text(f.brand);note=text(f.note);}
         const row={key,type,day:validDay(day)?day:'',kind:text(raw.kind),status:text(raw.status),note,category,brand,food:text(raw.food_type),
           unit:text(raw.unit),quantity:decimal(raw.amount),quantityRaw:text(raw.amount),events:decimal(raw.event_count,true),eventsRaw:text(raw.event_count),
-          weight:null,minor:null,currency:text(raw.currency||raw.currency_code||'TWD').toUpperCase(),duration:null,
+          weight:null,minor:null,currency:text(raw.currency||raw.currency_code||BASE).toUpperCase(),duration:null,
           scheduled:text(raw.dose_time),given:text(raw.given_at),started:text(raw.started_at),created:text(raw.created_at),
           clinic:text(raw.clinic_name),name:type==='medication'?text(med?.name):'',
           recorder:text(raw.recorded_by_name||raw.recorder_name)||(owner&&raw.recorded_by===owner?cv('本人','You'):''),
@@ -123,12 +125,12 @@ const PawDaysRecordReview = (() => {
     return ['walk','play'].map(kind=>{const rs=rows.filter(r=>r.type==='activity'&&r.kind===kind),valid=rs.filter(r=>r.duration!=null);return {kind,count:rs.length,unknown:rs.length-valid.length,seconds:valid.reduce((n,r)=>n+BigInt(r.duration),0n).toString()};});
   }
   function fundStats(rows){
-    const rs=rows.filter(r=>r.type==='fund'),good=rs.filter(r=>r.currency==='TWD'&&r.minor!=null&&['deposit','expense'].includes(r.kind));
+    const rs=rows.filter(r=>r.type==='fund'),good=rs.filter(r=>r.currency===BASE&&r.minor!=null&&['deposit','expense'].includes(r.kind));
     const sum=kind=>good.filter(r=>r.kind===kind).reduce((n,r)=>n+BigInt(r.minor),0n);
-    return {deposit:sum('deposit').toString(),expense:sum('expense').toString(),net:(sum('deposit')-sum('expense')).toString(),unknown:rs.filter(r=>r.minor==null||!['deposit','expense'].includes(r.kind)).length,otherCurrency:rs.filter(r=>r.currency!=='TWD').length};
+    return {deposit:sum('deposit').toString(),expense:sum('expense').toString(),net:(sum('deposit')-sum('expense')).toString(),unknown:rs.filter(r=>r.minor==null||!['deposit','expense'].includes(r.kind)).length,otherCurrency:rs.filter(r=>r.currency!==BASE).length};
   }
   function categoryStats(rows){
-    const groups=new Map();for(const r of rows.filter(r=>r.type==='fund'&&r.kind==='expense'&&r.currency==='TWD'&&r.minor!=null)){
+    const groups=new Map();for(const r of rows.filter(r=>r.type==='fund'&&r.kind==='expense'&&r.currency===BASE&&r.minor!=null)){
       const key=r.category||cv('未分類','Uncategorised'),g=groups.get(key)||{category:key,minor:0n,count:0};g.minor+=BigInt(r.minor);g.count++;groups.set(key,g);
     }
     return [...groups.values()].map(g=>({...g,minor:g.minor.toString()})).sort((a,b)=>BigInt(a.minor)>BigInt(b.minor)?-1:BigInt(a.minor)<BigInt(b.minor)?1:a.category.localeCompare(b.category));
@@ -145,7 +147,7 @@ const PawDaysRecordReview = (() => {
     const n=dayNumber(f.to)-dayNumber(f.from)+1,previous={from:shift(f.from,-n),to:shift(f.from,-1)},rows=within(s.rows,f.from,f.to,f.sources),prior=within(s.rows,previous.from,previous.to,f.sources);
     return {filters:f,previous,rows,prior,coverage:coverage(rows,f.from,f.to),observations:[observationStats(rows),observationStats(prior)],weights:[weightStats(rows),weightStats(prior)],activities:[activityStats(rows),activityStats(prior)],funds:[fundStats(rows),fundStats(prior)],categories:[categoryStats(rows),categoryStats(prior)]};
   }
-  function money(value){const n=BigInt(value),abs=n<0n?-n:n;return (n<0n?'−':'')+'NT$'+(abs/100n).toLocaleString('en-US')+'.'+String(abs%100n).padStart(2,'0');}
+  function money(value){const n=BigInt(value),abs=n<0n?-n:n;return (n<0n?'−':'')+(BASE==='USD'?cv('US$','$'):'NT$')+(abs/100n).toLocaleString('en-US')+'.'+String(abs%100n).padStart(2,'0');}
   function duration(value){const n=BigInt(value);return String(n/60n)+cv(' 分 ',' min ')+String(n%60n)+cv(' 秒',' sec');}
   function statusName(row){
     if(row.type==='medication')return row.status==='taken'?cv('已給','Given'):row.status==='skipped'?cv('略過','Skipped'):cv('未確認','Unconfirmed');
@@ -228,7 +230,7 @@ const PawDaysRecordReview = (() => {
     renderPanel();selectionCount();
   }
   function selectionCount(){if(ui){ui.root.querySelector('[data-review-selection]').textContent=cv('篩選 '+ui.analysis.rows.length+' 筆；勾選 '+ui.selected.size+' 筆。','Filtered: '+ui.analysis.rows.length+'; selected: '+ui.selected.size+'.');}}
-  function rowValue(r){if(r.type==='fund')return r.minor==null?cv('金額未確認','Amount unconfirmed'):r.currency==='TWD'?money(r.minor):r.currency+' '+r.minor+' '+cv('最小單位','minor units');if(r.type==='health'&&r.weight!=null)return numberText(r.weight)+' kg';if(r.type==='activity')return r.duration==null?cv('時長未確認','Duration unconfirmed'):duration(r.duration);if(r.type==='observations')return (r.quantity!=null?numberText(r.quantity)+' '+r.unit+' · ':r.events!=null?numberText(r.events)+cv(' 次 · ',' events · '):'')+statusName(r);return statusName(r);}
+  function rowValue(r){if(r.type==='fund')return r.minor==null?cv('金額未確認','Amount unconfirmed'):r.currency===BASE?money(r.minor):r.currency+' '+r.minor+' '+cv('最小單位','minor units');if(r.type==='health'&&r.weight!=null)return numberText(r.weight)+' kg';if(r.type==='activity')return r.duration==null?cv('時長未確認','Duration unconfirmed'):duration(r.duration);if(r.type==='observations')return (r.quantity!=null?numberText(r.quantity)+' '+r.unit+' · ':r.events!=null?numberText(r.events)+cv(' 次 · ',' events · '):'')+statusName(r);return statusName(r);}
   // Display search is deliberately based on the same privacy projection as exports.
   const searchText=value=>text(value).normalize('NFKC').toLocaleLowerCase('en-US');
   function displayRows(){
@@ -261,7 +263,7 @@ const PawDaysRecordReview = (() => {
     out+='<h4>'+escHTML(cv('體重比較','Weight comparison'))+'</h4>'+table([cv('期間','Period'),cv('筆數','Records'),cv('第一筆 → 最後一筆','First → last'),cv('最小 → 最大 kg','Min → max kg')],a.weights.map((w,i)=>[i?cv('前期','Previous'):cv('本期','Current'),String(w.count),w.count?w.first.day+' '+numberText(w.first.weight)+' → '+w.last.day+' '+numberText(w.last.weight):cv('未提供','Not provided'),w.count?numberText(w.min)+' → '+numberText(w.max):cv('未提供','Not provided')]));
     out+='<p class="caption">'+escHTML(cv('同日多筆全部保留，首末依日期、建立時間與固定順序；不以平均值覆蓋原紀錄。','All same-day records are kept. First and last use date, creation time and a stable order. No averages replace records.'))+'</p>';
     out+='<h4>'+escHTML(cv('活動比較','Activity comparison'))+'</h4>'+table([cv('類型','Type'),cv('本期筆數／已知時間／未知時長','Current records / known duration / unknown'),cv('前期筆數／已知時間／未知時長','Previous records / known duration / unknown')],comparisonRows(...a.activities,(c,p)=>[c.kind==='play'?cv('玩耍','Play'):cv('散步','Walk'),c.count+' / '+duration(c.seconds)+' / '+c.unknown,p.count+' / '+duration(p.seconds)+' / '+p.unknown]));
-    out+='<h4>'+escHTML(cv('基金收支比較','Fund cash-flow comparison'))+'</h4>'+table([cv('期間','Period'),cv('存入（不是消費）','Deposits (not spending)'),cv('支出','Expenses'),cv('淨變動','Net change')],a.funds.map((m,i)=>[i?cv('前期','Previous'):cv('本期','Current'),money(m.deposit),money(m.expense),money(m.net)]))+'<p class="caption">'+escHTML(cv('只合計有效的新台幣金額；原有其他幣別不混加，也不換算。','Only valid TWD amounts are summed. Other original currencies are not added or converted.'))+' '+a.funds.map((m,i)=>(i?cv('前期','Previous'):cv('本期','Current'))+': '+cv('無法統計 ','Unusable amounts ')+m.unknown+'；'+cv('其他幣別 ','Other currencies ')+m.otherCurrency).join(' / ')+'</p>';
+    out+='<h4>'+escHTML(cv('基金收支比較','Fund cash-flow comparison'))+'</h4>'+table([cv('期間','Period'),cv('存入（不是消費）','Deposits (not spending)'),cv('支出','Expenses'),cv('淨變動','Net change')],a.funds.map((m,i)=>[i?cv('前期','Previous'):cv('本期','Current'),money(m.deposit),money(m.expense),money(m.net)]))+'<p class="caption">'+escHTML((BASE==='USD'?cv('只合計有效的美元金額；原有其他幣別不混加，也不換算。','Only valid USD amounts are summed. Other original currencies are not added or converted.'):cv('只合計有效的新台幣金額；原有其他幣別不混加，也不換算。','Only valid TWD amounts are summed. Other original currencies are not added or converted.')))+' '+a.funds.map((m,i)=>(i?cv('前期','Previous'):cv('本期','Current'))+': '+cv('無法統計 ','Unusable amounts ')+m.unknown+'；'+cv('其他幣別 ','Other currencies ')+m.otherCurrency).join(' / ')+'</p>';
     const cats=[...new Set(a.categories.flat().map(g=>g.category))];out+='<h4>'+escHTML(cv('支出分類變化','Expense category changes'))+'</h4>'+table([cv('分類','Category'),cv('本期支出','Current expenses'),cv('前期支出','Previous expenses'),cv('差額','Change')],cats.map(cat=>{const c=a.categories[0].find(g=>g.category===cat)?.minor||'0',p=a.categories[1].find(g=>g.category===cat)?.minor||'0';return [cat,money(c),money(p),money((BigInt(c)-BigInt(p)).toString())];}));
     return '<div class="review-stats">'+out+'</div>';
   }

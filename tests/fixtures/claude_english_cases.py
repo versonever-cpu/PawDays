@@ -95,6 +95,14 @@ with sync_playwright() as pw:
     assert tr('2026/11/5 下午3:20') == 'Nov 5, 2026, 3:20 PM'
     assert tr(PET + ' 的文件') == PET + '’s documents', tr(PET + ' 的文件')
     assert tr('會刪除「' + PET + '」以及下列所有紀錄與這台裝置上的照片：').startswith('This deletes “' + PET + '”')
+    # Mixed lines (English already present around Chinese pieces) read fully in English.
+    for zh, en in [('Status breakdown: 吃完 8 筆', 'Status breakdown: Finished it (8)'),
+                   ('• Fake supplement | Test | Every day 8:00 AM · Thu, Nov 5 起至 Thu, Nov 5 | After meals | 近 7 天有吃 1/2 次',
+                    '• Fake supplement | Test | Every day 8:00 AM · from Thu, Nov 5 to Thu, Nov 5 | After meals | given 1 of 2 doses in the last 7 days'),
+                   ('已帶入上次: Poop (Well formed). 時間仍是這次, 請核對後儲存.', 'Filled in from last time: Poop (Well formed). The time stays as this entry’s — check it, then save.'),
+                   ('上次 1 kg（1000 g） · 11/5', 'Last: 1 kg (1,000 g) · Nov 5'), ('已存入 US$12.50', 'Added $12.50'), ('金額 US$', 'Amount ($)'),
+                   ('群組「Pals」共同支出 NT$300・Food', 'Group “Pals” shared expense NT$300 · Food')]:
+        assert tr(zh) == en, (zh, tr(zh))
     print('PASS en-US formats: Oct 20, 2026 · Thu, Nov 12 · 8:30 PM · NT$12,345 · singular/plural · pet names kept')
 
     # Stored data and typed text never change.
@@ -114,6 +122,67 @@ with sync_playwright() as pw:
       const w1=c.measureText('走失協尋海報').width,w2=c.measureText('Lost pet poster').width;return Math.abs(w1-w2)<0.5}""")
     assert drawn, 'canvas text is not translated before drawing'
     print('PASS confirm() and canvas text are shown in English')
+
+    # Notes the app fills in on its own are saved in English while the app is in English (owner request 11/07).
+    def submit_sheet():
+        page.locator('#overlay form button[type=submit], #overlay form button.button.wide').last.click()
+        page.wait_for_timeout(250)
+    ev("close();meta.tab='diary';render();handleAction('addDiary')")
+    page.wait_for_selector('#overlay textarea')
+    page.select_option('#overlay select[name=mood]', 'happy')
+    page.locator('#overlay input[name=occurred_on]').fill('2026-11-05')
+    submit_sheet()
+    new_diary = ev("JSON.stringify(meta.state.diary_entries.filter(r=>r.occurred_on==='2026-11-05').map(r=>r.note))")
+    assert new_diary == '["Happiness Moment"]', new_diary
+    ev("close();meta.tab='health';render();handleAction('addHealth')")
+    page.wait_for_selector('#overlay select[name=kind]')
+    page.select_option('#overlay select[name=kind]', 'visit')
+    submit_sheet()
+    assert ev("meta.state.health_records.at(-1).note") == 'Vet visit', ev("meta.state.health_records.at(-1)")
+    # An older Chinese default opens in English for editing; the record itself is untouched until saved.
+    ev("close();handleAction('editDiary','dddddddd-0000-4000-8000-000000000001')")
+    page.wait_for_selector('#overlay textarea')
+    assert ev("document.querySelector('#overlay textarea').value") == 'Happiness Moment'
+    assert ev("meta.state.diary_entries[0].note") == NOTE
+    print('PASS English mode saves English default notes (Happiness Moment, Vet visit); old Chinese defaults edit in English')
+
+    # US dollars: one currency per pet, cents allowed, never converted.
+    ev("close();meta.state.pets.push({id:'22222222-2222-4222-8222-222222222222',name:'Mochi',species:'dog',joined_on:'2025-01-01',fund_target_minor:50000,profile_details:{},created_at:'2025-01-01T00:00:00Z'});saveGuest();meta.currentPet='22222222-2222-4222-8222-222222222222';meta.tab='fund';render();handleAction('fundGoal')")
+    page.wait_for_selector('#overlay select[name=currency]')
+    no_chinese('sheet fundGoal')
+    page.select_option('#overlay select[name=currency]', 'USD')
+    submit_sheet()
+    assert ev("currentPet().profile_details.currency") == 'USD'
+    ev("close();handleAction('fundExpense')")
+    page.wait_for_selector('#overlay input[name=amount]')
+    assert ev("document.querySelector('#overlay input[name=amount]').step") == '0.01'
+    page.locator('#overlay input[name=amount]').fill('12.5')
+    submit_sheet()
+    assert ev("meta.state.fund_transactions.filter(r=>r.pet_id===currentPet().id).map(r=>r.amount_minor)") == [1250]
+    ev("close();meta.tab='fund';render()")
+    fund_usd = visible_text()
+    assert '$12.50' in fund_usd and 'NT$' not in fund_usd and 'US$' not in fund_usd, [l for l in fund_usd.split('\n') if '$' in l]
+    no_chinese('tab fund (USD)')
+    ev("close();handleAction('fundGoal')")
+    page.wait_for_timeout(80)
+    assert ev("!document.querySelector('#overlay select[name=currency]')"), 'currency must lock after the first fund record'
+    assert 'US dollar' in visible_text()
+    ev("close();meta.currentPet='11111111-1111-4111-8111-111111111111';meta.tab='fund';render()")
+    assert 'NT$12,345' in visible_text(), 'the other pet keeps NT$'
+    ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'zh-TW');meta.currentPet='22222222-2222-4222-8222-222222222222';render()")
+    page.wait_for_timeout(50)
+    assert 'US$12.50' in visible_text()
+    ev("meta.tab='diary';meta.currentPet='11111111-1111-4111-8111-111111111111';render()")
+    page.wait_for_timeout(50)
+    zh_diary = visible_text()
+    assert '今天很開心' in zh_diary and 'Happiness Moment' not in zh_diary, 'English default should read in Chinese in zh mode'
+    ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');meta.tab='home';render()")
+    print('PASS US dollars per pet: $12.50 in English, US$12.50 in Chinese, cents kept, currency locks after first record, NT$ pets unchanged')
+    # The rest of this file compares against the data before these added records.
+    ev("""()=>{const keep=new Set(['dddddddd-0000-4000-8000-000000000001']);const s=meta.state;
+      s.diary_entries=s.diary_entries.filter(r=>keep.has(r.id));s.health_records=s.health_records.filter(r=>r.id==='aaaaaaaa-0000-4000-8000-000000000001');
+      s.fund_transactions=s.fund_transactions.filter(r=>r.id==='ffffffff-0000-4000-8000-000000000001');s.pets=s.pets.filter(p=>p.id==='11111111-1111-4111-8111-111111111111');meta.currentPet=s.pets[0].id;saveGuest();close();render()}""")
+    before = ev('JSON.stringify(meta.state)')
 
     # Switching back restores Chinese everywhere, including static chrome.
     ev("close();localStorage.setItem('pawdays-locale:'+appearanceScope(),'zh-TW');meta.tab='home';render()")

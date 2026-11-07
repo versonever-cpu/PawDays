@@ -41,7 +41,7 @@ function insightFundPanel(){
 function insightBudgetSheet(){
  const b=insightPrefs().budget_minor;
  return modal(uiCopy('每月支出預算','Monthly budget'),'<form data-form="insightBudget"><p class="caption">'+esc(uiCopy('只用來顯示本月已用多少，不會阻擋記帳。設定只存在這台裝置、這隻毛孩；填 0 可取消。','Only shows how much of this month is used; it never blocks entries. Saved on this device for this pet only; enter 0 to remove it.'))+'</p>'+
-  field(uiCopy('每月預算 NT$','Monthly budget NT$'),'budget','number','min="0" max="9999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required value="'+(b?Math.round(b/100):'')+'"')+
+  field(uiCopy(moneyLabel('每月預算'),'Monthly budget ('+moneySymbol()+')'),'budget','number','min="0" max="9999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required value="'+(b?Math.round(b/100):'')+'"')+
   '<button class="button wide" type="submit">'+esc(uiCopy('儲存預算','Save budget'))+'</button></form>');
 }
 /* 2. Yearly spending: per-month bars, total, monthly average and category split. */
@@ -678,9 +678,9 @@ function b15Num(n){return Number(n).toLocaleString('zh-TW',{maximumFractionDigit
 function b15Box(input,rows){const box=document.createElement('div');box.className='insight-chips quick-chips';box.dataset.quickFor=input.name;for(const r of rows)box.append(r);return box}
 function b15MoneyBox(input){
  const base=[100,300,500,800,1000],mine=b15Custom().filter(n=>!base.includes(n)),all=[...base,...mine],chips=[];
- for(const n of all)chips.push(insightChip('+'+b15Num(n),uiCopy('金額加 '+b15Num(n)+' 元','Add NT$'+b15Num(n)),'insightAmount',String(n)));
+ for(const n of all)chips.push(insightChip('+'+b15Num(n),uiCopy('金額加 '+moneySymbol()+b15Num(n),'Add '+moneySymbol()+b15Num(n)),'insightAmount',String(n)));
  const br=()=>{const e=document.createElement('span');e.className='quick-break';e.setAttribute('aria-hidden','true');return e};chips.push(br());
- for(const n of all)chips.push(insightChip('−'+b15Num(n),uiCopy('金額減 '+b15Num(n)+' 元','Subtract NT$'+b15Num(n)),'insightAmount',String(-n)));
+ for(const n of all)chips.push(insightChip('−'+b15Num(n),uiCopy('金額減 '+moneySymbol()+b15Num(n),'Subtract '+moneySymbol()+b15Num(n)),'insightAmount',String(-n)));
  chips.push(br());
  chips.push(insightChip(uiCopy('清除','Clear'),uiCopy('清除金額','Clear amount'),'insightAmount','0'));
  const c=insightChip(uiCopy('⚙️ 自訂','⚙️ Custom'),uiCopy('自訂快捷金額','Set your own quick amounts'),'quickCustom','1');chips.push(c);

@@ -56,7 +56,8 @@ with sync_playwright() as pw:
     page.locator('form[data-form=quickWeight] button[type=submit]').click()
     expect(page.locator('.quick-weight-saved')).to_contain_text('Weight recorded: 4.25 kg.')
     assert ev('meta.state.health_records[0].weight_kg') == 4.25
-    assert ev('meta.state.health_records[0].note') == '體重'  # stored values are not translated
+    # Owner request 11/07: notes the app fills in itself are saved in the current language (English here).
+    assert ev('meta.state.health_records[0].note') == 'Weight'
     ev("meta.tab='health';render()")
     english(page.locator('.weight-trend'))
     expect(page.locator('.weight-svg title').first).to_have_text('Weight trend in kilograms')

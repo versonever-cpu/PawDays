@@ -21,7 +21,7 @@ MAX = int(args[args.index('--max') + 1]) if '--max' in args else None
 
 SEED = """()=>{
  const p1={id:'11111111-1111-4111-8111-111111111111',name:'Mochi',species:'cat',breed:'Mixed',sex:'female',birthday:'2018-03-01',joined_on:'2018-05-01',fund_target_minor:1000000,allergies:'Chicken',care_notes:'Scared of hair dryers',profile_details:{color:'#416b54',memo:'Loves boxes'},created_at:'2024-01-01T00:00:00Z'};
- const p2={id:'22222222-2222-4222-8222-222222222222',name:'Biscuit',species:'dog',joined_on:'2020-01-01',fund_target_minor:500000,created_at:'2024-01-02T00:00:00Z'};
+ const p2={id:'22222222-2222-4222-8222-222222222222',name:'Biscuit',species:'dog',joined_on:'2020-01-01',fund_target_minor:500000,profile_details:{currency:'USD'},created_at:'2024-01-02T00:00:00Z'};
  const s=meta.state;s.pets=[p1,p2];const d=(n)=>{const x=new Date('2026-11-05T12:00:00+08:00');x.setDate(x.getDate()-n);return localDate(x)};
  for(let i=0;i<8;i++)s.diary_entries.push({id:'dddddddd-0000-4000-8000-00000000000'+i,pet_id:p1.id,occurred_on:d(i*3),mood:['happy','calm','tired','sick'][i%4],note:'Fake diary '+i,created_at:d(i*3)+'T03:00:00Z'});
  for(let i=0;i<6;i++)s.health_records.push({id:'aaaaaaaa-0000-4000-8000-00000000000'+i,pet_id:p1.id,kind:i%2?'weight':'vet',occurred_on:d(i*10),value:i%2?4.2+i/10:null,note:'Fake health '+i,created_at:d(i*10)+'T03:00:00Z'});
@@ -87,6 +87,14 @@ with sync_playwright() as pw:
     MODAL = "document.querySelector('dialog[open]')?'dialog[open]':document.querySelector('.modal')?'.modal':''"
     SUBMIT = """async(fname)=>{const m=document.querySelector('dialog[open]')||document.querySelector('.modal');const f=m&&m.querySelector('form[data-form="'+fname+'"]');if(!f)return '';try{await handleSubmit(f);return ''}catch(e){return String(e&&e.message||'')}}"""
 
+    FILL = """async(fname)=>{const m=document.querySelector('dialog[open]')||document.querySelector('.modal');const f=m&&m.querySelector('form[data-form="'+fname+'"]');if(!f)return '';
+      for(const el of f.querySelectorAll('input,select,textarea')){if(el.disabled||el.type==='hidden'||el.type==='file')continue;
+       if(el.tagName==='SELECT'){if(!el.value){const o=[...el.options].find(o=>o.value);if(o)el.value=o.value}continue}
+       if(el.type==='radio'){if(!f.querySelector('input[type=radio][name="'+el.name+'"]:checked'))el.checked=true;continue}
+       if(el.type==='checkbox'||el.value)continue;
+       if(el.type==='date')el.value=localDate();else if(el.type==='time')el.value='08:30';else if(el.type==='email')el.value='fake@example.com';
+       else if(el.type==='number'||el.dataset.numericInput==='1')el.value=String(Math.max(1,Number(el.min)||1));else if(el.name!=='confirm_name'&&el.type!=='password')el.value='Test';}
+      try{await handleSubmit(f);return ''}catch(e){return String(e&&e.message||'')}}"""
     pets = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']
     tabs = ['home', 'diary', 'health', 'walk', 'fund', 'gallery']
     seen = set()
@@ -111,8 +119,11 @@ with sync_playwright() as pw:
                     if not sc:
                         continue
                     forms = page.evaluate("(()=>{const m=document.querySelector('dialog[open]')||document.querySelector('.modal');return m?[...m.querySelectorAll('form[data-form]')].map(f=>f.dataset.form):[]})()")
-                    for fname in forms:
-                        msg = page.evaluate(SUBMIT, fname)
+                    for fname, how in [(f, x) for f in forms for x in (SUBMIT, FILL)]:
+                        if how is FILL and fname in ('deletePet', 'eraseAll', 'restore', 'login', 'otp', 'signup', 'family', 'invite'):
+                            continue
+                        msg = page.evaluate(how, fname)
+                        page.wait_for_timeout(30)
                         msg = page.evaluate("m=>typeof PawDaysEnglishNative!=='undefined'?PawDaysEnglishNative.translate(m):m", msg) if msg else msg
                         if msg and re.search(r'[㐀-鿿]', msg):
                             found.setdefault(msg, {'text': msg, 'kind': 'error', 'first_seen': where + ' submit ' + fname, 'count': 0})['count'] += 1

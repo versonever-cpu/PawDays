@@ -27,10 +27,25 @@ Home · Memories · Health · Activity · Care fund (GPT's tab names) · Gotcha 
 - `tests/fixtures/claude_english_cases.py` — chained from `tests/fixtures/claude_insights_cases.py`, so it runs in CI on Chromium and WebKit (`PAWDAYS_BROWSER`). Checks: block in sync; no Chinese UI copy on the 5 tabs and 8 common sheets; en-US dates, 12-hour time, NT$ separators, plurals; stored data and typed text unchanged; confirm() and canvas in English; switching back to 繁體中文 restores everything.
 - `tests/manual/english_coverage_audit.py` — manual crawler: opens every tab, control and sheet one level deep, submits empty forms and lists any leftover Chinese. Last run: 1,156 → 0 leftover strings (user data excluded).
 
+## Update 11/07 (owner request: Happiness Moment, all-English UI, US dollars)
+- **Default notes.** When a note is left empty, the app fills one in. In English mode it is now saved in English:
+  happy → *Happiness Moment*, calm → *Calm Moment*, playful → *Playful Moment*, tired → *Sleepy Moment*, other → *Everyday Moment*,
+  photo only → *📷 Photo Memory*; health kinds → *Vet visit / Weight / Vaccine / Test / Other / Health record*; fund → *Expense / Deposit*;
+  routine-care completions → `Routine care | …`; group shared expenses → `Group “…” shared expense …`.
+  An older Chinese default opens in English in the edit box (and the English default reads in Chinese in 繁體中文 mode). Notes the owner typed are never changed.
+  Table: `DEFAULT_NOTES` in app.js (`defaultNote()`, `noteForLocale()`).
+- **US dollars.** Each pet’s fund has one currency: NT$ (default for every existing pet) or US$. Stored as `pets.profile_details.currency`
+  — no new column, no SQL. Set it in *Savings goal*; it locks after the first fund record so old amounts are never relabeled.
+  US$ amounts accept cents (`amount_minor` is still the smallest unit). Display: `$12.50` in English, `US$12.50` in Chinese. Never converted.
+  Record review and the monthly budget follow the pet’s currency. A pet group whose members use different currencies can’t split a shared expense.
+  Cloud accounts need the existing `profile_details` column (already used by emergency info); shared (family) pets can’t change it.
+- **Coverage.** The run-time layer now also handles lines that mix English and Chinese pieces (observation summaries, vet summary, medication date ranges,
+  “X logged.” toasts). The audit (`tests/manual/english_coverage_audit.py`) now also fills and submits every form and includes a US$ pet: 461 controls, 0 Chinese strings left.
+
 ## Not done / owner decisions
-1. In English mode, a diary or health record saved with an empty note still stores the **Chinese default note** (e.g. 今天很開心, 就醫). Lists show it in English; the edit box shows the stored Chinese. Fixing it means changing the save logic (app.js, outside this lane).
-2. Currency is NT$ only; no USD option.
-3. Downloaded CSV headers and file names are still Chinese.
+1. ~~Chinese default notes in English mode~~ — done 11/07 (see above).
+2. ~~NT$ only~~ — US$ added 11/07 (per pet, no conversion, no exchange rates).
+3. CSV column headers are English field names and file names follow the language; category names saved in records (e.g. 醫療) stay as stored in the file but show in English on screen.
 4. Static check of every Chinese string literal in app.js: 2,635 literals, about 2,200 translate as written; the rest are sentence fragments joined at run time (most of those are covered by the run-time rules). Strings built from fragments on rarely used screens may still show partly in Chinese.
 5. Not verified: iPhone Safari on a real device, review by a native English speaker.
 6. Existing tests that run the app in English and looked for Chinese text were updated in place to accept either language (`tests/test_backup_preferences_restore.py`).
