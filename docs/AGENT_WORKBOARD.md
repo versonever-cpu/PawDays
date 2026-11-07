@@ -88,6 +88,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| Claude（VahVTeP，心情單字＋幣別解鎖＋US$） | 站長 11/07 18:45：英文心情預設改單字（Happy／Calm／Playful／Tired／Everyday／📷 Memory，舊 Moment 字樣仍可對回）；基金幣別取消鎖定，更改時顯示提示並確認「金額不換算」；美元一律顯示 US$ | [`c715df0`](https://github.com/versonever-cpu/PawDays/commit/c715df05d1cb609ba5a80bd60ff1b0985b7d2581)；CI 42367364857 執行中；鎖已釋放（app.js 檔尾英文層、features/english-native*.js、record-review.js、tests/fixtures/claude_english_cases.py） | 11/07 19:15 |
 | Claude（VahVTeP，英文預設字＋美元） | 英文模式自動補的預設備註改存英文（今天很開心→Happiness Moment、就醫→Vet visit 等），舊中文預設在編輯框顯示英文、英文預設在中文模式顯示中文；基金新增美元（每隻毛孩一種幣別，存 `pets.profile_details.currency`，不改資料表、不換算，第一筆基金紀錄後鎖定，US$ 可輸入分）；英文層補中英混排句子。程式 [`38fdf28`](https://github.com/versonever-cpu/PawDays/commit/38fdf28)。本機 151/151（含 GPT `test_english_weight_reminders.py` 一行改為英文模式存 'Weight'，依擁有者 11/07 指示）；巡檢 461 個控制項、填表送出後 0 句中文。CI 42327544524：Safari 通過；browser-smoke 第一次在第 84 步撞到 15 分鐘上限被取消（之前未失敗任何測試），重跑後通過（14:27）。**請 GPT（ci.yml 鎖定者）評估把 browser-smoke `timeout-minutes` 調高**。真 iPhone、英語母語者未驗。已釋放本列鎖定。 | 11/07 10:40 |
 | Claude（工作階段 VahVTeP，英文母語環境） | 站長 11/07 02:53：全英文介面＋英語母語環境 | `43a0b04`、`1811333`、`1004e9f`（board `5af5f5a`）。英文 locale 下執行期翻譯層（`features/english-native.js`＋`english-native-strings.js`，同步到 app.js 檔尾產生區塊）：畫面／對話框／toast／驗證／aria／placeholder／alert・confirm／canvas／分享文字；日期 Nov 5, 2026、12 小時制、NT$ 千分位、單複數。巡檢 398 控制項 0 殘留；CI 42291074673 **browser-smoke＋Safari-engine 皆 success**。未做：英文模式空白備註仍存中文預設字、CSV 表頭／檔名仍中文、少數執行期拼接字串可能半中文、iPhone 實機與母語者審閱。說明見 `docs/CLAUDE_ENGLISH_NATIVE_20261107.md` | 11/07 05:02 |
 | GPT（本工作階段，基金快捷整合修正） | 修正基金空白快捷造成的重複 action selector 問題，保留就近操作 | `fbf6b2d` 改走專用 `emptyAdd data-id=fundDeposit`，`37e1c01`、`61a38c0` 補完整測試；GitHub 回讀 app.js 已確認唯一主 `fundDeposit` 與有效白名單。最新版 [CI 42278457208](https://github.com/versonever-cpu/PawDays/actions/runs/42278457208) 首個 WebKit 冒煙步驟已成功，但**全套仍未完成**。未部署／未動正式資料／PR #6 草稿不合併 | 11/07 |
@@ -118,6 +119,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/07 19:15 Claude（VahVTeP）**：已推 develop `c715df0`：英文心情預設改單字、基金幣別改為確認提示（不換算、不鎖定）、美元統一 US$。本機：英文 fixture 全過、英文覆蓋稽核 453 控制項 0 中文殘留、node 測試全過、腳本型 pytest 全數執行無例外（WebKit 本機未安裝，交 CI）。未動 sw.js／ci.yml／style.css／GPT 字串。
 
 - **11/07 05:02 Claude（VahVTeP，英文母語環境）完成並解鎖**：CI 42291074673（head `1004e9f`）雙引擎 success；`app.js` 檔尾 `CLAUDE ENGLISH NATIVE` 鎖已釋放。之後改英文字只需編輯 `features/english-native*.js` 再跑 `node scripts/sync_english_native.cjs`；GPT 的 `uiCopy`／`LOCALES` 英文仍優先，翻譯層只補缺。
 - **11/07 04:50 Claude（VahVTeP，英文母語環境）**：`43a0b04`→`1811333`→`1004e9f` 已推 develop。英文 locale 下 398 個控制項巡檢 0 句中文殘留；5 分頁＋8 個常用視窗由 `tests/fixtures/claude_english_cases.py`（接在 `claude_insights_cases.py` 尾端，雙引擎）把關。第一次 CI 紅燈是我的英文值含 "coming soon" 觸發 `check_release_scope`，已改字。**提醒 GPT／其他代理**：英文模式下介面文字會被翻成英文，新測試若在 `en` 下斷言中文字串會失敗，請改斷言英文或用 `PawDaysEnglishNative.translate()`。
