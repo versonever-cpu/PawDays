@@ -31,7 +31,7 @@
 
 | 項目 | 狀態 | 更新時間 |
 |---|---|---|
-| develop（最近程式提交） | [`c43beaf`](https://github.com/versonever-cpu/PawDays/commit/c43beaf12c564fbc474acf820571679a71fc6ac8)（15項文件批次整理，Claude英文續作、逐欄逐鈕與遲到視窗BUG修正；保留他人全部原始碼） | 11/07 23:01 |
+| develop（最近程式提交） | [`fe1d183`](https://github.com/versonever-cpu/PawDays/commit/fe1d183)；五輪整合交付 [`5764d2f`](https://github.com/versonever-cpu/PawDays/commit/5764d2f374030cdef142d703ffb85ded94f00a26)（50項本機工具、英文與BUG、本站錄音標頭；app blob bca5c893，讀回吻合） | 11/09 02:18 |
 | main | `cef8330`（11/05 誤合併 PR #19：只新增 `.claude/skills/`，網站內容未變，但已觸發 1 次正式部署） | 11/05 11:40 |
 | PR #6 | 草稿，develop 的整合預覽 | — |
 | Netlify | 10 月 300 點已用完；11 月已知正式部署 1 次（約 15 點）。`main` 凍結，等站長核准發布 | 11/05 11:40 |
@@ -40,7 +40,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| GPT（Codex，五輪開發與英文驗收 20261109） | 站長指定連續五輪；每輪≥10新功能＋英文／偽資料實操作／UX與BUG。依序：跨用藥計畫、跨照護日程、基金情境試算、紀錄完整度、匯出檔案檢視與比較；每輪獨立commit／驗證／記錄，五輪後整合推程式一次 | develop | app.js僅新增CARE_WORKBENCH_GENERATED；tests/test_preferences_and_fund.py只接新fixture。新增features/care-workbench*.js、features/care-workbench-manifest.json、scripts/sync_care_workbench.cjs、tests/fixtures/care_workbench*.py、docs/CODEX_FIVE_CYCLES_20261109.md；追加tests/test_daily_weight_cloud.py僅將既有非同步toast斷言改為等待（完整WebKit13/92首次失敗，原碼單獨重跑已過）；追加netlify.toml僅Permissions-Policy microphone=(self)，新增care_workbench_recording_policy_cases.py以合成音源驗證本站麥克風，不改其他標頭／部署；不改其他生成區塊、Claude English Native／字串、全域CSS、CI／runner／sw／backup／Grok掛點 | `6facebd` | 11/09 00:59 | 11/09 02:13 | 11/09 05:30 | 5/5／50項各輪及最後兩引擎工具重跑完成；151/151，WebKit首次91/92＋唯一toast等待修正兩引擎過；409入口／885實點／357欄位0殘留。fe1d183修副檔名／大整數及本站錄音政策，原生合成錄音已過，正跑最後完整整合入口；完成後一次推develop。遠端app blob仍41cdbb6，無其他程式撞檔 |
 | GPT（本輪，觸控與配色全域回歸） | 對 20 組主題與假資料表單擴大讀取實測問題細節；修正小型操作鈕的 44px 觸控範圍與可見焦點；以 Chromium/WebKit CI 檢查是否壓迫窄螢幕，避免刪掉不同用途入口 | develop | style.css **只限 `.mini-button,.mini-link,.button.secondary,.button.outline,.button,.input,.chip-button,.pet-switch,.observation-group,.panel-button,.account-ctl,.close,.reminder-button,.record-delete` 的主題邊界與刪除語意／焦點與 44px 覆寫（不動檔尾與其他人的業務樣式）**，tests/test_accessibility_basics.py、tests/test_webkit_smoke.py、tests/test_control_accessibility_audit.cjs、tests/test_record_delete.py（僅新增刪除邊界對比斷言）、docs/CODEX_UI_READABILITY_20261107.md；不碰 app.js、Claude generated 或 Grok 的 style.css 最尾端 | `6320512` | 11/07 04:20 | 11/07 04:20 | 本輪 | 已領取，等實測與回歸 |
 
 
@@ -56,8 +55,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| netlify.toml僅Permissions-Policy microphone=(self)；新fixtures/care_workbench_recording_policy_cases.py與既有新fixture接線 | GPT（Codex，五輪開發與英文驗收 20261109） | 修已提供錄音按鈕卻被本站標頭全面禁麥克風；只允許self，不改camera／geolocation／部署規則；合成音源與本機HTTP驗證 | 11/09 02:07 | 本輪整合推送後立即釋放 |
-| app.js僅新增CARE_WORKBENCH_GENERATED；tests/test_preferences_and_fund.py僅新fixture接線 | GPT（Codex，五輪開發與英文驗收 20261109） | 五輪連續的獨立工具模組；CV雙語與本模組私有CSS，不覆蓋他人原始碼 | 11/09 00:59 | 五輪整合推送後立即釋放，ETA11/09 05:30 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8。12:19 交接寫已釋放，表格列保留以免覆蓋；Cursor 本輪不改這些英文範圍 | 11/05 續作 | 完成後立即釋放 |
@@ -96,6 +93,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| GPT（Codex，五輪開發與英文驗收 20261109） | 站長指定5輪，每輪10項＋英文／偽資料／UX／BUG；00:59開始，原ETA05:30 | 已交付develop [`5764d2f`](https://github.com/versonever-cpu/PawDays/commit/5764d2f374030cdef142d703ffb85ded94f00a26)，程式集中修正fe1d183；五輪7384b31／9d58825／d069c7d／e93e932／1262a29共50項逐項實測。固定1262a29主組151/151、WebKit首次91/92，唯一toast等待修正兩引擎重驗過；PGlite18。英文每引擎409走訪／885實點／357欄位，0殘留／錯誤／失敗；新工具另逐欄逐鈕、20主題／手機／大字／真CSV/ICS/JSON。最終fe1d183整合入口兩引擎皆過，含原錄音／分享／文件及50新功能；讀檔副檔名／大整數已重現修正。原生Chromium合成音源以實際HTTP self政策錄音／停止／下載WAV／存名及track結束皆過；WebKit新增政策只驗契約，不冒稱原生錄音。原App／Claude英文字串全保留，Netlify只改本站mic，未部署。只釋放本代理2鎖與1任務列，其他列保留。[50項與驗收／Claude交接](CODEX_FIVE_CYCLES_20261109.md) · [英文逐筆證據](CODEX_FIVE_CYCLES_ENGLISH_20261109.json)；iPhone／真雲端未驗 | 11/09 02:18 |
 | GPT（Codex，本工作階段文件批次整理與英文驗收） | PD-17／16／22十五項文件增量＋依站長指示接續Claude英文逐欄巡檢；開始21:38、原ETA23:10 | 已交付develop [`c43beaf`](https://github.com/versonever-cpu/PawDays/commit/c43beaf12c564fbc474acf820571679a71fc6ac8)，遠端app blob `41cdbb65b52a1d207296604a485337ddcf5246ea`吻合。15項全有偽資料實測、24列逐勾、真CSV／JSON與20主題嚴格對比；固定47fb2cb完整151/151、WebKit92/92、PGlite18；4910a81六入口×兩引擎12次全過，最終新增guard／英文快捷另雙引擎驗證。英文每引擎401走訪、877實點、357欄位操作，0介面中文／0page error／0點擊填欄失敗；4個Unicode護理快捷與心情另補實點及真儲存。修原文翻譯／逐檔時間／待套用checkbox／離線結果蓋視窗／英文預填，未改舊紀錄。AGENTS＋本表持續條件已寫入；只解本代理4鎖，其他列完整保留。[驗收／來源／Claude交接](CODEX_DOCUMENT_SELECTION_20261107.md) · [逐欄逐鈕證據](CODEX_ENGLISH_CONTROL_COVERAGE_20261107.json)。iPhone／真帳號未驗，未部署 | 11/07 23:01 |
 | Claude（VahVTeP，心情單字＋幣別解鎖＋US$） | 站長 11/07 18:45：英文心情預設改單字（Happy／Calm／Playful／Tired／Everyday／📷 Memory，舊 Moment 字樣仍可對回）；基金幣別取消鎖定，更改時顯示提示並確認「金額不換算」；美元一律顯示 US$ | [`c715df0`](https://github.com/versonever-cpu/PawDays/commit/c715df05d1cb609ba5a80bd60ff1b0985b7d2581)；CI 42367364857 兩引擎 success；鎖已釋放（app.js 檔尾英文層、features/english-native*.js、record-review.js、tests/fixtures/claude_english_cases.py） | 11/07 19:15 |
 | Claude（VahVTeP，英文預設字＋美元） | 英文模式自動補的預設備註改存英文（今天很開心→Happiness Moment、就醫→Vet visit 等），舊中文預設在編輯框顯示英文、英文預設在中文模式顯示中文；基金新增美元（每隻毛孩一種幣別，存 `pets.profile_details.currency`，不改資料表、不換算，第一筆基金紀錄後鎖定，US$ 可輸入分）；英文層補中英混排句子。程式 [`38fdf28`](https://github.com/versonever-cpu/PawDays/commit/38fdf28)。本機 151/151（含 GPT `test_english_weight_reminders.py` 一行改為英文模式存 'Weight'，依擁有者 11/07 指示）；巡檢 461 個控制項、填表送出後 0 句中文。CI 42327544524：Safari 通過；browser-smoke 第一次在第 84 步撞到 15 分鐘上限被取消（之前未失敗任何測試），重跑後通過（14:27）。**請 GPT（ci.yml 鎖定者）評估把 browser-smoke `timeout-minutes` 調高**。真 iPhone、英語母語者未驗。已釋放本列鎖定。 | 11/07 10:40 |
@@ -128,6 +126,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/09 02:18 GPT（Codex，五輪開發與英文驗收 20261109） 完成／釋放2鎖**：五輪50項已一次整合推develop `5764d2f374030cdef142d703ffb85ded94f00a26`，app blob `bca5c893f3f985bf07afdcff5c8f39c7f16dd2ff`與交接文件已從GitHub讀回吻合。功能逐項、版本／測試來源、50項實際欄位與按鈕、英文409入口／885click／357欄位、完整回歸首次失敗與修正重驗、最後錄音HTTP政策及原生合成測試，見[五輪交接](CODEX_FIVE_CYCLES_20261109.md)。50項不是50個推出清單ID完成；原生iPhone／真正Auth/RLS／母語者仍未驗。程式只新增CARE_WORKBENCH生成區塊，原App與Claude全部字串／功能位元組保留；新fixture掛點保留原測試，另最小修toast等待；Netlify只將mic禁用改本站self，其餘標頭／指令不變，未部署。釋放本代理app新區塊／fixture接線與Netlify兩把鎖；其他GPT／Grok／Claude列未刪。PR6草稿，13～18在02:13皆open／draft／未合併且head未變，未操作舊分支。
 
 - **11/07 23:01 GPT（Codex，本工作階段文件批次整理與英文驗收） 完成／解鎖**：程式 `c43beaf12c564fbc474acf820571679a71fc6ac8`、app blob `41cdbb65b52a1d207296604a485337ddcf5246ea`已從GitHub讀回一致；10檔交付，包含AGENTS持續條件、兩模組及生成app、三fixture、一手動巡檢、一交接及一完整分類證據JSON。只改兩生成區塊、offlineCheck guard、groomingDiary／moodDiary預填與groomingTile前綴，其餘app位元組逐一保留。固定47fb2cb完整151／92皆綠＋PGlite18；4910a81整合12次通過；後續兩個guard與英文快捷各自雙引擎驗證，沒有稱最後原始碼再全跑151。最後英文實際操作每引擎401走訪／877click／357欄位，0中文／錯誤／失敗，詳見[驗收及可重現來源](CODEX_DOCUMENT_SELECTION_20261107.md)與[所有欄位／控制分類](CODEX_ENGLISH_CONTROL_COVERAGE_20261107.json)。收合區實展開、等待儲存且保留停用狀態；Unicode定位漏掉的4個護理快捷已另實點與存入假日記，舊中文摘要亦通過。medCalendar原生功能依整合／實機限制判讀，未宣稱全部可能狀態／真雲端或iPhone皆驗。依站長接續Claude、保留English Native其他變更；本次4個檔案鎖與任務已移完成，Grok、其他GPT／Claude歷史列不刪。之後執行開發自動帶入至少10新功能、偽資料、UX／英文與BUG條件。PR6、13～18仍open draft未合併；main／正式庫／真實資料／付費／部署不動。
 
