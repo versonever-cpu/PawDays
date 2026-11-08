@@ -121,3 +121,5 @@ def run_care_workbench_cases(pw,root):
     run_fund_cases(pw,root)
     from fixtures.care_workbench_quality_cases import run_quality_cases
     run_quality_cases(pw,root)
+    from fixtures.care_workbench_inspector_cases import run_inspector_cases
+    run_inspector_cases(pw,root)
