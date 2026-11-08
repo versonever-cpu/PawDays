@@ -1,1 +1,8 @@
-{"version":1,"sources":["features/care-workbench.js","features/care-workbench-medication.js"]}
+{
+  "version": 1,
+  "sources": [
+    "features/care-workbench.js",
+    "features/care-workbench-medication.js",
+    "features/care-workbench-care.js"
+  ]
+}
