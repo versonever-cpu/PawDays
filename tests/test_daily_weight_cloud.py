@@ -1,7 +1,7 @@
 """Cloud weight feedback and guarded undo; no real accounts or network mutations."""
 from pathlib import Path
 import os, shutil
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     page.evaluate('window.pauseSave=false;window.failRefresh=true')
     enter();page.locator('form[data-form=quickWeight] button[type=submit]').click()
     assert page.evaluate('cloudRows.length')==1
-    assert '已寫入雲端，但畫面重新讀取失敗' in page.locator('#toast').inner_text()
+    expect(page.locator('#toast')).to_contain_text('已寫入雲端，但畫面重新讀取失敗')
     # Commit feedback is not misreported as a save failure or retried automatically.
     assert page.evaluate('calls.filter(c=>c.mode==="insert").length')==2
     page.evaluate('window.failRefresh=false;loadCloud()')
