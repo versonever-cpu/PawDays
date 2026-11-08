@@ -4,6 +4,7 @@
     "features/care-workbench.js",
     "features/care-workbench-medication.js",
     "features/care-workbench-care.js",
-    "features/care-workbench-fund.js"
+    "features/care-workbench-fund.js",
+    "features/care-workbench-quality.js"
   ]
 }
