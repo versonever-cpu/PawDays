@@ -40,10 +40,16 @@ def run_inspector_cases(pw,root):
         choose('file-b',other.replace('Mochi','Biscuit'));action('build').click();expect(p.locator('[data-wb-error]')).to_contain_text('different or mixed pet names or currencies')
         choose('file-b',other.replace('USD','TWD'));action('build').click();expect(p.locator('[data-wb-error]')).to_contain_text('different or mixed pet names or currencies')
         box('file-b').set_input_files([]);box('columns').fill('');box('keys').fill('')
-        for raw,message,name in [('a,a\n1,2','Headers must be unique','x.csv'),('a,b\n1','same number of cells','x.csv'),('a\n"open','unclosed quote','x.csv'),('a\n"closed"x','closing CSV quote','x.csv'),(b'\xff\xfe','not valid UTF-8','x.csv'),('a\n\x00','NUL','x.csv'),('a'*(1024*1024+1),'1 byte to 1 MB','x.csv'),('a\n'+'x\n'*2001,'2,000','x.csv'),('{"schema":"unknown","version":1}','Unsupported JSON format','x.json')]:
+        for raw,message,name in [('name\ntext','CSV or JSON filename','wrong.pdf'),('a,a\n1,2','Headers must be unique','x.csv'),('a,b\n1','same number of cells','x.csv'),('a\n"open','unclosed quote','x.csv'),('a\n"closed"x','closing CSV quote','x.csv'),(b'\xff\xfe','not valid UTF-8','x.csv'),('a\n\x00','NUL','x.csv'),('a'*(1024*1024+1),'1 byte to 1 MB','x.csv'),('a\n'+'x\n'*2001,'2,000','x.csv'),('{"schema":"unknown","version":1}','Unsupported JSON format','x.json')]:
             choose('file-a',raw,name);action('build').click();expect(p.locator('[data-wb-error]')).to_contain_text(message)
             assert box('file-a').evaluate('n=>n.files.length')==1
             expect(p.locator('[data-wb-export=csv]')).to_be_disabled()
+        # A CSV header beginning with a brace remains CSV; large JSON integers must never silently round.
+        choose('file-a','{owner},note\nMochi,Literal','brace.csv');build();assert '{owner}' in download(p,'csv').decode()
+        large={'schema':'pawdays-fund-scenario','version':1,'currency':'USD','projection':[{'month':1,'date':'2027-01-01','closing_minor':9007199254740993}],'shares':[]}
+        choose('file-a',json.dumps(large),'large.json');action('build').click();expect(p.locator('[data-wb-error]')).to_contain_text('large whole numbers as text')
+        large['projection'][0]['closing_minor']='9007199254740993'
+        choose('file-a',json.dumps(large),'large-text.json');build();assert '9007199254740993' in download(p,'csv').decode()
         # Known JSON adapters preserve public fields and never expose arbitrary extra properties.
         adapters=[('pawdays-document-inventory',{'pet':'Mochi','documents':[{'title':'Example','filename':'one.pdf','note':'Owner text','token':'DO NOT EXPORT'}]},'title'),('pawdays-record-review',{'pet':'Mochi','records':[{'type':'Health','date':'2026-11-08','value':0}]},'type'),('pawdays-share-text',{'text':'First\nSecond 🐾'},'line')]
         for schema,data,header in adapters:

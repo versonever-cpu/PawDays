@@ -101,7 +101,7 @@
 | 4 | e93e932 | 10 | Chromium／WebKit、21項合成問題、逐類操作、20主題 |
 | 5 | 1262a29 | 10 | Chromium／WebKit、真選檔／比對／下載、非同步、20主題 |
 
-執行入口：`tests/test_preferences_and_fund.py`；新增fixture先檢查manifest與app嵌入一致，再執行五輪。原本該測試的斷言與其他fixture全部保留。五輪共50項均有實測，沒有只寫程式未執行的新項目。整站既有完整回歸與英文巡檢結果將在交付前補入。
+執行入口：`tests/test_preferences_and_fund.py`；新增fixture先檢查manifest與app嵌入一致，再執行五輪。原本該測試的斷言與其他fixture全部保留。五輪共50項均有實測，沒有只寫程式未執行的新項目。固定1262a29完整主組151/151；WebKit首次91/92，唯一toast非同步斷言已修且兩引擎重驗通過。完整回歸與最終修正驗證的版本分開列在下方。
 
 ## 重跑與交接
 
@@ -132,3 +132,38 @@
 Chromium與WebKit獨立執行`tests/manual/english_coverage_audit.py --max 0`，每引擎409次走訪、885次真實點擊、357次欄位操作；0個介面中文殘留、0頁面錯誤、0點擊／填欄失敗、0跳過表單。另14個控制在目前狀態停用或重設後不存在，622個欄位狀態中其餘為隱藏／唯讀／已被前欄移除或檔案專用驗證，沒有冒稱全部622都填過。完整逐筆結果見[英文操作證據](CODEX_FIVE_CYCLES_ENGLISH_20261109.json)。
 
 舊巡檢採data-action與兩層視窗；新data-wb工具的50功能與所有新欄位／按鈕依上表及五個fixture另獨立實作輸入驗證。作業系統檔案選取器、原生分享、真實登入／通知、所有可能資料狀態不在這次409入口宣稱內。正常390px五個新工具畫面另實際截圖檢視，沒有只用文字掃描替代操作。
+
+
+## Claude可直接接續的交接
+
+1. 先fetch develop並讀AGENT_WORKBOARD，不以本文舊整檔覆蓋。五輪來源依manifest合成；app.js僅CARE_WORKBENCH_GENERATED，外部檔案不用加入十資產白名單。要修改共用檔先重新登記鎖。
+2. 新功能入口固定Account → Plans and record checks；繁中也保留。只支援本機試用，仍不寫帳本、給藥、照護完成或雲端；沒有更動Claude English Native／record-review或其資料契約。
+3. 驗收至少重跑test_preferences_and_fund.py兩引擎（含原錄音／分享／文件fixture與新五輪），新檔來源同步由fixture與sync腳本雙重檢查；本文件的50個ID逐項可對照。
+4. 用藥／照護是安排預覽，不是已完成或藥物建議；同時刻／同日只是整理。舊一次性缺日期僅在本工具列核對，沒有擅改舊排程函式或原始資料。後續若要修舊路徑，先另領函式範圍與相容驗證。
+5. 完整度只檢查目前載入的紀錄與有效文件metadata，未讀原始文件位元組、自訂追蹤歷史、照片、錄音原檔；空問題表不等於健康正常或全部完整。文件相同檔名及相似紀錄只是候選。
+6. 讀檔工具不支援ZIP、XLSX、PDF、還原或上傳；同名不是身分認證。選檔與試算輸入離開視窗即消失，沒有寫成可同步草稿。要加入持久化／雲端需另設計，不可直接把試算當交易儲存。
+7. 實機待驗：iPhone／VoiceOver、原生Files／Calendar通知送達、真帳號與多帳號RLS、母語者審閱。未執行正式SQL、付費、App Store或部署。PR6仍草稿；PR13～18僅重查中繼資料，未重跑其舊分支測試。
+
+
+## 最終檢查與BUG修正（五輪之後的集中修正）
+
+- 已實際重現：選檔accept只是提示，原先.pdf文字可能被當CSV；目前實際檢查.csv／.json副檔名，錯誤保留選檔。CSV表頭以`{`開頭仍按CSV讀取，不再誤判JSON。
+- 已實際重現：JSON的9007199254740993會被原生JSON.parse讀成9007199254740992；現在拒絕超出精確整數範圍的數字，改為文字的同一大整數則完整保留。沒有將被取整的值列為精確比對結果。
+- 原Netlify Permissions-Policy為microphone=()，本機HTTP＋原生合成裝置證明即使已允許權限也被拒絕。已先追加工作板鎖，只改為microphone=(self)，camera／geolocation仍為()，不改其他標頭、快取、部署指令或發佈。
+- 新錄音驗證使用原生Chromium MediaRecorder、合成WAV麥克風及實際App首頁按鈕，沒有替換MediaRecorder：開始／停止、真WAV下載、輸入15字以內名稱與儲存、所有track結束、其他來源／相機／定位仍拒絕。WebKit此新增檢查只驗政策契約；原有模擬錄音／權限錯誤等fixture仍在兩引擎驗證，不冒稱WebKit實機原生錄音通過。
+- 基金英文標題改為較直接的Fund what-if planner，說明縮短並保留不入帳／不換幣的實際行為。
+
+最終app blob為`bca5c893f3f985bf07afdcff5c8f39c7f16dd2ff`。這些修改後，五輪50功能再次在兩引擎通過，新增檔案／精度案例也通過；錄音政策合成原生流程另單獨通過。最後重跑包含全部原錄音／分享／文件與新fixture的test_preferences_and_fund.py兩引擎，結果在交付節補列。
+
+## 完整回歸來源與限制
+
+| 檢查 | 固定版本／結果 |
+|---|---|
+| 完整主組（run_all_local的同151命令，隔離逐項log） | 1262a29，151/151，0失敗 |
+| CI WebKit清單92命令 | 1262a29，首次91/92；test_daily_weight_cloud原碼單獨重跑已過，最小等待修正後Chromium／WebKit皆過；保留首次失敗事實 |
+| PGlite | 主組17支＋額外check_web_push_pglite.mjs，共18支，隔離合成庫；未連正式庫 |
+| 全站英文巡檢 | 1262a29，每引擎409走訪／885實點／357欄位；0殘留／錯誤／操作失敗 |
+| 最後檔案／文案／錄音修正 | 最終app blob bca5c893，五輪50功能兩引擎重跑通過；合成原生錄音另Chromium通過，WebKit政策契約通過 |
+| 靜態與本機建置 | 四個主JS＋六來源語法、八個source sync、CI inline組態、隱私／secrets／release scope／release consistency；本機dist精確十個白名單檔，app位元組吻合；未部署 |
+
+完整151／92不是冒稱最後集中修正後又整批重跑一次；後續只重跑受影響的兩引擎工具／整合與錄音政策檢查。英文409入口的完整逐筆證據已附JSON，外部原生介面與真帳號仍未驗證。

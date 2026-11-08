@@ -8,7 +8,7 @@
  function table(headers,rows,format,identity={}){
   if(!headers.length||headers.length>MAX_COLUMNS||headers.some(s=>typeof s!=='string'||!s.trim()||s.length>120||/[\u0000-\u001f\u007f]/.test(s))||new Set(headers).size!==headers.length)error('表頭不可空白、重複、含控制字元或超過64欄。','Headers must be unique, nonblank, without control characters, and within 64 columns.');
   if(rows.length>MAX_ROWS)error('檔案最多2000筆資料列。','Files can contain up to 2,000 data rows.');
-  for(const row of rows){if(row.length!==headers.length)error('每列欄位數必須與表頭相同。','Each row must have the same number of cells as the header.');for(const cell of row)if(cell!=null&&!['string','number','boolean'].includes(typeof cell)||typeof cell==='number'&&!Number.isFinite(cell)||String(cell??'').length>MAX_CELL)error('儲存格必須是簡單值且不超過20000字元。','Cells must be scalar values, within 20,000 characters.');}
+  for(const row of rows){if(row.length!==headers.length)error('每列欄位數必須與表頭相同。','Each row must have the same number of cells as the header.');for(const cell of row){if(typeof cell==='number'&&Number.isInteger(cell)&&!Number.isSafeInteger(cell))error('整數過大，無法精確檢視。請在匯出檔以文字儲存大整數。','The whole number is too large to inspect exactly. Export large whole numbers as text.');if(cell!=null&&!['string','number','boolean'].includes(typeof cell)||typeof cell==='number'&&!Number.isFinite(cell)||String(cell??'').length>MAX_CELL)error('儲存格必須是簡單值且不超過20000字元。','Cells must be scalar values, within 20,000 characters.');}}
   return {headers,rows,format,identity};
  }
  function parseCSV(raw){
@@ -35,10 +35,11 @@
   return table(headers,objects.map(r=>headers.map(h=>Object.hasOwn(r,h)?r[h]:'')),data.schema,{pet:pet||'',currency});
  }
  async function read(file,dataset){
+  const extension=file?.name.toLowerCase().match(/\.(csv|json)$/)?.[1];if(file&&!extension)error('請選擇副檔名為CSV或JSON的文字匯出檔。','Choose a CSV or JSON filename for a text export.');
   if(!file||file.size<1||file.size>LIMIT)error('請選1位元組至1MB的UTF-8 CSV或支援JSON檔。','Choose a UTF-8 CSV or supported JSON file from 1 byte to 1 MB.');
   let raw;try{raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()).replace(/^\ufeff/,'')}catch{error('檔案不是有效UTF-8文字。請另選UTF-8匯出檔。','The file is not valid UTF-8 text. Choose a UTF-8 export.')}
   if(raw.includes('\u0000'))error('檔案含NUL字元，請另選文字匯出檔。','The file contains NUL characters. Choose a text export.');
-  return file.name.toLowerCase().endsWith('.json')||raw.trimStart().startsWith('{')?parseJSON(raw,dataset):parseCSV(raw);
+  return extension==='json'?parseJSON(raw,dataset):parseCSV(raw);
  }
  const list=(u,key)=>value(u,key).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
  function identity(t){const result={...t.identity};for(const [field,key] of [['pet','pet'],['currency','currency']]){const at=t.headers.indexOf(field);if(at>=0){const names=new Set(t.rows.map(r=>String(r[at]??'')).filter(Boolean));if(names.size===1)result[key]=[...names][0];else if(names.size>1)result[key]='mixed';}}return result;}
