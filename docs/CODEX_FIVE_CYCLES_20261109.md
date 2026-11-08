@@ -167,3 +167,12 @@ Chromium與WebKit獨立執行`tests/manual/english_coverage_audit.py --max 0`，
 | 靜態與本機建置 | 四個主JS＋六來源語法、八個source sync、CI inline組態、隱私／secrets／release scope／release consistency；本機dist精確十個白名單檔，app位元組吻合；未部署 |
 
 完整151／92不是冒稱最後集中修正後又整批重跑一次；後續只重跑受影響的兩引擎工具／整合與錄音政策檢查。英文409入口的完整逐筆證據已附JSON，外部原生介面與真帳號仍未驗證。
+
+
+## 最終整合交付驗證
+
+集中修正`fe1d183`、工作板合併`537d83b`之後，`PAWDAYS_BROWSER=chromium python3 tests/test_preferences_and_fund.py`與`PAWDAYS_BROWSER=webkit python3 tests/test_preferences_and_fund.py`皆exit 0。包含全部既有紀錄整理／原錄音／中斷／文件批次／分享fixture，以及五輪50功能、最後精度／副檔名案例與政策新fixture。此後只補交付文件，不再改程式。
+
+本機完整日誌：`/workspace/work/five-cycle-full-{chromium,webkit}.log`（固定1262a29）；`five-cycle-weight-cloud-awaited-{chromium,webkit}.log`（等待修正）；`five-cycle-final-integration-{chromium,webkit}.log`（fe1d183最後整合）；`five-cycle-microphone-policy-{red,final}.log`（真HTTP阻擋重現與合成原生錄音）；`five-cycle-final-static-build.log`（十資產本機建置）。完整英文逐筆JSON已隨文件交付，不依賴此工作區日誌才能閱讀覆蓋範圍。
+
+交付前再次查API：PR6與13～18在11/09 02:13皆open／draft／merged=false；六筆head未變，未操作或重跑其舊分支。fetch／合併最新工作板，原App全部位元組保留，Claude英文／record-review、backup／sw／style／index／CI／AGENTS皆原樣；Netlify只改本站麥克風那一值。每輪commit、50項清單、偽資料、UX、BUG及母語／實機限制已逐項記錄。最終交付SHA及解鎖時間以AGENT_WORKBOARD完成列為準。
