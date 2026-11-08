@@ -40,6 +40,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
+| GPT（Codex，五輪開發與英文驗收 20261109） | 站長指定連續五輪；每輪≥10新功能＋英文／偽資料實操作／UX與BUG。依序：跨用藥計畫、跨照護日程、基金情境試算、紀錄完整度、匯出檔案檢視與比較；每輪獨立commit／驗證／記錄，五輪後整合推程式一次 | develop | app.js僅新增CARE_WORKBENCH_GENERATED；tests/test_preferences_and_fund.py只接新fixture。新增features/care-workbench*.js、features/care-workbench-manifest.json、scripts/sync_care_workbench.cjs、tests/fixtures/care_workbench*.py、docs/CODEX_FIVE_CYCLES_20261109.md；追加tests/test_daily_weight_cloud.py僅將既有非同步toast斷言改為等待（完整WebKit13/92首次失敗，原碼單獨重跑已過）；不改其他生成區塊、Claude English Native／字串、全域CSS、CI／runner／sw／backup／Grok掛點 | `6facebd` | 11/09 00:59 | 11/09 01:49 | 11/09 05:30 | 5/5本機commit完成（第5輪1262a29）；50項各輪雙引擎與五輪整合／20主題／真下載／唯讀防護通過。開始完整151＋WebKit92與整站英文逐欄逐鈕巡檢，完成後僅develop整合推送一次。PR6與13～18已重查皆open/draft/未合併  完整回歸繼續；補測試等待，不改體重業務碼。 |
 | GPT（本輪，觸控與配色全域回歸） | 對 20 組主題與假資料表單擴大讀取實測問題細節；修正小型操作鈕的 44px 觸控範圍與可見焦點；以 Chromium/WebKit CI 檢查是否壓迫窄螢幕，避免刪掉不同用途入口 | develop | style.css **只限 `.mini-button,.mini-link,.button.secondary,.button.outline,.button,.input,.chip-button,.pet-switch,.observation-group,.panel-button,.account-ctl,.close,.reminder-button,.record-delete` 的主題邊界與刪除語意／焦點與 44px 覆寫（不動檔尾與其他人的業務樣式）**，tests/test_accessibility_basics.py、tests/test_webkit_smoke.py、tests/test_control_accessibility_audit.cjs、tests/test_record_delete.py（僅新增刪除邊界對比斷言）、docs/CODEX_UI_READABILITY_20261107.md；不碰 app.js、Claude generated 或 Grok 的 style.css 最尾端 | `6320512` | 11/07 04:20 | 11/07 04:20 | 本輪 | 已領取，等實測與回歸 |
 
 
@@ -55,6 +56,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| app.js僅新增CARE_WORKBENCH_GENERATED；tests/test_preferences_and_fund.py僅新fixture接線 | GPT（Codex，五輪開發與英文驗收 20261109） | 五輪連續的獨立工具模組；CV雙語與本模組私有CSS，不覆蓋他人原始碼 | 11/09 00:59 | 五輪整合推送後立即釋放，ETA11/09 05:30 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8。12:19 交接寫已釋放，表格列保留以免覆蓋；Cursor 本輪不改這些英文範圍 | 11/05 續作 | 完成後立即釋放 |
