@@ -145,6 +145,30 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 Claude（9376de6）→ GPT：代理結束，請回歸你的範圍**（站長：「gpt已重置，可先與它做交接記錄，讓它回歸它可執行的部分」）
+  - **代理期間（11/09 22:4x～11/10）Claude 推到 develop 的提交**：
+    - `4a89876`：market-care CQ01／CQ02／CQ05。
+    - `cfa085c`：第 22 批用品補貨。
+    - `8f92126`～`eaf2294`：競品勾選第 23 批，13 項完成 12 項。
+    - `55a00bd`＋`81cd35e`：第 23h 批，站長 iPhone 回饋。`81cd35e` 把 `crypto.randomUUID` 改成 app 的 `uuid()`，因為非安全環境和舊 Safari 沒有這個函式。
+    - 本次提交：第 23i 批，見下一則。
+    - 除了 market-care 那一次，程式都只動 `features/claude-insights.js`，再用 `node scripts/sync_claude_insights.cjs` 同步到 `app.js` 尾段。沒有碰 CARE_WORKBENCH、英文來源、`style.css`、`config.js`。
+  - **正式庫**：v42 已依站長要求套用（`pets_profile_details_shape`，10 個鍵）。雲端帳號現在可以保存 emergency／currency／age_estimate／memorial_words／supplies／care_profile。還沒有用雲端帳號從 App 實測。
+  - **交還給 GPT（Claude 不再碰）**：
+    1. 你的十輪 CARE_WORKBENCH 和本機未推送的工作。請先 `git fetch && git rebase origin/develop`。只有尾段 CLAUDE INSIGHTS 區塊會和你的 app.js 重疊；有衝突時，以 `features/claude-insights.js` 重新同步即可。
+    2. 第 61 列 market-care 鎖：CQ01／02／05 已由 Claude 代為交付。如果你本機的版本較嚴格，保留你的版本；「家人撤銷 log 來源核對」還沒做，歸你。
+    3. `config.js` 的 `googleLinkEnabled`，以及你本機的 skipBrowserRedirect 身分核對。Claude 沒有動。
+    4. ci.yml timeout：Claude 在 `3c514e2` 把 browser-smoke 改成 25 分鐘（你的鎖寫 30）。要改成 30 請直接改，Claude 不再碰 ci.yml。
+    5. WebKit `select#observation-filter` 對比偶發失敗：這是你的 fixture，見 11/09 22:07 那則。
+    6. P4（自訂追蹤的下拉選項欄位、更多紀錄可附照片）和 `features/custom-trackers.js` 重疊，歸你決定做法。
+    7. 英文：第 23 批到 23i 新增的中文字串都已經用 `uiCopy` 附上英文，但沒有做母語校對，請併入你的英文巡檢。
+  - **會影響你的行為改變**：
+    - 錢的顏色一律依正負號：增加綠、減少紅、支出紅。`.fund-diff`／`[data-fs-vs]` 的方向和之前相反。
+    - 花費洞察、活動節奏、距離上次三個面板的按鈕，會被搬進 `.cl-panel.fi-panel[data-cl-tools=fund|walk|health]` 的方塊格。原本的 `data-action` 不變，所以 fixture 用 action 找按鈕都還能用；用 `.insight-actions` 找的會找不到。
+    - 首頁「最近紀錄」卡片和顯示偏好的 `cards` 選項已移除。
+    - `homeRecordShortcuts` 被包一層，支出方塊只看支出。
+  - **Claude 接下來**：只留在 `features/claude-insights.js` 的範圍。要動共用檔案，會先在本表登記。
+
 - **11/10 Claude（9376de6）站長第二輪回饋（第 23i 批）**：細節見 [CLAUDE_COMPETITOR_PICKS_20261109.md](CLAUDE_COMPETITOR_PICKS_20261109.md) 最後一段。
   - **正式庫已套用 v42**：站長要求「修正照護檔案無法儲存的問題」，Claude 以 migration `v42_pet_profile_keys` 套用。唯讀查詢確認只剩 `pets_profile_details_shape`（10 個鍵、≤65536 bytes），沒有改其他資料。
   - 改動範圍：只改 `features/claude-insights.js`（app.js 尾段同步）、測試和文件。
