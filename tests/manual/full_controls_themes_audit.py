@@ -24,6 +24,10 @@ SCAN=r"""(()=>{
 
 base=ROOT/'tests/manual/english_coverage_audit.py'
 source=base.read_text()
+# Twenty-theme scans and concurrent engine suites can exceed the legacy 1s
+# actionability deadline. Keep a genuine checked-state assertion and bounded wait.
+assert source.count('node.check(timeout=1000)')==1
+source=source.replace('node.check(timeout=1000)','node.check(timeout=5000)')
 assert source.count('    page.evaluate(SEED)')==1
 source=source.replace('    page.evaluate(SEED)',"    page.add_script_tag(content=(ROOT/'tests/fixtures/control_accessibility_audit.js').read_text())\n    page.evaluate(SEED)\n    page.evaluate(SCAN)")
 source=source.replace(" const cjk=/", " window.__fullThemeScan(where);const cjk=/")
