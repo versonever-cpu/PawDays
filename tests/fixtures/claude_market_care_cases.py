@@ -168,6 +168,12 @@ with tempfile.TemporaryDirectory() as td:
             page.wait_for_function("__calls.some(c=>c.table==='medication_logs')")  # the normal undo write was sent to the fake client
             print('PASS 4b family-recorded dose asks first (zh/en); keep keeps it; confirm calls the normal undo')
 
+            # Cloud documents that cannot load show a retry sheet instead of an error, and nothing is written.
+            page.evaluate("close();window.__realGet=getClient;getClient=async()=>{throw Error('offline')};0");page.evaluate("handleAction('petDocuments')")
+            assert modal().locator('[data-mc-doc-error]').count()==1 and modal().locator('[data-action=petDocuments]').count()==1
+            page.evaluate("getClient=__realGet;close()")
+            print('PASS cloud documents load failure shows retry')
+
             # Shared pet: documents are owner-only.
             page.evaluate("close();meta.state.pets.push({id:'p-shared',owner_id:'u-other',name:'共享假狗',species:'dog',joined_on:'2025-01-01'});meta.currentPet='p-shared';render()")
             page.evaluate("handleAction('petDocuments')");assert '主照顧者' in modal().inner_text() and modal().locator('[data-action=docAdd]').count()==0

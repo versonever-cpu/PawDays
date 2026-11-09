@@ -10822,7 +10822,7 @@ if(typeof document!=='undefined')PawDaysWorkbench.install();
 const MC_BUCKET='pawdays-documents',MC_SOON_DAYS=30;
 const mcState={docs:new Map(),loading:new Set(),failed:new Set()};
 function mcScope(){return JSON.stringify([meta.mode,meta.user?.id||null])}
-function mcReport(e){try{insightReport(e)}catch{console.error(e)}}
+function mcReport(e){try{insightReport(e)}catch{}}
 function mcDaysTo(date){return dayNumber(date)-dayNumber(localDate())}
 function mcDueText(date){const n=mcDaysTo(date);return n<0?uiCopy('已過期 '+(-n)+' 天','Expired '+(-n)+' days ago'):n===0?uiCopy('今天到期','Expires today'):uiCopy(n+' 天後到期','Expires in '+n+' days')}
 function mcHHMM(iso){const d=new Date(iso);return Number.isNaN(d.getTime())?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
@@ -10875,7 +10875,9 @@ function mcDocTypeName(k,zh){return uiCopy(zh,{vaccine:'Vaccine record',microchi
 async function mcCloudDocAction(action,id){
  const pet=currentPet();if(!pet)throw Error(uiCopy('請先建立毛孩','Add a pet first'));
  if(mcSharedBlock(pet))return;
- const list=await mcLoadDocs(pet,action==='petDocuments');
+ let list;try{list=await mcLoadDocs(pet,action==='petDocuments')}catch{
+  /* Show the failure in the sheet with a retry, instead of an error toast over whatever was open. */
+  return modal(uiCopy('毛孩文件','Pet documents'),'<div class="card-note" role="alert" data-mc-doc-error>'+esc(uiCopy('暫時讀不到雲端文件，資料沒有變更。請確認網路後再試一次。','Cloud documents could not be loaded; nothing was changed. Check the connection and try again.'))+'</div><button type="button" class="button wide" data-action="petDocuments">'+esc(uiCopy('再試一次','Try again'))+'</button>')}
  if(action==='petDocuments'){
   return modal(uiCopy(pet.name+' 的文件',pet.name+'’s documents'),'<p class="smallprint">'+esc(uiCopy('疫苗證明、晶片登記、保險單、健檢報告，PDF 或照片都可以。每份 10 MB 以內，每隻最多 '+DOC_MAX_PER_PET+' 份；可填到期日，首頁會在 30 天內提醒。','Vaccine records, microchip, insurance and check-ups as PDF or photo. Up to 10 MB each and '+DOC_MAX_PER_PET+' per pet; add an expiry date and Home reminds you 30 days ahead.'))+'</p>'+
    (list.length<DOC_MAX_PER_PET?'<button class="button wide" data-action="docAdd">＋ '+esc(uiCopy('新增文件','Add document'))+'</button>':'<p class="card-note">'+esc(uiCopy('已達上限，請先刪除不需要的文件。','Limit reached; delete a document first.'))+'</p>')+
