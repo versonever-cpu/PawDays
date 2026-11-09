@@ -69,6 +69,23 @@
       for(let i=layers.length-1;i>=0;i--)out=composite(layers[i],out);
       return out;
     }
+    // WCAG 1.4.11 (Understanding): a control identified by its own readable text needs no 3:1 boundary.
+    // Button system v1 (docs/CLAUDE_BUTTON_SYSTEM_20261109.md) uses this for exactly three patterns, each
+    // still required to have 4.5:1 text: underlined text links without a frame, labelled bottom-tab items,
+    // and segments inside a .segmented track whose own frame is >=3:1. Everything else keeps the 3:1 rule.
+    function textIdentified(el,css,parent,label){
+      if(!label.replace(/[^\p{L}\p{N}]/gu,''))return false;
+      const ink=toRgb(css.color);
+      if(!ink||contrast(composite(ink,parent),parent)<4.5)return false;
+      if((parseFloat(css.borderTopWidth)||0)===0&&css.textDecorationLine.includes('underline'))return true;
+      if(el.closest('.tabbar'))return true;
+      const track=el.closest('.segmented');
+      if(track&&track!==el){
+        const t=root.getComputedStyle(track),edge=toRgb(t.borderTopColor),outside=background(track.parentElement);
+        return (parseFloat(t.borderTopWidth)||0)>=1&&!!edge&&contrast(composite(edge,outside),outside)>=3;
+      }
+      return false;
+    }
     const controls=Array.from(target.querySelectorAll('button,[role="button"],a[href],input,select,textarea,summary'));
     const duplicates=new Map();
     for(const el of controls){
@@ -97,7 +114,7 @@
         const fill=toRgb(css.backgroundColor);
         const edge=borderWidth>=1&&border?contrast(composite(border,parent),parent):1;
         const surface=fill?contrast(composite(fill,parent),parent):1;
-        if(Math.max(edge,surface)<3&&!css.boxShadow.includes('inset'))
+        if(Math.max(edge,surface)<3&&!css.boxShadow.includes('inset')&&!textIdentified(el,css,parent,label))
           add('nontext-contrast',el,{ratio:+Math.max(edge,surface).toFixed(2),required:3});
       }
       if((isButton||isField)&&type!=='radio'&&type!=='checkbox'&&(rect.height<44||rect.width<44))

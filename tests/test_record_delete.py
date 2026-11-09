@@ -145,3 +145,5 @@ runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_b20_cases.py'),run_name='__ma
 
 # Dedicated MARKET CARE acceptance uses both existing CI engine slots.
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_market_care_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_b21_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_button_system_cases.py'),run_name='__main__')
