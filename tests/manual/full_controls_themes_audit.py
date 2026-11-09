@@ -44,3 +44,7 @@ source=source.replace('    def reset(tab, pet):','        theme_counter[0]+=1\n 
 source=source.replace('    browser.close()','    save_themes()\n    browser.close()')
 SNAPSHOT={'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip(),'app_sha256':hashlib.sha256((ROOT/'app.js').read_bytes()).hexdigest(),'style_sha256':hashlib.sha256((ROOT/'style.css').read_bytes()).hexdigest(),'engine':os.environ.get('PAWDAYS_BROWSER','chromium'),'notice':'All collected reachable states through two sheet levels; synthetic user data only. Duplicate candidates require manual review; no physical-device or real-account claim.'}
 exec(compile(source,str(base),'exec'),{'__file__':str(base),'__name__':'__main__','SCAN':SCAN,'THEME_OUT':THEME_OUT,'SNAPSHOT':SNAPSHOT})
+report=json.loads(Path(THEME_OUT).read_text())
+print('theme audit:',report['states'],'states;',report['scans'],'scans;',len(report['issues']),'issue signatures;',len(report['duplicates']),'duplicate candidates (manual review)',flush=True)
+if '--max' in sys.argv and report['issues']:
+    raise SystemExit('Theme accessibility issues remain; see '+THEME_OUT)
