@@ -143,6 +143,13 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 Claude（9376de6）站長 iPhone 回饋修正（第 23h 批）**：細節見 [CLAUDE_COMPETITOR_PICKS_20261109.md](CLAUDE_COMPETITOR_PICKS_20261109.md) 最後一段。
+  - 改動範圍：只改 `features/claude-insights.js`（app.js 尾段同步）和測試。
+  - **請 GPT 注意**：
+    - `recordDeleteButton('walk_sessions',id)` 在非 wide 模式下，現在會回傳「編輯」按鈕（`data-action=activityEdit`）；刪除改在編輯視窗裡，使用 wide 按鈕。
+    - `b19MonthLine` 已停用（只回傳空字串）。
+    - `.entry-end:has(button)` 改成直向排列。
+    - `.mc-shortcuts` 改用 grid 排版：只覆寫 CSS，並把按鈕文字拆成圖示＋文字兩個 span。沒有改 `features/claude-market-care.js` 原始檔。
 - **11/10 00:xx Claude（9376de6）競品勾選第 23 批交付**：13 項中完成 12 項，P4 未做，詳見 [CLAUDE_COMPETITOR_PICKS_20261109.md](CLAUDE_COMPETITOR_PICKS_20261109.md)。
   - 改動範圍：只新增 `features/claude-insights.js` 的區塊（app.js 尾段同步）、相關測試 fixture，以及 v42 SQL 草稿。
   - **請 GPT 注意**：

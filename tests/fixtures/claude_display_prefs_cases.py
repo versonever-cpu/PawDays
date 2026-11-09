@@ -75,17 +75,49 @@ with tempfile.TemporaryDirectory() as td:
             f=page.locator('.modal form[data-form=fund]');assert f.locator('[name=amount]').input_value() in ('290','290.00'),f.locator('[name=amount]').input_value()
             assert ev("meta.state.fund_transactions.length")==n1;f.evaluate('f=>f.requestSubmit()');page.wait_for_function(f"meta.state.fund_transactions.length==={n1+1}")
             assert ev("meta.state.fund_transactions.filter(r=>Number(r.amount_minor)===29000).length")==2;ev("close()")
-            # P2/P3 templates and monthly reminder: add through the sheet, reminder shows, one tap prefills, Save records, reminder clears
-            ev("close();meta.tab='fund';render()");page.locator('#screen [data-action=ftManage]').click();f=page.locator('.modal form[data-form=ftAdd]')
-            f.locator('[name=name]').fill('假資料保險');f.locator('[name=amount]').fill('500');f.locator('[name=day]').fill('1');f.evaluate('f=>f.requestSubmit()')
-            page.wait_for_selector('.modal .ft-list li');n2=ev("meta.state.fund_transactions.length")
-            f=page.locator('.modal form[data-form=ftAdd]');f.locator('[name=name]').fill('壞日期');f.locator('[name=amount]').fill('1');f.locator('[name=day]').fill('31');f.evaluate('f=>f.requestSubmit()')
-            page.wait_for_function("document.getElementById('toast').textContent.includes('1 到 28')");assert page.locator('.modal .ft-list li').count()==1
-            ev("close();meta.tab='fund';render()");assert '假資料保險' in page.locator('#screen .ft-due').inner_text()
+            # P2/P3 v2 (owner feedback 11/10): saved + recurring items with date, time, repeat count and optional auto-record
+            today=ev("localDate()");first=today[:8]+'01'
+            def ft_open():
+                ev("close();meta.tab='fund';render()");page.locator('#screen [data-action=ftManage]').click();return page.locator('.modal form[data-form=ftAdd]')
+            def ft_fill(f,name,amount,repeat=None,start=None,time='00:00',count=None,auto=False):
+                f.locator('[name=name]').fill(name);f.locator('[name=amount]').fill(amount)
+                if repeat:
+                    f.locator('fieldset.cp-q',has=page.locator('legend',has_text='多久一次')).locator('label.cp-opt',has_text=repeat).click()
+                    f.locator('[name=start]').fill(start);f.locator('[name=time]').fill(time)
+                    if count is not None:f.locator('label.cp-opt',has_text='指定次數').click();f.locator('[name=count]').fill(str(count))
+                    if auto:f.locator('[name=auto]').check()
+                f.evaluate('f=>f.requestSubmit()')
+            f=ft_open();assert f.locator('[data-ft-sched]').is_hidden()
+            assert f.locator('[data-quick-for]').count()==0  # no −1/+1 chips on this sheet
+            ft_fill(f,'假資料保險','500','每月',first,count=12)
+            page.wait_for_selector('.modal .ft-list li');li=page.locator('.modal .ft-list li').first.inner_text();assert '每月 1 日 00:00' in li and '共 12 次' in li,li
+            n2=ev("meta.state.fund_transactions.length")
+            f=page.locator('.modal form[data-form=ftAdd]');ft_fill(f,'壞次數','1','每週',today,count=0)
+            page.wait_for_function("document.getElementById('toast').textContent.includes('1 到 120')")
+            f=page.locator('.modal form[data-form=ftAdd]');ft_fill(f,'壞金額','1.5')
+            page.wait_for_function("document.getElementById('toast').textContent.includes('整數')");assert page.locator('.modal .ft-list li').count()==1
+            ev("close();meta.tab='fund';render()");due=page.locator('#screen .ft-due').inner_text();assert '假資料保險' in due and '到期還沒記' in due,due
             page.locator('#screen .ft-due [data-action=ftUse]').click();f=page.locator('.modal form[data-form=fund]')
-            assert f.locator('[name=amount]').input_value()=='500' and f.locator('[name=note]').input_value()=='假資料保險';assert ev("meta.state.fund_transactions.length")==n2
+            assert f.locator('[name=amount]').input_value()=='500' and f.locator('[name=note]').input_value()=='假資料保險' and f.locator('[name=occurred_on]').input_value()==first;assert ev("meta.state.fund_transactions.length")==n2
             f.evaluate('f=>f.requestSubmit()');page.wait_for_function(f"meta.state.fund_transactions.length==={n2+1}")
-            ev("close();meta.tab='fund';render()");assert page.locator('#screen .ft-due').count()==0 and page.locator('#screen .ft-chips .chip').count()==1
+            ev("close();meta.tab='fund';render()");assert page.locator('#screen .ft-due').count()==0 and page.locator('#screen .ft-chips .ft-chip').count()==1
+            # edit keeps the schedule history; skip clears a reminder without recording
+            ft_open();page.locator('.modal [data-action=ftEdit]').click();f=page.locator('.modal form[data-form=ftAdd][data-edit]');assert f.locator('[name=name]').input_value()=='假資料保險'
+            f.locator('[name=amount]').fill('600');f.evaluate('f=>f.requestSubmit()');page.wait_for_selector('.modal .ft-list li');assert 'NT$600' in page.locator('.modal .ft-list li').first.inner_text()
+            f=page.locator('.modal form[data-form=ftAdd]');ft_fill(f,'假資料飼料','300','每週',today)
+            page.wait_for_function("document.querySelectorAll('.modal .ft-list li').length===2")
+            ev("close();meta.tab='fund';render()");assert '假資料飼料' in page.locator('#screen .ft-due').inner_text()
+            n3=ev("meta.state.fund_transactions.length");page.locator('#screen .ft-due [data-action=ftSkip]').click()
+            page.wait_for_function("!document.querySelector('#screen .ft-due')");assert ev("meta.state.fund_transactions.length")==n3
+            # auto-record: on → exactly one expense for today's occurrence, no duplicate on later renders; switch turns it off
+            f=ft_open();ft_fill(f,'假資料訂閱','99','每月',today,auto=True)
+            page.wait_for_function("meta.state.fund_transactions.filter(r=>Number(r.amount_minor)===9900&&String(r.note).includes('自動記帳')).length===1")
+            ev("close();meta.tab='fund';render();ftAutoRun.last=0;ftAutoSoon();0");page.wait_for_timeout(900);ev("render()");page.wait_for_timeout(600)
+            assert ev("meta.state.fund_transactions.filter(r=>Number(r.amount_minor)===9900).length")==1
+            r=ev("meta.state.fund_transactions.find(r=>Number(r.amount_minor)===9900)");assert r['occurred_on']==today and r['kind']=='expense',r
+            ft_open();sw=page.locator('.modal [data-action=ftAuto]').last;assert sw.get_attribute('aria-checked')=='true';sw.click()
+            page.wait_for_function("[...document.querySelectorAll('.modal [data-action=ftAuto]')].pop().getAttribute('aria-checked')==='false'")
+            assert page.locator('.modal .ft-switch').first.bounding_box()['height']>=44;ev("close()")
             # P10 pounds: default unit from preferences, 20.0 lb saved as 9.07 kg through the real quick-weight form
             ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({unit:'lb'}));close();meta.tab='health';render();handleAction('quickWeight')")
             f=page.locator('.modal form[data-form=quickWeight]');page.wait_for_function("document.querySelector('.modal select[data-weight-unit]')?.value==='lb'")
@@ -133,6 +165,38 @@ with tempfile.TemporaryDirectory() as td:
             part=page.locator('.modal label',has_text='照護檔案').locator('[data-share-part]');assert part.count()==1
             page.locator('.modal .share-options summary').click();part.uncheck();page.wait_for_timeout(100)
             assert '【照護檔案】' not in box.input_value();ev("close()")
+            # owner feedback 11/10: ✏️ 自填 per question and owner-named items per section
+            ev("handleAction('careProfile')");f=page.locator('.modal form[data-form=careProfile]')
+            q('毛況').locator('label.cp-opt-other').click();oth=f.locator('input[name="baseline.coat._other"]');assert oth.is_visible();oth.fill('季節性掉毛')
+            f.locator('input[name="baseline._extra.l.0"]').fill('洗澡');f.locator('input[name="baseline._extra.v.0"]').fill('每月一次')
+            f.locator('input[name="baseline._extra.l.1"]').fill('只有名稱');f.evaluate('f=>f.requestSubmit()')
+            page.wait_for_function("document.getElementById('toast').textContent.includes('同時填名稱和內容')")
+            f.locator('input[name="baseline._extra.l.1"]').fill('');f.evaluate('f=>f.requestSubmit()')
+            page.wait_for_function("currentPet().profile_details.care_profile.baseline.coat_other==='季節性掉毛'")
+            cp=ev("cpGet()");assert cp['baseline']['_extra']==[{'l':'洗澡','v':'每月一次'}] and cp['baseline']['body']=='標準',cp
+            lines=ev("cpLines()");assert '毛況：季節性掉毛' in lines and '洗澡：每月一次' in lines,lines
+            ev("handleAction('careProfile')");f=page.locator('.modal form[data-form=careProfile]');q('毛況').locator('label.cp-opt-other').click()
+            assert f.locator('input[name="baseline.coat._other"]').input_value()=='季節性掉毛'
+            ev("document.querySelector('.modal input[name=\"baseline.coat._other\"]').value='';0");f.evaluate('f=>f.requestSubmit()')
+            page.wait_for_function("document.getElementById('toast').textContent.includes('請寫下內容')")
+            sm=f.locator('details.cp-sec>summary').first;assert sm.evaluate("e=>getComputedStyle(e).borderTopWidth")=='0px' and int(sm.evaluate("e=>getComputedStyle(e).fontWeight"))>=800;ev("close()")
+            # activity history: 編輯 opens a sheet that changes type, time and minutes
+            ev("handleAction('addActivity')");page.locator('.modal form[data-form=activityManual]').evaluate('f=>f.requestSubmit()');page.wait_for_function("meta.state.walk_sessions.length===1")
+            ev("close();meta.tab='walk';render()");eb=page.locator('#screen [data-action=activityEdit]');assert eb.count()==1 and eb.bounding_box()['height']>=44
+            eb.click();f=page.locator('.modal form[data-form=activityEdit]');assert f.locator('[data-quick-for]').count()==0
+            f.locator('label.cp-opt',has_text='玩耍').click();page.locator('.modal [data-action=pickMinutes][data-id="45"]').click();assert f.locator('[name=minutes]').input_value()=='45'
+            f.locator('[name=start_time]').fill('00:05');f.locator('[name=note]').fill('假資料逗貓棒');f.evaluate('f=>f.requestSubmit()')
+            page.wait_for_function("meta.state.walk_sessions[0].duration_seconds===2700")
+            w=ev("meta.state.walk_sessions[0]");assert w['activity_type']=='play' and w['note']=='假資料逗貓棒' and ev("new Date(meta.state.walk_sessions[0].started_at).getMinutes()")==5,w
+            eb=page.locator('#screen [data-action=activityEdit]');eb.click();f=page.locator('.modal form[data-form=activityEdit]');f.locator('[name=minutes]').fill('0');f.evaluate('f=>f.requestSubmit()')
+            page.wait_for_timeout(500);msg=ev("document.getElementById('toast').textContent")+ev("document.querySelector('.modal')?.innerText||''");assert ('1' in msg and ('600' in msg or '最少' in msg or '至少' in msg)),msg[-300:];assert ev("meta.state.walk_sessions[0].duration_seconds")==2700;ev("close()")
+            # fund colours: more spent than last month is red ▲, expense amounts red, deposits green
+            ev("meta.tab='fund';render()");vs=page.locator('#screen [data-fs-vs]').first
+            if vs.get_attribute('data-fs-vs') in ('up','down'):
+                col=vs.evaluate("e=>getComputedStyle(e).color");assert col==('rgb(168, 50, 30)' if vs.get_attribute('data-fs-vs')=='up' else 'rgb(43, 107, 60)'),col
+            # home shortcut tiles fill the row (no empty space on the right)
+            ev("meta.tab='home';render()");page.wait_for_selector('#screen .mc-shortcuts [data-mc-tile]')
+            gap=ev("(()=>{const g=document.querySelector('#screen .mc-shortcuts'),b=[...g.children];return g.getBoundingClientRect().right-Math.max(...b.map(x=>x.getBoundingClientRect().right))})()");assert gap<2,gap
             # English wording
             ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');0");en=ev("cpLines()")
             assert '【Care profile】' in en and 'Body condition: Healthy' in en and 'Known conditions: Joints, Skin' in en and 'Core vaccines: Don’t know' in en,en

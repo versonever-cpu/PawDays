@@ -112,10 +112,13 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('[data-action=walkToggle]').click();page.wait_for_timeout(1100)
             page.locator('[data-action=walkSave]').click()
             page.wait_for_function("meta.state.walk_sessions.length===1")
-            wb=page.locator('[data-action=recordDelete][data-table=walk_sessions]')
+            # The list row offers 編輯; the delete (two taps) lives in the edit sheet.
+            assert page.locator('#screen [data-action=recordDelete][data-table=walk_sessions]').count()==0
+            page.locator('#screen [data-action=activityEdit]').click()
+            wb=page.locator('.modal [data-action=recordDelete][data-table=walk_sessions]')
             assert wb.count()==1
             wb.click();assert count('walk_sessions')==1
-            page.locator('[data-action=recordDelete][data-table=walk_sessions]').click()
+            page.locator('.modal [data-action=recordDelete][data-table=walk_sessions]').click()
             page.wait_for_function("meta.state.walk_sessions.length===0")
 
             # Everything persisted to real storage: reload and re-check.

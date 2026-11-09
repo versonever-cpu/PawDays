@@ -6984,7 +6984,7 @@ function b15Enhance(root){
  root.querySelectorAll('.modal form').forEach(form=>{
   const money=B15_MONEY[form.dataset.form];
   for(const input of form.querySelectorAll('input')){
-   if(input.disabled||input.readOnly||input.type==='hidden'||B15_SKIP.has(input.name))continue;
+   if(input.disabled||input.readOnly||input.type==='hidden'||B15_SKIP.has(input.name)||input.dataset.noQuick!=null)continue;
    if(input.nextElementSibling?.matches?.('[data-quick-for]'))continue;
    const numeric=input.type==='number'||['numeric','decimal'].includes(input.inputMode);if(!numeric)continue;
    let box=null;
@@ -7958,8 +7958,8 @@ function fsSummary(){const p=currentPet();if(!p)return '';const month=insightMon
  const cats={};rows.filter(r=>insightMonthKey(r.occurred_on)===month).forEach(r=>{const c=fundParts(r).cat||uiCopy('其他','Other');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)});
  const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5);
  const pets=meta.state.pets.filter(x=>petCurrency(x)===cur),per=pets.map(x=>[x,meta.state.fund_transactions.filter(r=>r.pet_id===x.id&&r.kind==='expense'&&validDate(String(r.occurred_on))&&insightMonthKey(r.occurred_on)===month).reduce((s,r)=>s+Number(r.amount_minor||0),0)]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
- return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月支出','This month'))+'</h3><div class="fs-total"><strong>'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
-  (top.length?'<ul class="fs-cats">'+top.map(([c,v])=>'<li><span>'+esc(c)+'</span><span>'+esc(formatMoney(v,cur))+' · '+Math.round(v/now*100)+'%</span><i style="width:'+Math.round(v/now*100)+'%"></i></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('本月還沒有支出','No spending yet this month'))+'</p>')+
+ return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月總覽','This month at a glance'))+'</h3><div class="fs-total"><strong>'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(!prev?'none':diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
+  (top.length?'':'<p class="caption">'+esc(uiCopy('本月還沒有支出','No spending yet this month'))+'</p>')+
   (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('按毛孩','By pet'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(x.name)+'</span><span>'+esc(formatMoney(v,cur))+'</span><i style="width:'+Math.round(v/per.reduce((s,[,n])=>s+n,0)*100)+'%"></i></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.length>pets.length?'<p class="caption">'+esc(uiCopy('幣別不同的毛孩不列入比較','Pets with another currency are not compared'))+'</p>':''):'')+'</div>'}
 const fsBasePanel=insightFundPanel;
 insightFundPanel=function(...a){const base=fsBasePanel.apply(this,a);try{return fsSummary()+base}catch(e){insightReport(e);return base}};
@@ -8005,43 +8005,113 @@ function cpPaint(){const f=document.querySelector('.modal form[data-form]');if(!
   toast(uiCopy('已帶入舊紀錄的內容，確認後再按保存','Copied the old entry; check it, then press Save'),'info')});
  f.after(b)}
 const cpBasePaint=b13Paint;b13Paint=function(root){cpBasePaint(root);try{cpPaint()}catch(e){insightReport(e)}};
-/* ======================= Claude batch 23e: expense templates and monthly reminders (owner picks P2 part 2, P3 part 2) =======================
-   Per pet, on this device: name, amount, optional category and an optional day of month. The fund page shows the templates as
-   one-tap chips that open the normal expense form prefilled, and lists monthly ones not yet recorded this month. Nothing is
-   recorded automatically; the owner always presses Save. */
-const FT_MAX=20;
+/* ======================= Claude batch 23e (v2): saved and recurring expenses (owner picks P2 part 2, P3 part 2; owner feedback 11/10) =======================
+   Per pet, on this device. Each item: name, amount, optional category and an optional schedule (weekly / monthly / yearly from a
+   start date and time, unlimited or N times). Due items are listed on the fund page. Auto-recording is OFF unless the owner turns
+   it on per item; then occurrences due from that day on are recorded when the app is open (there is no background job), each
+   at most once (checked against existing expenses with the same amount and name in that period). */
+const FT_MAX=20,FT_REPEATS=['none','week','month','year'],FT_AUTO_RUN_MAX=12;
 function ftKey(p=currentPet()){return 'pawdays-fund-templates:'+appearanceScope()+':'+(p?.id||'')}
-function ftList(p=currentPet()){try{const v=JSON.parse(localStorage.getItem(ftKey(p))||'[]');return Array.isArray(v)?v.filter(t=>t&&typeof t.id==='string'&&typeof t.name==='string'&&t.name.trim()&&t.name.length<=30&&/^\d{1,7}(?:\.\d{1,2})?$/.test(String(t.amount))&&(t.day==null||Number.isInteger(t.day)&&t.day>=1&&t.day<=28)).slice(0,FT_MAX):[]}catch{return []}}
+function ftNorm(t){if(!t||typeof t.id!=='string'||typeof t.name!=='string'||!t.name.trim()||t.name.length>30||!/^\d{1,7}(?:\.\d{1,2})?$/.test(String(t.amount)))return null;
+ const o={id:t.id,name:t.name.trim(),amount:String(t.amount),category:typeof t.category==='string'&&t.category.length<=24?t.category:null,repeat:FT_REPEATS.includes(t.repeat)?t.repeat:'none',start:validDate(t.start)?t.start:null,time:/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time||'')?t.time:'09:00',count:Number.isInteger(t.count)&&t.count>=1&&t.count<=120?t.count:null,auto:t.auto===true,auto_from:validDate(t.auto_from)?t.auto_from:null,created:validDate(t.created)?t.created:null,done:Array.isArray(t.done)?t.done.filter(validDate).slice(-240):[]};
+ if(o.repeat==='none'&&Number.isInteger(t.day)&&t.day>=1&&t.day<=28){const m=localDate().slice(0,8);o.repeat='month';o.start=m+String(t.day).padStart(2,'0');o.created=o.created||m+'01'}
+ if(o.repeat!=='none'&&!o.start)o.repeat='none';if(o.repeat==='none')o.auto=false;if(!o.created)o.created=o.start||localDate();return o}
+function ftList(p=currentPet()){try{const v=JSON.parse(localStorage.getItem(ftKey(p))||'[]');return Array.isArray(v)?v.map(ftNorm).filter(Boolean).slice(0,FT_MAX):[]}catch{return []}}
 function ftSave(list,p=currentPet()){try{if(list.length)localStorage.setItem(ftKey(p),JSON.stringify(list));else localStorage.removeItem(ftKey(p))}catch{throw Error(uiCopy('這台裝置無法保存設定','This device cannot save settings'))}}
-function ftPaidThisMonth(t){const m=insightMonthKey(localDate());return insightExpenses().some(r=>insightMonthKey(r.occurred_on)===m&&Math.round(Number(r.amount_minor))===Math.round(Number(t.amount)*100)&&String(r.note||'').includes(t.name))}
-function ftDue(){const d=Number(localDate().slice(8));return ftList().filter(t=>t.day&&d>=t.day&&!ftPaidThisMonth(t))}
-async function ftUse(id){const t=ftList().find(x=>x.id===id);if(!t)return;close();await handleAction('fundExpense');const f=document.querySelector('.modal form[data-form=fund]');if(!f)return;
+function ftMinor(t,p=currentPet()){return Math.round(Number(t.amount)*100)}
+function ftOcc(t,i){const [y,m,d]=t.start.split('-').map(Number);if(t.repeat==='week')return localDate(new Date(y,m-1,d+7*i));
+ const last=(yy,mm)=>new Date(yy,mm+1,0).getDate();if(t.repeat==='month'){const mm=m-1+i,yy=y+Math.floor(mm/12),mo=((mm%12)+12)%12;return localDate(new Date(yy,mo,Math.min(d,last(yy,mo))))}
+ if(t.repeat==='year')return localDate(new Date(y+i,m-1,Math.min(d,last(y+i,m-1))));return null}
+function ftAt(t,day){return new Date(day+'T'+t.time+':00').getTime()}
+/* Occurrences whose date and time have passed (newest last), bounded. */
+function ftDueOcc(t,now=Date.now()){if(t.repeat==='none')return [];const out=[];for(let i=0;i<600;i++){if(t.count&&i>=t.count)break;const d=ftOcc(t,i);if(ftAt(t,d)>now)break;out.push([d,ftOcc(t,i+1)])}return out.slice(-60)}
+function ftNext(t,now=Date.now()){if(t.repeat==='none')return null;for(let i=0;i<600;i++){if(t.count&&i>=t.count)return null;const d=ftOcc(t,i);if(ftAt(t,d)>now)return d}return null}
+function ftRecorded(t,occ,next,petId){if(t.done.includes(occ))return true;const minor=ftMinor(t);return meta.state.fund_transactions.some(r=>r.pet_id===petId&&r.kind==='expense'&&Math.round(Number(r.amount_minor))===minor&&String(r.note||'').includes(t.name)&&String(r.occurred_on)>=occ&&(!next||String(r.occurred_on)<next))}
+function ftPending(t,petId){const from=addDays(t.created,-31);return ftDueOcc(t).filter(([d,n])=>d>=from&&!ftRecorded(t,d,n,petId))}
+function ftDue(p=currentPet()){return ftList(p).map(t=>({t,pend:ftPending(t,p?.id)})).filter(x=>x.pend.length)}
+const FT_WD=[['日','Sun'],['一','Mon'],['二','Tue'],['三','Wed'],['四','Thu'],['五','Fri'],['六','Sat']];
+function ftWhen(t){if(t.repeat==='none'||!t.start)return '';const [y,m,d]=t.start.split('-').map(Number),wd=FT_WD[new Date(y,m-1,d).getDay()];
+ const base=t.repeat==='week'?uiCopy('每週'+wd[0],'Every '+wd[1]):t.repeat==='month'?uiCopy('每月 '+d+' 日'+(d>28?'（小月為月底）':''),'Monthly on day '+d+(d>28?' (month end in short months)':'')):uiCopy('每年 '+m+'/'+d,'Yearly on '+m+'/'+d);
+ return base+' '+t.time+uiCopy('・'+(t.count?'共 '+t.count+' 次':'不限次數'),' · '+(t.count?t.count+' times':'no end'))}
+async function ftUse(id){const [tid,occ]=String(id||'').split('|');const t=ftList().find(x=>x.id===tid);if(!t)return;close();await handleAction('fundExpense');const f=document.querySelector('.modal form[data-form=fund]');if(!f)return;
  f.elements.amount.value=String(t.amount);if(f.elements.note)f.elements.note.value=t.name;if(t.category){const r=[...f.querySelectorAll('input[name=category]')].find(e=>e.value===t.category);if(r)r.checked=true}
+ if(occ&&validDate(occ)&&f.elements.occurred_on)f.elements.occurred_on.value=occ;
  [...f.elements].forEach(e=>e.dispatchEvent(new Event('input',{bubbles:true})));toast(uiCopy('已帶入「'+t.name+'」，確認後按保存','Filled in “'+t.name+'”; check it and press Save'),'info')}
-function ftSheet(){const p=currentPet();if(!p)return;const list=ftList(),cats=[...new Set(insightExpenses().map(r=>fundParts(r).cat).filter(Boolean))].slice(0,12);
- modal(uiCopy('常用與每月支出','Saved and monthly expenses'),'<p class="caption">'+esc(uiCopy('存在這台裝置、這隻毛孩。每月的項目到了設定日期還沒記，基金頁會提醒；不會自動記帳。','Saved on this device for this pet. Monthly items remind you on the fund page after their day if not recorded yet; nothing is recorded automatically.'))+'</p>'+
-  (list.length?'<ul class="ft-list">'+list.map(t=>'<li><span>'+esc(t.name)+' · '+esc(formatMoney(Math.round(Number(t.amount)*100)))+(t.day?' · '+esc(uiCopy('每月 '+t.day+' 日','monthly on day '+t.day)):'')+'</span><button type="button" class="mini-link danger-link" data-action="ftDelete" data-id="'+esc(t.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></li>').join('')+'</ul>':'')+
-  (list.length<FT_MAX?'<form data-form="ftAdd" data-pet="'+esc(p.id)+'"><label>'+esc(uiCopy('名稱（會寫進備註）','Name (goes into the note)'))+'<input name="name" maxlength="30" required placeholder="'+esc(uiCopy('例如：寵物保險','e.g. Pet insurance'))+'"></label>'+
-  '<label>'+esc(uiCopy('金額','Amount'))+'<input name="amount" inputmode="decimal" required></label>'+
-  (cats.length?'<label>'+esc(uiCopy('分類（可不選）','Category (optional)'))+'<select name="category"><option value="">'+esc(uiCopy('不指定','None'))+'</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></label>':'')+
-  '<label>'+esc(uiCopy('每月幾日提醒（可留空，1～28）','Remind monthly on day (optional, 1–28)'))+'<input name="day" inputmode="numeric" pattern="[0-9]*"></label><button type="submit" class="button wide">'+esc(uiCopy('加入','Add'))+'</button></form>':'<p class="caption">'+esc(uiCopy('最多 '+FT_MAX+' 項','Up to '+FT_MAX+' items'))+'</p>'))}
+function ftCats(){return [...new Set([...FUND_CATS.map(([c])=>c),...insightExpenses().map(r=>fundParts(r).cat).filter(Boolean)])].slice(0,16)}
+function ftSheet(editId){const p=currentPet();if(!p)return;const list=ftList(),e=list.find(x=>x.id===editId)||null,rep=e?.repeat||'none',cats=ftCats(),cat=e?.category||'';
+ const radio=(name,val,label,on)=>'<label class="cp-opt"><input type="radio" name="'+name+'" value="'+esc(val)+'"'+(on?' checked':'')+'><span>'+esc(label)+'</span></label>';
+ const item=t=>{const next=ftNext(t),pend=ftPending(t,p.id).length;return '<li class="ft-item" data-ft-item="'+esc(t.id)+'"><div class="ft-item-top"><strong>'+esc(t.name)+'</strong><strong>'+esc(formatMoney(ftMinor(t)))+'</strong></div>'+
+  '<p class="ft-item-sub">'+esc([t.category,t.repeat==='none'?uiCopy('常用（按一下帶入）','Saved (tap to fill in)'):ftWhen(t)].filter(Boolean).join(' · '))+(t.repeat!=='none'?'<br>'+esc(next?uiCopy('下次：'+next,'Next: '+next):uiCopy('次數已用完','All occurrences passed'))+(pend?' · <b class="ft-late">'+esc(uiCopy(pend+' 次還沒記',pend+' not recorded'))+'</b>':''):'')+'</p>'+
+  '<div class="ft-item-actions">'+(t.repeat!=='none'?'<button type="button" class="ft-switch" role="switch" aria-checked="'+t.auto+'" data-action="ftAuto" data-id="'+esc(t.id)+'"><span class="ft-knob" aria-hidden="true"></span>'+esc(uiCopy('自動記帳','Auto-record'))+'</button>':'')+
+  '<button type="button" class="button outline" data-action="ftEdit" data-id="'+esc(t.id)+'">'+esc(uiCopy('編輯','Edit'))+'</button><button type="button" class="button outline ft-del" data-action="ftDelete" data-id="'+esc(t.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></li>'};
+ const form=(list.length<FT_MAX||e)?'<form data-form="ftAdd" data-pet="'+esc(p.id)+'"'+(e?' data-edit="'+esc(e.id)+'"':'')+'><h4 class="ft-form-title">'+esc(e?uiCopy('編輯「'+e.name+'」','Edit “'+e.name+'”'):uiCopy('新增一項','Add an item'))+'</h4>'+
+  '<label class="field" for="ft-name">'+esc(uiCopy('名稱（會寫進支出備註）','Name (goes into the note)'))+'</label><input class="input" id="ft-name" name="name" maxlength="30" required value="'+esc(e?.name||'')+'" placeholder="'+esc(uiCopy('例如：寵物保險、飼料','e.g. Pet insurance, food'))+'">'+
+  '<label class="field" for="ft-amount">'+esc(uiCopy('金額','Amount'))+'</label><input class="input" id="ft-amount" name="amount" inputmode="decimal" data-no-quick required value="'+esc(e?.amount||'')+'" placeholder="0">'+
+  '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('分類（可不選）','Category (optional)'))+'</legend><div class="cp-opts">'+radio('category','',uiCopy('不指定','None'),!cat)+cats.map(c=>radio('category',c,((FUND_CATS.find(([n])=>n===c)||[])[1]||'🏷️')+' '+(typeof dataLabel==='function'?dataLabel(c):c),cat===c)).join('')+'</div></fieldset>'+
+  '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('多久一次','How often'))+'</legend><div class="cp-opts ft-grid">'+[['none',uiCopy('不重複（只當常用按鈕）','No repeat (quick button only)')],['week',uiCopy('每週','Weekly')],['month',uiCopy('每月','Monthly')],['year',uiCopy('每年','Yearly')]].map(([v,l])=>radio('repeat',v,l,rep===v)).join('')+'</div></fieldset>'+
+  '<div class="ft-sched" data-ft-sched'+(rep==='none'?' hidden':'')+'><div class="time-row two"><div><label class="field" for="ft-start">'+esc(uiCopy('第一次日期','First date'))+'</label><input class="input" type="date" id="ft-start" name="start" value="'+esc(e?.start||localDate())+'"></div><div><label class="field" for="ft-time">'+esc(uiCopy('時間','Time'))+'</label><input class="input" type="time" id="ft-time" name="time" value="'+esc(e?.time||'09:00')+'"></div></div>'+
+  '<p class="caption" data-ft-when></p>'+
+  '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('重複次數','How many times'))+'</legend><div class="cp-opts">'+radio('count_mode','none',uiCopy('不限次數','No end'),!e?.count)+radio('count_mode','n',uiCopy('指定次數','Set a number'),!!e?.count)+'</div><input class="input ft-count" name="count" inputmode="numeric" data-no-quick maxlength="3" value="'+esc(e?.count||'')+'" aria-label="'+esc(uiCopy('重複幾次（1～120）','Number of times (1–120)'))+'" placeholder="'+esc(uiCopy('幾次（1～120），例如 12','Times (1–120), e.g. 12'))+'"></fieldset>'+
+  '<label class="ft-auto-row"><input type="checkbox" name="auto"'+(e?.auto?' checked':'')+'><span><strong>'+esc(uiCopy('自動記帳','Auto-record'))+'</strong><small>'+esc(uiCopy('打開後，從今天起每次到期會自動記一筆支出（App 打開時才補記，不會在背景扣款）；關閉時只在基金頁提醒。','When on, each occurrence from today is recorded for you when the app is open (nothing runs in the background). When off, the fund page only reminds you.'))+'</small></span></label></div>'+
+  '<button type="submit" class="button wide">'+esc(e?uiCopy('保存修改','Save changes'):uiCopy('加入','Add'))+'</button>'+(e?'<button type="button" class="button outline wide" data-action="ftManage">'+esc(uiCopy('取消編輯','Cancel'))+'</button>':'')+'</form>':'<p class="caption">'+esc(uiCopy('最多 '+FT_MAX+' 項','Up to '+FT_MAX+' items'))+'</p>';
+ modal(uiCopy('常用與固定支出','Saved and recurring expenses'),'<div class="card-note ft-help"><p>'+esc(uiCopy('🔘 常用：基金頁按一下，就帶入支出表單，確認後保存。','🔘 Saved: one tap on the fund page fills in the expense form; check it and save.'))+'</p><p>'+esc(uiCopy('🔁 固定：設定日期與重複方式，到期會提醒；也可以打開「自動記帳」。','🔁 Recurring: set the date and how often; you are reminded when due, or turn on Auto-record.'))+'</p><p>'+esc(uiCopy('只存在這台裝置、這隻毛孩。','Saved on this device, for this pet only.'))+'</p></div>'+
+  (list.length&&!e?'<ul class="ft-list">'+list.map(item).join('')+'</ul>':'')+form);
+ const f=document.querySelector('.modal form[data-form=ftAdd]');if(f)ftFormSync(f)}
+function ftFormSync(f){const rep=f.querySelector('input[name=repeat]:checked')?.value||'none',box=f.querySelector('[data-ft-sched]');if(box)box.hidden=rep==='none';
+ const cnt=f.elements.count;if(cnt)cnt.hidden=f.querySelector('input[name=count_mode]:checked')?.value!=='n';
+ const w=f.querySelector('[data-ft-when]');if(w){const t=ftNorm({id:'x',name:'x',amount:'1',repeat:rep,start:f.elements.start?.value,time:f.elements.time?.value});w.textContent=t&&t.repeat!=='none'?uiCopy('→ ','→ ')+ftWhen({...t,count:null}).replace(/[・·][^・·]*$/,'').trim():''}}
 function ftSubmit(form){const p=currentPet();if(!p||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
- const name=String(form.elements.name.value).trim(),amount=String(form.elements.amount.value).trim().replace(/,/g,''),day=String(form.elements.day.value).trim(),cat=form.elements.category?.value||'';
+ const el=form.elements,name=String(el.name.value).trim(),amount=String(el.amount.value).trim().replace(/,/g,''),cat=form.querySelector('input[name=category]:checked')?.value||'',repeat=form.querySelector('input[name=repeat]:checked')?.value||'none';
  if(!name||name.length>30)throw Error(uiCopy('名稱請填 1 到 30 字','Name must be 1–30 characters'));
  if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(amount)||!(Number(amount)>0))throw Error(uiCopy('金額請填大於 0 的數字（最多兩位小數）','Enter an amount above 0 with up to two decimals'));
- if(day&&(!/^\d{1,2}$/.test(day)||+day<1||+day>28))throw Error(uiCopy('日期請填 1 到 28','Day must be 1–28'));
- const list=ftList(p);if(list.length>=FT_MAX)throw Error(uiCopy('最多 '+FT_MAX+' 項','Up to '+FT_MAX+' items'));
- ftSave([...list,{id:'ft-'+crypto.randomUUID().slice(0,8),name,amount,category:cat||null,day:day?+day:null}],p);toast(uiCopy('已加入「'+name+'」','Added “'+name+'”'),'success');ftSheet()}
+ if(petCurrency(p)==='TWD'&&!/^\d+$/.test(amount))throw Error(uiCopy('新台幣金額請填整數','TWD amounts must be whole numbers'));
+ if(!FT_REPEATS.includes(repeat))throw Error(uiCopy('請選擇多久一次','Choose how often'));
+ let start=null,time='09:00',count=null,auto=false;
+ if(repeat!=='none'){start=String(el.start.value);time=String(el.time.value);if(!validDate(start))throw Error(uiCopy('請填第一次日期','Enter the first date'));if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw Error(uiCopy('請填時間','Enter a time'));
+  if(form.querySelector('input[name=count_mode]:checked')?.value==='n'){const c=String(el.count.value).trim();if(!/^\d{1,3}$/.test(c)||+c<1||+c>120)throw Error(uiCopy('重複次數請填 1 到 120','Number of times must be 1–120'));count=+c}
+  auto=el.auto.checked}
+ const list=ftList(p),old=list.find(x=>x.id===form.dataset.edit);if(!old&&list.length>=FT_MAX)throw Error(uiCopy('最多 '+FT_MAX+' 項','Up to '+FT_MAX+' items'));
+ if(list.some(x=>x.id!==old?.id&&x.name===name))throw Error(uiCopy('已經有同名的項目「'+name+'」','You already have an item named “'+name+'”'));
+ const sameSched=old&&old.repeat===repeat&&old.start===start&&old.time===time;
+ const t={id:old?.id||'ft-'+crypto.randomUUID().slice(0,8),name,amount,category:cat||null,repeat,start,time,count,auto,auto_from:auto?(old?.auto&&sameSched?old.auto_from:localDate()):null,created:sameSched?old.created:localDate(),done:sameSched?[...new Set([...old.done,...ftDueOcc(old).filter(([d,n])=>ftRecorded(old,d,n,p.id)).map(([d])=>d)])].slice(-240):[]};
+ ftSave(old?list.map(x=>x.id===old.id?t:x):[...list,t],p);toast(old?uiCopy('已更新「'+name+'」','Updated “'+name+'”'):uiCopy('已加入「'+name+'」','Added “'+name+'”'),'success');ftSheet();render();ftAutoSoon()}
+/* Auto-record due occurrences for every pet with auto items on this device. */
+let ftAutoBusy=false,ftAutoBlockedUntil=0,ftAutoTimer=0;
+function ftAutoSoon(){clearTimeout(ftAutoTimer);ftAutoTimer=setTimeout(()=>ftAutoRun().catch(e=>insightReport(e)),400)}
+async function ftAutoRun(){if(ftAutoBusy||Date.now()<ftAutoBlockedUntil||!meta.state?.pets?.length||meta.busy)return;ftAutoBusy=true;const saved=[];
+ try{const scope=appearanceScope(),now=Date.now();
+  for(const p of meta.state.pets){if(isMemorialPet(p))continue;const list=ftList(p);if(!list.some(t=>t.auto))continue;let changed=false;
+   for(const t of list){if(!t.auto||!t.auto_from)continue;for(const [d,n] of ftDueOcc(t,now)){if(saved.length>=FT_AUTO_RUN_MAX)break;if(d<t.auto_from||ftRecorded(t,d,n,p.id))continue;
+     if(appearanceScope()!==scope)return;const owner_id=meta.user?.id;
+     const values={pet_id:p.id,kind:'expense',amount_minor:ftMinor(t,p),note:fundNote('expense',t.category||'',t.name+uiCopy('（固定支出自動記帳）',' (auto-recorded)')).slice(0,300),occurred_on:d};
+     await write('fund_transactions',owner_id?{...values,owner_id}:values);t.done=[...t.done,d].slice(-240);changed=true;saved.push(p.name+' '+t.name+' '+d.slice(5))}}
+   if(changed)ftSave(list,p)}}
+ catch(e){ftAutoBlockedUntil=Date.now()+600000;toast(uiCopy('固定支出自動記帳沒有完成：','Auto-record did not finish: ')+(e?.message||e),'error')}
+ finally{ftAutoBusy=false}
+ if(saved.length){toast(uiCopy('已自動記帳 '+saved.length+' 筆：','Auto-recorded '+saved.length+': ')+saved.slice(0,3).join('、')+(saved.length>3?'…':''),'success');render()}}
 function ftPaint(){const box=document.querySelector('#screen [data-fund-summary]');if(!box||box.querySelector('[data-ft]'))return;const list=ftList(),due=ftDue();
- const el=document.createElement('div');el.dataset.ft='';el.innerHTML=(due.length?'<div class="ft-due" role="status">'+due.map(t=>'<p>📅 '+esc(uiCopy('「'+t.name+'」本月還沒記（每月 '+t.day+' 日）','“'+t.name+'” not recorded this month (day '+t.day+')'))+' <button type="button" class="mini-link" data-action="ftUse" data-id="'+esc(t.id)+'">'+esc(uiCopy('記這筆','Record it'))+'</button></p>').join('')+'</div>':'')+
-  '<h4 class="fs-sub">'+esc(uiCopy('常用支出','Saved expenses'))+'</h4><div class="ft-chips">'+list.map(t=>'<button type="button" class="chip" data-action="ftUse" data-id="'+esc(t.id)+'">'+esc(t.name)+' '+esc(formatMoney(Math.round(Number(t.amount)*100)))+'</button>').join('')+'<button type="button" class="mini-link" data-action="ftManage">'+esc(list.length?uiCopy('管理','Manage'):uiCopy('＋ 新增常用或每月支出','＋ Add a saved or monthly expense'))+'</button></div>';box.append(el)}
+ const el=document.createElement('div');el.dataset.ft='';el.innerHTML=(due.length?'<div class="ft-due" role="status">'+due.map(({t,pend})=>{const [d]=pend.at(-1);return '<div class="ft-due-row"><p>📅 '+esc(uiCopy('「'+t.name+'」'+d.slice(5).replace('-','/')+' 到期還沒記'+(pend.length>1?'（共 '+pend.length+' 次）':''),'“'+t.name+'” due '+d.slice(5).replace('-','/')+', not recorded'+(pend.length>1?' ('+pend.length+' times)':'')))+'</p><div class="ft-due-actions"><button type="button" class="button" data-action="ftUse" data-id="'+esc(t.id+'|'+d)+'">'+esc(uiCopy('記這筆','Record it'))+'</button><button type="button" class="button outline" data-action="ftSkip" data-id="'+esc(t.id+'|'+d)+'">'+esc(uiCopy('這次略過','Skip this one'))+'</button></div></div>'}).join('')+'</div>':'')+
+  '<h4 class="fs-sub">'+esc(uiCopy('常用與固定支出','Saved and recurring'))+'</h4><div class="ft-chips">'+list.map(t=>'<button type="button" class="button outline ft-chip" data-action="ftUse" data-id="'+esc(t.id)+'">'+(t.repeat!=='none'?(t.auto?'⚡ ':'🔁 '):'')+esc(t.name)+' '+esc(formatMoney(ftMinor(t)))+'</button>').join('')+'</div><button type="button" class="button outline wide ft-manage" data-action="ftManage">'+esc(list.length?uiCopy('⚙️ 管理常用與固定支出','⚙️ Manage saved and recurring'):uiCopy('＋ 新增常用或固定支出','＋ Add a saved or recurring expense'))+'</button>';box.append(el)}
 const ftBaseAction=handleAction;handleAction=async function(action,id,...rest){
- if(action==='ftManage')return ftSheet();if(action==='ftUse')return ftUse(id);
+ if(action==='ftManage')return ftSheet();if(action==='ftEdit')return ftSheet(id);if(action==='ftUse')return ftUse(id);
+ if(action==='ftSkip'){const [tid,occ]=String(id||'').split('|'),list=ftList(),t=list.find(x=>x.id===tid);if(!t||!validDate(occ))return;t.done=[...t.done,occ].slice(-240);ftSave(list);toast(uiCopy('已略過「'+t.name+'」'+occ+' 這次','Skipped “'+t.name+'” on '+occ),'success');return render()}
+ if(action==='ftAuto'){const list=ftList(),t=list.find(x=>x.id===id);if(!t||t.repeat==='none')return;
+  if(!t.auto&&!confirm(uiCopy('打開「'+t.name+'」的自動記帳？\n\n從今天起，每次到期（'+ftWhen(t)+'）會自動記一筆 '+formatMoney(ftMinor(t))+' 的支出。App 打開時才會補記，不會在背景扣款；記錯可以在基金紀錄刪除。','Turn on auto-record for “'+t.name+'”?\n\nFrom today, each due date ('+ftWhen(t)+') records a '+formatMoney(ftMinor(t))+' expense when the app is open. Nothing runs in the background; you can delete a wrong entry from the fund records.')))return;
+  t.auto=!t.auto;t.auto_from=t.auto?localDate():null;ftSave(list);toast(t.auto?uiCopy('已打開自動記帳','Auto-record on'):uiCopy('已關閉自動記帳，之後只提醒','Auto-record off; reminders only'),'success');ftSheet();render();if(t.auto)ftAutoSoon();return}
  if(action==='ftDelete'){const t=ftList().find(x=>x.id===id);if(t&&confirm(uiCopy('刪除「'+t.name+'」？已記的支出不會受影響。','Delete “'+t.name+'”? Recorded expenses are not affected.'))){ftSave(ftList().filter(x=>x.id!==id));toast(uiCopy('已刪除','Deleted'),'success');ftSheet();render()}return}
  return ftBaseAction(action,id,...rest)};
 const ftBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='ftAdd')return ftSubmit(form);return ftBaseSubmit(form,submitter)};
-const ftBasePaint=b13Paint;b13Paint=function(root){ftBasePaint(root);try{ftPaint()}catch(e){insightReport(e)}};
-(function(){if(document.getElementById('ft-css'))return;const s=document.createElement('style');s.id='ft-css';s.textContent='.ft-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.ft-chips .chip,.ft-chips .mini-link{min-height:44px}.ft-due{border:1.5px solid #8a5300;border-radius:12px;padding:8px 12px;margin-top:10px}.ft-due p{margin:4px 0}.ft-list{list-style:none;padding:0;display:grid;gap:6px}.ft-list li{display:flex;justify-content:space-between;align-items:center;gap:8px}';document.head.append(s)})();
+const ftBasePaint=b13Paint;b13Paint=function(root){ftBasePaint(root);try{ftPaint();if(meta.state?.pets?.length&&Date.now()-(ftAutoRun.last||0)>60000){ftAutoRun.last=Date.now();ftAutoSoon()}}catch(e){insightReport(e)}};
+document.addEventListener('change',e=>{const f=e.target?.closest?.('form[data-form=ftAdd]');if(f)ftFormSync(f)});
+document.addEventListener('input',e=>{const f=e.target?.closest?.('form[data-form=ftAdd]');if(f&&['start','time'].includes(e.target.name))ftFormSync(f)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){ftAutoRun.last=Date.now();ftAutoSoon()}});
+(function(){if(document.getElementById('ft-css'))return;const s=document.createElement('style');s.id='ft-css';s.textContent=
+ '.ft-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.ft-chips .ft-chip{min-height:44px;margin:0;border-radius:999px;padding:8px 14px;font-size:14px}.ft-grid{display:grid!important;grid-template-columns:1fr 1fr 1fr}.ft-grid .cp-opt:first-child{grid-column:1/-1}.ft-grid .cp-opt span{width:100%;justify-content:center}.ft-manage{margin-top:10px}'+
+ '.ft-due{border:1.5px solid #8a5300;border-radius:14px;padding:10px 12px;margin-top:10px;display:grid;gap:10px}.ft-due p{margin:0;font-weight:700;line-height:1.5}.ft-due-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.ft-due-actions .button{min-height:44px;margin:0}'+
+ '.ft-help p{margin:2px 0}.ft-list{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}.ft-item{border:1.5px solid var(--line);border-radius:14px;padding:12px;background:var(--paper)}.ft-item-top{display:flex;justify-content:space-between;gap:8px;font-size:16px}.ft-item-sub{margin:6px 0 10px;color:var(--muted);font-size:13px;line-height:1.6}.ft-late{color:#a8321e}[data-theme=dark] .ft-late{color:#ffb4a3}'+
+ '.ft-item-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.modal .ft-item-actions .button{margin:0;min-height:44px;flex:1 1 72px}.ft-del{color:var(--danger)!important}'+
+ '.ft-switch{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;flex:2 1 140px}.ft-knob{width:40px;height:24px;border-radius:999px;background:#8d978f;position:relative;flex:none}.ft-knob::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}.ft-switch[aria-checked=true] .ft-knob{background:var(--action-bg,var(--green))}.ft-switch[aria-checked=true] .ft-knob::after{left:19px}'+
+ '.ft-form-title{font-size:17px;margin:16px 0 4px}.ft-sched{margin-top:6px}.ft-count{margin-top:8px}.ft-auto-row{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border:1.5px solid var(--line);border-radius:14px}.ft-auto-row input{width:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--green)}.ft-auto-row span{display:grid;gap:4px}.ft-auto-row small{color:var(--muted);line-height:1.6}';document.head.append(s)})();
 /* ======================= Claude batch 23f: home record cards (owner pick P1) =======================
    Home shows the latest weight, expense, diary, activity and dose with when they happened; ＋ opens the normal add form. */
 function hcLast(rows,key){return rows.slice().sort((a,b)=>String(b[key]||'').localeCompare(String(a[key]||''))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0]}
@@ -8091,23 +8161,37 @@ const CP_DEF=[
   ['core_vaccine',['基礎疫苗','Core vaccines'],[['有','Yes'],['沒有','No'],['不知道','Don’t know']]],
   ['rabies',['狂犬病疫苗','Rabies vaccine'],[['有','Yes'],['沒有','No'],['不知道','Don’t know']]],
   ['checkup',['上次健檢','Last check-up'],[['半年內','Within 6 months'],['6～12 個月','6–12 months'],['超過一年','Over a year'],['不記得','Don’t remember']]]]]];
-const CP_NOTE_MAX=200;
-function cpGet(p=currentPet()){const v=p?.profile_details?.care_profile;if(!v||typeof v!=='object'||Array.isArray(v))return {};const out={};
- for(const [sec,,qs] of CP_DEF)for(const [k,,opts,multi] of qs){const x=v[sec]?.[k];const ok=o=>opts.some(([zh])=>zh===o);if(multi?Array.isArray(x)&&x.every(ok):typeof x==='string'&&ok(x))(out[sec]||(out[sec]={}))[k]=multi?x.slice(0,opts.length):x}
- if(typeof v.note==='string')out.note=v.note.slice(0,CP_NOTE_MAX);if(validDate(v.as_of))out.as_of=v.as_of;return out}
-function cpCount(c){return CP_DEF.reduce((n,[sec,,qs])=>n+qs.filter(([k])=>c[sec]?.[k]!=null&&(!Array.isArray(c[sec][k])||c[sec][k].length)).length,0)}
+const CP_NOTE_MAX=200,CP_OTHER_MAX=40,CP_EXTRA_MAX=5,CP_OTHER='__other';
+/* Each question also has a ✏️ 自填 choice (stored as <key>_other) and each section takes up to 5 owner-named items (_extra). */
+function cpText(v,max){return typeof v==='string'?v.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,max):''}
+function cpGet(p=currentPet()){const v=p?.profile_details?.care_profile;if(!v||typeof v!=='object'||Array.isArray(v))return {};const out={};const put=(sec,k,x)=>(out[sec]||(out[sec]={}))[k]=x;
+ for(const [sec,,qs] of CP_DEF){for(const [k,,opts,multi] of qs){const x=v[sec]?.[k];const ok=o=>opts.some(([zh])=>zh===o);if(multi?Array.isArray(x)&&x.length&&x.every(ok):typeof x==='string'&&ok(x))put(sec,k,multi?x.slice(0,opts.length):x);const o=cpText(v[sec]?.[k+'_other'],CP_OTHER_MAX);if(o)put(sec,k+'_other',o)}
+  const ex=Array.isArray(v[sec]?._extra)?v[sec]._extra.slice(0,CP_EXTRA_MAX).map(e=>({l:cpText(e?.l,20),v:cpText(e?.v,60)})).filter(e=>e.l&&e.v):[];if(ex.length)put(sec,'_extra',ex)}
+ const note=cpText(v.note,CP_NOTE_MAX);if(note)out.note=note;if(validDate(v.as_of))out.as_of=v.as_of;return out}
+function cpCount(c){return CP_DEF.reduce((n,[sec,,qs])=>n+qs.filter(([k])=>(c[sec]?.[k]!=null&&(!Array.isArray(c[sec][k])||c[sec][k].length))||c[sec]?.[k+'_other']).length,0)}
 function careProfileSheet(){const p=currentPet();if(!p)return;const c=cpGet(p),total=CP_DEF.reduce((n,[,,qs])=>n+qs.length,0);
  const lab=(zh,en)=>uiCopy(zh,en);
- const body=CP_DEF.map(([sec,[tz,te],qs])=>'<details class="cp-sec"'+(sec==='baseline'?' open':'')+'><summary>'+esc(lab(tz,te))+'</summary>'+qs.map(([k,[qz,qe],opts,multi])=>'<fieldset class="cp-q"><legend>'+esc(lab(qz,qe))+'</legend><div class="cp-opts">'+opts.map(([oz,oe])=>{const on=multi?(c[sec]?.[k]||[]).includes(oz):c[sec]?.[k]===oz;return '<label class="cp-opt"><input type="'+(multi?'checkbox':'radio')+'" name="'+sec+'.'+k+'" value="'+esc(oz)+'"'+(on?' checked':'')+'><span>'+esc(lab(oz,oe))+'</span></label>'}).join('')+'</div></fieldset>').join('')+'</details>').join('');
- modal(uiCopy(p.name+' 照護檔案',p.name+': care profile'),'<form data-form="careProfile" data-pet="'+esc(p.id)+'"><p class="caption">'+esc(uiCopy('點選就好，不知道可以略過；已填 '+cpCount(c)+'／'+total+' 題。只是紀錄，會帶入看診準備包和照護交接卡，不做任何判斷。','Just tap; skip anything you are unsure of. '+cpCount(c)+' of '+total+' answered. Records only; added to the vet pack and handoff card, never assessed.'))+'</p>'+body+
-  '<label>'+esc(uiCopy('補充（例如：過敏食材、不良反應的藥名）','Notes (e.g. allergy foods, medicine that caused a reaction)'))+'<textarea name="note" maxlength="'+CP_NOTE_MAX+'" rows="3">'+esc(c.note||'')+'</textarea></label>'+
+ const body=CP_DEF.map(([sec,[tz,te],qs])=>{const ex=c[sec]?._extra||[];return '<details class="cp-sec"'+(sec==='baseline'?' open':'')+'><summary>'+esc(lab(tz,te))+'</summary>'+qs.map(([k,[qz,qe],opts,multi])=>{const other=c[sec]?.[k+'_other']||'';return '<fieldset class="cp-q"><legend>'+esc(lab(qz,qe))+'</legend><div class="cp-opts">'+opts.map(([oz,oe])=>{const on=multi?(c[sec]?.[k]||[]).includes(oz):c[sec]?.[k]===oz;return '<label class="cp-opt"><input type="'+(multi?'checkbox':'radio')+'" name="'+sec+'.'+k+'" value="'+esc(oz)+'"'+(on?' checked':'')+'><span>'+esc(lab(oz,oe))+'</span></label>'}).join('')+
+   '<label class="cp-opt cp-opt-other"><input type="'+(multi?'checkbox':'radio')+'" name="'+sec+'.'+k+'" value="'+CP_OTHER+'"'+(other?' checked':'')+'><span>✏️ '+esc(lab('自填','Write my own'))+'</span></label></div>'+
+   '<input class="input cp-other" name="'+sec+'.'+k+'._other" maxlength="'+CP_OTHER_MAX+'" value="'+esc(other)+'" aria-label="'+esc(lab(qz+'：自己填寫',qe+': your own words'))+'" placeholder="'+esc(lab('自己寫（最多 '+CP_OTHER_MAX+' 字）','Your own words (up to '+CP_OTHER_MAX+' characters)'))+'"></fieldset>'}).join('')+
+  '<div class="cp-extra"><p class="cp-extra-title">'+esc(lab('自己新增項目（可留空）','Your own items (optional)'))+'</p>'+Array.from({length:Math.min(CP_EXTRA_MAX,ex.length+2)},(_,i)=>'<div class="cp-extra-row"><input class="input" name="'+sec+'._extra.l.'+i+'" maxlength="20" value="'+esc(ex[i]?.l||'')+'" aria-label="'+esc(lab('項目名稱 '+(i+1),'Item name '+(i+1)))+'" placeholder="'+esc(lab('項目，例如：洗澡頻率','Item, e.g. Baths'))+'"><input class="input" name="'+sec+'._extra.v.'+i+'" maxlength="60" value="'+esc(ex[i]?.v||'')+'" aria-label="'+esc(lab('內容 '+(i+1),'Details '+(i+1)))+'" placeholder="'+esc(lab('內容，例如：每月一次','Details, e.g. Monthly'))+'"></div>').join('')+'</div></details>'}).join('');
+ modal(uiCopy(p.name+' 照護檔案',p.name+': care profile'),'<form data-form="careProfile" data-pet="'+esc(p.id)+'"><p class="caption">'+esc(uiCopy('點選就好，不知道可以略過；沒有合適的選項就按「✏️ 自填」。已填 '+cpCount(c)+'／'+total+' 題。只是紀錄，會帶入看診準備包和照護交接卡，不做任何判斷。','Just tap; skip anything you are unsure of, or use “✏️ Write my own”. '+cpCount(c)+' of '+total+' answered. Records only; added to the vet pack and handoff card, never assessed.'))+'</p>'+body+
+  '<label class="field" for="cp-note">'+esc(uiCopy('補充（例如：過敏食材、不良反應的藥名）','Notes (e.g. allergy foods, medicine that caused a reaction)'))+'</label><textarea class="input" id="cp-note" name="note" maxlength="'+CP_NOTE_MAX+'" rows="3">'+esc(c.note||'')+'</textarea>'+
   '<button type="submit" class="button wide">'+esc(uiCopy('保存照護檔案','Save care profile'))+'</button></form>')}
 async function careProfileSubmit(form){const p=currentPet();if(!p||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
- const out={};for(const [sec,,qs] of CP_DEF)for(const [k,,opts,multi] of qs){const els=[...form.querySelectorAll('input[name="'+sec+'.'+k+'"]:checked')].map(e=>e.value).filter(v=>opts.some(([zh])=>zh===v));if(els.length)(out[sec]||(out[sec]={}))[k]=multi?els:els[0]}
+ const out={},put=(sec,k,x)=>(out[sec]||(out[sec]={}))[k]=x;
+ for(const [sec,[tz,te],qs] of CP_DEF){for(const [k,[qz,qe],opts,multi] of qs){const picked=[...form.querySelectorAll('input[name="'+sec+'.'+k+'"]:checked')].map(e=>e.value);const els=picked.filter(v=>opts.some(([zh])=>zh===v));
+   const raw=String(form.elements[sec+'.'+k+'._other']?.value||'').trim();if(raw.length>CP_OTHER_MAX)throw Error(uiCopy(qz+'：自填最多 '+CP_OTHER_MAX+' 字',qe+': up to '+CP_OTHER_MAX+' characters'));
+   if(picked.includes(CP_OTHER)){if(!raw)throw Error(uiCopy('「'+qz+'」選了自填，請寫下內容，或改選其他選項','“'+qe+'”: write your own words, or pick another option'));put(sec,k+'_other',cpText(raw,CP_OTHER_MAX))}
+   if(els.length)put(sec,k,multi?els:els[0])}
+  const ex=[];for(let i=0;i<CP_EXTRA_MAX;i++){const l=String(form.elements[sec+'._extra.l.'+i]?.value||'').trim(),v=String(form.elements[sec+'._extra.v.'+i]?.value||'').trim();if(!l&&!v)continue;if(!l||!v)throw Error(uiCopy(tz.replace(/^\S+\s/,'')+'：自己新增的項目請同時填名稱和內容',te.replace(/^\S+\s/,'')+': fill in both the item name and its details'));ex.push({l:cpText(l,20),v:cpText(v,60)})}
+  if(ex.length)put(sec,'_extra',ex)}
  const note=String(form.elements.note.value).trim();if(note.length>CP_NOTE_MAX)throw Error(uiCopy('補充最多 '+CP_NOTE_MAX+' 字','Notes: up to '+CP_NOTE_MAX+' characters'));if(note)out.note=note;out.as_of=localDate();
  const row=await write('pets',{profile_details:{...(p.profile_details||{}),care_profile:out}},'update',p.id);if(!row)return;await afterWrite(uiCopy('已保存照護檔案','Care profile saved'))}
-function cpLines(p=currentPet()){const c=cpGet(p);if(!cpCount(c)&&!c.note)return '';const lines=[uiCopy('【照護檔案】','【Care profile】'),uiCopy('填寫日期：','Filled in: ')+(c.as_of||'—')];
- for(const [sec,[tz,te],qs] of CP_DEF){const parts=qs.filter(([k])=>c[sec]?.[k]!=null).map(([k,[qz,qe],opts])=>{const v=c[sec][k],tr=o=>{const f=opts.find(([zh])=>zh===o);return f?uiCopy(f[0],f[1]):o};return uiCopy(qz,qe)+uiCopy('：',': ')+(Array.isArray(v)?v.map(tr).join(uiCopy('、',', ')):tr(v))});if(parts.length)lines.push(uiCopy(tz,te).replace(/^\S+\s/,'')+uiCopy('｜',' | ')+parts.join(uiCopy('；','; ')))}
+function cpLines(p=currentPet()){const c=cpGet(p);if(!cpCount(c)&&!c.note&&!CP_DEF.some(([sec])=>c[sec]?._extra))return '';const lines=[uiCopy('【照護檔案】','【Care profile】'),uiCopy('填寫日期：','Filled in: ')+(c.as_of||'—')];
+ for(const [sec,[tz,te],qs] of CP_DEF){const parts=qs.filter(([k])=>c[sec]?.[k]!=null||c[sec]?.[k+'_other']).map(([k,[qz,qe],opts])=>{const v=c[sec][k],tr=o=>{const f=opts.find(([zh])=>zh===o);return f?uiCopy(f[0],f[1]):o};const vals=v==null?[]:Array.isArray(v)?v.map(tr):[tr(v)];if(c[sec][k+'_other'])vals.push(c[sec][k+'_other']);return uiCopy(qz,qe)+uiCopy('：',': ')+vals.join(uiCopy('、',', '))});
+  for(const e of c[sec]?._extra||[])parts.push(e.l+uiCopy('：',': ')+e.v);
+  if(parts.length)lines.push(uiCopy(tz,te).replace(/^\S+\s/,'')+uiCopy('｜',' | ')+parts.join(uiCopy('；','; ')))}
  if(c.note)lines.push(uiCopy('補充：','Notes: ')+c.note);return lines.join('\n')}
 /* Added before enhanceShareSheet splits sections, so 【照護檔案】 becomes its own tickable part; skipped on the assessment table. */
 function cpAddToShare(sheet){const ta=sheet?.querySelector('#care-handoff-text');if(!ta||!sheet.querySelector('[data-action=shareCareText]')||sheet.querySelector('.assessment-table'))return;
@@ -8121,10 +8205,53 @@ const cpfBaseAction=handleAction;handleAction=async function(action,id,...rest){
 const cpfBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='careProfile')return careProfileSubmit(form);return cpfBaseSubmit(form,submitter)};
 const cpfBasePaint=b13Paint;b13Paint=function(root){cpfBasePaint(root);try{cpPaintTile()}catch(e){insightReport(e)}};
 (function(){if(document.getElementById('cpf-css'))return;const s=document.createElement('style');s.id='cpf-css';s.textContent=
- '.cp-sec{border:1.5px solid var(--btn-edge,var(--green));border-radius:14px;padding:4px 12px;margin:10px 0}.cp-sec>summary{min-height:44px;display:flex;align-items:center;font-weight:800}'+
+ '.cp-sec{border:1.5px solid var(--btn-edge,var(--green));border-radius:14px;padding:4px 14px 10px;margin:12px 0}.modal .cp-sec>summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:19px;font-weight:900;color:var(--ink);border:0;background:none;box-shadow:none;padding:6px 0;margin:0;border-radius:0;list-style:none}:root:root .modal .cp-sec>summary{border:0!important;background:none!important;box-shadow:none!important;padding:6px 0!important}.modal .cp-sec>summary::-webkit-details-marker{display:none}.modal .cp-sec>summary::after{content:"▾";font-size:16px;color:var(--muted);transition:transform .15s}.modal .cp-sec[open]>summary::after{transform:rotate(180deg)}'+
+ '.cp-other{display:none;margin-top:8px}.cp-q:has(input[value="__other"]:checked) .cp-other{display:block}.cp-opt-other span{border-style:dashed}.cp-extra{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.cp-extra-title{font-weight:700;font-size:14px;margin:0 0 6px}.cp-extra-row{display:grid;grid-template-columns:2fr 3fr;gap:6px;margin-bottom:6px}'+
  '.cp-q{border:0;padding:0;margin:8px 0}.cp-q legend{font-weight:700;font-size:14px;margin-bottom:4px}.cp-opts{display:flex;flex-wrap:wrap;gap:6px}'+
  '.cp-opt{position:relative}.cp-opt input{position:absolute;opacity:0;inset:0;margin:0}.cp-opt span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--btn-edge,var(--green));color:var(--green);background:var(--paper);font-weight:700}'+
  '.cp-opt input:checked+span{background:var(--green);color:var(--action-ink,#fff)}.cp-opt input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}';document.head.append(s)})();
+/* ======================= Claude batch 23h: owner feedback 11/10 (layout, colours, activity editing) =======================
+   - Home shortcut row fills the width as equal tiles (emoji above the label) instead of leaving a gap on the right.
+   - Month-on-month change and fund amounts use red (more spent / expense) and green (less spent / deposit), with ▲▼ and +/− kept.
+   - Activity history: one 編輯 button per row (minutes above it); the sheet edits type, date, start time, minutes and note,
+     and holds the two-tap delete. */
+const ACT_EDIT_MAX_MIN=600;
+const aeBaseDeleteButton=recordDeleteButton;recordDeleteButton=function(table,id,wide=false,...rest){
+ if(table==='walk_sessions'&&!wide)return '<button type="button" class="mini-button act-edit" data-action="activityEdit" data-id="'+esc(id)+'" aria-label="'+esc(uiCopy('編輯或刪除這筆活動','Edit or delete this activity'))+'">'+esc(uiCopy('編輯','Edit'))+'</button>';
+ return aeBaseDeleteButton(table,id,wide,...rest)};
+function aeTime(d){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function activityEditSheet(id){const p=currentPet(),r=meta.state.walk_sessions.find(x=>x.id===id&&x.pet_id===p?.id);if(!r)throw Error(uiCopy('紀錄不存在或不屬於目前毛孩','This record was not found for the current pet'));
+ const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why);const st=new Date(r.started_at),min=Math.max(1,Math.round(Number(r.duration_seconds)/60)),v25=v25Ready(),kind=activityOf(r);
+ modal(uiCopy('編輯活動','Edit activity'),'<form data-form="activityEdit" data-id="'+esc(r.id)+'" data-pet="'+esc(p.id)+'">'+
+  (v25?'<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('活動','Activity'))+'</legend><div class="cp-opts">'+Object.entries(ACTIVITY).map(([k,[em,l]])=>'<label class="cp-opt"><input type="radio" name="activity_type" value="'+k+'"'+(k===kind?' checked':'')+'><span>'+em+' '+esc(typeof dataLabel==='function'?dataLabel(l):l)+'</span></label>').join('')+'</div></fieldset>':'')+
+  '<div class="time-row two"><div><label class="field" for="ae-date">'+esc(uiCopy('日期','Date'))+'</label><input class="input" type="date" id="ae-date" name="occurred_on" required max="'+localDate()+'" value="'+localDate(st)+'"></div><div><label class="field" for="ae-time">'+esc(uiCopy('開始時間','Start time'))+'</label><input class="input" type="time" id="ae-time" name="start_time" required value="'+aeTime(st)+'"></div></div>'+
+  '<label class="field" for="ae-min">'+esc(uiCopy('多久（分鐘）','Minutes'))+'</label><input class="input" id="ae-min" name="minutes" type="number" min="1" max="'+ACT_EDIT_MAX_MIN+'" step="1" inputmode="numeric" data-no-quick required value="'+min+'">'+
+  '<div class="quick-minutes" role="group" aria-label="'+esc(uiCopy('快速選擇分鐘','Quick minutes'))+'">'+[10,20,30,45,60].map(n=>'<button type="button" class="chip-button" data-action="pickMinutes" data-id="'+n+'">'+n+uiCopy(' 分',' min')+'</button>').join('')+'</div>'+
+  (v25?'<label class="field" for="ae-note">'+esc(uiCopy('備註（可略過）','Note (optional)'))+'</label><input class="input" id="ae-note" name="note" maxlength="500" value="'+esc(r.note||'')+'">':'')+
+  '<button type="submit" class="button wide">'+esc(uiCopy('保存修改','Save changes'))+'</button></form><div class="line"></div>'+aeBaseDeleteButton('walk_sessions',r.id,true)+
+  '<p class="caption">'+esc(uiCopy('刪除要按兩次確認，無法復原。','Delete needs two taps and cannot be undone.'))+'</p>')}
+async function activityEditSubmit(form){const p=currentPet(),r=meta.state.walk_sessions.find(x=>x.id===form.dataset.id&&x.pet_id===p?.id);
+ if(!p||!r||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換或紀錄已不存在，這次沒有保存','The pet changed or the record is gone, so nothing was saved'));
+ const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why);
+ const el=form.elements,date=String(el.occurred_on.value),time=String(el.start_time.value),minutes=Number(String(el.minutes.value).trim());
+ if(!validRecordDate(date)||!TIME_RE.test(time))throw Error(uiCopy('請填寫正確的日期與開始時間','Enter a valid date and start time'));
+ if(!Number.isInteger(minutes)||minutes<1||minutes>ACT_EDIT_MAX_MIN)throw Error(uiCopy('時間請填 1 到 '+ACT_EDIT_MAX_MIN+' 分鐘','Minutes must be 1–'+ACT_EDIT_MAX_MIN));
+ const start=new Date(date+'T'+time+':00');if(!Number.isFinite(start.getTime())||start.getTime()>Date.now())throw Error(uiCopy('開始時間不可晚於現在','The start time cannot be in the future'));
+ const values={started_at:start.toISOString(),ended_at:new Date(start.getTime()+minutes*60000).toISOString(),duration_seconds:minutes*60};
+ if(v25Ready()){const k=form.querySelector('input[name=activity_type]:checked')?.value;if(k&&Object.hasOwn(ACTIVITY,k))values.activity_type=k;const note=String(el.note?.value||'').trim();if(note.length>500)throw Error(uiCopy('備註請在 500 字內','Note: up to 500 characters'));values.note=note}
+ const row=await write('walk_sessions',values,'update',r.id);if(!row)return;await afterWrite(uiCopy('已更新活動紀錄','Activity updated'))}
+/* One month comparison is enough: the summary at the top carries it (coloured), so the older insight line is dropped. */
+b19MonthLine=function(){return ''};
+function fdPaint(){document.querySelectorAll('#screen .fund-month .fund-diff:not([data-fs-vs])').forEach(el=>{const t=el.textContent;el.dataset.fsVs=/多|more/.test(t)?'up':/少|less/.test(t)?'down':'none'})}
+function mcTilePaint(){document.querySelectorAll('#screen .mc-shortcuts .mini-button:not([data-mc-tile])').forEach(b=>{const m=/^(\S+)\s+(.+)$/u.exec(b.textContent.trim());if(!m)return;b.dataset.mcTile='';b.replaceChildren();const i=document.createElement('span');i.className='mc-ic';i.setAttribute('aria-hidden','true');i.textContent=m[1];const l=document.createElement('span');l.textContent=m[2];b.append(i,l)})}
+const aeBaseAction=handleAction;handleAction=async function(action,id,...rest){if(action==='activityEdit')return activityEditSheet(id);const ef=document.querySelector('.modal form[data-form=activityEdit]');if(action==='pickMinutes'&&ef){ef.elements.minutes.value=String(Number(id));ef.querySelectorAll('[data-action=pickMinutes]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===String(id))));return}return aeBaseAction(action,id,...rest)};
+const aeBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='activityEdit')return activityEditSubmit(form);return aeBaseSubmit(form,submitter)};
+const aeBasePaint=b13Paint;b13Paint=function(root){aeBasePaint(root);try{mcTilePaint();fdPaint()}catch(e){insightReport(e)}};
+(function(){if(document.getElementById('ae-css'))return;const s=document.createElement('style');s.id='ae-css';s.textContent=
+ '.mc-shortcuts{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px!important}.mc-shortcuts .mini-button{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;line-height:1.3;white-space:normal;padding:8px 4px;font-size:13px}.mc-shortcuts .mc-ic{font-size:20px;line-height:1}'+
+ '[data-fs-vs=up]{color:#a8321e!important;font-weight:800}[data-fs-vs=up]::before{content:"▲ "}[data-fs-vs=down]{color:#2b6b3c!important;font-weight:800}[data-fs-vs=down]::before{content:"▼ "}[data-theme=dark] [data-fs-vs=up]{color:#ffb4a3!important}[data-theme=dark] [data-fs-vs=down]{color:#b8edc8!important}'+
+ '.fund-amount.deposit{color:#2b6b3c}.fund-amount.expense{color:#a8321e}[data-theme=dark] .fund-amount.deposit{color:#b8edc8}[data-theme=dark] .fund-amount.expense{color:#ffb4a3}'+
+ '.entry-end:has(button){display:flex;flex-direction:column;align-items:flex-end;gap:6px}.entry-end:has(button) button{min-height:44px}.act-edit{min-height:44px;min-width:64px;font-size:13px;font-weight:700}';document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;
