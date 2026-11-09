@@ -143,6 +143,12 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/09 23:xx Claude（9376de6）batch 22**：用品補貨 15 項（只改 `features/claude-insights.js`；健康頁「看診與整理」框多一格，`claude_button_system_cases.py` 的格數由 5 改成 6）。
+  - **發現雲端 BUG**：正式庫 `pets_check` 只允許 profile_details 四個鍵，所以 emergency、currency、age_estimate、memorial_words、supplies 在雲端帳號都存不進去。
+  - 已加白話錯誤說明。
+  - 擬好 v42 patch、回復檔和 PGlite 檢查（已接進 `package.json` 的 `test:database`），**未套用，等站長核准**。
+  - 詳見 [CLAUDE_BATCH22_SUPPLIES_20261109.md](CLAUDE_BATCH22_SUPPLIES_20261109.md)。
+
 - **11/09 22:4x Claude（9376de6）代理 GPT（站長 22:3x：「GPT 五個小時後才能重置用量，接下來都由你代理」）**：
   - **已接手並完成**第 61 列 GPT 鎖的 CQ01／CQ02／CQ05（只改 `features/claude-market-care.js`，`app.js` 只同步 CLAUDE MARKET CARE 區塊，加 `claude_market_care_cases.py` 案例）：
     - `mcStill()`：記下開始時的帳號範圍與目前毛孩，非同步回來後不一致就停止；

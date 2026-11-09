@@ -1499,6 +1499,120 @@ b13Paint=function(root){clBasePaint(root);try{clPaint()}catch(e){insightReport(e
   '.cl-tile .cl-sub{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}'+
   '@media(max-width:340px){.cl-panel .cl-tools.cl-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.cl-tools>.cl-tile:last-child:nth-child(n){grid-column:auto}.cl-tools>.cl-tile:last-child:nth-child(2n+1){grid-column:1/-1}}';
  document.head.append(s)})();
+/* ======================= Claude batch 22 (2026-11-09): supplies and restock =======================
+   Competitor/community gap #20: food, litter, medicine and flea products with an opened date and an
+   estimated number of days; shows days left, learns the real interval from past refills, copies a
+   shopping list and exports a run-out reminder (.ics). Stored per pet in pets.profile_details.supplies,
+   so it follows the existing cloud row and ZIP backup; no new table and no SQL. Memorial pets get no tile. */
+const SUP_MAX=20,SUP_KINDS={food:['🍚','飼料／食物','Food'],litter:['🧻','貓砂／尿布墊','Litter & pads'],med:['💊','藥品','Medicine'],flea:['🛡️','除蚤／驅蟲','Flea & worm'],other:['📦','其他','Other']};
+const SUP_PRESETS=[['乾飼料','Dry food','food',30],['罐頭／濕食','Wet food','food',14],['貓砂','Cat litter','litter',21],['尿布墊','Pee pads','litter',30],['除蚤滴劑','Flea drops','flea',30],['心絲蟲藥','Heartworm pills','flea',30],['保健品','Supplement','med',30]];
+function supValid(s){return s&&typeof s==='object'&&typeof s.id==='string'&&/^[\w-]{1,40}$/.test(s.id)&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=40&&Object.hasOwn(SUP_KINDS,s.kind)&&validDate(s.opened_on)&&Number.isInteger(s.days)&&s.days>=1&&s.days<=365}
+function supList(p=currentPet()){const v=p?.profile_details?.supplies;return Array.isArray(v)?v.filter(supValid).slice(0,SUP_MAX).map(s=>({...s,history:Array.isArray(s.history)?s.history.filter(validDate).slice(-6):[]})):[]}
+function supLeft(s,today=localDate()){return s.days-(dayNumber(today)-dayNumber(s.opened_on))}
+function supState(s){const l=supLeft(s);return l<=0?'out':l<=7?'soon':'ok'}
+/* Median of the gaps between refills; null until two full cycles exist. */
+function supLearned(s){const d=[...s.history,s.opened_on].sort(),gaps=[];for(let i=1;i<d.length;i++){const g=dayNumber(d[i])-dayNumber(d[i-1]);if(g>=1&&g<=365)gaps.push(g)}if(gaps.length<2)return null;gaps.sort((a,b)=>a-b);const m=gaps.length>>1;return gaps.length%2?gaps[m]:Math.round((gaps[m-1]+gaps[m])/2)}
+function supDue(p){return supList(p).filter(s=>supState(s)!=='ok')}
+function supLeftText(s){const l=supLeft(s);return l<=0?uiCopy(l===0?'今天用完':'已超過 '+(-l)+' 天',l===0?'Runs out today':(-l)+(-l===1?' day':' days')+' past'):uiCopy('剩 '+l+' 天','~'+l+(l===1?' day':' days')+' left')}
+async function supSave(petId,list,message){const p=currentPet();if(!p||p.id!==petId)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
+ if(isMemorialPet(p))throw Error(uiCopy('紀念模式不記錄補貨','Restock tracking is off in memorial mode'));
+ const row=await write('pets',{profile_details:{...(p.profile_details||{}),supplies:list}},'update',p.id);if(!row)return false;await afterWrite(message);return true}
+function supRow(s){const st=supState(s),k=SUP_KINDS[s.kind],pct=Math.max(0,Math.min(100,Math.round(supLeft(s)/s.days*100))),learn=supLearned(s);
+ const label={out:uiCopy('需要補貨','Restock now'),soon:uiCopy('快用完','Running low'),ok:uiCopy('足夠','Enough')}[st];
+ return '<li class="sup-item" data-sup="'+esc(s.id)+'" data-state="'+st+'"><div class="sup-head"><span class="sup-name">'+k[0]+' '+esc(s.name)+'</span><span class="sup-pill" data-state="'+st+'">'+esc(label)+'</span></div>'+
+  '<div class="sup-bar" role="img" aria-label="'+esc(supLeftText(s))+'"><span style="width:'+pct+'%"></span></div>'+
+  '<p class="caption">'+esc(supLeftText(s))+' · '+esc(uiCopy('開封 '+s.opened_on+'，預估 '+s.days+' 天','Opened '+s.opened_on+', lasts ~'+s.days+' days'))+'</p>'+
+  (learn&&Math.abs(learn-s.days)>=2?'<p class="caption sup-learn">'+esc(uiCopy('依最近補貨，實際約 '+learn+' 天用完','Recent refills last about '+learn+' days'))+' <button type="button" class="mini-link" data-action="supplyUseLearned" data-id="'+esc(s.id)+'">'+esc(uiCopy('改用 '+learn+' 天','Use '+learn+' days'))+'</button></p>':'')+
+  '<div class="sup-actions"><button type="button" class="button'+(st==='ok'?' outline':'')+'" data-action="supplyRefill" data-id="'+esc(s.id)+'">'+esc(uiCopy('✓ 今天補貨了','✓ Restocked today'))+'</button>'+
+  '<button type="button" class="mini-link" data-action="supplyEdit" data-id="'+esc(s.id)+'">'+esc(uiCopy('編輯','Edit'))+'</button>'+
+  '<button type="button" class="mini-link" data-action="supplyIcs" data-id="'+esc(s.id)+'">'+esc(uiCopy('加到行事曆','Add to calendar'))+'</button>'+
+  '<button type="button" class="mini-link danger-link" data-action="supplyDelete" data-id="'+esc(s.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></li>'}
+function supplyOpen(){const p=currentPet();if(!p)return;const list=supList(p).sort((a,b)=>supLeft(a)-supLeft(b)),due=list.filter(s=>supState(s)!=='ok');
+ const body='<div data-sup-sheet data-pet="'+esc(p.id)+'"><p class="caption">'+esc(uiCopy('記下開封日和大約可用幾天，快用完時這裡和健康頁會提醒。只供記錄，不是用藥建議。','Note when you opened something and roughly how long it lasts; this page and the Health tab show what is running low. For records only, not dosing advice.'))+'</p>'+
+  (list.length?'<ul class="sup-list">'+list.map(supRow).join('')+'</ul>':'<p class="empty-hint">'+esc(uiCopy('還沒有用品。先加一項常買的，例如乾飼料。','No supplies yet. Add something you buy often, like dry food.'))+'</p>')+
+  '<div class="sup-foot">'+(list.length<SUP_MAX?'<button type="button" class="button wide" data-action="supplyAdd">'+esc(uiCopy('＋ 新增用品','＋ Add supply'))+'</button>':'<p class="caption">'+esc(uiCopy('最多 '+SUP_MAX+' 項，請先刪除用不到的','Up to '+SUP_MAX+' items; delete one first'))+'</p>')+
+  (due.length?'<button type="button" class="button outline wide" data-action="supplyCopy">'+esc(uiCopy('複製購物清單（'+due.length+' 項）','Copy shopping list ('+due.length+')'))+'</button>':'')+'</div></div>';
+ modal(uiCopy(p.name+' 用品補貨',p.name+': supplies'),body)}
+function supplyForm(id){const p=currentPet();if(!p||isMemorialPet(p))return;const s=id?supList(p).find(x=>x.id===id):null;if(id&&!s){toast(uiCopy('找不到這項用品，可能已刪除','That item no longer exists'),'warning');return supplyOpen()}
+ const kinds=Object.entries(SUP_KINDS).map(([k,v])=>'<option value="'+k+'"'+((s?.kind||'food')===k?' selected':'')+'>'+v[0]+' '+esc(uiCopy(v[1],v[2]))+'</option>').join('');
+ const chips=s?'':'<div class="sup-presets" role="group" aria-label="'+esc(uiCopy('常用品名','Common items'))+'">'+SUP_PRESETS.map((x,i)=>'<button type="button" class="chip" data-sup-preset="'+i+'">'+esc(uiCopy(x[0],x[1]))+'</button>').join('')+'</div>';
+ modal(uiCopy(s?'編輯用品':'新增用品',s?'Edit supply':'Add supply'),'<form data-form="supply" data-pet="'+esc(p.id)+'" data-id="'+esc(s?.id||'')+'">'+chips+
+  '<label>'+esc(uiCopy('名稱','Name'))+'<input name="name" maxlength="40" required value="'+esc(s?.name||'')+'" placeholder="'+esc(uiCopy('例如：雞肉乾飼料 2kg','e.g. Chicken kibble 2 kg'))+'"></label>'+
+  '<label>'+esc(uiCopy('類別','Type'))+'<select name="kind">'+kinds+'</select></label>'+
+  '<label>'+esc(uiCopy('開封日','Opened on'))+'<input type="date" name="opened_on" required max="'+localDate()+'" value="'+esc(s?.opened_on||localDate())+'"></label>'+
+  '<label>'+esc(uiCopy('大約可用幾天','About how many days it lasts'))+'<input name="days" inputmode="numeric" pattern="[0-9]*" required value="'+esc(String(s?.days||30))+'"></label>'+
+  '<div class="sup-days" role="group" aria-label="'+esc(uiCopy('快速選天數','Quick days'))+'">'+[7,14,30,60,90].map(d=>'<button type="button" class="chip" data-sup-days="'+d+'">'+d+uiCopy(' 天',' d')+'</button>').join('')+'</div>'+
+  '<div class="form-actions"><button type="submit" class="button">'+esc(uiCopy('保存','Save'))+'</button><button type="button" class="button outline" data-action="supplyOpen">'+esc(uiCopy('返回清單','Back to list'))+'</button></div></form>');
+ const f=document.querySelector('form[data-form=supply]');f?.addEventListener('click',e=>{const pre=e.target.closest('[data-sup-preset]'),d=e.target.closest('[data-sup-days]');
+  if(pre){const x=SUP_PRESETS[Number(pre.dataset.supPreset)];f.elements.name.value=uiCopy(x[0],x[1]);f.elements.kind.value=x[2];f.elements.days.value=x[3];f.elements.name.focus()}
+  if(d)f.elements.days.value=d.dataset.supDays})}
+async function supplySubmit(form){const p=currentPet(),petId=form.dataset.pet,id=form.dataset.id;
+ const name=String(form.elements.name.value).trim().replace(/\s+/g,' '),kind=form.elements.kind.value,opened=form.elements.opened_on.value,daysRaw=String(form.elements.days.value).trim();
+ if(!name||name.length>40)throw Error(uiCopy('名稱請填 1 到 40 字','Name must be 1–40 characters'));
+ if(!Object.hasOwn(SUP_KINDS,kind))throw Error(uiCopy('請選擇類別','Choose a type'));
+ if(!validDate(opened)||opened>localDate())throw Error(uiCopy('開封日不能是未來日期','The opened date cannot be in the future'));
+ if(!/^\d{1,3}$/.test(daysRaw)||+daysRaw<1||+daysRaw>365)throw Error(uiCopy('天數請填 1 到 365 的整數','Enter a whole number of days from 1 to 365'));
+ if(!p||p.id!==petId)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
+ const list=supList(p),old=id?list.find(s=>s.id===id):null;if(id&&!old)throw Error(uiCopy('找不到這項用品，可能已刪除','That item no longer exists'));
+ if(!id&&list.length>=SUP_MAX)throw Error(uiCopy('最多 '+SUP_MAX+' 項','Up to '+SUP_MAX+' items'));
+ const same=list.find(s=>s.id!==id&&s.name.toLowerCase()===name.toLowerCase());if(same&&!confirm(uiCopy('已經有「'+same.name+'」，還要再加一項同名的嗎？','“'+same.name+'” already exists. Add another with the same name?')))return;
+ const item={id:old?.id||('sup-'+crypto.randomUUID().slice(0,8)),name,kind,opened_on:opened,days:+daysRaw,history:old?.history||[]};
+ const next=old?list.map(s=>s.id===id?item:s):[...list,item];
+ if(await supSave(petId,next,uiCopy(old?'已更新「'+name+'」':'已新增「'+name+'」',old?'Updated “'+name+'”':'Added “'+name+'”')))supplyOpen()}
+async function supplyChange(id,fn,message){const p=currentPet(),list=supList(p),s=list.find(x=>x.id===id);if(!p||!s){toast(uiCopy('找不到這項用品，可能已刪除','That item no longer exists'),'warning');return}
+ const next=fn(s,list);if(!next)return;if(await supSave(p.id,next,message(s)))supplyOpen()}
+function supIcsText(s,p){const left=Math.max(0,supLeft(s)),d=new Date(Date.now()+left*86400000),ymd=localDate(d).replace(/-/g,''),end=localDate(new Date(d.getTime()+86400000)).replace(/-/g,''),x=t=>String(t).replace(/\\/g,'\\\\').replace(/[;,]/g,m=>'\\'+m).replace(/\r?\n/g,' ');
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PawDays//Supplies//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@pawdays.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),'DTSTART;VALUE=DATE:'+ymd,'DTEND;VALUE=DATE:'+end,
+  'SUMMARY:'+x(uiCopy(p.name+'：'+s.name+' 預計用完',p.name+': '+s.name+' runs out')),'DESCRIPTION:'+x(uiCopy('PawDays 依開封日 '+s.opened_on+' 與 '+s.days+' 天估算；只是提醒。','Estimated by PawDays from '+s.opened_on+' and '+s.days+' days; reminder only.')),
+  'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+x(s.name),'TRIGGER:-P2D','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n'}
+async function supplyCopy(){const p=currentPet(),due=supDue(p).sort((a,b)=>supLeft(a)-supLeft(b));if(!due.length){toast(uiCopy('目前沒有快用完的用品','Nothing is running low'),'info');return}
+ const text=uiCopy(p.name+' 購物清單',p.name+' shopping list')+'\n'+due.map(s=>'☐ '+s.name+'（'+supLeftText(s)+'）').join('\n');
+ try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(uiCopy('已複製購物清單','Shopping list copied'),'success')}
+ catch{modal(uiCopy('購物清單','Shopping list'),'<p class="caption">'+esc(uiCopy('這個瀏覽器不能自動複製，請長按下方文字複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="8" data-sup-copy>'+esc(text)+'</textarea>');document.querySelector('[data-sup-copy]')?.select()}}
+const SUP_ACTIONS={
+ supplyOpen:()=>supplyOpen(),supplyAdd:()=>supplyForm(''),supplyEdit:id=>supplyForm(id),supplyCopy:()=>supplyCopy(),
+ supplyRefill:id=>supplyChange(id,(s,list)=>{const today=localDate();if(s.opened_on===today){toast(uiCopy('「'+s.name+'」今天已經記過補貨','“'+s.name+'” was already restocked today'),'info');return null}
+  return list.map(x=>x.id===id?{...x,opened_on:today,history:[...x.history,x.opened_on].slice(-6)}:x)},s=>uiCopy('已記錄「'+s.name+'」補貨，從今天重新計算','Restocked “'+s.name+'”; counting from today')),
+ supplyUseLearned:id=>supplyChange(id,(s,list)=>{const n=supLearned(s);return n?list.map(x=>x.id===id?{...x,days:n}:x):null},s=>uiCopy('「'+s.name+'」改為約 '+supLearned(s)+' 天','“'+s.name+'” now lasts about '+supLearned(s)+' days')),
+ supplyDelete:id=>supplyChange(id,(s,list)=>confirm(uiCopy('確定刪除「'+s.name+'」？補貨紀錄也會一起刪除。','Delete “'+s.name+'” and its restock history?'))?list.filter(x=>x.id!==id):null,s=>uiCopy('已刪除「'+s.name+'」','Deleted “'+s.name+'”')),
+ supplyIcs:id=>{const p=currentPet(),s=supList(p).find(x=>x.id===id);if(!p||!s)return;const url=URL.createObjectURL(new Blob([supIcsText(s,p)],{type:'text/calendar'})),a=document.createElement('a');a.href=url;a.download='pawdays-supply-'+s.id+'.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);toast(uiCopy('已下載行事曆檔，打開即可加入提醒','Calendar file downloaded; open it to add the reminder'),'success')}};
+const supBaseAction=handleAction;
+handleAction=async function(action,id,...rest){if(Object.hasOwn(SUP_ACTIONS,action))return SUP_ACTIONS[action](id);return supBaseAction(action,id,...rest)};
+const supBaseSubmit=handleSubmit;
+handleSubmit=async function(form,submitter){if(form.dataset.form==='supply')return supplySubmit(form);return supBaseSubmit(form,submitter)};
+/* Health tab: one more tile in the 「看診與整理」 panel; its subtitle counts what is running low. */
+function supPaint(){const s=document.getElementById('screen'),p=currentPet();if(!s||meta.tab!=='health'||!p||isMemorialPet(p))return;
+ const grid=s.querySelector('[data-cl-tools=top] .cl-tools');if(!grid)return;const due=supDue(p).length,sub=due?uiCopy(due+' 項快用完',due+' running low'):uiCopy('飼料、砂、藥品','Food, litter, meds');
+ let b=grid.querySelector('[data-action=supplyOpen]');
+ if(!b){b=document.createElement('button');b.type='button';b.className='button outline cl-tile';b.dataset.action='supplyOpen';b.dataset.clTile='';b.innerHTML='<span class="cl-ic">🛒 </span><span class="sup-tile-name"></span><span class="cl-sub"><span class="cl-sr"> · </span><span class="sup-tile-sub"></span></span>';grid.append(b)}
+ const n=b.querySelector('.sup-tile-name'),t=b.querySelector('.sup-tile-sub'),name=uiCopy('用品補貨','Supplies');if(n.textContent!==name)n.textContent=name;if(t.textContent!==sub)t.textContent=sub;
+ if(b.dataset.due!==String(due))b.dataset.due=String(due)}
+/* Cloud bug found 11/09: production pets_check only allows color/joined_label/memo/stopped_on in profile_details, so cloud saves of
+   emergency info, fund currency, age estimate, memorial words and supplies are refused. Until v42 is approved, explain it instead of
+   showing the raw database error. Nothing is retried or stripped; the device-only mode is unaffected. */
+function supCloudError(e,table,values){const t=String(e?.message||'')+' '+String(e?.code||'');
+ return table==='pets'&&values&&typeof values==='object'&&'profile_details' in values&&/pets_check|pets_profile_details_shape|check constraint|23514/i.test(t)
+  ?Error(uiCopy('雲端資料庫還不接受這個毛孩欄位（需要站長核准資料庫更新 v42），這次沒有保存；本機試用模式可以正常使用。','The cloud database does not accept this pet field yet (database update v42 is pending), so nothing was saved. Device-only mode works.')):e}
+const supBaseWrite=write;
+write=async function(table,values,...rest){try{return await supBaseWrite(table,values,...rest)}catch(e){throw supCloudError(e,table,values)}};
+const supBasePaint=b13Paint;
+b13Paint=function(root){supBasePaint(root);try{supPaint()}catch(e){insightReport(e)}};
+(function(){if(document.getElementById('sup-css'))return;const s=document.createElement('style');s.id='sup-css';s.textContent=
+ '.sup-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:10px}'+
+ '.sup-item{border:1.5px solid var(--btn-edge,var(--green));border-radius:14px;padding:12px;background:var(--paper)}'+
+ '.sup-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.sup-name{font-weight:800;overflow-wrap:anywhere}'+
+ '.sup-pill{flex:none;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--green);color:var(--action-ink,#fff)}'+
+ '.sup-pill[data-state=soon]{background:#8a5300;color:#fff}.sup-pill[data-state=out]{background:#a1262b;color:#fff}'+
+ '.sup-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--green) 18%,var(--paper));margin:8px 0 4px;overflow:hidden}.sup-bar>span{display:block;height:100%;background:var(--green)}'+
+ '.sup-item[data-state=soon] .sup-bar>span{background:#c07a10}.sup-item[data-state=out] .sup-bar>span{background:#a1262b}'+
+ '.sup-actions{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;margin-top:8px}.sup-actions>.button{flex:1 1 100%;margin-bottom:2px}.sup-actions>.danger-link{margin-left:auto}:root:root .sup-actions>.mini-link.danger-link{color:var(--danger)}'+
+ '.sup-actions .button{min-height:44px}.sup-actions .mini-link{min-height:44px}'+
+ '.sup-foot{display:grid;gap:8px;margin-top:8px}.sup-presets,.sup-days{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.sup-presets .chip,.sup-days .chip{min-height:44px}'+
+ '[data-sup-copy]{width:100%;font-size:16px}'+
+ '.cl-tile[data-action=supplyOpen]:not([data-due="0"]) .sup-tile-sub{color:#8a5300;font-weight:800}'+
+ '@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cl-tile[data-action=supplyOpen]:not([data-due="0"]) .sup-tile-sub{color:#f2b552}}'+
+ ':root[data-theme=dark] .cl-tile[data-action=supplyOpen]:not([data-due="0"]) .sup-tile-sub{color:#f2b552}';
+ document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;
