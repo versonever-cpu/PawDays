@@ -1,0 +1,44 @@
+"""Focused regression for controls found by the full real-input twenty-theme walker."""
+from pathlib import Path
+from playwright.sync_api import expect
+from fixtures.document_browser_cases import document_test_page
+from fixtures.care_workbench_cases import seed
+
+
+def run_market_ux_cases(pw,root):
+    root=Path(root)
+    with document_test_page(pw,root) as (p,_):
+        errors=[];p.on('pageerror',lambda e:errors.append(str(e)));seed(p)
+        p.evaluate("meta.state.health_records=[{id:'ux-weight',pet_id:'wb-a',kind:'weight',weight_kg:4.2,occurred_on:'2026-11-08',note:'Original synthetic weight'}];saveGuest();window.__uxOriginal=JSON.stringify(meta.state)")
+        p.add_script_tag(content=(root/'tests/fixtures/control_accessibility_audit.js').read_text())
+        themes=[('light',a,'soft') for a in ['forest','blue','plum','clay','tide']]+[('dark',a,s) for s in ['soft','black','warm'] for a in ['forest','blue','plum','clay','tide']]
+        scenes=[('home',''),('health',''),('fund',''),('walk',''),('calendar',''),('home','petProfile'),('home','editProfileColor'),('home','addRoutine'),('home','addMedication'),('home','homeLayout'),('home','lostPoster'),('health','editHealth')]
+        for tab,action in scenes:
+            p.evaluate("""async([tab,action])=>{document.querySelectorAll('dialog[open]').forEach(d=>{d.close();d.remove()});close();meta.tab=tab;render();if(action==='editProfileColor')await handleAction('editPet',currentPet().id);if(action==='lostPoster')await handleAction('emergencySheet');if(action)await handleAction(action,action==='petProfile'?currentPet().id:action==='editHealth'?'ux-weight':undefined)}""",[tab,action])
+            for mode,accent,surface in themes:
+                p.evaluate("([mode,accent,surface])=>{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode,accent,surface}));applyAppearance()}",[mode,accent,surface])
+                reports=p.evaluate("""()=>{const active=document.querySelector('dialog[open]')||document.querySelector('.modal');const scopes=active?[active]:['#screen','.topbar','.tabbar'].map(s=>document.querySelector(s)).filter(Boolean);return scopes.map(scope=>PawDaysControlAudit.inspect({scope}))}""")
+                problems=[issue for report in reports for issue in report['issues'] if issue['kind']!='possible-duplicate-action']
+                assert not problems,(tab,action,(mode,accent,surface),problems)
+            if action=='homeLayout':
+                checkbox=p.locator('.modal input[type=checkbox]').first
+                assert checkbox.is_visible() and checkbox.locator('xpath=..').evaluate('n=>n.getBoundingClientRect().height>=44')
+                original=checkbox.is_checked();checkbox.focus();p.keyboard.press('Space');assert checkbox.is_checked()!=original
+                p.keyboard.press('Space');assert checkbox.is_checked()==original
+                assert checkbox.evaluate('n=>parseFloat(getComputedStyle(n).outlineWidth)>=3')
+            if action=='editProfileColor':
+                expect(p.locator('dialog[open]')).to_be_visible()
+                p.locator('[data-action=profileColorPreset][data-id="#ca6900"]').click()
+                expect(p.locator('#profile-color-hex')).to_have_value('#ca6900')
+                p.locator('#profile-color-hex').fill('#416b54')
+                p.locator('dialog[open] [data-action=cancelProfileEditor]').last.click()
+                expect(p.locator('dialog[open]')).to_have_count(0)
+            active=p.locator('dialog[open],.modal').first
+            for width in [320,390,430]:
+                p.set_viewport_size({'width':width,'height':844})
+                target=active if active.count() else p.locator('.phone')
+                assert target.evaluate('n=>n.scrollWidth<=n.clientWidth+1'),(tab,action,width)
+            p.set_viewport_size({'width':390,'height':844})
+        assert p.evaluate('JSON.stringify(meta.state)===__uxOriginal')
+        assert not errors,errors
+        print('PASS market UX: 12 original states × 20 themes, native dialog, checkbox keyboard/focus, 320/390/430 and unchanged synthetic records',flush=True)

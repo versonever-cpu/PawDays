@@ -570,3 +570,49 @@ fieldset{min-width:0;max-width:100%}
 .memorial-word small{color:var(--muted);font-size:11px;align-self:center}
 .memorial-word [data-armed]{background:#f8e8e1;color:var(--danger)}
 [data-theme=dark] .memorial-comfort{background:linear-gradient(135deg,#4a3f52,#3b4c55)}
+/* MARKET_UI_A11Y_20261109_BEGIN
+   Bounded control visibility fixes from the two-engine, twenty-theme audit.
+   Preserve status fills, deletion colours, original rules and business behaviour. */
+:root .avatar-button,
+:root .profile-color-button.input,
+:root .tabbar button,
+:root summary,
+:root .b20-opt,
+:root .b19-seg-btn,
+:root .mini-link:not(.record-delete),
+:root .calendar-day,
+:root button[data-action="observationHistoryMode"],
+:root button[data-action="insightHealthKind"],
+:root button[data-action="activityType"],
+:root button[data-action="fundChart"],
+:root .profile-color-palette button,
+:root .profile-rgb,
+:root .profile-editor-dialog .input,
+:root .button.outline:not(.danger):not(.record-delete),
+:root .button.reminder-button:not(.danger):not(.record-delete){
+ border:2px solid var(--ink)!important;
+}
+:root .tabbar button{border-radius:12px}
+:root summary{min-height:44px;padding:10px;border-radius:8px}
+:root #memory-month.input{min-height:44px}
+:root :is(.routine-check,.dose-check,.task-state).done{border-color:#356b3f!important}
+:root .modal input:is([type="checkbox"],[type="radio"]){
+ appearance:none;-webkit-appearance:none;
+ width:22px;height:22px;min-width:22px;min-height:22px;flex-shrink:0;
+ padding:0;border:2px solid var(--ink)!important;border-radius:4px;
+ background:var(--paper);color:var(--ink);vertical-align:middle;
+}
+:root .modal input[type="checkbox"]:checked{background:var(--ink);color:var(--paper)}
+:root .modal input[type="checkbox"]:checked:after{content:'✓';display:block;text-align:center;font-size:16px;font-weight:900;line-height:18px}
+:root .modal input[type="checkbox"]:indeterminate:after{content:'−';display:block;text-align:center;font-size:16px;font-weight:900;line-height:18px}
+:root .modal input[type="radio"]{border-radius:50%}
+:root .modal input[type="radio"]:checked:after{content:'';display:block;margin:4px;width:10px;height:10px;border-radius:50%;background:var(--ink)}
+:root :is(.avatar-button,.tabbar button,summary,.b20-opt,.b19-seg-btn,.mini-link,.calendar-day,
+ button[data-action="observationHistoryMode"],button[data-action="insightHealthKind"],
+ button[data-action="activityType"],button[data-action="fundChart"],
+ .profile-color-palette button,.profile-rgb,.profile-editor-dialog .input,
+ .modal input[type="checkbox"],.modal input[type="radio"]):focus-visible{
+ outline:3px solid var(--ink);outline-offset:3px;
+}
+:root[data-theme="dark"] .b19-seg-btn[data-kind="weight"],:root .dose-status legend{color:var(--ink)!important}
+/* MARKET_UI_A11Y_20261109_END */
