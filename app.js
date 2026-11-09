@@ -7960,6 +7960,30 @@ insightFundPanel=function(...a){const base=fsBasePanel.apply(this,a);try{return 
  '.fs-total{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.fs-total strong{font-size:26px}.fs-total small{font-weight:700;color:var(--muted)}'+
  '.fs-cats{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.fs-cats li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:14px}'+
  '.fs-cats li i{flex-basis:100%;height:6px;border-radius:99px;background:var(--green);max-width:100%}.fs-sub{margin:12px 0 0;font-size:14px}';document.head.append(s)})();
+/* ======================= Claude batch 23c: amount calculator (owner pick P3, part 1) =======================
+   Fund amounts accept 120+85, 3*99 or 500-120; evaluated locally with + − × ÷ only (no eval), then the original checks run. */
+function calcAmount(text){const src=String(text).replace(/[×xX＊]/g,'*').replace(/[÷／]/g,'/').replace(/[＋]/g,'+').replace(/[－−]/g,'-').replace(/[,，\s]/g,'');
+ if(!/[+\-*/]/.test(src.slice(1)))return null;if(!/^\d+(?:\.\d+)?(?:[+\-*/]\d+(?:\.\d+)?)+$/.test(src)||src.length>60)throw Error(uiCopy('算式只能有數字和 + − × ÷','Use only numbers and + − × ÷'));
+ const tok=src.match(/\d+(?:\.\d+)?|[+\-*/]/g),terms=[];let cur=Number(tok[0]);
+ for(let i=1;i<tok.length;i+=2){const op=tok[i],n=Number(tok[i+1]);if(op==='*')cur*=n;else if(op==='/'){if(n===0)throw Error(uiCopy('不能除以 0','Cannot divide by 0'));cur/=n}else{terms.push(cur);cur=op==='-'?-n:n}}
+ terms.push(cur);const v=Math.round(terms.reduce((a,b)=>a+b,0)*100)/100;if(!(v>0))throw Error(uiCopy('算出來的金額要大於 0','The result must be more than 0'));return v}
+const calcBaseSubmit=handleSubmit;
+handleSubmit=async function(form,submitter){const f=form.elements?.amount;if(f&&['fund','fundEdit','petGroupFund'].includes(form.dataset.form)){const v=calcAmount(f.value);if(v!=null){f.value=Number.isInteger(v)?String(v):v.toFixed(2);toast(uiCopy('已算好：'+f.value,'Calculated: '+f.value),'info')}}return calcBaseSubmit(form,submitter)};
+/* Keys are role=button spans so existing 'form button' lookups (submit) stay unambiguous; Enter/Space work like a button. */
+function calcKey(){const k=document.createElement('span');k.className='chip';k.setAttribute('role','button');k.tabIndex=0;return k}
+function calcOn(k,fn){k.addEventListener('click',fn);k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}})}
+function calcPaint(){document.querySelectorAll('.modal form:is([data-form=fund],[data-form=fundEdit]) [name=amount]:not([data-calc])').forEach(inp=>{inp.dataset.calc='';
+ const bar=document.createElement('div');bar.className='calc-ops';bar.setAttribute('role','group');bar.setAttribute('aria-label',uiCopy('算式計算機','Sum calculator'));
+ const ex=document.createElement('input');ex.className='input';ex.dataset.calcExpr='';ex.setAttribute('inputmode','decimal');ex.setAttribute('aria-label',uiCopy('算式，例如 120+85','Sum, e.g. 120+85'));ex.placeholder=uiCopy('算式：120+85','Sum: 120+85');ex.maxLength=60;ex.setAttribute('form','pawdays-calc-detached');bar.append(ex);
+ [['+','plus','加'],['−','minus','減'],['×','times','乘'],['÷','divided by','除']].forEach(([l,en,zh])=>{const b=calcKey();b.textContent=l;b.setAttribute('aria-label',uiCopy(zh,en));calcOn(b,()=>{ex.value=String(ex.value).replace(/[+\-*/×÷−]$/,'')+l;ex.focus()});bar.append(b)});
+ const eq=calcKey();eq.classList.add('calc-eq');eq.textContent=uiCopy('＝ 帶入','= Use');calcOn(eq,()=>{try{const raw=String(ex.value).trim();const v=calcAmount(raw)??(Number(raw)>0?Number(raw):null);if(v==null)throw Error(uiCopy('請先輸入算式','Type a sum first'));inp.value=Number.isInteger(v)?String(v):v.toFixed(2);inp.dispatchEvent(new Event('input',{bubbles:true}));toast(uiCopy('已帶入金額 '+inp.value,'Amount set to '+inp.value),'info')}catch(e){toast(e.message,'warning')}});bar.append(eq);
+ const det=document.createElement('details');det.className='calc-box';const sum=document.createElement('summary');sum.textContent=uiCopy('🧮 用算式算金額','🧮 Work out the amount');det.append(sum,bar);
+ /* Not directly after the amount input: batch-15 quick chips expect to be its next sibling. Put it just above the save button. */
+ const sub=inp.form?.querySelector('button[type=submit]'),host=sub&&sub.parentElement!==inp.form?sub.parentElement:sub;if(host&&inp.form.contains(host))host.before(det);else inp.parentElement.append(det)})}
+/* The calculator row is not part of the record: keep it out of the unsaved-changes snapshot (same mapping as the original). */
+modalDraftSnapshot=function(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].filter(e=>!e.hasAttribute('data-calc-expr')).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))};
+const calcBasePaint=b13Paint;b13Paint=function(root){calcBasePaint(root);try{calcPaint()}catch(e){insightReport(e)}};
+(function(){if(document.getElementById('calc-css'))return;const s=document.createElement('style');s.id='calc-css';s.textContent='.calc-ops{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}.calc-ops [data-calc-expr]{flex:1 1 100%;font-size:16px}.calc-box{margin:6px 0}.calc-ops .chip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-size:18px;font-weight:800;cursor:pointer}';document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

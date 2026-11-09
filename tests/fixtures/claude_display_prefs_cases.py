@@ -60,6 +60,15 @@ with tempfile.TemporaryDirectory() as td:
             ev(f"close();meta.currentPet='{pet}';meta.tab='fund';render()");t=page.locator('[data-fund-summary]').inner_text()
             assert '按毛孩' in t and '假資料小麥' in t,t
             assert ev("document.documentElement.scrollWidth<=innerWidth")
+            # P3 calculator: 120+85×2 = 290 saved through the real form; bad input refused
+            assert ev("calcAmount('120+85×2')")==290 and ev("calcAmount('500－120')")==380 and ev("calcAmount('300')") is None
+            n0=ev("meta.state.fund_transactions.length");ev("close();meta.tab='fund';render();handleAction('fundExpense')");f=page.locator('.modal form[data-form=fund]')
+            f.locator('.calc-box summary').click();assert f.locator('.calc-ops [role=button]').count()>=5 and f.locator('.calc-eq').count()==1
+            x=f.locator('[data-calc-expr]');x.fill('120+85');f.locator('.calc-ops [role=button]',has_text='×').click();x.press('End');x.type('2');f.locator('.calc-eq').click()
+            assert f.locator('[name=amount]').input_value()=='290';f.evaluate('f=>f.requestSubmit()');page.wait_for_function(f"meta.state.fund_transactions.length==={n0+1}")
+            assert ev("meta.state.fund_transactions.some(r=>Number(r.amount_minor)===29000)"),ev("meta.state.fund_transactions.map(r=>r.amount_minor)")
+            ev("handleAction('fundExpense')");f=page.locator('.modal form[data-form=fund]');f.locator('.calc-box summary').click();f.locator('[data-calc-expr]').fill('10/0');f.locator('.calc-eq').click()
+            page.wait_for_function("document.getElementById('toast').textContent.includes('不能除以 0')");assert f.locator('[name=amount]').input_value()=='';ev("close()")
             # P10 pounds: default unit from preferences, 20.0 lb saved as 9.07 kg through the real quick-weight form
             ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({unit:'lb'}));close();meta.tab='health';render();handleAction('quickWeight')")
             f=page.locator('.modal form[data-form=quickWeight]');page.wait_for_function("document.querySelector('.modal select[data-weight-unit]')?.value==='lb'")
