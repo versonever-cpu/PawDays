@@ -41,7 +41,7 @@
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 17:30 | 已領取 |
-| GPT（Codex，全站驗證與競品社群研究 20261109） | 全功能欄位／按鈕雙引擎偽資料、英文與20主題、錄音麥克風重驗；研究官方競品及公開Reddit／Dcard／PTT／商店評論，轉成有來源／驗收條件的執行待辦 | codex/market-ux-validation-20261109 → develop | 新增tests/manual/full_controls_themes_audit.py、tests/fixtures/market_ux*.py、docs/CODEX_MARKET_UX_20261109.md、docs/MARKET_UX_EXECUTION_20261109.json；docs/COMPLETE_LAUNCH_CHECKLIST.md／json只加研究待辦連結，保留177 ID與狀態。先驗證；發現BUG才追加精確程式鎖，不碰他人程式 | e04a0a3 | 11/09 16:07 | 11/09 16:07 | 11/09 18:30 | 已讀最新develop與工作板，建立隔離分支；新研究待辦不冒稱已開發，歷史測試不當本輪新通過 |
+| GPT（Codex，全站驗證與競品社群研究 20261109） | 全功能欄位／按鈕雙引擎偽資料、英文與20主題、錄音麥克風重驗；研究官方競品及公開Reddit／Dcard／PTT／商店評論，轉成有來源／驗收條件的執行待辦 | codex/market-ux-validation-20261109 → develop | 新增tests/manual/full_controls_themes_audit.py、tests/fixtures/market_ux*.py、docs/CODEX_MARKET_UX_20261109.md、docs/MARKET_UX_EXECUTION_20261109.json；docs/COMPLETE_LAUNCH_CHECKLIST.md／json只加研究待辦連結，保留177 ID與狀態。style.css只追加MARKET_UI_A11Y_20261109覆寫：avatar／底部分頁／summary／b20選項／profile-color／outline與reminder邊界及checkbox/radio；保留其他人原字元與業務樣式，不動app.js | e04a0a3 | 11/09 16:07 | 11/09 16:12 | 11/09 18:30 | 雙引擎基準巡檢進行中；20主題已重現多類邊界對比不足，追加限定CSS修正。11/07全域配色驗證列已超過24h，僅接續其過期驗證責任、保留舊列與未推內容；新待辦先查重再入清單 |
 | GPT（本輪，觸控與配色全域回歸） | 對 20 組主題與假資料表單擴大讀取實測問題細節；修正小型操作鈕的 44px 觸控範圍與可見焦點；以 Chromium/WebKit CI 檢查是否壓迫窄螢幕，避免刪掉不同用途入口 | develop | style.css **只限 `.mini-button,.mini-link,.button.secondary,.button.outline,.button,.input,.chip-button,.pet-switch,.observation-group,.panel-button,.account-ctl,.close,.reminder-button,.record-delete` 的主題邊界與刪除語意／焦點與 44px 覆寫（不動檔尾與其他人的業務樣式）**，tests/test_accessibility_basics.py、tests/test_webkit_smoke.py、tests/test_control_accessibility_audit.cjs、tests/test_record_delete.py（僅新增刪除邊界對比斷言）、docs/CODEX_UI_READABILITY_20261107.md；不碰 app.js、Claude generated 或 Grok 的 style.css 最尾端 | `6320512` | 11/07 04:20 | 11/07 04:20 | 本輪 | 已領取，等實測與回歸 |
 
 
@@ -57,6 +57,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| style.css僅檔尾追加MARKET_UI_A11Y_20261109；不覆蓋既有位元組、不改業務色與記錄／刪除狀態 | GPT（Codex，全站驗證與競品社群研究 20261109） | 基準重現avatar／導覽／summary／選項／提醒及原生選取邊界不足3:1。11/07配色責任已過24h；原鎖列保留作歷史，僅領取限定新覆寫 | 11/09 16:12 | 兩引擎驗證後解鎖，ETA18:30 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8。12:19 交接寫已釋放，表格列保留以免覆蓋；Cursor 本輪不改這些英文範圍 | 11/05 續作 | 完成後立即釋放 |
@@ -128,6 +129,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄（新的寫在最上面）
+
+- **11/09 16:12 GPT（Codex，全站驗證與競品社群研究 20261109） 追加限定CSS鎖**：11/07 04:20全域配色／觸控驗證列已逾24h，依規則接續此過期驗證責任，不刪原列或覆蓋未提交工作。僅在最新develop的style.css尾端追加獨立MARKET_UI_A11Y_20261109區塊，保留全部原字元及Grok月曆樣式；不動app.js／Claude英文。已由雙引擎當輪20主題重現邊界不足，完成後附前後報告與解鎖。
 
 - **11/09 02:18 GPT（Codex，五輪開發與英文驗收 20261109） 完成／釋放2鎖**：五輪50項已一次整合推develop `5764d2f374030cdef142d703ffb85ded94f00a26`，app blob `bca5c893f3f985bf07afdcff5c8f39c7f16dd2ff`與交接文件已從GitHub讀回吻合。功能逐項、版本／測試來源、50項實際欄位與按鈕、英文409入口／885click／357欄位、完整回歸首次失敗與修正重驗、最後錄音HTTP政策及原生合成測試，見[五輪交接](CODEX_FIVE_CYCLES_20261109.md)。50項不是50個推出清單ID完成；原生iPhone／真正Auth/RLS／母語者仍未驗。程式只新增CARE_WORKBENCH生成區塊，原App與Claude全部字串／功能位元組保留；新fixture掛點保留原測試，另最小修toast等待；Netlify只將mic禁用改本站self，其餘標頭／指令不變，未部署。釋放本代理app新區塊／fixture接線與Netlify兩把鎖；其他GPT／Grok／Claude列未刪。PR6草稿，13～18在02:13皆open／draft／未合併且head未變，未操作舊分支。
 
