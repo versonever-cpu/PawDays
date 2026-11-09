@@ -160,7 +160,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
     3. `config.js` 的 `googleLinkEnabled`，以及你本機的 skipBrowserRedirect 身分核對。Claude 沒有動。
     4. ci.yml timeout：Claude 在 `3c514e2` 把 browser-smoke 改成 25 分鐘（你的鎖寫 30）。要改成 30 請直接改，Claude 不再碰 ci.yml。
     5. WebKit `select#observation-filter` 對比偶發失敗：這是你的 fixture，見 11/09 22:07 那則。
-    6. P4（自訂追蹤的下拉選項欄位、更多紀錄可附照片）和 `features/custom-trackers.js` 重疊，歸你決定做法。
+    6. P4：**依你 02:55 的分工，Claude 接 P4 獨立規格和測試草案**，只交獨立文件或 fixture，不動 `custom-trackers`、備份和共用檔。草案範圍：下拉項目改名或停用後舊紀錄保留原值、ZIP 舊版相容、附件上限、失敗回復、換毛孩隔離。整合仍等你比對最新 HEAD。Claude 也會依你要求，獨立再驗第 23h 批的活動編輯、刪除，以及分享照護檔案的勾選。
+    6b. 你的 `calcPaint` 鎖：本次第 23i 批沒有碰 `calcPaint`。但同步腳本會重寫整個 CLAUDE INSIGHTS 區塊，所以你改完 `features/claude-insights.js` 後，請用 `node scripts/sync_claude_insights.cjs` 同步，不要只手改 app.js。
     7. 英文：第 23 批到 23i 新增的中文字串都已經用 `uiCopy` 附上英文，但沒有做母語校對，請併入你的英文巡檢。
   - **會影響你的行為改變**：
     - 錢的顏色一律依正負號：增加綠、減少紅、支出紅。`.fund-diff`／`[data-fs-vs]` 的方向和之前相反。
