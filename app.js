@@ -7937,6 +7937,23 @@ const dpBaseAction=handleAction;handleAction=async function(action,id,...rest){i
 const dpBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='displayPrefs')return dpSubmit(form);return dpBaseSubmit(form,submitter)};
 const dpBasePaint=b13Paint;b13Paint=function(root){dpBasePaint(root);try{dpPaint()}catch(e){insightReport(e)}};
 try{const st=dpRead().start;if(st!=='home'&&meta.tab==='home')meta.tab=st}catch{}
+/* ======================= Claude batch 23b: month summary and per-pet spending (owner picks P8/P9) ======================= */
+function fsMonthTotal(rows,month){return rows.filter(r=>insightMonthKey(r.occurred_on)===month).reduce((s,r)=>s+Number(r.amount_minor||0),0)}
+function fsPrevMonth(month){const [y,m]=month.split('-').map(Number);return m===1?(y-1)+'-12':y+'-'+String(m-1).padStart(2,'0')}
+function fsSummary(){const p=currentPet();if(!p)return '';const month=insightMonthKey(localDate()),rows=insightExpenses(),now=fsMonthTotal(rows,month),prev=fsMonthTotal(rows,fsPrevMonth(month)),diff=now-prev,cur=petCurrency(p);
+ const vs=!prev?uiCopy('上個月沒有支出','No spending last month'):diff===0?uiCopy('和上月一樣','Same as last month'):uiCopy('較上月 '+(diff>0?'+':'−')+formatMoney(Math.abs(diff),cur),(diff>0?'+':'−')+formatMoney(Math.abs(diff),cur)+' vs last month');
+ const cats={};rows.filter(r=>insightMonthKey(r.occurred_on)===month).forEach(r=>{const c=fundParts(r).cat||uiCopy('其他','Other');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)});
+ const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ const pets=meta.state.pets.filter(x=>petCurrency(x)===cur),per=pets.map(x=>[x,meta.state.fund_transactions.filter(r=>r.pet_id===x.id&&r.kind==='expense'&&validDate(String(r.occurred_on))&&insightMonthKey(r.occurred_on)===month).reduce((s,r)=>s+Number(r.amount_minor||0),0)]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+ return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月支出','This month'))+'</h3><div class="fs-total"><strong>'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
+  (top.length?'<ul class="fs-cats">'+top.map(([c,v])=>'<li><span>'+esc(c)+'</span><span>'+esc(formatMoney(v,cur))+' · '+Math.round(v/now*100)+'%</span><i style="width:'+Math.round(v/now*100)+'%"></i></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('本月還沒有支出','No spending yet this month'))+'</p>')+
+  (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('按毛孩','By pet'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(x.name)+'</span><span>'+esc(formatMoney(v,cur))+'</span><i style="width:'+Math.round(v/per.reduce((s,[,n])=>s+n,0)*100)+'%"></i></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.length>pets.length?'<p class="caption">'+esc(uiCopy('幣別不同的毛孩不列入比較','Pets with another currency are not compared'))+'</p>':''):'')+'</div>'}
+const fsBasePanel=insightFundPanel;
+insightFundPanel=function(...a){const base=fsBasePanel.apply(this,a);try{return fsSummary()+base}catch(e){insightReport(e);return base}};
+(function(){if(document.getElementById('fs-css'))return;const s=document.createElement('style');s.id='fs-css';s.textContent=
+ '.fs-total{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.fs-total strong{font-size:26px}.fs-total small{font-weight:700;color:var(--muted)}'+
+ '.fs-cats{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.fs-cats li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:14px}'+
+ '.fs-cats li i{flex-basis:100%;height:6px;border-radius:99px;background:var(--green);max-width:100%}.fs-sub{margin:12px 0 0;font-size:14px}';document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

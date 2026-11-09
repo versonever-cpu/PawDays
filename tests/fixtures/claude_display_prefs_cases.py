@@ -47,8 +47,21 @@ with tempfile.TemporaryDirectory() as td:
             # sex wording in the pet form
             ev("handleAction('editPet')") if ev("typeof INSIGHT_ACTIONS==='object'") else None
             if page.locator('#field-sex').count():assert page.locator('#field-sex option[value=male]').inner_text()=='男孩'
+            # P8/P9 month summary: one expense through the real form, plus last month's row and a second pet
+            ev("close();meta.tab='fund';render();handleAction('fundExpense')");f=page.locator('.modal form[data-form=fund]')
+            names=ev("[...document.querySelectorAll('.modal form[data-form=fund] [name]')].map(e=>e.name)");assert 'amount' in names,names
+            f.locator('[name=amount]').fill('300');f.evaluate('f=>f.requestSubmit()');page.wait_for_function("meta.state.fund_transactions.length===1")
+            pet=ev("meta.currentPet");prev=ev("(()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return localDate(d)})()")
+            ev(f"meta.state.fund_transactions.push({{id:'fx-prev',pet_id:'{pet}',kind:'expense',amount_minor:10000,occurred_on:'{prev}',note:'假資料上月'}});0")
+            ev("close();meta.tab='fund';render()");t=page.locator('[data-fund-summary]').inner_text()
+            assert '300' in t and '較上月 +' in t and '200' in t,t
+            assert page.locator('[data-fund-summary] [data-fs-pets]').count()==0  # only one pet
+            ev("handleAction('addPet')");modal().locator('[name=name]').fill('假資料二號');modal().locator('form[data-form=pet] button[type=submit]').click();page.wait_for_function("meta.state.pets.length===2")
+            ev(f"close();meta.currentPet='{pet}';meta.tab='fund';render()");t=page.locator('[data-fund-summary]').inner_text()
+            assert '按毛孩' in t and '假資料小麥' in t,t
+            assert ev("document.documentElement.scrollWidth<=innerWidth")
             # start tab after reload
-            page.reload();page.wait_for_function("meta.state.pets.length===1");assert ev("meta.tab")=='health',ev("meta.tab")
+            page.reload();page.wait_for_function("meta.state.pets.length===2");assert ev("meta.tab")=='health',ev("meta.tab")
             # Sunday default still unchanged for others
             ev("localStorage.removeItem('pawdays-display:'+appearanceScope());0");assert '<span>日</span><span>一</span>' in ev("calendarMemory()")
             assert not errors,errors
