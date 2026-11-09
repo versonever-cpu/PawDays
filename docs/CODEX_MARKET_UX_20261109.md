@@ -70,7 +70,30 @@
 
 基準theme掃描主要取modal；最終巡檢已優先取最上層原生dialog，避免誤量被遮住的表單。因此不把前後簽章數直接算成改善百分比。
 
-另新增12原始狀態×20主題回歸，包含真正的原生顏色dialog、checkbox Space切換／焦點、320/390/430及原始資料不變；從既有test_preferences_and_fund入口掛接，不刪原斷言。完整最後結果於交付前補入；未完成測試不列新通過。
+另新增12原始狀態×20主題回歸，包含真正的原生顏色dialog、checkbox Space切換／焦點、320/390/430及原始資料不變；從既有test_preferences_and_fund入口掛接，不刪原斷言。兩引擎均已通過。200%文字與錄音／文件專用控制項由原有掛接案例另驗，不宣稱新12狀態fixture涵蓋所有200%組合。
+
+### 最後驗證結果（11/09 17:22台灣時間）
+
+可逐筆查核的[證據JSON](CODEX_MARKET_UX_EVIDENCE_20261109.json)保留每次控制／欄位操作、未操作原因、20主題統計、原始失敗與修正後結果，以及app／CSS雜湊。數字代表操作次數及重複掃描狀態，不是不同按鈕或不同功能數。
+
+| 結果 | Chromium | WebKit |
+|---|---:|---:|
+| 控制走訪／真正點按 | 409／885 | 409／885 |
+| 真正欄位操作 | 357 | 357 |
+| 收集狀態×主題／掃描數 | 581×20／11,620 | 581×20／11,620 |
+| 最後介面中文／頁面錯誤／操作失敗 | 0／0／0 | 0／0／0 |
+| 最後非重複候選的可及性問題簽章 | 0 | 0 |
+| 完整runner／CI同版指令 | 151/151通過 | 首輪90/92；兩個失敗已修正並完整重測各自掛接案例通過 |
+
+完整runner開始時HEAD為c34b541，受測app／style自此未變；原精確配色測試217174b、WebKit版面等待ed17ae6、提示等待d60b243屬測試修正。最終操作巡檢的腳本快照分別為Chromium 2ba3cfd與WebKit 8354254，兩份報告的app／style雜湊相同。新巡檢遇到非重複主題問題時也會以失敗結束，不只印出報告。
+
+首輪與修正過程沒有抹去：
+
+- WebKit smoke首輪在light/clay/soft量到部分按鈕0高度；原案例單獨重跑300狀態通過。只加兩次requestAnimationFrame等待後再跑300狀態通過，原44px斷言全部保留。
+- WebKit test_record_delete內的舊insights案例在100ms提示斷言失敗，原碼單獨重跑也重現。事件診斷確認真點擊與未儲存保護生效；改成最多5秒等原提示，保留healthEdit未被取代與原訊息斷言。整支test_record_delete及其全部Claude掛接案例WebKit重新通過；同一insights／英文掛接案例Chromium另測通過。
+- Chromium巡檢前兩輪各有一欄超過原1秒期限（st_dry單選／kind下拉）；最後統一短操作為5秒，保留15秒儲存等待、真填值斷言與非同步動作完成等待。WebKit原巡檢曾被尚未完成的動作彈窗擋住，加入完成等待後全巡檢通過。一份過渡腳本曾主動中止重啟，沒有列為通過；全部首敗詳情在證據JSON。
+
+另通過既有18支本機PGlite及Claude新增的正式套用順序案例；合併後重跑受影響v33／順序兩支，僅操作隔離本機。四個node語法檢查、八份產生區塊同步檢查、秘密／依賴掃描、清單一致性、版本一致性與Netlify本機建置均通過；dist恰為10個允許公開的檔，逐一與來源位元組相同。未把本機通過宣稱為新GitHub CI成功。
 
 錄音設定本輪依現行microphone=(self)重新驗證，不重複把上輪已修的標頭當本輪新修：真正HTTP標頭、原生Chromium MediaRecorder使用合成音源；WebKit原生裝置權限未驗，模擬案例與政策契約分列。main／部署／正式庫／付費保持原授權界線。
 
@@ -126,3 +149,7 @@
 ## Claude續作交接
 
 先fetch最新develop與AGENT_WORKBOARD再領檔，不覆蓋本輪CSS區塊或177主項。依MR編號查來源、既有能力與驗收；先P0資料出口／防重／提醒／裝置，沒有新規格授權就不碰正式SQL、付費或公開連結。每項完成需連正常與失敗流程證據；未做項目繼續保留待驗，不能把24項研究列當24個新功能已完成。
+
+本輪整合基底為dfe46364500e14c2bb963f91b3fb055eb5860316；最終交付SHA與推送後回讀結果見[工作板目前基準](AGENT_WORKBOARD.md)。產品修正c34b541；app blob仍為bca5c893f3f985bf07afdcff5c8f39c7f16dd2ff，沒有重寫Claude／Grok函式。只新增CSS尾端MARKET_UI_A11Y_20261109、獨立fixture／audit／研究與證據檔，既有prefs入口只加掛點，另三支測試只保留原斷言調整等待或精確新邊框。Claude MARKET CARE與正式庫工作列仍由原代理處理。
+
+重跑入口：`WEBKIT=0 bash tests/run_all_local.sh`；`PAWDAYS_BROWSER=webkit python3 tests/test_webkit_smoke.py`；`PAWDAYS_BROWSER=webkit python3 tests/test_record_delete.py`；兩引擎各執行`python3 tests/manual/full_controls_themes_audit.py --out /tmp/english-ENGINE.json --theme-out /tmp/themes-ENGINE.json --max 0`，引擎由PAWDAYS_BROWSER指定。這輪環境為Playwright 1.64.1、Chromium 154.0.8037.57及WebKit 27.2；須先安裝對應瀏覽器與本機測試依賴。原生麥克風／iPhone／兩個正式帳號等未驗範圍保持上述限制，不因本輪而勾177主項。
