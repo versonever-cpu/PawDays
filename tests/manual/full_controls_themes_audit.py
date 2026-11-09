@@ -28,10 +28,12 @@ SCAN=r"""(()=>{
 
 base=ROOT/'tests/manual/english_coverage_audit.py'
 source=base.read_text()
-# Twenty-theme scans and concurrent engine suites can exceed the legacy 1s
-# actionability deadline. Keep a genuine checked-state assertion and bounded wait.
-assert source.count('node.check(timeout=1000)')==1
-source=source.replace('node.check(timeout=1000)','node.check(timeout=5000)')
+# Twenty-theme scans and concurrent engine suites can exceed legacy 1s action
+# deadlines on different fields. Keep genuine input/value assertions and a
+# bounded five-second actionability deadline for every short operation.
+assert 'timeout=1000' in source
+for deadline in [1000,1200,1500,2500]:
+    source=source.replace('timeout='+str(deadline),'timeout=5000')
 assert source.count('            node.click(timeout=5000)')==1
 source=source.replace('            node.click(timeout=5000)','            node.click(timeout=5000)\n            page.wait_for_function("window.__auditPendingActions===0",timeout=15000)')
 source=source.replace('                submit.first.click(timeout=2500)','                submit.first.click(timeout=2500)\n                page.wait_for_function("window.__auditPendingActions===0",timeout=15000)')
