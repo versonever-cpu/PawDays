@@ -15,6 +15,7 @@ run node tests/audit_frontend_privacy.cjs
 run node tests/test_delete_account_plan.mjs
 run node tests/test_webpush_crypto.mjs
 run node tests/test_sw_push.cjs
+run node scripts/sync_claude_market_care.cjs --check
 run node scripts/sync_custom_trackers.cjs --check
 run node tests/test_custom_trackers_contract.cjs
 run node tests/check_v25_patch_pglite.mjs

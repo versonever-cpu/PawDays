@@ -1,6 +1,8 @@
 // Long-tail English copy for the English-native layer (Claude 11/07). Source of truth; synced into app.js
 // by scripts/sync_english_native.cjs. Keys are the exact Chinese text the app shows; "#" stands for a number.
 const PAWDAYS_EN_STRINGS={
+ "待辦進度怎麼算":"How task progress is counted",
+ "用藥按各次時段計算；照護依本期每次次數分開列出，跨天項目會標示本期與完成日期。未知、未觀察及略過不算完成。回診另列在首頁。":"Each medication time slot counts separately. Care tasks list each completion required for the current period; tasks spanning dates show the period and completion dates. Unknown, not observed and skipped entries do not count as completed. Follow-up visits appear separately on Home.",
  "數值":"Number",
  "勾選":"Checkbox",
  "文字":"Text",
