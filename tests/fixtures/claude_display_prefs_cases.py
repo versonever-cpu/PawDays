@@ -99,6 +99,13 @@ with tempfile.TemporaryDirectory() as td:
             txt=hc.inner_text();assert '9.07 kg' in txt and '今天' in txt and '支出' in txt,txt
             hc.locator('[data-action=quickWeight]').click();page.wait_for_selector('.modal form[data-form=quickWeight]');ev("close()")
             assert ev("document.documentElement.scrollWidth<=innerWidth")
+            # P13 density through the real sheet: compact, 1 line, one-column home cards
+            ev("handleAction('displayPrefs')");f=page.locator('form[data-form=displayPrefs]')
+            f.locator('input[name=density][value=compact]').check();f.locator('input[name=lines][value="1"]').check();f.locator('input[name=cards][value="1"]').check();f.evaluate('f=>f.requestSubmit()')
+            page.wait_for_function("document.documentElement.dataset.dpDensity==='compact'&&document.documentElement.dataset.dpLines==='1'")
+            ev("close();meta.tab='home';render()");page.wait_for_selector('#screen [data-home-cards]')
+            assert len(ev("getComputedStyle(document.querySelector('.hc-grid')).gridTemplateColumns").split())==1
+            ev("localStorage.removeItem('pawdays-display:'+appearanceScope());render()");page.wait_for_function("document.documentElement.dataset.dpDensity==='normal'")
             # start tab after reload
             ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({start:'health'}));0");page.reload();page.wait_for_function("meta.state.pets.length===2");assert ev("meta.tab")=='health',ev("meta.tab")
             # Sunday default still unchanged for others
