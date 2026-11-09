@@ -10967,7 +10967,7 @@ if(typeof document!=='undefined')PawDaysWorkbench.install();
 const MC_BUCKET='pawdays-documents',MC_SOON_DAYS=30;
 const mcState={docs:new Map(),loading:new Set(),failed:new Set()};
 function mcScope(){return JSON.stringify([meta.mode,meta.user?.id||null])}
-function mcReport(e){try{insightReport(e)}catch{console.error(e)}}
+function mcReport(e){try{insightReport(e)}catch{}}
 function mcDaysTo(date){return dayNumber(date)-dayNumber(localDate())}
 function mcDueText(date){const n=mcDaysTo(date);return n<0?uiCopy('已過期 '+(-n)+' 天','Expired '+(-n)+' days ago'):n===0?uiCopy('今天到期','Expires today'):uiCopy(n+' 天後到期','Expires in '+n+' days')}
 function mcHHMM(iso){const d=new Date(iso);return Number.isNaN(d.getTime())?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
@@ -11020,7 +11020,9 @@ function mcDocTypeName(k,zh){return uiCopy(zh,{vaccine:'Vaccine record',microchi
 async function mcCloudDocAction(action,id){
  const pet=currentPet();if(!pet)throw Error(uiCopy('請先建立毛孩','Add a pet first'));
  if(mcSharedBlock(pet))return;
- const list=await mcLoadDocs(pet,action==='petDocuments');
+ let list;try{list=await mcLoadDocs(pet,action==='petDocuments')}catch{
+  /* Show the failure in the sheet with a retry, instead of an error toast over whatever was open. */
+  return modal(uiCopy('毛孩文件','Pet documents'),'<div class="card-note" role="alert" data-mc-doc-error>'+esc(uiCopy('暫時讀不到雲端文件，資料沒有變更。請確認網路後再試一次。','Cloud documents could not be loaded; nothing was changed. Check the connection and try again.'))+'</div><button type="button" class="button wide" data-action="petDocuments">'+esc(uiCopy('再試一次','Try again'))+'</button>')}
  if(action==='petDocuments'){
   return modal(uiCopy(pet.name+' 的文件',pet.name+'’s documents'),'<p class="smallprint">'+esc(uiCopy('疫苗證明、晶片登記、保險單、健檢報告，PDF 或照片都可以。每份 10 MB 以內，每隻最多 '+DOC_MAX_PER_PET+' 份；可填到期日，首頁會在 30 天內提醒。','Vaccine records, microchip, insurance and check-ups as PDF or photo. Up to 10 MB each and '+DOC_MAX_PER_PET+' per pet; add an expiry date and Home reminds you 30 days ahead.'))+'</p>'+
    (list.length<DOC_MAX_PER_PET?'<button class="button wide" data-action="docAdd">＋ '+esc(uiCopy('新增文件','Add document'))+'</button>':'<p class="card-note">'+esc(uiCopy('已達上限，請先刪除不需要的文件。','Limit reached; delete a document first.'))+'</p>')+
@@ -11080,17 +11082,18 @@ function mcExpiryField(root){
  const sheet=form.closest('.modal');if(sheet&&!form.dataset.mcTouched)try{sheet._initial=modalDraftSnapshot(sheet)}catch{}
 }
 
-/* 4. Undoing a taken dose asks first and shows when (and, in a shared family, by whom) it was recorded. */
+/* 4. Undoing a dose that ANOTHER family member recorded asks first and shows when and by whom, so a second person does not
+   reopen it and give it again. Doses you recorded yourself keep the owner-specified one-tap green-button undo. */
 function mcDoseTarget(action,id,slot){
  let date=localDate();if(action==='doseOn'){const parts=String(slot||'').split('|');date=parts[0];slot=parts[1]??''}
  const m=owned('medications').find(x=>x.id===id);if(!m||!validDate(date)||!medDueOn(m,date))return null;
  const slots=medSlots(m,date);if(slot===undefined&&slots.length===1)slot=slots[0];if(!slots.includes(slot))return null;
- const log=doseLog(m,date,slot);return log?.status==='taken'?{m,date,slot,log}:null;
+ const log=doseLog(m,date,slot);if(log?.status!=='taken'||meta.mode!=='cloud'||!log.recorded_by||log.recorded_by===meta.user?.id)return null;return {m,date,slot,log};
 }
 function mcDoseConfirm(action,id,slot,t){
  const who=recorderName(t.log),at=mcHHMM(t.log.given_at||t.log.created_at);
  const info=[t.date,t.slot||uiCopy('未指定時段','no set time'),at?uiCopy('記錄於 '+at,'recorded at '+at):'',who?uiCopy('記錄者：'+who,'by '+who):''].filter(Boolean).join(' · ');
- return modal(uiCopy('取消「已吃藥」？','Undo “Given”?'),'<div class="card-note" role="alert" data-mc-undo>'+esc(uiCopy('「'+t.m.name+'」這個時段已記錄為已吃藥（'+info+'）。取消後會變回待吃藥。請先確認沒有家人已經給過，避免重複給藥。','“'+t.m.name+'” is already recorded as given ('+info+'). Undoing marks it pending again. Check that no one in the family already gave it, to avoid a double dose.'))+'</div>'+
+ return modal(uiCopy('取消「已吃藥」？','Undo “Given”?'),'<div class="card-note" role="alert" data-mc-undo>'+esc(uiCopy('「'+t.m.name+'」這個時段是家人記錄的已吃藥（'+info+'）。取消後會變回待吃藥，可能造成重複給藥；請先和記錄的家人確認。','A family member recorded “'+t.m.name+'” as given ('+info+'). Undoing marks it pending again and could lead to a double dose; check with them first.'))+'</div>'+
   '<button type="button" class="button danger wide" data-action="mcDoseUndo" data-id="'+esc(id)+'" data-slot="'+esc(JSON.stringify([action,slot===undefined?null:slot]))+'">'+esc(uiCopy('確定取消已吃藥','Yes, undo'))+'</button><button type="button" class="button outline wide" data-action="mcClose">'+esc(uiCopy('保留已吃藥','Keep as given'))+'</button>');
 }
 

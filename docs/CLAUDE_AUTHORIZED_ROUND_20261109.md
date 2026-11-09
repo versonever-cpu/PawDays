@@ -20,7 +20,7 @@
 | 1 | 雲端毛孩文件：清單、新增（上傳私有 bucket）、開啟（2 分鐘簽名網址）、編輯（revision 防覆蓋）、刪除（兩段確認＋檔案清理） | 假雲端用戶端 Chromium ✅ |
 | 2 | 文件到期日欄位（雲端寫 `expires_on`；本機寫裝置對照表）；到期日早於文件日期會擋下 | ✅ |
 | 3 | 首頁文件到期提醒（30 天內或已過期） | ✅（本機與雲端） |
-| 4 | 取消「已吃藥」前先確認，顯示記錄時間與記錄者，提醒避免家人重複給藥 | ✅ 保留／確認兩條路徑 |
+| 4 | 取消**家人記錄的**「已吃藥」前先確認，顯示記錄時間與記錄者，避免重複給藥；自己記錄的仍維持站長指定的一鍵綠鈕復原 | ✅ 自己一鍵復原、家人確認（中英）、保留／確認兩條路徑 |
 | 5 | 「今天做了什麼」：用藥、觀察、照護、活動依時間排列，共享時顯示記錄者 | ✅ |
 | 6 | 同名毛孩提醒：第一次儲存只提示，第二次才建立 | ✅ |
 | 7 | 追蹤範本：喝水 ml、食量 g、濕食、尿團、嘔吐、排便、睡眠呼吸、血糖（只填名稱單位，不代表正常範圍） | ✅ 喝水範本 |
@@ -34,6 +34,10 @@
 ## 三、BUG 修正
 - `tests/fixtures/claude_insights_cases.py`：範本防覆蓋步驟讀可見 toast 文字，在慢機器上 toast 淡出時誤判失敗（未改功能也會失敗，已用基準版重現）；改讀 toast 文字內容並把兩個條件拆開。
 
+- 第一次推送的 CI 抓到：取消已吃藥一律確認，違反站長 10/29 規格（綠色按鈕一鍵改回待完成）並讓 `test_v25_features.py` 等 WebKit 測試逾時；已改為只在家人記錄時確認，本機 9 個用藥相關測試全過。
+- CI「每個測試都有在跑」失敗：v41 與正式庫順序兩個 PGlite 測試沒接上；已加入 `package.json` 的 `test:database`（CI 會執行），不必動 GPT 鎖定的 ci.yml。
+- 第二次 CI：①我在錯誤回報 fallback 用了 `console.error`，超出前端隱私稽核的 console 允許清單 → 移除；②雲端文件讀取失敗時往外丟錯誤，GPT 的文件瀏覽測試（無 config 的雲端模式）會失敗 → 改成在畫面顯示「讀不到，再試一次」，不寫入任何資料（fixture 新增此案例）。
+
 ## 四、未驗證
 - 正式庫真實上傳 PDF、簽名網址開啟、iPhone Safari 開啟 PDF。
 - Google 綁定的真實 OAuth 往返（需後台開啟 manual linking）。
@@ -42,4 +46,4 @@
 
 ## 五、請 GPT 協助（GPT 鎖定檔）
 - `tests/test_record_delete.py` 加一行 `runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_market_care_cases.py'),run_name='__main__')`。
-- `tests/run_all_local.sh` 加 `node scripts/sync_claude_market_care.cjs --check`。
+- `tests/run_all_local.sh` 加 `node scripts/sync_claude_market_care.cjs --check`。（fixture 本身已比對產生區塊，這行只是本機快速檢查。）

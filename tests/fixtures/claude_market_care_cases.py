@@ -18,7 +18,7 @@ CLOUD="""()=>{
  const match=(row,f)=>f.every(([k,v])=>row[k]===v);
  const builder=table=>{const c={table,op:'select',filters:[],payload:null};const q={
   select(){if(c.op==='select')c.op='select';return q},insert(p){c.op='insert';c.payload=p;return q},update(p){c.op='update';c.payload=p;return q},delete(){c.op='delete';return q},
-  eq(k,v){c.filters.push([k,v]);return q},order(){return q},
+  eq(k,v){c.filters.push([k,v]);return q},order(){return q},single(){return q},maybeSingle(){return q},limit(){return q},is(){return q},
   then(res,rej){window.__calls.push(c);let out={data:[],error:null};
    if(table==='pet_documents'){
     if(c.op==='select')out={data:window.__docs.filter(r=>match(r,c.filters)),error:null};
@@ -65,18 +65,14 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate("meta.currentPet=meta.state.pets[0].id;saveGuest();close();meta.tab='home';render()")
             print('PASS 6 same-name pet warning, second press saves')
 
-            # 4. Undo a taken dose asks first (time shown) and only the confirm button undoes it.
+            # 4. A dose you recorded yourself keeps the one-tap green-button undo (owner spec); the family case is tested in cloud below.
             page.evaluate("""()=>{const now=new Date().toISOString(),p=currentPet();meta.state.medications.push({id:'m1',pet_id:p.id,name:'假保健品',dose:'',instructions:'',active:true,repeat_kind:'daily',repeat_interval:1,dose_times:['08:00'],reminder_time:'08:00',alarm_offsets:[0],created_at:now});saveGuest();render()}""")
             slot=page.evaluate("medSlots(meta.state.medications[0])[0]")
             page.evaluate(f"handleAction('dose','m1',{slot!r})");page.wait_for_function("meta.state.medication_logs.some(l=>l.status==='taken')")
-            page.evaluate(f"handleAction('dose','m1',{slot!r})");page.wait_for_selector('.modal [data-mc-undo]')
-            assert '假保健品' in modal().inner_text() and page.evaluate("meta.state.medication_logs.some(l=>l.status==='taken')"),'confirm must not undo by itself'
-            modal().locator('[data-action=mcClose]').click();page.wait_for_timeout(100)
-            assert page.evaluate("meta.state.medication_logs.some(l=>l.status==='taken')"),'keep must keep the dose'
-            page.evaluate(f"handleAction('dose','m1',{slot!r})");modal().locator('[data-action=mcDoseUndo]').click()
-            page.wait_for_function("!meta.state.medication_logs.some(l=>l.status==='taken')")
+            page.evaluate(f"handleAction('dose','m1',{slot!r})");page.wait_for_function("!meta.state.medication_logs.some(l=>l.status==='taken')")
+            assert page.locator('.modal [data-mc-undo]').count()==0,'own dose must not ask'
             page.evaluate(f"handleAction('dose','m1',{slot!r})");page.wait_for_function("meta.state.medication_logs.some(l=>l.status==='taken')")
-            print('PASS 4 undo dose asks first; keep keeps it; confirm undoes it')
+            print('PASS 4a own dose keeps one-tap undo')
 
             # 5. Today's log lists the dose with its recorded time.
             page.evaluate("close()");page.locator('[data-mc-home] [data-action=mcTodayLog]').click()
@@ -128,7 +124,6 @@ with tempfile.TemporaryDirectory() as td:
             # English copy for the new UI.
             page.evaluate("close();meta.currentPet=meta.state.pets[0].id;localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');meta.tab='home';render()")
             assert 'What’s next' in page.locator('[data-mc-home]').inner_text() and 'Expires in 10 days' in page.locator('[data-mc-expiring]').inner_text()
-            page.evaluate(f"handleAction('dose','m1',{slot!r})");assert 'Undo' in modal().inner_text()
             page.evaluate("close();localStorage.removeItem('pawdays-locale:'+appearanceScope())")
             print('PASS English copy for new UI')
 
@@ -155,6 +150,29 @@ with tempfile.TemporaryDirectory() as td:
             assert page.evaluate("__docs.length")==1,'ask must not delete';modal().locator('[data-action=docDeleteNow]').click()
             page.wait_for_function("__docs.length===0");assert page.evaluate("__calls.some(c=>c.rpc==='pawdays_storage_cleanup_confirm')")
             print('PASS cloud documents add/failed-upload cleanup/open/stale edit/edit/delete')
+
+            # 4. A dose a family member recorded asks before undoing, shows time and recorder; keep keeps it; confirm calls the normal undo.
+            page.evaluate("""()=>{const now=new Date().toISOString(),today=localDate();meta.sharing={available:true,rows:[{pet_id:'p-own',owner_id:'u-owner',member_id:'u-member',display_name:'媽媽',can_dose:true,created_at:now}]};
+             meta.state.medications.push({id:'cm1',pet_id:'p-own',owner_id:'u-owner',name:'假雲端保健品',dose:'',instructions:'',active:true,repeat_kind:'daily',repeat_interval:1,dose_times:['08:00'],reminder_time:'08:00',alarm_offsets:[0],created_at:now});
+             const slot=medSlots(meta.state.medications.at(-1))[0];
+             meta.state.medication_logs.push({id:'cl1',pet_id:'p-own',owner_id:'u-owner',recorded_by:'u-member',medication_id:'cm1',dose_on:today,dose_time:slot||null,status:'taken',given_at:new Date(Date.now()-3600e3).toISOString(),created_at:now});render()}""")
+            cslot=page.evaluate("medSlots(meta.state.medications.find(m=>m.id==='cm1'))[0]")
+            page.evaluate(f"handleAction('dose','cm1',{cslot!r})");page.wait_for_selector('.modal [data-mc-undo]')
+            u=modal().locator('[data-mc-undo]').inner_text();assert '假雲端保健品' in u and '家人' in u and ':' in u,u
+            modal().locator('[data-action=mcClose]').click();page.wait_for_timeout(100)
+            assert page.evaluate("meta.state.medication_logs.find(l=>l.id==='cl1').status")=='taken'
+            page.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en')");page.evaluate(f"handleAction('dose','cm1',{cslot!r})")
+            assert 'A family member recorded' in modal().inner_text();page.evaluate("close();localStorage.removeItem('pawdays-locale:'+appearanceScope())")
+            page.evaluate("__calls.length=0")
+            page.evaluate(f"handleAction('dose','cm1',{cslot!r})");modal().locator('[data-action=mcDoseUndo]').click()
+            page.wait_for_function("__calls.some(c=>c.table==='medication_logs')")  # the normal undo write was sent to the fake client
+            print('PASS 4b family-recorded dose asks first (zh/en); keep keeps it; confirm calls the normal undo')
+
+            # Cloud documents that cannot load show a retry sheet instead of an error, and nothing is written.
+            page.evaluate("close();window.__realGet=getClient;getClient=async()=>{throw Error('offline')};0");page.evaluate("handleAction('petDocuments')")
+            assert modal().locator('[data-mc-doc-error]').count()==1 and modal().locator('[data-action=petDocuments]').count()==1
+            page.evaluate("getClient=__realGet;close()")
+            print('PASS cloud documents load failure shows retry')
 
             # Shared pet: documents are owner-only.
             page.evaluate("close();meta.state.pets.push({id:'p-shared',owner_id:'u-other',name:'共享假狗',species:'dog',joined_on:'2025-01-01'});meta.currentPet='p-shared';render()")
