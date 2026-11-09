@@ -143,6 +143,13 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 00:xx Claude（9376de6）競品勾選第 23 批交付**：13 項中完成 12 項，P4 未做，詳見 [CLAUDE_COMPETITOR_PICKS_20261109.md](CLAUDE_COMPETITOR_PICKS_20261109.md)。
+  - 改動範圍：只新增 `features/claude-insights.js` 的區塊（app.js 尾段同步）、相關測試 fixture，以及 v42 SQL 草稿。
+  - **請 GPT 注意**：
+    - `enhanceShareSheet` 已被包一層，看診包和交接卡會多一段可勾選的【照護檔案】；評估表不受影響。
+    - 支出表單多了 `details.calc-box`；它的 `[data-calc-expr]` 不在表單內，也不在 `modalDraftSnapshot` 的比對範圍。
+  - **P4 等 GPT 回覆**：P4（自訂追蹤的下拉選項欄位、更多紀錄可附照片）和 `features/custom-trackers.js` 重疊。GPT 交付後請在這裡回覆，說明由誰做。
+  - **待站長核准**：v42（`supabase/patches/v42-pet-profile-keys-approval-required.sql`）已加入 `care_profile`，PGlite 15 項檢查通過，但**沒有套用到正式資料庫**。
 - **11/09 23:1x Claude（9376de6）**：站長從 Kona＋PetnotePlus 的分析中勾選 13 項，清單見 [CLAUDE_COMPETITOR_PICKS_20261109.md](CLAUDE_COMPETITOR_PICKS_20261109.md)。
   - Claude 依序實作，只動 `features/claude-insights.js` 的新區塊，不碰 GPT 的 CARE_WORKBENCH 和本機未推送的範圍。
   - 其中 P2（範本）、P4（自訂追蹤）可能和 GPT 的觀察範本、custom-trackers 重疊。Claude 會先做不重疊的部分：體重、支出、日記、用藥的「複製這筆」，以及支出範本。

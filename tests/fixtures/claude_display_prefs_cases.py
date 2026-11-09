@@ -110,6 +110,34 @@ with tempfile.TemporaryDirectory() as td:
             ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({start:'health'}));0");page.reload();page.wait_for_function("meta.state.pets.length===2");assert ev("meta.tab")=='health',ev("meta.tab")
             # Sunday default still unchanged for others
             ev("localStorage.removeItem('pawdays-display:'+appearanceScope());0");assert '<span>日</span><span>一</span>' in ev("calendarMemory()")
+            # P5/P6/P7 care profile through the real sheet (fake answers only)
+            ev("close();meta.tab='health';render()");tile=page.locator('#screen [data-cl-tools=top] [data-action=careProfile]');tile.wait_for()
+            assert '0／20' in tile.inner_text(),tile.inner_text()
+            tile.click();f=page.locator('.modal form[data-form=careProfile]');f.wait_for()
+            q=lambda name:f.locator('fieldset.cp-q',has=page.locator('legend',has_text=name))
+            q('體態').locator('label.cp-opt',has_text='標準').click();q('牙齒').locator('label.cp-opt',has_text='輕微牙結石').click()
+            assert f.locator('.cp-opt span').first.bounding_box()['height']>=44
+            f.locator('summary',has_text='疾病').click();q('已知狀況').locator('label.cp-opt',has_text='關節').click();q('已知狀況').locator('label.cp-opt',has_text='皮膚').click()
+            q('基礎疫苗').locator('label.cp-opt',has_text='不知道').click();f.locator('[name=note]').fill('假資料：雞肉過敏')
+            f.evaluate('f=>f.requestSubmit()');page.wait_for_function("currentPet().profile_details?.care_profile?.baseline?.body==='標準'")
+            cp=ev("currentPet().profile_details.care_profile")
+            assert cp['health']['conditions']==['關節','皮膚'] and cp['health']['core_vaccine']=='不知道' and cp['note']=='假資料：雞肉過敏' and cp['as_of'],cp
+            page.wait_for_function("document.querySelector('#screen [data-action=careProfile]')?.textContent.includes('4／20')")
+            # reopen keeps answers; tampered values are ignored on read
+            ev("handleAction('careProfile')");f=page.locator('.modal form[data-form=careProfile]');assert f.locator('input[name="baseline.body"][value=標準]').is_checked();ev("close()")
+            ev("currentPet().profile_details.care_profile.baseline.coat='<b>x</b>';0");assert ev("cpGet().baseline.coat===undefined")
+            # vet pack: own tickable 【照護檔案】 section
+            ev("handleAction('careHandoff')");box=page.locator('.modal #care-handoff-text');box.wait_for();t=box.input_value()
+            assert '【照護檔案】' in t and '體態：標準' in t and '基礎疫苗：不知道' in t and '已知狀況（可複選）：關節、皮膚' in t,t
+            assert t.count('【照護檔案】')==1
+            part=page.locator('.modal label',has_text='照護檔案').locator('[data-share-part]');assert part.count()==1
+            page.locator('.modal .share-options summary').click();part.uncheck();page.wait_for_timeout(100)
+            assert '【照護檔案】' not in box.input_value();ev("close()")
+            # English wording
+            ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');0");en=ev("cpLines()")
+            assert '【Care profile】' in en and 'Body condition: Healthy' in en and 'Known conditions: Joints, Skin' in en and 'Core vaccines: Don’t know' in en,en
+            ev("handleAction('careProfile')");assert page.locator('.modal form[data-form=careProfile] button[type=submit]').inner_text()=='Save care profile';ev("close()")
+            ev("localStorage.removeItem('pawdays-locale:'+appearanceScope());0")
             assert not errors,errors
             print('PASS display preferences: start tab, Monday weeks, age to days, boy/girl wording')
             browser.close()

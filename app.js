@@ -8062,6 +8062,69 @@ const hcBasePaint=b13Paint;b13Paint=function(root){hcBasePaint(root);try{hcPaint
  '.hc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hc-card{border:1.5px solid var(--btn-edge,var(--green));border-radius:14px;padding:8px 10px;display:grid;gap:2px;min-width:0}'+
  '.hc-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--muted)}.hc-card strong{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hc-card small{color:var(--muted)}'+
  '.hc-add{min-width:44px;min-height:44px;border-radius:999px;border:0;background:var(--green);color:var(--action-ink,#fff);font-size:20px;font-weight:800;margin:-6px -6px -6px 0}';document.head.append(s)})();
+/* ======================= Claude batch 23g: care profile (owner picks P5/P6/P7) =======================
+   One sheet of tap-to-choose answers stored in pets.profile_details.care_profile (records only, no scoring or diagnosis).
+   Cloud accounts need v42 (see docs/CLAUDE_BATCH22_SUPPLIES_20261109.md); until then supCloudError explains the refusal.
+   Answers are added once to the vet pack / handoff text when those sheets open. */
+const CP_U=['不確定','Not sure'];
+const CP_DEF=[
+ ['baseline',['🩺 健康基準（建檔當下）','🩺 Health baseline'],[
+  ['body',['體態','Body condition'],[['過瘦','Underweight'],['標準','Healthy'],['過重','Overweight'],CP_U]],
+  ['coat',['毛況','Coat'],[['很好','Good'],['普通','Fair'],['較差','Poor'],CP_U]],
+  ['teeth',['牙齒','Teeth'],[['乾淨','Clean'],['輕微牙結石','Some tartar'],['牙結石或口臭','Tartar or bad breath'],['沒檢查過','Never checked']]],
+  ['eyes',['眼睛耳朵','Eyes & ears'],[['正常','Normal'],['偶爾分泌物','Occasional discharge'],['常有狀況','Frequent issues'],CP_U]],
+  ['lumps',['腫塊','Lumps'],[['沒有','None'],['有','Yes'],CP_U]],
+  ['mobility',['行動','Mobility'],[['正常','Normal'],['有點僵硬','A little stiff'],['明顯不便','Clearly limited'],CP_U]]]],
+ ['lifestyle',['🏃 作息與飲食','🏃 Routine & diet'],[
+  ['activity',['活動量','Activity'],[['低','Low'],['中','Moderate'],['高','High']]],
+  ['walks',['每天散步','Walks a day'],[['0','0'],['1','1'],['2','2'],['3 次以上','3+']]],
+  ['personality',['個性','Personality'],[['很親人','Very friendly'],['普通','Average'],['怕生','Shy'],['容易緊張','Easily stressed']]],
+  ['alone',['平常獨處','Usually alone'],[['很少','Rarely'],['2 小時內','Under 2 h'],['2～4 小時','2–4 h'],['4～8 小時','4–8 h'],['8 小時以上','8 h+']]],
+  ['food',['主食','Main food'],[['乾糧','Dry'],['濕食','Wet'],['生食','Raw'],['自煮','Home-cooked'],['混合','Mixed']],'multi'],
+  ['meals',['每天幾餐','Meals a day'],[['1','1'],['2','2'],['3','3'],['自由取食','Free-fed']]],
+  ['food_allergy',['食物過敏','Food allergies'],[['沒有','None'],['有','Yes'],CP_U]]]],
+ ['health',['💊 疾病、用藥與疫苗概況','💊 Conditions, medicines & vaccines'],[
+  ['conditions',['已知狀況（可複選）','Known conditions'],[['關節','Joints'],['糖尿病','Diabetes'],['腎臟','Kidneys'],['心臟','Heart'],['皮膚','Skin'],['過敏','Allergies'],['甲狀腺','Thyroid'],['體重','Weight'],['都沒有','None']],'multi'],
+  ['supplements',['吃保健品','Supplements'],[['有','Yes'],['沒有','No'],CP_U]],
+  ['parasite',['驅蟲／除蚤','Parasite prevention'],[['定期','Regular'],['不定期','Sometimes'],['沒有','None'],CP_U]],
+  ['reaction',['藥物不良反應','Bad reactions to medicine'],[['沒有','None'],['有過','Yes'],CP_U]],
+  ['core_vaccine',['基礎疫苗','Core vaccines'],[['有','Yes'],['沒有','No'],['不知道','Don’t know']]],
+  ['rabies',['狂犬病疫苗','Rabies vaccine'],[['有','Yes'],['沒有','No'],['不知道','Don’t know']]],
+  ['checkup',['上次健檢','Last check-up'],[['半年內','Within 6 months'],['6～12 個月','6–12 months'],['超過一年','Over a year'],['不記得','Don’t remember']]]]]];
+const CP_NOTE_MAX=200;
+function cpGet(p=currentPet()){const v=p?.profile_details?.care_profile;if(!v||typeof v!=='object'||Array.isArray(v))return {};const out={};
+ for(const [sec,,qs] of CP_DEF)for(const [k,,opts,multi] of qs){const x=v[sec]?.[k];const ok=o=>opts.some(([zh])=>zh===o);if(multi?Array.isArray(x)&&x.every(ok):typeof x==='string'&&ok(x))(out[sec]||(out[sec]={}))[k]=multi?x.slice(0,opts.length):x}
+ if(typeof v.note==='string')out.note=v.note.slice(0,CP_NOTE_MAX);if(validDate(v.as_of))out.as_of=v.as_of;return out}
+function cpCount(c){return CP_DEF.reduce((n,[sec,,qs])=>n+qs.filter(([k])=>c[sec]?.[k]!=null&&(!Array.isArray(c[sec][k])||c[sec][k].length)).length,0)}
+function careProfileSheet(){const p=currentPet();if(!p)return;const c=cpGet(p),total=CP_DEF.reduce((n,[,,qs])=>n+qs.length,0);
+ const lab=(zh,en)=>uiCopy(zh,en);
+ const body=CP_DEF.map(([sec,[tz,te],qs])=>'<details class="cp-sec"'+(sec==='baseline'?' open':'')+'><summary>'+esc(lab(tz,te))+'</summary>'+qs.map(([k,[qz,qe],opts,multi])=>'<fieldset class="cp-q"><legend>'+esc(lab(qz,qe))+'</legend><div class="cp-opts">'+opts.map(([oz,oe])=>{const on=multi?(c[sec]?.[k]||[]).includes(oz):c[sec]?.[k]===oz;return '<label class="cp-opt"><input type="'+(multi?'checkbox':'radio')+'" name="'+sec+'.'+k+'" value="'+esc(oz)+'"'+(on?' checked':'')+'><span>'+esc(lab(oz,oe))+'</span></label>'}).join('')+'</div></fieldset>').join('')+'</details>').join('');
+ modal(uiCopy(p.name+' 照護檔案',p.name+': care profile'),'<form data-form="careProfile" data-pet="'+esc(p.id)+'"><p class="caption">'+esc(uiCopy('點選就好，不知道可以略過；已填 '+cpCount(c)+'／'+total+' 題。只是紀錄，會帶入看診準備包和照護交接卡，不做任何判斷。','Just tap; skip anything you are unsure of. '+cpCount(c)+' of '+total+' answered. Records only; added to the vet pack and handoff card, never assessed.'))+'</p>'+body+
+  '<label>'+esc(uiCopy('補充（例如：過敏食材、不良反應的藥名）','Notes (e.g. allergy foods, medicine that caused a reaction)'))+'<textarea name="note" maxlength="'+CP_NOTE_MAX+'" rows="3">'+esc(c.note||'')+'</textarea></label>'+
+  '<button type="submit" class="button wide">'+esc(uiCopy('保存照護檔案','Save care profile'))+'</button></form>')}
+async function careProfileSubmit(form){const p=currentPet();if(!p||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
+ const out={};for(const [sec,,qs] of CP_DEF)for(const [k,,opts,multi] of qs){const els=[...form.querySelectorAll('input[name="'+sec+'.'+k+'"]:checked')].map(e=>e.value).filter(v=>opts.some(([zh])=>zh===v));if(els.length)(out[sec]||(out[sec]={}))[k]=multi?els:els[0]}
+ const note=String(form.elements.note.value).trim();if(note.length>CP_NOTE_MAX)throw Error(uiCopy('補充最多 '+CP_NOTE_MAX+' 字','Notes: up to '+CP_NOTE_MAX+' characters'));if(note)out.note=note;out.as_of=localDate();
+ const row=await write('pets',{profile_details:{...(p.profile_details||{}),care_profile:out}},'update',p.id);if(!row)return;await afterWrite(uiCopy('已保存照護檔案','Care profile saved'))}
+function cpLines(p=currentPet()){const c=cpGet(p);if(!cpCount(c)&&!c.note)return '';const lines=[uiCopy('【照護檔案】','【Care profile】'),uiCopy('填寫日期：','Filled in: ')+(c.as_of||'—')];
+ for(const [sec,[tz,te],qs] of CP_DEF){const parts=qs.filter(([k])=>c[sec]?.[k]!=null).map(([k,[qz,qe],opts])=>{const v=c[sec][k],tr=o=>{const f=opts.find(([zh])=>zh===o);return f?uiCopy(f[0],f[1]):o};return uiCopy(qz,qe)+uiCopy('：',': ')+(Array.isArray(v)?v.map(tr).join(uiCopy('、',', ')):tr(v))});if(parts.length)lines.push(uiCopy(tz,te).replace(/^\S+\s/,'')+uiCopy('｜',' | ')+parts.join(uiCopy('；','; ')))}
+ if(c.note)lines.push(uiCopy('補充：','Notes: ')+c.note);return lines.join('\n')}
+/* Added before enhanceShareSheet splits sections, so 【照護檔案】 becomes its own tickable part; skipped on the assessment table. */
+function cpAddToShare(sheet){const ta=sheet?.querySelector('#care-handoff-text');if(!ta||!sheet.querySelector('[data-action=shareCareText]')||sheet.querySelector('.assessment-table'))return;
+ const extra=cpLines();if(!extra||ta.value.includes(extra.split('\n')[0]))return;ta.value=ta.value.replace(/\s*$/,'')+'\n'+extra}
+const cpfBaseEnhance=enhanceShareSheet;enhanceShareSheet=function(sheet,...rest){try{cpAddToShare(sheet)}catch(e){insightReport(e)}return cpfBaseEnhance(sheet,...rest)};
+function cpPaintTile(){const s=document.getElementById('screen'),p=currentPet();if(!s||meta.tab!=='health'||!p)return;const grid=s.querySelector('[data-cl-tools=top] .cl-tools');if(!grid||grid.querySelector('[data-action=careProfile]'))return;
+ const c=cpGet(p),total=CP_DEF.reduce((n,[,,qs])=>n+qs.length,0),b=document.createElement('button');b.type='button';b.className='button outline cl-tile';b.dataset.action='careProfile';b.dataset.clTile='';
+ b.innerHTML='<span class="cl-ic">📋 </span>'+esc(uiCopy('照護檔案','Care profile'))+'<span class="cl-sub"><span class="cl-sr"> · </span>'+esc(uiCopy('已填 '+cpCount(c)+'／'+total,cpCount(c)+' of '+total+' answered'))+'</span>';
+ const sup=grid.querySelector('[data-action=supplyOpen]');if(sup)sup.before(b);else grid.append(b)}
+const cpfBaseAction=handleAction;handleAction=async function(action,id,...rest){if(action==='careProfile')return careProfileSheet();return cpfBaseAction(action,id,...rest)};
+const cpfBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='careProfile')return careProfileSubmit(form);return cpfBaseSubmit(form,submitter)};
+const cpfBasePaint=b13Paint;b13Paint=function(root){cpfBasePaint(root);try{cpPaintTile()}catch(e){insightReport(e)}};
+(function(){if(document.getElementById('cpf-css'))return;const s=document.createElement('style');s.id='cpf-css';s.textContent=
+ '.cp-sec{border:1.5px solid var(--btn-edge,var(--green));border-radius:14px;padding:4px 12px;margin:10px 0}.cp-sec>summary{min-height:44px;display:flex;align-items:center;font-weight:800}'+
+ '.cp-q{border:0;padding:0;margin:8px 0}.cp-q legend{font-weight:700;font-size:14px;margin-bottom:4px}.cp-opts{display:flex;flex-wrap:wrap;gap:6px}'+
+ '.cp-opt{position:relative}.cp-opt input{position:absolute;opacity:0;inset:0;margin:0}.cp-opt span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--btn-edge,var(--green));color:var(--green);background:var(--paper);font-weight:700}'+
+ '.cp-opt input:checked+span{background:var(--green);color:var(--action-ink,#fff)}.cp-opt input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}';document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

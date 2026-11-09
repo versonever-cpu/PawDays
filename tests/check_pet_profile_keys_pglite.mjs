@@ -36,9 +36,9 @@ const after=(await db.query(`select to_jsonb(p) j from public.pets p`)).rows[0].
 check('existing row unchanged',JSON.stringify(before)===JSON.stringify(after));
 check('exactly one profile_details check remains',(await db.query(`select count(*)::int c from pg_constraint where conrelid='public.pets'::regclass and pg_get_constraintdef(oid) ilike '%profile_details%'`)).rows[0].c===1);
 await as(A);
-const full=JSON.stringify({color:'#aabbcc',memo:'假資料',emergency:{vet:'假診所'},currency:'USD',age_estimate:{months:24,precision:'year',as_of:'2026-01-01'},memorial_words:[],supplies:[{id:'sup-1',name:'假飼料',kind:'food',opened_on:'2026-11-01',days:30,history:[]}]});
+const full=JSON.stringify({color:'#aabbcc',memo:'假資料',emergency:{vet:'假診所'},currency:'USD',age_estimate:{months:24,precision:'year',as_of:'2026-01-01'},memorial_words:[],supplies:[{id:'sup-1',name:'假飼料',kind:'food',opened_on:'2026-11-01',days:30,history:[]}],care_profile:{baseline:{body:'標準'},health:{conditions:['關節']},note:'假資料',as_of:'2026-11-09'}});
 check('all nine app keys save',await tryUpdate(full)===null);
-for(const [name,json] of [['unknown key',{x:1}],['bad color',{color:'red'}],['bad currency',{currency:'JPY'}],['supplies not array',{supplies:{}}],
+for(const [name,json] of [['unknown key',{x:1}],['bad color',{color:'red'}],['bad currency',{currency:'JPY'}],['supplies not array',{supplies:{}}],['care_profile not object',{care_profile:[]}],
   ['21 supplies',{supplies:Array.from({length:21},()=>({}))}],['memo too long',{memo:'a'.repeat(2001)}],['oversized',{memo:'a',emergency:{x:'b'.repeat(70000)}}]])
   check('still refused: '+name,!!(await tryUpdate(JSON.stringify(json))));
 await as(B);
