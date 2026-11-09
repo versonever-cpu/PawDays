@@ -33,6 +33,8 @@ source=base.read_text()
 # bounded five-second actionability deadline for every short operation.
 assert 'timeout=1000' in source
 source=re.sub(r'\btimeout=(1000|1200|1500|2500)\b','timeout=5000',source)
+assert source.count('    page.set_default_timeout(2500)')==1
+source=source.replace('    page.set_default_timeout(2500)','    page.set_default_timeout(5000)\n    page.set_default_navigation_timeout(15000)')
 assert source.count('            node.click(timeout=5000)')==1
 source=source.replace('            node.click(timeout=5000)','            node.click(timeout=5000)\n            page.wait_for_function("window.__auditPendingActions===0",timeout=15000)')
 assert source.count('                submit.first.click(timeout=5000)')==1
