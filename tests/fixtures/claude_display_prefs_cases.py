@@ -193,6 +193,9 @@ with tempfile.TemporaryDirectory() as td:
             w=ev("meta.state.walk_sessions[0]");assert w['activity_type']=='play' and w['note']=='假資料逗貓棒' and ev("new Date(meta.state.walk_sessions[0].started_at).getMinutes()")==5,w
             eb=page.locator('#screen [data-action=activityEdit]');eb.click();f=page.locator('.modal form[data-form=activityEdit]');f.locator('[name=minutes]').fill('0');f.evaluate('f=>f.requestSubmit()')
             page.wait_for_timeout(500);msg=ev("document.getElementById('toast').textContent")+ev("document.querySelector('.modal')?.innerText||''");assert ('1' in msg and ('600' in msg or '最少' in msg or '至少' in msg)),msg[-300:];assert ev("meta.state.walk_sessions[0].duration_seconds")==2700;ev("close()")
+            # a record that is still saving cannot be edited, and the message says 修改 (not 刪除)
+            msg=ev("(()=>{meta.walkSaveAttempt={id:meta.state.walk_sessions[0].id};try{activityEditSheet(meta.state.walk_sessions[0].id);return ''}catch(e){return e.message}finally{meta.walkSaveAttempt=null}})()")
+            assert '再修改' in msg and page.locator('.modal form[data-form=activityEdit]').count()==0,msg
             # fund colours follow the sign (11/10 owner): increase ▲ green, decrease ▼ red, expense totals red, zero unchanged
             ev("meta.tab='fund';render()");page.wait_for_selector('#screen [data-fund-summary]')
             pos,neg=ev("(()=>{const e=document.createElement('i');document.body.append(e);e.className='money-pos';const p=getComputedStyle(e).color;e.className='money-neg';const n=getComputedStyle(e).color;e.remove();return [p,n]})()")

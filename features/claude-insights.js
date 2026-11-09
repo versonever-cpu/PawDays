@@ -1923,7 +1923,7 @@ const aeBaseDeleteButton=recordDeleteButton;recordDeleteButton=function(table,id
  return aeBaseDeleteButton(table,id,wide,...rest)};
 function aeTime(d){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function activityEditSheet(id){const p=currentPet(),r=meta.state.walk_sessions.find(x=>x.id===id&&x.pet_id===p?.id);if(!r)throw Error(uiCopy('紀錄不存在或不屬於目前毛孩','This record was not found for the current pet'));
- const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why);const st=new Date(r.started_at),min=Math.max(1,Math.round(Number(r.duration_seconds)/60)),v25=v25Ready(),kind=activityOf(r);
+ const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why.replace('再刪除','再修改'));const st=new Date(r.started_at),min=Math.max(1,Math.round(Number(r.duration_seconds)/60)),v25=v25Ready(),kind=activityOf(r);
  modal(uiCopy('編輯活動','Edit activity'),'<form data-form="activityEdit" data-id="'+esc(r.id)+'" data-pet="'+esc(p.id)+'">'+
   (v25?'<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('活動','Activity'))+'</legend><div class="ae-types">'+Object.entries(ACTIVITY).map(([k,[em,l]])=>'<label class="ae-type"><input type="radio" name="activity_type" value="'+k+'"'+(k===kind?' checked':'')+'><span><span class="mc-ic" aria-hidden="true">'+em+'</span>'+esc(typeof dataLabel==='function'?dataLabel(l):l)+'</span></label>').join('')+'</div></fieldset>':'')+
   '<div class="time-row two"><div><label class="field" for="ae-date">'+esc(uiCopy('日期','Date'))+'</label><input class="input" type="date" id="ae-date" name="occurred_on" required max="'+localDate()+'" value="'+localDate(st)+'"></div><div><label class="field" for="ae-time">'+esc(uiCopy('開始時間','Start time'))+'</label><input class="input" type="time" id="ae-time" name="start_time" required value="'+aeTime(st)+'"></div></div>'+
@@ -1934,7 +1934,7 @@ function activityEditSheet(id){const p=currentPet(),r=meta.state.walk_sessions.f
   '<p class="caption">'+esc(uiCopy('刪除要按兩次確認，無法復原。','Delete needs two taps and cannot be undone.'))+'</p>')}
 async function activityEditSubmit(form){const p=currentPet(),r=meta.state.walk_sessions.find(x=>x.id===form.dataset.id&&x.pet_id===p?.id);
  if(!p||!r||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換或紀錄已不存在，這次沒有保存','The pet changed or the record is gone, so nothing was saved'));
- const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why);
+ const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why.replace('再刪除','再修改'));
  const el=form.elements,date=String(el.occurred_on.value),time=String(el.start_time.value),minutes=Number(String(el.minutes.value).trim());
  if(!validRecordDate(date)||!TIME_RE.test(time))throw Error(uiCopy('請填寫正確的日期與開始時間','Enter a valid date and start time'));
  if(!Number.isInteger(minutes)||minutes<1||minutes>ACT_EDIT_MAX_MIN)throw Error(uiCopy('時間請填 1 到 '+ACT_EDIT_MAX_MIN+' 分鐘','Minutes must be 1–'+ACT_EDIT_MAX_MIN));
