@@ -4,7 +4,7 @@ Usage: --out english.json --theme-out themes.json --max 0; PAWDAYS_BROWSER=webki
 This wrapper preserves the original audit and never changes product data except synthetic inputs.
 """
 from pathlib import Path
-import hashlib,json,os,subprocess,sys
+import hashlib,json,os,re,subprocess,sys
 
 ROOT=Path(__file__).resolve().parents[2]
 THEME_OUT=sys.argv[sys.argv.index('--theme-out')+1] if '--theme-out' in sys.argv else '/tmp/pawdays-full-themes.json'
@@ -32,11 +32,11 @@ source=base.read_text()
 # deadlines on different fields. Keep genuine input/value assertions and a
 # bounded five-second actionability deadline for every short operation.
 assert 'timeout=1000' in source
-for deadline in [1000,1200,1500,2500]:
-    source=source.replace('timeout='+str(deadline),'timeout=5000')
+source=re.sub(r'\btimeout=(1000|1200|1500|2500)\b','timeout=5000',source)
 assert source.count('            node.click(timeout=5000)')==1
 source=source.replace('            node.click(timeout=5000)','            node.click(timeout=5000)\n            page.wait_for_function("window.__auditPendingActions===0",timeout=15000)')
-source=source.replace('                submit.first.click(timeout=2500)','                submit.first.click(timeout=2500)\n                page.wait_for_function("window.__auditPendingActions===0",timeout=15000)')
+assert source.count('                submit.first.click(timeout=5000)')==1
+source=source.replace('                submit.first.click(timeout=5000)','                submit.first.click(timeout=5000)\n                page.wait_for_function("window.__auditPendingActions===0",timeout=15000)')
 assert source.count('    page.evaluate(SEED)')==1
 source=source.replace('    page.evaluate(SEED)',"    page.add_script_tag(content=(ROOT/'tests/fixtures/control_accessibility_audit.js').read_text())\n    page.evaluate(SEED)\n    page.evaluate(SCAN)")
 source=source.replace(" const cjk=/", " window.__fullThemeScan(where);const cjk=/")
