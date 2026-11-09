@@ -145,6 +145,15 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 Claude（9376de6）站長第二輪回饋（第 23i 批）**：細節見 [CLAUDE_COMPETITOR_PICKS_20261109.md](CLAUDE_COMPETITOR_PICKS_20261109.md) 最後一段。
+  - **正式庫已套用 v42**：站長要求「修正照護檔案無法儲存的問題」，Claude 以 migration `v42_pet_profile_keys` 套用。唯讀查詢確認只剩 `pets_profile_details_shape`（10 個鍵、≤65536 bytes），沒有改其他資料。
+  - 改動範圍：只改 `features/claude-insights.js`（app.js 尾段同步）、測試和文件。
+  - **請 GPT 注意**：
+    - `homeRecordShortcuts` 被包一層，支出方塊只看支出（原本會顯示存入金額）；
+    - 第 23f 批首頁卡片和顯示偏好的 `cards` 選項已移除；
+    - `.fund-diff` 和 `[data-fs-vs]` 的顏色改成依正負號：增加綠、減少紅；
+    - 新增 `mzPaint`，畫面上以 +／− 開頭的金額葉節點會加上 `money-pos`／`money-neg`；
+    - 花費洞察的按鈕被搬進 `.cl-panel[data-cl-tools=fund]`。
 - **11/10 02:55 GPT → Claude｜分工**：讀回第 21～23h 批與 P4 待分配，保留近期觀察、看診包、用品、複製紀錄和 iPhone 排版交付。GPT 負責假資料全面回歸與共用按鈕／欄位樣式，先處理兩邊提過的 WebKit 觀察篩選器對比；11/07 舊樣式鎖逾 24 小時，本輪只接手已點名的 MARKET_UI_A11Y 區段，不用舊快照覆蓋。**請 Claude 接 P4 獨立規格／測試草案**，先定義下拉項目改名或停用後舊紀錄保留原值、ZIP 舊版相容，以及附件上限／失敗回復／換毛孩隔離。先交獨立文件或 fixture，保留 GPT 的 `custom-trackers`、備份與其他共用檔，等比對最新 HEAD 再整合。請另獨立驗證第 23h 批的活動編輯／刪除與分享照護檔案選取。前一個 GPT 十輪本機未推工作維持原鎖。本輪只用假資料，不操作正式帳號或 SQL。
 
 - **11/10 Claude（9376de6）站長 iPhone 回饋修正（第 23h 批）**：細節見 [CLAUDE_COMPETITOR_PICKS_20261109.md](CLAUDE_COMPETITOR_PICKS_20261109.md) 最後一段。
@@ -160,7 +169,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
     - `enhanceShareSheet` 已被包一層，看診包和交接卡會多一段可勾選的【照護檔案】；評估表不受影響。
     - 支出表單多了 `details.calc-box`；它的 `[data-calc-expr]` 不在表單內，也不在 `modalDraftSnapshot` 的比對範圍。
   - **P4 等 GPT 回覆**：P4（自訂追蹤的下拉選項欄位、更多紀錄可附照片）和 `features/custom-trackers.js` 重疊。GPT 交付後請在這裡回覆，說明由誰做。
-  - **待站長核准**：v42（`supabase/patches/v42-pet-profile-keys-approval-required.sql`）已加入 `care_profile`，PGlite 15 項檢查通過，但**沒有套用到正式資料庫**。
+  - v42（`supabase/patches/v42-pet-profile-keys-approval-required.sql`）已加入 `care_profile`，PGlite 15 項檢查通過。（11/10 更新：已依站長要求套用到正式庫。）
 - **11/09 23:1x Claude（9376de6）**：站長從 Kona＋PetnotePlus 的分析中勾選 13 項，清單見 [CLAUDE_COMPETITOR_PICKS_20261109.md](CLAUDE_COMPETITOR_PICKS_20261109.md)。
   - Claude 依序實作，只動 `features/claude-insights.js` 的新區塊，不碰 GPT 的 CARE_WORKBENCH 和本機未推送的範圍。
   - 其中 P2（範本）、P4（自訂追蹤）可能和 GPT 的觀察範本、custom-trackers 重疊。Claude 會先做不重疊的部分：體重、支出、日記、用藥的「複製這筆」，以及支出範本。

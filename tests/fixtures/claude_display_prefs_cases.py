@@ -126,17 +126,14 @@ with tempfile.TemporaryDirectory() as td:
             ev("handleAction('quickWeight')");f=page.locator('.modal form[data-form=quickWeight]');f.locator('[name=weight_value]').fill('20.55');f.evaluate('f=>f.requestSubmit()')
             page.wait_for_function("document.getElementById('toast').textContent.includes('一位小數')");assert ev("meta.state.health_records.filter(h=>Number(h.weight_kg)>0).length")==1
             ev("close();localStorage.removeItem('pawdays-display:'+appearanceScope());0")
-            # P1 home cards: latest weight and expense appear; ＋ opens the add form
-            ev("close();meta.tab='home';render()");hc=page.locator('#screen [data-home-cards]');assert hc.count()==1
-            txt=hc.inner_text();assert '9.07 kg' in txt and '今天' in txt and '支出' in txt,txt
-            hc.locator('[data-action=quickWeight]').click();page.wait_for_selector('.modal form[data-form=quickWeight]');ev("close()")
+            # 11/10 owner: home keeps 快速記錄 only; the duplicate 最近紀錄 cards are gone
+            ev("close();meta.tab='home';render()");assert page.locator('#screen [data-home-cards]').count()==0
+            qs=page.locator('#screen [data-action=quickWeight]').first;assert '9.07' in qs.inner_text(),qs.inner_text()
             assert ev("document.documentElement.scrollWidth<=innerWidth")
             # P13 density through the real sheet: compact, 1 line, one-column home cards
             ev("handleAction('displayPrefs')");f=page.locator('form[data-form=displayPrefs]')
-            f.locator('input[name=density][value=compact]').check();f.locator('input[name=lines][value="1"]').check();f.locator('input[name=cards][value="1"]').check();f.evaluate('f=>f.requestSubmit()')
+            f.locator('input[name=density][value=compact]').check();f.locator('input[name=lines][value="1"]').check();assert f.locator('input[name=cards]').count()==0;f.evaluate('f=>f.requestSubmit()')
             page.wait_for_function("document.documentElement.dataset.dpDensity==='compact'&&document.documentElement.dataset.dpLines==='1'")
-            ev("close();meta.tab='home';render()");page.wait_for_selector('#screen [data-home-cards]')
-            assert len(ev("getComputedStyle(document.querySelector('.hc-grid')).gridTemplateColumns").split())==1
             ev("localStorage.removeItem('pawdays-display:'+appearanceScope());render()");page.wait_for_function("document.documentElement.dataset.dpDensity==='normal'")
             # start tab after reload
             ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({start:'health'}));0");page.reload();page.wait_for_function("meta.state.pets.length===2");assert ev("meta.tab")=='health',ev("meta.tab")
@@ -168,7 +165,11 @@ with tempfile.TemporaryDirectory() as td:
             # owner feedback 11/10: ✏️ 自填 per question and owner-named items per section
             ev("handleAction('careProfile')");f=page.locator('.modal form[data-form=careProfile]')
             q('毛況').locator('label.cp-opt-other').click();oth=f.locator('input[name="baseline.coat._other"]');assert oth.is_visible();oth.fill('季節性掉毛')
+            rows=f.locator('[data-cp-rows=baseline] .cp-extra-row');assert rows.count()==1
+            add=f.locator('[data-action=cpAddExtra][data-id=baseline]');add.click()
+            page.wait_for_function("document.getElementById('toast').textContent.includes('先把這一項')");assert rows.count()==1
             f.locator('input[name="baseline._extra.l.0"]').fill('洗澡');f.locator('input[name="baseline._extra.v.0"]').fill('每月一次')
+            add.click();assert rows.count()==2
             f.locator('input[name="baseline._extra.l.1"]').fill('只有名稱');f.evaluate('f=>f.requestSubmit()')
             page.wait_for_function("document.getElementById('toast').textContent.includes('同時填名稱和內容')")
             f.locator('input[name="baseline._extra.l.1"]').fill('');f.evaluate('f=>f.requestSubmit()')
@@ -184,16 +185,27 @@ with tempfile.TemporaryDirectory() as td:
             ev("handleAction('addActivity')");page.locator('.modal form[data-form=activityManual]').evaluate('f=>f.requestSubmit()');page.wait_for_function("meta.state.walk_sessions.length===1")
             ev("close();meta.tab='walk';render()");eb=page.locator('#screen [data-action=activityEdit]');assert eb.count()==1 and eb.bounding_box()['height']>=44
             eb.click();f=page.locator('.modal form[data-form=activityEdit]');assert f.locator('[data-quick-for]').count()==0
-            f.locator('label.cp-opt',has_text='玩耍').click();page.locator('.modal [data-action=pickMinutes][data-id="45"]').click();assert f.locator('[name=minutes]').input_value()=='45'
+            tiles=f.locator('label.ae-type>span');assert tiles.count()>=3 and min(tiles.nth(i).bounding_box()['height'] for i in range(tiles.count()))>=64
+            ws=[round(tiles.nth(i).bounding_box()['width']) for i in range(tiles.count())];assert max(ws)-min(ws)<=1,ws
+            f.locator('label.ae-type',has_text='玩耍').click();page.locator('.modal [data-action=pickMinutes][data-id="45"]').click();assert f.locator('[name=minutes]').input_value()=='45'
             f.locator('[name=start_time]').fill('00:05');f.locator('[name=note]').fill('假資料逗貓棒');f.evaluate('f=>f.requestSubmit()')
             page.wait_for_function("meta.state.walk_sessions[0].duration_seconds===2700")
             w=ev("meta.state.walk_sessions[0]");assert w['activity_type']=='play' and w['note']=='假資料逗貓棒' and ev("new Date(meta.state.walk_sessions[0].started_at).getMinutes()")==5,w
             eb=page.locator('#screen [data-action=activityEdit]');eb.click();f=page.locator('.modal form[data-form=activityEdit]');f.locator('[name=minutes]').fill('0');f.evaluate('f=>f.requestSubmit()')
             page.wait_for_timeout(500);msg=ev("document.getElementById('toast').textContent")+ev("document.querySelector('.modal')?.innerText||''");assert ('1' in msg and ('600' in msg or '最少' in msg or '至少' in msg)),msg[-300:];assert ev("meta.state.walk_sessions[0].duration_seconds")==2700;ev("close()")
-            # fund colours: more spent than last month is red ▲, expense amounts red, deposits green
-            ev("meta.tab='fund';render()");vs=page.locator('#screen [data-fs-vs]').first
-            if vs.get_attribute('data-fs-vs') in ('up','down'):
-                col=vs.evaluate("e=>getComputedStyle(e).color");assert col==('rgb(168, 50, 30)' if vs.get_attribute('data-fs-vs')=='up' else 'rgb(43, 107, 60)'),col
+            # fund colours follow the sign (11/10 owner): increase ▲ green, decrease ▼ red, expense totals red, zero unchanged
+            ev("meta.tab='fund';render()");page.wait_for_selector('#screen [data-fund-summary]')
+            pos,neg=ev("(()=>{const e=document.createElement('i');document.body.append(e);e.className='money-pos';const p=getComputedStyle(e).color;e.className='money-neg';const n=getComputedStyle(e).color;e.remove();return [p,n]})()")
+            for el in page.locator('#screen [data-fs-vs]').all():
+                k=el.get_attribute('data-fs-vs')
+                if k in ('up','down'):col=el.evaluate("e=>getComputedStyle(e).color");assert col==(pos if k=='up' else neg),(k,col)
+            tot=page.locator('#screen [data-fund-summary] .fs-total>strong');assert '$0' in tot.inner_text() or tot.evaluate("e=>getComputedStyle(e).color")==neg
+            for el in page.locator('#screen .fund-amount.expense').all():assert el.evaluate("e=>getComputedStyle(e).color")==neg
+            for el in page.locator('#screen .fund-amount.deposit').all():assert el.evaluate("e=>getComputedStyle(e).color")==pos
+            # 花費洞察 buttons are equal tiles with the icon above the label and no gap on the right
+            ft=page.locator('#screen [data-cl-tools=fund]');assert ft.count()==1
+            gap=ev("(()=>{const g=document.querySelector('#screen [data-cl-tools=fund] .cl-tools'),b=[...g.children];return g.getBoundingClientRect().right-Math.max(...b.map(x=>x.getBoundingClientRect().right))})()");assert gap<3,gap
+            assert ft.locator('.cl-tile .cl-ic').count()==ft.locator('.cl-tile').count()>=4
             # home shortcut tiles fill the row (no empty space on the right)
             ev("meta.tab='home';render()");page.wait_for_selector('#screen .mc-shortcuts [data-mc-tile]')
             gap=ev("(()=>{const g=document.querySelector('#screen .mc-shortcuts'),b=[...g.children];return g.getBoundingClientRect().right-Math.max(...b.map(x=>x.getBoundingClientRect().right))})()");assert gap<2,gap

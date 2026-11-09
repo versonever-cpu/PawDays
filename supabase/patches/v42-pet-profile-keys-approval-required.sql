@@ -1,5 +1,6 @@
 -- PawDays v42：毛孩資料延伸欄位可存到雲端（Claude，2026-11-09）
--- 狀態：**尚未套用，需站長核准**。
+-- 狀態：**已於 2026-11-10 套用到正式庫**（站長要求「修正照護檔案無法儲存的問題」；Claude 以 migration v42_pet_profile_keys 套用，
+--       之後唯讀查 pg_constraint 確認 pets_profile_details_shape 已生效、舊的四鍵檢查已移除）。檔名保留原樣方便對照，不要再重跑。
 -- 問題：正式庫 pets 的檢查條件（pet-profile-details.sql）只允許 profile_details 有 color、joined_label、memo、stopped_on 四個鍵。
 --       App 之後新增的 emergency（緊急資訊）、currency（基金幣別）、age_estimate（估計年齡）、memorial_words（想說的話）、
 --       supplies（用品補貨）、care_profile（照護檔案）在雲端帳號保存時都會被資料庫拒絕（check violation），本機試用模式不受影響。
