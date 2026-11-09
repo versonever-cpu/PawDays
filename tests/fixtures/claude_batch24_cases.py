@@ -173,6 +173,15 @@ with tempfile.TemporaryDirectory() as td:
             ev("handleAction('groomingMenu')");page.wait_for_selector('.modal [data-cl-tools=groom] .cl-tile');gt=page.locator('.modal [data-cl-tools=groom] .cl-tile');assert gt.count()==4
             bx=[gt.nth(i).bounding_box() for i in range(4)];assert abs(bx[0]['y']-bx[1]['y'])<2 and bx[2]['y']>bx[0]['y'] and abs(bx[0]['width']-bx[3]['width'])<=1 and min(b['height'] for b in bx)>=44,bx
             gt.nth(0).click();page.wait_for_function("!document.querySelector('.modal [data-cl-tools=groom]')");ev("close()")
+            # menus inside sheets: stacked icon choices become tiles; submit and delete buttons are left alone; built once
+            ev("meta.tab='home';render()");ev("handleAction('recordRecommendations')");page.wait_for_selector('.modal [data-cl-tools^=menu] .cl-tile');page.wait_for_timeout(300)
+            mt=page.locator('.modal [data-cl-tools^=menu] .cl-tile');assert mt.count()==5 and page.locator('.modal [data-cl-tools^=menu]').count()==1
+            assert page.locator('.modal [data-cl-tools^=menu] .cl-sub',has_text='用日記記錄').count()==2 and mt.nth(2).get_attribute('aria-label')=='美容／護理（用日記記錄）'
+            g=ev("(()=>{const g=document.querySelector('.modal [data-cl-tools^=menu] .cl-tools'),b=[...g.children];return [g.getBoundingClientRect().right-Math.max(...b.map(x=>x.getBoundingClientRect().right)),Math.min(...b.map(x=>x.getBoundingClientRect().height))]})()");assert g[0]<3 and g[1]>=44,g
+            mt.nth(1).click();page.wait_for_function("!document.querySelector('.modal [data-cl-tools^=menu] [data-action=recordRecommendations]')");ev("close()")
+            ev("meta.state.health_records.push({id:'hmenu',pet_id:currentPet().id,occurred_on:localDate(),record_type:'visit',title:'假資料看診'});handleAction('editHealth','hmenu')");page.wait_for_selector('.modal [data-cl-tools^=menu] .cl-tile')
+            f=page.locator('.modal form');assert page.locator('.modal [data-cl-tools^=menu] .cl-tile').count()==2 and page.locator('.modal button[type=submit].cl-tile,.modal .record-delete.cl-tile,.modal [data-action=recordDelete].cl-tile').count()==0
+            page.locator('.modal [data-cl-tools^=menu] [data-cp-copy]').click();page.wait_for_function("document.querySelector('.modal [name=occurred_on]')?.value===localDate()");ev("close();meta.state.health_records=meta.state.health_records.filter(h=>h.id!=='hmenu');0")
             # ---- diary: on this day and this month's moods
             ev("meta.tab='diary';render()");page.wait_for_selector('#screen [data-action=addDiary]');assert page.locator('#screen [data-on-this-day],#screen [data-mood-month]').count()==0
             ev("handleAction('addDiary')");f=page.locator('.modal form[data-form=diary]');f.wait_for();f.locator('[name=note]').fill('假資料今天');f.locator('[name=mood]').select_option('calm');f.evaluate('f=>f.requestSubmit()')

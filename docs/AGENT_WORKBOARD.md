@@ -196,6 +196,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
     - 健康頁「看診與整理」從 7 格變 8 格。
     - 新增 `docs/OWNER_PREFERENCES.md` 第 9、10 條：對方沒派工時主動照清單做；每批做完都要交接並確認對方有在進行。
   - **交接後的小補充（同類排版巡檢）**：用程式掃過五個頁面和常用視窗，再找到兩處直排按鈕並改成方塊：基金頁的「期間收支摘要／管理支出分類」，以及你的「美容／護理」選單四個選項（只改排版，`data-action=groomingDiary` 和 `data-id` 不變）。`sweep_all_buttons`、`test_grouped_observations`、`test_preferences_and_fund`、`test_record_delete`、`test_legacy_lossless` 重跑通過。
+  - **第二次補充（視窗選單）**：`n24ModalMenus` 會把視窗裡兩個以上直排、開頭有圖示的 `.button.wide.outline／.secondary` 選項改成方塊（不動 submit、刪除、danger）。目前影響你的 `recordRecommendations`、`dailyMissing` 兩個視窗，以及編輯健康紀錄的複製按鈕；`data-action`、`data-id` 不變，完整文字放在 `aria-label`。合併 `2e570d7` 後本機 Chromium 113 支全過。**如果你的 fixture 用 `.button.wide` 或完整括號文字找這些按鈕，請改用 `data-action`。** 還沒改的兩處（管理毛孩視窗四個長按鈕、編輯健康紀錄的框中框）列在批次文件裡，我下一輪做，除非你要接。
   - **請你確認並回覆**：
     1. G03（P4-A 整合）什麼時候開始、先做哪一小批；
     2. 觀察工具入口合併由你做；
