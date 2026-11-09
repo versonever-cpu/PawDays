@@ -7910,16 +7910,17 @@ b13Paint=function(root){supBasePaint(root);try{supPaint()}catch(e){insightReport
    Device-only, per account scope (like appearance): start tab, week starts Monday, age down to days, 男孩／女孩 wording. */
 const DP_TABS=[['home','首頁','Home'],['diary','日記','Diary'],['health','健康','Health'],['walk','活動','Activity'],['fund','基金','Fund']];
 function dpKey(){return 'pawdays-display:'+appearanceScope()}
-function dpRead(){try{const v=JSON.parse(localStorage.getItem(dpKey())||'null')||{};return {start:DP_TABS.some(([k])=>k===v.start)?v.start:'home',week:v.week==='mon'?'mon':'sun',ageDays:v.ageDays===true,sexWords:v.sexWords==='bg'?'bg':'mf'}}catch{return {start:'home',week:'sun',ageDays:false,sexWords:'mf'}}}
+function dpRead(){try{const v=JSON.parse(localStorage.getItem(dpKey())||'null')||{};return {start:DP_TABS.some(([k])=>k===v.start)?v.start:'home',week:v.week==='mon'?'mon':'sun',ageDays:v.ageDays===true,sexWords:v.sexWords==='bg'?'bg':'mf',unit:v.unit==='lb'?'lb':'kg'}}catch{return {start:'home',week:'sun',ageDays:false,sexWords:'mf',unit:'kg'}}}
 function displayPrefsSheet(){const d=dpRead(),r=(n,v,l,on)=>'<label><input type="radio" name="'+n+'" value="'+v+'"'+(on?' checked':'')+'>'+esc(l)+'</label>';
  modal(uiCopy('顯示偏好','Display preferences'),'<form data-form="displayPrefs" data-scope="'+esc(appearanceScope())+'"><p class="caption">'+esc(uiCopy('只存在這台裝置、這個帳號，不影響紀錄內容。','Saved on this device for this account only; your records are not changed.'))+'</p>'+
   '<fieldset class="appearance-accents"><legend>'+esc(uiCopy('打開 App 時先到','Open the app on'))+'</legend>'+DP_TABS.map(([k,zh,en])=>r('start',k,uiCopy(zh,en),d.start===k)).join('')+'</fieldset>'+
   '<fieldset class="appearance-accents"><legend>'+esc(uiCopy('月曆每週從','Weeks start on'))+'</legend>'+r('week','sun',uiCopy('星期日','Sunday'),d.week==='sun')+r('week','mon',uiCopy('星期一','Monday'),d.week==='mon')+'</fieldset>'+
   '<fieldset class="appearance-accents"><legend>'+esc(uiCopy('年齡顯示','Age shows'))+'</legend>'+r('age','month',uiCopy('到月（3 歲 2 個月）','Years and months'),!d.ageDays)+r('age','day',uiCopy('到日（3 歲 2 個月 5 天）','Down to days'),d.ageDays)+'</fieldset>'+
   '<fieldset class="appearance-accents"><legend>'+esc(uiCopy('性別說法','Sex wording'))+'</legend>'+r('sex','mf',uiCopy('公／母','Male / Female'),d.sexWords==='mf')+r('sex','bg',uiCopy('男孩／女孩','Boy / Girl'),d.sexWords==='bg')+'</fieldset>'+
+  '<fieldset class="appearance-accents"><legend>'+esc(uiCopy('體重輸入預設單位','Default weight unit'))+'</legend>'+r('unit','kg',uiCopy('公斤 kg','Kilograms (kg)'),d.unit==='kg')+r('unit','lb',uiCopy('磅 lb（存檔時換算成公斤）','Pounds (lb, saved as kg)'),d.unit==='lb')+'</fieldset>'+
   '<button type="submit" class="button wide">'+esc(uiCopy('保存','Save'))+'</button></form>')}
 function dpSubmit(form){if(form.dataset.scope!==appearanceScope())throw Error(uiCopy('帳號已切換，請重新開啟','The account changed. Please reopen this sheet.'));const v=k=>form.querySelector('input[name='+k+']:checked')?.value;
- const next={start:v('start'),week:v('week'),ageDays:v('age')==='day',sexWords:v('sex')};if(!DP_TABS.some(([k])=>k===next.start)||!['sun','mon'].includes(next.week)||!['mf','bg'].includes(next.sexWords))throw Error(uiCopy('選項不正確','Invalid choice'));
+ const next={start:v('start'),week:v('week'),ageDays:v('age')==='day',sexWords:v('sex'),unit:v('unit')==='lb'?'lb':'kg'};if(!DP_TABS.some(([k])=>k===next.start)||!['sun','mon'].includes(next.week)||!['mf','bg'].includes(next.sexWords))throw Error(uiCopy('選項不正確','Invalid choice'));
  try{localStorage.setItem(dpKey(),JSON.stringify(next))}catch{throw Error(uiCopy('這台裝置無法保存設定','This device cannot save settings'))}close();render();toast(uiCopy('已保存顯示偏好','Display preferences saved'),'success')}
 /* Week starts Monday: run the original calendar with getDay() shifted, then rotate the weekday header. */
 const dpBaseCalendar=calendarMemory;
@@ -7932,10 +7933,15 @@ petAgeText=function(p){const base=dpBaseAge(p);if(!base||!dpRead().ageDays||!p?.
  return (months>=12?Math.floor(months/12)+' 歲'+(months%12?' '+months%12+' 個月':''):months+' 個月')+(days>0?' '+days+' 天':'')};
 function dpPaint(){const d=dpRead(),sheet=document.querySelector('.modal form[data-form=appearance]');
  if(sheet&&!sheet.parentElement.querySelector('[data-action=displayPrefs]')){const b=document.createElement('button');b.type='button';b.className='mini-link';b.dataset.action='displayPrefs';b.textContent=uiCopy('更多顯示偏好（啟動頁、週起始、年齡、性別說法）›','More display preferences ›');sheet.after(b)}
+ document.querySelectorAll('select[data-weight-unit]:not([data-dp-lb])').forEach(sel=>{sel.dataset.dpLb='';if(!sel.querySelector('option[value=lb]')){const o=document.createElement('option');o.value='lb';o.textContent=uiCopy('磅（lb）','Pounds (lb)');sel.append(o)}if(d.unit==='lb'&&!sel.form?.elements.weight_value?.value){sel.value='lb';sel.dispatchEvent(new Event('change',{bubbles:true}))}});
  if(d.sexWords==='bg')document.querySelectorAll('#field-sex option[value=male]:not([data-dp]),#field-sex option[value=female]:not([data-dp])').forEach(o=>{o.dataset.dp='';o.textContent=o.value==='male'?uiCopy('男孩','Boy'):uiCopy('女孩','Girl')})}
 const dpBaseAction=handleAction;handleAction=async function(action,id,...rest){if(action==='displayPrefs')return displayPrefsSheet();return dpBaseAction(action,id,...rest)};
 const dpBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='displayPrefs')return dpSubmit(form);return dpBaseSubmit(form,submitter)};
 const dpBasePaint=b13Paint;b13Paint=function(root){dpBasePaint(root);try{dpPaint()}catch(e){insightReport(e)}};
+/* P10: pounds are accepted with one decimal and converted to kg (0.01 kg) before the original checks run. */
+const dpBaseParseWeight=parseWeight;
+parseWeight=function(value,unit='kg'){if(unit!=='lb')return dpBaseParseWeight(value,unit);const raw=String(value).trim();if(!/^\d+(?:\.\d)?$/.test(raw))throw Error(uiCopy('磅數請填數字，最多一位小數','Enter pounds with at most one decimal'));
+ return dpBaseParseWeight((Math.round(Number(raw)*0.45359237*100)/100).toFixed(2),'kg')};
 try{const st=dpRead().start;if(st!=='home'&&meta.tab==='home')meta.tab=st}catch{}
 /* ======================= Claude batch 23b: month summary and per-pet spending (owner picks P8/P9) ======================= */
 function fsMonthTotal(rows,month){return rows.filter(r=>insightMonthKey(r.occurred_on)===month).reduce((s,r)=>s+Number(r.amount_minor||0),0)}

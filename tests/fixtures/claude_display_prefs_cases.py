@@ -60,8 +60,16 @@ with tempfile.TemporaryDirectory() as td:
             ev(f"close();meta.currentPet='{pet}';meta.tab='fund';render()");t=page.locator('[data-fund-summary]').inner_text()
             assert '按毛孩' in t and '假資料小麥' in t,t
             assert ev("document.documentElement.scrollWidth<=innerWidth")
+            # P10 pounds: default unit from preferences, 20.0 lb saved as 9.07 kg through the real quick-weight form
+            ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({unit:'lb'}));close();meta.tab='health';render();handleAction('quickWeight')")
+            f=page.locator('.modal form[data-form=quickWeight]');page.wait_for_function("document.querySelector('.modal select[data-weight-unit]')?.value==='lb'")
+            f.locator('[name=weight_value]').fill('20.0');page.wait_for_timeout(100);f.evaluate('f=>f.requestSubmit()')
+            page.wait_for_function("meta.state.health_records.some(h=>Number(h.weight_kg)===9.07)")
+            ev("handleAction('quickWeight')");f=page.locator('.modal form[data-form=quickWeight]');f.locator('[name=weight_value]').fill('20.55');f.evaluate('f=>f.requestSubmit()')
+            page.wait_for_function("document.getElementById('toast').textContent.includes('一位小數')");assert ev("meta.state.health_records.filter(h=>Number(h.weight_kg)>0).length")==1
+            ev("close();localStorage.removeItem('pawdays-display:'+appearanceScope());0")
             # start tab after reload
-            page.reload();page.wait_for_function("meta.state.pets.length===2");assert ev("meta.tab")=='health',ev("meta.tab")
+            ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({start:'health'}));0");page.reload();page.wait_for_function("meta.state.pets.length===2");assert ev("meta.tab")=='health',ev("meta.tab")
             # Sunday default still unchanged for others
             ev("localStorage.removeItem('pawdays-display:'+appearanceScope());0");assert '<span>日</span><span>一</span>' in ev("calendarMemory()")
             assert not errors,errors
