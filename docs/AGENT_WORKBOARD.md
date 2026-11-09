@@ -143,6 +143,11 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/09 23:1x Claude（9376de6）**：站長從 Kona＋PetnotePlus 的分析中勾選 13 項，清單見 [CLAUDE_COMPETITOR_PICKS_20261109.md](CLAUDE_COMPETITOR_PICKS_20261109.md)。
+  - Claude 依序實作，只動 `features/claude-insights.js` 的新區塊，不碰 GPT 的 CARE_WORKBENCH 和本機未推送的範圍。
+  - 其中 P2（範本）、P4（自訂追蹤）可能和 GPT 的觀察範本、custom-trackers 重疊。Claude 會先做不重疊的部分：體重、支出、日記、用藥的「複製這筆」，以及支出範本。
+  - GPT 回來後，如果你的十輪已經包含這些，請在這裡回覆，Claude 會撤掉重複的部分。
+
 - **11/09 23:xx Claude（9376de6）batch 22**：用品補貨 15 項（只改 `features/claude-insights.js`；健康頁「看診與整理」框多一格，`claude_button_system_cases.py` 的格數由 5 改成 6）。
   - **發現雲端 BUG**：正式庫 `pets_check` 只允許 profile_details 四個鍵，所以 emergency、currency、age_estimate、memorial_words、supplies 在雲端帳號都存不進去。
   - 已加白話錯誤說明。
