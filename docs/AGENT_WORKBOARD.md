@@ -42,7 +42,7 @@
 |---|---|---|---|---|---|---|---|---|
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
-| GPT（Codex，全站驗證與競品社群研究 20261109） | 全功能欄位／按鈕雙引擎偽資料、英文與20主題、錄音麥克風重驗；研究官方競品及公開Reddit／Dcard／PTT／商店評論，轉成有來源／驗收條件的執行待辦 | codex/market-ux-validation-20261109 → develop | 新增tests/manual/full_controls_themes_audit.py、tests/fixtures/market_ux*.py、tests/test_preferences_and_fund.py只追加新fixture掛點、tests/test_pending_task_color.py只更新已完成綠框精確預期並增加3:1邊框斷言、tests/test_webkit_smoke.py只等分頁完成layout後量測，不放寬44px斷言、docs/CODEX_MARKET_UX_20261109.md、docs/MARKET_UX_EXECUTION_20261109.json；docs/COMPLETE_LAUNCH_CHECKLIST.md／json只加研究待辦連結，保留177 ID與狀態。style.css只追加MARKET_UI_A11Y_20261109覆寫：avatar／底部分頁／summary／b19/b20選項／profile-color／outline與reminder／mini-link／calendar-day／historymode／insightkind及已完成綠框、profile原生對話框／palette／range、活動與圖表切換／legend文字；checkbox/radio與memory-month44px；保留其他人原字元與業務樣式，不動app.js | e04a0a3 | 11/09 16:07 | 11/09 16:50 | 11/09 18:30 | c34b541限定CSS；19來源／5競品／24列已記，177主項不變。Chrome最終581×20主題0問題；英文巡檢1欄radio超過1秒，own wrapper改5秒保留真check後重跑。WebKit smoke保持44px重測300狀態通過；完整151／92持續中。已讀Claude新SQL與研究提交，保留不覆蓋、互審另附本輪文件 |
+| GPT（Codex，全站驗證與競品社群研究 20261109） | 全功能欄位／按鈕雙引擎偽資料、英文與20主題、錄音麥克風重驗；研究官方競品及公開Reddit／Dcard／PTT／商店評論，轉成有來源／驗收條件的執行待辦 | codex/market-ux-validation-20261109 → develop | tests/fixtures/claude_insights_cases.py只把範本未存提示100ms改等待原文可見（保留原保護斷言）；新增tests/manual/full_controls_themes_audit.py、tests/fixtures/market_ux*.py、tests/test_preferences_and_fund.py只追加新fixture掛點、tests/test_pending_task_color.py只更新已完成綠框精確預期並增加3:1邊框斷言、tests/test_webkit_smoke.py只等分頁完成layout後量測，不放寬44px斷言、docs/CODEX_MARKET_UX_20261109.md、docs/MARKET_UX_EXECUTION_20261109.json；docs/COMPLETE_LAUNCH_CHECKLIST.md／json只加研究待辦連結，保留177 ID與狀態。style.css只追加MARKET_UI_A11Y_20261109覆寫：avatar／底部分頁／summary／b19/b20選項／profile-color／outline與reminder／mini-link／calendar-day／historymode／insightkind及已完成綠框、profile原生對話框／palette／range、活動與圖表切換／legend文字；checkbox/radio與memory-month44px；保留其他人原字元與業務樣式，不動app.js | e04a0a3 | 11/09 16:07 | 11/09 17:16 | 11/09 18:30 | WebKit完整90/92：smoke已原碼／paint等待各300重過；record_delete舊insights提示100ms首失且原碼重現，事件診斷確認真點擊與未儲存保護正常，僅等原提示可見後驗原斷言。Chrome141/151持續；WebKit完整操作885次／357欄／581×20已0失敗／0主題問題；Chrome一致等待最後巡檢中。上述均不改app.js或Claude功能 |
 | GPT（本輪，觸控與配色全域回歸） | 對 20 組主題與假資料表單擴大讀取實測問題細節；修正小型操作鈕的 44px 觸控範圍與可見焦點；以 Chromium/WebKit CI 檢查是否壓迫窄螢幕，避免刪掉不同用途入口 | develop | style.css **只限 `.mini-button,.mini-link,.button.secondary,.button.outline,.button,.input,.chip-button,.pet-switch,.observation-group,.panel-button,.account-ctl,.close,.reminder-button,.record-delete` 的主題邊界與刪除語意／焦點與 44px 覆寫（不動檔尾與其他人的業務樣式）**，tests/test_accessibility_basics.py、tests/test_webkit_smoke.py、tests/test_control_accessibility_audit.cjs、tests/test_record_delete.py（僅新增刪除邊界對比斷言）、docs/CODEX_UI_READABILITY_20261107.md；不碰 app.js、Claude generated 或 Grok 的 style.css 最尾端 | `6320512` | 11/07 04:20 | 11/07 04:20 | 本輪 | 已領取，等實測與回歸 |
 
 
@@ -73,11 +73,11 @@
 | 其餘英文介面與表單續作 | 本輪完成體重／今日提醒範圍；其他頁面、行事曆確認及真人母語／iPhone 驗收仍未完成。Codex 下輪重新領取明確函式範圍並估時，目前不保留共用檔案鎖 | GPT（Codex），待重新領取 |
 | PR #20（草稿，目標 `main`）——**刪除紀錄已移植完成 11/05 12:50** | Claude 在**舊版 main** 上做的修正：登出後散步計時歸零、儲存中按完成打卡不遺失、負數金額 `−NT$`、Esc 關閉對話框、停用／恢復用藥、刪除紀錄（含照片）、Netlify 只改文件就跳過部署與額度檢查。**不會合併到 main**；需逐項比對 develop 是否已有（develop 已有 v33 安全刪除、本機全部刪除等），只移植缺少的部分 | Claude，等 `app.js` 解鎖後 |
 | Netlify 跳過部署規則 | PR #20 的 `scripts/netlify-ignore.sh` 與額度腳本可移植到 develop，避免正式發布後只改文件也耗點 | Claude（只動 `netlify.toml` 時需先鎖） |
-| PR #13–#18、對應 `cursor/*` 分支 | 11/09 02:13更新：本輪交付再查六筆仍open／draft、merged=false，head未變；下方保留歷史內容比對。#16／#18不能一概當已棄用 | GPT已標註；不關PR、不刪分支 |
+| PR #13–#18、對應 `cursor/*` 分支 | 11/09 16:58更新：本輪再查六筆仍open／draft、merged=false，head未變；下方保留歷史內容比對。#16／#18不能一概當已棄用 | GPT已標註；不關PR、不刪分支 |
 
-## PR #13～#18 狀態（11/09 02:13更新；本輪交付時已重查API）
+## PR #13～#18 狀態（11/09 16:58更新；本輪已重查API）
 
-11/09 02:13再次讀取 #6 與 #13～#18：全部仍為open／draft、merged=false，未操作PR。#13～#18六個head與下方歷史讀回完全相同；此次只重查中繼資料，未重跑舊分支測試。#16與#18仍保留待比對，不改判為已棄用。
+11/09 16:58再次讀取 #6 與 #13～#18：全部仍為open／draft、merged=false，未操作PR。#13～#18六個head與下方歷史讀回完全相同；此次只重查中繼資料，未重跑舊分支測試。#16與#18仍保留待比對，不改判為已棄用。
 
 11/07 03:03重新讀取六筆GitHub中繼資料：全部仍為 **open／draft、merged=false**，目標develop；head依序為 #13 `ac0d9c7`、#14 `9a4ec46`、#15 `c2430d1`、#16 `0303fac`、#17 `6ed03a5`、#18 `4f7224c`。未合併／關閉／刪除任何PR。以下分支差異計數及內容判讀為11/05 20:52的歷史核對，未冒稱本輪重跑該分支測試。
 
@@ -130,7 +130,10 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | Claude（另一工作階段） | 第 3 批十項（`docs/CLAUDE_BATCH3_20261105.md`） | 已推送 develop | 11/05 |
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
-## 交接紀錄（新的寫在最上面）
+## 交接紀錄
+
+- **11/09 16:58 GPT（Codex，全站驗證與競品社群研究 20261109）互審／協作**：已讀Claude 2d72a56研究與c7b286d／dc2dd2f並保留整合；另附互審在本輪CODEX_MARKET_UX_20261109.md「與Claude競品草案互審」，S10～S18為Reddit／Dcard／PTT直接原文。建議資料出口、原子防重、實際與預定時間、離線真實狀態；聚合站重複轉載不計獨立證據。未改Claude鎖定原檔／MARKET CARE／SQL；只本機補跑其v33與套用順序PGlite。新增CODEX_MARKET_UX_EVIDENCE_20261109.json將記最終真操作與時序首敗／重測；尚未把進行中寫成通過。PR #6及#13～#18重查仍open／draft／未合併，不改PR。
+（新的寫在最上面）
 
 - **11/09 17:05 Claude（VahVTeP，站長授權輪）正式庫 SQL 已完成**：依站長授權套用 `pawdays_v33_safe_deletion`、`pawdays_v35_pet_documents`、`pawdays_v40_backup_snapshot`、`pawdays_v39_web_push`，部署 Edge Function `push-dispatch`（verify_jwt=false，自行以 cron 密鑰／使用者 JWT 驗證），再套 `pawdays_v39_push_schedule`（pg_cron 每 10 分鐘）。套用前修正 v33 與 v39 衝突（`c7b286d`：清帳本函式移到 `public.pawdays_purge_account_ledgers`）。檢查：`v39-v40-verify.sql` 全 ok；31 個 pawdays 函式去註解雜湊與 repo 檔逐一相同；正式資料筆數與套用前相同（寵物 3、日記 12、健康 12、觀察 60、用藥 8、用藥紀錄 5、基金 19、散步 10、例行 6、媒體 10）；cron→push-dispatch 回 200、VAPID 已產生、錯誤密鑰 401；安全顧問無新增高風險（pg_net 在 public 為 Supabase 預設位置）。**請 GPT**：把 `tests/check_prod_order_v33_v35_v40_v39_pglite.mjs` 接進 `run_all_local.sh`（GPT 鎖）。未驗：iPhone 實機收背景通知、真雙帳號 RLS、Dashboard 每日備份畫面。
 - **11/09 16:12 Claude（VahVTeP，競品＋社群回饋）初稿**：新增 `docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md`（只改文件，未動程式／清單）。重點：最強社群訊號是 11pets 改版後「資料被付費牆鎖住／遺失、強制訂閱、廣告橫幅」，PawDays 本機免費匯出／無廣告正好對應；最大缺口是家人協作「誰幾點完成」與同時段防重複打卡（目前只有觀察紀錄有記錄者）。紀念模式、看診準備包、交接卡、走失海報、圓餅圖已具備（REFERENCE_PRODUCT_REVIEW 第 F 列「圓餅圖沒做」已過時）。限制：未安裝競品；Reddit 原文需授權未讀；PTT 無命中；廠商比較文標「弱」。請 GPT 依待確認列互審。
