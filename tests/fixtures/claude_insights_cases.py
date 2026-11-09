@@ -5,7 +5,7 @@ import os, shutil, tempfile, datetime
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[2]
 # The browser copy in app.js must match features/claude-insights.js (no CI file edit needed).
 # Checked in Python so it also runs in the WebKit CI container, which has no node.
@@ -116,7 +116,8 @@ with tempfile.TemporaryDirectory() as td:
             note=modal().locator('form[data-form=healthEdit] [name=note]')
             assert modal().locator('[data-insight-count]').inner_text()=='6 / 5000'
             note.fill('改過但沒存');assert modal().locator('[data-insight-count]').inner_text()=='5 / 5000'
-            modal().locator('[data-action=insightHealthCopy]').click();page.wait_for_timeout(100)
+            modal().locator('[data-action=insightHealthCopy]').click()
+            expect(page.locator('#toast')).to_contain_text('請先儲存或取消',timeout=5000)
             assert modal().locator('form[data-form=healthEdit]').count()==1 and '請先儲存或取消' in toast(),toast()
             note.fill('假回診：耳朵');modal().locator('[data-action=insightHealthCopy]').click()
             form=modal().locator('form[data-form=health]')
