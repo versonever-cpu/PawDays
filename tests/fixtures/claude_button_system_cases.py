@@ -1,7 +1,7 @@
 """Claude button & layout system v1 (2026-11-09 owner screenshots). Fake data only.
 See docs/CLAUDE_BUTTON_SYSTEM_20261109.md. Checks in all 20 light/dark x accent x surface combinations:
 no control carries both a frame and an underline, text links keep their underline, segmented switches are fully filled
-with equal columns, the tab bar has no frames, tool tiles keep a >=3:1 accent frame, and tiles still open their sheets."""
+with equal columns, the tab bar has no frames, each tool group is one panel with a >=3:1 accent frame and unframed cells, and tiles still open their sheets."""
 from pathlib import Path
 import os, shutil, tempfile
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -28,7 +28,8 @@ PROBE="""()=>{
   const on=bs.find(b=>b.classList.contains('on')||b.getAttribute('aria-checked')==='true');const oc=on&&getComputedStyle(on);
   if(cols!==bs.length||tops.size!==1||hs.size!==1||!on||oc.boxShadow!=='none'||parseFloat(oc.borderTopWidth)>0||ratio(oc.backgroundColor,bg(g))<3)out.segment.push([bs.map(b=>b.textContent.trim()).join('/'),cols,[...tops],[...hs],oc&&oc.boxShadow])}
  for(const e of document.querySelectorAll('.tabbar button')){if(parseFloat(getComputedStyle(e).borderTopWidth)>0)out.tab.push(e.textContent.trim())}
- for(const e of document.querySelectorAll('#screen .cl-tile')){const c=getComputedStyle(e);const r=ratio(c.borderTopColor,bg(e.parentElement));if(r<3||parseFloat(c.borderTopWidth)>2||e.getBoundingClientRect().height<44)out.tileEdge.push([e.textContent.trim(),+r.toFixed(2),c.borderTopWidth])}
+ for(const p of document.querySelectorAll('#screen .cl-panel')){const c=getComputedStyle(p);const r=ratio(c.borderTopColor,bg(p.parentElement));if(r<3||parseFloat(c.borderTopWidth)<1)out.tileEdge.push(['panel',p.dataset.clTools,+r.toFixed(2),c.borderTopWidth])}
+ for(const e of document.querySelectorAll('#screen .cl-tile,#screen .cl-row')){const c=getComputedStyle(e);if(parseFloat(c.borderTopWidth)>0||e.getBoundingClientRect().height<44||ratio(c.color,c.backgroundColor)<4.5)out.tileEdge.push([e.textContent.trim(),c.borderTopWidth,+ratio(c.color,c.backgroundColor).toFixed(2)])}
  return out}"""
 with tempfile.TemporaryDirectory() as td:
     t=Path(td)
@@ -55,7 +56,11 @@ with tempfile.TemporaryDirectory() as td:
             # tiles: two groups of 5, three columns, icons on their own line, names unchanged for screen readers
             top=page.locator('#screen [data-cl-tools=top] .cl-tile');obs=page.locator('#screen [data-cl-tools=obs] .cl-tile')
             assert top.count()==5 and obs.count()==5,(top.count(),obs.count())
-            assert len(ev("getComputedStyle(document.querySelector('[data-cl-tools=top]')).gridTemplateColumns").split())==3
+            assert len(ev("getComputedStyle(document.querySelector('[data-cl-tools=top] .cl-tools')).gridTemplateColumns").split())==3
+            # one framed panel per group: small title, the 'add record' row inside the observation panel, no frame per cell
+            assert ev("document.querySelector('[data-cl-tools=obs] .cl-panel-title').textContent")=='觀察工具'
+            assert ev("!!document.querySelector('[data-cl-tools=obs] > [data-action=recordRecommendations].cl-row')")
+            assert ev("document.querySelectorAll('#screen [data-cl-tools]').length")==2
             assert page.locator('#screen [data-cl-tools=top] [data-action=vetSummary] .cl-ic').inner_text().strip()=='🩺'
             assert ev("document.querySelector('[data-action=customTrackers]').textContent")=='＋ 自訂追蹤 · 數值、勾選、時間、文字'
             assert page.locator('#screen .two-buttons:empty').count()==0

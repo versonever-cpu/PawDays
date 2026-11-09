@@ -7732,19 +7732,27 @@ close=function(){document.querySelector('[data-b21-big-view]')?.remove();return 
 /* ===== Button & layout system v1 (11/09 owner screenshots; spec docs/CLAUDE_BUTTON_SYSTEM_20261109.md) =====
    Four button levels (filled / tinted+outlined / tool tile / text link); never a frame and an underline on one control;
    2px ink lines only for keyboard focus (kept as is); segmented switches fully filled with equal columns; tab bar without frames;
-   health tools regrouped into 3-column tiles; 「用藥紀錄明細」 renamed 「看吃藥紀錄 ›」.
+   health tools grouped into one framed panel per group (title, 3-column cells split by thin lines); 「用藥紀錄明細」 renamed 「看吃藥紀錄 ›」.
    Overrides the 2px ink list in style.css MARKET_UI_A11Y_20261109 with a higher-specificity rule until GPT folds it in. */
 const CL_TOOLS_TOP=['vetSummary','careHandoff','petDocuments','visitOverview','weeklyReview','recordSearch'];
 const CL_TOOLS_OBS=['trackerSettings','healthAssessment','observationTrends','observationTemplateManage','customTrackers'];
+const CL_PANELS={top:{title:['看診與整理','Vet visits & records']},obs:{title:['觀察工具','Observation tools'],lead:'recordRecommendations'}};
+/* 11/09 owner follow-up: one framed panel per group with a small title, cells separated by thin lines (no frame per cell). */
 function clTiles(scope,actions,key){
  if(!scope||scope.querySelector(':scope [data-cl-tools="'+key+'"]'))return;
  const btns=actions.map(a=>scope.querySelector(':scope [data-action="'+a+'"]:not([data-cl-tile])')).filter(b=>b&&!b.closest('.modal'));if(btns.length<3)return;
- const grid=document.createElement('div');grid.className='cl-tools';grid.dataset.clTools=key;grid.setAttribute('role','group');
- const first=btns[0],host=first.parentElement.matches('.two-buttons')?first.parentElement:first;host.before(grid);
+ const conf=CL_PANELS[key]||{},tidy=from=>{if(from&&from!==scope&&from.matches('.two-buttons')&&!from.children.length)from.remove()};
+ const panel=document.createElement('div');panel.className='cl-panel';panel.dataset.clTools=key;panel.setAttribute('role','group');
+ if(conf.title){const h=document.createElement('div');h.className='cl-panel-title';h.id='cl-panel-'+key;h.textContent=uiCopy(conf.title[0],conf.title[1]);panel.setAttribute('aria-labelledby',h.id);panel.append(h)}
+ const grid=document.createElement('div');grid.className='cl-tools';
+ const first=btns[0],host=first.parentElement.matches('.two-buttons')?first.parentElement:first;host.before(panel);
+ const lead=conf.lead&&scope.querySelector(':scope [data-action="'+conf.lead+'"]');
+ if(lead&&!lead.closest('.modal')){const from=lead.parentElement;lead.classList.add('cl-row');lead.classList.remove('wide');panel.append(lead);tidy(from)}
+ panel.append(grid);
  for(const b of btns){const from=b.parentElement;b.dataset.clTile='';b.classList.add('cl-tile');b.classList.remove('wide');
   const lead=b.firstChild;if(lead?.nodeType===3&&!b.querySelector('.cl-ic')){const m=lead.nodeValue.match(/^\s*((?:\p{Extended_Pictographic}|[＋+★])[\uFE0F\u200D\p{Extended_Pictographic}]*)\s*/u);if(m){lead.nodeValue=lead.nodeValue.slice(m[0].length);const ic=document.createElement('span');ic.className='cl-ic';ic.textContent=m[1]+' ';b.insertBefore(ic,lead)}}
   const t=[...b.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim());if(t&&t.nodeValue.includes(' · ')&&!b.querySelector('.cl-sub')){const [main,...rest]=t.nodeValue.split(' · ');t.nodeValue=main;const sub=document.createElement('span');sub.className='cl-sub';const sep=document.createElement('span');sep.className='cl-sr';sep.textContent=' · ';sub.append(sep,rest.join(' · '));b.insertBefore(sub,t.nextSibling)}
-  grid.append(b);if(from!==scope&&from.matches('.two-buttons')&&!from.children.length)from.remove()}}
+  grid.append(b);tidy(from)}}
 function clPaint(){const s=document.getElementById('screen');if(!s)return;
  if(meta.tab==='health'){clTiles(s.querySelector('.body-area')||s,CL_TOOLS_TOP,'top');clTiles(s.querySelector('section.daily-observations')||s,CL_TOOLS_OBS,'obs')}
  s.querySelectorAll('[data-action=medDoseHistory].dose-history-link:not([data-cl-named])').forEach(b=>{b.dataset.clNamed='';b.textContent=uiCopy('看吃藥紀錄 ›','Dose history ›')})}
@@ -7755,8 +7763,8 @@ b13Paint=function(root){clBasePaint(root);try{clPaint()}catch(e){insightReport(e
  s.textContent=
   ':root{--btn-edge:var(--green);--btn-tint:color-mix(in srgb,var(--green) 9%,var(--paper))}'+
   /* tinted + outlined: one 1.5px accent frame, no extra inset ring */
-  ':root:root :is(.button.outline,.button.secondary,.button.reminder-button,.mini-button,.mini-link.reminder-button):not(.danger):not(.record-delete):not(.dose-check):not(.routine-check):not(.task-state){border:1.5px solid '+E+'!important;box-shadow:none!important}'+
-  ':root:root .button.outline:not(.danger):not(.record-delete){background:'+T+';color:var(--green)}'+
+  ':root:root :is(.button.outline,.button.secondary,.button.reminder-button,.mini-button,.mini-link.reminder-button):not(.danger):not(.record-delete):not(.dose-check):not(.routine-check):not(.task-state):not(.cl-tile):not(.cl-row){border:1.5px solid '+E+'!important;box-shadow:none!important}'+
+  ':root:root .button.outline:not(.danger):not(.record-delete):not(.cl-tile):not(.cl-row){background:'+T+';color:var(--green)}'+
   ':root:root .mini-link.reminder-button{text-decoration:none;padding:8px 12px;border-radius:12px}'+
   /* text links: underline only, no frame */
   ':root:root .mini-link:not(.reminder-button):not(.record-delete){border:0!important;background:none!important;box-shadow:none!important;color:var(--green);font-weight:700;padding:10px 4px;border-radius:8px}'+
@@ -7769,14 +7777,20 @@ b13Paint=function(root){clBasePaint(root);try{clPaint()}catch(e){insightReport(e
   ':root:root .tabbar button.selected{background-image:linear-gradient('+T+','+T+');color:var(--green)}'+
   /* disclosure rows: accent frame (>=3:1), not a black box */
   ':root:root summary{border:1.5px solid '+E+'!important;background:'+T+';border-radius:12px}'+
-  /* tool tiles */
-  '.cl-tools.cl-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}'+
-  ':root:root .cl-tools .button.cl-tile{width:auto;margin:0;min-height:60px;padding:8px 6px;border-radius:14px;font-size:14px;line-height:1.3;white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}'+
+  /* tool panels: one accent frame per group, small title, cells split by thin lines, no frame per cell */
+  ':root{--cl-div:color-mix(in srgb,var(--green) 24%,var(--paper))}'+
+  '.cl-panel.cl-panel{margin:12px 0 16px;border:1.5px solid '+E+';border-radius:16px;overflow:hidden;background:var(--paper)}'+
+  '.cl-panel-title{padding:10px 14px 8px;font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--muted)}'+
+  ':root:root:root .cl-panel .button.cl-row{display:block;width:calc(100% - 24px);margin:0 12px 12px;min-height:46px;border:0!important;box-shadow:none!important;background:var(--action-bg,var(--green));color:var(--action-ink,#fff);border-radius:12px;font-size:15px}'+
+  '.cl-panel .cl-tools.cl-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:0;background:var(--cl-div);border-top:1px solid var(--cl-div)}'+
+  ':root:root:root .cl-panel .button.cl-tile{width:auto;margin:0;min-height:68px;padding:10px 6px;border:0!important;box-shadow:none!important;border-radius:0;background:var(--paper);color:var(--green);font-size:14px;line-height:1.3;white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}'+
+  ':root:root .cl-panel .button.cl-tile:active{background:'+T+'}'+
+  '.cl-panel .cl-tile:focus-visible,.cl-panel .cl-row:focus-visible{outline-offset:-4px}'+
+  '.cl-tools>.cl-tile:last-child:nth-child(3n+1){grid-column:1/-1}.cl-tools>.cl-tile:last-child:nth-child(3n+2){grid-column:span 2}'+
   '.cl-sr.cl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'+
   '.cl-tile .cl-ic{display:block;font-size:20px;line-height:1.1;margin-bottom:3px}'+
   '.cl-tile .cl-sub{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}'+
-  'section.daily-observations [data-action=recordRecommendations]{margin-top:10px}'+
-  '@media(max-width:340px){.cl-tools.cl-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}';
+  '@media(max-width:340px){.cl-panel .cl-tools.cl-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.cl-tools>.cl-tile:last-child:nth-child(n){grid-column:auto}.cl-tools>.cl-tile:last-child:nth-child(2n+1){grid-column:1/-1}}';
  document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
@@ -11853,7 +11867,7 @@ function mcNextItems(pet=currentPet()){
 }
 function mcNextSheet(){
  const pet=currentPet();if(!pet)throw Error(uiCopy('請先建立毛孩','Add a pet first'));const items=mcNextItems(pet);
- return modal(uiCopy(pet.name+' 接下來',pet.name+': what’s next'),items.length?'<div data-mc-next>'+items.map(i=>'<div class="entry"><div class="entry-emoji">'+i.e+'</div><div class="entry-text"><strong>'+esc(i.label)+'</strong><small>'+esc(i.when)+'</small></div><button type="button" class="mini-button" data-action="mcGo" data-id="'+i.action+'">'+esc(uiCopy('查看','View'))+'</button></div>').join('')+'</div>':empty(esc(uiCopy('目前沒有排定的用藥、照護、回診或文件到期。','Nothing scheduled: no medicine, care, revisit or document expiry.'))));
+ return modal(uiCopy(pet.name+' 近期待辦',pet.name+': coming up'),items.length?'<div data-mc-next>'+items.map(i=>'<div class="entry"><div class="entry-emoji">'+i.e+'</div><div class="entry-text"><strong>'+esc(i.label)+'</strong><small>'+esc(i.when)+'</small></div><button type="button" class="mini-button" data-action="mcGo" data-id="'+i.action+'">'+esc(uiCopy('查看','View'))+'</button></div>').join('')+'</div>':empty(esc(uiCopy('目前沒有排定的用藥、照護、回診或文件到期。','Nothing scheduled: no medicine, care, revisit or document expiry.'))));
 }
 
 /* 9. Data promise: export and backup stay free, with direct buttons. */
@@ -11900,7 +11914,7 @@ function mcDecorateHome(){
  if(meta.mode==='cloud'&&meta.user&&!mcNotMine(pet)){const key=mcScope()+'|'+pet.id;if(!mcState.docs.has(key)&&!mcState.loading.has(key)&&!mcState.failed.has(key)){const origin=mcOrigin(pet);mcState.loading.add(key);mcLoadDocs(pet).then(()=>{if(mcSameIdentity(origin)&&meta.tab==='home')render()}).catch(()=>{if(mcSameIdentity(origin))mcState.failed.add(key)}).finally(()=>{if(origin.epoch===mcState.epoch)mcState.loading.delete(key)})}}
  const exp=isMemorialPet(pet)?[]:mcExpiring(pet),box=document.createElement('div');box.dataset.mcHome='';box.className='mc-home';
  box.innerHTML=(exp.length?'<div class="card-note mc-expiry" role="status" data-mc-expiring="'+exp.length+'">📄 '+esc(exp.slice(0,2).map(d=>d.title+'：'+mcDueText(d.expires_on)).join('；')+(exp.length>2?uiCopy('；還有 '+(exp.length-2)+' 份',' ; '+(exp.length-2)+' more'):''))+' <button type="button" class="mini-link" data-action="petDocuments">'+esc(uiCopy('查看文件','View documents'))+'</button></div>':'')+
-  '<div class="mc-shortcuts"><button type="button" class="mini-button" data-action="mcNext">⏭️ '+esc(uiCopy('接下來','What’s next'))+'</button><button type="button" class="mini-button" data-action="mcTodayLog">🕒 '+esc(uiCopy('今天做了什麼','Today’s log'))+'</button>'+(meta.state.pets.length>1?'<button type="button" class="mini-button" data-action="mcAllPets">🐾 '+esc(uiCopy('所有毛孩','All pets'))+'</button>':'')+'</div>';
+  '<div class="mc-shortcuts"><button type="button" class="mini-button" data-action="mcNext">📅 '+esc(uiCopy('近期待辦','Coming up'))+'</button><button type="button" class="mini-button" data-action="mcTodayLog">🕒 '+esc(uiCopy('今天做了什麼','Today’s log'))+'</button>'+(meta.state.pets.length>1?'<button type="button" class="mini-button" data-action="mcAllPets">🐾 '+esc(uiCopy('所有毛孩','All pets'))+'</button>':'')+'</div>';
  const anchor=screen.querySelector('.today-overview');if(anchor)anchor.before(box);else screen.prepend(box);
 }
 function mcEnhanceSheet(action){

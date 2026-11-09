@@ -222,7 +222,7 @@ function mcNextItems(pet=currentPet()){
 }
 function mcNextSheet(){
  const pet=currentPet();if(!pet)throw Error(uiCopy('請先建立毛孩','Add a pet first'));const items=mcNextItems(pet);
- return modal(uiCopy(pet.name+' 接下來',pet.name+': what’s next'),items.length?'<div data-mc-next>'+items.map(i=>'<div class="entry"><div class="entry-emoji">'+i.e+'</div><div class="entry-text"><strong>'+esc(i.label)+'</strong><small>'+esc(i.when)+'</small></div><button type="button" class="mini-button" data-action="mcGo" data-id="'+i.action+'">'+esc(uiCopy('查看','View'))+'</button></div>').join('')+'</div>':empty(esc(uiCopy('目前沒有排定的用藥、照護、回診或文件到期。','Nothing scheduled: no medicine, care, revisit or document expiry.'))));
+ return modal(uiCopy(pet.name+' 近期待辦',pet.name+': coming up'),items.length?'<div data-mc-next>'+items.map(i=>'<div class="entry"><div class="entry-emoji">'+i.e+'</div><div class="entry-text"><strong>'+esc(i.label)+'</strong><small>'+esc(i.when)+'</small></div><button type="button" class="mini-button" data-action="mcGo" data-id="'+i.action+'">'+esc(uiCopy('查看','View'))+'</button></div>').join('')+'</div>':empty(esc(uiCopy('目前沒有排定的用藥、照護、回診或文件到期。','Nothing scheduled: no medicine, care, revisit or document expiry.'))));
 }
 
 /* 9. Data promise: export and backup stay free, with direct buttons. */
@@ -269,7 +269,7 @@ function mcDecorateHome(){
  if(meta.mode==='cloud'&&meta.user&&!mcNotMine(pet)){const key=mcScope()+'|'+pet.id;if(!mcState.docs.has(key)&&!mcState.loading.has(key)&&!mcState.failed.has(key)){const origin=mcOrigin(pet);mcState.loading.add(key);mcLoadDocs(pet).then(()=>{if(mcSameIdentity(origin)&&meta.tab==='home')render()}).catch(()=>{if(mcSameIdentity(origin))mcState.failed.add(key)}).finally(()=>{if(origin.epoch===mcState.epoch)mcState.loading.delete(key)})}}
  const exp=isMemorialPet(pet)?[]:mcExpiring(pet),box=document.createElement('div');box.dataset.mcHome='';box.className='mc-home';
  box.innerHTML=(exp.length?'<div class="card-note mc-expiry" role="status" data-mc-expiring="'+exp.length+'">📄 '+esc(exp.slice(0,2).map(d=>d.title+'：'+mcDueText(d.expires_on)).join('；')+(exp.length>2?uiCopy('；還有 '+(exp.length-2)+' 份',' ; '+(exp.length-2)+' more'):''))+' <button type="button" class="mini-link" data-action="petDocuments">'+esc(uiCopy('查看文件','View documents'))+'</button></div>':'')+
-  '<div class="mc-shortcuts"><button type="button" class="mini-button" data-action="mcNext">⏭️ '+esc(uiCopy('接下來','What’s next'))+'</button><button type="button" class="mini-button" data-action="mcTodayLog">🕒 '+esc(uiCopy('今天做了什麼','Today’s log'))+'</button>'+(meta.state.pets.length>1?'<button type="button" class="mini-button" data-action="mcAllPets">🐾 '+esc(uiCopy('所有毛孩','All pets'))+'</button>':'')+'</div>';
+  '<div class="mc-shortcuts"><button type="button" class="mini-button" data-action="mcNext">📅 '+esc(uiCopy('近期待辦','Coming up'))+'</button><button type="button" class="mini-button" data-action="mcTodayLog">🕒 '+esc(uiCopy('今天做了什麼','Today’s log'))+'</button>'+(meta.state.pets.length>1?'<button type="button" class="mini-button" data-action="mcAllPets">🐾 '+esc(uiCopy('所有毛孩','All pets'))+'</button>':'')+'</div>';
  const anchor=screen.querySelector('.today-overview');if(anchor)anchor.before(box);else screen.prepend(box);
 }
 function mcEnhanceSheet(action){
