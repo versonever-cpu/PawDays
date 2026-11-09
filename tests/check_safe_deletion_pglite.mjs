@@ -93,7 +93,7 @@ await db.exec(`reset role;delete from storage.objects where name='${A}/${P1}/b.j
 
 // Delete all my data.
 await db.query(`select public.pawdays_apply_op('90000000-0000-0000-0000-000000000001','diary_entries','insert',$1::jsonb)`,[JSON.stringify({id:'30000000-0000-0000-0000-0000000000aa',pet_id:P2,occurred_on:'2026-10-02',mood:'calm',note:'離線佇列送來的'})]);
-check('ledger purge refused while the account still has pets',await fails(()=>db.query('select pawdays_private.purge_account_ledgers()'))&&await cnt('client_operations')===1);
+check('ledger purge refused while the account still has pets',await fails(()=>db.query('select public.pawdays_purge_account_ledgers()'))&&await cnt('client_operations')===1);
 let mp=(await one('select public.pawdays_delete_my_data_preview() j')).j;
 await db.exec(`update public.diary_entries set note='帳號預覽後改內容' where id='${D2}'`);
 check('account-wide preview is content-based too (same counts, edited note -> stale)',await fails(()=>db.query(`select public.pawdays_delete_my_data('刪除全部資料','${mp.fingerprint}')`))&&await cnt('pets')===1);
