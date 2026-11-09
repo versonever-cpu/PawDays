@@ -13,6 +13,14 @@ from fixtures.care_workbench_cases import run_care_workbench_cases
 from fixtures.market_ux_cases import run_market_ux_cases
 from fixtures.tracking_review_cases import run_tracking_review_cases
 from fixtures.tracking_statistics_cases import run_tracking_statistics_cases
+from fixtures.ten_doses_cases import run_ten_doses_cases
+from fixtures.ten_receipts_cases import run_ten_receipts_cases
+from fixtures.ten_activity_cases import run_activity_cases
+from fixtures.ten_ledger_cases import run_ledger_cases
+from fixtures.ten_calendarfile_cases import run_ten_calendarfile_cases
+from fixtures.ten_mapping_cases import run_ten_mapping_cases
+from fixtures.ten_profilepack_cases import run_ten_profilepack_cases
+from fixtures.ten_coverage_cases import run_ten_coverage_cases
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
@@ -63,4 +71,12 @@ with sync_playwright() as pw:
     run_market_ux_cases(pw, ROOT)
     run_tracking_review_cases(pw, ROOT)
     run_tracking_statistics_cases(pw, ROOT)
+    run_ten_doses_cases(pw, ROOT)
+    run_ten_receipts_cases(pw, ROOT)
+    run_activity_cases(pw, ROOT)
+    run_ledger_cases(pw, ROOT)
+    run_ten_calendarfile_cases(pw, ROOT)
+    run_ten_mapping_cases(pw, ROOT)
+    run_ten_profilepack_cases(pw, ROOT)
+    run_ten_coverage_cases(pw, ROOT)
 print('PASS: independent anniversary intent/calendar, tracker visibility/order and exact scoped fund summary')

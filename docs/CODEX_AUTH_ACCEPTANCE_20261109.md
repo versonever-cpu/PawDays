@@ -13,9 +13,9 @@
 
 ## 管理設定的具體待辦
 
-1. 在[本專案Auth設定](https://supabase.com/dashboard/project/hxcupkvuadxtdhmfrhbh/auth/providers)登入管理帳號，開啟Manual linking，保存後重新進入該頁確認仍為開。官方[Identity Linking](https://supabase.com/docs/guides/auth/auth-identity-linking)要求先有登入session，再由使用者明確呼叫linkIdentity；不同email不能由App自行視為同一人。
+1. **持有人已回報開啟並保存Manual linking**（本輪新回覆）；工具未讀回設定、真Google綁定仍待驗。原操作位置：[本專案Auth設定](https://supabase.com/dashboard/project/hxcupkvuadxtdhmfrhbh/auth/providers)登入管理帳號，開啟Manual linking，保存後重新進入該頁確認仍為開。官方[Identity Linking](https://supabase.com/docs/guides/auth/auth-identity-linking)要求先有登入session，再由使用者明確呼叫linkIdentity；不同email不能由App自行視為同一人。
 2. HIBP列為「方案阻擋、尚未開啟」。若持有人另行決定升級，必須先確認當時價格與收費授權；目前維持Free，不把已授權開功能當作已授權購買方案。
-3. App的Google綁定開關及真正OAuth流程仍需依伺服器設定與可登入預覽環境驗收；目前不能只改前端flag假裝設定成功，也沒有把Google登入按鈕當作綁定按鈕。
+3. App的Google綁定開關及真正OAuth流程仍需依伺服器設定與可登入預覽環境驗收；本輪依持有人已保存的回覆，只將既有googleLinkEnabled開啟，不能把前端flag當作設定讀回或OAuth成功，也沒有把Google登入按鈕當作綁定按鈕。
 
 ## 正式驗收矩陣
 
@@ -24,7 +24,7 @@
 | 11項專屬測試 | 將claude_market_care_cases掛進兩引擎都執行的record_delete，核對產生區塊，逐欄逐鈕用假資料操作 | 接線／新版本重跑中；本機過與CI過分開記 |
 | 正式雲端PDF | 授權測試帳號A、明確標示的假毛孩、有效單頁合成PDF；保存成功、重新登入讀回、原檔位元組／頁面比對 | 缺可用測試Auth session，尚未上傳；不讀真實醫療檔 |
 | iPhone Safari開文件 | 真機由App點開限時連結、實際顯示PDF第一頁、Files存檔後離線讀回 | 無真機證據，待持有人執行 |
-| Google手動綁定 | 已登入A→Link Google→Google同意→回站後user ID仍為A、identities新增Google；取消／衝突保留原帳號 | 管理設定與真OAuth皆待驗 |
+| Google手動綁定 | 已登入A→Link Google→Google同意→回站後user ID仍為A、identities新增Google；取消／衝突保留原帳號 | 持有人已完成管理設定；App入口已開，真OAuth待驗 |
 | 背景推播 | 真iPhone安裝Home Screen PWA、授權通知、建立假提醒、關閉App、觀察系統實際送達及點通知目標 | cron／函式存在不算送達，待真機 |
 | 兩個真帳號隔離 | A建立假資料；獨立瀏覽器session B無法列出／修改A資料，也不能用B權限索取A私密原檔連結；撤權／切帳號後不顯示舊結果 | 已做RLS metadata與本機模擬，不冒稱真session通過 |
 | Supabase每日備份 | 在[Backups管理頁](https://supabase.com/dashboard/project/hxcupkvuadxtdhmfrhbh/database/backups/scheduled)讀最近成功時間、還原點與保留期；另備Storage原檔，於獨立已授權環境演練還原 | 工具無備份目錄讀取能力，尚無最近成功／還原證據 |
@@ -36,4 +36,8 @@
 
 ## 整合BUG追蹤
 
-Claude舊0ee撤銷確認的來源漂移已用本機假資料重現；最新版改為僅家人記錄開確認，家人路徑仍需專用重測。新版文件signed URL／上傳的帳號、毛孩與視窗晚到防護，已交回Claude依原維護範圍修正，詳見[獨立QA審查](CODEX_CLAUDE_QA_20261109.md)。GPT不覆寫其尾端；失敗與未驗項目保留，不把已結束的測試誤記通過。
+Claude舊0ee撤銷確認的來源漂移已用本機假資料重現；最新版改為僅家人記錄開確認，家人路徑仍需專用重測。新版文件signed URL／上傳的帳號、毛孩與視窗晚到防護，已交回Claude依原維護範圍修正，詳見[獨立QA審查](CODEX_CLAUDE_QA_20261109.md)。GPT依已釋放的範圍在工作板領取來源競態修正；失敗與未驗項目保留，不把已結束的測試誤記通過。
+
+## 有效假PDF
+
+[單頁合成驗收PDF](../tests/fixtures/pawdays-synthetic-acceptance.pdf)：754 bytes、PDF1.4、A4一頁，pdfinfo與pdftotext已確認可讀、無JavaScript、未加密。它不是正式雲端上傳的證據；待有測試session才以同檔實際上傳並讀回。

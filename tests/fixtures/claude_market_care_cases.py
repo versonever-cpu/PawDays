@@ -12,7 +12,7 @@ _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-market-care.js').
 assert _app.count(_start)==1 and _app.count(_end)==1,'generated market-care markers missing'
 assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_market_care.cjs before testing'
 print('PASS claude market-care block in app.js matches features/claude-market-care.js')
-PDF=b'%PDF-1.4\n1 0 obj<</Type/Page>>endobj\n%%EOF\n'
+PDF=(ROOT/'tests'/'fixtures'/'pawdays-synthetic-acceptance.pdf').read_bytes()
 CLOUD="""()=>{
  window.__docs=[];window.__calls=[];window.__failInsert=false;window.__stale=false;window.__linked=['email'];
  const match=(row,f)=>f.every(([k,v])=>row[k]===v);
@@ -29,8 +29,8 @@ CLOUD="""()=>{
  const store={upload:async(path,blob,opt)=>{window.__calls.push({upload:path,type:opt.contentType});return {error:null}},remove:async paths=>{window.__calls.push({remove:paths});return {error:null}},
   createSignedUrl:async(path,sec)=>({data:{signedUrl:'https://example.invalid/signed/'+path+'?ttl='+sec},error:null})};
  const client={from:builder,rpc:async(fn,args)=>{window.__calls.push({rpc:fn,args});return {data:null,error:null}},storage:{from:b=>{window.__calls.push({bucket:b});return store}},
-  auth:{getUserIdentities:async()=>({data:{identities:window.__linked.map(provider=>({provider}))},error:null}),linkIdentity:async o=>{window.__calls.push({link:o.provider});return {data:{},error:null}}}};
- getClient=async()=>client;loadCloud=async()=>{};
+  auth:{getUserIdentities:async()=>({data:{identities:window.__linked.map(provider=>({provider}))},error:null}),linkIdentity:async o=>{window.__calls.push({link:o.provider,skipRedirect:o.options?.skipBrowserRedirect});return {data:{url:'https://accounts.google.com/o/oauth2/v2/auth?state=synthetic'},error:null}}}};
+ window.__store=store;window.__client=client;getClient=async()=>client;loadCloud=async()=>{};mcNavigateGoogle=url=>{window.__calls.push({navigate:url})};
  const now=new Date().toISOString();meta.mode='cloud';meta.user={id:'u-owner',email:'owner@example.invalid'};meta.cloudStatus='ready';meta.cloudStale=false;meta.state=fresh();
  meta.state.pets.push({id:'p-own',owner_id:'u-owner',name:'雲端麻糬',species:'cat',joined_on:'2025-01-01',created_at:now,updated_at:now});
  meta.currentPet='p-own';meta.tab='home';render()}"""
@@ -182,10 +182,14 @@ with tempfile.TemporaryDirectory() as td:
             # 11. Link Google from the account sheet.
             page.evaluate("close();meta.currentPet='p-own';render()");page.evaluate("handleAction('account')")
             page.wait_for_selector('.modal [data-action=mcLinkGoogle]');modal().locator('[data-action=mcLinkGoogle]').click()
-            page.wait_for_function("__calls.some(c=>c.link==='google')")
+            page.wait_for_function("__calls.some(c=>c.link==='google'&&c.skipRedirect===true)&&__calls.some(c=>c.navigate)")
             page.evaluate("close();__linked=['email','google']");page.evaluate("handleAction('account')");page.wait_for_selector('.modal [data-mc-link]')
             assert modal().locator('[data-action=mcLinkGoogle]').count()==0 and 'Google' in modal().locator('[data-mc-link]').inner_text()
             print('PASS 11 link Google button and linked list')
+            import importlib.util
+            qa_spec=importlib.util.spec_from_file_location('claude_market_care_races',ROOT/'tests'/'fixtures'/'claude_market_care_races.py')
+            qa=importlib.util.module_from_spec(qa_spec);qa_spec.loader.exec_module(qa)
+            qa.run_market_care_races(page,CLOUD,PDF)
             assert not errors,errors
             browser.close()
     finally:
