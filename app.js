@@ -7453,7 +7453,7 @@ function b20DayLine(kind,rows){
  const known=rows.filter(observationKnown);let tail='';
  if(spec.count){const withCount=known.filter(r=>r.event_count!=null&&r.event_count!=='');const n=withCount.length?withCount.reduce((s,r)=>s+Number(r.event_count||0),0):known.filter(r=>!['none'].includes(r.status)).length;tail=n+' 次'}
  if(spec.unit){const a=known.filter(r=>r.amount!=null&&r.amount!=='');if(a.length)tail=Number(a.reduce((s,r)=>s+Number(r.amount),0).toFixed(2))+' '+spec.unit}
- const all=known.flatMap(r=>Object.values(observationAttributes(r).attrs)).filter(x=>x&&x!=='不確定'),looks=[...new Set(all)].map(x=>rows.length>1?x+' '+all.filter(y=>y===x).length:x);
+ const all=known.flatMap(r=>Object.entries(observationAttributes(r).attrs).map(([k,x])=>x&&x!=='不確定'?(k==='severity'?uiCopy('程度','severity ')+x:x):'')).filter(Boolean),looks=[...new Set(all)].map(x=>rows.length>1?x+' '+all.filter(y=>y===x).length:x);
  return '　'+b20Weekday(d)+' '+shortMd(d)+'（'+states.join('、')+'）'+[tail,...looks].filter(Boolean).join('、')}
 const b20BaseBrief=observationBriefLines;
 observationBriefLines=function(from=addDays(localDate(),-6),to=localDate()){
@@ -7555,6 +7555,179 @@ b13Paint=function(root){b20BasePaint(root);try{b20Fields(document.body)}catch(e)
   '.b20-count.b20-count{display:block;text-align:right;font-size:11px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}.b20-count[data-near=true]{color:var(--b19-bad);font-weight:700}'+
   'label[data-b20-req]::after{content:attr(data-b20-req);display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;color:var(--danger);border:1px solid currentColor;vertical-align:1px}'+
   '.b20-vet.b20-vet{margin:6px 0 10px}.b20-sample.b20-sample{display:grid;gap:8px;margin:12px 0;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}.b20-sample-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.b20-sample .button{margin:0!important;pointer-events:none}.b20-sample .mini-button{pointer-events:none;display:inline-flex;align-items:center}';
+ document.head.append(s)})();
+/* ===== Batch 21 (11/09): faster observation entry + vet pack comparison (competitor / community follow-up) =====
+   F1  「主人感覺的程度」輕微／中等／嚴重 for vomit, stool, energy (owner's view only, no scoring)
+   F2  vomit 「和進食的關係」飯後 1 小時內／飯後超過 1 小時／空腹時
+   F3  possible-cause quick words in the observation note (換飼料、新零食…), tap again to remove
+   F4  episode timer for vomit / energy: start → stop writes 「持續約 1 分 05 秒」 into the note
+   F5  time quick picks 剛剛／30 分鐘前／1 小時前／2 小時前 (date follows when it crosses midnight)
+   F6  「今天已記錄」 line at the top of new observation sheets (times and family recorder) to avoid double entries
+   F7  common amounts: the last 3 different amounts for this kind (and food) as one-tap chips
+   F8  vet pack 「依紀錄」start-date pick: first day in the last 14 days that differed from usual
+   F9  batch sheet 「都和平常一樣」 for poop/pee and vomit/energy
+   F10 vet pack: comparison with the previous period of the same length (days recorded, counts)
+   F11 vet pack: daily average amount for food / water when amounts were filled
+   F12 live amount comparison under food / water amount (「近 7 天平均 180 mL」)
+   F13 vet pack 「大字給醫生看」 full-screen large text
+   F14 vet pack question quick picks appended under 【想問獸醫的問題】
+   F15 lost poster reward quick picks
+   F16 English labels for the new fields and the batch-20 quick picks
+   B1  batch-20 vet / poster quick picks stayed Chinese in English mode; vet chips did nothing once the draft was translated
+   B2  batch sheet summary said 「外觀」 for energy, which now only has a 程度 field
+   B3  (found while building) chips inserted right after a number field made the batch-15 quick row render twice;
+       new rows now go after the existing quick row, and a −／＋ stepper was dropped because 1／2／3／5／10 already exist
+   Observation attributes are stored as the same controlled note headers as 糞便外觀, so no database change. */
+const B21_SEVERITY=['輕微','中等','嚴重','不確定'],B21_MEAL=['飯後 1 小時內','飯後超過 1 小時','空腹時','不確定'];
+const B21_EN={'主人感覺的程度':'How bad it seemed (your view)','和進食的關係':'Timing vs meals','輕微':'Mild','中等':'Moderate','嚴重':'Severe','不確定':'Not sure','飯後 1 小時內':'Within 1 hr after eating','飯後超過 1 小時':'Over 1 hr after eating','空腹時':'Empty stomach','未分類':'Not set'};
+(function(){const add=(k,spec)=>{OBS_ATTRIBUTES[k]=OBS_ATTRIBUTES[k]||[];if(!OBS_ATTRIBUTES[k].some(s=>s[0]===spec[0]))OBS_ATTRIBUTES[k].push(spec)};
+ add('vomit',['vomit_meal','和進食的關係',B21_MEAL]);['vomit','stool','energy'].forEach(k=>add(k,['severity','主人感覺的程度',B21_SEVERITY]))})();
+const B21_CAUSES=[['換飼料','New food'],['新零食','New treat'],['吃到草','Ate grass'],['外出撿食','Picked up food outside'],['剛吃藥','Just had medicine'],['環境變化','Change at home'],['剛洗澡或美容','After bath / grooming']];
+const B21_CAUSE_PREFIX=()=>uiCopy('可能相關：','Possibly related: '),B21_TIMER_PREFIX=()=>uiCopy('持續約 ','Lasted about ');
+const B21_USUAL={stool:'formed',urine:'usual',vomit:'none',energy:'usual',water:'usual'};
+const B21_QUESTIONS=[['檢查與費用','Tests & cost','• 需要做哪些檢查？費用大約多少？','• Which tests are needed, and roughly what will they cost?'],['洗澡散步','Bath & walks','• 這段期間可以洗澡、出門散步嗎？','• Can they have a bath or go for walks for now?'],['飲食零食','Food & treats','• 可以吃零食嗎？需要換飼料嗎？','• Are treats OK? Should the food change?'],['回診要帶','What to bring','• 下次回診要帶什麼（例如便便或尿液樣本）？','• What should I bring next time (e.g. a stool or urine sample)?'],['會不會傳染','Contagious?','• 會傳染給家裡其他毛孩或人嗎？','• Can it spread to other pets or people at home?']];
+const B21_UNUSUAL={appetite:['left','refused'],water:['less','more','none'],stool:['soft','liquid','hard','none'],urine:['less','more','none'],vomit:['happened'],energy:['tired']};
+function b21FirstUnusual(days=14){const to=localDate(),from=addDays(to,-(days-1));const rows=observationRows().filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&(B21_UNUSUAL[r.kind]||[]).includes(r.status));
+ return rows.sort((a,b)=>a.occurred_on.localeCompare(b.occurred_on)||Date.parse(a.occurred_at)-Date.parse(b.occurred_at))[0]||null}
+const B21_REWARDS=[['必有重謝','Reward offered'],['感激不盡','Thank you so much'],['請來電告知，謝謝','Please call — thank you']];
+function b21Ln(lines,prefix,text){ /* set (text) or remove (empty) the single line that starts with prefix */
+ const i=lines.findIndex(l=>l.startsWith(prefix));if(text){if(i>=0)lines[i]=prefix+text;else lines.push(prefix+text)}else if(i>=0)lines.splice(i,1);return lines}
+function b21Note(form){return form.querySelector('#observation-note')||form.elements.note}
+function b21SetNote(ta,prefix,text){const lines=ta.value?ta.value.split('\n'):[];ta.value=b21Ln(lines,prefix,text).join('\n').replace(/^\n+/,'');ta.dispatchEvent(new Event('input',{bubbles:true}))}
+function b21Ago(min){const d=new Date(Date.now()-min*60000);return {date:localDate(d),time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}}
+function b21Fmt(sec){const m=Math.floor(sec/60),s=sec%60;return m?uiCopy(m+' 分 '+String(s).padStart(2,'0')+' 秒',m+' min '+s+' s'):uiCopy(s+' 秒',s+' s')}
+function b21After(input,node){let at=input;while(at.nextElementSibling?.matches?.('[data-recent-for],[data-insight-dates],[data-b20-count],[data-insight-count],[data-quick-for]'))at=at.nextElementSibling;at.after(node)}
+function b21Box(cls,data){const b=document.createElement('div');b.className='insight-chips b21-chips '+(cls||'');Object.entries(data||{}).forEach(([k,v])=>b.dataset[k]=v);return b}
+/* F7 + F12 amounts this pet used before for the same kind (and food type for meals). */
+function b21Amounts(kind,food){const rows=observationRows(kind).filter(r=>r.amount!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food)),seen=[];
+ for(const r of rows){const a=Number(r.amount);if(a>0&&!seen.includes(a))seen.push(a);if(seen.length>=3)break}return seen}
+function b21Average(kind,food,days=7){const to=localDate(),from=addDays(to,-(days-1));const rows=observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&r.amount!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food));
+ const byDay={};rows.forEach(r=>{byDay[r.occurred_on]=(byDay[r.occurred_on]||0)+Number(r.amount)});const n=Object.keys(byDay).length;return n?{days:n,avg:Number((Object.values(byDay).reduce((s,x)=>s+x,0)/n).toFixed(1))}:null}
+function b21Today(kinds,pet=currentPet()){const today=localDate();return kinds.map(k=>{const rows=observationRows(k,pet,today).filter(observationKnown);if(!rows.length)return '';
+ const times=rows.slice(0,3).map(r=>{const who=meta.mode==='cloud'?recorderName(r):'';return observationTime(r)+(who?'（'+who+'）':'')});
+ return uiCopy(OBSERVATIONS[k].label+' '+rows.length+' 筆：'+times.join('、')+(rows.length>3?'…':''),OBSERVATIONS[k].label+' ×'+rows.length+': '+times.join(', '))}).filter(Boolean)}
+function b21LocalizeAttrs(form){if(!isEnglishUI())return;
+ form.querySelectorAll('select').forEach(sel=>{const base=sel.name.replace(/_[^_]+$/,'');if(!['severity','vomit_meal'].includes(sel.name)&&!['severity','vomit_meal'].includes(base))return;
+  const lab=sel.id?form.querySelector('label[for="'+CSS.escape(sel.id)+'"]'):sel.previousElementSibling;if(lab?.tagName==='LABEL'){const zh=lab.textContent.replace('（可略過）','');if(B21_EN[zh])lab.textContent=B21_EN[zh]+(lab.textContent.includes('（可略過）')?' (optional)':'')}
+  [...sel.options].forEach(o=>{if(B21_EN[o.textContent])o.textContent=B21_EN[o.textContent]})})}
+function b21ObservationUi(form){
+ if(form._b21)return;form._b21=true;const c=form._observationContext,kind=c?.kind,el=form.elements;if(!kind)return;const sheet=form.closest('.modal');
+ b21LocalizeAttrs(form);
+ if(!c.original){const t=b21Today([kind]);if(t.length){const p=document.createElement('p');p.className='smallprint b21-today';p.dataset.b21Today='';p.setAttribute('role','note');p.textContent=uiCopy('今天已記錄 ','Already today: ')+t.join('');(sheet?.querySelector('.observation-intro')||form).after?.(p)}}
+ if(el.event_time&&!form.querySelector('[data-b21-ago]')){const box=b21Box('',{b21AgoBox:''});[[0,'剛剛','Just now'],[30,'30 分鐘前','30 min ago'],[60,'1 小時前','1 hr ago'],[120,'2 小時前','2 hr ago']].forEach(([m,z,e])=>box.append(insightChip(uiCopy(z,e),uiCopy('事件時間設為'+z,'Time: '+e),'b21Ago',String(m))));b21After(el.event_time,box)}
+ if(el.amount&&!form.querySelector('[data-b21-amounts]')){const food=kind==='appetite'?String(el.food_type?.value||'').trim():'',list=b21Amounts(kind,food),unit=OBSERVATIONS[kind].unit;
+  const box=b21Box('',{b21Amounts:''});list.forEach(a=>box.append(insightChip(a+' '+unit,uiCopy('份量填 '+a+' '+unit,'Amount '+a+' '+unit),'b21Amount',String(a))));
+  const hint=document.createElement('p');hint.className='caption b21-hint';hint.dataset.b21Hint='';hint.setAttribute('aria-live','polite');box.append(hint);b21After(el.amount,box);b21AmountHint(form)}
+ const ta=b21Note(form);
+ if(ta&&['stool','vomit','appetite'].includes(kind)&&!form.querySelector('[data-b21-causes]')){const box=b21Box('',{b21Causes:''});box.setAttribute('role','group');box.setAttribute('aria-label',uiCopy('可能相關（點一下加入備註）','Possibly related (adds to notes)'));
+  B21_CAUSES.forEach(([z,e])=>{const ch=insightChip(uiCopy(z,e),'','b21Cause',uiCopy(z,e));ch.setAttribute('aria-pressed','false');box.append(ch)});
+  const cap=document.createElement('p');cap.className='field';cap.textContent=uiCopy('可能相關（點一下加入備註，再點一次移除）','Possibly related (tap to add, tap again to remove)');
+  const lab=form.querySelector('label[for=observation-note]')||ta;lab.before(cap,box);b21CausePaint(form)}
+ if(ta&&['vomit','energy'].includes(kind)&&!form.querySelector('[data-b21-timer]')){const box=b21Box('b21-timer',{b21TimerBox:''});const b=insightChip(uiCopy('⏱ 開始計時','⏱ Start timer'),uiCopy('發作時按下開始，結束時再按一次，會把持續時間寫進備註','Start when it begins, tap again when it ends; the duration goes into the notes'),'b21Timer','start');
+  const cap=document.createElement('span');cap.className='caption';cap.textContent=uiCopy('發作時按一下，結束再按一次','Tap when it starts, again when it ends');box.append(b,cap);(form.querySelector('[data-b21-causes]')||form.querySelector('label[for=observation-note]')||ta).after?.(box)}}
+function b21CausePaint(form){const ta=b21Note(form),line=(ta?.value.split('\n').find(l=>l.startsWith(B21_CAUSE_PREFIX()))||'').slice(B21_CAUSE_PREFIX().length).split(/、|, /).filter(Boolean);
+ form.querySelectorAll('[data-b21-cause]').forEach(ch=>ch.setAttribute('aria-pressed',String(line.includes(ch.dataset.b21Cause))))}
+function b21AmountHint(form){const hint=form.querySelector('[data-b21-hint]'),c=form._observationContext;if(!hint||!c)return;const el=form.elements,food=c.kind==='appetite'?String(el.food_type?.value||'').trim():'',avg=b21Average(c.kind,food),unit=OBSERVATIONS[c.kind].unit,v=Number(el.amount.value);
+ hint.textContent=avg?uiCopy('近 7 天有填份量的 '+avg.days+' 天，平均每天 '+avg.avg+' '+unit+(v>0?'；這次 '+v+' '+unit:''),'Last 7 days: '+avg.avg+' '+unit+' a day on average ('+avg.days+' days filled)'+(v>0?'; this time '+v+' '+unit:'')):''}
+function b21BatchUi(form){
+ if(form._b21)return;form._b21=true;const b=form._batch;if(!b)return;b21LocalizeAttrs(form);
+ const rows=observationBatchRows(b.group),kinds=[...new Set(rows.map(r=>r.kind))];
+ const t=b21Today(kinds);if(t.length){const p=document.createElement('p');p.className='smallprint b21-today';p.dataset.b21Today='';p.setAttribute('role','note');p.textContent=uiCopy('今天已記錄 ','Already today: ')+t.join(uiCopy('；','; '));form.querySelector('.smallprint')?.after(p)}
+ const time=form.elements.event_time;if(time&&!form.querySelector('[data-b21-ago-box]')){const box=b21Box('',{b21AgoBox:''});[[0,'剛剛','Just now'],[30,'30 分鐘前','30 min ago'],[60,'1 小時前','1 hr ago'],[120,'2 小時前','2 hr ago']].forEach(([m,z,e])=>box.append(insightChip(uiCopy(z,e),uiCopy('時間設為'+z,'Time: '+e),'b21Ago',String(m))));(time.closest('.time-row')||time).after(box)}
+ rows.forEach(r=>{const fs=form.querySelector('[data-batch-row="'+r.key+'"]');if(!fs)return;
+  const sum=fs.querySelector('details.batch-more>summary');if(sum&&r.kind==='energy')sum.textContent=sum.textContent.replace('外觀',uiCopy('程度','how bad'));
+  const amt=fs.querySelector('[name="amt_'+r.key+'"]');if(amt&&!fs.querySelector('[data-b21-amounts]')){const list=b21Amounts(r.kind,r.food||'');if(list.length){const box=b21Box('',{b21Amounts:''});list.forEach(a=>box.append(insightChip(a+' '+OBSERVATIONS[r.kind].unit,'','b21Amount',String(a))));b21After(amt,box)}}});
+ if(['elimination','vomit'].includes(b.group)&&!form.querySelector('[data-b21-usual]')){const usual=rows.filter(r=>B21_USUAL[r.kind]);if(usual.length){const box=b21Box('b21-usual',{b21UsualBox:''});
+  box.append(insightChip(uiCopy('✓ 都和平常一樣','✓ All as usual'),uiCopy('把'+usual.map(r=>OBSERVATIONS[r.kind].label).join('、')+'都選成平常的狀態（還要按儲存）','Mark all as usual (you still need to save)'),'b21Usual','1'));
+  form.querySelector('[data-action=observationBatchRepeat]')?.before(box)}}}
+document.addEventListener('click',event=>{
+ const t=event.target.closest?.('[data-b21-ago],[data-b21-amount],[data-b21-cause],[data-b21-timer],[data-b21-usual]');if(!t)return;const form=t.closest('form');if(!form)return;event.preventDefault();const el=form.elements;
+ if(t.dataset.b21Ago!==undefined){const {date,time}=b21Ago(Number(t.dataset.b21Ago));if(el.event_time)b19Set(el.event_time,time);if(el.occurred_on&&!el.occurred_on.readOnly&&el.occurred_on.value!==date)b19Set(el.occurred_on,date);return}
+ if(t.dataset.b21Amount!==undefined){const input=t.closest('[data-batch-row]')?.querySelector('[name^=amt_]')||el.amount;if(input){b19Set(input,t.dataset.b21Amount);b21AmountHint(form)}return}
+ if(t.dataset.b21Cause!==undefined){const ta=b21Note(form);if(!ta)return;const pre=B21_CAUSE_PREFIX(),sep=uiCopy('、',', '),cur=(ta.value.split('\n').find(l=>l.startsWith(pre))||'').slice(pre.length).split(/、|, /).filter(Boolean),w=t.dataset.b21Cause,next=cur.includes(w)?cur.filter(x=>x!==w):[...cur,w];
+  const joined=next.join(sep);if((ta.value.length+w.length+pre.length)>Number(ta.maxLength||2000)){toast(uiCopy('備註已接近字數上限','Notes are almost full'),'warning');return}b21SetNote(ta,pre,joined);b21CausePaint(form);return}
+ if(t.dataset.b21Timer!==undefined){const ta=b21Note(form);if(!ta)return;
+  if(!form._b21Timer){const start=Date.now();form._b21Timer={start,id:setInterval(()=>{if(!form.isConnected){clearInterval(form._b21Timer?.id);form._b21Timer=null;return}t.textContent=uiCopy('⏹ 結束計時 ','⏹ Stop ')+b21Fmt(Math.round((Date.now()-start)/1000))},1000)};t.dataset.b21Timer='stop';t.setAttribute('aria-pressed','true');t.textContent=uiCopy('⏹ 結束計時 0 秒','⏹ Stop 0 s');
+   const now=b21Ago(0);if(el.event_time&&!c21Edited(form))b19Set(el.event_time,now.time);return}
+  const sec=Math.max(1,Math.round((Date.now()-form._b21Timer.start)/1000));clearInterval(form._b21Timer.id);form._b21Timer=null;t.dataset.b21Timer='start';t.setAttribute('aria-pressed','false');t.textContent=uiCopy('⏱ 重新計時','⏱ Time again');
+  b21SetNote(ta,B21_TIMER_PREFIX(),b21Fmt(sec));toast(uiCopy('已把「持續約 '+b21Fmt(sec)+'」寫進備註','Added "lasted about '+b21Fmt(sec)+'" to notes'));return}
+ if(t.dataset.b21Usual!==undefined){const b=form._batch;if(!b)return;const done=[];
+  for(const r of observationBatchRows(b.group)){const v=B21_USUAL[r.kind];if(!v)continue;const radio=form.querySelector('input[name="st_'+r.key+'"][value="'+v+'"]');if(!radio)continue;if(b.chips[radio.name]!==v)radio.click();done.push(OBSERVATIONS[r.kind].label+' '+(radio.nextElementSibling?.textContent||''))}
+  toast(uiCopy('已選：'+done.join('、')+'（還沒儲存）','Selected: all as usual (not saved yet)'))}});
+function c21Edited(form){return !!form._observationContext?.original}
+document.addEventListener('input',event=>{const t=event.target,form=t?.form;if(!form)return;if(form.dataset.form==='observation'){if(t.name==='amount'||t.name==='food_type')b21AmountHint(form);if(t.id==='observation-note')b21CausePaint(form)}});
+/* F10 + F11 vet pack: compare with the previous period and show the daily average amount. */
+const b21BaseBrief=observationBriefLines;
+observationBriefLines=function(from=addDays(localDate(),-6),to=localDate()){
+ const out=b21BaseBrief(from,to);if(!observationsReady())return out;
+ try{const total=dayNumber(to)-dayNumber(from)+1,pFrom=addDays(from,-total),pTo=addDays(from,-1);
+  const inRange=(a,b)=>observationRows().filter(r=>r.occurred_on>=a&&r.occurred_on<=b);const cur=inRange(from,to),prev=inRange(pFrom,pTo);
+  const stats=(rows,kind)=>{const rs=rows.filter(r=>r.kind===kind),spec=OBSERVATIONS[kind],known=rs.filter(observationKnown);const days=new Set(rs.map(r=>r.occurred_on)).size;
+   const withCount=spec.count?known.filter(r=>r.event_count!=null&&r.event_count!==''):[];const count=withCount.reduce((s,r)=>s+Number(r.event_count||0),0);
+   const amt={};known.filter(r=>r.amount!=null&&r.amount!=='').forEach(r=>{amt[r.occurred_on]=(amt[r.occurred_on]||0)+Number(r.amount)});const ad=Object.keys(amt).length;
+   return {n:rs.length,days,count,hasCount:withCount.length>0,amountDays:ad,avg:ad?Number((Object.values(amt).reduce((s,x)=>s+x,0)/ad).toFixed(1)):null}};
+  Object.entries(OBSERVATIONS).forEach(([kind,spec])=>{const i=out.findIndex(l=>l.startsWith('• '+spec.label+'（'));if(i<0)return;const a=stats(cur,kind),b=stats(prev,kind),add=[];
+   if(a.avg!=null)add.push('　'+uiCopy('有填份量的 '+a.amountDays+' 天，平均每天 '+a.avg+' '+spec.unit+(b.avg!=null?'（前 '+total+' 天 '+b.avg+' '+spec.unit+'）':''),'Average '+a.avg+' '+spec.unit+' a day over '+a.amountDays+' days'+(b.avg!=null?' (previous '+total+' days: '+b.avg+' '+spec.unit+')':'')));
+   if(b.n)add.push('　'+uiCopy('比前 '+total+' 天（'+shortMd(pFrom)+'–'+shortMd(pTo)+'）：有記錄 '+b.days+' → '+a.days+' 天'+(spec.count&&a.hasCount&&b.hasCount?'，共 '+b.count+' → '+a.count+' 次':''),'vs previous '+total+' days: '+b.days+' → '+a.days+' days recorded'+(spec.count&&a.hasCount&&b.hasCount?', '+b.count+' → '+a.count+' times':'')));
+   if(add.length)out.splice(i+1,0,...add)});
+  return out}catch(e){insightReport(e);return out}};
+/* F13 + F14 vet pack big text and question picks. */
+function b21VetUi(modalEl){const ta=modalEl.querySelector('#care-handoff-text');if(!ta||modalEl.querySelector('[data-b21-vet]'))return;
+ const box=document.createElement('div');box.className='b21-vet';box.dataset.b21Vet='';
+ const big=document.createElement('div');big.className='b21-row';big.append(b20Span(uiCopy('🔍 大字給醫生看','🔍 Large text for the vet'),{b21Big:'1'},'button secondary b21-big-open'));
+ const q=document.createElement('p');q.className='field';q.textContent=uiCopy('想問獸醫的問題（點一下加入）','Questions for the vet (tap to add)');
+ const qs=document.createElement('div');qs.className='insight-chips';B21_QUESTIONS.forEach((x,i)=>qs.append(b20Span(uiCopy(x[0],x[1]),{b21Question:String(i)})));
+ const first=b21FirstUnusual();if(first){const d=first.occurred_on,what=OBSERVATIONS[first.kind].label+' '+observationStatus(first);const since=modalEl.querySelector('[data-b20-vet=since]')?.parentElement;
+  const ch=b20Span(uiCopy('依紀錄：'+b20Weekday(d)+' '+shortMd(d)+'（'+what+'）','From records: '+d),{b21Since:d,b21What:what});ch.title=uiCopy('最近 14 天第一次和平常不同的紀錄','First record in 14 days that differed from usual');if(since)since.append(ch);else box.append(ch)}
+ box.append(big,q,qs);ta.after(box)}
+function b21Big(text){document.querySelector('[data-b21-big-view]')?.remove();const v=document.createElement('div');v.className='b21-big';v.dataset.b21BigView='';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label',uiCopy('大字檢視','Large text view'));
+ const bar=document.createElement('div');bar.className='b21-big-bar';const close=b20Span(uiCopy('✕ 關閉','✕ Close'),{b21BigClose:'1'},'button secondary b21-big-close');bar.append(close);
+ const pre=document.createElement('div');pre.className='b21-big-text';pre.textContent=text;v.append(bar,pre);document.body.append(v);close.focus()}
+document.addEventListener('click',event=>{const t=event.target.closest?.('[data-b21-big],[data-b21-big-close],[data-b21-question],[data-b21-reward],[data-b21-since]');if(!t)return;event.preventDefault();
+ if(t.dataset.b21BigClose){t.closest('[data-b21-big-view]')?.remove();document.querySelector('.b21-big-open')?.focus();return}
+ if(t.dataset.b21Reward!==undefined){const f=t.closest('form'),r=f?.querySelector('[name=lost_reward]');if(r){b19Set(r,t.dataset.b21Reward)}return}
+ const m=t.closest('.modal'),ta=m?.querySelector('#care-handoff-text');if(!ta)return;
+ if(t.dataset.b21Big){b21Big(ta.value);return}
+ if(t.dataset.b21Since){const d=t.dataset.b21Since,n=dayNumber(localDate())-dayNumber(d);b20SetLine(ta,'• 從什麼時候開始：',b20Weekday(d)+' '+shortMd(d)+(n?uiCopy(' 起，約 '+n+' 天（第一次：'+t.dataset.b21What+'）',', about '+n+' days (first: '+t.dataset.b21What+')'):uiCopy('（今天第一次：'+t.dataset.b21What+'）',' (today, first: '+t.dataset.b21What+')')),'set');toast(uiCopy('已依紀錄填入開始日','Start date filled from records'));return}
+ const q=B21_QUESTIONS[Number(t.dataset.b21Question)];if(!q)return;const line=uiCopy(q[2],q[3]);const lines=ta.value.split('\n');if(lines.includes(line)){toast(uiCopy('這個問題已經在清單裡','Already in the list'));return}
+ const h=lines.findIndex(l=>/^【(想問獸醫的問題|Questions for the vet)/.test(l));let at=lines.length;if(h>=0){at=h+1;while(at<lines.length&&lines[at].startsWith('•'))at++}
+ lines.splice(at,0,line);ta.value=lines.join('\n');ta.dispatchEvent(new Event('input',{bubbles:true}));toast(uiCopy('已加入問題','Question added'))});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){const v=document.querySelector('[data-b21-big-view]');if(v){event.preventDefault();event.stopImmediatePropagation();v.remove();document.querySelector('.b21-big-open')?.focus()}}
+ const t=event.target;if(t?.matches?.('[data-b21-big],[data-b21-big-close],[data-b21-question],[data-b21-reward],[data-b21-since]')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();t.click()}},true);
+/* F15 poster reward picks + B1 English for batch-20 quick picks. */
+const B20_EN_WORDS={'有戴項圈':'Wearing a collar','有晶片':'Microchipped','已結紮':'Neutered','怕生，請勿追趕':'Shy — please do not chase','請勿餵食':'Please do not feed','親人':'Friendly','膽小會躲起來':'Timid, may hide'};
+const B20_EN_VET={'食慾變差':'Eating less','嘔吐':'Vomiting','拉肚子':'Diarrhoea','便秘':'Constipation','精神差':'Low energy','咳嗽':'Coughing','皮膚癢':'Itchy skin','走路怪怪的':'Walking oddly','喝水變多':'Drinking more','體重變化':'Weight change','今天':'Today','昨天':'Yesterday','3 天前':'3 days ago','1 週前':'1 week ago','近 3 天':'Last 3 days','近 7 天':'Last 7 days','近 14 天':'Last 14 days','紅':'Red','橘':'Orange','藍':'Blue','綠':'Green','深灰':'Charcoal'};
+function b21English(modalEl){if(!isEnglishUI())return;
+ modalEl.querySelectorAll('[data-b20-word]').forEach(s=>{const en=B20_EN_WORDS[s.dataset.b20Word];if(en){s.textContent=en;s.dataset.b20Word=en}});
+ modalEl.querySelectorAll('[data-b20-vet],[data-b20-color]').forEach(s=>{const zh=s.textContent;if(B20_EN_VET[zh]){s.textContent=B20_EN_VET[zh];if(s.dataset.b20Vet==='word')s.dataset.value=B20_EN_VET[zh]}})}
+/* B1: once the English layer translates the vet draft, the batch-20 prefixes are English; match both. */
+const b21BaseSetLine=b20SetLine;
+b20SetLine=function(ta,prefix,text,mode){if(b21BaseSetLine(ta,prefix,text,mode))return true;
+ const en={'• 主要狀況：':['• Main concern:','• Main concern: ','• Main problem:'],'• 從什麼時候開始：':['• Since when:','• Started:','• Since:']}[prefix]||[];
+ const lines=ta.value.split('\n');for(const p of en){const i=lines.findIndex(l=>l.startsWith(p));if(i>=0){const cur=lines[i].slice(p.length).trim();lines[i]=p.replace(/\s*$/,' ')+(mode==='add'?(cur&&!cur.split(/、|, /).includes(text)?cur+', '+text:cur||text):text);ta.value=lines.join('\n');ta.dispatchEvent(new Event('input',{bubbles:true}));return true}}
+ lines.push(uiCopy(prefix,(en[0]||prefix).replace(/\s*$/,' '))+text);ta.value=lines.join('\n');ta.dispatchEvent(new Event('input',{bubbles:true}));return true};
+function b21PosterUi(form){const r=form.querySelector('[name=lost_reward]');if(!r||form.querySelector('[data-b21-rewards]'))return;const box=b21Box('',{b21Rewards:''});B21_REWARDS.forEach(([z,e])=>box.append(b20Span(uiCopy(z,e),{b21Reward:uiCopy(z,e)})));b21After(r,box)}
+function b21Fields(root){const modalEl=root.querySelector?.('.modal');if(!modalEl)return;
+ const of=modalEl.querySelector('form[data-form=observation]');if(of)b21ObservationUi(of);
+ const bf=modalEl.querySelector('form[data-form=observationBatch]');if(bf)b21BatchUi(bf);
+ if(modalEl.querySelector('#care-handoff-text')&&meta.modal==='看診準備包')b21VetUi(modalEl);
+ const pf=modalEl.querySelector('form[data-form=lostPoster]');if(pf)b21PosterUi(pf);
+ b21English(modalEl)}
+const b21BasePaint=b13Paint;
+b13Paint=function(root){b21BasePaint(root);try{b21Fields(document.body)}catch(e){insightReport(e)}};
+const b21BaseClose=close;
+close=function(){document.querySelector('[data-b21-big-view]')?.remove();return b21BaseClose.apply(this,arguments)};
+(function(){if(document.getElementById('b21-styles'))return;const s=document.createElement('style');s.id='b21-styles';
+ s.textContent=
+  '.b21-chips.b21-chips{margin:4px 0 8px}.b21-today.b21-today{margin:6px 0 8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--green) 10%,var(--paper));border:1px solid var(--b20-edge,var(--line));color:var(--ink)}'+
+  '.b21-hint.b21-hint{flex-basis:100%;margin:2px 0 0;color:var(--muted)}'+
+    '.b21-chips [aria-pressed=true]{background:var(--action-bg,var(--green));color:var(--action-ink,#fff)}'+
+  '.b21-timer.b21-timer{align-items:center}.b21-timer .insight-chip{min-height:44px;font-weight:700;font-variant-numeric:tabular-nums}'+
+  '.b21-usual.b21-usual .insight-chip{min-height:44px;font-weight:700}'+
+  '.b21-vet.b21-vet{margin:8px 0}.b21-row.b21-row{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.b21-big-open.b21-big-open{display:inline-flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;margin:0}'+
+  '.b21-big.b21-big{position:fixed;inset:0;z-index:2147483000;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}'+
+  '.b21-big-bar.b21-big-bar{display:flex;justify-content:flex-end;padding-bottom:8px;border-bottom:1px solid var(--line)}.b21-big-close.b21-big-close{display:inline-flex;align-items:center;min-height:44px;min-width:44px;cursor:pointer;margin:0}'+
+  '.b21-big-text.b21-big-text{flex:1;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:22px;line-height:1.6;padding-top:10px;-webkit-overflow-scrolling:touch}';
  document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
