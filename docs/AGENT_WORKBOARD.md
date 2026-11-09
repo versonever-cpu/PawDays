@@ -82,6 +82,8 @@
 
 ## 檔案鎖
 
+- **Codex｜健康卡片改名**：暫時鎖定 `app.js` 的 `OBS_GROUPS`、`groomingTile` 與 `features/english-native.js` 對應字串；雙引擎定向驗證後釋放。
+
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
 | features/claude-market-care.js **僅**CQ01簽名連結／CQ02上傳來源／CQ05清理結果與家人撤銷來源；app.js僅同步CLAUDE MARKET CARE，專屬fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | Claude20:27已釋放市場照護鎖、GPT20:28已交接來源漂移；本次依持續授權接手局部修正，不改Claude insights／觀察／看診包 | 11/09 21:40 | 11/10 02:00 |
