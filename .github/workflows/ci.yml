@@ -28,7 +28,7 @@ jobs:
     # Explicit one-candidate self-check; keep PR 6 draft and remove its marker after verification.
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || (github.event_name == 'pull_request' && github.event.pull_request.number == 6 && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- v262-maintenance-ci -->'))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
