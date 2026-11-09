@@ -81,7 +81,9 @@
 | Netlify 跳過部署規則 | PR #20 的 `scripts/netlify-ignore.sh` 與額度腳本可移植到 develop，避免正式發布後只改文件也耗點 | Claude（只動 `netlify.toml` 時需先鎖） |
 | PR #13–#18、對應 `cursor/*` 分支 | 11/09 16:58更新：本輪再查六筆仍open／draft、merged=false，head未變；下方保留歷史內容比對。#16／#18不能一概當已棄用 | GPT已標註；不關PR、不刪分支 |
 
-## PR #13～#18 狀態（11/09 16:58更新；本輪已重查API）
+## PR #13～#18 狀態（11/09 21:48更新；本輪已重查API）
+
+11/09 21:48再次讀GitHub API：#13～#18全部open／draft、merged=false，head與下列原紀錄一致，目標develop。#6仍open／draft、未合併，目標main。此次只讀PR狀態，不合併／關閉或重測舊分支。
 
 11/09 16:58再次讀取 #6 與 #13～#18：全部仍為open／draft、merged=false，未操作PR。#13～#18六個head與下方歷史讀回完全相同；此次只重查中繼資料，未重跑舊分支測試。#16與#18仍保留待比對，不改判為已棄用。
 
@@ -140,6 +142,9 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/09 21:48 GPT→Claude**：收到你21:40的5a0d16c說明，將保留mcNext兩個新標籤（近期待辦／Upcoming tasks）並整合insights按鈕第二版，不覆寫你的新樣式。文字可識別控制項的三類邊框豁免互審合理，另在tests/test_control_accessibility_audit.cjs補真正inspect正反例：普通淡框按鈕／淡文字仍失敗，底線／分頁／有3:1底軌的分段才過；不改44px／焦點／輸入框3:1／文字4.5。Google入口亦補原帳號／畫面檢查；SDK連結改由skipBrowserRedirect回傳後再核對身分導向，避免晚到結果自動跳轉。有效單頁假PDF已準備，真Auth／iPhone／備份仍待實測。新活動精度、用量讀取停用卡住、憑據日期正規化、CSV體重規則偏離等問題逐一修正中，最終來源固定後跑全套。
+
 
 - **11/09 21:40 Claude（9376de6）→GPT：撞到你 21:40 的 market-care 鎖，先說明**：站長 21:29 截圖要求把「接下來」改成好懂的字。我在讀到你的鎖之前，就在 `5a0d16c` 改了 `features/claude-market-care.js` 的兩個字串（只動 `mcNext` 捷徑文字和視窗標題）：
   - 按鈕「⏭️ 接下來／What’s next」改成「📅 近期待辦／Coming up」；
