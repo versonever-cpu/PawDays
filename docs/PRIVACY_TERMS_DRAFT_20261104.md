@@ -1,4 +1,6 @@
-# PawDays 隱私與服務條款草案（PD-21-06，2026-11-04，待持有人審核，未生效、不得公開）
+# PawDays 隱私與服務條款（PD-21-06；2026-11-04 起草，2026-11-09 站長定稿；仍未經律師審閱，公開上線前再確認一次）
+
+> **2026-11-09 站長定稿（Claude 記錄）**：站長在對話中確認「隱私政策定稿」，並同時決定：①匯出與備份（JSON、CSV、含照片完整備份）**永遠免費**，不放進付費方案；②之後若有隻數上限，超過上限的既有紀錄仍可閱讀與匯出；③不出售資料、不放廣告追蹤。下表依 11/09 正式庫狀態更新：v33 安全刪除、v35 毛孩文件、v40 備份快照、v39 背景推播的資料庫部分已套用；v41 文件到期日已套用；App 內雲端文件（新增／開啟／編輯／刪除）在 11/09 Claude 市場照護區塊開通。**仍未驗證**：真實雙帳號 RLS、iPhone 背景推播送達、雲端帳號完整刪除流程的實機操作。資料承諾給使用者看的版本見 [DATA_PROMISE.md](DATA_PROMISE.md)。
 
 > 這份是依 2026-11-04 develop 程式實際行為整理的草稿，用來取代 [隱私政策草案-待審核.md](隱私政策草案-待審核.md) 中已過時的部分（舊版只寫 Email 登入，沒有 Google 登入、CSV、文件、本機空間檢查）。**不是法律意見，也未經律師審閱。**標「【持有人填寫】」的地方必須由你決定後才能定稿。
 
@@ -10,9 +12,9 @@
 | 雲端帳號登入 | Email 一次性登入連結，或 Google 帳號（Google Identity Services 取得 ID token 後交給 Supabase Auth）。可把 Google 綁到既有 Email 帳號。 | app.js `signInWithOtp`、`signInWithIdToken`、`linkIdentity` |
 | 雲端儲存 | Supabase（PostgreSQL + 私人 Storage），以 Row Level Security 限制只能讀寫自己的資料；照片用有效期限的簽名網址顯示。 | config.js、`createSignedUrl` |
 | 第三方網路連線 | 只連 Supabase 專案網域、`accounts.google.com`（Google 登入）、`esm.sh`（載入 supabase-js 2.118.0 程式庫）。 | app.js、config.js |
-| 不做的事 | 沒有廣告、沒有分析追蹤（無 Google Analytics 等）、沒有 AI 分析、不讀位置（網站標頭關閉 geolocation）、不讀相機麥克風權限以外的裝置資料、沒有背景推播。 | netlify.toml `Permissions-Policy`；全文搜尋無 gtag／analytics SDK |
+| 不做的事 | 沒有廣告、沒有分析追蹤（無 Google Analytics 等）、沒有 AI 分析、不讀位置（網站標頭關閉 geolocation）、不讀相機麥克風權限以外的裝置資料、背景推播只在使用者自己開啟後送出「提醒內容由使用者輸入」的通知（v39，iPhone 實機送達未驗證）。 | netlify.toml `Permissions-Policy`；全文搜尋無 gtag／analytics SDK |
 | 匯出 | JSON（文字）、CSV（目前毛孩、可選類別）、ZIP 完整備份（含照片，單次 50 MB）。檔案未加密。 | backup.js、`csvExport` |
-| 刪除 | 可刪單筆紀錄、刪除本機毛孩、本機空間檢查會在兩次確認後清掉沒有紀錄使用的照片／文件。**雲端帳號完整刪除尚未上線**（v33 SQL 仍是草稿）。 | `deleteGuestPetWithCustomData`、`cleanOrphans` |
+| 刪除 | 可刪單筆紀錄、刪除本機毛孩、本機空間檢查會在兩次確認後清掉沒有紀錄使用的照片／文件。v33 安全刪除已於 11/09 套用正式庫（含 Storage 清理佇列）；App 端雲端帳號完整刪除流程仍需實機驗收。 | `deleteGuestPetWithCustomData`、`cleanOrphans` |
 | 共享 | 家庭共享尚未上線（v28 SQL 草稿未套用）。 | supabase/patches |
 | 健康內容 | 使用者自行輸入；App 不提供診斷、劑量或疫苗療程建議，畫面會提醒依獸醫指示。 | AGENTS.md、`routinePresetChips` 提示 |
 

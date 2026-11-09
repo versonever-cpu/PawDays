@@ -44,3 +44,10 @@
 ## 沒有驗證
 - 行號會隨程式修改變動；以 `grep -n 尚未開通 app.js` 為準。
 - 上述 SQL 草稿都只在 PGlite 測過，沒有在正式資料庫執行。
+
+
+## 2026-11-09 晚間更新：C. 雲端毛孩文件已在 App 開通（Claude）
+- `features/claude-market-care.js` 在雲端模式接管 `petDocuments`／`docAdd`／`docOpen`／`docEdit`／`docDeleteAsk`／`docDeleteNow`，取代原本「雲端帳號的文件保存尚未開通」。上傳到私有 bucket `pawdays-documents`（路徑 `擁有者/毛孩/文件ID.副檔名`），寫入 `pet_documents`；寫入失敗會移除剛上傳的檔案；開啟用 120 秒簽名網址；編輯用 `revision` 防止覆蓋其他裝置的修改；刪除後移除檔案並呼叫 `pawdays_storage_cleanup_confirm`。
+- v41 `expires_on`（到期日）已在正式庫，App 表單、清單徽章、首頁 30 天內提醒都已接上；本機試用的到期日存在裝置上的獨立對照表。
+- 家人共享的毛孩：文件只有主照顧者看得到、新增得了（與 v35 RLS 一致）。
+- **已驗證**：Chromium 假雲端用戶端（不連網）新增、上傳失敗清理、開啟、過期修改被擋、修改、刪除。**未驗證**：正式庫實際上傳／簽名網址／iPhone Safari 開啟 PDF。
