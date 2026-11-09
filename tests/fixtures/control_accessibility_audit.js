@@ -71,15 +71,16 @@
     }
     // WCAG 1.4.11 (Understanding): a control identified by its own readable text needs no 3:1 boundary.
     // Button system v1 (docs/CLAUDE_BUTTON_SYSTEM_20261109.md) uses this for exactly three patterns, each
-    // still required to have 4.5:1 text: underlined text links without a frame, labelled bottom-tab items,
-    // and segments inside a .segmented track whose own frame is >=3:1. Everything else keeps the 3:1 rule.
+    // still required to have 4.5:1 text on its own fill: underlined text links without a frame, labelled
+    // bottom-tab items, and cells inside a .segmented track or .cl-panel tool group whose own frame is >=3:1.
+    // Everything else keeps the 3:1 rule.
     function textIdentified(el,css,parent,label){
       if(!label.replace(/[^\p{L}\p{N}]/gu,''))return false;
-      const ink=toRgb(css.color);
-      if(!ink||contrast(composite(ink,parent),parent)<4.5)return false;
+      const ink=toRgb(css.color),own=toRgb(css.backgroundColor),base=own?composite(own,parent):parent;
+      if(!ink||contrast(composite(ink,base),base)<4.5)return false;
       if((parseFloat(css.borderTopWidth)||0)===0&&css.textDecorationLine.includes('underline'))return true;
       if(el.closest('.tabbar'))return true;
-      const track=el.closest('.segmented');
+      const track=el.closest('.segmented,.cl-panel');
       if(track&&track!==el){
         const t=root.getComputedStyle(track),edge=toRgb(t.borderTopColor),outside=background(track.parentElement);
         return (parseFloat(t.borderTopWidth)||0)>=1&&!!edge&&contrast(composite(edge,outside),outside)>=3;

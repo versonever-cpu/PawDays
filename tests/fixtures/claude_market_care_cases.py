@@ -123,7 +123,7 @@ with tempfile.TemporaryDirectory() as td:
 
             # English copy for the new UI.
             page.evaluate("close();meta.currentPet=meta.state.pets[0].id;localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');meta.tab='home';render()")
-            assert 'What’s next' in page.locator('[data-mc-home]').inner_text() and 'Expires in 10 days' in page.locator('[data-mc-expiring]').inner_text()
+            assert 'Coming up' in page.locator('[data-mc-home]').inner_text() and 'Expires in 10 days' in page.locator('[data-mc-expiring]').inner_text()
             page.evaluate("close();localStorage.removeItem('pawdays-locale:'+appearanceScope())")
             print('PASS English copy for new UI')
 
