@@ -182,7 +182,8 @@ with sync_playwright() as pw:
                     node.fill(value,timeout=1200)
                     if node.count():assert node.input_value()==value
                     item.update(outcome='operated',input=value)
-            except Exception as exc:item.update(outcome='operation-failed',error=str(exc).splitlines()[0])
+            except Exception as exc:
+                item.update(outcome='operation-failed',error=str(exc).partition('\n')[0] or type(exc).__name__)
             field_operations.append(item)
         for disabled in form.locator('button[type=submit]:disabled,input[type=submit]:disabled').all():
             control_operations.append({'form':fname,'action':'submit','outcome':'disabled-in-current-state','label':disabled.text_content()})

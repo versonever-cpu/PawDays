@@ -1686,9 +1686,20 @@ function calcKey(){const k=document.createElement('span');k.className='chip';k.s
 function calcOn(k,fn){k.addEventListener('click',fn);k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}})}
 function calcPaint(){document.querySelectorAll('.modal form:is([data-form=fund],[data-form=fundEdit]) [name=amount]:not([data-calc])').forEach(inp=>{inp.dataset.calc='';
  const bar=document.createElement('div');bar.className='calc-ops';bar.setAttribute('role','group');bar.setAttribute('aria-label',uiCopy('算式計算機','Sum calculator'));
- const ex=document.createElement('input');ex.className='input';ex.dataset.calcExpr='';ex.setAttribute('inputmode','decimal');ex.setAttribute('aria-label',uiCopy('算式，例如 120+85','Sum, e.g. 120+85'));ex.placeholder=uiCopy('算式：120+85','Sum: 120+85');ex.maxLength=60;ex.setAttribute('form','pawdays-calc-detached');bar.append(ex);
+ const ex=document.createElement('input');ex.className='input';ex.dataset.calcExpr='';ex.dataset.noQuick='';ex.setAttribute('inputmode','decimal');ex.setAttribute('aria-label',uiCopy('算式，例如 120+85','Sum, e.g. 120+85'));ex.placeholder=uiCopy('算式：120+85','Sum: 120+85');ex.maxLength=60;ex.setAttribute('form','pawdays-calc-detached');bar.append(ex);
  [['+','plus','加'],['−','minus','減'],['×','times','乘'],['÷','divided by','除']].forEach(([l,en,zh])=>{const b=calcKey();b.textContent=l;b.setAttribute('aria-label',uiCopy(zh,en));calcOn(b,()=>{ex.value=String(ex.value).replace(/[+\-*/×÷−]$/,'')+l;ex.focus()});bar.append(b)});
- const eq=calcKey();eq.classList.add('calc-eq');eq.textContent=uiCopy('＝ 帶入','= Use');calcOn(eq,()=>{try{const raw=String(ex.value).trim();const v=calcAmount(raw)??(Number(raw)>0?Number(raw):null);if(v==null)throw Error(uiCopy('請先輸入算式','Type a sum first'));inp.value=Number.isInteger(v)?String(v):v.toFixed(2);inp.dispatchEvent(new Event('input',{bubbles:true}));toast(uiCopy('已帶入金額 '+inp.value,'Amount set to '+inp.value),'info')}catch(e){toast(e.message,'warning')}});bar.append(eq);
+ const eq=calcKey();eq.classList.add('calc-eq');eq.textContent=uiCopy('＝ 帶入','= Use');
+ calcOn(eq,()=>{try{
+  const raw=ex.value.trim();
+  if(!raw)throw Error(uiCopy('請先輸入算式','Type a sum first'));
+  const result=calcAmount(raw)??(/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)?Number(raw):NaN);
+  if(!Number.isFinite(result))throw Error(uiCopy('算式只能有數字和 + − × ÷','Use only numbers and + − × ÷'));
+  const amount=Number.isInteger(result)?String(result):result.toFixed(2);
+  fundAmountMinor(amount,inp.step==='0.01'?'USD':'TWD');
+  inp.value=amount;
+  inp.dispatchEvent(new Event('input',{bubbles:true}));
+  toast(uiCopy('已帶入金額 '+amount,'Amount set to '+amount),'info');
+ }catch(e){toast(e.message,'warning')}});bar.append(eq);
  const det=document.createElement('details');det.className='calc-box';const sum=document.createElement('summary');sum.textContent=uiCopy('🧮 用算式算金額','🧮 Work out the amount');det.append(sum,bar);
  /* Not directly after the amount input: batch-15 quick chips expect to be its next sibling. Put it just above the save button. */
  const sub=inp.form?.querySelector('button[type=submit]'),host=sub&&sub.parentElement!==inp.form?sub.parentElement:sub;if(host&&inp.form.contains(host))host.before(det);else inp.parentElement.append(det)})}

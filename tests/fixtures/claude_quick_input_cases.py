@@ -6,7 +6,7 @@ import os, shutil, tempfile
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE INSIGHTS — edit features/claude-insights.js */';_end='/* END GENERATED CLAUDE INSIGHTS */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-insights.js').read_text().rstrip()
@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory() as td:
             page.wait_for_function("meta.state.fund_transactions.length===2")
             assert page.evaluate("moneyBalance()")==-30000
             assert '支出已超過基金餘額' in notice() and '-⁠NT$300' in notice(),notice()
-            assert '已記錄支出' in page.locator('#toast').inner_text()   # the normal saved message is unchanged
+            expect(page.locator('#toast')).to_contain_text('已記錄支出')
             # Popup: "✕ 關閉" closes it; the close button is a 44 px target.
             assert page.evaluate("document.querySelector('#fund-notice [data-fund-notice-close]').getBoundingClientRect().height")>=44
             page.locator('#fund-notice [data-fund-notice-close]').click();assert page.locator('#fund-notice').count()==0

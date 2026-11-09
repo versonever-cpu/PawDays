@@ -575,24 +575,33 @@ fieldset{min-width:0;max-width:100%}
    Preserve status fills, deletion colours, original rules and business behaviour. */
 :root .avatar-button,
 :root .profile-color-button.input,
-:root .tabbar button,
-:root summary,
 :root .b20-opt,
 :root .b19-seg-btn,
-:root .mini-link:not(.record-delete),
 :root .calendar-day,
-:root button[data-action="observationHistoryMode"],
-:root button[data-action="insightHealthKind"],
-:root button[data-action="activityType"],
-:root button[data-action="fundChart"],
 :root .profile-color-palette button,
 :root .profile-rgb,
-:root .profile-editor-dialog .input,
-:root .button.outline:not(.danger):not(.record-delete),
-:root .button.reminder-button:not(.danger):not(.record-delete){
- border:2px solid var(--ink)!important;
+:root .profile-editor-dialog .input{
+ border:2px solid var(--btn-edge,var(--green))!important;
 }
-:root .tabbar button{border-radius:12px}
+:root select#observation-filter.input:not([aria-invalid=true]){
+ border:2px solid var(--btn-edge,var(--green));
+}
+:root .calc-ops .chip[role="button"]{
+ border:1.5px solid var(--btn-edge,var(--green));
+ border-radius:11px;
+ background:var(--paper);
+ color:var(--green);
+}
+:root form[data-form="supply"] :is(input,select,button.chip){
+ min-width:44px;
+ min-height:44px;
+ border:1.5px solid var(--btn-edge,var(--green));
+ border-radius:11px;
+ background:var(--paper);
+ color:var(--ink);
+}
+:root form[data-form="supply"] :is(input,select){width:100%;min-width:0;padding:8px 10px}
+[data-care-workbench]{overflow-wrap:anywhere}
 :root summary{min-height:44px;padding:10px;border-radius:8px}
 :root #memory-month.input{min-height:44px}
 :root :is(.routine-check,.dose-check,.task-state).done{border-color:#356b3f!important}
@@ -611,6 +620,8 @@ fieldset{min-width:0;max-width:100%}
  button[data-action="observationHistoryMode"],button[data-action="insightHealthKind"],
  button[data-action="activityType"],button[data-action="fundChart"],
  .profile-color-palette button,.profile-rgb,.profile-editor-dialog .input,
+ :where(#observation-filter),.calc-ops .chip[role="button"],
+ :where(form[data-form="supply"] :is(input,select,button.chip)),
  .modal input[type="checkbox"],.modal input[type="radio"]):focus-visible{
  outline:3px solid var(--ink);outline-offset:3px;
 }
