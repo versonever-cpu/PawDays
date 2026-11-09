@@ -7906,6 +7906,37 @@ b13Paint=function(root){supBasePaint(root);try{supPaint()}catch(e){insightReport
  '@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cl-tile[data-action=supplyOpen]:not([data-due="0"]) .sup-tile-sub{color:#f2b552}}'+
  ':root[data-theme=dark] .cl-tile[data-action=supplyOpen]:not([data-due="0"]) .sup-tile-sub{color:#f2b552}';
  document.head.append(s)})();
+/* ======================= Claude batch 23 (2026-11-09): display preferences (owner picks P11/P12) =======================
+   Device-only, per account scope (like appearance): start tab, week starts Monday, age down to days, 男孩／女孩 wording. */
+const DP_TABS=[['home','首頁','Home'],['diary','日記','Diary'],['health','健康','Health'],['walk','活動','Activity'],['fund','基金','Fund']];
+function dpKey(){return 'pawdays-display:'+appearanceScope()}
+function dpRead(){try{const v=JSON.parse(localStorage.getItem(dpKey())||'null')||{};return {start:DP_TABS.some(([k])=>k===v.start)?v.start:'home',week:v.week==='mon'?'mon':'sun',ageDays:v.ageDays===true,sexWords:v.sexWords==='bg'?'bg':'mf'}}catch{return {start:'home',week:'sun',ageDays:false,sexWords:'mf'}}}
+function displayPrefsSheet(){const d=dpRead(),r=(n,v,l,on)=>'<label><input type="radio" name="'+n+'" value="'+v+'"'+(on?' checked':'')+'>'+esc(l)+'</label>';
+ modal(uiCopy('顯示偏好','Display preferences'),'<form data-form="displayPrefs" data-scope="'+esc(appearanceScope())+'"><p class="caption">'+esc(uiCopy('只存在這台裝置、這個帳號，不影響紀錄內容。','Saved on this device for this account only; your records are not changed.'))+'</p>'+
+  '<fieldset class="appearance-accents"><legend>'+esc(uiCopy('打開 App 時先到','Open the app on'))+'</legend>'+DP_TABS.map(([k,zh,en])=>r('start',k,uiCopy(zh,en),d.start===k)).join('')+'</fieldset>'+
+  '<fieldset class="appearance-accents"><legend>'+esc(uiCopy('月曆每週從','Weeks start on'))+'</legend>'+r('week','sun',uiCopy('星期日','Sunday'),d.week==='sun')+r('week','mon',uiCopy('星期一','Monday'),d.week==='mon')+'</fieldset>'+
+  '<fieldset class="appearance-accents"><legend>'+esc(uiCopy('年齡顯示','Age shows'))+'</legend>'+r('age','month',uiCopy('到月（3 歲 2 個月）','Years and months'),!d.ageDays)+r('age','day',uiCopy('到日（3 歲 2 個月 5 天）','Down to days'),d.ageDays)+'</fieldset>'+
+  '<fieldset class="appearance-accents"><legend>'+esc(uiCopy('性別說法','Sex wording'))+'</legend>'+r('sex','mf',uiCopy('公／母','Male / Female'),d.sexWords==='mf')+r('sex','bg',uiCopy('男孩／女孩','Boy / Girl'),d.sexWords==='bg')+'</fieldset>'+
+  '<button type="submit" class="button wide">'+esc(uiCopy('保存','Save'))+'</button></form>')}
+function dpSubmit(form){if(form.dataset.scope!==appearanceScope())throw Error(uiCopy('帳號已切換，請重新開啟','The account changed. Please reopen this sheet.'));const v=k=>form.querySelector('input[name='+k+']:checked')?.value;
+ const next={start:v('start'),week:v('week'),ageDays:v('age')==='day',sexWords:v('sex')};if(!DP_TABS.some(([k])=>k===next.start)||!['sun','mon'].includes(next.week)||!['mf','bg'].includes(next.sexWords))throw Error(uiCopy('選項不正確','Invalid choice'));
+ try{localStorage.setItem(dpKey(),JSON.stringify(next))}catch{throw Error(uiCopy('這台裝置無法保存設定','This device cannot save settings'))}close();render();toast(uiCopy('已保存顯示偏好','Display preferences saved'),'success')}
+/* Week starts Monday: run the original calendar with getDay() shifted, then rotate the weekday header. */
+const dpBaseCalendar=calendarMemory;
+calendarMemory=function(...a){if(dpRead().week!=='mon')return dpBaseCalendar.apply(this,a);const g=Date.prototype.getDay;Date.prototype.getDay=function(){return (g.call(this)+6)%7};let html;try{html=dpBaseCalendar.apply(this,a)}finally{Date.prototype.getDay=g}
+ return html.replace('<span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>','<span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>')};
+const dpBaseAge=petAgeText;
+petAgeText=function(p){const base=dpBaseAge(p);if(!base||!dpRead().ageDays||!p?.birthday||!validDate(p.birthday))return base;
+ const end=p.profile_details?.stopped_on||localDate(),[by,bm,bd]=p.birthday.split('-').map(Number),[y,m,d]=end.split('-').map(Number);let months=(y-by)*12+(m-bm);if(d<bd)months--;if(months<0)return base;
+ const anchor=new Date(by,bm-1+months,bd),days=dayNumber(end)-dayNumber(localDate(anchor.getDate()===bd?anchor:new Date(by,bm+months,0)));
+ return (months>=12?Math.floor(months/12)+' 歲'+(months%12?' '+months%12+' 個月':''):months+' 個月')+(days>0?' '+days+' 天':'')};
+function dpPaint(){const d=dpRead(),sheet=document.querySelector('.modal form[data-form=appearance]');
+ if(sheet&&!sheet.parentElement.querySelector('[data-action=displayPrefs]')){const b=document.createElement('button');b.type='button';b.className='mini-link';b.dataset.action='displayPrefs';b.textContent=uiCopy('更多顯示偏好（啟動頁、週起始、年齡、性別說法）›','More display preferences ›');sheet.after(b)}
+ if(d.sexWords==='bg')document.querySelectorAll('#field-sex option[value=male]:not([data-dp]),#field-sex option[value=female]:not([data-dp])').forEach(o=>{o.dataset.dp='';o.textContent=o.value==='male'?uiCopy('男孩','Boy'):uiCopy('女孩','Girl')})}
+const dpBaseAction=handleAction;handleAction=async function(action,id,...rest){if(action==='displayPrefs')return displayPrefsSheet();return dpBaseAction(action,id,...rest)};
+const dpBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='displayPrefs')return dpSubmit(form);return dpBaseSubmit(form,submitter)};
+const dpBasePaint=b13Paint;b13Paint=function(root){dpBasePaint(root);try{dpPaint()}catch(e){insightReport(e)}};
+try{const st=dpRead().start;if(st!=='home'&&meta.tab==='home')meta.tab=st}catch{}
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

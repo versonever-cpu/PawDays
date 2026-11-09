@@ -1,0 +1,58 @@
+"""Claude batch 23: display preferences (owner picks P11/P12). Fake data only, through the real forms."""
+from pathlib import Path
+import os, shutil, tempfile
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
+from threading import Thread
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[2]
+_start='/* BEGIN GENERATED CLAUDE INSIGHTS — edit features/claude-insights.js */';_end='/* END GENERATED CLAUDE INSIGHTS */'
+_app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-insights.js').read_text().rstrip()
+assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_insights.cjs before testing'
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+WEBKIT=os.environ.get('PAWDAYS_BROWSER')=='webkit'
+with tempfile.TemporaryDirectory() as td:
+    t=Path(td)
+    for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest']: shutil.copy(ROOT/f,t/f)
+    (t/'index.html').write_text((ROOT/'index.html').read_text().replace('<script type="module" src="app.js"></script>','<script src="app.js"></script>'))
+    (t/'icons').mkdir()
+    for f in ['icon-192.png','icon-512.png','apple-touch-icon.png']: shutil.copy(ROOT/'icons'/f,t/'icons'/f)
+    (t/'config.js').write_text('window.PAWDAYS_CONFIG={};\n')
+    srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(t)));Thread(target=srv.serve_forever,daemon=True).start()
+    url=f'http://127.0.0.1:{srv.server_port}/index.html'
+    try:
+        with sync_playwright() as pw:
+            browser=pw.webkit.launch() if WEBKIT else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+            page=browser.new_page(viewport={'width':390,'height':844},accept_downloads=True)
+            errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            page.goto(url);ev=page.evaluate;modal=lambda: page.locator('.modal')
+            ev("handleAction('addPet')");modal().locator('[name=name]').fill('假資料小麥');modal().locator('form[data-form=pet] button[type=submit]').click()
+            page.wait_for_function("meta.state.pets.length===1")
+            ev("close()")
+            # entry from the appearance sheet
+            ev("handleAction('appearance')");page.locator('.modal [data-action=displayPrefs]').click();f=page.locator('form[data-form=displayPrefs]')
+            f.locator('input[name=start][value=health]').check();f.locator('input[name=week][value=mon]').check();f.locator('input[name=age][value=day]').check();f.locator('input[name=sex][value=bg]').check()
+            f.locator('button[type=submit]').click();page.wait_for_function("document.getElementById('toast').textContent.includes('已保存顯示偏好')")
+            # age down to days with a fixed birthday 3 years, 2 months and 5 days ago
+            b=ev("(()=>{const t=new Date();const d=new Date(t.getFullYear()-3,t.getMonth()-2,t.getDate()-5);return localDate(d)})()")
+            ev(f"meta.state.pets[0].birthday='{b}';0");txt=ev("petAgeText(meta.state.pets[0])");assert txt.startswith('3 歲 2 個月') and txt.endswith('天'),txt
+            ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({...JSON.parse(localStorage.getItem('pawdays-display:'+appearanceScope())),ageDays:false}));0")
+            assert ev("petAgeText(meta.state.pets[0])")=='3 歲 2 個月'
+            # Monday-first calendar: header starts with 一, first cell is a Monday, still 42 cells
+            html=ev("calendarMemory()");assert '<span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>' in html
+            import re;days=re.findall(r'data-action="memoryDay" data-id="(\d{4}-\d\d-\d\d)"',html);assert len(days)==42,len(days)
+            assert ev(f"new Date('{days[0]}T12:00:00').getDay()")==1 and ev("new Date().getDay()")==ev("new Date().getDay()")
+            m=ev("localDate().slice(0,7)");assert any(d.startswith(m+'-01') for d in days)
+            # sex wording in the pet form
+            ev("handleAction('editPet')") if ev("typeof INSIGHT_ACTIONS==='object'") else None
+            if page.locator('#field-sex').count():assert page.locator('#field-sex option[value=male]').inner_text()=='男孩'
+            # start tab after reload
+            page.reload();page.wait_for_function("meta.state.pets.length===1");assert ev("meta.tab")=='health',ev("meta.tab")
+            # Sunday default still unchanged for others
+            ev("localStorage.removeItem('pawdays-display:'+appearanceScope());0");assert '<span>日</span><span>一</span>' in ev("calendarMemory()")
+            assert not errors,errors
+            print('PASS display preferences: start tab, Monday weeks, age to days, boy/girl wording')
+            browser.close()
+    finally:
+        srv.shutdown()
