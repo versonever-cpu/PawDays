@@ -3107,5 +3107,15 @@
         }
       ]
     }
+  ],
+  "execution_supplements": [
+    {
+      "id": "MR-20261109",
+      "title": "競品／公開社群研究及UX驗證補充",
+      "path": "docs/MARKET_UX_EXECUTION_20261109.json",
+      "report": "docs/CODEX_MARKET_UX_20261109.md",
+      "task_count": 24,
+      "note": "補充列映射既有177主項，不改原ID／狀態，不因研究自動變成已完成或全部新增首發範圍。"
+    }
   ]
 }

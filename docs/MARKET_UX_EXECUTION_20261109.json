@@ -1,0 +1,723 @@
+{
+  "schema": "pawdays-market-ux-execution",
+  "version": 1,
+  "research_date": "2026-11-09",
+  "timezone": "Asia/Taipei",
+  "baseline_commit": "e04a0a31fdfc718696ecec5dd497b3bd84905468",
+  "task_count": 24,
+  "canonical_task_count": 177,
+  "scope": "公開質性探索樣本，無訪談／問卷、無統計代表性；廠商功能未親自操作，僅PawDays做本輪輸入測試。",
+  "release_effect": "研究待辦掛接既有177主項，不改既有ID／狀態／勾選；不等於增列全部為首發必做或已完成。待規格項在對應主項內先定案，原首發已納入項不延期。",
+  "sources": [
+    {
+      "id": "S01",
+      "title": "11pets 官方功能",
+      "url": "https://www.11pets.com/en/feature",
+      "kind": "官方功能宣稱",
+      "displayed_date": "未標日期",
+      "observation": "醫療資料、體重、提醒、照護與分享。未實際註冊、購買或操作競品。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S02",
+      "title": "11pets 匯出說明",
+      "url": "https://www.11pets.com/en/news/export-data",
+      "kind": "官方支援文件",
+      "displayed_date": "未標日期",
+      "observation": "官方目前有匯出操作說明；不能因舊評論就推論現在仍無出口。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S03",
+      "title": "DogLog 官方",
+      "url": "https://www.doglogapp.com/",
+      "kind": "官方功能宣稱",
+      "displayed_date": "未標日期",
+      "observation": "多照顧者、跨毛孩紀錄、提醒與長期歷史。官網挑選的推薦文不當成獨立樣本。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S04",
+      "title": "PetnotePlus 官方",
+      "url": "https://petnote-plus.com/app/en/lp/",
+      "kind": "官方功能宣稱",
+      "displayed_date": "未標日期",
+      "observation": "自訂紀錄、日記、支出、共享、月曆及匯出；未實測其功能或付費限制。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S05",
+      "title": "PetDesk 紀錄來源與編輯",
+      "url": "https://petdesk.zendesk.com/hc/en-us/articles/360052833813-Accessing-or-Editing-Pet-Reminder-Prescription-Records",
+      "kind": "官方支援文件",
+      "displayed_date": "未標日期",
+      "observation": "醫院系統為部分紀錄來源，飼主不能直接改；文件說明更新可能需24–48小時。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S06",
+      "title": "Pet Pill Reminder & Tracker 商店頁",
+      "url": "https://apps.apple.com/ca/app/pet-pill-reminder-tracker/id6755349743",
+      "kind": "廠商欄位＋公開評論",
+      "displayed_date": "評論Feb 28未標年份；更新紀錄列Aug 25",
+      "observation": "公開評論希望有藥量／補貨提醒；開發者回覆已加入。廠商說明庫存、實際時間及報表。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S07",
+      "title": "11pets App Store 公開評論",
+      "url": "https://apps.apple.com/us/app/11pets-pet-care/id1232470530",
+      "kind": "公開使用者評論",
+      "displayed_date": "2021、2023及Feb 1（年未標）",
+      "observation": "歷史評論描述遷移／取回資料、鍵盤遮按鈕及附件困難；是當時使用者陳述，不代表目前版本仍有缺陷。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S08",
+      "title": "DogLog App Store 公開評論",
+      "url": "https://apps.apple.com/us/app/doglog-track-your-dogs-life/id1229529595",
+      "kind": "公開使用者評論",
+      "displayed_date": "2023-08-12、2025-06-29及Oct 30（年未標）",
+      "observation": "希望多毛孩能快速辨識；共享最後照護時間有價值；有用戶不喜歡記到一半才出付費牆。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S09",
+      "title": "PetDesk App Store 公開評論",
+      "url": "https://apps.apple.com/us/app/petdesk/id631377773",
+      "kind": "公開使用者評論",
+      "displayed_date": "2018、2024歷史評論",
+      "observation": "當時使用者反映舊提醒、曆本更改與預定／實際服藥日期混淆；不宣稱已親測競品缺陷。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S10",
+      "title": "Dcard：紀錄貓貓成長的app",
+      "url": "https://www.dcard.tw/f/pet/p/261526715",
+      "kind": "公開需求與留言",
+      "displayed_date": "頁面未顯示發文日期",
+      "observation": "需求是像育兒紀錄般快速記體重／排便；可讀留言稱讚簡單介面，宣傳自己的App留言不算需求票數。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S11",
+      "title": "Dcard：大家會幫毛孩做紀錄嗎",
+      "url": "https://www.dcard.tw/f/pet/p/253326679",
+      "kind": "公開使用者需求",
+      "displayed_date": "頁面未顯示日期；搜尋摘要約3年前",
+      "observation": "作者希望整合飲食、醫療、生活與開銷，保存不愛吃品項與採購資訊。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S12",
+      "title": "Dcard：寵物日記APP推薦",
+      "url": "https://www.dcard.tw/f/pet/p/244449863",
+      "kind": "公開使用者經驗",
+      "displayed_date": "頁面未顯示日期",
+      "observation": "作者稱原服務將停止並尋找替代，關注精確紀錄。不是官方停業公告，不推論當前服務狀態。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S13",
+      "title": "PTT dog：大家想要什麼樣的寵物app",
+      "url": "https://www.ptt.cc/bbs/dog/M.1401790982.A.E5C.html",
+      "kind": "開發者提問下的公開使用者推文",
+      "displayed_date": "2014-06-03／04",
+      "observation": "只採推文的疫苗、每月照護與多寵需求；年代久，只作歷史對照，主文想法不算用戶驗證。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S14",
+      "title": "Reddit PetAdvice：多隻狗的藥與疫苗",
+      "url": "https://www.reddit.com/r/PetAdvice/comments/1ro2zum/how_do_you_keep_track_of_you_dogs_medications/",
+      "kind": "公開飼主需求與留言",
+      "displayed_date": "頁面顯示8mo ago，未硬推精確日期",
+      "observation": "七隻救援犬的個別用藥與疫苗難整理，紙本與便利貼仍會漏；需求是清楚的對象與安排。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S15",
+      "title": "Reddit puppy101：日誌與照片需求",
+      "url": "https://www.reddit.com/r/puppy101/comments/1avpmud/looking_for_a_puppy_logging_app/",
+      "kind": "公開需求與經驗",
+      "displayed_date": "封存討論，頁面顯示3y ago",
+      "observation": "需要照片／時間、多人照顧及Android與iOS皆可用；留言中的競品功能仍是個人陳述。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S16",
+      "title": "Reddit SiiPetOfficial：匯出時間與附件",
+      "url": "https://www.reddit.com/r/SiiPetOfficial/comments/1twzsbf/export_videos_with_notes_and_tags/",
+      "kind": "公開功能請求＋廠商回覆",
+      "displayed_date": "頁面顯示4mo ago",
+      "observation": "用戶要求連同毛孩、日期、時間與標籤匯出附件；廠商說已提需求，不等於已交付。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S17",
+      "title": "Reddit EpilepsyDogs：症狀紀錄與轉診",
+      "url": "https://www.reddit.com/r/EpilepsyDogs/comments/1lefjmy/app_recommendations/",
+      "kind": "公開飼主需求與經驗",
+      "displayed_date": "原討論顯示1y ago，另有較新宣傳留言",
+      "observation": "想記發作時間／時長、備註、附件與用藥史並交給獸醫；資料轉移成本及當事人遇到的連線／當機問題值得驗收。創辦人宣傳不算獨立證據。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S18",
+      "title": "Reddit puppy101：日常快速記錄",
+      "url": "https://www.reddit.com/r/puppy101/comments/z7a1st/useful_apps_for_new_puppy_owners/",
+      "kind": "公開使用者討論",
+      "displayed_date": "封存討論，頁面顯示4y ago",
+      "observation": "多人同份紀錄能協助交接，部分人想加睡眠／玩耍；也有人在作息穩定後不再密集紀錄。",
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "S19",
+      "title": "DogLog Google Play 官方頁",
+      "url": "https://play.google.com/store/apps/details?hl=en-US&id=com.mobikode.dog",
+      "kind": "開發者商店功能宣稱",
+      "displayed_date": "頁面更新2026-08-21",
+      "observation": "以官網連結及套件com.mobikode.dog確認同一產品。此次可讀頁未提供評論正文，不用搜尋摘要冒稱已讀完整評論。",
+      "accessed_on": "2026-11-09"
+    }
+  ],
+  "unavailable_or_excluded": [
+    {
+      "platform": "Facebook／Threads",
+      "reason": "已搜尋，未取得可核對的直接公開使用者反饋原文；不讀私密群、不當成已涵蓋，不用媒體轉述代替原文。"
+    },
+    {
+      "platform": "部分PTT 2026文章",
+      "url": "https://www.ptt.cc/bbs/cat/M.1784007589.A.EDE.html",
+      "reason": "開啟為403；只看到搜尋摘要，不納入核心證據。"
+    },
+    {
+      "platform": "部分台灣App Store評論頁",
+      "url": "https://apps.apple.com/tw/app/id1551003273?see-all=reviews",
+      "reason": "無法開啟；不把搜尋片段當成完整評論。"
+    },
+    {
+      "platform": "同名DogLog產品",
+      "reason": "doglog.app／com.doglog.app與doglogapp.com／com.mobikode.dog不可混成同一產品。"
+    },
+    {
+      "platform": "創辦人宣傳、重複跨貼及官網精選好評",
+      "reason": "獨立需求不計重；只當廠商宣稱或排除。"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "MR-20261109-01",
+      "title": "提醒可靠性與狀態說明",
+      "priority": "P0",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-07-09",
+        "PD-08-08",
+        "PD-23-04"
+      ],
+      "source_ids": [
+        "S09",
+        "S13",
+        "S14"
+      ],
+      "acceptance_criteria": "區分App內／Calendar／推播與系統權限；關閉App、重開、拒權、不同時區各驗；沒有裝置送達證據不顯示已通知。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-02",
+      "title": "預定時段與實際給藥分欄",
+      "priority": "P0",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-08-05",
+        "PD-23-06"
+      ],
+      "source_ids": [
+        "S06",
+        "S09",
+        "S14"
+      ],
+      "acceptance_criteria": "補登／改時間／略過／未確認逐一核對；歷史、CSV與看診包保留實際時間，不用建立時間猜測；不自動改醫囑或給藥間隔。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-03",
+      "title": "多人給藥與餵食的原子防重",
+      "priority": "P0",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-13-05",
+        "PD-13-06",
+        "PD-13-07",
+        "PD-23-05"
+      ],
+      "source_ids": [
+        "S03",
+        "S08",
+        "S14",
+        "S18"
+      ],
+      "acceptance_criteria": "兩個已授權測試照顧者同時操作只產生一筆；標示最後記錄者；過期／離線不能肯定顯示未給；回應遺失以原操作ID重試。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-04",
+      "title": "多毛孩識別不能只靠顏色",
+      "priority": "P0",
+      "work_type": "介面增量",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-03-02",
+        "PD-10-04",
+        "PD-15-03"
+      ],
+      "source_ids": [
+        "S08",
+        "S13",
+        "S14"
+      ],
+      "acceptance_criteria": "首頁、共同紀錄、匯出預覽皆有名字及可辨別的圖像／標籤；以同名與色盲情境測試；切換毛孩不帶入上一隻草稿或輸出。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-05",
+      "title": "資料出口不被方案限制攔阻",
+      "priority": "P0",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-20-04",
+        "PD-22-08"
+      ],
+      "source_ids": [
+        "S02",
+        "S04",
+        "S07",
+        "S08",
+        "S12"
+      ],
+      "acceptance_criteria": "超出免費隻數或儲存限額仍能查看原紀錄、備份、匯出及刪除；真下載含全部範圍；分享檔與可恢復備份明確分開。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-06",
+      "title": "升級遷移前後逐欄比對與回退",
+      "priority": "P0",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-20-05",
+        "PD-20-08",
+        "PD-23-02"
+      ],
+      "source_ids": [
+        "S07",
+        "S12",
+        "S17"
+      ],
+      "acceptance_criteria": "以歷代格式、照片舊Blob、不同幣別與自訂追蹤驗證；升級失敗保留舊資料、禁止半完成；總數／金額／關聯對得上。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-07",
+      "title": "修改或停用安排後的舊提醒處理",
+      "priority": "P0",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-07-05",
+        "PD-07-09",
+        "PD-08-04"
+      ],
+      "source_ids": [
+        "S06",
+        "S09"
+      ],
+      "acceptance_criteria": "改日期、停藥、暫停、刪除／離世後核對待送清單；Calendar無法自動刪除時明示需自行處理；不顯示原提醒已移除的假成功。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-08",
+      "title": "只記觀察的自訂症狀與時長",
+      "priority": "P1",
+      "work_type": "功能增量",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-12-03",
+        "PD-12-04"
+      ],
+      "source_ids": [
+        "S04",
+        "S17",
+        "S18"
+      ],
+      "acceptance_criteria": "可由主人命名欄位與單位，記起訖／時長／明確0或否；舊定義版本不覆寫；不自動診斷、評健康分數或給劑量。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-09",
+      "title": "文件上傳失敗後可恢復",
+      "priority": "P0",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-17-02",
+        "PD-17-03",
+        "PD-17-04"
+      ],
+      "source_ids": [
+        "S01",
+        "S07"
+      ],
+      "acceptance_criteria": "損壞、過大、慢速、拒權、容量不足均保留標題備註；選下一檔後舊解碼不能蓋回；私密原檔另測實際讀回。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-10",
+      "title": "舊資料匯入預覽與欄位對照",
+      "priority": "P1",
+      "work_type": "需求規格",
+      "status": "待規格定案",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-16-06",
+        "PD-20-06",
+        "PD-20-08"
+      ],
+      "source_ids": [
+        "S12",
+        "S17"
+      ],
+      "acceptance_criteria": "先定義支援CSV格式／時區／幣別／重複候選與乾跑摘要；只在隔離空白本機恢復做驗收，不授權覆寫非空白或正式雲端。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-11",
+      "title": "照護交接卡與獸醫摘要",
+      "priority": "P1",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-16-01",
+        "PD-16-03",
+        "PD-16-05"
+      ],
+      "source_ids": [
+        "S03",
+        "S05",
+        "S14",
+        "S17"
+      ],
+      "acceptance_criteria": "依對象選時窗、最後一次照護、過敏與主人原文；分享前可刪敏感資料及預覽；不是新的處方或公開連結預設。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-12",
+      "title": "鍵盤安全區與可見操作",
+      "priority": "P0",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-22-02",
+        "PD-22-03"
+      ],
+      "source_ids": [
+        "S07",
+        "S10"
+      ],
+      "acceptance_criteria": "本輪修對比、月份44px與焦點；仍需iPhone真鍵盤／VoiceOver。320/390/430與200%逐表單，主要按鈕可捲到，不用縮小觸控區換排版。",
+      "owner": "待指派",
+      "implemented_this_round": true,
+      "implementation_notice": "僅本輪部分CSS與自動驗證已做；完整主項與實機仍未完成"
+    },
+    {
+      "id": "MR-20261109-13",
+      "title": "本機與登入離線狀態分清",
+      "priority": "P0",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-20-01",
+        "PD-20-02",
+        "PD-20-03"
+      ],
+      "source_ids": [
+        "S17"
+      ],
+      "acceptance_criteria": "本機記錄斷網可讀寫與重新開啟；雲端未送出不能標為已同步；帳號切換／撤權後舊資料不可回填。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-14",
+      "title": "醫院來源與主人補充資料分開",
+      "priority": "P1",
+      "work_type": "功能增量",
+      "status": "待規格定案",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-11-05",
+        "PD-16-02",
+        "PD-17-04"
+      ],
+      "source_ids": [
+        "S05",
+        "S09"
+      ],
+      "acceptance_criteria": "每筆標來源與最後更新；未能同步的資料不能假稱醫院正式紀錄；主人可加補充備註而不偷偷改原報告。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-15",
+      "title": "藥品剩量與補貨提示",
+      "priority": "P1",
+      "work_type": "功能增量",
+      "status": "待規格定案",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-08-02",
+        "PD-12-03"
+      ],
+      "source_ids": [
+        "S06"
+      ],
+      "acceptance_criteria": "先確認單位、入庫、盤點、實際給藥扣量及撤銷；不足量只提示主人核對，不計算應服劑量、不自動訂購或扣款。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-16",
+      "title": "飲食接受度與採購歷史",
+      "priority": "P1",
+      "work_type": "功能增量",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-12-03",
+        "PD-15-04",
+        "PD-15-05"
+      ],
+      "source_ids": [
+        "S04",
+        "S11"
+      ],
+      "acceptance_criteria": "主人記品牌、口味、是否願吃、時間及價格／幣別；可搜尋以前拒吃品項；不推算營養治療或跨幣別直接加總。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-17",
+      "title": "常用動作更少步驟",
+      "priority": "P1",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-03-05",
+        "PD-03-08",
+        "PD-12-05"
+      ],
+      "source_ids": [
+        "S03",
+        "S10",
+        "S18"
+      ],
+      "acceptance_criteria": "常用記錄可調排序且保留當前毛孩；一鍵動作有撤銷；新增／編輯成功等待真正保存；不讓快捷改寫舊原文。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-18",
+      "title": "睡眠與玩耍記錄範本",
+      "priority": "P2",
+      "work_type": "功能增量",
+      "status": "待規格定案",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-12-01",
+        "PD-12-03"
+      ],
+      "source_ids": [
+        "S15",
+        "S18"
+      ],
+      "acceptance_criteria": "用自訂追蹤範本實作，先確認是否首發必要；開始／結束、跨午夜及未知時長可明確記錄；不把未填等同0。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-19",
+      "title": "症狀附件連同時間匯出",
+      "priority": "P1",
+      "work_type": "功能增量",
+      "status": "待規格定案",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-10-01",
+        "PD-17-05",
+        "PD-16-06"
+      ],
+      "source_ids": [
+        "S15",
+        "S16",
+        "S17"
+      ],
+      "acceptance_criteria": "先定影片格式／容量與備份契約；輸出有毛孩、事件日期／原時區、標籤與附件對照；CSV不是照片影片的完整備份。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-20",
+      "title": "跨平台與照顧者實機一致性",
+      "priority": "P0",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-13-09",
+        "PD-20-08",
+        "PD-23-03",
+        "PD-23-04"
+      ],
+      "source_ids": [
+        "S14",
+        "S15",
+        "S18"
+      ],
+      "acceptance_criteria": "同份偽資料在Chromium／WebKit實測後，再做iPhone／Android跨平台操作與還原；模擬器不冒稱手機硬體驗收。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-21",
+      "title": "服務中止與離世資料保留出口",
+      "priority": "P1",
+      "work_type": "需求規格",
+      "status": "待規格定案",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-20-04",
+        "PD-21-06"
+      ],
+      "source_ids": [
+        "S07",
+        "S12"
+      ],
+      "acceptance_criteria": "制定可下載／遷出方案與期限，使用者知情選擇備份；離世保留回憶但停止照護提醒，不能因此刪歷史。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-22",
+      "title": "搜尋與分享的隱私開關",
+      "priority": "P0",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-10-07",
+        "PD-16-03",
+        "PD-17-03"
+      ],
+      "source_ids": [
+        "S05",
+        "S16",
+        "S17"
+      ],
+      "acceptance_criteria": "原文搜尋和備註／記錄者開關一致；隱藏欄位不從摘要或附件名漏出；換毛孩／帳號／來源變更後撤銷舊連結。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-23",
+      "title": "可取消提醒與減少打擾",
+      "priority": "P1",
+      "work_type": "驗證補強",
+      "status": "已有部分實作／待完整驗收",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-07-09",
+        "PD-08-04",
+        "PD-22-07"
+      ],
+      "source_ids": [
+        "S08",
+        "S09",
+        "S18"
+      ],
+      "acceptance_criteria": "可停用單一安排並說明影響；重要照護與促銷／方案提示分開；安靜時段與合併摘要需先定規格，不能犧牲必要告知。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    },
+    {
+      "id": "MR-20261109-24",
+      "title": "可用且不帶私密內容的問題回報",
+      "priority": "P2",
+      "work_type": "功能增量",
+      "status": "待規格定案",
+      "decision": "納入執行清單，依相依性驗證與補缺；待規格項未宣稱已開發",
+      "canonical_ids": [
+        "PD-22-05",
+        "PD-23-07"
+      ],
+      "source_ids": [
+        "S07",
+        "S10"
+      ],
+      "acceptance_criteria": "回報按鈕在鍵盤上方可達；顯示版本／瀏覽器及經同意的去識別環境資料預覽；預設不附健康文字、照片、憑證或帳號。",
+      "owner": "待指派",
+      "implemented_this_round": false,
+      "implementation_notice": "研究轉成可執行待辦，未因寫入清單就標完成"
+    }
+  ]
+}
