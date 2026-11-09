@@ -9,6 +9,10 @@ import hashlib,json,os,subprocess,sys
 ROOT=Path(__file__).resolve().parents[2]
 THEME_OUT=sys.argv[sys.argv.index('--theme-out')+1] if '--theme-out' in sys.argv else '/tmp/pawdays-full-themes.json'
 SCAN=r"""(()=>{
+ window.__auditPendingActions=0;
+ // A real click may await IndexedDB before opening its sheet. Finish that
+ // action before the walker resets a different scene; never force past overlays.
+ for(const key of ['handleAction','handleSubmit']){const original=window[key];window[key]=async function(...args){window.__auditPendingActions++;try{return await original.apply(this,args)}finally{window.__auditPendingActions--}}}
  const themes=[...['forest','blue','plum','clay','tide'].map(a=>['light',a,'soft']),...['soft','black','warm'].flatMap(s=>['forest','blue','plum','clay','tide'].map(a=>['dark',a,s]))];
  const report=window.__fullThemeReport={states:0,scans:0,statistics:{controls:0,fields:0,text:0},themes:{},issues:{},duplicates:{}};
  const record=(theme,issue,where)=>{const bag=issue.kind==='possible-duplicate-action'?report.duplicates:report.issues,key=JSON.stringify([theme,issue.kind,issue.element,issue.text,issue.name||'']);let row=bag[key];if(!row)bag[key]=row={theme,issue,occurrences:0,locations:[]};row.occurrences++;if(row.locations.length<8&&!row.locations.includes(where))row.locations.push(where);if(issue.ratio!=null&&issue.ratio<row.issue.ratio)row.issue=issue;};
@@ -28,6 +32,9 @@ source=base.read_text()
 # actionability deadline. Keep a genuine checked-state assertion and bounded wait.
 assert source.count('node.check(timeout=1000)')==1
 source=source.replace('node.check(timeout=1000)','node.check(timeout=5000)')
+assert source.count('            node.click(timeout=5000)')==1
+source=source.replace('            node.click(timeout=5000)','            node.click(timeout=5000)\n            page.wait_for_function("window.__auditPendingActions===0",timeout=15000)')
+source=source.replace('                submit.first.click(timeout=2500)','                submit.first.click(timeout=2500)\n                page.wait_for_function("window.__auditPendingActions===0",timeout=15000)')
 assert source.count('    page.evaluate(SEED)')==1
 source=source.replace('    page.evaluate(SEED)',"    page.add_script_tag(content=(ROOT/'tests/fixtures/control_accessibility_audit.js').read_text())\n    page.evaluate(SEED)\n    page.evaluate(SCAN)")
 source=source.replace(" const cjk=/", " window.__fullThemeScan(where);const cjk=/")
