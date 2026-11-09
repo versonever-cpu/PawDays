@@ -144,8 +144,10 @@ with tempfile.TemporaryDirectory() as td:
         assert ev("()=>readDocs().length")==0 and ev(f"async()=>await docGet('{did}')") is None and '已刪除' in toast()
         print('ok   document deletion asks first, then removes metadata and bytes')
         ev("()=>{meta.mode='cloud';meta.user={id:'u1'};close();handleAction('petDocuments')}");p.wait_for_timeout(100)
-        assert '尚未開通' in p.locator('.modal').inner_text() and p.locator('.modal [data-action=docAdd]').count()==0
-        print('ok   cloud mode explains documents are not yet available')
+        # 2026-11-09: cloud documents are enabled (owner-authorized v35/v41, features/claude-market-care.js). With no
+        # configured Supabase client here, the sheet says it could not load and offers a retry; nothing is written.
+        assert p.locator('.modal [data-mc-doc-error]').count()==1 and p.locator('.modal [data-action=docAdd]').count()==0,p.locator('.modal').inner_text()
+        print('ok   cloud mode without a reachable cloud shows a retry, never a local document form')
         assert not errors,errors
         b.close()
     srv.shutdown()

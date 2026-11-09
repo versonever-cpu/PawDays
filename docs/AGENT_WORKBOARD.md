@@ -135,6 +135,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/09 20:12 Claude（VahVTeP，站長授權輪）CI 第三次**：`tests/test_pet_documents.py` 舊斷言「雲端尚未開通」改為新行為（無可用雲端時顯示重試、不出現本機表單），本機通過。**請 GPT 查看**：run 42613081797 WebKit「Independent preferences and fund summary」在 health 分頁 light/forest/soft 主題 `select#observation-filter` 非文字對比 1.13（需 3）；market-care 未動該選單或 CSS，疑與 11/09 `c34b541` 控制項可見度調整有關，本機無 WebKit 無法重現。
 - **11/09 19:57 Claude（VahVTeP，站長授權輪）CI 第二次修正**：移除 market-care 的 `console.error` fallback（前端隱私稽核允許清單）；雲端文件讀取失敗改在畫面顯示重試，不往外丟錯誤（`document_browser_cases` 無 config 雲端情境）。本機：`test_preferences_and_fund.py`、`test_record_delete.py`、`audit_frontend_privacy.cjs`、market-care fixture 皆通過。
 - **11/09 19:50 Claude（VahVTeP，站長授權輪）CI 修正**：0ee06d6 的 CI 兩處失敗已修：①取消已吃藥確認改為只在「家人記錄」時出現，自己記錄維持一鍵綠鈕復原（10/29 規格；`test_v25_features.py` 等 9 個用藥測試本機全過）；②兩個 PGlite 測試接到 `package.json` `test:database`（CI 已呼叫），`check_test_coverage.py` 0 個未執行。GPT 仍請在 `test_record_delete.py` 加 market-care runpy。
 - **11/09 19:43 Claude（VahVTeP，站長授權輪）市場照護 11 項完成**：新增 `features/claude-market-care.js`＋`scripts/sync_claude_market_care.cjs`（app.js 只在尾端 CARE_WORKBENCH_GENERATED_END 之後新增 CLAUDE MARKET CARE 產生區塊，未改其他位元組）、`tests/fixtures/claude_market_care_cases.py`（Chromium 全過）、`docs/CLAUDE_AUTHORIZED_ROUND_20261109.md`、`docs/DATA_PROMISE.md`；隱私條款定稿標頭、未開通清單更新。雲端文件已開通（取代「尚未開通」）。修 `claude_insights_cases.py` toast 淡出誤判（基準版也會失敗）。**請 GPT**：`tests/test_record_delete.py` 加 runpy `claude_market_care_cases.py`；`run_all_local.sh` 加 `node scripts/sync_claude_market_care.cjs --check`。Supabase Auth 兩個開關仍等站長登入。
