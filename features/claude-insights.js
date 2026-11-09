@@ -490,7 +490,7 @@ async function voiceSaveForm(form){
  if(!name||name.length>20)throw Error(uiCopy('請填寫 20 字內的名稱','Enter a name of up to 20 characters'));
  const list=await voiceList(),old=id?list.find(c=>c.id===id):null;if(id&&!old)throw Error(uiCopy('這段錄音已不存在','This clip no longer exists'));
  if(!old&&list.length>=voiceLimit())throw Error(uiCopy('免費方案只能保存 '+voiceLimit()+' 段錄音，請先刪除或剪輯現有錄音','The free plan keeps '+voiceLimit()+' clip; delete or trim the existing one first'));
- const now=new Date().toISOString(),clip={id:old?.id||crypto.randomUUID(),scope:b11Scope(),pet_id:old?.pet_id||p.id,name,duration:Math.round((e-s)*10)/10,bytes:new Uint8Array(await voiceWav(b,s,e).arrayBuffer()),mime:'audio/wav',created_at:old?.created_at||now,updated_at:now};
+ const now=new Date().toISOString(),clip={id:old?.id||uuid(),scope:b11Scope(),pet_id:old?.pet_id||p.id,name,duration:Math.round((e-s)*10)/10,bytes:new Uint8Array(await voiceWav(b,s,e).arrayBuffer()),mime:'audio/wav',created_at:old?.created_at||now,updated_at:now};
  await voiceTx('readwrite',st=>voiceReq(st.put(clip)));voiceMark();
  const pr=voicePrefs();if(!pr.launch_id)b11Write(voicePrefsKey(),{...pr,launch_id:clip.id});
  await voiceManage();toast(uiCopy('錄音已儲存（'+clip.duration.toFixed(1)+' 秒）','Clip saved ('+clip.duration.toFixed(1)+' s)'),'success');
@@ -1556,13 +1556,13 @@ async function supplySubmit(form){const p=currentPet(),petId=form.dataset.pet,id
  const list=supList(p),old=id?list.find(s=>s.id===id):null;if(id&&!old)throw Error(uiCopy('找不到這項用品，可能已刪除','That item no longer exists'));
  if(!id&&list.length>=SUP_MAX)throw Error(uiCopy('最多 '+SUP_MAX+' 項','Up to '+SUP_MAX+' items'));
  const same=list.find(s=>s.id!==id&&s.name.toLowerCase()===name.toLowerCase());if(same&&!confirm(uiCopy('已經有「'+same.name+'」，還要再加一項同名的嗎？','“'+same.name+'” already exists. Add another with the same name?')))return;
- const item={id:old?.id||('sup-'+crypto.randomUUID().slice(0,8)),name,kind,opened_on:opened,days:+daysRaw,history:old?.history||[]};
+ const item={id:old?.id||('sup-'+uuid().replace(/[^a-z0-9]/gi,'').slice(-10)),name,kind,opened_on:opened,days:+daysRaw,history:old?.history||[]};
  const next=old?list.map(s=>s.id===id?item:s):[...list,item];
  if(await supSave(petId,next,uiCopy(old?'已更新「'+name+'」':'已新增「'+name+'」',old?'Updated “'+name+'”':'Added “'+name+'”')))supplyOpen()}
 async function supplyChange(id,fn,message){const p=currentPet(),list=supList(p),s=list.find(x=>x.id===id);if(!p||!s){toast(uiCopy('找不到這項用品，可能已刪除','That item no longer exists'),'warning');return}
  const next=fn(s,list);if(!next)return;if(await supSave(p.id,next,message(s)))supplyOpen()}
 function supIcsText(s,p){const left=Math.max(0,supLeft(s)),d=new Date(Date.now()+left*86400000),ymd=localDate(d).replace(/-/g,''),end=localDate(new Date(d.getTime()+86400000)).replace(/-/g,''),x=t=>String(t).replace(/\\/g,'\\\\').replace(/[;,]/g,m=>'\\'+m).replace(/\r?\n/g,' ');
- return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PawDays//Supplies//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@pawdays.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),'DTSTART;VALUE=DATE:'+ymd,'DTEND;VALUE=DATE:'+end,
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PawDays//Supplies//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+uuid()+'@pawdays.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),'DTSTART;VALUE=DATE:'+ymd,'DTEND;VALUE=DATE:'+end,
   'SUMMARY:'+x(uiCopy(p.name+'：'+s.name+' 預計用完',p.name+': '+s.name+' runs out')),'DESCRIPTION:'+x(uiCopy('PawDays 依開封日 '+s.opened_on+' 與 '+s.days+' 天估算；只是提醒。','Estimated by PawDays from '+s.opened_on+' and '+s.days+' days; reminder only.')),
   'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+x(s.name),'TRIGGER:-P2D','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n'}
 async function supplyCopy(){const p=currentPet(),due=supDue(p).sort((a,b)=>supLeft(a)-supLeft(b));if(!due.length){toast(uiCopy('目前沒有快用完的用品','Nothing is running low'),'info');return}
@@ -1780,7 +1780,7 @@ function ftSubmit(form){const p=currentPet();if(!p||p.id!==form.dataset.pet)thro
  const list=ftList(p),old=list.find(x=>x.id===form.dataset.edit);if(!old&&list.length>=FT_MAX)throw Error(uiCopy('最多 '+FT_MAX+' 項','Up to '+FT_MAX+' items'));
  if(list.some(x=>x.id!==old?.id&&x.name===name))throw Error(uiCopy('已經有同名的項目「'+name+'」','You already have an item named “'+name+'”'));
  const sameSched=old&&old.repeat===repeat&&old.start===start&&old.time===time;
- const t={id:old?.id||'ft-'+crypto.randomUUID().slice(0,8),name,amount,category:cat||null,repeat,start,time,count,auto,auto_from:auto?(old?.auto&&sameSched?old.auto_from:localDate()):null,created:sameSched?old.created:localDate(),done:sameSched?[...new Set([...old.done,...ftDueOcc(old).filter(([d,n])=>ftRecorded(old,d,n,p.id)).map(([d])=>d)])].slice(-240):[]};
+ const t={id:old?.id||'ft-'+uuid().replace(/[^a-z0-9]/gi,'').slice(-10),name,amount,category:cat||null,repeat,start,time,count,auto,auto_from:auto?(old?.auto&&sameSched?old.auto_from:localDate()):null,created:sameSched?old.created:localDate(),done:sameSched?[...new Set([...old.done,...ftDueOcc(old).filter(([d,n])=>ftRecorded(old,d,n,p.id)).map(([d])=>d)])].slice(-240):[]};
  ftSave(old?list.map(x=>x.id===old.id?t:x):[...list,t],p);toast(old?uiCopy('已更新「'+name+'」','Updated “'+name+'”'):uiCopy('已加入「'+name+'」','Added “'+name+'”'),'success');ftSheet();render();ftAutoSoon()}
 /* Auto-record due occurrences for every pet with auto items on this device. */
 let ftAutoBusy=false,ftAutoBlockedUntil=0,ftAutoTimer=0;
