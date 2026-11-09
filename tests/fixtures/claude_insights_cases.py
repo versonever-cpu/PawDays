@@ -118,7 +118,9 @@ with tempfile.TemporaryDirectory() as td:
             note.fill('改過但沒存');assert modal().locator('[data-insight-count]').inner_text()=='5 / 5000'
             modal().locator('[data-action=insightHealthCopy]').click()
             expect(page.locator('#toast')).to_contain_text('請先儲存或取消',timeout=5000)
-            assert modal().locator('form[data-form=healthEdit]').count()==1 and '請先儲存或取消' in toast(),toast()
+            # The toast can already be fading on a slow runner, so read its text rather than its visible text.
+            assert modal().locator('form[data-form=healthEdit]').count()==1,'unsaved edit must stay open'
+            assert '請先儲存或取消' in (page.locator('#toast').text_content() or ''),page.locator('#toast').text_content()
             note.fill('假回診：耳朵');modal().locator('[data-action=insightHealthCopy]').click()
             form=modal().locator('form[data-form=health]')
             assert form.locator('[name=kind]').input_value()=='visit' and form.locator('[name=note]').input_value()=='假回診：耳朵'

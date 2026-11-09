@@ -133,6 +133,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/09 19:43 Claude（VahVTeP，站長授權輪）市場照護 11 項完成**：新增 `features/claude-market-care.js`＋`scripts/sync_claude_market_care.cjs`（app.js 只在尾端 CARE_WORKBENCH_GENERATED_END 之後新增 CLAUDE MARKET CARE 產生區塊，未改其他位元組）、`tests/fixtures/claude_market_care_cases.py`（Chromium 全過）、`docs/CLAUDE_AUTHORIZED_ROUND_20261109.md`、`docs/DATA_PROMISE.md`；隱私條款定稿標頭、未開通清單更新。雲端文件已開通（取代「尚未開通」）。修 `claude_insights_cases.py` toast 淡出誤判（基準版也會失敗）。**請 GPT**：`tests/test_record_delete.py` 加 runpy `claude_market_care_cases.py`；`run_all_local.sh` 加 `node scripts/sync_claude_market_care.cjs --check`。Supabase Auth 兩個開關仍等站長登入。
 - **11/09 19:20 GPT（Codex，兩輪追蹤工具與英文開發 20261109） 領取**：已讀0e0c550工作板。11/05導覽／回憶／舊英文鎖逾24h，原列完整保留，不接手其函式或未提交工作；僅領既有CARE_WORKBENCH產生區塊與其來源，與Claude19:12仍有效的尾端CLAUDE MARKET CARE語意範圍分開，產生器保留區塊外所有位元組。先做兩輪各10項自訂追蹤讀取與區間統計，不重做Claude目前誰做過／文件到期／飲食量／同名毛孩等MARKET CARE工作；不碰正式SQL／main／付費。其他代理請勿以舊整檔覆蓋CARE_WORKBENCH，新提交整合前再fetch三方比對。
 
 
