@@ -28,21 +28,22 @@ assert.throws(()=>inspect({document:{}}),/document is required/i);
 const baseStyle={display:'block',visibility:'visible',opacity:'1',backgroundColor:'rgb(255,255,255)',color:'rgb(0,0,0)',borderTopWidth:'0px',borderTopColor:'rgb(255,255,255)',boxShadow:'none',textDecorationLine:'none',fontSize:'16px',fontWeight:'400'};
 function auditButton({pattern='',faintText=false,faintTrack=false}={}){
   const body={nodeType:1,style:{...baseStyle},parentElement:null};
-  const track=pattern==='segment'?{nodeType:1,style:{...baseStyle,borderTopWidth:'1.5px',borderTopColor:faintTrack?'rgb(220,220,220)':'rgb(0,0,0)'},parentElement:body}:null;
+  const track=['segment','panel'].includes(pattern)?{nodeType:1,style:{...baseStyle,borderTopWidth:'1.5px',borderTopColor:faintTrack?'rgb(220,220,220)':'rgb(0,0,0)'},parentElement:body}:null;
   const el={nodeType:1,tagName:'BUTTON',id:'',className:'',style:{...baseStyle,color:faintText?'rgb(180,180,180)':'rgb(0,0,0)',textDecorationLine:pattern==='link'?'underline':'none'},parentElement:track||body,textContent:'Open records',innerText:'Open records',disabled:false,childNodes:[{nodeType:3,textContent:'Open records'}],
     getBoundingClientRect:()=>({width:100,height:44}),
     getAttribute:()=>null,
     matches:selector=>selector==='button,[role="button"],summary',
-    closest:selector=>selector==='.tabbar'&&pattern==='tab'?body:selector==='.segmented'?track:null};
+    closest:selector=>selector==='.tabbar'&&pattern==='tab'?body:selector==='.segmented,.cl-panel'?track:null};
   body.querySelectorAll=selector=>selector==='*'||selector.startsWith('button,')?[el]:[];
   sandbox.window.getComputedStyle=node=>node.style;
   return inspect({document:{body,querySelectorAll:body.querySelectorAll},scope:body}).issues.map(issue=>issue.kind);
 }
 assert.ok(auditButton().includes('nontext-contrast'),'A plain faint button still requires a visible boundary or fill');
-for(const pattern of ['link','tab','segment']){
+for(const pattern of ['link','tab','segment','panel']){
   assert.equal(auditButton({pattern}).length,0,`Readable ${pattern} pattern qualifies`);
   const failures=auditButton({pattern,faintText:true});
   assert.ok(failures.includes('nontext-contrast')&&failures.includes('text-contrast'),`Faint text cannot qualify as ${pattern}`);
 }
 assert.ok(auditButton({pattern:'segment',faintTrack:true}).includes('nontext-contrast'),'A segmented track needs its own 3:1 boundary');
+assert.ok(auditButton({pattern:'panel',faintTrack:true}).includes('nontext-contrast'),'A grouped tool panel needs its own 3:1 boundary');
 console.log('PASS strict WCAG colour math, transparency, parsing, and document fail-closed');
