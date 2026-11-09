@@ -16,6 +16,18 @@ with sync_playwright() as pw:
     expect(page.locator('[data-action=observationGroup][data-id=diet] strong')).to_contain_text('飼糧｜補給')
     expect(page.locator('[data-action=observationGroup][data-id=elimination] strong')).to_contain_text('黃金｜泉水')
     expect(page.locator('.observation-grid [data-action=groomingMenu] strong')).to_contain_text('梳理｜美容')
+    grid=page.locator('.observation-grid')
+    diet=grid.locator('.diet .observation-description-phrase')
+    expect(diet).to_have_text(['喝水、','乾糧、','罐頭、','零食'])
+    assert diet.evaluate_all("""terms=>terms.every(term=>{
+      const range=document.createRange();range.selectNodeContents(term);
+      return range.getClientRects().length===1;
+    })""")
+    expect(grid.locator('.elimination .observation-description-phrase')).to_have_text(['便便、','尿尿與','排泄狀態'])
+    expect(grid.locator('.vomit .observation-description-line').last).to_have_text('精神狀態')
+    grooming_lines=grid.locator('.grooming .observation-description-line')
+    expect(grooming_lines).to_have_text(['洗澡、剪指甲','刷牙、梳毛'])
+    assert grooming_lines.first.bounding_box()['y'] < grooming_lines.last.bounding_box()['y']
     def save(): page.locator('form[data-form=observation] button[type=submit]').click()
     # Diet uses one sheet: several items, one save.
     page.locator('[data-action=observationGroup][data-id=diet]').click()
