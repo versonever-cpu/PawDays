@@ -82,6 +82,8 @@
 
 ## 檔案鎖
 
+- **Codex｜描述換行**：暫鎖 `app.js` 的日常觀察卡片渲染、`style.css` 的描述換行規則，以及 `tests/test_grouped_observations.py`。驗證後釋放。
+
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
 | features/claude-market-care.js **僅**CQ01簽名連結／CQ02上傳來源／CQ05清理結果與家人撤銷來源；app.js僅同步CLAUDE MARKET CARE，專屬fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | Claude20:27已釋放市場照護鎖、GPT20:28已交接來源漂移；本次依持續授權接手局部修正，不改Claude insights／觀察／看診包 | 11/09 21:40 | 11/10 02:00 |
