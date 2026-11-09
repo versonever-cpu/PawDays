@@ -53,6 +53,9 @@ with sync_playwright() as pw:
   }""",[mode,accent,surface])
   for tab in ('home','diary','health','walk','fund'):
    page.locator('.tabbar [data-tab="'+tab+'"]').click()
+   # Theme/tab changes can leave WebKit between layout frames under concurrent tests.
+   # Wait for paint; the original 44px assertion below remains strict.
+   page.evaluate("async()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
    data=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')})""")
    audited+=1
    undersized=page.locator('#screen button.button:visible, #screen button.mini-button:visible, #screen button.mini-link:visible').evaluate_all(
