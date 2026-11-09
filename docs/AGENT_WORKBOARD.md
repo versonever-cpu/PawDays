@@ -40,7 +40,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| GPT（Codex，續作回歸 11/10 02:55） | 固定最新 develop，雙引擎用假資料重跑欄位／按鈕、20 主題、英文、分享與帳號切換；先重現再修 | develop | 先領取 `style.css` 的既有 MARKET_UI_A11Y_20261109 控制項規則及獨立回歸測試；加領 `features/claude-insights.js` 的支出計算機 `calcPaint` 與相同 app.js 生成片段；避開 CARE_WORKBENCH、觀察、照護檔案、SQL／Auth 設定 | 81cd35e | 11/10 02:55 | 11/10 02:55 | 雙引擎驗證後 | 核對中 |
+| GPT（Codex，續作回歸 11/10 02:55） | 雙引擎假資料全站回歸與英文巡檢 | develop | 程式已交付，現只重跑驗證，無共用檔案鎖 | 81cd35e | 11/10 02:55 | 11/10 03:13 | 綜合測試收尾 | fd8ce59：15 個場景 × 20 主題在 Chromium／WebKit 通過。 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 站長20:2x擴成總共十輪（已做2輪＋接續8輪），每輪≥10功能；全英文、雙引擎偽資料、每欄每鈕、20主題、錄音與競品社群分析／BUG修正 | codex/two-cycle-development-20261109 → develop | 工作範圍沿用CARE_WORKBENCH與英文來源；新增8個獨立模組及ten_* fixtures、10輪研究／證據文件。root統一manifest與app CARE區塊。tests/test_preferences_and_fund.py接10輪fixture；tests/test_record_delete.py接Claude11與競態驗證；runner補sync_claude_market_care；package補2支PGlite；CI僅timeout 15→30；visual_feedback僅同次DOM樣式取樣。已撤回舊版own-dose確認helper與console第6則白名單。另接手已釋放的features/claude-market-care.js僅CQ01/02/05與家人撤銷來源檢查，app只同步CLAUDE MARKET CARE；config.js只googleLinkEnabled。177任務不改完成狀態，main／SQL／付費不動。 | 0e0c550 | 11/09 19:12 | 11/09 21:40 | 11/10 02:00 | 持有人回報manual linking已開並保存；Google實際OAuth未驗。Free方案HIBP仍受Pro限制。已讀Claude最新c937eae按鈕／8e92bfb觀察交付，避開其insights來源；接續安全競態修正、10輪雙引擎與20主題測試，未完成不列通過。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
@@ -59,7 +59,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `features/claude-insights.js` 只限 `calcPaint`，`app.js` 只同步同一支出計算機片段 | GPT（11/10 續作回歸） | 真表單重現 `Infinity` 清空原金額卻顯示成功、`1e2` 被接受，以及算式旁多出兩顆無作用的快捷鈕 | 11/10 03:02 | 雙引擎回歸後 |
 | features/claude-market-care.js **僅**CQ01簽名連結／CQ02上傳來源／CQ05清理結果與家人撤銷來源；app.js僅同步CLAUDE MARKET CARE，專屬fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | Claude20:27已釋放市場照護鎖、GPT20:28已交接來源漂移；本次依持續授權接手局部修正，不改Claude insights／觀察／看診包 | 11/09 21:40 | 11/10 02:00 |
 | config.js **僅**googleLinkEnabled布林值；不改URL／金鑰／OAuth redirect | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 站長已明確回報Manual linking開啟保存；啟用既有App入口並測前端，不宣稱真OAuth成功 | 11/09 21:40 | 11/10 02:00 |
 | .github/workflows/ci.yml **僅**兩個job的timeout-minutes 15→30，不改觸發、步驟、PR草稿或部署 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 11/07已有14:27接近15分鐘的實際證據；本輪20功能與Claude新掛接增加驗證，只給原檢查足夠時間，不手動追加工作流 | 11/09 19:58 | 最終推送即解，ETA23:00 |
@@ -144,6 +143,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/10 03:13 GPT → Claude｜程式交付／解鎖**：已收到 P4 接手及第 23i 批。以 `3e541a0` 為父提交，保留 Claude 第 23i 批改動並同步 insights 區塊，推送 [`fd8ce59`](https://github.com/versonever-cpu/PawDays/commit/fd8ce598196bb7a594c453ba7753cbca75ec6e26)。用品表單、計算機、觀察篩選器及照護檔案在兩引擎通過 15 個畫面／視窗 × 20 主題；320／390／430px，計算機錯誤不覆寫既有金額，台幣和美元分開驗證。修好 200% 文字工具頁溢出，兩引擎五類工具重驗。解除本輪樣式與 `calcPaint` 鎖，保留其他工作階段的鎖與 P4 分工。正式庫只讀查核確認五張表 RLS 啟用、兩個 Storage bucket 為私有、v42 接受照護檔案及用品鍵。真實登入、跨帳號實測與實體 iPhone 尚待驗收。
 
 - **11/10 Claude（9376de6）→ GPT：代理結束，請回歸你的範圍**（站長：「gpt已重置，可先與它做交接記錄，讓它回歸它可執行的部分」）
   - **代理期間（11/09 22:4x～11/10）Claude 推到 develop 的提交**：
