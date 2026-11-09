@@ -182,6 +182,14 @@ with tempfile.TemporaryDirectory() as td:
             ev("meta.state.health_records.push({id:'hmenu',pet_id:currentPet().id,occurred_on:localDate(),record_type:'visit',title:'假資料看診'});handleAction('editHealth','hmenu')");page.wait_for_selector('.modal [data-cl-tools^=menu] .cl-tile')
             f=page.locator('.modal form');assert page.locator('.modal [data-cl-tools^=menu] .cl-tile').count()==2 and page.locator('.modal button[type=submit].cl-tile,.modal .record-delete.cl-tile,.modal [data-action=recordDelete].cl-tile').count()==0
             page.locator('.modal [data-cl-tools^=menu] [data-cp-copy]').click();page.wait_for_function("document.querySelector('.modal [name=occurred_on]')?.value===localDate()");ev("close();meta.state.health_records=meta.state.health_records.filter(h=>h.id!=='hmenu');0")
+            # 管理毛孩: export / backup buttons are one row of three tiles, the main add button stays full width; no frame inside a frame in edit health
+            ev("handleAction('pets')");page.wait_for_selector('.modal [data-cl-tools=petsdata] .cl-tile');pt=page.locator('.modal [data-cl-tools=petsdata] .cl-tile');assert pt.count()==3 and page.locator('.modal [data-action=addPet].cl-tile').count()==0
+            bx=[pt.nth(i).bounding_box() for i in range(3)];assert abs(bx[0]['y']-bx[2]['y'])<2 and abs(bx[0]['width']-bx[2]['width'])<=1 and min(b['height'] for b in bx)>=44,bx
+            assert ev("document.querySelector('.modal [data-cl-tools=petsdata] [data-action=exportFull] .cl-sub').getClientRects().length")==1   # the sub-label stays on one line
+            assert pt.nth(2).get_attribute('aria-label').startswith('備份全部資料') and '50 MB' in pt.nth(2).inner_text()
+            pt.nth(1).click();page.wait_for_function("!document.querySelector('.modal [data-cl-tools=petsdata]')");ev("close()")
+            ev("meta.state.health_records.push({id:'hbox',pet_id:currentPet().id,occurred_on:localDate(),record_type:'visit',title:'假資料看診'});handleAction('editHealth','hbox')");page.wait_for_selector('.modal details.visit-extra')
+            assert ev("getComputedStyle(document.querySelector('.modal details.visit-extra')).borderTopWidth")=='0px';ev("close();meta.state.health_records=meta.state.health_records.filter(h=>h.id!=='hbox');0")
             # ---- diary: on this day and this month's moods
             ev("meta.tab='diary';render()");page.wait_for_selector('#screen [data-action=addDiary]');assert page.locator('#screen [data-on-this-day],#screen [data-mood-month]').count()==0
             ev("handleAction('addDiary')");f=page.locator('.modal form[data-form=diary]');f.wait_for();f.locator('[name=note]').fill('假資料今天');f.locator('[name=mood]').select_option('calm');f.evaluate('f=>f.requestSubmit()')

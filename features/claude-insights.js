@@ -2126,13 +2126,17 @@ FI_SETS.fund.push(['fundSearch','🔎']);
 function n24TileGroup(btns,icons,key,labels=[]){if(btns.length<2||btns.some(b=>!b))return;const box=document.createElement('div');box.className='cl-panel fi-panel';box.dataset.clTools=key;box.setAttribute('role','group');
  const grid=document.createElement('div');grid.className='cl-tools';grid.dataset.n=String(btns.length);box.append(grid);btns[0].before(box);
  btns.forEach((b,i)=>{const full=b.textContent.replace(/^\s*[^\p{L}\p{N}]+\s*/u,'').trim(),ic=document.createElement('span');ic.className='cl-ic';ic.setAttribute('aria-hidden','true');ic.textContent=icons[i]||'🐾';
-  b.replaceChildren(ic,labels[i]||full);if(labels[i]&&labels[i]!==full)b.setAttribute('aria-label',full);b.dataset.clTile='';b.classList.add('cl-tile');b.classList.remove('wide');grid.append(b)})}
+  const lab=labels[i];if(Array.isArray(lab)){const sub=document.createElement('span');sub.className='cl-sub';sub.textContent=lab[1];b.replaceChildren(ic,lab[0],sub)}else b.replaceChildren(ic,lab||full);if(lab&&lab!==full)b.setAttribute('aria-label',full);b.dataset.clTile='';b.classList.add('cl-tile');b.classList.remove('wide');grid.append(b)})}
 const N24_GROOM={'洗澡':'🛁','剪指甲':'✂️','刷牙':'🦷','梳毛':'✨'};
 function n24SweepPaint(){const s=document.getElementById('screen');
  if(s&&meta.tab==='fund'&&!s.querySelector('[data-cl-tools=fundtools]')){const a=s.querySelector('[data-action=fundPeriod]:not(.cl-tile)'),b=s.querySelector('[data-action=fundCategoryManage]:not(.cl-tile)');
   if(a&&b&&a.parentElement===b.parentElement)n24TileGroup([a,b],['📊','⚙️'],'fundtools',[uiCopy('期間收支摘要','Period summary'),uiCopy('管理支出分類','Expense categories')])}
  const m=document.querySelector('.modal');if(m&&!m.querySelector('[data-cl-tools=groom]')){const g=[...m.querySelectorAll('[data-action=groomingDiary]:not(.cl-tile)')];
-  if(g.length>=2&&g.every(x=>x.parentElement===g[0].parentElement))n24TileGroup(g,g.map(x=>N24_GROOM[x.dataset.id]),'groom')}}
+  if(g.length>=2&&g.every(x=>x.parentElement===g[0].parentElement))n24TileGroup(g,g.map(x=>N24_GROOM[x.dataset.id]),'groom')}
+ /* 管理毛孩: the export / backup buttons had long one-line labels; same tiles, details as the small sub-label. ＋ 新增毛孩 stays the full-width main action. */
+ if(m&&!m.querySelector('[data-cl-tools=petsdata]')){const d=['export','csvExport','exportFull','mcPromise'].map(a=>m.querySelector('[data-action="'+a+'"]:not(.cl-tile)'));
+  if(d.slice(0,3).every(Boolean)&&d.slice(0,3).every(x=>x.parentElement===d[0].parentElement)){const use=d.filter(x=>x&&x.parentElement===d[0].parentElement);
+   n24TileGroup(use,['🧾','📄','🗂️','📜'],'petsdata',[[uiCopy('匯出文字紀錄','Export records'),'JSON'],[uiCopy('匯出目前毛孩','Export this pet'),uiCopy('CSV，可選類別','CSV, pick categories')],[uiCopy('備份全部資料','Back up everything'),uiCopy('含照片 ≤50 MB','photos ≤50 MB')],[uiCopy('資料承諾','Data promise'),uiCopy('匯出備份永遠免費','export and backup stay free')]].slice(0,use.length))}}}
 /* Menus inside sheets: two or more stacked full-width choices that each start with an icon become tiles (icon above, label, small sub-label
    taken from 「 · 」 or （…）). Submit, delete and danger buttons are never touched. Built once: tiled buttons leave the run. */
 const N24_IC=/^\s*((?:\p{Extended_Pictographic}|[＋+★⧉])[\uFE0F\u200D\p{Extended_Pictographic}]*)\s*/u;
@@ -2144,7 +2148,7 @@ function n24ModalMenus(m){const parents=new Set([...m.querySelectorAll('button.b
   for(const k of [...p.children]){if(n24MenuCandidate(k))run.push(k);else flush()}flush()}}
 const n24BasePaint=b13Paint;b13Paint=function(root){n24BasePaint(root);try{n24Paint();n24SweepPaint();const m=document.querySelector('.modal');if(m)n24ModalMenus(m)}catch(e){insightReport(e)}};
 (function(){if(document.getElementById('n24-css'))return;const s=document.createElement('style');s.id='n24-css';s.textContent=
- ':root:root :is(.fund-bar-value,.fund-pie-legend small,.insight-bar-value).money-neg{color:var(--money-neg)}#screen .entry[hidden]{display:none!important}.fq-kind{margin:10px 0}.act-filter{margin:0 0 10px}.vq-row{margin-bottom:8px}:root:root .modal .vq-add,:root:root .modal .cp-jump{margin:2px 0 10px;min-height:44px}'+
+ ':root:root :is(.fund-bar-value,.fund-pie-legend small,.insight-bar-value).money-neg{color:var(--money-neg)}#screen .entry[hidden]{display:none!important}.modal details.visit-extra{border:0!important;padding:0!important;background:none!important;box-shadow:none!important}.fq-kind{margin:10px 0}.act-filter{margin:0 0 10px}.vq-row{margin-bottom:8px}:root:root .modal .vq-add,:root:root .modal .cp-jump{margin:2px 0 10px;min-height:44px}'+
  '.milestone{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--btn-tint);color:var(--green);font-weight:800;text-align:center}'+
  '[data-fm-cat]{margin-top:-6px}[data-act-month]{margin:6px 0 2px}[data-act-total]{margin:0 0 4px}[data-on-this-day]{margin-bottom:12px}';document.head.append(s)})();
 b13Start();
