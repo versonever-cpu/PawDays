@@ -13,7 +13,9 @@ with sync_playwright() as pw:
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button').click()
     assert page.locator('.observation-grid button').count()==4
-    assert page.locator('[data-action=observationGroup][data-id=elimination]').inner_text().startswith('💩💧 黃金與泉水')
+    expect(page.locator('[data-action=observationGroup][data-id=diet] strong')).to_contain_text('飼糧｜補給')
+    expect(page.locator('[data-action=observationGroup][data-id=elimination] strong')).to_contain_text('黃金｜泉水')
+    expect(page.locator('.observation-grid [data-action=groomingMenu] strong')).to_contain_text('梳理｜美容')
     def save(): page.locator('form[data-form=observation] button[type=submit]').click()
     # Diet uses one sheet: several items, one save.
     page.locator('[data-action=observationGroup][data-id=diet]').click()
