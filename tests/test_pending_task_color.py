@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 LIGHT = {'bg':'rgb(255, 200, 122)','fg':'rgb(74, 44, 12)','border':'rgb(168, 86, 9)','width':'2px'}
 DARK = {'bg':'rgb(224, 168, 106)','fg':'rgb(58, 36, 16)','border':'rgb(141, 79, 18)','width':'2px'}
-DONE = {'bg':'rgb(208, 245, 172)','fg':'rgb(36, 79, 46)','border':'rgb(128, 191, 89)','width':'2px'}
+DONE = {'bg':'rgb(208, 245, 172)','fg':'rgb(36, 79, 46)','border':'rgb(53, 107, 63)','width':'2px'}
 PAINT = """n=>({bg:getComputedStyle(n).backgroundColor,fg:getComputedStyle(n).color,border:getComputedStyle(n).borderTopColor,width:getComputedStyle(n).borderTopWidth})"""
 
 def channels(rgb):
@@ -63,6 +63,7 @@ with sync_playwright() as pw:
         red,green,_=channels(colors['bg'])
         assert green>red,'Completed boxes stay green'
         assert contrast(colors['fg'], colors['bg'])>=4.5
+        assert contrast(colors['border'], colors['bg'])>=3,(label,colors)
 
     home_open=p.locator('.today-overview [data-action=dose][data-slot="20:00"]')
     home_care=p.locator('.today-overview [data-action=routineDone]')
