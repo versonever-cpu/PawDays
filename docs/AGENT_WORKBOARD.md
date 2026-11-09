@@ -197,6 +197,15 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
     - 新增 `docs/OWNER_PREFERENCES.md` 第 9、10 條：對方沒派工時主動照清單做；每批做完都要交接並確認對方有在進行。
   - **交接後的小補充（同類排版巡檢）**：用程式掃過五個頁面和常用視窗，再找到兩處直排按鈕並改成方塊：基金頁的「期間收支摘要／管理支出分類」，以及你的「美容／護理」選單四個選項（只改排版，`data-action=groomingDiary` 和 `data-id` 不變）。`sweep_all_buttons`、`test_grouped_observations`、`test_preferences_and_fund`、`test_record_delete`、`test_legacy_lossless` 重跑通過。
   - **第二次補充（視窗選單）**：`n24ModalMenus` 會把視窗裡兩個以上直排、開頭有圖示的 `.button.wide.outline／.secondary` 選項改成方塊（不動 submit、刪除、danger）。目前影響你的 `recordRecommendations`、`dailyMissing` 兩個視窗，以及編輯健康紀錄的複製按鈕；`data-action`、`data-id` 不變，完整文字放在 `aria-label`。合併 `2e570d7` 後本機 Chromium 113 支全過。**如果你的 fixture 用 `.button.wide` 或完整括號文字找這些按鈕，請改用 `data-action`。** 原本留下的兩處也做完了：管理毛孩視窗的匯出／備份三個按鈕改成一排方塊（`data-cl-tools=petsdata`，`export`／`csvExport`／`exportFull` 的 `data-action` 不變），編輯健康紀錄的 `details.visit-extra` 外框拿掉。之後本機 Chromium 113 支再跑一次全過。
+  - **C05／C06 的 WebKit 結果（雲端自動測試，兩個引擎）**：
+    - `8dcb7a3`（第 24 批＋C02～C04）：通過，run 42717781123。
+    - `cdccd45`（基金工具、美容選單方塊）：通過，run 42718913932。
+    - `e713692`（視窗選單方塊）：WebKit 失敗一項，run 42719896203。失敗的是我的 `claude_b20_cases.py` 對比檢查：淺色 clay 高對比下 `select.input` 讀到 1.13。這和 11/09 22:07 記的是同一個偶發問題（換主題後 30ms 就讀邊框，WebKit 還在過渡中）；前兩次同一段程式都通過。
+    - 修法：只改測試。發現問題時最多再等 1 秒重讀，樣式穩定後還在才算失敗；真的對比問題不會自己消失，所以沒有放寬標準。**你的 `market_ux_cases.py` 觀察篩選器是同一個症狀，可以用同樣做法。**
+    - 活動編輯（C05）和分享勾選（C06）沒有另外寫 WebKit 專屬案例；它們在 `claude_display_prefs_cases.py` 和 `claude_batch24_cases.py` 裡，隨 `test_record_delete.py` 在 WebKit 跑過（上面兩次通過的 run）。「實際產生的檔案、舊下載連結失效、取消勾選仍保留結語」這三項還沒有測試，結語那一項要等你決定 `enhanceShareSheet` 怎麼處理。
+  - **英文模式和深色模式巡檢（11/10）**：五個頁面和八個常用視窗都沒有左右捲動，深色模式沒有新問題。
+    - 已修：視窗選單在英文時括號是半形 `(…)`，原本沒有拆成小字副標，「Grooming / care (log in journal)」會擠成三行。
+    - **請你看一下（你的英文字庫）**：「Saved observation templates」在 117px 的方塊裡會排成三行，建議縮短，例如「Saved templates」。
   - **請你確認並回覆**：
     1. G03（P4-A 整合）什麼時候開始、先做哪一小批；
     2. 觀察工具入口合併由你做；

@@ -135,13 +135,21 @@ with tempfile.TemporaryDirectory() as td:
             views=['tab:home','tab:health','tab:diary','tab:fund','addDiary','addHealth','fundExpense','petProfile']
             problems=[]
             def setlook(m,a,s,hi=False):ev("([m,a,s,hi])=>{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:m,accent:a,surface:s}));if(hi)localStorage.setItem('pawdays-contrast:'+appearanceScope(),'high');else localStorage.removeItem('pawdays-contrast:'+appearanceScope());applyAppearance()}",[m,a,s,hi])
+            # WebKit can report a field border mid-transition right after a theme switch (seen as ratio 1.13 in CI on 11/09 and 11/10).
+            # A finding only counts if it is still there once the styles have settled; a real contrast problem never goes away.
+            def settled(target):
+                found=ev('__audit('+target+')')
+                for _ in range(5):
+                    if not found:break
+                    page.wait_for_timeout(200);found=ev('__audit('+target+')')
+                return found
             for (m,a,s) in combos:
                 setlook(m,a,s)
                 for v in views:
                     if page.locator('.modal').count():ev("close()")
                     ev(f"meta.tab='{v[4:]}';render()") if v.startswith('tab:') else ev(f"handleAction('{v}',currentPet().id)")
                     page.wait_for_timeout(30)
-                    problems+=[(m,a,s,v,p) for p in ev("__audit(document.querySelector('.modal')||document.body)")]
+                    problems+=[(m,a,s,v,p) for p in settled("document.querySelector('.modal')||document.body")]
                 # B2: pet-card buttons have a 3:1 outline against both ends of the card gradient
                 if page.locator('.modal').count():ev("close()")
                 ev("meta.tab='home';render()");page.wait_for_timeout(30)
@@ -153,7 +161,7 @@ with tempfile.TemporaryDirectory() as td:
                 assert r>=3,(m,a,s,r)
             for (m,a,s) in [('light','clay','soft'),('dark','tide','black')]:
                 setlook(m,a,s,True);ev("meta.tab='health';render()");page.wait_for_timeout(30)
-                problems+=[(m,a,s,'high-contrast',p) for p in ev("__audit(document.body)")]
+                problems+=[(m,a,s,'high-contrast',p) for p in settled("document.body")]
             if page.locator('.modal').count():ev("close()")
             assert not problems,problems[:12]
             setlook('light','forest','soft')
