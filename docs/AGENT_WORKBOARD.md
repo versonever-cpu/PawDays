@@ -40,6 +40,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
+| GPT（Codex，全站驗證與競品社群研究 20261109） | 全功能欄位／按鈕雙引擎偽資料、英文與20主題、錄音麥克風重驗；研究官方競品及公開Reddit／Dcard／PTT／商店評論，轉成有來源／驗收條件的執行待辦 | codex/market-ux-validation-20261109 → develop | 新增tests/manual/full_controls_themes_audit.py、tests/fixtures/market_ux*.py、docs/CODEX_MARKET_UX_20261109.md、docs/MARKET_UX_EXECUTION_20261109.json；docs/COMPLETE_LAUNCH_CHECKLIST.md／json只加研究待辦連結，保留177 ID與狀態。先驗證；發現BUG才追加精確程式鎖，不碰他人程式 | e04a0a3 | 11/09 16:07 | 11/09 16:07 | 11/09 18:30 | 已讀最新develop與工作板，建立隔離分支；新研究待辦不冒稱已開發，歷史測試不當本輪新通過 |
 | GPT（本輪，觸控與配色全域回歸） | 對 20 組主題與假資料表單擴大讀取實測問題細節；修正小型操作鈕的 44px 觸控範圍與可見焦點；以 Chromium/WebKit CI 檢查是否壓迫窄螢幕，避免刪掉不同用途入口 | develop | style.css **只限 `.mini-button,.mini-link,.button.secondary,.button.outline,.button,.input,.chip-button,.pet-switch,.observation-group,.panel-button,.account-ctl,.close,.reminder-button,.record-delete` 的主題邊界與刪除語意／焦點與 44px 覆寫（不動檔尾與其他人的業務樣式）**，tests/test_accessibility_basics.py、tests/test_webkit_smoke.py、tests/test_control_accessibility_audit.cjs、tests/test_record_delete.py（僅新增刪除邊界對比斷言）、docs/CODEX_UI_READABILITY_20261107.md；不碰 app.js、Claude generated 或 Grok 的 style.css 最尾端 | `6320512` | 11/07 04:20 | 11/07 04:20 | 本輪 | 已領取，等實測與回歸 |
 
 
