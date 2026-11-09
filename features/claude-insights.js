@@ -1691,6 +1691,20 @@ function calcPaint(){document.querySelectorAll('.modal form:is([data-form=fund],
 modalDraftSnapshot=function(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].filter(e=>!e.hasAttribute('data-calc-expr')).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))};
 const calcBasePaint=b13Paint;b13Paint=function(root){calcBasePaint(root);try{calcPaint()}catch(e){insightReport(e)}};
 (function(){if(document.getElementById('calc-css'))return;const s=document.createElement('style');s.id='calc-css';s.textContent='.calc-ops{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}.calc-ops [data-calc-expr]{flex:1 1 100%;font-size:16px}.calc-box{margin:6px 0}.calc-ops .chip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-size:18px;font-weight:800;cursor:pointer}';document.head.append(s)})();
+/* ======================= Claude batch 23d: copy a record as a new one (owner pick P2, part 1) =======================
+   Edit sheets for diary, health, expense/deposit and medication get 「複製成新的一筆」: opens the normal add form with the same
+   values but today's date; nothing is saved until the owner presses Save. Photos and files are never copied. */
+const CP_MAP={diaryEdit:()=>'addDiary',healthEdit:()=>'addHealth',medicationEdit:()=>'addMedication',fundEdit:f=>f.elements.kind?.value==='deposit'?'fundDeposit':'fundExpense'};
+const CP_SKIP=/^(id|occurred_on|date|record_date|started_at|start_on|end_on|created_at|updated_at|revision|kind|fund_date|photo|file|scope|draft)/;
+function cpPaint(){const f=document.querySelector('.modal form[data-form]');if(!f||!Object.hasOwn(CP_MAP,f.dataset.form)||f.parentElement.querySelector('[data-cp-copy]'))return;
+ const b=document.createElement('button');b.type='button';b.className='button outline wide';b.dataset.cpCopy='';b.textContent=uiCopy('⧉ 複製成新的一筆（日期改今天）','⧉ Copy as a new entry (dated today)');
+ b.addEventListener('click',async()=>{const vals=[...f.elements].filter(e=>e.name&&!CP_SKIP.test(e.name)&&e.type!=='file'&&e.type!=='hidden'&&!e.disabled).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?(e.checked?e.value:null):e.value,e.type]);
+  const action=CP_MAP[f.dataset.form](f);close();await handleAction(action);const nf=document.querySelector('.modal form[data-form]');if(!nf)return;
+  for(const [name,value,type] of vals){const els=[...nf.elements].filter(e=>e.name===name);if(!els.length)continue;
+   if(type==='checkbox'||type==='radio'){els.forEach(e=>{if(e.type===type)e.checked=value!=null&&e.value===value})}else if(value!=null&&els[0].type!=='file'){els[0].value=value}els.forEach(e=>e.dispatchEvent(new Event('input',{bubbles:true})))}
+  toast(uiCopy('已帶入舊紀錄的內容，確認後再按保存','Copied the old entry; check it, then press Save'),'info')});
+ f.after(b)}
+const cpBasePaint=b13Paint;b13Paint=function(root){cpBasePaint(root);try{cpPaint()}catch(e){insightReport(e)}};
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

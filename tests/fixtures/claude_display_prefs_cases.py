@@ -69,6 +69,12 @@ with tempfile.TemporaryDirectory() as td:
             assert ev("meta.state.fund_transactions.some(r=>Number(r.amount_minor)===29000)"),ev("meta.state.fund_transactions.map(r=>r.amount_minor)")
             ev("handleAction('fundExpense')");f=page.locator('.modal form[data-form=fund]');f.locator('.calc-box summary').click();f.locator('[data-calc-expr]').fill('10/0');f.locator('.calc-eq').click()
             page.wait_for_function("document.getElementById('toast').textContent.includes('不能除以 0')");assert f.locator('[name=amount]').input_value()=='';ev("close()")
+            # P2 copy: the 290 expense copied as a new one (today), saved only after Save
+            rid=ev("meta.state.fund_transactions.find(r=>Number(r.amount_minor)===29000).id");n1=ev("meta.state.fund_transactions.length")
+            ev("close();meta.tab='fund';render()");page.locator(f'[data-action=editFund][data-id="{rid}"]').first.click();page.locator('.modal [data-cp-copy]').click()
+            f=page.locator('.modal form[data-form=fund]');assert f.locator('[name=amount]').input_value() in ('290','290.00'),f.locator('[name=amount]').input_value()
+            assert ev("meta.state.fund_transactions.length")==n1;f.evaluate('f=>f.requestSubmit()');page.wait_for_function(f"meta.state.fund_transactions.length==={n1+1}")
+            assert ev("meta.state.fund_transactions.filter(r=>Number(r.amount_minor)===29000).length")==2;ev("close()")
             # P10 pounds: default unit from preferences, 20.0 lb saved as 9.07 kg through the real quick-weight form
             ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({unit:'lb'}));close();meta.tab='health';render();handleAction('quickWeight')")
             f=page.locator('.modal form[data-form=quickWeight]');page.wait_for_function("document.querySelector('.modal select[data-weight-unit]')?.value==='lb'")
