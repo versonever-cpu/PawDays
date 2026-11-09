@@ -601,6 +601,12 @@ fieldset{min-width:0;max-width:100%}
  color:var(--ink);
 }
 :root form[data-form="supply"] :is(input,select){width:100%;min-width:0;padding:8px 10px}
+:root .ft-switch{border-color:var(--btn-edge,var(--green))}
+:root .ft-switch .ft-knob{background:var(--ink)}
+:root .ft-switch .ft-knob::after{background:var(--paper)}
+:root .ft-switch[aria-checked="true"] .ft-knob{background:var(--action-bg)}
+:root .ft-switch[aria-checked="true"] .ft-knob::after{background:var(--action-ink)}
+.ft-item-actions .ft-del{--btn-edge:var(--danger);--btn-tint:var(--paper)}
 [data-care-workbench]{overflow-wrap:anywhere}
 :root summary{min-height:44px;padding:10px;border-radius:8px}
 :root #memory-month.input{min-height:44px}
@@ -620,7 +626,7 @@ fieldset{min-width:0;max-width:100%}
  button[data-action="observationHistoryMode"],button[data-action="insightHealthKind"],
  button[data-action="activityType"],button[data-action="fundChart"],
  .profile-color-palette button,.profile-rgb,.profile-editor-dialog .input,
- :where(#observation-filter),.calc-ops .chip[role="button"],
+ :where(#observation-filter),.calc-ops .chip[role="button"],.ft-switch,
  :where(form[data-form="supply"] :is(input,select,button.chip)),
  .modal input[type="checkbox"],.modal input[type="radio"]):focus-visible{
  outline:3px solid var(--ink);outline-offset:3px;

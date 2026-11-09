@@ -12,13 +12,21 @@ def run_market_ux_cases(pw,root):
         p.evaluate("meta.state.health_records=[{id:'ux-weight',pet_id:'wb-a',kind:'weight',weight_kg:4.2,occurred_on:'2026-11-08',note:'Original synthetic weight'}];saveGuest();window.__uxOriginal=JSON.stringify(meta.state)")
         p.add_script_tag(content=(root/'tests/fixtures/control_accessibility_audit.js').read_text())
         themes=[('light',a,'soft') for a in ['forest','blue','plum','clay','tide']]+[('dark',a,s) for s in ['soft','black','warm'] for a in ['forest','blue','plum','clay','tide']]
-        scenes=[('home',''),('health',''),('fund',''),('walk',''),('calendar',''),('home','petProfile'),('home','editProfileColor'),('home','addRoutine'),('home','addMedication'),('home','homeLayout'),('home','lostPoster'),('health','editHealth'),('fund','fundExpense'),('health','careProfile'),('health','supplyAdd')]
+        scenes=[('home',''),('health',''),('fund',''),('walk',''),('calendar',''),('home','petProfile'),('home','editProfileColor'),('home','addRoutine'),('home','addMedication'),('home','homeLayout'),('home','lostPoster'),('health','editHealth'),('fund','fundExpense'),('health','careProfile'),('health','supplyAdd'),('fund','ftManage')]
         for tab,action in scenes:
             p.evaluate("""async([tab,action])=>{document.querySelectorAll('dialog[open]').forEach(d=>{d.close();d.remove()});close();meta.tab=tab;render();if(action==='editProfileColor')await handleAction('editPet',currentPet().id);if(action==='lostPoster')await handleAction('emergencySheet');if(action)await handleAction(action,action==='petProfile'?currentPet().id:action==='editHealth'?'ux-weight':undefined)}""",[tab,action])
             if action=='fundExpense':
                 p.locator('.calc-box summary').click()
                 expect(p.locator('.calc-ops .chip[role=button]')).to_have_count(5)
                 expect(p.locator('.calc-ops [data-quick-step]')).to_have_count(0)
+            if action=='ftManage':
+                form=p.locator('form[data-form=ftAdd]')
+                form.locator('[name=name]').fill('Synthetic monthly expense')
+                form.locator('[name=amount]').fill('12')
+                form.locator('label:has([name=repeat][value=month])').click()
+                form.locator('[name=start]').fill('2026-12-01')
+                form.locator('button[type=submit]').click()
+                expect(p.get_by_role('switch')).to_have_attribute('aria-checked','false')
             for mode,accent,surface in themes:
                 p.evaluate("([mode,accent,surface])=>{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode,accent,surface}));applyAppearance()}",[mode,accent,surface])
                 reports=p.evaluate("""()=>{const active=document.querySelector('dialog[open]')||document.querySelector('.modal');const scopes=active?[active]:['#screen','.topbar','.tabbar'].map(s=>document.querySelector(s)).filter(Boolean);return scopes.map(scope=>PawDaysControlAudit.inspect({scope}))}""")
@@ -42,6 +50,13 @@ def run_market_ux_cases(pw,root):
                 expect(form.locator('[name=kind]')).to_have_value('food')
                 form.locator('[data-sup-days="7"]').click()
                 expect(form.locator('[name=days]')).to_have_value('7')
+            if action=='ftManage':
+                switch=p.get_by_role('switch')
+                p.once('dialog',lambda dialog:dialog.accept())
+                switch.click()
+                expect(switch).to_have_attribute('aria-checked','true')
+                switch.click()
+                expect(switch).to_have_attribute('aria-checked','false')
             if action=='fundExpense':
                 expression=p.locator('[data-calc-expr]')
                 expression.fill('120')
@@ -88,4 +103,4 @@ def run_market_ux_cases(pw,root):
         expect(amount).to_have_value('205')
         assert p.evaluate('JSON.stringify(meta.state)===__uxOriginal')
         assert not errors,errors
-        print('PASS market UX: 15 states × 20 themes, observation filter, calculator, care profile and supplies, keyboard/focus, 320/390/430 and unchanged synthetic records',flush=True)
+        print('PASS market UX: 16 states × 20 themes, observation filter, calculator, care profile, supplies and recurring expenses, keyboard/focus, 320/390/430 and unchanged synthetic records',flush=True)
