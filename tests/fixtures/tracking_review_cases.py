@@ -65,6 +65,11 @@ def tracking_evidence(p,root,cycle,required_fields,required_actions):
     print('TRACKING_CONTROL_EVIDENCE '+json.dumps({'cycle':cycle,'engine':os.environ.get('PAWDAYS_BROWSER','chromium'),'app_sha256':hashlib.sha256((Path(root)/'app.js').read_bytes()).hexdigest(),'fields':sorted(fields),'actions':sorted(actions),'events':events},ensure_ascii=False),flush=True)
 
 
+def assert_tracking_english(p):
+    bad=p.locator('[data-care-workbench]').evaluate("""n=>{const out=[],w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);while(w.nextNode()){const t=w.currentNode,e=t.parentElement;if(!e||e.closest('[data-no-translate],script,style')||!e.getClientRects().length)continue;if(/[㐀-鿿]/.test(t.textContent))out.push(t.textContent)}return out}""")
+    assert not bad,('English tool copy contains CJK',bad)
+
+
 def run_tracking_review_cases(pw,root):
     assert_workbench_sync(Path(root))
     with document_test_page(pw,root) as (p,_):
@@ -104,6 +109,7 @@ def run_tracking_review_cases(pw,root):
         box('case-sensitive').uncheck();box('query').fill('');box('notes').uncheck();box('withdrawn').check();action('build').click();rows=json.loads(download(p,'json'))['entries'];assert len(rows)==10 and sum(r['withdrawn'] for r in rows)==1
         box('archived').check();p.locator('[data-wb-input=tracker][value=tr-archived]').check();box('pet-name').check();box('identifiers').check();action('build').click();report=json.loads(download(p,'json'));assert len(report['entries'])==11 and report['pet_name']=='Mochi' and all('record_id' in r for r in report['entries'])
         assert any(r['tracker']=='待吃藥' for r in report['entries'])
+        assert all(r['pet_name']=='Mochi' for r in csv.DictReader(io.StringIO(download(p,'csv').decode('utf-8-sig'))))
         expect(p.locator('[data-tracking-choice]').filter(has=p.locator('[value=tr-archived]')).locator('[data-no-translate]')).to_have_text('待吃藥')
         for order in ['oldest','tracker','date','newest']:
             box('order').select_option(order);action('build').click();rows=json.loads(download(p,'json'))['entries'];assert len(rows)==11
@@ -115,7 +121,7 @@ def run_tracking_review_cases(pw,root):
         box('from').fill('2025-11-01');box('to').fill('2026-11-09');action('build').click();expect(p.locator('[data-wb-error]')).to_contain_text('366 days')
         action('reset').click();expect(p.locator('[data-tracking-source]')).to_have_text('Not loaded.');action('load-tracking').click();expect(p.locator('[data-tracking-source]')).to_contain_text('Loaded 5');set_window(p)
         p.locator('[data-wb-input=tracker][value=tr-water]').uncheck();action('build').click();assert all(r['tracker']!='Water' for r in json.loads(download(p,'json'))['entries'])
-        check_workbench_ui(p,root)
+        assert_tracking_english(p);check_workbench_ui(p,root)
         assert p.evaluate('JSON.stringify(meta.state)===__trackingData')
         assert p.evaluate('customStoredRaw().then(x=>x===__trackingRaw)')
         # A superseded prepare failure cannot erase a newer successful preview/download.

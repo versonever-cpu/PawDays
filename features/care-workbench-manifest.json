@@ -7,6 +7,7 @@
     "features/care-workbench-fund.js",
     "features/care-workbench-quality.js",
     "features/care-workbench-inspector.js",
-    "features/care-workbench-tracking.js"
+    "features/care-workbench-tracking.js",
+    "features/care-workbench-statistics.js"
   ]
 }
