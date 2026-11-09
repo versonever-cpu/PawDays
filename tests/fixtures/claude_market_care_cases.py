@@ -26,8 +26,9 @@ CLOUD="""()=>{
     if(c.op==='update'){const rows=window.__stale?[]:window.__docs.filter(r=>match(r,c.filters));rows.forEach(r=>{Object.assign(r,c.payload);r.revision++});out={data:rows,error:null}}
     if(c.op==='delete'){window.__docs=window.__docs.filter(r=>!match(r,c.filters));out={data:null,error:null}}}
    return Promise.resolve(out).then(res,rej)}};return q};
- const store={upload:async(path,blob,opt)=>{window.__calls.push({upload:path,type:opt.contentType});return {error:null}},remove:async paths=>{window.__calls.push({remove:paths});return {error:null}},
-  createSignedUrl:async(path,sec)=>({data:{signedUrl:'https://example.invalid/signed/'+path+'?ttl='+sec},error:null})};
+ const store={upload:async(path,blob,opt)=>{window.__calls.push({upload:path,type:opt.contentType});if(window.__uploadHook)await window.__uploadHook();return {error:null}},
+  remove:async paths=>{window.__calls.push({remove:paths});return {data:window.__removeEmpty?[]:paths.map(name=>({name})),error:null}},
+  createSignedUrl:async(path,sec)=>{if(window.__signGate)await window.__signGate;return {data:{signedUrl:'https://example.invalid/signed/'+path+'?ttl='+sec},error:null}}};
  const client={from:builder,rpc:async(fn,args)=>{window.__calls.push({rpc:fn,args});return {data:null,error:null}},storage:{from:b=>{window.__calls.push({bucket:b});return store}},
   auth:{getUserIdentities:async()=>({data:{identities:window.__linked.map(provider=>({provider}))},error:null}),linkIdentity:async o=>{window.__calls.push({link:o.provider});return {data:{},error:null}}}};
  getClient=async()=>client;loadCloud=async()=>{};
@@ -149,7 +150,29 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate("handleAction('petDocuments')");modal().locator('[data-action=docEdit]').click();modal().locator('[data-action=docDeleteAsk]').click()
             assert page.evaluate("__docs.length")==1,'ask must not delete';modal().locator('[data-action=docDeleteNow]').click()
             page.wait_for_function("__docs.length===0");assert page.evaluate("__calls.some(c=>c.rpc==='pawdays_storage_cleanup_confirm')")
+            assert '稍後自動重試' not in page.evaluate("document.querySelector('.toast')?.textContent||''"),'a removed file is a clean delete'
             print('PASS cloud documents add/failed-upload cleanup/open/stale edit/edit/delete')
+
+            # CQ01/02/05 (Claude as proxy for GPT): late signed link after a pet switch, account switch during upload, nothing removed.
+            page.evaluate("""()=>{const now=new Date().toISOString();meta.state.pets.push({id:'p-two',owner_id:'u-owner',name:'雲端二號',species:'dog',joined_on:'2025-01-01',created_at:now,updated_at:now});
+             __docs.push({id:'d-late',pet_id:'p-own',owner_id:'u-owner',category:'vaccine',title:'假疫苗證明',doc_date:null,note:'',mime_type:'application/pdf',size_bytes:9,pages:1,file_name:'a.pdf',object_path:'u-owner/p-own/d-late.pdf',expires_on:null,revision:1,created_at:now});
+             meta.currentPet='p-own';mcState.docs.clear();close();render()}""")
+            page.evaluate("handleAction('petDocuments')");modal().locator('[data-action=docOpen]').first.wait_for()
+            page.evaluate("window.__signGate=new Promise(r=>window.__signOpen=r);0");modal().locator('[data-action=docOpen]').first.click()
+            page.evaluate("close();meta.currentPet='p-two';render();__signOpen();__signGate=null");page.wait_for_timeout(150)
+            assert page.locator('[data-mc-open]').count()==0,'a link that arrives after a pet switch is not shown'
+            page.evaluate("meta.currentPet='p-own';render();handleAction('petDocuments')");modal().locator('[data-action=docAdd]').click();f=modal().locator('form[data-form=docAdd]')
+            f.locator('[name=doc_file]').set_input_files({'name':'fake2.pdf','mimeType':'application/pdf','buffer':PDF})
+            f.locator('[name=doc_category]').select_option('vaccine');f.locator('[name=doc_title]').fill('切帳號中的文件')
+            page.evaluate("__calls.length=0;window.__uploadHook=async()=>{meta.user={id:'u-other',email:'other@example.invalid'}};0");f.locator('button[type=submit]').click()
+            page.wait_for_function("__calls.some(c=>c.remove)");page.wait_for_timeout(100)
+            assert page.evaluate("__docs.every(d=>d.title!=='切帳號中的文件')"),'no row is saved after the account changed'
+            assert not page.evaluate("__calls.some(c=>c.table==='pet_documents'&&c.op==='insert')")
+            page.evaluate("window.__uploadHook=null;meta.user={id:'u-owner',email:'owner@example.invalid'};close();mcState.docs.clear();__removeEmpty=true;handleAction('petDocuments')")
+            modal().locator('[data-action=docEdit]').first.click();modal().locator('[data-action=docDeleteAsk]').click();modal().locator('[data-action=docDeleteNow]').click()
+            page.wait_for_function("!__docs.some(d=>d.id==='d-late')");page.wait_for_function("(document.querySelector('.toast')?.textContent||'').includes('稍後自動重試')")
+            page.evaluate("__removeEmpty=false;close();meta.state.pets=meta.state.pets.filter(p=>p.id!=='p-two');render()")
+            print('PASS CQ01 late link dropped, CQ02 account switch during upload saves nothing, CQ05 empty remove warns')
 
             # 4. A dose a family member recorded asks before undoing, shows time and recorder; keep keeps it; confirm calls the normal undo.
             page.evaluate("""()=>{const now=new Date().toISOString(),today=localDate();meta.sharing={available:true,rows:[{pet_id:'p-own',owner_id:'u-owner',member_id:'u-member',display_name:'媽媽',can_dose:true,created_at:now}]};

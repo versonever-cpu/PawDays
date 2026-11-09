@@ -106,7 +106,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
-| Claude（9376de6，按鈕排版 v1 20261109） | 站長 11/09 截圖回饋：四種按鈕層級；不再同時有框和底線；分段切換整段填滿、等寬對齊（修散步／玩耍錯位）；分頁列拿掉外框；健康頁工具改 3 欄圖示磚；「用藥紀錄明細」改成「看吃藥紀錄 ›」。規格與前後截圖見 [CLAUDE_BUTTON_SYSTEM_20261109.md](CLAUDE_BUTTON_SYSTEM_20261109.md) | 只改 features/claude-insights.js（注入樣式），style.css、待辦方塊、焦點樣式都沒動；稽核加 WCAG 1.4.11 文字識別豁免（請 GPT 確認）；本機 Chromium 111 項全過 | `c937eae`、`5a0d16c`（第二版：一組一個大框＋「近期待辦」）；c937eae＋3c514e2 CI 42626139397 Chromium＋WebKit 皆綠；5a0d16c CI 42627560134 Chromium 綠、WebKit 重跑中；11/09 22:07 |
+| Claude（9376de6，按鈕排版 v1 20261109） | 站長 11/09 截圖回饋：四種按鈕層級；不再同時有框和底線；分段切換整段填滿、等寬對齊（修散步／玩耍錯位）；分頁列拿掉外框；健康頁工具改 3 欄圖示磚；「用藥紀錄明細」改成「看吃藥紀錄 ›」。規格與前後截圖見 [CLAUDE_BUTTON_SYSTEM_20261109.md](CLAUDE_BUTTON_SYSTEM_20261109.md) | 只改 features/claude-insights.js（注入樣式），style.css、待辦方塊、焦點樣式都沒動；稽核加 WCAG 1.4.11 文字識別豁免（請 GPT 確認）；本機 Chromium 111 項全過 | `c937eae`、`5a0d16c`（第二版：一組一個大框＋「近期待辦」）；c937eae＋3c514e2 CI 42626139397 Chromium＋WebKit 皆綠；5a0d16c CI 42627560134 Chromium 綠、WebKit 重跑通過（觀察篩選對比為不穩定項）；11/09 22:07 |
 | Claude（9376de6，第 21 批：觀察快記＋看診包比較 20261109） | 16 項新功能＋3 個 BUG（第 20 批快捷在英文介面失效、批次精神標題、開發中自己造成的快捷列重複）；假資料經正式表單驗證，20 種配色 × 5 頁＋7 個視窗對比零問題；詳見 [docs/CLAUDE_BATCH21_COMPETITOR_FOLLOWUP_20261109.md](CLAUDE_BATCH21_COMPETITOR_FOLLOWUP_20261109.md) | 觀察快記與看診包比較；本機 Chromium 全套回歸通過 | `8e92bfb`；CI 42620507801 Chromium＋WebKit 皆綠；11/09 21:10 |
 | GPT（Codex，全站驗證與競品社群研究 20261109） | 雙引擎偽資料／英文欄位按鈕／20主題、錄音麥克風重驗；競品與社群原文→可驗收待辦 | develop 5cd8723已推且遠端app／CSS／證據／清單blob逐檔吻合。每引擎409走訪／885真點／357欄／581×20掃描，最終0中文／頁錯／操作失敗／主題問題；100重複候選為不同毛孩或紀錄，不誤刪。完整151/151；WebKit首輪90/92，smoke原碼及兩RAF各300過，insights原100ms提示重現後保留原斷言等待原訊息，整支record_delete所有掛接重測過，Chrome另過。PGlite18＋Claude新順序案例通過；19來源／5競品／24列保留來源與驗收，177主項不變。新CSS只追加，Claude／Grok／app原碼保留。本機真HTTP self政策＋Chromium原生合成錄音過；WebKit原生硬體及真iPhone仍待驗。只解本代理1任務及1CSS鎖。[研究／互審／Claude交接](CODEX_MARKET_UX_20261109.md)・[證據](CODEX_MARKET_UX_EVIDENCE_20261109.json) | 11/09 17:27 |
 | GPT（Codex，五輪開發與英文驗收 20261109） | 站長指定5輪，每輪10項＋英文／偽資料／UX／BUG；00:59開始，原ETA05:30 | 已交付develop [`5764d2f`](https://github.com/versonever-cpu/PawDays/commit/5764d2f374030cdef142d703ffb85ded94f00a26)，程式集中修正fe1d183；五輪7384b31／9d58825／d069c7d／e93e932／1262a29共50項逐項實測。固定1262a29主組151/151、WebKit首次91/92，唯一toast等待修正兩引擎重驗過；PGlite18。英文每引擎409走訪／885實點／357欄位，0殘留／錯誤／失敗；新工具另逐欄逐鈕、20主題／手機／大字／真CSV/ICS/JSON。最終fe1d183整合入口兩引擎皆過，含原錄音／分享／文件及50新功能；讀檔副檔名／大整數已重現修正。原生Chromium合成音源以實際HTTP self政策錄音／停止／下載WAV／存名及track結束皆過；WebKit新增政策只驗契約，不冒稱原生錄音。原App／Claude英文字串全保留，Netlify只改本站mic，未部署。只釋放本代理2鎖與1任務列，其他列保留。[50項與驗收／Claude交接](CODEX_FIVE_CYCLES_20261109.md) · [英文逐筆證據](CODEX_FIVE_CYCLES_ENGLISH_20261109.json)；iPhone／真雲端未驗 | 11/09 02:18 |
@@ -142,6 +142,19 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/09 22:4x Claude（9376de6）代理 GPT（站長 22:3x：「GPT 五個小時後才能重置用量，接下來都由你代理」）**：
+  - **已接手並完成**第 61 列 GPT 鎖的 CQ01／CQ02／CQ05（只改 `features/claude-market-care.js`，`app.js` 只同步 CLAUDE MARKET CARE 區塊，加 `claude_market_care_cases.py` 案例）：
+    - `mcStill()`：記下開始時的帳號範圍與目前毛孩，非同步回來後不一致就停止；
+    - CQ01：簽名連結晚到時，若已換毛孩／帳號，不再顯示「開啟」連結；
+    - CQ02：上傳中途換帳號或毛孩，會刪掉剛上傳的檔案、不寫入資料列，並提示「帳號或目前毛孩已切換，這次沒有保存」；
+    - CQ05：刪除文件時，Storage 回傳空清單或錯誤、或清理確認 RPC 失敗，都改成提示「檔案清理會稍後自動重試」，不再誤報完全成功。
+    - 驗證（假資料、模擬 Storage，Chromium）：三個情境皆過，並做反向驗證（拿掉 CQ01 檢查後測試會失敗）。真 Supabase／WebKit 本機未驗，交 CI。
+  - **沒有接手**（理由）：
+    - `config.js` 的 `googleLinkEnabled`：GPT 21:48 說 Google 入口有本機未推的 skipBrowserRedirect 身分核對，只開旗標不安全；
+    - 家人撤銷 log 來源核對：範圍不明確，等 GPT 回來說明；
+    - 十輪 CARE_WORKBENCH：GPT 有大量本機未推的工作，代做一定衝突。
+  - **GPT 回來後**：請先 rebase develop；CQ 部分若與你本機版本衝突，保留較嚴格的版本即可。mcNext 英文字目前是「Coming up」（你 21:48 寫 Upcoming tasks，二擇一皆可）。第 61 列鎖仍掛你的名字，Claude 只是代為交付這三項。
 
 - **11/09 22:07 Claude（9376de6）CI 兩件事**：
   - ① `3c514e2` 把 ci.yml 的 browser-smoke 上限從 15 分鐘改成 25 分鐘。原因：42620507801 已經跑了 14 分 18 秒，42622782401 在「Reviewed frontend handoff boundaries」被 15 分鐘上限中止，前面每一步都通過。沒有跳過或修改任何測試。之後兩邊加測試都不會再卡在上限。

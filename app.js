@@ -11090,6 +11090,9 @@ async function mcLoadDocs(pet,force=false){
  const list=(data||[]).slice().sort((a,b)=>String(b.doc_date||b.created_at).localeCompare(String(a.doc_date||a.created_at))||String(a.id).localeCompare(String(b.id)));
  mcState.docs.set(key,list);mcState.failed.delete(key);return list;
 }
+/* CQ01/CQ02 (11/09, Claude as proxy for GPT): every await below can outlive an account or pet switch. Remember who and which pet
+   started the action, and drop late results instead of showing another account's link or saving under the wrong pet. */
+function mcStill(){const scope=mcScope(),pet=currentPet()?.id||null;return ()=>mcScope()===scope&&(currentPet()?.id||null)===pet}
 function mcNotMine(pet){return meta.mode==='cloud'&&!!pet?.owner_id&&pet.owner_id!==meta.user?.id}
 function mcSharedBlock(pet){if(!mcNotMine(pet))return false;modal(uiCopy('毛孩文件','Pet documents'),'<p class="card-note">'+esc(uiCopy('這是家人共享的毛孩。雲端文件只有建立毛孩的主照顧者看得到，也只有主照顧者能新增。','This pet is shared with you. Cloud documents are visible to, and can be added by, the primary caregiver only.'))+'</p>');return true}
 function mcDocEntry(d){
@@ -11111,9 +11114,11 @@ function mcDocTypeName(k,zh){return uiCopy(zh,{vaccine:'Vaccine record',microchi
 async function mcCloudDocAction(action,id){
  const pet=currentPet();if(!pet)throw Error(uiCopy('請先建立毛孩','Add a pet first'));
  if(mcSharedBlock(pet))return;
- let list;try{list=await mcLoadDocs(pet,action==='petDocuments')}catch{
+ const still=mcStill();let list;try{list=await mcLoadDocs(pet,action==='petDocuments')}catch{
+  if(!still())return;
   /* Show the failure in the sheet with a retry, instead of an error toast over whatever was open. */
   return modal(uiCopy('毛孩文件','Pet documents'),'<div class="card-note" role="alert" data-mc-doc-error>'+esc(uiCopy('暫時讀不到雲端文件，資料沒有變更。請確認網路後再試一次。','Cloud documents could not be loaded; nothing was changed. Check the connection and try again.'))+'</div><button type="button" class="button wide" data-action="petDocuments">'+esc(uiCopy('再試一次','Try again'))+'</button>')}
+ if(!still())return;
  if(action==='petDocuments'){
   return modal(uiCopy(pet.name+' 的文件',pet.name+'’s documents'),'<p class="smallprint">'+esc(uiCopy('疫苗證明、晶片登記、保險單、健檢報告，PDF 或照片都可以。每份 10 MB 以內，每隻最多 '+DOC_MAX_PER_PET+' 份；可填到期日，首頁會在 30 天內提醒。','Vaccine records, microchip, insurance and check-ups as PDF or photo. Up to 10 MB each and '+DOC_MAX_PER_PET+' per pet; add an expiry date and Home reminds you 30 days ahead.'))+'</p>'+
    (list.length<DOC_MAX_PER_PET?'<button class="button wide" data-action="docAdd">＋ '+esc(uiCopy('新增文件','Add document'))+'</button>':'<p class="card-note">'+esc(uiCopy('已達上限，請先刪除不需要的文件。','Limit reached; delete a document first.'))+'</p>')+
@@ -11123,6 +11128,7 @@ async function mcCloudDocAction(action,id){
  if(action==='docEdit')return modal(uiCopy('編輯文件','Edit document'),mcDocForm(d,pet));
  if(action==='docOpen'){
   const c=await getClient(),{data,error}=await c.storage.from(MC_BUCKET).createSignedUrl(d.object_path,120);
+  if(!still())return;
   if(error||!data?.signedUrl)throw Error(uiCopy('暫時打不開這份文件，請稍後再試','Could not open the document; please try again'));
   return modal(d.title,'<p class="smallprint">'+esc(uiCopy('連結 2 分鐘內有效。','This link works for 2 minutes.'))+'</p><a class="button wide" data-mc-open href="'+esc(data.signedUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(uiCopy('開啟文件','Open document'))+'</a><button type="button" class="button outline wide" data-action="petDocuments">'+esc(uiCopy('回文件列表','Back to documents'))+'</button>');
  }
@@ -11130,7 +11136,11 @@ async function mcCloudDocAction(action,id){
  if(action==='docDeleteNow'){
   const c=await getClient(),{error}=await c.from('pet_documents').delete().eq('id',d.id).eq('owner_id',meta.user.id);
   if(error)throw Error(uiCopy('刪除失敗，文件仍保留','Delete failed; the document is kept'));
-  let warn='';try{const r=await c.storage.from(MC_BUCKET).remove([d.object_path]);if(r?.error)throw r.error;await c.rpc('pawdays_storage_cleanup_confirm',{p_paths:[d.object_path]})}catch{warn=uiCopy('；檔案清理會稍後自動重試',' ; file cleanup will retry later')}
+  /* CQ05: Storage answers {data:[], error:null} when nothing was removed (e.g. a policy refused it), and rpc() reports failure in
+     {error}, not by throwing. Only a removed object plus a confirmed cleanup counts as a clean delete. */
+  let warn='';try{const r=await c.storage.from(MC_BUCKET).remove([d.object_path]);if(r?.error)throw r.error;if(!Array.isArray(r?.data)||!r.data.length)throw Error('not removed');
+   const cf=await c.rpc('pawdays_storage_cleanup_confirm',{p_paths:[d.object_path]});if(cf?.error)throw cf.error}catch{warn=uiCopy('；檔案清理會稍後自動重試',' ; file cleanup will retry later')}
+  if(!still()){toast(uiCopy('文件已刪除','Document deleted')+warn,warn?'warning':'success');return}
   await mcLoadDocs(pet,true);await mcCloudDocAction('petDocuments');toast(uiCopy('文件已刪除','Document deleted')+warn,warn?'warning':'success');render();return;
  }
 }
@@ -11142,7 +11152,8 @@ async function mcCloudDocSubmit(form){
  if(!title||title.length>60)throw Error(uiCopy('文件名稱需為 1～60 字','Name must be 1–60 characters'));
  if(note.length>500)throw Error(uiCopy('備註最多 500 字','Note is limited to 500 characters'));
  if(date&&!validRecordDate(date))throw Error(uiCopy('文件日期不正確或晚於今天','Document date is invalid or in the future'));
- const expires=mcValidExpiry(clean('doc_expires'),date),c=await getClient(),list=await mcLoadDocs(pet,true);
+ const still=mcStill(),changed=()=>Error(uiCopy('帳號或目前毛孩已切換，這次沒有保存，請重新開啟','The account or selected pet changed; nothing was saved. Reopen the form'));
+ const expires=mcValidExpiry(clean('doc_expires'),date),c=await getClient(),list=await mcLoadDocs(pet,true);if(!still())throw changed();
  if(form.dataset.form==='docEdit'){
   const d=list.find(x=>x.id===v.doc_id);if(!d)throw Error(uiCopy('找不到這份文件，可能已被刪除','Document not found; it may have been deleted'));
   const {data,error}=await c.from('pet_documents').update({category:cat,title,doc_date:date||null,note,expires_on:expires||null}).eq('id',d.id).eq('owner_id',meta.user.id).eq('revision',Number(v.doc_rev)).select();
@@ -11154,10 +11165,11 @@ async function mcCloudDocSubmit(form){
  if(list.length>=DOC_MAX_PER_PET)throw Error(uiCopy('這隻毛孩的文件已達上限','This pet has reached the document limit'));
  const file=form.querySelector('[name=doc_file]')?.files?.[0];if(!file)throw Error(uiCopy('請選擇要保存的檔案','Choose a file to save'));
  if(file.size<1||file.size>DOC_MAX_BYTES)throw Error(uiCopy('檔案需小於 10 MB','The file must be under 10 MB'));
- const bytes=new Uint8Array(await file.arrayBuffer()),mime=sniffDocMime(bytes);if(!mime)throw Error(uiCopy('只支援 PDF、JPG、PNG 或 WebP','Only PDF, JPG, PNG or WebP'));
+ const bytes=new Uint8Array(await file.arrayBuffer()),mime=sniffDocMime(bytes);if(!still())throw changed();if(!mime)throw Error(uiCopy('只支援 PDF、JPG、PNG 或 WebP','Only PDF, JPG, PNG or WebP'));
  const id=crypto.randomUUID(),path=meta.user.id+'/'+pet.id+'/'+id+'.'+DOC_MIMES[mime];
  const up=await c.storage.from(MC_BUCKET).upload(path,new Blob([bytes],{type:mime}),{contentType:mime,upsert:false});
  if(up?.error)throw Error(uiCopy('上傳失敗，文件未保存','Upload failed; nothing was saved'));
+ if(!still()){try{await c.storage.from(MC_BUCKET).remove([path])}catch{}throw changed()}
  const row={id,pet_id:pet.id,category:cat,title,doc_date:date||null,note,mime_type:mime,size_bytes:bytes.length,pages:mime==='application/pdf'?pdfPageCount(bytes):null,file_name:String(file.name||'').slice(0,120),object_path:path,expires_on:expires||null};
  const {error}=await c.from('pet_documents').insert(row);
  if(error){try{await c.storage.from(MC_BUCKET).remove([path])}catch{}throw Error(uiCopy('儲存失敗，已移除剛上傳的檔案','Save failed; the uploaded file was removed'))}
