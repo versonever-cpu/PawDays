@@ -98,6 +98,11 @@ with tempfile.TemporaryDirectory() as td:
             ev("close();meta.tab='walk';render()");page.wait_for_selector('#screen [data-act-filter]')
             page.locator('#screen [data-action=actFilter][data-id=all]').click();assert len(vis())==4
             # other pet: one type only -> no filter bar; filter choice does not leak
+            # regression: activity only from two or more months ago must not repaint forever (the lifetime line is added once)
+            ev(f"meta.state.walk_sessions.push({{id:'wold',pet_id:'{B}',started_at:new Date(Date.now()-120*864e5).toISOString(),duration_seconds:900,activity_type:'walk'}});meta.state.walk_sessions=meta.state.walk_sessions.filter(x=>x.id!=='wb');0")
+            ev(f"changePet('{B}')");page.wait_for_function(f"currentPet().id==='{B}'");ev("meta.tab='walk';render()");page.wait_for_selector('#screen [data-act-total]');page.wait_for_timeout(400)
+            assert page.locator('#screen [data-act-total]').count()==1 and page.locator('#screen [data-act-month]').count()==0
+            ev(f"meta.state.walk_sessions=meta.state.walk_sessions.filter(x=>x.id!=='wold');meta.state.walk_sessions.push({{id:'wb',pet_id:'{B}',started_at:new Date().toISOString(),duration_seconds:600,activity_type:'walk'}});changePet('{A}');0");page.wait_for_function(f"currentPet().id==='{A}'")
             ev(f"changePet('{B}')");page.wait_for_function(f"currentPet().id==='{B}'");ev("meta.tab='walk';render()");page.wait_for_selector('#screen [data-act-total]')
             assert page.locator('#screen [data-act-filter]').count()==0 and '累計 1 次' in page.locator('#screen [data-act-total]').inner_text()
             try:ev("activityRepeat('w2')");raise AssertionError('other pet record was repeated')
@@ -148,6 +153,17 @@ with tempfile.TemporaryDirectory() as td:
             for a in ['insightOverview','homeLayout','voiceManage']:
                 page.locator(f'#screen [data-cl-tools=home] [data-action={a}]').click();page.wait_for_selector('.modal');ev("close()")
             assert fits()
+            # owner iPhone feedback 11/10: after switching pets A -> B -> A the observation tools stay in the same tile panel on home and health
+            def obs_state():
+                page.wait_for_selector('#screen [data-cl-tools=obs] .cl-tile');page.wait_for_timeout(250)
+                return ev("(()=>{const sec=document.querySelector('#screen section.daily-observations'),g=sec.querySelector('[data-cl-tools=obs] .cl-tools');return [[...g.children].map(b=>b.dataset.action).join(','),CL_TOOLS_OBS.filter(a=>sec.querySelector('[data-action=\"'+a+'\"]:not(.cl-tile)')).length,sec.querySelectorAll('[data-cl-tools=obs]').length]})()")
+            seen=[]
+            for pet in [A,B,A]:
+                ev(f"changePet('{pet}')");page.wait_for_function(f"currentPet().id==='{pet}'")
+                for tab in ['home','health']:
+                    ev(f"meta.tab='{tab}';render()");st=obs_state();assert st[1]==0 and st[2]==1,(pet,tab,st);seen.append(st[0])
+            assert len(set(seen))==1,seen   # same five tools, same order, on both tabs and for both pets
+            ev("meta.tab='home';render()");page.wait_for_selector('#screen [data-cl-tools=obs] [data-action=customTrackers]');page.locator('#screen [data-cl-tools=obs] [data-action=observationTrends]').click();page.wait_for_selector('.modal');ev("close()")
             # ---- diary: on this day and this month's moods
             ev("meta.tab='diary';render()");page.wait_for_selector('#screen [data-action=addDiary]');assert page.locator('#screen [data-on-this-day],#screen [data-mood-month]').count()==0
             ev("handleAction('addDiary')");f=page.locator('.modal form[data-form=diary]');f.wait_for();f.locator('[name=note]').fill('假資料今天');f.locator('[name=mood]').select_option('calm');f.evaluate('f=>f.requestSubmit()')
@@ -175,9 +191,9 @@ with tempfile.TemporaryDirectory() as td:
             ev("handleAction('vetQuestions')");assert page.locator('.modal form[data-form=vetQuestions] button[type=submit]').inner_text()=='Save';ev("close()")
             ev("meta.tab='diary';render()");page.wait_for_selector('#screen [data-mood-month]');assert 'Moods this month' in page.locator('#screen [data-mood-month]').inner_text() and 'Calm 1' in page.locator('#screen [data-mood-month]').inner_text()
             # English: the two batch-21 owner-view labels in the observation form and the health check sheet (GPT 11/10 sweep)
-            ev("meta.tab='home';render()");ev("handleAction('observationGroup','vomit')");page.wait_for_selector('.modal');ev("handleAction('observation','vomit')");page.wait_for_function("document.querySelector('.modal')?.innerText.includes('Timing vs meals')")
-            labs=modal().inner_text();assert 'How bad it seemed' in labs and '主人感覺' not in labs and '和進食' not in labs,labs[-300:];ev("close()")
-            ev("handleAction('healthAssessment')");page.wait_for_selector('.modal #care-handoff-text',state='attached');ha=page.locator('.modal #care-handoff-text').input_value();assert '主人感覺的程度' not in ha and '和進食的關係' not in ha and 'How bad it seemed' in ha,ha[-400:]
+            ev("meta.tab='home';render()");ev("handleAction('observationGroup','vomit')");page.wait_for_selector('.modal');ev("handleAction('observation','vomit')");page.wait_for_function("document.querySelector('.modal')?.innerText.includes('Timing relative to meals')")
+            labs=modal().inner_text();assert 'Severity as you observed it' in labs and '主人感覺' not in labs and '和進食' not in labs,labs[-300:];ev("close()")
+            ev("handleAction('healthAssessment')");page.wait_for_selector('.modal #care-handoff-text',state='attached');ha=page.locator('.modal #care-handoff-text').input_value();assert '主人感覺的程度' not in ha and '和進食的關係' not in ha and 'Severity as you observed it' in ha,ha[-400:]
             shown=modal().inner_text();assert '主人感覺的程度' not in shown and '和進食的關係' not in shown,shown[-300:];ev("close()")
             ev("localStorage.removeItem('pawdays-locale:'+appearanceScope());0")
             assert not errors,errors

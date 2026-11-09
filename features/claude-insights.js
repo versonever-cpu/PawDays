@@ -1286,7 +1286,7 @@ b13Paint=function(root){b20BasePaint(root);try{b20Fields(document.body)}catch(e)
        new rows now go after the existing quick row, and a −／＋ stepper was dropped because 1／2／3／5／10 already exist
    Observation attributes are stored as the same controlled note headers as 糞便外觀, so no database change. */
 const B21_SEVERITY=['輕微','中等','嚴重','不確定'],B21_MEAL=['飯後 1 小時內','飯後超過 1 小時','空腹時','不確定'];
-const B21_EN={'主人感覺的程度':'How bad it seemed (your view)','和進食的關係':'Timing vs meals','輕微':'Mild','中等':'Moderate','嚴重':'Severe','不確定':'Not sure','飯後 1 小時內':'Within 1 hr after eating','飯後超過 1 小時':'Over 1 hr after eating','空腹時':'Empty stomach','未分類':'Not set'};
+const B21_EN={'主人感覺的程度':'Severity as you observed it','和進食的關係':'Timing relative to meals','輕微':'Mild','中等':'Moderate','嚴重':'Severe','不確定':'Not sure','飯後 1 小時內':'Within 1 hr after eating','飯後超過 1 小時':'Over 1 hr after eating','空腹時':'Empty stomach','未分類':'Not set'};
 (function(){const add=(k,spec)=>{OBS_ATTRIBUTES[k]=OBS_ATTRIBUTES[k]||[];if(!OBS_ATTRIBUTES[k].some(s=>s[0]===spec[0]))OBS_ATTRIBUTES[k].push(spec)};
  add('vomit',['vomit_meal','和進食的關係',B21_MEAL]);['vomit','stool','energy'].forEach(k=>add(k,['severity','主人感覺的程度',B21_SEVERITY]))})();
 const B21_CAUSES=[['換飼料','New food'],['新零食','New treat'],['吃到草','Ate grass'],['外出撿食','Picked up food outside'],['剛吃藥','Just had medicine'],['環境變化','Change at home'],['剛洗澡或美容','After bath / grooming']];
@@ -2037,7 +2037,7 @@ function n24FundPaint(s){const p=currentPet();if(!p)return;const cur=petCurrency
 /* N6 N7 N8 */
 let n24Act={pet:null,kind:'all'};
 function n24WalkPaint(s){const p=currentPet();if(!p)return;const ss=insightSessions(),streak=s.querySelector('[data-insight-panel=walk] [data-insight-streak]');
- if(streak&&!s.querySelector('[data-act-month]')&&ss.length){const mk=insightMonthKey(localDate()),pk=fsPrevMonth(mk),mins=k=>insightMinutes(ss.filter(x=>insightMonthKey(x.day)===k).reduce((t,x)=>t+Number(x.duration_seconds||0),0)),cnt=k=>ss.filter(x=>insightMonthKey(x.day)===k).length,now=mins(mk),prev=mins(pk),d=now-prev;
+ if(streak&&!s.querySelector('[data-act-total]')&&ss.length){const mk=insightMonthKey(localDate()),pk=fsPrevMonth(mk),mins=k=>insightMinutes(ss.filter(x=>insightMonthKey(x.day)===k).reduce((t,x)=>t+Number(x.duration_seconds||0),0)),cnt=k=>ss.filter(x=>insightMonthKey(x.day)===k).length,now=mins(mk),prev=mins(pk),d=now-prev;
   const all=insightMinutes(ss.reduce((t,x)=>t+Number(x.duration_seconds||0),0)),long=ss.slice().sort((x,y)=>Number(y.duration_seconds||0)-Number(x.duration_seconds||0))[0],h=Math.floor(all/60),m=all%60;
   streak.insertAdjacentHTML('afterend',(cnt(mk)||cnt(pk)?'<p data-act-month>'+esc(uiCopy('本月 '+cnt(mk)+' 次・'+now+' 分','This month: '+cnt(mk)+' sessions, '+now+' min'))+' <small data-fs-vs="'+(!cnt(pk)?'none':d>0?'up':d<0?'down':'same')+'">'+esc(!cnt(pk)?uiCopy('上個月沒有活動','No activity last month'):d===0?uiCopy('和上月一樣','Same as last month'):uiCopy('較上月 '+(d>0?'+':'−')+Math.abs(d)+' 分',(d>0?'+':'−')+Math.abs(d)+' min vs last month'))+'</small></p>':'')+
    '<p class="caption" data-act-total>'+esc(uiCopy('累計 '+ss.length+' 次・共 '+(h?h+' 小時 ':'')+m+' 分','All time: '+ss.length+' sessions, '+(h?h+' h ':'')+m+' min')+' · '+uiCopy('最長一次 '+insightMinutes(long.duration_seconds)+' 分（'+shortMd(long.day)+'）','longest '+insightMinutes(long.duration_seconds)+' min ('+shortMd(long.day)+')'))+'</p>')}
