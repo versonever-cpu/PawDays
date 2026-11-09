@@ -38,6 +38,8 @@
 - CI「每個測試都有在跑」失敗：v41 與正式庫順序兩個 PGlite 測試沒接上；已加入 `package.json` 的 `test:database`（CI 會執行），不必動 GPT 鎖定的 ci.yml。
 - 第二次 CI：①我在錯誤回報 fallback 用了 `console.error`，超出前端隱私稽核的 console 允許清單 → 移除；②雲端文件讀取失敗時往外丟錯誤，GPT 的文件瀏覽測試（無 config 的雲端模式）會失敗 → 改成在畫面顯示「讀不到，再試一次」，不寫入任何資料（fixture 新增此案例）。
 
+- 第三次 CI：`tests/test_pet_documents.py` 仍斷言「雲端尚未開通」，改成新行為。**最終 CI run 42615153570（`5d33af4`）兩個工作全部通過。**
+
 ## 四、未驗證
 - 正式庫真實上傳 PDF、簽名網址開啟、iPhone Safari 開啟 PDF。
 - Google 綁定的真實 OAuth 往返（需後台開啟 manual linking）。
