@@ -34,6 +34,9 @@ run node tests/check_dose_actual_time_pglite.mjs
 run node tests/check_observation_photos_pglite.mjs
 run node tests/check_patch_rollbacks_pglite.mjs
 run node tests/check_role_matrix_pglite.mjs
+run node tests/check_web_push_pglite.mjs
+run node tests/check_prod_order_v33_v35_v40_v39_pglite.mjs
+run node tests/check_document_expiry_pglite.mjs
 run node scripts/check_secrets_and_deps.cjs --self-test
 run python3 tests/check_checklist_consistency.py
 run node scripts/check_release_consistency.cjs

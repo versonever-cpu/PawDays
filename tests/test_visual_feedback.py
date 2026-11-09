@@ -52,7 +52,8 @@ def readable_controls(p):
                 for selector in ['.weight-ranges [aria-pressed=true]', '.segmented button.on']:
                     n = p.locator(selector)
                     if n.count():
-                        c = n.evaluate("n=>({fg:getComputedStyle(n).color,bg:getComputedStyle(n).backgroundColor,parent:getComputedStyle(n.parentElement).backgroundColor})")
+                        handle=p.wait_for_function("""selector=>{const n=document.querySelector(selector);if(!n||!n.isConnected)return false;const s=getComputedStyle(n),p=getComputedStyle(n.parentElement);return s.color&&s.backgroundColor?{fg:s.color,bg:s.backgroundColor,parent:p.backgroundColor}:false}""",arg=selector)
+                        c=handle.json_value();handle.dispose()
                         assert contrast(c['fg'], c['bg']) >= 4.5, (theme, selector, c)
                         assert c['bg'] != c['parent'], (theme, selector, 'selected background disappeared')
                 if tab == 'home':
