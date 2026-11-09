@@ -8035,6 +8035,26 @@ const ftBaseAction=handleAction;handleAction=async function(action,id,...rest){
 const ftBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='ftAdd')return ftSubmit(form);return ftBaseSubmit(form,submitter)};
 const ftBasePaint=b13Paint;b13Paint=function(root){ftBasePaint(root);try{ftPaint()}catch(e){insightReport(e)}};
 (function(){if(document.getElementById('ft-css'))return;const s=document.createElement('style');s.id='ft-css';s.textContent='.ft-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.ft-chips .chip,.ft-chips .mini-link{min-height:44px}.ft-due{border:1.5px solid #8a5300;border-radius:12px;padding:8px 12px;margin-top:10px}.ft-due p{margin:4px 0}.ft-list{list-style:none;padding:0;display:grid;gap:6px}.ft-list li{display:flex;justify-content:space-between;align-items:center;gap:8px}';document.head.append(s)})();
+/* ======================= Claude batch 23f: home record cards (owner pick P1) =======================
+   Home shows the latest weight, expense, diary, activity and dose with when they happened; ＋ opens the normal add form. */
+function hcLast(rows,key){return rows.slice().sort((a,b)=>String(b[key]||'').localeCompare(String(a[key]||''))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0]}
+function hcWhen(d){if(!d)return '';const day=String(d).slice(0,10);if(!validDate(day))return '';const n=dayNumber(localDate())-dayNumber(day);return n===0?uiCopy('今天','Today'):n===1?uiCopy('昨天','Yesterday'):n>1&&n<31?uiCopy(n+' 天前',n+' days ago'):day}
+function hcCards(){const p=currentPet();if(!p||isMemorialPet(p))return '';
+ const w=hcLast(owned('health_records').filter(h=>Number(h.weight_kg)>0),'occurred_on'),e=hcLast(insightExpenses(),'occurred_on'),d=hcLast(owned('diary_entries'),'occurred_on'),a=hcLast(owned('walk_sessions').filter(x=>x.started_at),'started_at'),m=hcLast(owned('medication_logs').filter(x=>x.taken_at||x.created_at),'taken_at');
+ const card=(ic,zh,en,val,when,action)=>'<div class="hc-card"><div class="hc-head"><span>'+ic+' '+esc(uiCopy(zh,en))+'</span><button type="button" class="hc-add" data-action="'+action+'" aria-label="'+esc(uiCopy('新增'+zh,'Add '+en.toLowerCase()))+'">＋</button></div><strong>'+esc(val||'—')+'</strong><small>'+esc(when||uiCopy('還沒有紀錄','No entry yet'))+'</small></div>';
+ return '<section class="panel hc-panel" data-home-cards aria-label="'+esc(uiCopy('最近紀錄','Latest entries'))+'"><h3 class="insight-title">'+esc(uiCopy('最近紀錄','Latest entries'))+'</h3><div class="hc-grid">'+
+  card('⚖️','體重','Weight',w?Number(w.weight_kg)+' kg':'',w&&hcWhen(w.occurred_on),'quickWeight')+
+  card('💰','支出','Expense',e?formatMoney(e.amount_minor):'',e&&hcWhen(e.occurred_on),'fundExpense')+
+  card('📔','日記','Diary',d?String(d.title||d.note||d.content||'').slice(0,14):'',d&&hcWhen(d.occurred_on),'addDiary')+
+  card('🐾','活動','Activity',a?Math.round(Number(a.duration_seconds||a.seconds||0)/60)+uiCopy(' 分',' min'):'',a&&hcWhen(a.started_at),'addActivity')+
+  (owned('medications').some(x=>x.active)?card('💊','吃藥','Medicine',m?uiCopy('已記錄','Logged'):'',m&&hcWhen(m.taken_at||m.created_at),'addHealth'):'')+'</div></section>'}
+function hcPaint(){if(meta.tab!=='home')return;const s=document.getElementById('screen');if(!s||s.querySelector('[data-home-cards]'))return;const html=hcCards();if(!html)return;
+ const anchor=s.querySelector('[data-insight-panel]')||s.querySelector('.heading');if(anchor)anchor.insertAdjacentHTML('afterend',html)}
+const hcBasePaint=b13Paint;b13Paint=function(root){hcBasePaint(root);try{hcPaint()}catch(e){insightReport(e)}};
+(function(){if(document.getElementById('hc-css'))return;const s=document.createElement('style');s.id='hc-css';s.textContent=
+ '.hc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hc-card{border:1.5px solid var(--btn-edge,var(--green));border-radius:14px;padding:8px 10px;display:grid;gap:2px;min-width:0}'+
+ '.hc-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--muted)}.hc-card strong{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hc-card small{color:var(--muted)}'+
+ '.hc-add{min-width:44px;min-height:44px;border-radius:999px;border:0;background:var(--green);color:var(--action-ink,#fff);font-size:20px;font-weight:800;margin:-6px -6px -6px 0}';document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

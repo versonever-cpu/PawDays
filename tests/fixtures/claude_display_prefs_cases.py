@@ -94,6 +94,11 @@ with tempfile.TemporaryDirectory() as td:
             ev("handleAction('quickWeight')");f=page.locator('.modal form[data-form=quickWeight]');f.locator('[name=weight_value]').fill('20.55');f.evaluate('f=>f.requestSubmit()')
             page.wait_for_function("document.getElementById('toast').textContent.includes('一位小數')");assert ev("meta.state.health_records.filter(h=>Number(h.weight_kg)>0).length")==1
             ev("close();localStorage.removeItem('pawdays-display:'+appearanceScope());0")
+            # P1 home cards: latest weight and expense appear; ＋ opens the add form
+            ev("close();meta.tab='home';render()");hc=page.locator('#screen [data-home-cards]');assert hc.count()==1
+            txt=hc.inner_text();assert '9.07 kg' in txt and '今天' in txt and '支出' in txt,txt
+            hc.locator('[data-action=quickWeight]').click();page.wait_for_selector('.modal form[data-form=quickWeight]');ev("close()")
+            assert ev("document.documentElement.scrollWidth<=innerWidth")
             # start tab after reload
             ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({start:'health'}));0");page.reload();page.wait_for_function("meta.state.pets.length===2");assert ev("meta.tab")=='health',ev("meta.tab")
             # Sunday default still unchanged for others
