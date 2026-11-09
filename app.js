@@ -9350,6 +9350,10 @@ if(typeof document!=='undefined')PawDaysShareReview.install();
 // Long-tail English copy for the English-native layer (Claude 11/07). Source of truth; synced into app.js
 // by scripts/sync_english_native.cjs. Keys are the exact Chinese text the app shows; "#" stands for a number.
 const PAWDAYS_EN_STRINGS={
+ "主人感覺的程度":"Severity as you observed it",
+ "和進食的關係":"Timing relative to meals",
+ "待辦進度怎麼算":"How task progress is counted",
+ "用藥按各次時段計算；照護依本期每次次數分開列出，跨天項目會標示本期與完成日期。未知、未觀察及略過不算完成。回診另列在首頁。":"Each scheduled dose and each occurrence of routine care counts separately. Tasks that span days show the current period and the completion date. Unknown, unobserved and skipped items don’t count as complete. Follow-up visits are listed separately on Home.",
  "數值":"Number",
  "勾選":"Checkbox",
  "文字":"Text",
