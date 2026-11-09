@@ -1705,6 +1705,43 @@ function cpPaint(){const f=document.querySelector('.modal form[data-form]');if(!
   toast(uiCopy('已帶入舊紀錄的內容，確認後再按保存','Copied the old entry; check it, then press Save'),'info')});
  f.after(b)}
 const cpBasePaint=b13Paint;b13Paint=function(root){cpBasePaint(root);try{cpPaint()}catch(e){insightReport(e)}};
+/* ======================= Claude batch 23e: expense templates and monthly reminders (owner picks P2 part 2, P3 part 2) =======================
+   Per pet, on this device: name, amount, optional category and an optional day of month. The fund page shows the templates as
+   one-tap chips that open the normal expense form prefilled, and lists monthly ones not yet recorded this month. Nothing is
+   recorded automatically; the owner always presses Save. */
+const FT_MAX=20;
+function ftKey(p=currentPet()){return 'pawdays-fund-templates:'+appearanceScope()+':'+(p?.id||'')}
+function ftList(p=currentPet()){try{const v=JSON.parse(localStorage.getItem(ftKey(p))||'[]');return Array.isArray(v)?v.filter(t=>t&&typeof t.id==='string'&&typeof t.name==='string'&&t.name.trim()&&t.name.length<=30&&/^\d{1,7}(?:\.\d{1,2})?$/.test(String(t.amount))&&(t.day==null||Number.isInteger(t.day)&&t.day>=1&&t.day<=28)).slice(0,FT_MAX):[]}catch{return []}}
+function ftSave(list,p=currentPet()){try{if(list.length)localStorage.setItem(ftKey(p),JSON.stringify(list));else localStorage.removeItem(ftKey(p))}catch{throw Error(uiCopy('這台裝置無法保存設定','This device cannot save settings'))}}
+function ftPaidThisMonth(t){const m=insightMonthKey(localDate());return insightExpenses().some(r=>insightMonthKey(r.occurred_on)===m&&Math.round(Number(r.amount_minor))===Math.round(Number(t.amount)*100)&&String(r.note||'').includes(t.name))}
+function ftDue(){const d=Number(localDate().slice(8));return ftList().filter(t=>t.day&&d>=t.day&&!ftPaidThisMonth(t))}
+async function ftUse(id){const t=ftList().find(x=>x.id===id);if(!t)return;close();await handleAction('fundExpense');const f=document.querySelector('.modal form[data-form=fund]');if(!f)return;
+ f.elements.amount.value=String(t.amount);if(f.elements.note)f.elements.note.value=t.name;if(t.category){const r=[...f.querySelectorAll('input[name=category]')].find(e=>e.value===t.category);if(r)r.checked=true}
+ [...f.elements].forEach(e=>e.dispatchEvent(new Event('input',{bubbles:true})));toast(uiCopy('已帶入「'+t.name+'」，確認後按保存','Filled in “'+t.name+'”; check it and press Save'),'info')}
+function ftSheet(){const p=currentPet();if(!p)return;const list=ftList(),cats=[...new Set(insightExpenses().map(r=>fundParts(r).cat).filter(Boolean))].slice(0,12);
+ modal(uiCopy('常用與每月支出','Saved and monthly expenses'),'<p class="caption">'+esc(uiCopy('存在這台裝置、這隻毛孩。每月的項目到了設定日期還沒記，基金頁會提醒；不會自動記帳。','Saved on this device for this pet. Monthly items remind you on the fund page after their day if not recorded yet; nothing is recorded automatically.'))+'</p>'+
+  (list.length?'<ul class="ft-list">'+list.map(t=>'<li><span>'+esc(t.name)+' · '+esc(formatMoney(Math.round(Number(t.amount)*100)))+(t.day?' · '+esc(uiCopy('每月 '+t.day+' 日','monthly on day '+t.day)):'')+'</span><button type="button" class="mini-link danger-link" data-action="ftDelete" data-id="'+esc(t.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></li>').join('')+'</ul>':'')+
+  (list.length<FT_MAX?'<form data-form="ftAdd" data-pet="'+esc(p.id)+'"><label>'+esc(uiCopy('名稱（會寫進備註）','Name (goes into the note)'))+'<input name="name" maxlength="30" required placeholder="'+esc(uiCopy('例如：寵物保險','e.g. Pet insurance'))+'"></label>'+
+  '<label>'+esc(uiCopy('金額','Amount'))+'<input name="amount" inputmode="decimal" required></label>'+
+  (cats.length?'<label>'+esc(uiCopy('分類（可不選）','Category (optional)'))+'<select name="category"><option value="">'+esc(uiCopy('不指定','None'))+'</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></label>':'')+
+  '<label>'+esc(uiCopy('每月幾日提醒（可留空，1～28）','Remind monthly on day (optional, 1–28)'))+'<input name="day" inputmode="numeric" pattern="[0-9]*"></label><button type="submit" class="button wide">'+esc(uiCopy('加入','Add'))+'</button></form>':'<p class="caption">'+esc(uiCopy('最多 '+FT_MAX+' 項','Up to '+FT_MAX+' items'))+'</p>'))}
+function ftSubmit(form){const p=currentPet();if(!p||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
+ const name=String(form.elements.name.value).trim(),amount=String(form.elements.amount.value).trim().replace(/,/g,''),day=String(form.elements.day.value).trim(),cat=form.elements.category?.value||'';
+ if(!name||name.length>30)throw Error(uiCopy('名稱請填 1 到 30 字','Name must be 1–30 characters'));
+ if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(amount)||!(Number(amount)>0))throw Error(uiCopy('金額請填大於 0 的數字（最多兩位小數）','Enter an amount above 0 with up to two decimals'));
+ if(day&&(!/^\d{1,2}$/.test(day)||+day<1||+day>28))throw Error(uiCopy('日期請填 1 到 28','Day must be 1–28'));
+ const list=ftList(p);if(list.length>=FT_MAX)throw Error(uiCopy('最多 '+FT_MAX+' 項','Up to '+FT_MAX+' items'));
+ ftSave([...list,{id:'ft-'+crypto.randomUUID().slice(0,8),name,amount,category:cat||null,day:day?+day:null}],p);toast(uiCopy('已加入「'+name+'」','Added “'+name+'”'),'success');ftSheet()}
+function ftPaint(){const box=document.querySelector('#screen [data-fund-summary]');if(!box||box.querySelector('[data-ft]'))return;const list=ftList(),due=ftDue();
+ const el=document.createElement('div');el.dataset.ft='';el.innerHTML=(due.length?'<div class="ft-due" role="status">'+due.map(t=>'<p>📅 '+esc(uiCopy('「'+t.name+'」本月還沒記（每月 '+t.day+' 日）','“'+t.name+'” not recorded this month (day '+t.day+')'))+' <button type="button" class="mini-link" data-action="ftUse" data-id="'+esc(t.id)+'">'+esc(uiCopy('記這筆','Record it'))+'</button></p>').join('')+'</div>':'')+
+  '<h4 class="fs-sub">'+esc(uiCopy('常用支出','Saved expenses'))+'</h4><div class="ft-chips">'+list.map(t=>'<button type="button" class="chip" data-action="ftUse" data-id="'+esc(t.id)+'">'+esc(t.name)+' '+esc(formatMoney(Math.round(Number(t.amount)*100)))+'</button>').join('')+'<button type="button" class="mini-link" data-action="ftManage">'+esc(list.length?uiCopy('管理','Manage'):uiCopy('＋ 新增常用或每月支出','＋ Add a saved or monthly expense'))+'</button></div>';box.append(el)}
+const ftBaseAction=handleAction;handleAction=async function(action,id,...rest){
+ if(action==='ftManage')return ftSheet();if(action==='ftUse')return ftUse(id);
+ if(action==='ftDelete'){const t=ftList().find(x=>x.id===id);if(t&&confirm(uiCopy('刪除「'+t.name+'」？已記的支出不會受影響。','Delete “'+t.name+'”? Recorded expenses are not affected.'))){ftSave(ftList().filter(x=>x.id!==id));toast(uiCopy('已刪除','Deleted'),'success');ftSheet();render()}return}
+ return ftBaseAction(action,id,...rest)};
+const ftBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='ftAdd')return ftSubmit(form);return ftBaseSubmit(form,submitter)};
+const ftBasePaint=b13Paint;b13Paint=function(root){ftBasePaint(root);try{ftPaint()}catch(e){insightReport(e)}};
+(function(){if(document.getElementById('ft-css'))return;const s=document.createElement('style');s.id='ft-css';s.textContent='.ft-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.ft-chips .chip,.ft-chips .mini-link{min-height:44px}.ft-due{border:1.5px solid #8a5300;border-radius:12px;padding:8px 12px;margin-top:10px}.ft-due p{margin:4px 0}.ft-list{list-style:none;padding:0;display:grid;gap:6px}.ft-list li{display:flex;justify-content:space-between;align-items:center;gap:8px}';document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

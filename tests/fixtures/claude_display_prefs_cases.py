@@ -75,6 +75,17 @@ with tempfile.TemporaryDirectory() as td:
             f=page.locator('.modal form[data-form=fund]');assert f.locator('[name=amount]').input_value() in ('290','290.00'),f.locator('[name=amount]').input_value()
             assert ev("meta.state.fund_transactions.length")==n1;f.evaluate('f=>f.requestSubmit()');page.wait_for_function(f"meta.state.fund_transactions.length==={n1+1}")
             assert ev("meta.state.fund_transactions.filter(r=>Number(r.amount_minor)===29000).length")==2;ev("close()")
+            # P2/P3 templates and monthly reminder: add through the sheet, reminder shows, one tap prefills, Save records, reminder clears
+            ev("close();meta.tab='fund';render()");page.locator('#screen [data-action=ftManage]').click();f=page.locator('.modal form[data-form=ftAdd]')
+            f.locator('[name=name]').fill('假資料保險');f.locator('[name=amount]').fill('500');f.locator('[name=day]').fill('1');f.evaluate('f=>f.requestSubmit()')
+            page.wait_for_selector('.modal .ft-list li');n2=ev("meta.state.fund_transactions.length")
+            f=page.locator('.modal form[data-form=ftAdd]');f.locator('[name=name]').fill('壞日期');f.locator('[name=amount]').fill('1');f.locator('[name=day]').fill('31');f.evaluate('f=>f.requestSubmit()')
+            page.wait_for_function("document.getElementById('toast').textContent.includes('1 到 28')");assert page.locator('.modal .ft-list li').count()==1
+            ev("close();meta.tab='fund';render()");assert '假資料保險' in page.locator('#screen .ft-due').inner_text()
+            page.locator('#screen .ft-due [data-action=ftUse]').click();f=page.locator('.modal form[data-form=fund]')
+            assert f.locator('[name=amount]').input_value()=='500' and f.locator('[name=note]').input_value()=='假資料保險';assert ev("meta.state.fund_transactions.length")==n2
+            f.evaluate('f=>f.requestSubmit()');page.wait_for_function(f"meta.state.fund_transactions.length==={n2+1}")
+            ev("close();meta.tab='fund';render()");assert page.locator('#screen .ft-due').count()==0 and page.locator('#screen .ft-chips .chip').count()==1
             # P10 pounds: default unit from preferences, 20.0 lb saved as 9.07 kg through the real quick-weight form
             ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({unit:'lb'}));close();meta.tab='health';render();handleAction('quickWeight')")
             f=page.locator('.modal form[data-form=quickWeight]');page.wait_for_function("document.querySelector('.modal select[data-weight-unit]')?.value==='lb'")
