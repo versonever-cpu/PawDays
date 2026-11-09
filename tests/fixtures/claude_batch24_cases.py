@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as td:
             # ---- fund: nothing yet -> no estimate lines, no search tile
             ev("meta.tab='fund';render()");page.wait_for_selector('#screen [data-fund-summary]')
             assert page.locator('#screen [data-action=fundSearch]').count()==0 and page.locator('#screen [data-goal-eta],#screen [data-ft-year],#screen [data-fm-cat]').count()==0
-            wk=page.locator('#screen [data-fs-week]');assert wk.count()==1 and wk.locator('.money-neg').count()==0,wk.inner_text()   # zero keeps the normal colour
+            assert page.locator('#screen [data-fs-week]').count()==0   # nothing spent this month: no extra zero line next to 「本月還沒有支出」
             # today's expense through the real form
             ev("handleAction('fundExpense')");f=page.locator('.modal form[data-form=fund]');f.locator('[name=amount]').fill('736');f.evaluate('f=>f.requestSubmit()')
             page.wait_for_function("meta.state.fund_transactions.length===1");ev("close();meta.tab='fund';render()");page.wait_for_selector('#screen [data-fs-week] .money-neg')
@@ -164,6 +164,15 @@ with tempfile.TemporaryDirectory() as td:
                     ev(f"meta.tab='{tab}';render()");st=obs_state();assert st[1]==0 and st[2]==1,(pet,tab,st);seen.append(st[0])
             assert len(set(seen))==1,seen   # same five tools, same order, on both tabs and for both pets
             ev("meta.tab='home';render()");page.wait_for_selector('#screen [data-cl-tools=obs] [data-action=customTrackers]');page.locator('#screen [data-cl-tools=obs] [data-action=observationTrends]').click();page.wait_for_selector('.modal');ev("close()")
+            # same-kind sweep: fund tools and the grooming menu are tiles too (equal width, icon above, no gap), built once
+            ev("meta.tab='fund';render()");page.wait_for_selector('#screen [data-cl-tools=fundtools] .cl-tile');page.wait_for_timeout(300)
+            g=ev("(()=>{const g=document.querySelector('#screen [data-cl-tools=fundtools] .cl-tools'),b=[...g.children];return [b.map(x=>x.dataset.action).join(','),g.getBoundingClientRect().right-Math.max(...b.map(x=>x.getBoundingClientRect().right)),Math.abs(b[0].getBoundingClientRect().width-b[1].getBoundingClientRect().width),document.querySelectorAll('#screen [data-cl-tools=fundtools]').length,b.every(x=>x.querySelector('.cl-ic'))]})()")
+            assert g[0]=='fundPeriod,fundCategoryManage' and g[1]<3 and g[2]<=1 and g[3]==1 and g[4],g
+            page.locator('#screen [data-action=fundPeriod]').click();page.wait_for_selector('.modal form[data-form=fundPeriod]');ev("close()")
+            page.locator('#screen [data-action=fundCategoryManage]').click();page.wait_for_selector('.modal');ev("close()")
+            ev("handleAction('groomingMenu')");page.wait_for_selector('.modal [data-cl-tools=groom] .cl-tile');gt=page.locator('.modal [data-cl-tools=groom] .cl-tile');assert gt.count()==4
+            bx=[gt.nth(i).bounding_box() for i in range(4)];assert abs(bx[0]['y']-bx[1]['y'])<2 and bx[2]['y']>bx[0]['y'] and abs(bx[0]['width']-bx[3]['width'])<=1 and min(b['height'] for b in bx)>=44,bx
+            gt.nth(0).click();page.wait_for_function("!document.querySelector('.modal [data-cl-tools=groom]')");ev("close()")
             # ---- diary: on this day and this month's moods
             ev("meta.tab='diary';render()");page.wait_for_selector('#screen [data-action=addDiary]');assert page.locator('#screen [data-on-this-day],#screen [data-mood-month]').count()==0
             ev("handleAction('addDiary')");f=page.locator('.modal form[data-form=diary]');f.wait_for();f.locator('[name=note]').fill('假資料今天');f.locator('[name=mood]').select_option('calm');f.evaluate('f=>f.requestSubmit()')

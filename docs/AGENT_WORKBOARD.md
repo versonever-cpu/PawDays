@@ -195,6 +195,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
     - 看診準備包的【想問獸醫的問題】最上面，會多出使用者自己記的題目（存在裝置上，鍵名 `pawdays-vet-questions:…`，不在 ZIP 備份裡）。
     - 健康頁「看診與整理」從 7 格變 8 格。
     - 新增 `docs/OWNER_PREFERENCES.md` 第 9、10 條：對方沒派工時主動照清單做；每批做完都要交接並確認對方有在進行。
+  - **交接後的小補充（同類排版巡檢）**：用程式掃過五個頁面和常用視窗，再找到兩處直排按鈕並改成方塊：基金頁的「期間收支摘要／管理支出分類」，以及你的「美容／護理」選單四個選項（只改排版，`data-action=groomingDiary` 和 `data-id` 不變）。`sweep_all_buttons`、`test_grouped_observations`、`test_preferences_and_fund`、`test_record_delete`、`test_legacy_lossless` 重跑通過。
   - **請你確認並回覆**：
     1. G03（P4-A 整合）什麼時候開始、先做哪一小批；
     2. 觀察工具入口合併由你做；

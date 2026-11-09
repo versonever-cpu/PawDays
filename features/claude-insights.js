@@ -2025,7 +2025,7 @@ function n24GoalEta(){const p=currentPet(),goal=Number(p?.fund_target_minor||0),
 function n24FundPaint(s){const p=currentPet();if(!p)return;const cur=petCurrency(p),today=localDate(),month=insightMonthKey(today),exps=insightExpenses();
  const gb=s.querySelector('[data-action=fundGoal]');if(gb&&!gb.parentElement.querySelector('[data-goal-eta]')){const t=n24GoalEta();if(t){const el=document.createElement('p');el.className='caption';el.dataset.goalEta='';el.textContent=t;gb.before(el)}}
  /* N3 */
- const tot=s.querySelector('[data-fund-summary] .fs-total');if(tot&&!s.querySelector('[data-fs-week]')){const back=(new Date(today+'T12:00:00').getDay()-(dpRead().week==='mon'?1:0)+7)%7,start=addDays(today,-back),wk=n24Sum(exps.filter(r=>r.occurred_on>=start&&r.occurred_on<=today)),td=n24Sum(exps.filter(r=>r.occurred_on===today));
+ const tot=s.querySelector('[data-fund-summary] .fs-total');if(tot&&!s.querySelector('[data-fs-week]')&&fsMonthTotal(exps,month)>0){   /* nothing spent this month: the summary already says so, no extra zero line */const back=(new Date(today+'T12:00:00').getDay()-(dpRead().week==='mon'?1:0)+7)%7,start=addDays(today,-back),wk=n24Sum(exps.filter(r=>r.occurred_on>=start&&r.occurred_on<=today)),td=n24Sum(exps.filter(r=>r.occurred_on===today));
   tot.insertAdjacentHTML('afterend','<p class="caption" data-fs-week>'+esc(uiCopy('本週 ','This week '))+n24Neg(wk,cur)+' · '+esc(uiCopy('今天 ','Today '))+n24Neg(td,cur)+'</p>')}
  /* N4 */
  const chips=s.querySelector('[data-ft] .ft-chips');if(chips&&!s.querySelector('[data-ft-year]')){const year=ftList().filter(t=>t.repeat!=='none').reduce((sum,t)=>{const per=t.repeat==='week'?52:t.repeat==='month'?12:1;return sum+ftMinor(t)*(Number(t.count)>0?Math.min(per,Number(t.count)):per)},0);
@@ -2121,7 +2121,19 @@ const n24BaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(
 document.addEventListener('input',e=>{if(e.target?.id==='fq-text')try{fundSearchRun()}catch(err){insightReport(err)}});
 const n24BaseFundPanel=insightFundPanel;insightFundPanel=function(...a){const h=n24BaseFundPanel.apply(this,a);return owned('fund_transactions').length?h.replace('<div class="insight-actions">','<div class="insight-actions"><button type="button" class="button outline" data-action="fundSearch">'+esc(uiCopy('搜尋紀錄','Search records'))+'</button>'):h};
 FI_SETS.fund.push(['fundSearch','🔎']);
-const n24BasePaint=b13Paint;b13Paint=function(root){n24BasePaint(root);try{n24Paint()}catch(e){insightReport(e)}};
+/* 24b: same-kind sweep (docs/OWNER_PREFERENCES.md) — the remaining stacked full-width tool buttons become the same tiles.
+   Only the layout changes; every button keeps its data-action. Each group is built once (guarded by its data-cl-tools key). */
+function n24TileGroup(btns,icons,key,labels=[]){if(btns.length<2||btns.some(b=>!b))return;const box=document.createElement('div');box.className='cl-panel fi-panel';box.dataset.clTools=key;box.setAttribute('role','group');
+ const grid=document.createElement('div');grid.className='cl-tools';grid.dataset.n=String(btns.length);box.append(grid);btns[0].before(box);
+ btns.forEach((b,i)=>{const full=b.textContent.replace(/^\s*[^\p{L}\p{N}]+\s*/u,'').trim(),ic=document.createElement('span');ic.className='cl-ic';ic.setAttribute('aria-hidden','true');ic.textContent=icons[i]||'🐾';
+  b.replaceChildren(ic,labels[i]||full);if(labels[i]&&labels[i]!==full)b.setAttribute('aria-label',full);b.dataset.clTile='';b.classList.add('cl-tile');b.classList.remove('wide');grid.append(b)})}
+const N24_GROOM={'洗澡':'🛁','剪指甲':'✂️','刷牙':'🦷','梳毛':'✨'};
+function n24SweepPaint(){const s=document.getElementById('screen');
+ if(s&&meta.tab==='fund'&&!s.querySelector('[data-cl-tools=fundtools]')){const a=s.querySelector('[data-action=fundPeriod]:not(.cl-tile)'),b=s.querySelector('[data-action=fundCategoryManage]:not(.cl-tile)');
+  if(a&&b&&a.parentElement===b.parentElement)n24TileGroup([a,b],['📊','⚙️'],'fundtools',[uiCopy('期間收支摘要','Period summary'),uiCopy('管理支出分類','Expense categories')])}
+ const m=document.querySelector('.modal');if(m&&!m.querySelector('[data-cl-tools=groom]')){const g=[...m.querySelectorAll('[data-action=groomingDiary]:not(.cl-tile)')];
+  if(g.length>=2&&g.every(x=>x.parentElement===g[0].parentElement))n24TileGroup(g,g.map(x=>N24_GROOM[x.dataset.id]),'groom')}}
+const n24BasePaint=b13Paint;b13Paint=function(root){n24BasePaint(root);try{n24Paint();n24SweepPaint()}catch(e){insightReport(e)}};
 (function(){if(document.getElementById('n24-css'))return;const s=document.createElement('style');s.id='n24-css';s.textContent=
  ':root:root :is(.fund-bar-value,.fund-pie-legend small,.insight-bar-value).money-neg{color:var(--money-neg)}#screen .entry[hidden]{display:none!important}.fq-kind{margin:10px 0}.act-filter{margin:0 0 10px}.vq-row{margin-bottom:8px}:root:root .modal .vq-add,:root:root .modal .cp-jump{margin:2px 0 10px;min-height:44px}'+
  '.milestone{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--btn-tint);color:var(--green);font-weight:800;text-align:center}'+
