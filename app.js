@@ -7729,6 +7729,55 @@ close=function(){document.querySelector('[data-b21-big-view]')?.remove();return 
   '.b21-big-bar.b21-big-bar{display:flex;justify-content:flex-end;padding-bottom:8px;border-bottom:1px solid var(--line)}.b21-big-close.b21-big-close{display:inline-flex;align-items:center;min-height:44px;min-width:44px;cursor:pointer;margin:0}'+
   '.b21-big-text.b21-big-text{flex:1;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:22px;line-height:1.6;padding-top:10px;-webkit-overflow-scrolling:touch}';
  document.head.append(s)})();
+/* ===== Button & layout system v1 (11/09 owner screenshots; spec docs/CLAUDE_BUTTON_SYSTEM_20261109.md) =====
+   Four button levels (filled / tinted+outlined / tool tile / text link); never a frame and an underline on one control;
+   2px ink lines only for keyboard focus (kept as is); segmented switches fully filled with equal columns; tab bar without frames;
+   health tools regrouped into 3-column tiles; 「用藥紀錄明細」 renamed 「看吃藥紀錄 ›」.
+   Overrides the 2px ink list in style.css MARKET_UI_A11Y_20261109 with a higher-specificity rule until GPT folds it in. */
+const CL_TOOLS_TOP=['vetSummary','careHandoff','petDocuments','visitOverview','weeklyReview','recordSearch'];
+const CL_TOOLS_OBS=['trackerSettings','healthAssessment','observationTrends','observationTemplateManage','customTrackers'];
+function clTiles(scope,actions,key){
+ if(!scope||scope.querySelector(':scope [data-cl-tools="'+key+'"]'))return;
+ const btns=actions.map(a=>scope.querySelector(':scope [data-action="'+a+'"]:not([data-cl-tile])')).filter(b=>b&&!b.closest('.modal'));if(btns.length<3)return;
+ const grid=document.createElement('div');grid.className='cl-tools';grid.dataset.clTools=key;grid.setAttribute('role','group');
+ const first=btns[0],host=first.parentElement.matches('.two-buttons')?first.parentElement:first;host.before(grid);
+ for(const b of btns){const from=b.parentElement;b.dataset.clTile='';b.classList.add('cl-tile');b.classList.remove('wide');
+  const lead=b.firstChild;if(lead?.nodeType===3&&!b.querySelector('.cl-ic')){const m=lead.nodeValue.match(/^\s*((?:\p{Extended_Pictographic}|[＋+★])[\uFE0F\u200D\p{Extended_Pictographic}]*)\s*/u);if(m){lead.nodeValue=lead.nodeValue.slice(m[0].length);const ic=document.createElement('span');ic.className='cl-ic';ic.textContent=m[1]+' ';b.insertBefore(ic,lead)}}
+  const t=[...b.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim());if(t&&t.nodeValue.includes(' · ')&&!b.querySelector('.cl-sub')){const [main,...rest]=t.nodeValue.split(' · ');t.nodeValue=main;const sub=document.createElement('span');sub.className='cl-sub';const sep=document.createElement('span');sep.className='cl-sr';sep.textContent=' · ';sub.append(sep,rest.join(' · '));b.insertBefore(sub,t.nextSibling)}
+  grid.append(b);if(from!==scope&&from.matches('.two-buttons')&&!from.children.length)from.remove()}}
+function clPaint(){const s=document.getElementById('screen');if(!s)return;
+ if(meta.tab==='health'){clTiles(s.querySelector('.body-area')||s,CL_TOOLS_TOP,'top');clTiles(s.querySelector('section.daily-observations')||s,CL_TOOLS_OBS,'obs')}
+ s.querySelectorAll('[data-action=medDoseHistory].dose-history-link:not([data-cl-named])').forEach(b=>{b.dataset.clNamed='';b.textContent=uiCopy('看吃藥紀錄 ›','Dose history ›')})}
+const clBasePaint=b13Paint;
+b13Paint=function(root){clBasePaint(root);try{clPaint()}catch(e){insightReport(e)}};
+(function(){if(document.getElementById('cl-btn-v1'))return;const s=document.createElement('style');s.id='cl-btn-v1';
+ const E='var(--btn-edge)',T='var(--btn-tint)';
+ s.textContent=
+  ':root{--btn-edge:var(--green);--btn-tint:color-mix(in srgb,var(--green) 9%,var(--paper))}'+
+  /* tinted + outlined: one 1.5px accent frame, no extra inset ring */
+  ':root:root :is(.button.outline,.button.secondary,.button.reminder-button,.mini-button,.mini-link.reminder-button):not(.danger):not(.record-delete):not(.dose-check):not(.routine-check):not(.task-state){border:1.5px solid '+E+'!important;box-shadow:none!important}'+
+  ':root:root .button.outline:not(.danger):not(.record-delete){background:'+T+';color:var(--green)}'+
+  ':root:root .mini-link.reminder-button{text-decoration:none;padding:8px 12px;border-radius:12px}'+
+  /* text links: underline only, no frame */
+  ':root:root .mini-link:not(.reminder-button):not(.record-delete){border:0!important;background:none!important;box-shadow:none!important;color:var(--green);font-weight:700;padding:10px 4px;border-radius:8px}'+
+  /* segmented switches: one track, equal columns, the chosen segment fully filled */
+  '.segmented.segmented{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:14px;background:'+T+';border:1.5px solid '+E+';align-items:stretch}'+
+  ':root:root .segmented button{border:0!important;box-shadow:none!important;background:transparent;color:var(--green);border-radius:10px;min-height:44px;margin:0;padding:8px 6px;line-height:1.25}'+
+  ':root:root .segmented button.on,:root:root .segmented button[aria-checked=true],:root:root .segmented button[aria-pressed=true]{background:var(--action-bg,var(--green))!important;color:var(--action-ink,#fff)!important;box-shadow:none!important}'+
+  /* tab bar: no frames, tinted pill for the current tab */
+  ':root:root .tabbar button{border:0!important;box-shadow:none!important;background:none;border-radius:16px}'+
+  ':root:root .tabbar button.selected{background-image:linear-gradient('+T+','+T+');color:var(--green)}'+
+  /* disclosure rows: accent frame (>=3:1), not a black box */
+  ':root:root summary{border:1.5px solid '+E+'!important;background:'+T+';border-radius:12px}'+
+  /* tool tiles */
+  '.cl-tools.cl-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}'+
+  ':root:root .cl-tools .button.cl-tile{width:auto;margin:0;min-height:60px;padding:8px 6px;border-radius:14px;font-size:14px;line-height:1.3;white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}'+
+  '.cl-sr.cl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'+
+  '.cl-tile .cl-ic{display:block;font-size:20px;line-height:1.1;margin-bottom:3px}'+
+  '.cl-tile .cl-sub{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}'+
+  'section.daily-observations [data-action=recordRecommendations]{margin-top:10px}'+
+  '@media(max-width:340px){.cl-tools.cl-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}';
+ document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

@@ -143,3 +143,4 @@ runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_invite_cancel_cases.py'),run_
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_b19_features_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_b20_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_b21_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_button_system_cases.py'),run_name='__main__')

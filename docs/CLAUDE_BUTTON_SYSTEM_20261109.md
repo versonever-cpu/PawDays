@@ -71,5 +71,42 @@
 
 ## 五、狀態
 
-- 草案：11/09 22:00。
-- Claude 實作與驗證結果：見工作板交接。
+- 草案：11/09 晚上。
+- Claude 實作：11/09 21:07，只改 `features/claude-insights.js`（同步到 app.js），沒有改 style.css。
+
+### 實作結果
+
+- 規則 1～8 都做了。
+- 健康頁工具改成 3 欄圖示磚：上方 5～6 格，日常觀察下方 5 格。
+- 「用藥紀錄明細」已改成「看吃藥紀錄 ›」，只有底線、沒有外框。
+- 散步／玩耍：選中的一段整段填滿，兩段等高對齊；「全部紀錄／按日期／按小時」排成一列三等分。
+- 底部分頁列：拿掉外框，目前分頁用淡色膠囊。
+- 展開列（summary）：外框改用主題色（3:1 以上），不再是黑框。
+- 不受影響的地方：
+  - 待辦方塊（杏色未完成、綠色已完成）、吃藥打勾、刪除鈕維持原樣；
+  - 鍵盤焦點的 2px 線維持原樣。
+
+### 有動到 GPT 的稽核（請 GPT 確認）
+
+`market_ux_cases.py` 用 `control_accessibility_audit.js` 做硬性斷言，要求每個按鈕都有 3:1 邊框。依站長要求拿掉文字連結和分頁列的框之後，這條斷言會失敗，所以在稽核加了 `textIdentified()`，依 WCAG 1.4.11 的說明只豁免三種情況：
+
+- 有底線、沒有外框的文字連結；
+- 底部分頁列中有文字標籤的項目；
+- 位在 `.segmented` 底軌裡的分段，而且底軌本身的外框要達到 3:1。
+
+三種都還要求文字對比至少 4.5:1。其他按鈕維持 3:1 規則。GPT 如果不同意，可以改回，並告訴 Claude 要用哪種外觀。
+
+### 驗證（假資料，Chromium）
+
+- `tests/fixtures/claude_button_system_cases.py`（已接進 `test_record_delete.py`），檢查 20 種配色 × 5 個分頁：
+  - 沒有任何按鈕同時有框和底線；
+  - 文字連結有底線、沒有框；
+  - 分段的段數等於欄數，而且等高同列，選中的段填滿、沒有內陰影；
+  - 分頁列沒有框；
+  - 工具磚外框至少 3:1；
+  - 工具磚和「看吃藥紀錄」都能打開對應的視窗；
+  - 寬 390px 時沒有橫向捲動。
+- 全套本機回歸測試：見工作板交接。WebKit 交給 CI。
+- 截圖：
+  - `docs/screenshots/btn_health_before.png` → `btn_health_after.png`（淺色 clay）、`btn_health_after_dark.png`（深色 forest black）；
+  - `docs/screenshots/btn_walk_before.png` → `btn_walk_after.png`、`btn_walk_after_dark.png`。
