@@ -53,7 +53,7 @@
    - 不是自己的路徑一律回報 `ignored`。
    - 一次最多 100 筆。
    - **「排入佇列」不等於「已刪除」**，畫面也不可以這樣寫。
-3. **刪全部資料與離線帳本／群組批次**：v30、v32 修補後，使用者不能直接刪這兩種冪等紀錄，所以改由 `pawdays_private.purge_account_ledgers()` 處理。它只在帳號已經沒有任何毛孩時才允許執行（此時舊操作重送也會因為找不到毛孩而失敗），並清掉帳本裡的結果副本。
+3. **刪全部資料與離線帳本／群組批次**：v30、v32 修補後，使用者不能直接刪這兩種冪等紀錄，所以改由 `public.pawdays_purge_account_ledgers()` 處理。它只在帳號已經沒有任何毛孩時才允許執行（此時舊操作重送也會因為找不到毛孩而失敗），並清掉帳本裡的結果副本。
 
 ### 可信清理執行者（設計，未實作）
 - **一般情況**：App 啟動時，對佇列每個路徑呼叫 Storage API `remove`（Storage RLS 只允許刪自己的資料夾），再呼叫 `pawdays_storage_cleanup_confirm` 讓資料庫核對。中途關閉 App 不會遺失：佇列列一直留到確認檔案真的不在為止。
@@ -61,4 +61,4 @@
 
 ### 回滾補充
 - `drop function if exists public.pawdays_storage_cleanup_confirm(text[]);`
-- `drop function if exists pawdays_private.purge_account_ledgers();`
+- `drop function if exists public.pawdays_purge_account_ledgers();`

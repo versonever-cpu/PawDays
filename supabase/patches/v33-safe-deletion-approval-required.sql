@@ -92,10 +92,11 @@ create trigger pawdays_media_cleanup after delete on public.media_assets
 -- 帳本清理：v30 之後登入者不能直接刪 client_operations（防止刪帳本後重放）。
 -- 刪除全部資料時，帳本裡的結果副本也應一併清掉；只在「這個帳號已經沒有任何毛孩」時允許，
 -- 此時舊操作即使重送也會因為找不到毛孩而失敗，不會把資料寫回來。
-create schema if not exists pawdays_private;
-revoke all on schema pawdays_private from public, anon;
-grant usage on schema pawdays_private to authenticated;
-create or replace function pawdays_private.purge_account_ledgers()
+-- 2026-11-09：原本放在 pawdays_private 並開放 authenticated 使用該 schema；v39 會把 pawdays_private
+-- 對 app 角色完全關閉（放推播密鑰），導致「刪除全部資料」權限不足。改放 public（definer，只刪呼叫者自己的帳本，
+-- 且帳號必須已無毛孩），v33 不再建立或開放 pawdays_private。舊版若已建立，移除舊函式（schema 不存在時只會略過）。
+drop function if exists pawdays_private.purge_account_ledgers();
+create or replace function public.pawdays_purge_account_ledgers()
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); n bigint := 0;
 begin
@@ -113,8 +114,8 @@ begin
   end if;
   return n;
 end$$;
-revoke all on function pawdays_private.purge_account_ledgers() from public, anon;
-grant execute on function pawdays_private.purge_account_ledgers() to authenticated;
+revoke all on function public.pawdays_purge_account_ledgers() from public, anon;
+grant execute on function public.pawdays_purge_account_ledgers() to authenticated;
 
 -- 2. 刪除毛孩：預覽 → 確認 -----------------------------------------------------
 create or replace function public.pawdays_delete_pet_preview(p_pet_id uuid)
@@ -191,7 +192,7 @@ begin
   if p_fingerprint is distinct from preview->>'fingerprint' then raise exception 'Data changed since preview; review again' using errcode = '40001'; end if;
   delete from public.pets where owner_id = me;
   -- 不屬於任何毛孩的帳號層資料（存在才刪）。
-  perform pawdays_private.purge_account_ledgers();
+  perform public.pawdays_purge_account_ledgers();
   foreach t in array array['pet_groups'] loop
     if to_regclass('public.' || t) is not null then
       execute format('delete from public.%I where owner_id = $1', t) using me;
@@ -218,7 +219,7 @@ commit;
 -- drop function if exists public.pawdays_delete_pet(uuid, text, text);
 -- drop function if exists public.pawdays_delete_pet_preview(uuid);
 -- drop function if exists public.pawdays_storage_cleanup_confirm(text[]);
--- drop function if exists pawdays_private.purge_account_ledgers();
+-- drop function if exists public.pawdays_purge_account_ledgers();
 -- drop trigger if exists pawdays_media_cleanup on public.media_assets;
 -- drop function if exists public.pawdays_queue_storage_cleanup();
 -- drop table if exists public.storage_cleanup_queue;
