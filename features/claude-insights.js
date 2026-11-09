@@ -1315,7 +1315,7 @@ function b21Today(kinds,pet=currentPet()){const today=localDate();return kinds.m
  return uiCopy(OBSERVATIONS[k].label+' '+rows.length+' 筆：'+times.join('、')+(rows.length>3?'…':''),OBSERVATIONS[k].label+' ×'+rows.length+': '+times.join(', '))}).filter(Boolean)}
 function b21LocalizeAttrs(form){if(!isEnglishUI())return;
  form.querySelectorAll('select').forEach(sel=>{const base=sel.name.replace(/_[^_]+$/,'');if(!['severity','vomit_meal'].includes(sel.name)&&!['severity','vomit_meal'].includes(base))return;
-  const lab=sel.id?form.querySelector('label[for="'+CSS.escape(sel.id)+'"]'):sel.previousElementSibling;if(lab?.tagName==='LABEL'){const zh=lab.textContent.replace('（可略過）','');if(B21_EN[zh])lab.textContent=B21_EN[zh]+(lab.textContent.includes('（可略過）')?' (optional)':'')}
+  const lab=sel.id?form.querySelector('label[for="'+CSS.escape(sel.id)+'"]'):sel.previousElementSibling;if(lab?.tagName==='LABEL'){const opt=/（可略過）|\s*\(optional\)/i,zh=lab.textContent.replace(opt,'').trim();if(B21_EN[zh])lab.textContent=B21_EN[zh]+(opt.test(lab.textContent)?' (optional)':'')}
   [...sel.options].forEach(o=>{if(B21_EN[o.textContent])o.textContent=B21_EN[o.textContent]})})}
 function b21ObservationUi(form){
  if(form._b21)return;form._b21=true;const c=form._observationContext,kind=c?.kind,el=form.elements;if(!kind)return;const sheet=form.closest('.modal');
@@ -1462,6 +1462,8 @@ function clTiles(scope,actions,key){
   grid.append(b);tidy(from)}}
 function clPaint(){const s=document.getElementById('screen');if(!s)return;
  if(meta.tab==='health'){clTiles(s.querySelector('.body-area')||s,CL_TOOLS_TOP,'top');clTiles(s.querySelector('section.daily-observations')||s,CL_TOOLS_OBS,'obs')}
+ /* 11/10: the same observation tools on home get the same tiles (owner: fix every place of the same kind). */
+ else if(meta.tab==='home'){const o=s.querySelector('section.daily-observations');if(o)clTiles(o,CL_TOOLS_OBS,'obs')}
  s.querySelectorAll('[data-action=medDoseHistory].dose-history-link:not([data-cl-named])').forEach(b=>{b.dataset.clNamed='';b.textContent=uiCopy('看吃藥紀錄 ›','Dose history ›')})}
 const clBasePaint=b13Paint;
 b13Paint=function(root){clBasePaint(root);try{clPaint()}catch(e){insightReport(e)}};
@@ -1960,14 +1962,14 @@ const aeBasePaint=b13Paint;b13Paint=function(root){aeBasePaint(root);try{mcTileP
    花費洞察 buttons become equal tiles (icon above the label) in the same framed grid as 看診與整理, with no empty space on the right;
    money colours follow one rule everywhere: expense / negative / decrease red, deposit / positive / increase or surplus green, zero unchanged. */
 /* The walk 活動節奏 and health 距離上次 panels get the same tiles so every insight panel reads alike. */
-const FI_SETS={fund:[['insightFundYear','📅'],['insightFundTop','🏅'],['insightBudget','🎯'],['insightRepeatExpense','🔁'],['quickAmounts','⚡']],walk:[['insightActivityWeeks','📆'],['insightActivityHours','🕒'],['insightGoal','🎯']],health:[['insightHealthKind','🗂️'],['insightWeight','⚖️']]};
+const FI_SETS={fund:[['insightFundYear','📅'],['insightFundTop','🏅'],['insightBudget','🎯'],['insightRepeatExpense','🔁'],['quickAmounts','⚡']],walk:[['insightActivityWeeks','📆'],['insightActivityHours','🕒'],['insightGoal','🎯']],health:[['insightHealthKind','🗂️'],['insightWeight','⚖️']],home:[['insightOverview','📋'],['homeLayout','↕️'],['voiceManage','🎙️']]};
 function fiPaint(){for(const [key,set] of Object.entries(FI_SETS))fiTiles(key,set)}
 function fiTiles(key,set){const panel=document.querySelector('#screen [data-insight-panel='+key+']');if(!panel||panel.querySelector('[data-cl-tools='+key+']'))return;
  const btns=set.map(([a,ic])=>{const b=panel.querySelector('[data-action="'+a+'"]');return b&&!b.dataset.clTile?[b,ic]:null}).filter(Boolean);if(btns.length<2)return;
  const box=document.createElement('div');box.className='cl-panel fi-panel';box.dataset.clTools=key;box.setAttribute('role','group');box.setAttribute('aria-label',panel.querySelector('.insight-title')?.textContent.replace(/^\S+\s/u,'')||'');
- const grid=document.createElement('div');grid.className='cl-tools';grid.dataset.n=String(btns.length);box.append(grid);(btns[0][0].closest('.insight-actions')||btns[0][0]).before(box);
- for(const [b,ic] of btns){const from=b.parentElement,label=b.textContent.replace(/^\s*⚡️?\s*/u,'').trim(),i=document.createElement('span');i.className='cl-ic';i.setAttribute('aria-hidden','true');i.textContent=ic;
-  if(b.dataset.action==='insightRepeatExpense'){const sub=document.createElement('span');sub.className='cl-sub';sub.textContent=uiCopy('跟上次一樣','Same as last');b.replaceChildren(i,uiCopy('再記一筆','Repeat'),sub);b.setAttribute('aria-label',label)}else if(b.dataset.action==='insightGoal'){b.replaceChildren(i,label.replace(/^(設定|調整)/,''));b.setAttribute('aria-label',label)}else b.replaceChildren(i,label);b.dataset.clTile='';b.classList.add('cl-tile');b.classList.remove('wide');grid.append(b);if(from&&from!==panel&&from.matches('.insight-actions')&&!from.children.length)from.remove()}}
+ const grid=document.createElement('div');grid.className='cl-tools';grid.dataset.n=String(btns.length);box.append(grid);const host=btns[0][0].closest('.insight-actions');if(host===panel)panel.prepend(box);else(host||btns[0][0]).before(box);
+ for(const [b,ic] of btns){const from=b.parentElement,label=b.textContent.replace(/^\s*[^\p{L}\p{N}]+\s*/u,'').trim(),i=document.createElement('span');i.className='cl-ic';i.setAttribute('aria-hidden','true');i.textContent=ic;
+  if(b.dataset.action==='insightRepeatExpense'){const sub=document.createElement('span');sub.className='cl-sub';sub.textContent=uiCopy('跟上次一樣','Same as last');b.replaceChildren(i,uiCopy('再記一筆','Repeat'),sub);b.setAttribute('aria-label',label)}else if(b.dataset.action==='homeLayout'){const sub=document.createElement('span');sub.className='cl-sub';sub.textContent=uiCopy('和開啟提示','and opening prompt');b.replaceChildren(i,uiCopy('首頁排序','Home order'),sub);b.setAttribute('aria-label',label)}else if(b.dataset.action==='insightGoal'){b.replaceChildren(i,label.replace(/^(設定|調整)/,''));b.setAttribute('aria-label',label)}else b.replaceChildren(i,label);b.dataset.clTile='';b.classList.add('cl-tile');b.classList.remove('wide');grid.append(b);if(from&&from!==panel&&from.matches('.insight-actions')&&!from.children.length)from.remove()}}
 const MZ_RE=/^([+−-])\s?(?:NT|US)?\$\s?\d/;
 function mzPaint(){const nz=el=>/[1-9]/.test(el.textContent)?-1:0;
  document.querySelectorAll('#screen [data-fund-summary] .fs-total>strong,#screen [data-fs-pets] li>span:nth-child(2),.modal [data-insight-year] .grid2 strong,.modal [data-insight-year] .insight-bar-value,.modal [data-insight-year] .entry-end,.modal [data-insight-year] .entry-end *,#screen .fund-bar-value,#screen .fund-pie-legend small').forEach(el=>b13Mark(el,nz(el)));
@@ -1979,9 +1981,151 @@ const fiBaseShortcuts=homeRecordShortcuts;homeRecordShortcuts=function(...a){con
  return h.replace(/(data-action="fundExpense"><strong>[^<]*<span aria-hidden="true">＋<\/span><\/strong><span class="desc">)[^<]*(<\/span>)/,(m,p1,p2)=>p1+esc(desc)+p2)}catch(err){insightReport(err);return h}};
 const fiBasePaint=b13Paint;b13Paint=function(root){fiBasePaint(root);try{fiPaint();mzPaint()}catch(e){insightReport(e)}};
 (function(){if(document.getElementById('fi-css'))return;const s=document.createElement('style');s.id='fi-css';s.textContent=
- '.fi-panel.cl-panel{margin:10px 0 6px}.fi-panel .cl-tools.cl-tools{border-top:0}'+
+ '.home-tools>.fi-panel{flex:1 1 100%;margin:0}.fi-panel.cl-panel{margin:10px 0 6px}.fi-panel .cl-tools.cl-tools{border-top:0}'+
  '.fi-panel .cl-tools.cl-tools:is([data-n="2"],[data-n="4"]){grid-template-columns:repeat(2,minmax(0,1fr))}.fi-panel .cl-tools:is([data-n="2"],[data-n="4"])>.cl-tile:last-child{grid-column:auto}'+
  '.goal-history .caption{margin:8px 2px 0}';document.head.append(s)})();
+/* ======================= Claude batch 24: fifteen additions (owner 11/10: build 15, then verify and refine) =======================
+   Fund      N1 search all fund records (keyword, type, totals)  N2 savings-goal estimate from the recent pace
+             N3 this week / today spending  N4 yearly estimate of recurring expenses  N5 category that changed most vs last month
+   Activity  N6 this month vs last month  N7 lifetime total and longest single session  N8 history filter by type
+             N9 repeat an activity as a new entry for today
+   Health    N10 questions to ask the vet (kept on this device, added to the vet pack)  N11 share / copy the care profile
+             N12 jump to the first unanswered care-profile question
+   Home      N13 days-together milestones   Diary  N14 on this day  N15 this month's moods
+   Records and reminders only: nothing here scores, diagnoses or advises. All additions follow docs/OWNER_PREFERENCES.md. */
+const N24_MS=[100,200,300,500,1000,1500,2000,3000],VQ_MAX=10,VQ_LEN=80;
+const N24_MOOD={happy:['開心','Happy'],calm:['平靜','Calm'],playful:['活潑','Playful'],tired:['疲累','Tired'],other:['其他','Other']};
+function n24Sum(rows){return rows.reduce((s,r)=>s+Number(r.amount_minor||0),0)}
+function n24Neg(minor,cur){return minor>0?'<span class="money-neg">'+esc(formatMoney(minor,cur))+'</span>':esc(formatMoney(minor,cur))}
+/* N1 */
+function fundSearchSheet(){if(!currentPet())return;
+ modal(uiCopy('搜尋基金紀錄','Search fund records'),'<div data-fund-search><label class="field" for="fq-text">'+esc(uiCopy('關鍵字（名稱、分類、金額或日期）','Keyword (name, category, amount or date)'))+'</label>'+
+  '<input class="input" id="fq-text" type="search" maxlength="40" autocomplete="off" enterkeyhint="search" placeholder="'+esc(uiCopy('例：飼料、醫療、1200、2026-11','e.g. food, vet, 1200, 2026-11'))+'">'+
+  '<div class="segmented fq-kind" role="group" aria-label="'+esc(uiCopy('要看哪一種','Which records'))+'">'+[['all','全部','All'],['expense','支出','Expenses'],['deposit','存入','Deposits']].map(([k,z,e],i)=>'<button type="button" data-action="fundSearchKind" data-id="'+k+'" aria-pressed="'+(i===0)+'">'+esc(uiCopy(z,e))+'</button>').join('')+'</div>'+
+  '<div data-fq-out aria-live="polite"></div></div>');fundSearchRun()}
+function fundSearchRun(){const box=document.querySelector('.modal [data-fund-search]'),p=currentPet();if(!box||!p)return;
+ const q=box.querySelector('#fq-text').value.trim().toLowerCase(),kind=box.querySelector('.fq-kind [aria-pressed=true]')?.dataset.id||'all',cur=petCurrency(p);
+ const rows=owned('fund_transactions').filter(r=>(kind==='all'||r.kind===kind)&&(!q||[fundText(r)||'',r.occurred_on,String(Number(r.amount_minor)/100),formatMoney(r.amount_minor,cur)].join(' ').toLowerCase().includes(q)))
+  .sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
+ const exp=n24Sum(rows.filter(r=>r.kind==='expense')),dep=n24Sum(rows.filter(r=>r.kind==='deposit'));
+ box.querySelector('[data-fq-out]').innerHTML=rows.length?'<p class="caption" data-fq-count>'+esc(uiCopy('符合 '+rows.length+' 筆','Found '+rows.length))+(exp?' · '+esc(uiCopy('支出 ','Spent '))+'<span class="money-neg">−'+esc(formatMoney(exp,cur))+'</span>':'')+(dep?' · '+esc(uiCopy('存入 ','Saved '))+'<span class="money-pos">+'+esc(formatMoney(dep,cur))+'</span>':'')+'</p>'+
+   rows.slice(0,50).map(x=>row(x.kind==='deposit'?'💚':fundCatEmoji(fundParts(x).cat),fundText(x)||(x.kind==='deposit'?uiCopy('存入','Deposit'):uiCopy('支出','Expense')),x.occurred_on,'<span class="fund-amount '+(x.kind==='deposit'?'deposit':'expense')+'">'+(x.kind==='deposit'?'+':'−')+esc(formatMoney(x.amount_minor,cur))+'</span>'+editButton('editFund',x.id))).join('')+
+   (rows.length>50?'<p class="caption">'+esc(uiCopy('只顯示最近 50 筆，合計包含全部符合的紀錄。可以加關鍵字縮小範圍。','Showing the latest 50; totals include every match. Add a keyword to narrow it down.'))+'</p>':'')
+  :'<p class="caption" data-fq-count>'+esc(uiCopy('沒有符合的紀錄','No matching records'))+'</p>'}
+/* N2 */
+function n24GoalEta(){const p=currentPet(),goal=Number(p?.fund_target_minor||0),bal=moneyBalance();if(!p||!goal||bal>=goal)return '';
+ const rows=owned('fund_transactions').filter(r=>validDate(String(r.occurred_on))),today=localDate(),cur=petCurrency(p);if(!rows.length)return '';
+ const first=rows.reduce((m,r)=>r.occurred_on<m?r.occurred_on:m,today),span=Math.min(90,dayNumber(today)-dayNumber(first)+1);
+ if(span<14)return uiCopy('紀錄滿兩週後，這裡會估算大約什麼時候達成目標。','After two weeks of records, an estimate of when you reach the goal appears here.');
+ const from=addDays(today,-(span-1)),net=rows.filter(r=>r.occurred_on>=from&&r.occurred_on<=today).reduce((s,r)=>s+(r.kind==='deposit'?1:-1)*Number(r.amount_minor||0),0),monthly=Math.round(net/span*30/100)*100;
+ if(monthly<=0)return uiCopy('最近 '+span+' 天沒有淨存入，暫時估不出達成時間。','No net savings in the last '+span+' days, so there is no estimate yet.');
+ const months=Math.ceil((goal-bal)/monthly);if(months>240)return uiCopy('照最近的速度，要超過 20 年才會達成目標。','At the recent pace the goal is more than 20 years away.');
+ const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+months);
+ return uiCopy('照最近 '+span+' 天的速度（每月淨存入約 '+formatMoney(monthly,cur)+'），大約 '+d.getFullYear()+' 年 '+(d.getMonth()+1)+' 月達成目標。這只是估算。','At the pace of the last '+span+' days (about '+formatMoney(monthly,cur)+' net a month) you reach the goal around '+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'. This is only an estimate.')}
+function n24FundPaint(s){const p=currentPet();if(!p)return;const cur=petCurrency(p),today=localDate(),month=insightMonthKey(today),exps=insightExpenses();
+ const gb=s.querySelector('[data-action=fundGoal]');if(gb&&!gb.parentElement.querySelector('[data-goal-eta]')){const t=n24GoalEta();if(t){const el=document.createElement('p');el.className='caption';el.dataset.goalEta='';el.textContent=t;gb.before(el)}}
+ /* N3 */
+ const tot=s.querySelector('[data-fund-summary] .fs-total');if(tot&&!s.querySelector('[data-fs-week]')){const back=(new Date(today+'T12:00:00').getDay()-(dpRead().week==='mon'?1:0)+7)%7,start=addDays(today,-back),wk=n24Sum(exps.filter(r=>r.occurred_on>=start&&r.occurred_on<=today)),td=n24Sum(exps.filter(r=>r.occurred_on===today));
+  tot.insertAdjacentHTML('afterend','<p class="caption" data-fs-week>'+esc(uiCopy('本週 ','This week '))+n24Neg(wk,cur)+' · '+esc(uiCopy('今天 ','Today '))+n24Neg(td,cur)+'</p>')}
+ /* N4 */
+ const chips=s.querySelector('[data-ft] .ft-chips');if(chips&&!s.querySelector('[data-ft-year]')){const year=ftList().filter(t=>t.repeat!=='none').reduce((sum,t)=>{const per=t.repeat==='week'?52:t.repeat==='month'?12:1;return sum+ftMinor(t)*(Number(t.count)>0?Math.min(per,Number(t.count)):per)},0);
+  if(year>0)chips.insertAdjacentHTML('afterend','<p class="caption" data-ft-year>'+esc(uiCopy('固定支出一年大約 ','Recurring expenses come to about '))+n24Neg(year,cur)+esc(uiCopy('（平均每月 ',' a year (about '))+n24Neg(Math.round(year/12),cur)+esc(uiCopy('），依目前的設定估算。',' a month), estimated from the current settings.'))+'</p>')}
+ /* N5 */
+ const diff=s.querySelector('.fund-month .fund-diff');if(diff&&!s.querySelector('[data-fm-cat]')){const prevKey=fsPrevMonth(month),by=key=>{const m={};exps.filter(r=>insightMonthKey(r.occurred_on)===key).forEach(r=>{const c=fundParts(r).cat||uiCopy('未分類','Uncategorised');m[c]=(m[c]||0)+Number(r.amount_minor||0)});return m},a=by(month),b=by(prevKey);
+  if(Object.keys(b).length){const top=[...new Set([...Object.keys(a),...Object.keys(b)])].map(c=>[c,(a[c]||0)-(b[c]||0)]).filter(([,d])=>d).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]))[0];
+   if(top)diff.insertAdjacentHTML('afterend','<small class="fund-diff" data-fm-cat data-fs-vs="'+(top[1]>0?'up':'down')+'">'+esc(uiCopy('和上月比，變最多的是 ','Biggest change vs last month: ')+fundCatEmoji(top[0])+' '+top[0]+' '+(top[1]>0?'+':'−')+formatMoney(Math.abs(top[1]),cur))+'</small>')}}}
+/* N6 N7 N8 */
+let n24Act={pet:null,kind:'all'};
+function n24WalkPaint(s){const p=currentPet();if(!p)return;const ss=insightSessions(),streak=s.querySelector('[data-insight-panel=walk] [data-insight-streak]');
+ if(streak&&!s.querySelector('[data-act-month]')&&ss.length){const mk=insightMonthKey(localDate()),pk=fsPrevMonth(mk),mins=k=>insightMinutes(ss.filter(x=>insightMonthKey(x.day)===k).reduce((t,x)=>t+Number(x.duration_seconds||0),0)),cnt=k=>ss.filter(x=>insightMonthKey(x.day)===k).length,now=mins(mk),prev=mins(pk),d=now-prev;
+  const all=insightMinutes(ss.reduce((t,x)=>t+Number(x.duration_seconds||0),0)),long=ss.slice().sort((x,y)=>Number(y.duration_seconds||0)-Number(x.duration_seconds||0))[0],h=Math.floor(all/60),m=all%60;
+  streak.insertAdjacentHTML('afterend',(cnt(mk)||cnt(pk)?'<p data-act-month>'+esc(uiCopy('本月 '+cnt(mk)+' 次・'+now+' 分','This month: '+cnt(mk)+' sessions, '+now+' min'))+' <small data-fs-vs="'+(!cnt(pk)?'none':d>0?'up':d<0?'down':'same')+'">'+esc(!cnt(pk)?uiCopy('上個月沒有活動','No activity last month'):d===0?uiCopy('和上月一樣','Same as last month'):uiCopy('較上月 '+(d>0?'+':'−')+Math.abs(d)+' 分',(d>0?'+':'−')+Math.abs(d)+' min vs last month'))+'</small></p>':'')+
+   '<p class="caption" data-act-total>'+esc(uiCopy('累計 '+ss.length+' 次・共 '+(h?h+' 小時 ':'')+m+' 分','All time: '+ss.length+' sessions, '+(h?h+' h ':'')+m+' min')+' · '+uiCopy('最長一次 '+insightMinutes(long.duration_seconds)+' 分（'+shortMd(long.day)+'）','longest '+insightMinutes(long.duration_seconds)+' min ('+shortMd(long.day)+')'))+'</p>')}
+ if(n24Act.pet!==p.id)n24Act={pet:p.id,kind:'all'};
+ const kinds=[...new Set(owned('walk_sessions').map(activityOf))],head=s.querySelector('[data-action=activityPeriod]')?.closest('.section-row');
+ if(head&&kinds.length>1&&!s.querySelector('[data-act-filter]')){head.insertAdjacentHTML('afterend','<div class="segmented act-filter" data-act-filter role="group" aria-label="'+esc(uiCopy('只看哪一種活動','Show which activity'))+'">'+[['all','全部','All'],...Object.entries(ACTIVITY).filter(([k])=>kinds.includes(k)).map(([k,[em,l]])=>[k,em+' '+(typeof dataLabel==='function'?dataLabel(l):l),em+' '+(typeof dataLabel==='function'?dataLabel(l):l)])].map(([k,z,e])=>'<button type="button" data-action="actFilter" data-id="'+k+'" aria-pressed="'+(n24Act.kind===k)+'">'+esc(uiCopy(z,e))+'</button>').join('')+'</div><p class="caption" data-act-filter-count hidden></p>')}
+ const bar=s.querySelector('[data-act-filter]');if(!bar)return;if(n24Act.kind!=='all'&&!kinds.includes(n24Act.kind))n24Act.kind='all';
+ bar.querySelectorAll('button').forEach(b=>{const on=String(b.dataset.id===n24Act.kind);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on)});
+ let shown=0;s.querySelectorAll('[data-action=activityEdit]').forEach(b=>{const r=meta.state.walk_sessions.find(x=>x.id===b.dataset.id),e=b.closest('.entry');if(!r||!e)return;const hide=n24Act.kind!=='all'&&activityOf(r)!==n24Act.kind;if(e.hidden!==hide)e.hidden=hide;if(!hide)shown++});
+ const c=s.querySelector('[data-act-filter-count]');if(c){const t=n24Act.kind==='all'?'':uiCopy('顯示 '+shown+' 筆','Showing '+shown);if(c.textContent!==t)c.textContent=t;if(c.hidden!==!t)c.hidden=!t}}
+/* N10 */
+function vqKey(p=currentPet()){return 'pawdays-vet-questions:'+appearanceScope()+':'+(p?.id||'')}
+function vqList(p=currentPet()){try{const v=JSON.parse(localStorage.getItem(vqKey(p))||'[]');return Array.isArray(v)?v.map(x=>cpText(x,VQ_LEN)).filter(Boolean).slice(0,VQ_MAX):[]}catch{return []}}
+function vqRow(i,v){return '<div class="vq-row"><input class="input" name="q.'+i+'" maxlength="'+VQ_LEN+'" value="'+esc(v||'')+'" aria-label="'+esc(uiCopy('想問的事 '+(i+1),'Question '+(i+1)))+'" placeholder="'+esc(uiCopy('例：這個藥要吃多久？','e.g. How long should this medicine continue?'))+'"></div>'}
+function vetQuestionsSheet(){const p=currentPet();if(!p)return;const list=vqList(p);
+ modal(uiCopy('想問獸醫的事','Questions for the vet'),'<form data-form="vetQuestions" data-pet="'+esc(p.id)+'"><p class="caption">'+esc(uiCopy('平常想到就先記下來，打開「看診準備包」時會自動帶入。只存在這台裝置。要刪掉某一題，把文字清空再保存。','Note questions as they come up; they are added to the vet visit pack automatically. Kept on this device only. To remove one, clear its text and save.'))+'</p>'+
+  '<div data-vq-rows>'+Array.from({length:Math.max(1,list.length)},(_,i)=>vqRow(i,list[i])).join('')+'</div>'+
+  '<button type="button" class="button outline wide vq-add" data-action="vqAdd"'+(list.length>=VQ_MAX?' hidden':'')+'>'+esc(uiCopy('＋ 再新增一題','＋ Add another'))+'</button>'+
+  '<button type="submit" class="button wide">'+esc(uiCopy('保存','Save'))+'</button></form>')}
+function vqAdd(){const f=document.querySelector('.modal form[data-form=vetQuestions]'),box=f?.querySelector('[data-vq-rows]');if(!box)return;const rows=box.querySelectorAll('input'),last=rows[rows.length-1];
+ if(last&&!last.value.trim()){toast(uiCopy('先把這一題寫完，再按＋新增下一題','Finish this question first, then tap ＋ for the next one'),'error');last.focus();return}
+ if(rows.length>=VQ_MAX)return;box.insertAdjacentHTML('beforeend',vqRow(rows.length));box.lastElementChild.querySelector('input').focus();if(rows.length+1>=VQ_MAX)f.querySelector('[data-action=vqAdd]').hidden=true}
+function vetQuestionsSubmit(form){const p=currentPet();if(!p||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
+ const out=[];for(const el of form.querySelectorAll('[data-vq-rows] input')){const v=cpText(el.value,VQ_LEN);if(v&&!out.includes(v))out.push(v)}
+ try{if(out.length)localStorage.setItem(vqKey(p),JSON.stringify(out.slice(0,VQ_MAX)));else localStorage.removeItem(vqKey(p))}catch{throw Error(uiCopy('這台裝置無法保存設定','This device cannot save settings'))}
+ close();toast(out.length?uiCopy('已保存 '+out.length+' 題，看診準備包會自動帶入','Saved '+out.length+'; they will appear in the vet pack'):uiCopy('已清空想問的事','Questions cleared'),'success');render()}
+function vqAddToShare(sheet){const ta=sheet?.querySelector('#care-handoff-text');if(!ta)return;const list=vqList();if(!list.length)return;const lines=ta.value.split('\n'),h=lines.findIndex(l=>/^【(想問獸醫的問題|Questions for the vet)/.test(l));if(h<0)return;
+ const add=list.map(q=>'• '+q).filter(l=>!lines.includes(l));if(add.length){lines.splice(h+1,0,...add);ta.value=lines.join('\n')}}
+/* English mode: the two batch-21 labels also appear in the health check sheet text; translate them there too (found by GPT's 11/10 sweep). */
+function n24SheetEnglish(sheet){if(!isEnglishUI()||!sheet)return;const fix=t=>t.replace(/^(\s*(?:[•·\-]\s*)?)(主人感覺的程度|和進食的關係)(?=\s*(?:[:：]|\(|$))/gm,(m,pre,k)=>pre+B21_EN[k]);const ta=sheet.querySelector('#care-handoff-text');if(ta&&/主人感覺的程度|和進食的關係/.test(ta.value))ta.value=fix(ta.value);
+ const w=document.createTreeWalker(sheet,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(/主人感覺的程度|和進食的關係/.test(n.nodeValue))n.nodeValue=fix(n.nodeValue)}
+const n24BaseEnhance=enhanceShareSheet;enhanceShareSheet=function(sheet,...rest){try{vqAddToShare(sheet);n24SheetEnglish(sheet)}catch(e){insightReport(e)}return n24BaseEnhance(sheet,...rest)};
+const n24BasePurge=b12PurgePetPrefs;b12PurgePetPrefs=function(){n24BasePurge();try{const pre='pawdays-vet-questions:'+appearanceScope()+':',ids=new Set(meta.state.pets.map(p=>p.id)),drop=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||'';if(k.startsWith(pre)&&!ids.has(k.slice(pre.length)))drop.push(k)}drop.forEach(k=>localStorage.removeItem(k))}catch{}};
+function n24HealthPaint(s){const p=currentPet(),grid=s.querySelector('[data-cl-tools=top] .cl-tools');if(!p||!grid)return;const n=vqList(p).length,sub=n?uiCopy('已記 '+n+' 題',n+' noted'):uiCopy('想到先記下來','Note them as they come up');
+ let b=grid.querySelector('[data-action=vetQuestions]');if(!b){b=document.createElement('button');b.type='button';b.className='button outline cl-tile';b.dataset.action='vetQuestions';b.dataset.clTile='';b.innerHTML='<span class="cl-ic">❓ </span>'+esc(uiCopy('想問獸醫的事','Vet questions'))+'<span class="cl-sub"><span class="cl-sr"> · </span><span data-vq-sub></span></span>';const sup=grid.querySelector('[data-action=supplyOpen]');if(sup)sup.before(b);else grid.append(b)}
+ const el=b.querySelector('[data-vq-sub]');if(el.textContent!==sub)el.textContent=sub}
+/* N11 N12 */
+async function cpShare(){const text=cpLines();if(!text){toast(uiCopy('還沒有已保存的內容，請先填寫並按「保存照護檔案」','Nothing saved yet. Fill it in and tap “Save care profile” first.'),'error');return}
+ const full=(currentPet()?.name||'')+'\n'+text;
+ if(navigator.share){try{await navigator.share({text:full});return}catch(e){if(e?.name==='AbortError')return}}
+ try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(full);toast(uiCopy('已複製照護檔案文字，可以貼到 LINE 或備忘錄','Care profile copied; paste it into a message or notes'),'success')}
+ catch{toast(uiCopy('這個瀏覽器不能自動複製，請改從「照護交接卡」複製','This browser cannot copy automatically. Copy it from the pet sitter card instead.'),'error')}}
+function cpJump(){const f=document.querySelector('.modal form[data-form=careProfile]');if(!f)return;const q=[...f.querySelectorAll('fieldset.cp-q')].find(x=>!x.querySelector('input:checked'));
+ if(!q){toast(uiCopy('每一題都填過了','Every question is answered'),'success');return}const d=q.closest('details');if(d)d.open=true;q.scrollIntoView({block:'center'});q.querySelector('input')?.focus({preventScroll:true})}
+function n24ModalPaint(){const f=document.querySelector('.modal form[data-form=careProfile]');if(f&&!f.querySelector('[data-action=cpShare]')){
+  const total=f.querySelectorAll('fieldset.cp-q').length,left=[...f.querySelectorAll('fieldset.cp-q')].filter(x=>!x.querySelector('input:checked')).length;
+  if(left)f.querySelector('.caption')?.insertAdjacentHTML('afterend','<button type="button" class="button outline wide cp-jump" data-action="cpJump">'+esc(uiCopy('跳到還沒填的第一題（還有 '+left+' 題）','Go to the first unanswered question ('+left+' left)'))+'</button>');
+  f.querySelector('button[type=submit]')?.insertAdjacentHTML('afterend','<button type="button" class="button outline wide" data-action="cpShare">'+esc(uiCopy('📤 分享或複製照護檔案','📤 Share or copy the care profile'))+'</button><p class="caption">'+esc(uiCopy('分享的是已經保存的內容；剛改的要先按保存。','Shares what is already saved; save new changes first.'))+'</p>')}
+ const ef=document.querySelector('.modal form[data-form=activityEdit]');if(ef&&!ef.querySelector('[data-action=activityRepeat]'))ef.querySelector('button[type=submit]')?.insertAdjacentHTML('afterend','<button type="button" class="button outline wide" data-action="activityRepeat" data-id="'+esc(ef.dataset.id)+'">'+esc(uiCopy('📋 今天再記一筆一樣的','📋 Log the same again today'))+'</button>')}
+/* N9 */
+function activityRepeat(id){const p=currentPet(),r=meta.state.walk_sessions.find(x=>x.id===id&&x.pet_id===p?.id);if(!r)throw Error(uiCopy('紀錄不存在或不屬於目前毛孩','This record was not found for the current pet'));
+ close();activityModal();const f=document.querySelector('.modal form[data-form=activityManual]');if(!f)return;
+ if(f.elements.activity_type)f.elements.activity_type.value=activityOf(r);f.elements.minutes.value=String(Math.min(600,Math.max(1,Math.round(Number(r.duration_seconds)/60))));if(f.elements.note)f.elements.note.value=r.note||'';
+ toast(uiCopy('已帶入那一筆的內容，日期是今天；確認後按保存','Filled in from that entry with today’s date; check it and save'),'info')}
+/* N13 */
+function n24HomePaint(s){const p=currentPet(),grid=s.querySelector('.pet-date-grid');if(!p||!grid||s.querySelector('[data-milestone]')||isMemorialPet(p)||!validDate(String(p.joined_on)))return;
+ const days=Math.max(1,dayNumber(localDate())-dayNumber(p.joined_on)+1),next=N24_MS.find(m=>m>=days);if(!next||next-days>7)return;
+ grid.insertAdjacentHTML('afterend','<p class="milestone" data-milestone role="status">'+esc(next===days?uiCopy('🎉 今天是和 '+p.name+' 相伴的第 '+next.toLocaleString('zh-TW')+' 天！','🎉 Today is day '+next.toLocaleString('en-US')+' together with '+p.name+'!'):uiCopy('🎈 再 '+(next-days)+' 天，就相伴滿 '+next.toLocaleString('zh-TW')+' 天','🎈 '+(next-days)+' days until '+next.toLocaleString('en-US')+' days together'))+'</p>')}
+/* N14 N15 */
+function n24MonthsAgo(n){const t=new Date(localDate()+'T12:00:00'),d=new Date(t);d.setDate(1);d.setMonth(d.getMonth()-n);d.setDate(t.getDate());return d.getDate()===t.getDate()?localDate(d):''}
+function n24DiaryPaint(s){const p=currentPet();if(!p)return;const today=localDate(),items=owned('diary_entries').filter(d=>validDate(String(d.occurred_on)));
+ const heads=[...s.querySelectorAll('.section-row')].filter(r=>!r.closest('[data-on-this-day]')),head=heads.find(r=>/回憶時間軸|Memory timeline/.test(r.textContent))||heads.pop();if(!head)return;
+ if(!s.querySelector('[data-on-this-day]')){const m1=n24MonthsAgo(1),m6=n24MonthsAgo(6),hits=[];
+  for(const d of items){if(d.occurred_on>=today)continue;const y=Number(today.slice(0,4))-Number(d.occurred_on.slice(0,4));
+   const label=d.occurred_on.slice(5)===today.slice(5)&&y>=1?uiCopy(y+' 年前的今天',y===1?'A year ago today':y+' years ago today'):d.occurred_on===m6?uiCopy('半年前的今天','Six months ago today'):d.occurred_on===m1?uiCopy('一個月前的今天','A month ago today'):'';if(label)hits.push([d,label])}
+  hits.sort((a,b)=>String(b[0].occurred_on).localeCompare(String(a[0].occurred_on)));
+  if(hits.length)head.insertAdjacentHTML('beforebegin','<div data-on-this-day>'+section(uiCopy('📅 那時候的今天','📅 On this day'))+hits.slice(0,5).map(([d,label])=>row(moodIcon[d.mood]||'🐾',String(d.note||'').slice(0,60)||uiCopy('（沒有文字）','(no text)'),label+' · '+d.occurred_on)).join('')+'</div>')}
+ if(!s.querySelector('[data-mood-month]')){const mk=insightMonthKey(today),mine=items.filter(d=>insightMonthKey(d.occurred_on)===mk);
+  if(mine.length){const cnt={};mine.forEach(d=>{const k=Object.hasOwn(N24_MOOD,d.mood)?d.mood:'other';cnt[k]=(cnt[k]||0)+1});
+   head.insertAdjacentHTML('afterend','<p class="caption" data-mood-month>'+esc(uiCopy('本月心情：','Moods this month: ')+Object.keys(N24_MOOD).filter(k=>cnt[k]).map(k=>moodIcon[k]+' '+uiCopy(N24_MOOD[k][0],N24_MOOD[k][1])+' '+cnt[k]).join(' · ')+uiCopy('（共 '+mine.length+' 篇）',' ('+mine.length+' entries)'))+'</p>')}}}
+function n24Paint(){const s=document.getElementById('screen');if(!s||!meta.state?.pets?.length)return;
+ if(meta.tab==='fund')n24FundPaint(s);else if(meta.tab==='walk')n24WalkPaint(s);else if(meta.tab==='health')n24HealthPaint(s);else if(meta.tab==='home')n24HomePaint(s);else if(meta.tab==='diary')n24DiaryPaint(s);n24ModalPaint()}
+const n24BaseAction=handleAction;handleAction=async function(action,id,...rest){
+ if(action==='fundSearch')return fundSearchSheet();
+ if(action==='fundSearchKind'){document.querySelectorAll('.modal .fq-kind button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id)));return fundSearchRun()}
+ if(action==='actFilter'){n24Act={pet:currentPet()?.id||null,kind:String(id||'all')};return n24Paint()}
+ if(action==='vetQuestions')return vetQuestionsSheet();if(action==='vqAdd')return vqAdd();
+ if(action==='cpShare')return cpShare();if(action==='cpJump')return cpJump();if(action==='activityRepeat')return activityRepeat(id);
+ return n24BaseAction(action,id,...rest)};
+const n24BaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='vetQuestions')return vetQuestionsSubmit(form);return n24BaseSubmit(form,submitter)};
+document.addEventListener('input',e=>{if(e.target?.id==='fq-text')try{fundSearchRun()}catch(err){insightReport(err)}});
+const n24BaseFundPanel=insightFundPanel;insightFundPanel=function(...a){const h=n24BaseFundPanel.apply(this,a);return owned('fund_transactions').length?h.replace('<div class="insight-actions">','<div class="insight-actions"><button type="button" class="button outline" data-action="fundSearch">'+esc(uiCopy('搜尋紀錄','Search records'))+'</button>'):h};
+FI_SETS.fund.push(['fundSearch','🔎']);
+const n24BasePaint=b13Paint;b13Paint=function(root){n24BasePaint(root);try{n24Paint()}catch(e){insightReport(e)}};
+(function(){if(document.getElementById('n24-css'))return;const s=document.createElement('style');s.id='n24-css';s.textContent=
+ ':root:root :is(.fund-bar-value,.fund-pie-legend small,.insight-bar-value).money-neg{color:var(--money-neg)}#screen .entry[hidden]{display:none!important}.fq-kind{margin:10px 0}.act-filter{margin:0 0 10px}.vq-row{margin-bottom:8px}:root:root .modal .vq-add,:root:root .modal .cp-jump{margin:2px 0 10px;min-height:44px}'+
+ '.milestone{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--btn-tint);color:var(--green);font-weight:800;text-align:center}'+
+ '[data-fm-cat]{margin-top:-6px}[data-act-month]{margin:6px 0 2px}[data-act-total]{margin:0 0 4px}[data-on-this-day]{margin-bottom:12px}';document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;
