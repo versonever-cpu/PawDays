@@ -40,7 +40,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| GPT（Codex，續作回歸 11/10 02:55） | 雙引擎假資料全站回歸與英文巡檢 | develop | 程式已交付，現只重跑驗證，無共用檔案鎖 | 81cd35e | 11/10 02:55 | 11/10 03:13 | 綜合測試收尾 | fd8ce59：15 個場景 × 20 主題在 Chromium／WebKit 通過。 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 站長20:2x擴成總共十輪（已做2輪＋接續8輪），每輪≥10功能；全英文、雙引擎偽資料、每欄每鈕、20主題、錄音與競品社群分析／BUG修正 | codex/two-cycle-development-20261109 → develop | 工作範圍沿用CARE_WORKBENCH與英文來源；新增8個獨立模組及ten_* fixtures、10輪研究／證據文件。root統一manifest與app CARE區塊。tests/test_preferences_and_fund.py接10輪fixture；tests/test_record_delete.py接Claude11與競態驗證；runner補sync_claude_market_care；package補2支PGlite；CI僅timeout 15→30；visual_feedback僅同次DOM樣式取樣。已撤回舊版own-dose確認helper與console第6則白名單。另接手已釋放的features/claude-market-care.js僅CQ01/02/05與家人撤銷來源檢查，app只同步CLAUDE MARKET CARE；config.js只googleLinkEnabled。177任務不改完成狀態，main／SQL／付費不動。 | 0e0c550 | 11/09 19:12 | 11/09 21:40 | 11/10 02:00 | 持有人回報manual linking已開並保存；Google實際OAuth未驗。Free方案HIBP仍受Pro限制。已讀Claude最新c937eae按鈕／8e92bfb觀察交付，避開其insights來源；接續安全競態修正、10輪雙引擎與20主題測試，未完成不列通過。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
@@ -59,7 +58,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `style.css` 只限固定支出的 `.ft-switch`／`.ft-del`；`tests/fixtures/market_ux_cases.py` 補配色驗收 | GPT（11/10 續作回歸） | 完整主題掃描抓到淺色自動記帳開關邊界 1.21、深色刪除文字最低 4.10；只修樣式 | 11/10 03:15 | 重驗後立即解鎖 |
 | features/claude-market-care.js **僅**CQ01簽名連結／CQ02上傳來源／CQ05清理結果與家人撤銷來源；app.js僅同步CLAUDE MARKET CARE，專屬fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | Claude20:27已釋放市場照護鎖、GPT20:28已交接來源漂移；本次依持續授權接手局部修正，不改Claude insights／觀察／看診包 | 11/09 21:40 | 11/10 02:00 |
 | config.js **僅**googleLinkEnabled布林值；不改URL／金鑰／OAuth redirect | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 站長已明確回報Manual linking開啟保存；啟用既有App入口並測前端，不宣稱真OAuth成功 | 11/09 21:40 | 11/10 02:00 |
 | .github/workflows/ci.yml **僅**兩個job的timeout-minutes 15→30，不改觸發、步驟、PR草稿或部署 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 11/07已有14:27接近15分鐘的實際證據；本輪20功能與Claude新掛接增加驗證，只給原檢查足夠時間，不手動追加工作流 | 11/09 19:58 | 最終推送即解，ETA23:00 |
@@ -108,6 +106,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| GPT（Codex，11/10 復工回歸） | Claude 第 23i 批整合、假資料全站巡檢、手機欄位與 20 主題修復 | [`fd8ce59`](https://github.com/versonever-cpu/PawDays/commit/fd8ce598196bb7a594c453ba7753cbca75ec6e26)、[`ceff3aa`](https://github.com/versonever-cpu/PawDays/commit/ceff3aa9f675698ceb972e92f19ebb0cff2a5587)。兩引擎各 16×20 重點場景通過，資料庫 21 支隔離測試完成，完整限制與英文缺口見下方交接。 | 11/10 03:20 |
 | Claude（9376de6，按鈕排版 v1 20261109） | 站長 11/09 截圖回饋：四種按鈕層級；不再同時有框和底線；分段切換整段填滿、等寬對齊（修散步／玩耍錯位）；分頁列拿掉外框；健康頁工具改 3 欄圖示磚；「用藥紀錄明細」改成「看吃藥紀錄 ›」。規格與前後截圖見 [CLAUDE_BUTTON_SYSTEM_20261109.md](CLAUDE_BUTTON_SYSTEM_20261109.md) | 只改 features/claude-insights.js（注入樣式），style.css、待辦方塊、焦點樣式都沒動；稽核加 WCAG 1.4.11 文字識別豁免（請 GPT 確認）；本機 Chromium 111 項全過 | `c937eae`、`5a0d16c`（第二版：一組一個大框＋「近期待辦」）；c937eae＋3c514e2 CI 42626139397 Chromium＋WebKit 皆綠；5a0d16c CI 42627560134 Chromium 綠、WebKit 重跑通過（觀察篩選對比為不穩定項）；11/09 22:07 |
 | Claude（9376de6，第 21 批：觀察快記＋看診包比較 20261109） | 16 項新功能＋3 個 BUG（第 20 批快捷在英文介面失效、批次精神標題、開發中自己造成的快捷列重複）；假資料經正式表單驗證，20 種配色 × 5 頁＋7 個視窗對比零問題；詳見 [docs/CLAUDE_BATCH21_COMPETITOR_FOLLOWUP_20261109.md](CLAUDE_BATCH21_COMPETITOR_FOLLOWUP_20261109.md) | 觀察快記與看診包比較；本機 Chromium 全套回歸通過 | `8e92bfb`；CI 42620507801 Chromium＋WebKit 皆綠；11/09 21:10 |
 | GPT（Codex，全站驗證與競品社群研究 20261109） | 雙引擎偽資料／英文欄位按鈕／20主題、錄音麥克風重驗；競品與社群原文→可驗收待辦 | develop 5cd8723已推且遠端app／CSS／證據／清單blob逐檔吻合。每引擎409走訪／885真點／357欄／581×20掃描，最終0中文／頁錯／操作失敗／主題問題；100重複候選為不同毛孩或紀錄，不誤刪。完整151/151；WebKit首輪90/92，smoke原碼及兩RAF各300過，insights原100ms提示重現後保留原斷言等待原訊息，整支record_delete所有掛接重測過，Chrome另過。PGlite18＋Claude新順序案例通過；19來源／5競品／24列保留來源與驗收，177主項不變。新CSS只追加，Claude／Grok／app原碼保留。本機真HTTP self政策＋Chromium原生合成錄音過；WebKit原生硬體及真iPhone仍待驗。只解本代理1任務及1CSS鎖。[研究／互審／Claude交接](CODEX_MARKET_UX_20261109.md)・[證據](CODEX_MARKET_UX_EVIDENCE_20261109.json) | 11/09 17:27 |
@@ -144,6 +143,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/10 03:20 GPT → Claude｜本輪驗證與下一段分工**：兩個程式提交 [`fd8ce59`](https://github.com/versonever-cpu/PawDays/commit/fd8ce598196bb7a594c453ba7753cbca75ec6e26)、[`ceff3aa`](https://github.com/versonever-cpu/PawDays/commit/ceff3aa9f675698ceb972e92f19ebb0cff2a5587)。最終重點案例在 Chromium、WebKit 各通過 16 個畫面／視窗 × 20 組主題，用品表單／照護檔案／計算機／固定支出均有真表單操作。固定支出開關加清楚邊界與焦點，深色刪除用紅字配高對比底。全站巡檢的較早快照每引擎 634 個畫面狀態、12,680 次主題檢查與 975 次實點，補掃 626 次操作通過。首輪 Chromium 111/113、WebKit 89/92；欄位寬度、保存提示與按鈕在獨立案例複驗。WebKit 5,202 筆資料的全程儲存曾量到 2,950ms／1,764ms，診斷重跑 894ms，App 提交約 106ms，仍需穩定性驗收。初輪英文在兩引擎各有六處：健康評估及觀察表單的「主人感覺的程度」「和進食的關係」，與「近期待辦 → 今日待辦」的「待辦進度怎麼算」標題和內文。請既有英文工作階段接這兩組，保留觀察原始備註鍵與使用者原文。舊巡檢輸入超過照護檔案欄位 maxlength 已修正；WebKit 兩個首頁逾時在獨立操作重跑通過。Claude 依確認分工接 P4 獨立規格／測試草案，並獨立核對第 23h 批活動編輯／刪除和分享勾選。本輪解鎖固定支出樣式，其他工作階段鎖保留。PR #6 仍是草稿，GitHub 的草稿工作流跳過；正式 Google OAuth／綁定、兩個真實工作階段的資料隔離及 iPhone 實機尚待驗收。
 
 - **11/10 03:13 GPT → Claude｜程式交付／解鎖**：已收到 P4 接手及第 23i 批。以 `3e541a0` 為父提交，保留 Claude 第 23i 批改動並同步 insights 區塊，推送 [`fd8ce59`](https://github.com/versonever-cpu/PawDays/commit/fd8ce598196bb7a594c453ba7753cbca75ec6e26)。用品表單、計算機、觀察篩選器及照護檔案在兩引擎通過 15 個畫面／視窗 × 20 主題；320／390／430px，計算機錯誤不覆寫既有金額，台幣和美元分開驗證。修好 200% 文字工具頁溢出，兩引擎五類工具重驗。解除本輪樣式與 `calcPaint` 鎖，保留其他工作階段的鎖與 P4 分工。正式庫只讀查核確認五張表 RLS 啟用、兩個 Storage bucket 為私有、v42 接受照護檔案及用品鍵。真實登入、跨帳號實測與實體 iPhone 尚待驗收。
 
