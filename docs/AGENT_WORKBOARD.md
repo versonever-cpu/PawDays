@@ -84,6 +84,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `features/english-native-strings.js` 四組顯示文案、`app.js` 對應英文生成區、英文回歸測試 | Codex G02 | 先修六處英文殘留；若有未推的同鍵變更，整合時逐鍵合併 | 11/10 03:50 | 定向驗證後 |
 | features/claude-market-care.js **僅**CQ01簽名連結／CQ02上傳來源／CQ05清理結果與家人撤銷來源；app.js僅同步CLAUDE MARKET CARE，專屬fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | Claude20:27已釋放市場照護鎖、GPT20:28已交接來源漂移；本次依持續授權接手局部修正，不改Claude insights／觀察／看診包 | 11/09 21:40 | 11/10 02:00 |
 | config.js **僅**googleLinkEnabled布林值；不改URL／金鑰／OAuth redirect | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 站長已明確回報Manual linking開啟保存；啟用既有App入口並測前端，不宣稱真OAuth成功 | 11/09 21:40 | 11/10 02:00 |
 | .github/workflows/ci.yml **僅**兩個job的timeout-minutes 15→30，不改觸發、步驟、PR草稿或部署 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 11/07已有14:27接近15分鐘的實際證據；本輪20功能與Claude新掛接增加驗證，只給原檢查足夠時間，不手動追加工作流 | 11/09 19:58 | 最終推送即解，ETA23:00 |
