@@ -62,9 +62,24 @@ with tempfile.TemporaryDirectory() as td:
                     for tab,act,i,click in SHEETS:
                         if pid!=A and act in ('supplyOpen','anniversarySettings'):continue
                         go(pid,tab,act,i,click);bad=ev(CHECK);assert not bad,(width,pid[:2],tab,act,bad)
-            # odd chip counts: the last chip spans the row instead of leaving a hole
-            go(A,'health','vetQuestions');w=ev("(()=>{const b=[...document.querySelectorAll('.modal [data-vq-suggest] button')];return [b.length,b.at(-1).getBoundingClientRect().width,b[0].getBoundingClientRect().width]})()")
-            assert w[0]%2==0 or w[1]>w[2]*1.8,w
+            # Odd chip counts may split across balanced rows. Check the layout rather than the row count.
+            go(A,'health','vetQuestions')
+            widths=ev("""()=>{
+              const group=document.querySelector('.modal [data-vq-suggest]');
+              const bounds=group.getBoundingClientRect(),style=getComputedStyle(group),rows=new Map();
+              const left=bounds.left+parseFloat(style.paddingLeft)+parseFloat(style.borderLeftWidth);
+              const right=bounds.right-parseFloat(style.paddingRight)-parseFloat(style.borderRightWidth);
+              for(const button of group.querySelectorAll('button')){
+                const rect=button.getBoundingClientRect(),line=Math.round(rect.top);
+                if(!rows.has(line))rows.set(line,[]);
+                rows.get(line).push(rect);
+              }
+              return [...rows.values()].map(line=>[
+                Math.abs(line[0].left-left),Math.abs(line.at(-1).right-right),
+                Math.max(...line.map(rect=>rect.width))-Math.min(...line.map(rect=>rect.width))
+              ]);
+            }""")
+            assert widths and all(max(row)<=4 for row in widths),widths
             # rainbow pet: totals instead of "last 7 days", no "today's count" on the health page
             go(C,'walk');g=page.locator('#screen [data-m27-walk]').inner_text();assert '4 次' in g and '一起活動的全部紀錄' in g and '最近 7 天' not in g,g
             assert '在紀念模式中' in page.locator('#screen').inner_text()
@@ -82,7 +97,7 @@ with tempfile.TemporaryDirectory() as td:
             # English
             ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');0");go(C,'walk');assert 'Everything you did together' in page.locator('#screen [data-m27-walk]').inner_text()
             ev("localStorage.removeItem('pawdays-locale:'+appearanceScope());0")
-            print('PASS multi-pet audit: 44px switches and checkbox rows, equal-width chip and button rows (390/320px, three pets), odd last chip spans the row, rainbow-pet walk totals and health wording, other pets unchanged, pre-1990 dates refused in supply and activity edit, English')
+            print('PASS multi-pet audit: 44px switches and checkbox rows, equal-width chip and button rows (390/320px, three pets), odd chip counts fill every row, rainbow-pet walk totals and health wording, other pets unchanged, pre-1990 dates refused in supply and activity edit, English')
             print('NOT TESTED: real iPhone, cloud accounts and WebKit locally (CI)')
             assert not errors,errors
             browser.close()
