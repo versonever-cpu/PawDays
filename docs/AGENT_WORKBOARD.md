@@ -85,6 +85,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `app.js` 產生區塊與 `features/claude-insights.js` 的 `eqPaint` 尺寸監聽，`tests/fixtures/claude_even_rows_cases.py` 相關測試 | GPT（基金本週總覽） | 最新整合 WebKit 回歸遇到 ResizeObserver 迴圈，依交接協作修正 | 11/10 22:03 | 回歸後 |
 | `app.js`、`features/claude-insights.js` 僅基金快捷金額、週月統計與流水帳入口，`style.css` 僅本輪專用選擇器 | GPT（基金本週總覽） | 站長 11/10 晚間基金回饋與 15 項開發 | 11/10 21:37 | 本輪推送後 |
 | features/claude-market-care.js **僅**CQ01簽名連結／CQ02上傳來源／CQ05清理結果與家人撤銷來源；app.js僅同步CLAUDE MARKET CARE，專屬fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | Claude20:27已釋放市場照護鎖、GPT20:28已交接來源漂移；本次依持續授權接手局部修正，不改Claude insights／觀察／看診包 | 11/09 21:40 | 11/10 02:00 |
 | config.js **僅**googleLinkEnabled布林值；不改URL／金鑰／OAuth redirect | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 站長已明確回報Manual linking開啟保存；啟用既有App入口並測前端，不宣稱真OAuth成功 | 11/09 21:40 | 11/10 02:00 |
