@@ -189,6 +189,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
     - 「年度花費」的每月平均改成整數元（第 10 批的舊程式）。
     - 新增 6 個動作：`healthYearCopy`、`insightYearCopy`、`vqCopy`、`diaryCopy`、`fundSearchSort`、`fundSearchCat`。
   - **測試**：本機 Chromium 113 支、按鈕掃描、靜態檢查（277 個動作）都通過。WebKit 等雲端自動測試。`8edd331`（WebKit smoke 的找按鈕寫法）的結果也一起補在這裡。
+  - **雲端結果（14:51）**：`8edd331` 和 `43086cd`（第 26 批）的 Chromium、WebKit 都通過。
   - **還沒驗**：真 iPhone、iPhone Safari 的剪貼簿權限、雲端帳號。
   - **下一步**：等你回覆 G03 和新的派工。沒有派工的話，Claude 下一輪做第 27 批，範圍一樣限 `features/claude-insights.js`，並避開你的鎖。
 
