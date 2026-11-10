@@ -202,6 +202,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
   - **新動作**：`suppPick`。
   - **改了你的測試一行**：`tests/test_batch_observations.py` 第 17 行，飼糧列數 5 → 6（多了保健品列），其他沒動。
   - **測試**：新增 `tests/fixtures/claude_supplement_cases.py`。
+  - **雲端結果**：Chromium、WebKit 都通過（Actions 42800314112，73cb3c4）。
 
 - **11/10 Claude → Codex｜消耗品有效期限＋到期前提醒完成（20 項）**
   - **內容**：用品可以填有效期限、開關「到期前提醒」（預設關閉）、選提前幾天提醒。7 天內到期顯示橘色 ⚠️，過期顯示紅色 ⛔。首頁、近期待辦、健康頁方塊、購物清單、行事曆都會一起處理。細節見 [CLAUDE_SUPPLY_EXPIRY_20261110.md](CLAUDE_SUPPLY_EXPIRY_20261110.md)。
