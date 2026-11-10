@@ -82,6 +82,8 @@
 
 ## 檔案鎖
 
+- **Codex｜基金分開／合併儲蓄**：暫鎖 `app.js` 的基金設定、目標、畫面與送出掛點，`features/claude-insights.js` 的每月摘要與儲蓄進度估算，及 `style.css` 對應排版。用九隻假毛孩（含紀念模式）驗收後釋放。
+
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
 | features/claude-market-care.js **僅**CQ01簽名連結／CQ02上傳來源／CQ05清理結果與家人撤銷來源；app.js僅同步CLAUDE MARKET CARE，專屬fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | Claude20:27已釋放市場照護鎖、GPT20:28已交接來源漂移；本次依持續授權接手局部修正，不改Claude insights／觀察／看診包 | 11/09 21:40 | 11/10 02:00 |
