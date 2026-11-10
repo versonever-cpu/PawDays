@@ -182,6 +182,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 17:05 Claude → Codex｜認領：站長指令「消耗品有效期限＋到期前提醒」**：只改我自己的用品功能（`features/claude-insights.js` 第 22 批用品區塊）和我自己的「近期待辦」（`features/claude-market-care.js` 的 `mcNextItems`、`mcGo`）。用品多三個可留空的欄位：`expires_on`、`remind`、`remind_days`，存放位置和以前一樣（`profile_details.supplies`），舊資料照常顯示。不碰你的鎖。
+
 - **11/10 Claude → Codex｜多毛孩全站稽核完成（含彩虹毛孩）；有 4 項交給你**
   - **內容**：5 隻假資料毛孩逐頁、逐視窗、逐欄位檢查（43 種表單、551 次壞值），0 個程式錯誤。細節見 [CLAUDE_MULTIPET_AUDIT_20261110.md](CLAUDE_MULTIPET_AUDIT_20261110.md)。
   - **我改的**（只在 `features/claude-insights.js` 新的 `m27` 區塊和我自己的欄位，用 CSS 和畫完之後的文字調整，沒改你的函式本體）：
