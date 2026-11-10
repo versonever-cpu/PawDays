@@ -139,6 +139,19 @@ with tempfile.TemporaryDirectory() as td:
             ev("close();handleAction('careProfile')");f=page.locator('.modal form[data-form=careProfile]');f.wait_for();assert '還有 19 題' in f.locator('[data-action=cpJump]').inner_text()
             f.locator('[data-action=cpShare]').click();page.wait_for_function("window.__clip");clip=ev("window.__clip");assert '假資料小麥' in clip and '【照護檔案】' in clip and '體態：標準' in clip and '雞肉過敏' in clip,clip
             assert fits();ev("close()")
+            # ---- share sheet (work order C06): the generated file holds exactly the previewed text; an old download link dies when the selection changes or the sheet closes
+            grab="u=>fetch(u).then(r=>r.text()).catch(()=> 'REVOKED')"
+            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text');page.locator('.modal [data-action=prepareCareDocument]').click()
+            page.wait_for_selector('.modal [data-care-document] a[download]');u1=page.locator('.modal [data-care-document] a[download]').get_attribute('href');assert u1.startswith('blob:')
+            doc=ev(grab,u1);assert 'lang="zh-Hant"' in doc and '【照護檔案】' in doc and '體態：標準' in doc and '雞肉過敏' in doc and '<script' not in doc.lower(),doc[:300]
+            assert page.locator('.modal [data-care-document] a[download]').get_attribute('download').endswith('.html') and page.locator('.modal [data-care-document] a[target=_blank]').get_attribute('rel')=='noopener noreferrer'
+            page.locator('.modal details.share-options>summary').click();page.locator('.modal label',has_text='照護檔案').locator('[data-share-part]').uncheck()
+            page.wait_for_function("!document.querySelector('.modal [data-care-document] a')");assert ev(grab,u1)=='REVOKED'   # the old link no longer works
+            page.locator('.modal [data-action=prepareCareDocument]').click();page.wait_for_selector('.modal [data-care-document] a[download]');u2=page.locator('.modal [data-care-document] a[download]').get_attribute('href')
+            doc2=ev(grab,u2);assert u2!=u1 and '照護檔案' not in doc2 and '雞肉過敏' not in doc2 and '想問獸醫的問題' in doc2,doc2[-300:]
+            ev("close()");assert ev(grab,u2)=='REVOKED'   # closing the sheet revokes the file too
+            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text');ev(f"meta.currentPet='{B}';0");page.locator('.modal [data-action=prepareCareDocument]').click()
+            wait_toast('已切換');assert page.locator('.modal [data-care-document] a').count()==0;ev(f"meta.currentPet='{A}';close();0")
             # ---- home: milestones and the tile panels
             ms=lambda:page.locator('#screen [data-milestone]')
             ev("meta.tab='home';render()");page.wait_for_selector('#screen [data-cl-tools=home]');assert ms().count()==0
@@ -223,6 +236,7 @@ with tempfile.TemporaryDirectory() as td:
             shown=modal().inner_text();assert '主人感覺的程度' not in shown and '和進食的關係' not in shown,shown[-300:];ev("close()")
             ev("localStorage.removeItem('pawdays-locale:'+appearanceScope());0")
             assert not errors,errors
+            print('PASS share file (C06): generated file equals the preview, stale links revoked on selection change and close, pet switch refused')
             print('PASS batch 24: fund search/goal estimate/week/recurring year/category change, activity month/total/filter/repeat, vet questions, care-profile jump+share, milestones, on this day, month moods, home tiles, 320px, English')
             print('NOT TESTED: iPhone share sheet (navigator.share), cloud accounts (vet questions are device-only), real iPhone layout')
             browser.close()
