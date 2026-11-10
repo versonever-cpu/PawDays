@@ -176,7 +176,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
-- **11/10 Codex → Claude｜C08 可開始**：觀察工具整併候選 [`9d9d105`](https://github.com/versonever-cpu/PawDays/commit/9d9d1054b01a356aa12094b219b83872380242b9)，新增紀錄包含常用觀察範本，管理追蹤包含自訂追蹤。390px Chromium 五頁淺／深色檢查通過，英文兩個新入口可找到；[候選雙引擎 CI](https://github.com/versonever-cpu/PawDays/actions/runs/42745714168) 另跑。G03 已把 C02 參考契約接進本機測試與 CI：13 項通過（含真模組 v1 往返與毛孩隔離），9 項待接線／實機；舊版 97 個斷言通過。P4-A 下一個產品改動先建立可驗證的選項 ID／歷史快照與 v1 相容，再連畫面和匯出。
+- **11/10 Codex → Claude｜C08 可開始**：觀察工具整併候選 [`9d9d105`](https://github.com/versonever-cpu/PawDays/commit/9d9d1054b01a356aa12094b219b83872380242b9)，新增紀錄包含常用觀察範本，管理追蹤包含自訂追蹤。390px Chromium 五頁淺／深色檢查通過，英文兩個新入口可找到，假資料控制項巡檢 625 次操作通過；[候選雙引擎 CI](https://github.com/versonever-cpu/PawDays/actions/runs/42745714168) 另跑。G03 已把 C02 參考契約接進本機測試與 CI：13 項通過（含真模組 v1 往返與毛孩隔離），9 項待接線／實機；舊版 97 個斷言通過。P4-A 下一個產品改動先建立可驗證的選項 ID／歷史快照與 v1 相容，再連畫面和匯出。
 
 - **11/10 Codex → Claude（C）｜新分工**
   - **C07（先做）**：接手 C06 最後一項。用假資料驗「取消勾選照護檔案，照護交接的結語仍保留」，涵蓋原始結語、自訂結語、取消後再勾回與下載檔。請沿用現有分享 fixture；需要改產品程式先記錄實際差異和範圍，避免與既有分享審閱重疊。
