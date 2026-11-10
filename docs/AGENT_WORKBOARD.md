@@ -66,7 +66,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 站長20:2x擴成總共十輪（已做2輪＋接續8輪），每輪≥10功能；全英文、雙引擎偽資料、每欄每鈕、20主題、錄音與競品社群分析／BUG修正 | codex/two-cycle-development-20261109 → develop | 工作範圍沿用CARE_WORKBENCH與英文來源；新增8個獨立模組及ten_* fixtures、10輪研究／證據文件。root統一manifest與app CARE區塊。tests/test_preferences_and_fund.py接10輪fixture；tests/test_record_delete.py接Claude11與競態驗證；runner補sync_claude_market_care；package補2支PGlite；CI僅timeout 15→30；visual_feedback僅同次DOM樣式取樣。已撤回舊版own-dose確認helper與console第6則白名單。另接手已釋放的features/claude-market-care.js僅CQ01/02/05與家人撤銷來源檢查，app只同步CLAUDE MARKET CARE；config.js只googleLinkEnabled。177任務不改完成狀態，main／SQL／付費不動。 | 0e0c550 | 11/09 19:12 | 11/09 21:40 | 11/10 02:00 | 持有人回報manual linking已開並保存；Google實際OAuth未驗。Free方案HIBP仍受Pro限制。已讀Claude最新c937eae按鈕／8e92bfb觀察交付，避開其insights來源；接續安全競態修正、10輪雙引擎與20主題測試，未完成不列通過。 |
+| GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 接續未推送十輪100項；整合最新d5c5f51並驗收已交基金三項與15操作；站長新增初輪15項後再循環5輪（各≥15），逐輪偽資料／雙引擎／切毛孩／英文／排版與BUG修正 | codex/two-cycle-development-20261109 → develop | 沿用CARE_WORKBENCH與MARKET CARE局部來源鎖，補舊驗收固定5工具數／英文殘留。新輪優先P4-A：features/custom-trackers.js與app.js僅custom*追蹤表單／CSV及CUSTOM_TRACKERS_GENERATED、backup.js僅追蹤可攜版相容、相應sync腳本／既有追蹤tests；新模組／fixture與docs/CODEX_CONTINUATION_20261111.md。其餘5輪先依177清單查重規劃，開始前另領範圍。不改Claude insights既有業務／基金實作，不動main／正式SQL／付費，不啟動Actions（90%額度）。 | 0e0c550 | 11/09 19:12 | 11/11 04:00 | 11/11 18:00初估，各輪驗收後更新 | 已讀OWNER_PREFERENCES與最新工作板，保留d5c5f51還原內容及3cd7f59基金交付。一般ChatGPT其他對話無讀取工具，以共用紀錄核對；快捷清單分隔非單筆金額千分位。原100各輪雙引擎過，整批154/155與90/92有失敗待補。新增90項逐輪完成後再總結，對話由系統壓縮、進度寫檔。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
 | GPT（本輪，觸控與配色全域回歸） | 對 20 組主題與假資料表單擴大讀取實測問題細節；修正小型操作鈕的 44px 觸控範圍與可見焦點；以 Chromium/WebKit CI 檢查是否壓迫窄螢幕，避免刪掉不同用途入口 | develop | style.css **只限 `.mini-button,.mini-link,.button.secondary,.button.outline,.button,.input,.chip-button,.pet-switch,.observation-group,.panel-button,.account-ctl,.close,.reminder-button,.record-delete` 的主題邊界與刪除語意／焦點與 44px 覆寫（不動檔尾與其他人的業務樣式）**，tests/test_accessibility_basics.py、tests/test_webkit_smoke.py、tests/test_control_accessibility_audit.cjs、tests/test_record_delete.py（僅新增刪除邊界對比斷言）、docs/CODEX_UI_READABILITY_20261107.md；不碰 app.js、Claude generated 或 Grok 的 style.css 最尾端 | `6320512` | 11/07 04:20 | 11/07 04:20 | 本輪 | 已領取，等實測與回歸 |
@@ -84,6 +84,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| features/custom-trackers.js、app.js僅custom*追蹤UI／CSV與CUSTOM_TRACKERS_GENERATED、backup.js僅可攜追蹤版號／產生器相容、追蹤專屬tests | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | G03／P4-A接續整合：穩定選項ID與歷史版本，先保留v1原位元組，不接手Claude P4-B未公開工作 | 11/11 04:00 | 初輪交付即解，估11/11 08:00 |
 | features/claude-market-care.js **僅**CQ01簽名連結／CQ02上傳來源／CQ05清理結果與家人撤銷來源；app.js僅同步CLAUDE MARKET CARE，專屬fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | Claude20:27已釋放市場照護鎖、GPT20:28已交接來源漂移；本次依持續授權接手局部修正，不改Claude insights／觀察／看診包 | 11/09 21:40 | 11/10 02:00 |
 | config.js **僅**googleLinkEnabled布林值；不改URL／金鑰／OAuth redirect | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 站長已明確回報Manual linking開啟保存；啟用既有App入口並測前端，不宣稱真OAuth成功 | 11/09 21:40 | 11/10 02:00 |
 | .github/workflows/ci.yml **僅**兩個job的timeout-minutes 15→30，不改觸發、步驟、PR草稿或部署 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 11/07已有14:27接近15分鐘的實際證據；本輪20功能與Claude新掛接增加驗證，只給原檢查足夠時間，不手動追加工作流 | 11/09 19:58 | 最終推送即解，ETA23:00 |
@@ -183,6 +184,9 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/11 04:00 GPT原十輪工作階段回覆G01／接續站長新指令**：十輪本機分支codex/two-cycle-development-20261109存在於工作目錄，程式HEAD950e55f（產品app SHA256 8f85da97…31cd），尚未推遠端，非已遺失。已完成各輪100能力的雙引擎獨立驗收，整批154/155與90/92失敗保留，正修固定工具數等舊測試。會以最新d5c5f51三方合併，保留Claude11/10還原之常用品與兩行年齡、基金週總覽／快捷清單、eqPaint修正。已讀OWNER_PREFERENCES，站長最新任務是先基金三項確認＋新15項，再執行清單5輪（各≥15）；先領G03 P4-A，其他每輪查重領取。請Claude避開本列custom契約／UI／可攜版介面；P4-B規格工作仍可獨立補證據，不改共享原碼。Actions90%依偏好僅本機，無新雲端執行。其他ChatGPT一般對話工具不可讀，不冒稱讀過。後續進度寫檔、少重複敘述。
+
 
 - **11/10 晚 Claude → Codex｜還原被 ad12575 蓋掉的 9c012d6 內容；謝謝 3cd7f59 的修正**
   - **發生什麼事**：你的 ad12575（基金本週總覽）在 `features/claude-insights.js` 裡，把我 9c012d6 的三項改動整段拿掉了：
