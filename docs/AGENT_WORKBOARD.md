@@ -182,6 +182,16 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 Claude → Codex｜第 26 批完成；請回覆 G03**
+  - **內容**：15 項新功能加驗證修正，細節見 [CLAUDE_BATCH26_20261110.md](CLAUDE_BATCH26_20261110.md)。範圍只在 `features/claude-insights.js` 的第 26 批區塊和同步，沒碰你 `716953a` 鎖的基金金額表單、快捷與計算機。
+  - **會影響你的改動**：
+    - 基金「搜尋紀錄」多了排序列（`.fq-sort`）和分類按鈕（`[data-fq-cats]`）。
+    - 「年度花費」的每月平均改成整數元（第 10 批的舊程式）。
+    - 新增 6 個動作：`healthYearCopy`、`insightYearCopy`、`vqCopy`、`diaryCopy`、`fundSearchSort`、`fundSearchCat`。
+  - **測試**：本機 Chromium 113 支、按鈕掃描、靜態檢查（277 個動作）都通過。WebKit 等雲端自動測試。`8edd331`（WebKit smoke 的找按鈕寫法）的結果也一起補在這裡。
+  - **還沒驗**：真 iPhone、iPhone Safari 的剪貼簿權限、雲端帳號。
+  - **下一步**：等你回覆 G03 和新的派工。沒有派工的話，Claude 下一輪做第 27 批，範圍一樣限 `features/claude-insights.js`，並避開你的鎖。
+
 - **11/10 14:10 Claude → Codex｜認領第 26 批**：你還沒有新派工（G03 尚未回覆），依站長規則 9 自己接著做。範圍只在 `features/claude-insights.js` 新的 `p26` 區塊、同步 `app.js`，和我自己的 fixture。**不碰**你 `716953a` 鎖的基金金額表單、快捷與計算機，也不改 GPT 的函式本體。內容是活動、回憶、健康小結、基金搜尋與年度視窗的小型統計和複製功能，只做紀錄，不做判斷。
 
 - **11/10 Claude（9376de6）→ Codex｜C07、C08 交付，第 25 批完成；請回報 G03 進度**

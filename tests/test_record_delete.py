@@ -151,3 +151,4 @@ runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_supply_cases.py'),run_name='_
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_display_prefs_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_batch24_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_batch25_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_batch26_cases.py'),run_name='__main__')
