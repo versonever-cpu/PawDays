@@ -67,7 +67,7 @@ with sync_playwright() as pw:
     expense_id = [r["id"] for r in rows if r["kind"] == "expense"][0]
     page.locator(f'[data-action=editFund][data-id="{expense_id}"]').click()
     amount = verify_native("fundEdit")
-    assert amount.input_value() == "369"
+    assert amount.input_value() == "-369"
     amount.fill("370")
     page.locator("form[data-form=fundEdit] button[type=submit]").click()
     page.locator("form[data-form=fundEdit]").wait_for(state="detached")
@@ -97,6 +97,7 @@ with sync_playwright() as pw:
         assert amount.get_attribute('inputmode') == 'decimal', 'Existing cents need a native decimal key'
         assert amount.get_attribute('data-native-keypad') == '1'
         assert amount.get_attribute('step') == '0.01'
+        expect(amount).to_have_value(str(-original / 100))
         assert page.locator('.modal .numpad').count() == 0
         amount.tap()
         assert amount.evaluate('(el)=>document.activeElement===el')

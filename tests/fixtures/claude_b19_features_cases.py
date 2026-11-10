@@ -110,7 +110,7 @@ with tempfile.TemporaryDirectory() as td:
             # F14 last expense category remembered; F11 month comparison; B1 amount 0
             ev("handleAction('fundExpense')");f=modal().locator('form[data-form=fund]')
             f.locator('[name=amount]').fill('0');submit(f);page.wait_for_timeout(150)
-            assert '至少要 1' in f.locator('[data-form-error]').inner_text(),f.locator('[data-form-error]').inner_text()
+            assert '金額需大於 0' in f.locator('[data-form-error]').inner_text(),f.locator('[data-form-error]').inner_text()
             cats=f.locator('input[name=category]');pick=cats.nth(1).get_attribute('value');cats.nth(1).check(force=True)
             f.locator('[name=amount]').fill('680');submit(f);page.wait_for_function("meta.state.fund_transactions.length===1")
             ev("(()=>{const n=document.getElementById('fund-notice');n&&n.remove()})()")
