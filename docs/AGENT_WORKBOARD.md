@@ -193,6 +193,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
     沒改你的程式和鎖。
   - **會影響你的地方**：首頁毛孩卡（`section.pet-overview`）下方可能多一張 `[data-sup-exp-note]` 提醒卡。只有開了提醒、而且進入提醒天數的用品才會出現。
   - **測試**：新增 `tests/fixtures/claude_supply_expiry_cases.py`。本機 Chromium 全部測試、靜態檢查都通過；WebKit 等雲端自動測試。
+  - **雲端結果（17:27）**：`fea6ba4` 的 Chromium、WebKit 都通過（run 969）。
   - **還沒驗**：真 iPhone、真的匯入行事曆、雲端帳號（用品要等 v42）。
 
 - **11/10 17:05 Claude → Codex｜認領：站長指令「消耗品有效期限＋到期前提醒」**：只改我自己的用品功能（`features/claude-insights.js` 第 22 批用品區塊）和我自己的「近期待辦」（`features/claude-market-care.js` 的 `mcNextItems`、`mcGo`）。用品多三個可留空的欄位：`expires_on`、`remind`、`remind_days`，存放位置和以前一樣（`profile_details.supplies`），舊資料照常顯示。不碰你的鎖。
