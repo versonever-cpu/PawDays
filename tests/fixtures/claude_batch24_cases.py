@@ -41,11 +41,11 @@ with tempfile.TemporaryDirectory() as td:
             # ---- fund: nothing yet -> no estimate lines, no search tile
             ev("meta.tab='fund';render()");page.wait_for_selector('#screen [data-fund-summary]')
             assert page.locator('#screen [data-action=fundSearch]').count()==0 and page.locator('#screen [data-goal-eta],#screen [data-ft-year],#screen [data-fm-cat]').count()==0
-            assert page.locator('#screen [data-fs-week]').count()==0   # nothing spent this month: no extra zero line next to 「本月還沒有支出」
+            assert page.locator('#screen [data-fund-week]').count()==0   # nothing spent this month: no extra zero line next to 「本月還沒有支出」
             # today's expense through the real form
             ev("handleAction('fundExpense')");f=page.locator('.modal form[data-form=fund]');f.locator('[name=amount]').fill('736');f.evaluate('f=>f.requestSubmit()')
-            page.wait_for_function("meta.state.fund_transactions.length===1");ev("close();meta.tab='fund';render()");page.wait_for_selector('#screen [data-fs-week] .money-neg')
-            assert 'NT$736' in page.locator('#screen [data-fs-week]').inner_text() and col('#screen [data-fs-week] .money-neg')==neg
+            page.wait_for_function("meta.state.fund_transactions.length===1");ev("close();meta.tab='fund';render()");page.wait_for_selector('#screen [data-fund-week] .money-neg')
+            assert 'NT$736' in page.locator('#screen [data-fund-week]').inner_text() and col('#screen [data-fund-week] .money-neg')==neg
             # N2: goal set, records younger than two weeks -> explains when the estimate starts
             ev("currentPet().fund_target_minor=1000000;render()");page.wait_for_selector('#screen [data-goal-eta]');assert '滿兩週' in page.locator('#screen [data-goal-eta]').inner_text()
             ev("""(()=>{const id=currentPet().id,t=localDate(),d=n=>addDays(t,-n),pm=(()=>{const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-1);return localDate(x)})();
@@ -221,8 +221,8 @@ with tempfile.TemporaryDirectory() as td:
             for tab in ['home','fund','walk','health','diary']:
                 ev(f"meta.tab='{tab}';render()");page.wait_for_timeout(250);assert fits(),tab
             page.set_viewport_size({'width':390,'height':844})
-            ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');meta.tab='fund';render();0");page.wait_for_selector('#screen [data-fs-week]')
-            assert 'This week' in page.locator('#screen [data-fs-week]').inner_text() and 'a year' in page.locator('#screen [data-ft-year]').inner_text() and 'Biggest change' in page.locator('#screen [data-fm-cat]').inner_text()
+            ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');meta.tab='fund';render();0");page.wait_for_selector('#screen [data-fund-week]')
+            assert 'This week' in page.locator('#screen [data-fund-week]').inner_text() and 'a year' in page.locator('#screen [data-ft-year]').inner_text() and 'Biggest change' in page.locator('#screen [data-fm-cat]').inner_text()
             assert 'Search records' in page.locator('#screen [data-action=fundSearch]').inner_text()
             ev("handleAction('fundSearch')");page.wait_for_selector('.modal [data-fq-count]');assert 'Found' in page.locator('.modal [data-fq-count]').inner_text();ev("close()")
             ev("meta.tab='walk';render()");page.wait_for_selector('#screen [data-act-total]');assert 'All time' in page.locator('#screen [data-act-total]').inner_text()

@@ -636,3 +636,32 @@ fieldset{min-width:0;max-width:100%}
 }
 :root[data-theme="dark"] .b19-seg-btn[data-kind="weight"],:root .dose-status legend{color:var(--ink)!important}
 /* MARKET_UI_A11Y_20261109_END */
+
+/* Fund weekly overview and custom quick amounts */
+.fund-week,.fund-recurring{margin:12px 0}
+.fund-week h3{margin-bottom:4px}
+.fund-week :is(h3,strong,small,dd,p,button),.fund-recurring button{overflow-wrap:anywhere}
+.fw-tools,.fw-group{margin-top:10px;border-top:1px solid var(--line)}
+.fw-tools summary,.fw-group summary{min-height:44px;padding:10px 0;font-weight:700;cursor:pointer}
+.fw-group summary small{font-weight:500;color:var(--muted);margin-inline-start:6px}
+.fw-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.fw-metrics dt,.fw-metric-label{color:var(--muted);font-size:12px;font-weight:500}
+.fw-metrics dd{margin:2px 0 0;font-weight:800}
+.fw-actions,.fw-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:8px;margin-top:8px}
+.fw-filters .input{min-width:0}
+.fw-filters [data-fw-field=pet]{grid-column:1/-1}
+.fw-actions button,.fw-record button{width:100%;min-height:44px}
+.fw-actions:empty{display:none}
+.fw-group ul,.fw-tools ul{padding:0;margin:0 0 8px;list-style:none}
+.fw-tools li,.fw-record{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.fw-record>div{min-width:0}
+.fw-record>div:last-child{text-align:end;max-width:55%}
+.fw-record button{display:block;margin-top:6px}
+.fw-note{white-space:pre-wrap}
+[data-quick-editor]{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+[data-quick-editor] .fw-actions button{margin:0}
+[data-fund-summary] .fund-month{margin:12px 0 0;padding:0}
+.fund-recurring .fs-sub{margin-top:0}
+.fw-group summary .fw-metrics{margin-bottom:0}
+.fw-metric-label{display:block}
+.fund-week .fw-metrics strong{font-size:inherit}

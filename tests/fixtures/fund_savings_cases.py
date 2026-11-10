@@ -64,7 +64,7 @@ def run_fund_savings_cases(pw, root):
         summary = page.locator('[data-fund-summary]')
         expect(summary).to_contain_text('各毛孩本月支出')
         expect(summary.locator('.fs-total strong')).to_have_text('NT$250')
-        expect(summary.locator('[data-fs-week]')).to_contain_text('今天 NT$250')
+        expect(page.locator('[data-fund-week] [data-fw-totals] [data-fw-total=expense] dd')).to_have_text('−NT$250')
         savings.locator('[data-fund-contributors] summary').click()
         expect(savings.locator('[data-fund-contributors] .stat')).to_have_count(6)
         expect(savings.locator('[data-fund-contributors]')).to_contain_text('毛孩 7')

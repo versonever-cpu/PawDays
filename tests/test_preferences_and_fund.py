@@ -12,6 +12,7 @@ from fixtures.voice_history_cases import run_voice_history_cases
 from fixtures.care_workbench_cases import run_care_workbench_cases
 from fixtures.market_ux_cases import run_market_ux_cases
 from fixtures.fund_savings_cases import run_fund_savings_cases
+from fixtures.fund_week_cases import run_fund_week_cases
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
@@ -61,4 +62,5 @@ with sync_playwright() as pw:
     run_care_workbench_cases(pw, ROOT)
     run_market_ux_cases(pw, ROOT)
     run_fund_savings_cases(pw, ROOT)
+    run_fund_week_cases(pw, ROOT)
 print('PASS: independent anniversary intent/calendar, tracker visibility/order and exact scoped fund summary')

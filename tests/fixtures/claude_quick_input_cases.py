@@ -48,8 +48,9 @@ with tempfile.TemporaryDirectory() as td:
             assert amount_of(f)=='800',amount_of(f)
             f.locator('[data-insight-amount="0"]').click();assert amount_of(f)=='',amount_of(f)
             # Custom quick amounts from the form (full-width digits accepted), shown as chips right away and kept on the device.
-            page.once('dialog',lambda d:d.accept('1200，２５００'))
-            f.locator('[data-quick-custom]').click();page.wait_for_timeout(50)
+            f.locator('[data-quick-custom]').click()
+            f.locator('[name=quick_amounts]').fill('1200，２５００')
+            f.locator('[data-quick-save]').click()
             f.locator('[data-insight-amount="1200"]').click();f.locator('[data-insight-amount="2500"]').click()
             assert amount_of(f)=='3700',amount_of(f)
             assert f.locator('[data-quick-for=amount]').count()==1
@@ -136,4 +137,4 @@ with tempfile.TemporaryDirectory() as td:
     finally:
         srv.shutdown()
 print('PASS quick input: overspend popup after save (only when crossing zero; close button, 3 s auto-close, deposit shortcut), signed deposit and expense shortcuts + custom amounts, goal/budget, weight steps, minute presets')
-print('NOT TESTED: iPhone prompt dialog look, group fund overspend reminder (same code path, not exercised here)')
+print('NOT TESTED: iPhone keyboard and inline editor, group fund overspend reminder (same code path, not exercised here)')
