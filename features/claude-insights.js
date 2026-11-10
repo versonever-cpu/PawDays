@@ -278,7 +278,7 @@ function goalCelebrate(p,e){
  modal(uiCopy('🎉 恭喜達成儲蓄目標！','🎉 Savings goal reached!'),'<div data-goal-celebrate><p class="goal-big">'+esc(uiCopy(p.name+' 的醫療預備金已存到 '+formatMoney(e.balance_minor),p.name+'\'s fund reached '+formatMoney(e.balance_minor)))+'</p>'+
   '<p>'+esc(uiCopy('目標 '+formatMoney(e.goal_minor)+' 已達成','Goal of '+formatMoney(e.goal_minor)+' reached'))+'</p><p class="caption" data-goal-time>'+esc(uiCopy('達成時間：','Reached: ')+b11Stamp(e.achieved_at))+'</p>'+
   '<p>'+esc(uiCopy('要設定新的儲蓄目標嗎？','Set a new savings goal?'))+'</p>'+
-  '<button type="button" class="button wide" data-action="fundGoal">'+esc(uiCopy('設定新的儲蓄目標','Set a new goal'))+'</button>'+
+  '<button type="button" class="button wide" data-action="fundGoal" data-id="pet">'+esc(uiCopy('設定新的儲蓄目標','Set a new goal'))+'</button>'+
   '<button type="button" class="button outline wide" data-action="goalDiary" data-id="'+esc(e.achieved_at)+'">'+esc(uiCopy('📔 寫進日記留念','📔 Save to diary'))+'</button>'+
   '<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('先不用','Not now'))+'</button>'+
   '<p class="smallprint">'+esc(uiCopy('達成紀錄保存在這台裝置；寫進日記才會跟著帳號同步與備份。','The record is kept on this device; saving to the diary syncs and backs it up with your account.'))+'</p></div>');
@@ -1664,16 +1664,21 @@ function fsSummary(){const p=currentPet();if(!p)return '';const month=insightMon
  const vs=!prev?uiCopy('上個月沒有支出','No spending last month'):diff===0?uiCopy('和上月一樣','Same as last month'):uiCopy('較上月 '+(diff>0?'+':'−')+formatMoney(Math.abs(diff),cur),(diff>0?'+':'−')+formatMoney(Math.abs(diff),cur)+' vs last month');
  const cats={};rows.filter(r=>insightMonthKey(r.occurred_on)===month).forEach(r=>{const c=fundParts(r).cat||uiCopy('其他','Other');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)});
  const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5);
- const pets=meta.state.pets.filter(x=>petCurrency(x)===cur),per=pets.map(x=>[x,meta.state.fund_transactions.filter(r=>r.pet_id===x.id&&r.kind==='expense'&&validDate(String(r.occurred_on))&&insightMonthKey(r.occurred_on)===month).reduce((s,r)=>s+Number(r.amount_minor||0),0)]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
- return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月總覽','This month at a glance'))+'</h3><div class="fs-total"><strong>'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(!prev?'none':diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
+ const totals=new Map();
+ for(const r of meta.state.fund_transactions){
+  if(r.kind==='expense'&&validDate(String(r.occurred_on))&&insightMonthKey(r.occurred_on)===month)totals.set(r.pet_id,(totals.get(r.pet_id)||0)+Number(r.amount_minor||0));
+ }
+ const pets=meta.state.pets.filter(x=>petCurrency(x)===cur&&fundPetOwned(x));
+ const per=pets.map(x=>[x,totals.get(x.id)||0]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),perTotal=per.reduce((sum,[,v])=>sum+v,0);
+ return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月總覽','This month at a glance'))+'</h3><p class="caption">'+esc(uiCopy(p.name+' 本月支出',p.name+'’s spending this month'))+'</p><div class="fs-total"><strong>'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(!prev?'none':diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
   (top.length?'':'<p class="caption">'+esc(uiCopy('本月還沒有支出','No spending yet this month'))+'</p>')+
-  (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('按毛孩','By pet'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(x.name)+'</span><span>'+esc(formatMoney(v,cur))+'</span><i style="width:'+Math.round(v/per.reduce((s,[,n])=>s+n,0)*100)+'%"></i></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.length>pets.length?'<p class="caption">'+esc(uiCopy('幣別不同的毛孩不列入比較','Pets with another currency are not compared'))+'</p>':''):'')+'</div>'}
+  (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('各毛孩本月支出','Monthly spending by pet'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(x.name)+(isMemorialPet(x)?' <small>'+esc(uiCopy('（紀念）','(In memory)'))+'</small>':'')+'</span><span>'+esc(formatMoney(v,cur))+'</span><span class="fs-track" aria-hidden="true"><i style="width:'+Math.round(v/perTotal*100)+'%"></i></span></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.some(x=>petCurrency(x)!==cur)?'<p class="caption">'+esc(uiCopy('只比較相同幣別的支出','Only spending in the same currency is compared'))+'</p>':''):'')+'</div>'}
 const fsBasePanel=insightFundPanel;
 insightFundPanel=function(...a){const base=fsBasePanel.apply(this,a);try{return fsSummary()+base}catch(e){insightReport(e);return base}};
 (function(){if(document.getElementById('fs-css'))return;const s=document.createElement('style');s.id='fs-css';s.textContent=
  '.fs-total{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.fs-total strong{font-size:26px}.fs-total small{font-weight:700;color:var(--muted)}'+
  '.fs-cats{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.fs-cats li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:14px}'+
- '.fs-cats li i{flex-basis:100%;height:6px;border-radius:99px;background:var(--green);max-width:100%}.fs-sub{margin:12px 0 0;font-size:14px}';document.head.append(s)})();
+ '.fs-cats li>span:first-child{min-width:0;overflow-wrap:anywhere}.fs-track{flex:0 0 100%;background:var(--green2);border-radius:99px}.fs-track i{display:block;height:6px;border-radius:99px;background:var(--green);max-width:100%}.fs-sub{margin:12px 0 0;font-size:14px}';document.head.append(s)})();
 /* ======================= Claude batch 23c: amount calculator (owner pick P3, part 1) =======================
    Fund amounts accept 120+85, 3*99 or 500-120; evaluated locally with + − × ÷ only (no eval), then the original checks run. */
 function calcAmount(text){const src=String(text).replace(/[×xX＊]/g,'*').replace(/[÷／]/g,'/').replace(/[＋]/g,'+').replace(/[－−]/g,'-').replace(/[,，\s]/g,'');
@@ -2013,8 +2018,8 @@ function fundSearchRun(){const box=document.querySelector('.modal [data-fund-sea
    (rows.length>50?'<p class="caption">'+esc(uiCopy('只顯示最近 50 筆，合計包含全部符合的紀錄。可以加關鍵字縮小範圍。','Showing the latest 50; totals include every match. Add a keyword to narrow it down.'))+'</p>':'')
   :'<p class="caption" data-fq-count>'+esc(uiCopy('沒有符合的紀錄','No matching records'))+'</p>'}
 /* N2 */
-function n24GoalEta(){const p=currentPet(),goal=Number(p?.fund_target_minor||0),bal=moneyBalance();if(!p||!goal||bal>=goal)return '';
- const rows=owned('fund_transactions').filter(r=>validDate(String(r.occurred_on))),today=localDate(),cur=petCurrency(p);if(!rows.length)return '';
+function n24GoalEta(){const p=currentPet(),{goal,balance:bal,cur,rows:transactions}=fundSavings(p);if(!p||!goal||bal>=goal)return '';
+ const rows=transactions.filter(r=>validDate(String(r.occurred_on))),today=localDate();if(!rows.length)return '';
  const first=rows.reduce((m,r)=>r.occurred_on<m?r.occurred_on:m,today),span=Math.min(90,dayNumber(today)-dayNumber(first)+1);
  if(span<14)return uiCopy('紀錄滿兩週後，這裡會估算大約什麼時候達成目標。','After two weeks of records, an estimate of when you reach the goal appears here.');
  const from=addDays(today,-(span-1)),net=rows.filter(r=>r.occurred_on>=from&&r.occurred_on<=today).reduce((s,r)=>s+(r.kind==='deposit'?1:-1)*Number(r.amount_minor||0),0),monthly=Math.round(net/span*30/100)*100;

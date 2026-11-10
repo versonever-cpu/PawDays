@@ -324,7 +324,7 @@ function saveGuest(){if(meta.mode!=='guest')return;if(meta.guestError)throw Erro
 function toast(message,tone='info'){const n=$('toast');n.dataset.tone=['info','success','warning','error'].includes(tone)?tone:'info';n.textContent=message;n.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),Math.min(3300,1800+String(message).length*40))}
 function owned(table){const p=currentPet();return p?meta.state[table].filter(row=>row.pet_id===p.id):[]}
 function currentPet(){return meta.state.pets.find(p=>p.id===meta.currentPet)||meta.state.pets[0]||null}
-function changePet(id){if(id!==meta.currentPet&&(meta.activeWalk||meta.walkSeconds>0)){toast('請先完成或取消目前的活動計時，再切換毛孩');return}meta.currentPet=id;meta.activityType=null;if(meta.mode==='guest')saveGuest();meta.tab='home';meta.photoReadSeq++;render()}
+function changePet(id){if(id!==meta.currentPet&&(meta.activeWalk||meta.walkSeconds>0)){toast('請先完成或取消目前的活動計時，再切換毛孩');return}meta.currentPet=id;meta.activityType=null;if(meta.mode==='guest')saveGuest();if(meta.tab!=='fund')meta.tab='home';meta.photoReadSeq++;render()}
 function chooseValidPet(){if(!meta.state.pets.some(p=>p.id===meta.currentPet))meta.currentPet=meta.state.pets[0]?.id||null}
 /* PD-21-04 (guest mode): delete one pet with all of its records and local photos.
    Preview counts first, exact-name confirmation, single localStorage commit with rollback, then photo bytes. */
@@ -3094,7 +3094,39 @@ function fundPageLimit(){
  if(meta.fundPageScope!==scope){meta.fundPageScope=scope;meta.fundPageLimit=20}
  return meta.fundPageLimit;
 }
-function fund(){if(!currentPet())return home();const goal=Number(currentPet().fund_target_minor||0),balance=moneyBalance(),pct=goal?Math.max(0,Math.min(100,balance/goal*100)):0,rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id))),limit=fundPageLimit(),visible=rs.slice(0,limit);return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。')+`<div class="panel"><p class="caption">目前記帳餘額</p><div class="figure">${formatMoney(balance)}</div><div class="stat" style="margin-top:11px"><small>儲蓄目標 ${formatMoney(goal)}</small><small>${pct.toFixed(0)}%</small></div><div class="progress"><span style="width:${pct}%"></span></div><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button></div><div class="two-buttons" style="margin-top:12px"><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button><button type="button" class="button outline wide" data-action="fundCategoryManage">⚙️ 管理支出分類</button>${fundMonthSummary()}${section('基金流水帳')}`+(rs.length?'<p class="caption">共 '+rs.length+' 筆，顯示 '+visible.length+' 筆；餘額和統計包含全部紀錄。</p>'+visible.map(x=>{const f=fundParts(x);return row(x.kind==='deposit'?'💚':fundCatEmoji(f.cat),f.cat?(f.cat+(f.note?' · '+f.note:'')):f.note||'支出',x.occurred_on,`<span class="fund-amount ${x.kind==='deposit'?'deposit':'expense'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)}).join('')+(visible.length<rs.length?'<button type="button" class="button secondary wide" data-action="fundMore">查看更多（目前 '+visible.length+' / '+rs.length+' 筆）</button>':''):empty(uiCopy('尚無收支紀錄。','No transactions yet.')+'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="fundDeposit">'+uiCopy('＋ 存入第一筆基金','+ Add your first deposit')+'</button>'))+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
+function fundSavingsKey(){return 'pawdays-fund-savings:'+appearanceScope()}
+function fundSavingsPrefs(){
+ try{
+  const value=JSON.parse(localStorage.getItem(fundSavingsKey())||'null');
+  return {mode:value?.mode==='combined'?'combined':'separate',goals:Object.fromEntries(FUND_CURRENCIES.map(cur=>{
+   const goal=value?.goals?.[cur];return [cur,Number.isSafeInteger(goal)&&goal>=0&&goal<=99999999900?goal:0];
+  }))};
+ }catch{return {mode:'separate',goals:{TWD:0,USD:0}}}
+}
+function saveFundSavings(prefs){
+ try{localStorage.setItem(fundSavingsKey(),JSON.stringify(prefs))}
+ catch{throw Error(uiCopy('這台裝置無法儲存基金設定，請稍後再試。','Could not save fund settings on this device. Try again.'))}
+}
+function fundPetOwned(p){return !!p&&(meta.mode==='guest'||!p.owner_id||p.owner_id===meta.user?.id)}
+function fundPoolEligible(p){return fundPetOwned(p)&&!isMemorialPet(p)}
+function fundSavings(p=currentPet()){
+ const prefs=fundSavingsPrefs(),cur=petCurrency(p),combined=prefs.mode==='combined'&&fundPoolEligible(p);
+ const pets=combined?meta.state.pets.filter(x=>fundPoolEligible(x)&&petCurrency(x)===cur):[p].filter(Boolean);
+ const ids=new Set(pets.map(x=>x.id)),rows=meta.state.fund_transactions.filter(r=>ids.has(r.pet_id));
+ const balance=rows.reduce((sum,r)=>sum+(r.kind==='deposit'?Number(r.amount_minor):-Number(r.amount_minor)),0);
+ return {prefs,cur,combined,pets,rows,balance,goal:combined?prefs.goals[cur]:Number(p?.fund_target_minor||0)};
+}
+function fundSavingsOptions(p,savings){
+ const {prefs,combined,pets,cur}=savings;
+ const mode=key=>prefs.mode===key?' class="on" aria-pressed="true"':' aria-pressed="false"';
+ const note=combined?uiCopy('合併 '+pets.length+' 隻同幣別毛孩的餘額（'+moneySymbol(cur)+'）。紀念毛孩與受邀共享的毛孩各自查看。','Balances from '+pets.length+' pets in '+moneySymbol(cur)+'. View memorial pets and pets shared with you individually.')
+  :prefs.mode==='combined'?uiCopy('這隻毛孩的基金獨立顯示。','This pet’s fund is shown separately.'):'';
+ return '<div class="segmented fund-savings-mode" role="group" aria-label="'+esc(uiCopy('儲蓄方式','Savings mode'))+'">'+
+  '<button type="button" data-action="fundSavingsMode" data-id="separate"'+mode('separate')+'>'+esc(uiCopy('分開儲蓄','Save separately'))+'</button>'+
+  '<button type="button" data-action="fundSavingsMode" data-id="combined"'+mode('combined')+'>'+esc(uiCopy('合併儲蓄','Save together'))+'</button></div>'+
+  (note?'<p class="caption">'+esc(note)+'</p>':'')+'<p class="caption">'+esc(uiCopy('存入、支出和流水帳歸 '+p.name+'。儲蓄方式及合併目標保存在這台裝置。','Deposits, expenses and ledger for '+p.name+'. Savings mode and combined goals are saved on this device.'))+'</p>';
+}
+function fund(){const p=currentPet();if(!p)return home();const savings=fundSavings(p),{goal,balance,combined}=savings,pct=goal?Math.max(0,Math.min(100,balance/goal*100)):0,rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id))),limit=fundPageLimit(),visible=rs.slice(0,limit);return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。','pets')+`<div class="panel" data-fund-savings="${combined?'combined':'separate'}">${fundSavingsOptions(p,savings)}<p class="caption">${esc(combined?uiCopy('合併記帳餘額','Combined balance'):uiCopy(p.name+' 的記帳餘額',p.name+'’s balance'))}</p><div class="figure">${formatMoney(balance)}</div><div class="stat" style="margin-top:11px"><small>${esc(combined?uiCopy('合併儲蓄目標','Combined savings goal'):uiCopy('儲蓄目標','Savings goal'))} ${formatMoney(goal)}</small><small>${pct.toFixed(0)}%</small></div><div class="progress"><span style="width:${pct}%"></span></div><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button></div><div class="two-buttons" style="margin-top:12px"><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button><button type="button" class="button outline wide" data-action="fundCategoryManage">⚙️ 管理支出分類</button>${fundMonthSummary()}${section('基金流水帳')}`+(rs.length?'<p class="caption">共 '+rs.length+' 筆，顯示 '+visible.length+' 筆；餘額和統計包含全部紀錄。</p>'+visible.map(x=>{const f=fundParts(x);return row(x.kind==='deposit'?'💚':fundCatEmoji(f.cat),f.cat?(f.cat+(f.note?' · '+f.note:'')):f.note||'支出',x.occurred_on,`<span class="fund-amount ${x.kind==='deposit'?'deposit':'expense'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)}).join('')+(visible.length<rs.length?'<button type="button" class="button secondary wide" data-action="fundMore">查看更多（目前 '+visible.length+' / '+rs.length+' 筆）</button>':''):empty(uiCopy('尚無收支紀錄。','No transactions yet.')+'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="fundDeposit">'+uiCopy('＋ 存入第一筆基金','+ Add your first deposit')+'</button>'))+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
 function timerString(s){return [Math.floor(s/3600),Math.floor(s%3600/60),Math.floor(s%60)].map(x=>String(x).padStart(2,'0')).join(':')}
 function walkElapsed(){return meta.walkSeconds+(meta.activeWalk?Math.max(0,Math.floor((Date.now()-meta.activeWalk)/1000)):0)}
 function walkDraftKey(){return 'pawdays-activity-draft:'+JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id])}
@@ -4080,7 +4112,15 @@ if(action==='addDiary')return modal('新增生活日記',`<form data-form="diary
 if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="health"><label class="field">紀錄類型</label><select class="input" name="kind"><option value="visit">就醫</option><option value="weight">體重</option><option value="vaccine">疫苗</option><option value="test">檢查</option><option value="other">其他</option></select>${field('日期','occurred_on','date',`value="${localDate()}" required`)}${field('體重 kg（可略過）','weight_kg','number','min="0.01" max="499.99" step="0.01"')}<label class="field">紀錄內容（可略過）</label><textarea class="input" name="note" maxlength="5000" placeholder="實際看診情況、檢查項目、獸醫說明……"></textarea>${visitFields(null)}<button class="button wide">保存健康紀錄</button></form>`);
 if(action==='addMedication')return modal('新增用藥',medForm(null));
 if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field(moneyLabel('金額'),'amount','number',fundAmountAttrs()+' enterkeyhint="done" data-native-keypad="1" required')}${action==='fundExpense'?fundCatChips('醫療'):''}${field('備註（可略過）','note','text','maxlength="250" placeholder="'+(action==='fundExpense'?'例如：回診、飼料':'例如：每月存入')+'"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
-if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal">${fundCurrencyField(p)}${field(moneyLabel('醫療預備金目標'),'goal','number',`min="0" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
+if(action==='fundGoal'&&id!=='pet'&&fundSavings().combined){
+ const {goal,cur}=fundSavings(),scope=JSON.stringify([trackerKey(),cur]);
+ return modal(uiCopy('合併儲蓄目標','Combined savings goal'),'<form data-form="fundPoolGoal"><input type="hidden" name="scope" value="'+esc(scope)+'">'+
+  field(uiCopy('合併目標','Combined goal')+' '+moneySymbol(cur),'goal','number',fundAmountAttrs(cur,true)+' required data-native-keypad="1" enterkeyhint="done" value="'+goal/100+'"')+
+  '<p class="caption">'+esc(uiCopy('設定此幣別的共同目標。每隻毛孩的原有目標會保留。','Set a shared goal in this currency. Each pet keeps their own goal.'))+'</p>'+
+  '<button class="button wide" type="submit">'+esc(uiCopy('更新合併目標','Update combined goal'))+'</button></form>'+
+  '<button type="button" class="button outline wide" data-action="fundGoal" data-id="pet">'+esc(uiCopy('調整目前毛孩的目標與幣別','Edit this pet’s goal and currency'))+'</button>');
+}
+if(action==='fundGoal')return modal('儲蓄目標',`<form data-form="goal"><input type="hidden" name="goal_scope" value="${esc(trackerKey())}">${fundCurrencyField(p)}${field(moneyLabel('醫療預備金目標'),'goal','number',`min="0" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" value="${Math.round(Number(p.fund_target_minor||0)/100)}" required`)}<button class="button wide">更新目標</button></form>`);
 if(action==='account')return modal('帳號與資料安全',`${meta.mode==='cloud'?`<h3 class="settings-group" data-settings-group>登入與帳號</h3><div class="card-note">☁️ 已登入 ${esc(meta.user?.email||'雲端帳號')}。資料會儲存在你的 Supabase 專案中；這不是已由開發團隊營運的正式雲端服務。</div><button class="button secondary wide" data-action="syncNow">立即重新讀取雲端紀錄</button><button class="button outline wide" data-action="family" data-id="${esc(currentPet()?.id||'')}">👨‍👩‍👧 ${esc(uiCopy('家人共享（目前毛孩）','Family sharing (current pet)'))}</button>${googleLinkEnabled?`<button class="button outline wide" data-action="googleLinkConfirm">綁定 Google 帳號至目前的雲端帳號</button>`:`<p class="smallprint">其他登入方式的綁定尚未開通；不同 Email 或 Apple 隱藏信箱不可自動視為同一個帳號。</p>`}<button class="button outline wide" data-action="pushSettings">🔔 背景通知（App 關閉也提醒）</button><button class="button secondary wide" data-action="diagnostics">執行雲端連線診斷</button><button class="button danger wide" data-action="logout">登出雲端帳號</button><button class="button danger wide" data-action="deleteAccountStart">刪除雲端帳號…</button><h3 class="settings-group" data-settings-group>資料備份與匯出</h3><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button>`:`${meta.guestError?'<div class="card-note"><strong>⚠️ 本機資料讀取異常</strong>。為保護原本的紀錄，App 已暫停本機寫入及一般備份。請勿清除瀏覽器資料。<button class="button outline wide" data-action="rescueGuest">下載原始資料以供救援</button></div>':''}<h3 class="settings-group" data-settings-group>資料備份與匯出</h3><div class="login-note">你正在本機試用。登入雲端前請先匯出備份，本機紀錄不會自動轉移到雲端。</div><button class="button outline wide" data-action="export">匯出本機文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片）</button><button class="button outline wide" data-action="verifyBackup">🔍 檢查已下載 ZIP（不改動資料）</button><button class="button outline wide" data-action="restoreGuest">從備份檔還原（只限空白本機）</button><button class="button outline wide" data-action="storageCheck">🧹 本機空間檢查（不改動資料）</button><button class="button danger wide" data-action="eraseGuest">🗑️ 刪除這台裝置上的全部資料</button><h3 class="settings-group" data-settings-group>登入與帳號</h3>${googleLoginEnabled?`<div class="card-note"><strong>Google 帳號登入</strong>｜免收驗證信，可在原本的 PawDays App 完成驗證，不自動合併本機紀錄。</div><button class="button wide" data-action="googleSignin">使用 Google 帳號登入／註冊</button>`:`<div class="card-note">Google 登入準備中：需要 Google Cloud 網頁用戶端 ID，以及 Supabase 啟用 Google Provider。目前尚不能按下登入。</div>`}${configured?emailOtpEnabled?`<div class="card-note">✉️ 使用 Email 六位數驗證碼，不需要在 Gmail 點擊登入連結。請在同一個 PawDays App 輸入收到的六位數字。</div><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button wide">寄送六位數驗證碼</button></form><div class="line"></div>${emailCodeForm(meta.pendingOtpEmail)}<p class="smallprint">驗證碼只會送至你的 Email，通常只能使用一次。請勿把驗證碼傳給其他人；本機毛孩紀錄不會自動搬入雲端。</p>`:`<div class="card-note"><strong>六位數驗證碼登入尚未開通。</strong>目前 Supabase 免費專案使用預設寄信服務，無法修改登入信成驗證碼。需要先啟用自訂 SMTP 並設定六位數 OTP 郵件範本；完成前不會誤稱已寄出驗證碼。</div><details><summary>開發備援：使用舊式登入連結（不建議 iPhone）</summary><form data-form="login">${field('Email','email','email','required autocomplete="email" placeholder="name@example.com"')}<button class="button outline wide">寄送舊式登入連結</button></form><button class="button outline wide" data-action="verifyMagicHelp">在此 App 驗證登入連結（開發備援）</button><p class="smallprint">舊式連結預覽可能消耗一次性憑證。請勿反覆嘗試，避免寄信限制。</p></details>`:`<div class="card-note">🔒 尚未設定 Supabase。請先閱讀 README，建立自己的 Supabase 專案並填入 config.js 的公開金鑰。現在可以繼續免費本機試用。</div>`}`}<h3 class="settings-group" data-settings-group>離線與安裝</h3><button class="button secondary wide" data-action="offlineCheck">📴 檢查並準備離線使用</button><button class="button outline wide" data-action="installHelp">📲 如何在 iPhone 加入主畫面</button><h3 class="settings-group" data-settings-group>方案說明</h3><button class="button secondary wide" data-action="premium">查看免費／終身版規劃</button><p class="smallprint" data-app-version>${esc(uiCopy('版本 ','Version ')+appVersion())}</p>`);
 if(action==='installHelp')return modal('在 iPhone 加入主畫面',
  '<div class="card-note"><strong>這是 PawDays 測試版 Web App，還不是 App Store 的原生 App。</strong>加入主畫面可以像 App 一樣開啟，但仍依賴瀏覽器及網路服務，沒有保證離線運作。</div>'+
@@ -5580,7 +5620,13 @@ if(type==='memorialWord'){
  const list=memorialWords(p);if(list.length>=MEMORIAL_WORDS_MAX)throw Error('留言已達 '+MEMORIAL_WORDS_MAX+' 則，請先刪除較舊的留言');
  const words=[...list,{id:uuid(),text,on:localDate()}];validateMemorialWords(words);
  await write('pets',{profile_details:{...(p.profile_details||{}),memorial_words:words}},'update',p.id);await afterWrite('已留下這句話');return}
-if(type==='goal'){const amt=fundWholeAmount(v.goal,true),cur=FUND_CURRENCIES.includes(v.currency)?v.currency:petCurrency(p),patch={fund_target_minor:amt*100};if(cur!==petCurrency(p)){if(!fundCurrencyEditable(p))throw Error('這個帳號目前不能更改基金幣別');const n=owned('fund_transactions').length;const from=moneySymbol(petCurrency(p)),to=moneySymbol(cur);if(n&&!confirm(isEnglishUI()?'Change the fund currency from '+from+' to '+to+'?\n\nNothing is converted at an exchange rate: the '+n+' logged amount'+(n===1?'':'s')+' and the goal keep their numbers under '+to+'. To convert, edit the amounts yourself first.':'基金幣別要從'+(petCurrency(p)==='USD'?'美元（US$）':'新台幣（NT$）')+'改成'+(cur==='USD'?'美元（US$）':'新台幣（NT$）')+'嗎？\n\n系統不會依匯率換算：已記錄的 '+n+' 筆金額與目標會照原數字改標成新幣別。需要換算的話，請先自行修改金額。'))return;patch.profile_details={...(p.profile_details||{}),currency:cur}}await write('pets',patch,'update',p.id);await afterWrite(cur!==petCurrency(p)||patch.profile_details?'儲蓄目標與基金幣別已更新':'儲蓄目標已更新');return}}
+if(type==='fundPoolGoal'){
+ const {prefs,cur,combined}=fundSavings(p);
+ if(!combined||v.scope!==JSON.stringify([trackerKey(),cur]))throw Error(uiCopy('毛孩、帳號或儲蓄設定已變更，請重新開啟。','The pet, account or savings settings changed. Reopen this form.'));
+ prefs.goals[cur]=fundAmountMinor(v.goal,cur,true);saveFundSavings(prefs);close();render();
+ toast(uiCopy('合併儲蓄目標已更新','Combined savings goal updated'),'success');return;
+}
+if(type==='goal'){if(v.goal_scope!==trackerKey())throw Error(uiCopy('毛孩或帳號已切換，請重新開啟。','The pet or account changed. Reopen this form.'));const amt=fundWholeAmount(v.goal,true),cur=FUND_CURRENCIES.includes(v.currency)?v.currency:petCurrency(p),patch={fund_target_minor:amt*100};if(cur!==petCurrency(p)){if(!fundCurrencyEditable(p))throw Error('這個帳號目前不能更改基金幣別');const n=owned('fund_transactions').length;const from=moneySymbol(petCurrency(p)),to=moneySymbol(cur);if(n&&!confirm(isEnglishUI()?'Change the fund currency from '+from+' to '+to+'?\n\nNothing is converted at an exchange rate: the '+n+' logged amount'+(n===1?'':'s')+' and the goal keep their numbers under '+to+'. To convert, edit the amounts yourself first.':'基金幣別要從'+(petCurrency(p)==='USD'?'美元（US$）':'新台幣（NT$）')+'改成'+(cur==='USD'?'美元（US$）':'新台幣（NT$）')+'嗎？\n\n系統不會依匯率換算：已記錄的 '+n+' 筆金額與目標會照原數字改標成新幣別。需要換算的話，請先自行修改金額。'))return;patch.profile_details={...(p.profile_details||{}),currency:cur}}await write('pets',patch,'update',p.id);await afterWrite(cur!==petCurrency(p)||patch.profile_details?'儲蓄目標與基金幣別已更新':'儲蓄目標已更新');return}}
 /* User-initiated, non-destructive offline preparation. Caches only public App shell, NEVER
    account data, images, Supabase endpoints, URL query parameters or private ZIPs. */
 /* PD-23-07: one version string. The offline cache name is the source; sw.js must match (scripts/check_release_consistency.cjs). */
@@ -5942,7 +5988,14 @@ if(action==='close'){
   close();toast('驗證可能仍在進行，請留意登入狀態');return;
  }
  return requestModalClose();
-}if(action==='backdrop'){return}if(action==='account'||action==='premium'||action==='installHelp'||action==='pets'||action==='addPet'||action==='addDiary'||action==='addHealth'||action==='addMedication'||action==='fundDeposit'||action==='fundExpense'||action==='fundGoal')return openModal(action);
+}if(action==='backdrop'){return}if(action==='account'||action==='premium'||action==='installHelp'||action==='pets'||action==='addPet'||action==='addDiary'||action==='addHealth'||action==='addMedication'||action==='fundDeposit'||action==='fundExpense')return openModal(action);
+if(action==='fundGoal')return openModal(action,id);
+if(action==='fundSavingsMode'){
+ if(!['separate','combined'].includes(id))return;
+ const prefs=fundSavingsPrefs();if(prefs.mode===id)return;
+ saveFundSavings({...prefs,mode:id});render();
+ document.querySelector('[data-action=fundSavingsMode][aria-pressed=true]')?.focus({preventScroll:true});return;
+}
 if(action==='choosePet'){close();return changePet(id)}
 if(action==='editPet')return openModal('editPet',id);
 if(action==='petGroupEdit'){
@@ -6580,7 +6633,7 @@ function goalCelebrate(p,e){
  modal(uiCopy('🎉 恭喜達成儲蓄目標！','🎉 Savings goal reached!'),'<div data-goal-celebrate><p class="goal-big">'+esc(uiCopy(p.name+' 的醫療預備金已存到 '+formatMoney(e.balance_minor),p.name+'\'s fund reached '+formatMoney(e.balance_minor)))+'</p>'+
   '<p>'+esc(uiCopy('目標 '+formatMoney(e.goal_minor)+' 已達成','Goal of '+formatMoney(e.goal_minor)+' reached'))+'</p><p class="caption" data-goal-time>'+esc(uiCopy('達成時間：','Reached: ')+b11Stamp(e.achieved_at))+'</p>'+
   '<p>'+esc(uiCopy('要設定新的儲蓄目標嗎？','Set a new savings goal?'))+'</p>'+
-  '<button type="button" class="button wide" data-action="fundGoal">'+esc(uiCopy('設定新的儲蓄目標','Set a new goal'))+'</button>'+
+  '<button type="button" class="button wide" data-action="fundGoal" data-id="pet">'+esc(uiCopy('設定新的儲蓄目標','Set a new goal'))+'</button>'+
   '<button type="button" class="button outline wide" data-action="goalDiary" data-id="'+esc(e.achieved_at)+'">'+esc(uiCopy('📔 寫進日記留念','📔 Save to diary'))+'</button>'+
   '<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('先不用','Not now'))+'</button>'+
   '<p class="smallprint">'+esc(uiCopy('達成紀錄保存在這台裝置；寫進日記才會跟著帳號同步與備份。','The record is kept on this device; saving to the diary syncs and backs it up with your account.'))+'</p></div>');
@@ -7966,16 +8019,21 @@ function fsSummary(){const p=currentPet();if(!p)return '';const month=insightMon
  const vs=!prev?uiCopy('上個月沒有支出','No spending last month'):diff===0?uiCopy('和上月一樣','Same as last month'):uiCopy('較上月 '+(diff>0?'+':'−')+formatMoney(Math.abs(diff),cur),(diff>0?'+':'−')+formatMoney(Math.abs(diff),cur)+' vs last month');
  const cats={};rows.filter(r=>insightMonthKey(r.occurred_on)===month).forEach(r=>{const c=fundParts(r).cat||uiCopy('其他','Other');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)});
  const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5);
- const pets=meta.state.pets.filter(x=>petCurrency(x)===cur),per=pets.map(x=>[x,meta.state.fund_transactions.filter(r=>r.pet_id===x.id&&r.kind==='expense'&&validDate(String(r.occurred_on))&&insightMonthKey(r.occurred_on)===month).reduce((s,r)=>s+Number(r.amount_minor||0),0)]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
- return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月總覽','This month at a glance'))+'</h3><div class="fs-total"><strong>'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(!prev?'none':diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
+ const totals=new Map();
+ for(const r of meta.state.fund_transactions){
+  if(r.kind==='expense'&&validDate(String(r.occurred_on))&&insightMonthKey(r.occurred_on)===month)totals.set(r.pet_id,(totals.get(r.pet_id)||0)+Number(r.amount_minor||0));
+ }
+ const pets=meta.state.pets.filter(x=>petCurrency(x)===cur&&fundPetOwned(x));
+ const per=pets.map(x=>[x,totals.get(x.id)||0]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),perTotal=per.reduce((sum,[,v])=>sum+v,0);
+ return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月總覽','This month at a glance'))+'</h3><p class="caption">'+esc(uiCopy(p.name+' 本月支出',p.name+'’s spending this month'))+'</p><div class="fs-total"><strong>'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(!prev?'none':diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
   (top.length?'':'<p class="caption">'+esc(uiCopy('本月還沒有支出','No spending yet this month'))+'</p>')+
-  (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('按毛孩','By pet'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(x.name)+'</span><span>'+esc(formatMoney(v,cur))+'</span><i style="width:'+Math.round(v/per.reduce((s,[,n])=>s+n,0)*100)+'%"></i></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.length>pets.length?'<p class="caption">'+esc(uiCopy('幣別不同的毛孩不列入比較','Pets with another currency are not compared'))+'</p>':''):'')+'</div>'}
+  (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('各毛孩本月支出','Monthly spending by pet'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(x.name)+(isMemorialPet(x)?' <small>'+esc(uiCopy('（紀念）','(In memory)'))+'</small>':'')+'</span><span>'+esc(formatMoney(v,cur))+'</span><span class="fs-track" aria-hidden="true"><i style="width:'+Math.round(v/perTotal*100)+'%"></i></span></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.some(x=>petCurrency(x)!==cur)?'<p class="caption">'+esc(uiCopy('只比較相同幣別的支出','Only spending in the same currency is compared'))+'</p>':''):'')+'</div>'}
 const fsBasePanel=insightFundPanel;
 insightFundPanel=function(...a){const base=fsBasePanel.apply(this,a);try{return fsSummary()+base}catch(e){insightReport(e);return base}};
 (function(){if(document.getElementById('fs-css'))return;const s=document.createElement('style');s.id='fs-css';s.textContent=
  '.fs-total{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.fs-total strong{font-size:26px}.fs-total small{font-weight:700;color:var(--muted)}'+
  '.fs-cats{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.fs-cats li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:14px}'+
- '.fs-cats li i{flex-basis:100%;height:6px;border-radius:99px;background:var(--green);max-width:100%}.fs-sub{margin:12px 0 0;font-size:14px}';document.head.append(s)})();
+ '.fs-cats li>span:first-child{min-width:0;overflow-wrap:anywhere}.fs-track{flex:0 0 100%;background:var(--green2);border-radius:99px}.fs-track i{display:block;height:6px;border-radius:99px;background:var(--green);max-width:100%}.fs-sub{margin:12px 0 0;font-size:14px}';document.head.append(s)})();
 /* ======================= Claude batch 23c: amount calculator (owner pick P3, part 1) =======================
    Fund amounts accept 120+85, 3*99 or 500-120; evaluated locally with + − × ÷ only (no eval), then the original checks run. */
 function calcAmount(text){const src=String(text).replace(/[×xX＊]/g,'*').replace(/[÷／]/g,'/').replace(/[＋]/g,'+').replace(/[－−]/g,'-').replace(/[,，\s]/g,'');
@@ -8315,8 +8373,8 @@ function fundSearchRun(){const box=document.querySelector('.modal [data-fund-sea
    (rows.length>50?'<p class="caption">'+esc(uiCopy('只顯示最近 50 筆，合計包含全部符合的紀錄。可以加關鍵字縮小範圍。','Showing the latest 50; totals include every match. Add a keyword to narrow it down.'))+'</p>':'')
   :'<p class="caption" data-fq-count>'+esc(uiCopy('沒有符合的紀錄','No matching records'))+'</p>'}
 /* N2 */
-function n24GoalEta(){const p=currentPet(),goal=Number(p?.fund_target_minor||0),bal=moneyBalance();if(!p||!goal||bal>=goal)return '';
- const rows=owned('fund_transactions').filter(r=>validDate(String(r.occurred_on))),today=localDate(),cur=petCurrency(p);if(!rows.length)return '';
+function n24GoalEta(){const p=currentPet(),{goal,balance:bal,cur,rows:transactions}=fundSavings(p);if(!p||!goal||bal>=goal)return '';
+ const rows=transactions.filter(r=>validDate(String(r.occurred_on))),today=localDate();if(!rows.length)return '';
  const first=rows.reduce((m,r)=>r.occurred_on<m?r.occurred_on:m,today),span=Math.min(90,dayNumber(today)-dayNumber(first)+1);
  if(span<14)return uiCopy('紀錄滿兩週後，這裡會估算大約什麼時候達成目標。','After two weeks of records, an estimate of when you reach the goal appears here.');
  const from=addDays(today,-(span-1)),net=rows.filter(r=>r.occurred_on>=from&&r.occurred_on<=today).reduce((s,r)=>s+(r.kind==='deposit'?1:-1)*Number(r.amount_minor||0),0),monthly=Math.round(net/span*30/100)*100;
