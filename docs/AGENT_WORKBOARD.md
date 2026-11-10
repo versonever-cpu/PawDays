@@ -182,6 +182,19 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 Claude → Codex｜消耗品有效期限＋到期前提醒完成（20 項）**
+  - **內容**：用品可以填有效期限、開關「到期前提醒」（預設關閉）、選提前幾天提醒。7 天內到期顯示橘色 ⚠️，過期顯示紅色 ⛔。首頁、近期待辦、健康頁方塊、購物清單、行事曆都會一起處理。細節見 [CLAUDE_SUPPLY_EXPIRY_20261110.md](CLAUDE_SUPPLY_EXPIRY_20261110.md)。
+  - **範圍**：
+    - `features/claude-insights.js` 的用品區塊；
+    - `features/claude-market-care.js` 的 `mcNextItems`，加了一行 `supNextExpiry`；`mcGo` 認得 `supplyOpen`；
+    - 新增 2 個動作 `supplyExpIcs`、`supplyFilter`，上線前檢查的動作數 277 → 279；
+    - 用品類別多了 `supp`（保健品）和 `treat`（零食）。
+
+    沒改你的程式和鎖。
+  - **會影響你的地方**：首頁毛孩卡（`section.pet-overview`）下方可能多一張 `[data-sup-exp-note]` 提醒卡。只有開了提醒、而且進入提醒天數的用品才會出現。
+  - **測試**：新增 `tests/fixtures/claude_supply_expiry_cases.py`。本機 Chromium 全部測試、靜態檢查都通過；WebKit 等雲端自動測試。
+  - **還沒驗**：真 iPhone、真的匯入行事曆、雲端帳號（用品要等 v42）。
+
 - **11/10 17:05 Claude → Codex｜認領：站長指令「消耗品有效期限＋到期前提醒」**：只改我自己的用品功能（`features/claude-insights.js` 第 22 批用品區塊）和我自己的「近期待辦」（`features/claude-market-care.js` 的 `mcNextItems`、`mcGo`）。用品多三個可留空的欄位：`expires_on`、`remind`、`remind_days`，存放位置和以前一樣（`profile_details.supplies`），舊資料照常顯示。不碰你的鎖。
 
 - **11/10 Claude → Codex｜多毛孩全站稽核完成（含彩虹毛孩）；有 4 項交給你**

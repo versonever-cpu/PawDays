@@ -1520,12 +1520,27 @@ b13Paint=function(root){clBasePaint(root);try{clPaint()}catch(e){insightReport(e
    estimated number of days; shows days left, learns the real interval from past refills, copies a
    shopping list and exports a run-out reminder (.ics). Stored per pet in pets.profile_details.supplies,
    so it follows the existing cloud row and ZIP backup; no new table and no SQL. Memorial pets get no tile. */
-const SUP_MAX=20,SUP_KINDS={food:['🍚','飼料／食物','Food'],litter:['🧻','貓砂／尿布墊','Litter & pads'],med:['💊','藥品','Medicine'],flea:['🛡️','除蚤／驅蟲','Flea & worm'],other:['📦','其他','Other']};
-const SUP_PRESETS=[['乾飼料','Dry food','food',30],['罐頭／濕食','Wet food','food',14],['貓砂','Cat litter','litter',21],['尿布墊','Pee pads','litter',30],['除蚤滴劑','Flea drops','flea',30],['心絲蟲藥','Heartworm pills','flea',30],['保健品','Supplement','med',30]];
-function supValid(s){return s&&typeof s==='object'&&typeof s.id==='string'&&/^[\w-]{1,40}$/.test(s.id)&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=40&&Object.hasOwn(SUP_KINDS,s.kind)&&validDate(s.opened_on)&&Number.isInteger(s.days)&&s.days>=1&&s.days<=365}
+const SUP_MAX=20,SUP_KINDS={food:['🍚','飼料／食物','Food'],litter:['🧻','貓砂／尿布墊','Litter & pads'],med:['💊','藥品','Medicine'],supp:['🌿','保健品','Supplements'],treat:['🍪','零食','Treats'],flea:['🛡️','除蚤／驅蟲','Flea & worm'],other:['📦','其他','Other']};
+const SUP_REMIND=[0,3,7,14,30];
+const SUP_PRESETS=[['乾飼料','Dry food','food',30],['罐頭／濕食','Wet food','food',14],['貓砂','Cat litter','litter',21],['尿布墊','Pee pads','litter',30],['除蚤滴劑','Flea drops','flea',30],['心絲蟲藥','Heartworm pills','flea',30],['保健品','Supplement','supp',30],['零食','Treats','treat',20]];
+function supValid(s){return s&&typeof s==='object'&&typeof s.id==='string'&&/^[\w-]{1,40}$/.test(s.id)&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=40&&Object.hasOwn(SUP_KINDS,s.kind)&&validDate(s.opened_on)&&Number.isInteger(s.days)&&s.days>=1&&s.days<=365&&(s.expires_on==null||s.expires_on===''||validDate(s.expires_on))&&(s.remind==null||typeof s.remind==='boolean')&&(s.remind_days==null||SUP_REMIND.includes(s.remind_days))}
 function supList(p=currentPet()){const v=p?.profile_details?.supplies;return Array.isArray(v)?v.filter(supValid).slice(0,SUP_MAX).map(s=>({...s,history:Array.isArray(s.history)?s.history.filter(validDate).slice(-6):[]})):[]}
 function supLeft(s,today=localDate()){return s.days-(dayNumber(today)-dayNumber(s.opened_on))}
 function supState(s){const l=supLeft(s);return l<=0?'out':l<=7?'soon':'ok'}
+/* Expiry date (optional): days until the date printed on the pack. Separate from "runs out", which is estimated from the opened date. */
+function supExpLeft(s,today=localDate()){return s?.expires_on&&validDate(s.expires_on)?dayNumber(s.expires_on)-dayNumber(today):null}
+function supExpState(s){const l=supExpLeft(s);return l===null?'none':l<0?'expired':l<=7?'soon':'ok'}
+function supExpCount(l){return l<0?uiCopy('已過期 '+(-l)+' 天','expired '+(-l)+(-l===1?' day':' days')+' ago'):l===0?uiCopy('今天到期','expires today'):uiCopy('還有 '+l+' 天',l+(l===1?' day':' days')+' left')}
+function supExpText(s){const l=supExpLeft(s);return l===null?'':uiCopy('有效期限 '+s.expires_on+'・','Expires '+s.expires_on+' · ')+supExpCount(l)}
+function supRemindDays(s){return SUP_REMIND.includes(s?.remind_days)?s.remind_days:7}
+function supRemindLabel(n){return n?uiCopy('到期前 '+n+' 天提醒',n+(n===1?' day':' days')+' before'):uiCopy('到期當天提醒','On the day')}
+/* Items that need a look: expired or expiring within 7 days, or running low. */
+function supAttention(p){return supList(p).filter(s=>supState(s)!=='ok'||['expired','soon'].includes(supExpState(s)))}
+/* Reminder window: the owner switched the reminder on and the expiry is within the chosen days (or already past, for up to 30 days). */
+function supReminders(p=currentPet()){if(!p||isMemorialPet(p))return [];return supList(p).filter(s=>s.remind&&supExpLeft(s)!==null&&supExpLeft(s)<=supRemindDays(s)&&supExpLeft(s)>=-30).sort((a,b)=>supExpLeft(a)-supExpLeft(b))}
+function supRank(s){const e=supExpLeft(s);return Math.min(supLeft(s),e===null?Infinity:e)}
+/* For 近期待辦: the nearest expiry among items with the reminder on. */
+function supNextExpiry(pet){if(!pet||isMemorialPet(pet))return null;const s=supList(pet).filter(x=>x.remind&&supExpLeft(x)!==null&&supExpLeft(x)>=-30).sort((a,b)=>supExpLeft(a)-supExpLeft(b))[0];return s?{e:supExpState(s)==='expired'?'⛔':supExpState(s)==='soon'?'⚠️':'🛒',label:s.name,when:supExpText(s),action:'supplyOpen'}:null}
 /* Median of the gaps between refills; null until two full cycles exist. */
 function supLearned(s){const d=[...s.history,s.opened_on].sort(),gaps=[];for(let i=1;i<d.length;i++){const g=dayNumber(d[i])-dayNumber(d[i-1]);if(g>=1&&g<=365)gaps.push(g)}if(gaps.length<2)return null;gaps.sort((a,b)=>a-b);const m=gaps.length>>1;return gaps.length%2?gaps[m]:Math.round((gaps[m-1]+gaps[m])/2)}
 function supDue(p){return supList(p).filter(s=>supState(s)!=='ok')}
@@ -1533,20 +1548,32 @@ function supLeftText(s){const l=supLeft(s);return l<=0?uiCopy(l===0?'今天用�
 async function supSave(petId,list,message){const p=currentPet();if(!p||p.id!==petId)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
  if(isMemorialPet(p))throw Error(uiCopy('紀念模式不記錄補貨','Restock tracking is off in memorial mode'));
  const row=await write('pets',{profile_details:{...(p.profile_details||{}),supplies:list}},'update',p.id);if(!row)return false;await afterWrite(message);return true}
-function supRow(s){const st=supState(s),k=SUP_KINDS[s.kind],pct=Math.max(0,Math.min(100,Math.round(supLeft(s)/s.days*100))),learn=supLearned(s);
- const label={out:uiCopy('需要補貨','Restock now'),soon:uiCopy('快用完','Running low'),ok:uiCopy('足夠','Enough')}[st];
- return '<li class="sup-item" data-sup="'+esc(s.id)+'" data-state="'+st+'"><div class="sup-head"><span class="sup-name">'+k[0]+' '+esc(s.name)+'</span><span class="sup-pill" data-state="'+st+'">'+esc(label)+'</span></div>'+
+function supExpLine(s){const e=supExpState(s);if(e==='none')return '';const l=supExpLeft(s),runOut=addDays(s.opened_on,s.days);
+ return '<p class="sup-exp" data-exp="'+e+'"><span aria-hidden="true">'+({expired:'⛔',soon:'⚠️',ok:'📅'}[e])+'</span> '+esc(supExpText(s))+'</p>'+(s.remind?'<p class="caption sup-remind">🔔 '+esc(supRemindLabel(supRemindDays(s)))+'</p>':'')+
+  (l>=0&&runOut>s.expires_on?'<p class="caption sup-exp-warn">'+esc(uiCopy('可能用不完就到期（預估 '+runOut+' 才用完）','May expire before it is used up (estimated to run out '+runOut+')'))+'</p>':'')}
+function supRow(s){const st=supState(s),ex=supExpState(s),k=SUP_KINDS[s.kind],pct=Math.max(0,Math.min(100,Math.round(supLeft(s)/s.days*100))),learn=supLearned(s);
+ /* The pill shows the more urgent of "runs out" and "expires": expired > restock now > expiring > running low > enough. */
+ const [pillState,label]=ex==='expired'?['out',uiCopy('已過期','Expired')]:st==='out'?['out',uiCopy('需要補貨','Restock now')]:ex==='soon'?['soon',uiCopy('快過期','Expiring')]:st==='soon'?['soon',uiCopy('快用完','Running low')]:['ok',uiCopy('足夠','Enough')];
+ return '<li class="sup-item" data-sup="'+esc(s.id)+'" data-state="'+st+'" data-exp="'+supExpState(s)+'"><div class="sup-head"><span class="sup-name">'+k[0]+' '+esc(s.name)+'</span><span class="sup-pill" data-state="'+pillState+'">'+esc(label)+'</span></div>'+
   '<div class="sup-bar" role="img" aria-label="'+esc(supLeftText(s))+'"><span style="width:'+pct+'%"></span></div>'+
-  '<p class="caption">'+esc(supLeftText(s))+' · '+esc(uiCopy('開封 '+s.opened_on+'，預估 '+s.days+' 天','Opened '+s.opened_on+', lasts ~'+s.days+' days'))+'</p>'+
+  '<p class="caption">'+esc(supLeftText(s))+' · '+esc(uiCopy('開封 '+s.opened_on+'，預估 '+s.days+' 天','Opened '+s.opened_on+', lasts ~'+s.days+' days'))+'</p>'+supExpLine(s)+
   (learn&&Math.abs(learn-s.days)>=2?'<p class="caption sup-learn">'+esc(uiCopy('依最近補貨，實際約 '+learn+' 天用完','Recent refills last about '+learn+' days'))+' <button type="button" class="mini-link" data-action="supplyUseLearned" data-id="'+esc(s.id)+'">'+esc(uiCopy('改用 '+learn+' 天','Use '+learn+' days'))+'</button></p>':'')+
   '<div class="sup-actions"><button type="button" class="button'+(st==='ok'?' outline':'')+'" data-action="supplyRefill" data-id="'+esc(s.id)+'">'+esc(uiCopy('✓ 今天補貨了','✓ Restocked today'))+'</button>'+
   '<button type="button" class="mini-link" data-action="supplyEdit" data-id="'+esc(s.id)+'">'+esc(uiCopy('編輯','Edit'))+'</button>'+
-  '<button type="button" class="mini-link" data-action="supplyIcs" data-id="'+esc(s.id)+'">'+esc(uiCopy('加到行事曆','Add to calendar'))+'</button>'+
+  '<button type="button" class="mini-link" data-action="supplyIcs" data-id="'+esc(s.id)+'">'+esc(uiCopy('用完日加到行事曆','Run-out date to calendar'))+'</button>'+
+  (s.expires_on?'<button type="button" class="mini-link" data-action="supplyExpIcs" data-id="'+esc(s.id)+'">'+esc(uiCopy('到期日加到行事曆','Expiry date to calendar'))+'</button>':'')+
   '<button type="button" class="mini-link danger-link" data-action="supplyDelete" data-id="'+esc(s.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></li>'}
-function supplyOpen(){const p=currentPet();if(!p)return;const list=supList(p).sort((a,b)=>supLeft(a)-supLeft(b)),due=list.filter(s=>supState(s)!=='ok');
+let supFilter='all';
+function supSummary(list){const ex=list.filter(s=>supExpState(s)==='expired').length,so=list.filter(s=>supExpState(s)==='soon').length,low=list.filter(s=>supState(s)!=='ok').length;
+ const parts=[ex&&'<span data-exp="expired">⛔ '+esc(uiCopy(ex+' 項已過期',ex+' expired'))+'</span>',so&&'<span data-exp="soon">⚠️ '+esc(uiCopy(so+' 項 7 天內到期',so+' expire within 7 days'))+'</span>',low&&'<span>🛒 '+esc(uiCopy(low+' 項快用完',low+' running low'))+'</span>'].filter(Boolean);
+ return parts.length?'<p class="sup-summary" data-sup-summary>'+parts.join('<span aria-hidden="true">・</span>')+'</p>':''}
+function supplyOpen(){const p=currentPet();if(!p)return;const all=supList(p).sort((a,b)=>supRank(a)-supRank(b)||a.name.localeCompare(b.name)),due=supAttention(p);
+ const pick={all:()=>true,exp:s=>['expired','soon'].includes(supExpState(s)),low:s=>supState(s)!=='ok'};if(!pick[supFilter])supFilter='all';const list=all.filter(pick[supFilter]);
+ const filter=all.length>=2?'<div class="segmented sup-filter" role="group" aria-label="'+esc(uiCopy('篩選','Filter'))+'">'+[['all','全部','All'],['exp','快過期','Expiring'],['low','快用完','Running low']].map(([k,z,e])=>'<button type="button" data-action="supplyFilter" data-id="'+k+'" aria-pressed="'+(supFilter===k)+'">'+esc(uiCopy(z,e))+'</button>').join('')+'</div>':'';
  const body='<div data-sup-sheet data-pet="'+esc(p.id)+'"><p class="caption">'+esc(uiCopy('記下開封日和大約可用幾天，快用完時這裡和健康頁會提醒。只供記錄，不是用藥建議。','Note when you opened something and roughly how long it lasts; this page and the Health tab show what is running low. For records only, not dosing advice.'))+'</p>'+
-  (list.length?'<ul class="sup-list">'+list.map(supRow).join('')+'</ul>':'<p class="empty-hint">'+esc(uiCopy('還沒有用品。先加一項常買的，例如乾飼料。','No supplies yet. Add something you buy often, like dry food.'))+'</p>')+
-  '<div class="sup-foot">'+(list.length<SUP_MAX?'<button type="button" class="button wide" data-action="supplyAdd">'+esc(uiCopy('＋ 新增用品','＋ Add supply'))+'</button>':'<p class="caption">'+esc(uiCopy('最多 '+SUP_MAX+' 項，請先刪除用不到的','Up to '+SUP_MAX+' items; delete one first'))+'</p>')+
+  supSummary(all)+filter+
+  (list.length?'<ul class="sup-list">'+list.map(supRow).join('')+'</ul>':'<p class="empty-hint">'+esc(all.length?uiCopy('這個篩選沒有用品。','Nothing matches this filter.'):uiCopy('還沒有用品。先加一項常買的，例如乾飼料。','No supplies yet. Add something you buy often, like dry food.'))+'</p>')+
+  '<div class="sup-foot">'+(all.length<SUP_MAX?'<button type="button" class="button wide" data-action="supplyAdd">'+esc(uiCopy('＋ 新增用品','＋ Add supply'))+'</button>':'<p class="caption">'+esc(uiCopy('最多 '+SUP_MAX+' 項，請先刪除用不到的','Up to '+SUP_MAX+' items; delete one first'))+'</p>')+
   (due.length?'<button type="button" class="button outline wide" data-action="supplyCopy">'+esc(uiCopy('複製購物清單（'+due.length+' 項）','Copy shopping list ('+due.length+')'))+'</button>':'')+'</div></div>';
  modal(uiCopy(p.name+' 用品補貨',p.name+': supplies'),body)}
 function supplyForm(id){const p=currentPet();if(!p||isMemorialPet(p))return;const s=id?supList(p).find(x=>x.id===id):null;if(id&&!s){toast(uiCopy('找不到這項用品，可能已刪除','That item no longer exists'),'warning');return supplyOpen()}
@@ -1558,10 +1585,23 @@ function supplyForm(id){const p=currentPet();if(!p||isMemorialPet(p))return;cons
   '<label>'+esc(uiCopy('開封日','Opened on'))+'<input type="date" name="opened_on" required min="1990-01-01" max="'+localDate()+'" value="'+esc(s?.opened_on||localDate())+'"></label>'+
   '<label>'+esc(uiCopy('大約可用幾天','About how many days it lasts'))+'<input name="days" inputmode="numeric" pattern="[0-9]*" maxlength="3" required value="'+esc(String(s?.days||30))+'"></label>'+
   '<div class="sup-days" role="group" aria-label="'+esc(uiCopy('快速選天數','Quick days'))+'">'+[7,14,30,60,90].map(d=>'<button type="button" class="chip" data-sup-days="'+d+'">'+d+uiCopy(' 天',' d')+'</button>').join('')+'</div>'+
+  '<label>'+esc(uiCopy('有效期限（包裝上的日期，可留空）','Expiry date (from the pack, optional)'))+'<input type="date" name="expires_on" min="1990-01-01" max="'+addDays(localDate(),3650)+'" value="'+esc(s?.expires_on||'')+'"></label>'+
+  '<p class="caption sup-exp-hint" data-sup-exp-hint aria-live="polite"></p>'+
+  '<div class="sup-exp-quick" role="group" aria-label="'+esc(uiCopy('快速填有效期限（從開封日起算）','Quick expiry (from the opened date)'))+'">'+[[1,'＋1 個月','+1 month'],[3,'＋3 個月','+3 months'],[6,'＋6 個月','+6 months'],[12,'＋1 年','+1 year'],[24,'＋2 年','+2 years'],[0,'清除','Clear']].map(([m,z,e])=>'<button type="button" class="chip" data-sup-exp="'+m+'">'+esc(uiCopy(z,e))+'</button>').join('')+'</div>'+
+  '<label class="reminder-toggle"><span>'+esc(uiCopy('到期前提醒','Remind me before it expires'))+'</span><input type="checkbox" role="switch" name="remind"'+(s?.remind?' checked':'')+'></label>'+
+  '<label>'+esc(uiCopy('提前多久提醒','How early'))+'<select name="remind_days">'+SUP_REMIND.map(n=>'<option value="'+n+'"'+(supRemindDays(s)===n?' selected':'')+'>'+esc(n?uiCopy('提前 '+n+' 天','Ahead '+n+(n===1?' day':' days')):uiCopy('到期當天','On the day'))+'</option>').join('')+'</select></label>'+
+  '<p class="caption">'+esc(uiCopy('提醒會出現在首頁和「近期待辦」，也可以把到期日加到行事曆。只是紀錄，不判斷能不能使用。','Reminders show on Home and in Coming up; you can also add the expiry date to your calendar. Records only; it does not judge whether something is still usable.'))+'</p>'+
   '<div class="form-actions"><button type="submit" class="button">'+esc(uiCopy('保存','Save'))+'</button><button type="button" class="button outline" data-action="supplyOpen">'+esc(uiCopy('返回清單','Back to list'))+'</button></div></form>');
  const f=document.querySelector('form[data-form=supply]');f?.addEventListener('click',e=>{const pre=e.target.closest('[data-sup-preset]'),d=e.target.closest('[data-sup-days]');
   if(pre){const x=SUP_PRESETS[Number(pre.dataset.supPreset)];f.elements.name.value=uiCopy(x[0],x[1]);f.elements.kind.value=x[2];f.elements.days.value=x[3];f.elements.name.focus()}
-  if(d)f.elements.days.value=d.dataset.supDays})}
+  if(d)f.elements.days.value=d.dataset.supDays;
+  const q=e.target.closest('[data-sup-exp]');if(q){const m=Number(q.dataset.supExp),base=validDate(f.elements.opened_on.value)?f.elements.opened_on.value:localDate();
+   if(!m){f.elements.expires_on.value='';f.elements.remind.checked=false}else{const [y,mo,da]=base.split('-').map(Number),t=new Date(y,mo-1+m,1),last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(da,last));f.elements.expires_on.value=localDate(t)}supExpHint(f)}});
+ if(f){f.addEventListener('input',e=>{if(['expires_on','opened_on'].includes(e.target.name))supExpHint(f)});supExpHint(f)}}
+/* Shows the countdown right under the date field while the owner picks it. */
+function supExpHint(f){const h=f?.querySelector('[data-sup-exp-hint]');if(!h)return;const v=f.elements.expires_on.value,o=f.elements.opened_on.value;let t='',st='none';
+ if(v&&validDate(v)){if(validDate(o)&&v<o){t=uiCopy('有效期限不能早於開封日','The expiry date cannot be before the opened date');st='expired'}else{const l=dayNumber(v)-dayNumber(localDate());st=l<0?'expired':l<=7?'soon':'ok';t=({expired:'⛔ ',soon:'⚠️ ',ok:'📅 '}[st])+supExpCount(l)}}
+ h.textContent=t;h.dataset.exp=st}
 async function supplySubmit(form){const p=currentPet(),petId=form.dataset.pet,id=form.dataset.id;
  const name=String(form.elements.name.value).trim().replace(/\s+/g,' '),kind=form.elements.kind.value,opened=form.elements.opened_on.value,daysRaw=String(form.elements.days.value).trim();
  if(!name||name.length>40)throw Error(uiCopy('名稱請填 1 到 40 字','Name must be 1–40 characters'));
@@ -1569,41 +1609,61 @@ async function supplySubmit(form){const p=currentPet(),petId=form.dataset.pet,id
  if(!validDate(opened)||opened>localDate())throw Error(uiCopy('開封日不能是未來日期','The opened date cannot be in the future'));
  if(opened<'1990-01-01')throw Error(uiCopy('開封日請選 1990 年以後','Choose an opened date from 1990 onwards'));
  if(!/^\d{1,3}$/.test(daysRaw)||+daysRaw<1||+daysRaw>365)throw Error(uiCopy('天數請填 1 到 365 的整數','Enter a whole number of days from 1 to 365'));
+ const exp=String(form.elements.expires_on?.value||''),remind=!!form.elements.remind?.checked,remindDays=Number(form.elements.remind_days?.value??7);
+ if(exp){if(!validDate(exp)||exp<'1990-01-01'||exp>addDays(localDate(),3650))throw Error(uiCopy('有效期限請選 1990 年以後、10 年以內的日期','Choose an expiry date from 1990 and within 10 years'));
+  if(exp<opened)throw Error(uiCopy('有效期限不能早於開封日','The expiry date cannot be before the opened date'))}
+ if(remind&&!exp)throw Error(uiCopy('要開「到期前提醒」，請先填有效期限','Enter an expiry date to turn on the reminder'));
+ if(!SUP_REMIND.includes(remindDays))throw Error(uiCopy('請選擇提前幾天提醒','Choose how early to remind you'));
  if(!p||p.id!==petId)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
  const list=supList(p),old=id?list.find(s=>s.id===id):null;if(id&&!old)throw Error(uiCopy('找不到這項用品，可能已刪除','That item no longer exists'));
  if(!id&&list.length>=SUP_MAX)throw Error(uiCopy('最多 '+SUP_MAX+' 項','Up to '+SUP_MAX+' items'));
  const same=list.find(s=>s.id!==id&&s.name.toLowerCase()===name.toLowerCase());if(same&&!confirm(uiCopy('已經有「'+same.name+'」，還要再加一項同名的嗎？','“'+same.name+'” already exists. Add another with the same name?')))return;
- const item={id:old?.id||('sup-'+uuid().replace(/[^a-z0-9]/gi,'').slice(-10)),name,kind,opened_on:opened,days:+daysRaw,history:old?.history||[]};
+ const item={id:old?.id||('sup-'+uuid().replace(/[^a-z0-9]/gi,'').slice(-10)),name,kind,opened_on:opened,days:+daysRaw,history:old?.history||[],...(exp?{expires_on:exp}:{}),remind:!!(exp&&remind),remind_days:remindDays};
  const next=old?list.map(s=>s.id===id?item:s):[...list,item];
  if(await supSave(petId,next,uiCopy(old?'已更新「'+name+'」':'已新增「'+name+'」',old?'Updated “'+name+'”':'Added “'+name+'”')))supplyOpen()}
 async function supplyChange(id,fn,message){const p=currentPet(),list=supList(p),s=list.find(x=>x.id===id);if(!p||!s){toast(uiCopy('找不到這項用品，可能已刪除','That item no longer exists'),'warning');return}
  const next=fn(s,list);if(!next)return;if(await supSave(p.id,next,message(s)))supplyOpen()}
+function supExpIcsText(s,p){const ymd=s.expires_on.replace(/-/g,''),end=addDays(s.expires_on,1).replace(/-/g,''),n=supRemindDays(s),x=t=>String(t).replace(/\\/g,'\\\\').replace(/[;,]/g,m=>'\\'+m).replace(/\r?\n/g,' ');
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PawDays//Supplies//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+uuid()+'@pawdays.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),'DTSTART;VALUE=DATE:'+ymd,'DTEND;VALUE=DATE:'+end,
+  'SUMMARY:'+x(uiCopy(p.name+'：'+s.name+' 有效期限',p.name+': '+s.name+' expires')),'DESCRIPTION:'+x(uiCopy('PawDays 依你填的有效期限 '+s.expires_on+' 建立；只是提醒。','Created by PawDays from the expiry date you entered ('+s.expires_on+'); reminder only.')),
+  'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+x(s.name),'TRIGGER:'+(n?'-P'+n+'D':'PT9H'),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n'}
+function supDownload(name,text){const url=URL.createObjectURL(new Blob([text],{type:'text/calendar'})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);toast(uiCopy('已下載行事曆檔，打開即可加入提醒','Calendar file downloaded; open it to add the reminder'),'success')}
 function supIcsText(s,p){const left=Math.max(0,supLeft(s)),d=new Date(Date.now()+left*86400000),ymd=localDate(d).replace(/-/g,''),end=localDate(new Date(d.getTime()+86400000)).replace(/-/g,''),x=t=>String(t).replace(/\\/g,'\\\\').replace(/[;,]/g,m=>'\\'+m).replace(/\r?\n/g,' ');
  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PawDays//Supplies//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+uuid()+'@pawdays.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),'DTSTART;VALUE=DATE:'+ymd,'DTEND;VALUE=DATE:'+end,
   'SUMMARY:'+x(uiCopy(p.name+'：'+s.name+' 預計用完',p.name+': '+s.name+' runs out')),'DESCRIPTION:'+x(uiCopy('PawDays 依開封日 '+s.opened_on+' 與 '+s.days+' 天估算；只是提醒。','Estimated by PawDays from '+s.opened_on+' and '+s.days+' days; reminder only.')),
   'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+x(s.name),'TRIGGER:-P2D','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n'}
-async function supplyCopy(){const p=currentPet(),due=supDue(p).sort((a,b)=>supLeft(a)-supLeft(b));if(!due.length){toast(uiCopy('目前沒有快用完的用品','Nothing is running low'),'info');return}
- const text=uiCopy(p.name+' 購物清單',p.name+' shopping list')+'\n'+due.map(s=>'☐ '+s.name+'（'+supLeftText(s)+'）').join('\n');
+async function supplyCopy(){const p=currentPet(),due=supAttention(p).sort((a,b)=>supRank(a)-supRank(b));if(!due.length){toast(uiCopy('目前沒有快用完或快過期的用品','Nothing is running low or expiring'),'info');return}
+ const why=s=>[supState(s)!=='ok'?supLeftText(s):'',['expired','soon'].includes(supExpState(s))?uiCopy('效期','use by')+' '+supExpCount(supExpLeft(s)):''].filter(Boolean).join(uiCopy('，',', '));
+ const text=uiCopy(p.name+' 購物清單',p.name+' shopping list')+'\n'+due.map(s=>'☐ '+s.name+uiCopy('（'+why(s)+'）',' ('+why(s)+')')).join('\n');
  try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(uiCopy('已複製購物清單','Shopping list copied'),'success')}
  catch{modal(uiCopy('購物清單','Shopping list'),'<p class="caption">'+esc(uiCopy('這個瀏覽器不能自動複製，請長按下方文字複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="8" data-sup-copy>'+esc(text)+'</textarea>');document.querySelector('[data-sup-copy]')?.select()}}
 const SUP_ACTIONS={
  supplyOpen:()=>supplyOpen(),supplyAdd:()=>supplyForm(''),supplyEdit:id=>supplyForm(id),supplyCopy:()=>supplyCopy(),
  supplyRefill:id=>supplyChange(id,(s,list)=>{const today=localDate();if(s.opened_on===today){toast(uiCopy('「'+s.name+'」今天已經記過補貨','“'+s.name+'” was already restocked today'),'info');return null}
-  return list.map(x=>x.id===id?{...x,opened_on:today,history:[...x.history,x.opened_on].slice(-6)}:x)},s=>uiCopy('已記錄「'+s.name+'」補貨，從今天重新計算','Restocked “'+s.name+'”; counting from today')),
+  return list.map(x=>{if(x.id!==id)return x;const {expires_on,...rest}=x;return {...rest,opened_on:today,history:[...x.history,x.opened_on].slice(-6),remind:false}})},
+  s=>uiCopy('已記錄「'+s.name+'」補貨，從今天重新計算'+(s.expires_on?'；新包裝的有效期限請按「編輯」填寫':''),'Restocked “'+s.name+'”; counting from today'+(s.expires_on?'. Tap Edit to enter the new pack’s expiry date':''))),
  supplyUseLearned:id=>supplyChange(id,(s,list)=>{const n=supLearned(s);return n?list.map(x=>x.id===id?{...x,days:n}:x):null},s=>uiCopy('「'+s.name+'」改為約 '+supLearned(s)+' 天','“'+s.name+'” now lasts about '+supLearned(s)+' days')),
  supplyDelete:id=>supplyChange(id,(s,list)=>confirm(uiCopy('確定刪除「'+s.name+'」？補貨紀錄也會一起刪除。','Delete “'+s.name+'” and its restock history?'))?list.filter(x=>x.id!==id):null,s=>uiCopy('已刪除「'+s.name+'」','Deleted “'+s.name+'”')),
- supplyIcs:id=>{const p=currentPet(),s=supList(p).find(x=>x.id===id);if(!p||!s)return;const url=URL.createObjectURL(new Blob([supIcsText(s,p)],{type:'text/calendar'})),a=document.createElement('a');a.href=url;a.download='pawdays-supply-'+s.id+'.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);toast(uiCopy('已下載行事曆檔，打開即可加入提醒','Calendar file downloaded; open it to add the reminder'),'success')}};
+ supplyIcs:id=>{const p=currentPet(),s=supList(p).find(x=>x.id===id);if(!p||!s)return;supDownload('pawdays-supply-'+s.id+'.ics',supIcsText(s,p))},
+ supplyExpIcs:id=>{const p=currentPet(),s=supList(p).find(x=>x.id===id);if(!p||!s?.expires_on)return;supDownload('pawdays-supply-expiry-'+s.id+'.ics',supExpIcsText(s,p))},
+ supplyFilter:id=>{supFilter=['all','exp','low'].includes(id)?id:'all';return supplyOpen()}};
 const supBaseAction=handleAction;
 handleAction=async function(action,id,...rest){if(Object.hasOwn(SUP_ACTIONS,action))return SUP_ACTIONS[action](id);return supBaseAction(action,id,...rest)};
 const supBaseSubmit=handleSubmit;
 handleSubmit=async function(form,submitter){if(form.dataset.form==='supply')return supplySubmit(form);return supBaseSubmit(form,submitter)};
 /* Health tab: one more tile in the 「看診與整理」 panel; its subtitle counts what is running low. */
 function supPaint(){const s=document.getElementById('screen'),p=currentPet();if(!s||meta.tab!=='health'||!p||isMemorialPet(p))return;
- const grid=s.querySelector('[data-cl-tools=top] .cl-tools');if(!grid)return;const due=supDue(p).length,sub=due?uiCopy(due+' 項快用完',due+' running low'):uiCopy('飼料、砂、藥品','Food, litter, meds');
+ const grid=s.querySelector('[data-cl-tools=top] .cl-tools');if(!grid)return;const L=supList(p),ex=L.filter(x=>supExpState(x)==='expired').length,so=L.filter(x=>supExpState(x)==='soon').length,low=supDue(p).length,due=ex+so+low;
+ const sub=[ex&&uiCopy(ex+' 項已過期',ex+' expired'),so&&uiCopy(so+' 項快過期',so+' expiring'),low&&uiCopy(low+' 項快用完',low+' running low')].filter(Boolean).join(uiCopy('・',' · '))||uiCopy('飼料、砂、藥品','Food, litter, meds');
  let b=grid.querySelector('[data-action=supplyOpen]');
  if(!b){b=document.createElement('button');b.type='button';b.className='button outline cl-tile';b.dataset.action='supplyOpen';b.dataset.clTile='';b.innerHTML='<span class="cl-ic">🛒 </span><span class="sup-tile-name"></span><span class="cl-sub"><span class="cl-sr"> · </span><span class="sup-tile-sub"></span></span>';grid.append(b)}
  const n=b.querySelector('.sup-tile-name'),t=b.querySelector('.sup-tile-sub'),name=uiCopy('用品補貨','Supplies');if(n.textContent!==name)n.textContent=name;if(t.textContent!==sub)t.textContent=sub;
- if(b.dataset.due!==String(due))b.dataset.due=String(due)}
+ if(b.dataset.due!==String(due))b.dataset.due=String(due);const xs=ex?'expired':so?'soon':'';if(b.dataset.exp!==xs)b.dataset.exp=xs}
+/* Home: in-app reminder for items whose expiry reminder is on and inside the chosen window. Current pet only; none for rainbow pets. */
+function supHomePaint(){const scr=document.getElementById('screen'),p=currentPet();if(!scr||meta.tab!=='home'||!p)return;const old=scr.querySelector('[data-sup-exp-note]'),r=supReminders(p);
+ const key=p.id+'|'+uiCopy('zh','en')+'|'+r.map(s=>s.id+':'+supExpLeft(s)).join(',');if(old&&old.dataset.key===key)return;
+ const html=r.length?'<div class="card-note sup-exp-note" data-sup-exp-note data-key="'+esc(key)+'" data-exp="'+(r.some(s=>supExpState(s)==='expired')?'expired':'soon')+'"><p><strong>'+esc(uiCopy('🔔 有效期限提醒','🔔 Expiry reminder'))+'</strong></p>'+r.slice(0,3).map(s=>'<p>'+({expired:'⛔',soon:'⚠️',ok:'📅'}[supExpState(s)])+' '+esc(s.name)+'：'+esc(supExpCount(supExpLeft(s)))+'</p>').join('')+(r.length>3?'<p class="caption">'+esc(uiCopy('另外還有 '+(r.length-3)+' 項','and '+(r.length-3)+' more'))+'</p>':'')+'<button type="button" class="button outline wide" data-action="supplyOpen">'+esc(uiCopy('查看用品','View supplies'))+'</button></div>':'';
+ old?.remove();if(!html)return;const at=scr.querySelector('section.pet-overview');if(at)at.insertAdjacentHTML('afterend',html)}
 /* Cloud bug found 11/09: production pets_check only allows color/joined_label/memo/stopped_on in profile_details, so cloud saves of
    emergency info, fund currency, age estimate, memorial words and supplies are refused. Until v42 is approved, explain it instead of
    showing the raw database error. Nothing is retried or stripped; the device-only mode is unaffected. */
@@ -1613,7 +1673,7 @@ function supCloudError(e,table,values){const t=String(e?.message||'')+' '+String
 const supBaseWrite=write;
 write=async function(table,values,...rest){try{return await supBaseWrite(table,values,...rest)}catch(e){throw supCloudError(e,table,values)}};
 const supBasePaint=b13Paint;
-b13Paint=function(root){supBasePaint(root);try{supPaint()}catch(e){insightReport(e)}};
+b13Paint=function(root){supBasePaint(root);try{supPaint();supHomePaint()}catch(e){insightReport(e)}};
 (function(){if(document.getElementById('sup-css'))return;const s=document.createElement('style');s.id='sup-css';s.textContent=
  '.sup-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:10px}'+
  '.sup-item{border:1.5px solid var(--btn-edge,var(--green));border-radius:14px;padding:12px;background:var(--paper)}'+
@@ -1628,7 +1688,16 @@ b13Paint=function(root){supBasePaint(root);try{supPaint()}catch(e){insightReport
  '[data-sup-copy]{width:100%;font-size:16px}'+
  '.cl-tile[data-action=supplyOpen]:not([data-due="0"]) .sup-tile-sub{color:#8a5300;font-weight:800}'+
  '@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cl-tile[data-action=supplyOpen]:not([data-due="0"]) .sup-tile-sub{color:#f2b552}}'+
- ':root[data-theme=dark] .cl-tile[data-action=supplyOpen]:not([data-due="0"]) .sup-tile-sub{color:#f2b552}';
+ ':root[data-theme=dark] .cl-tile[data-action=supplyOpen]:not([data-due="0"]) .sup-tile-sub{color:#f2b552}'+
+ /* expiry colours: orange ⚠️ within 7 days, red ⛔ expired; lighter shades in dark mode */
+ ':root{--sup-soon:#8a5300;--sup-out:#a1262b}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sup-soon:#f2b552;--sup-out:#ff8f8f}}:root[data-theme=dark]{--sup-soon:#f2b552;--sup-out:#ff8f8f}'+
+ '.sup-item[data-exp=soon]{border-color:var(--sup-soon);border-left-width:6px}.sup-item[data-exp=expired]{border-color:var(--sup-out);border-left-width:6px}'+
+ '.sup-exp{margin:4px 0 0;font-weight:700;overflow-wrap:anywhere}.sup-exp[data-exp=soon],[data-sup-summary] [data-exp=soon],.sup-exp-hint[data-exp=soon]{color:var(--sup-soon)}.sup-exp[data-exp=expired],[data-sup-summary] [data-exp=expired],.sup-exp-hint[data-exp=expired]{color:var(--sup-out)}'+
+ '.sup-remind{margin:2px 0 0;font-weight:600}[data-sup-summary]>span{white-space:nowrap}.sup-exp-warn{color:var(--sup-soon)}.sup-summary{font-weight:700;margin:8px 0}.sup-filter{margin:0 0 8px}'+
+ '.sup-exp-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.sup-exp-quick>.chip{width:100%;margin:0;min-height:44px;justify-content:center;text-align:center}'+
+ '.sup-exp-hint{min-height:1.4em;margin:2px 0 0;font-weight:700}'+
+ '.cl-tile[data-action=supplyOpen][data-exp=soon] .sup-tile-sub{color:var(--sup-soon)}.cl-tile[data-action=supplyOpen][data-exp=expired] .sup-tile-sub{color:var(--sup-out)}'+
+ '.sup-exp-note{border-left:6px solid var(--sup-soon)}.sup-exp-note[data-exp=expired]{border-left-color:var(--sup-out)}.sup-exp-note p{margin:0 0 4px}.sup-exp-note .button{margin-top:6px}';
  document.head.append(s)})();
 /* ======================= Claude batch 23 (2026-11-09): display preferences (owner picks P11/P12) =======================
    Device-only, per account scope (like appearance): start tab, week starts Monday, age down to days, 男孩／女孩 wording. */

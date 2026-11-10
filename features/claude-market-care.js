@@ -199,6 +199,8 @@ function mcNextItems(pet=currentPet()){
  const v=meta.state.health_records.filter(h=>h.pet_id===pet.id&&h.next_visit_at&&Date.parse(h.next_visit_at)>=now.getTime()).sort((a,b)=>String(a.next_visit_at).localeCompare(String(b.next_visit_at)))[0];
  if(v)items.push({e:'🏥',label:v.clinic_name||uiCopy('回診','Vet revisit'),when:localDate(new Date(v.next_visit_at))+' '+mcHHMM(v.next_visit_at),action:'health'});
  const d=mcPetDocs(pet).filter(d=>d.expires_on).sort((a,b)=>a.expires_on.localeCompare(b.expires_on))[0];if(d)items.push({e:'📄',label:d.title,when:d.expires_on+' · '+mcDueText(d.expires_on),action:'petDocuments'});
+ /* Supplies whose expiry reminder is on (claude-insights block); none for rainbow pets. */
+ const sx=typeof supNextExpiry==='function'?supNextExpiry(pet):null;if(sx)items.push(sx);
  return items;
 }
 function mcNextSheet(){
@@ -261,7 +263,7 @@ function mcEnhanceSheet(action){
 const MC_ACTIONS={mcNext:()=>mcNextSheet(),mcTodayLog:()=>mcTodayLog(),mcAllPets:()=>mcAllPets(),mcPromise:()=>mcPromiseSheet(),mcTemplates:()=>mcTemplateSheet(),mcTemplate:id=>mcUseTemplate(id),
  mcClose:()=>close(),mcLinkGoogle:()=>mcLinkGoogle(),
  mcSwitch:async id=>{close();await mcBaseAction('choosePet',id)},
- mcGo:async id=>{if(id==='petDocuments')return handleAction('petDocuments');if(id==='todayTasks')return mcBaseAction('todayTasks');close();meta.tab='health';render()}};
+ mcGo:async id=>{if(id==='petDocuments')return handleAction('petDocuments');if(id==='supplyOpen'){close();return handleAction('supplyOpen')}if(id==='todayTasks')return mcBaseAction('todayTasks');close();meta.tab='health';render()}};
 const mcBaseRender=render,mcBaseAction=handleAction,mcBaseSubmit=handleSubmit;
 render=function(...args){const r=mcBaseRender.apply(this,args);try{mcDecorateHome();mcStyles()}catch(e){mcReport(e)}return r};
 handleAction=async function(action,id,slot,...rest){
