@@ -82,6 +82,8 @@
 
 ## 檔案鎖
 
+- **Codex｜基金金額符號及計算機**：暫鎖基金金額表單、`features/claude-insights.js` 快捷與計算機及相關驗收。保留收支種類與正數分幣儲存格式。
+
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
 | features/claude-market-care.js **僅**CQ01簽名連結／CQ02上傳來源／CQ05清理結果與家人撤銷來源；app.js僅同步CLAUDE MARKET CARE，專屬fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | Claude20:27已釋放市場照護鎖、GPT20:28已交接來源漂移；本次依持續授權接手局部修正，不改Claude insights／觀察／看診包 | 11/09 21:40 | 11/10 02:00 |
