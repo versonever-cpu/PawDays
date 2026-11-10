@@ -41,3 +41,7 @@ Claude舊0ee撤銷確認的來源漂移已用本機假資料重現；最新版�
 ## 有效假PDF
 
 [單頁合成驗收PDF](../tests/fixtures/pawdays-synthetic-acceptance.pdf)：754 bytes、PDF1.4、A4一頁，pdfinfo與pdftotext已確認可讀、無JavaScript、未加密。它不是正式雲端上傳的證據；待有測試session才以同檔實際上傳並讀回。
+
+## 正式網站麥克風標頭讀取
+
+本輪唯讀HEAD請求正式網址`https://cosmic-fairy-b02808.netlify.app/`回HTTP401，沒有取得受保護App的Permissions-Policy，所以未驗證正式站麥克風設定。develop的netlify.toml仍明確為`camera=(), microphone=(self), geolocation=()`；沒有改main或部署。錄音測試使用隔離localhost，實際HTTPS／iPhone權限另驗。

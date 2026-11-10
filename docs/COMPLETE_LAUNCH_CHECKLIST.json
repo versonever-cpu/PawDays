@@ -3116,6 +3116,22 @@
       "report": "docs/CODEX_MARKET_UX_20261109.md",
       "task_count": 24,
       "note": "補充列映射既有177主項，不改原ID／狀態，不因研究自動變成已完成或全部新增首發範圍。"
+    },
+    {
+      "id": "TC-20261109",
+      "title": "十輪本機工具與偽資料驗證增量",
+      "path": "docs/TEN_CYCLES_EXECUTION_20261109.json",
+      "report": "docs/CODEX_TEN_CYCLES_20261109.md",
+      "task_count": 100,
+      "note": "逐項列100項能力；整合與真機／正式帳號狀態另看證據，不改177原任務。"
+    },
+    {
+      "id": "TR-20261109",
+      "title": "十輪競品／社群補充驗收提案",
+      "path": "docs/CODEX_TEN_CYCLES_RESEARCH_20261109.json",
+      "report": "docs/CODEX_TEN_CYCLES_RESEARCH_20261109.md",
+      "task_count": 16,
+      "note": "10個新來源、16個補充提案，研究不是已交付功能，不重複計入100實作能力。"
     }
   ]
 }
