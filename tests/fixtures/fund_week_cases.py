@@ -34,6 +34,7 @@ def run_fund_week_cases(pw, root):
           const add=(id,pet_id,kind,occurred_on,amount_minor,note)=>meta.state.fund_transactions.push({
             id,pet_id,kind,occurred_on,amount_minor,note,created_at:occurred_on+'T04:00:00Z'});
           add('previous',a,'deposit','2026-10-30',10000,'前一週存入');
+          add('previous-month',a,'expense','2026-10-13',3000,'分類：醫療\n上月支出');
           add('sunday',a,'expense','2026-11-01',1250,'分類：醫療\n週日看診');
           add('older-b',b,'expense','2026-11-04',30000,'分類：用品\n新玩具');
           add('today-b',b,'expense','2026-11-06',15025,'分類：醫療\n=HYPERLINK("fake")');
@@ -58,7 +59,7 @@ def run_fund_week_cases(pw, root):
           const entry=document.querySelector('[data-fund-entry-actions]'), more=document.querySelector('button[data-action=fundWeekCommand]');
           const ledger=[...document.querySelectorAll('#screen .section-row')].find(e=>e.textContent.includes('基金流水帳'));
           const after=(a,b)=>Boolean(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING);
-          return after(entry,w)&&after(w,ledger)&&after(ledger,m)&&!!more&&!m.querySelector('[data-ft]')&&m.querySelectorAll('[data-fs-vs]').length===1;
+          return after(entry,w)&&after(w,ledger)&&after(ledger,m)&&!!more&&!m.querySelector('[data-ft]')&&m.querySelectorAll('.fs-total [data-fs-vs]').length===1&&m.querySelectorAll('[data-fm-cat]').length===1;
         }""")
         expect(week.locator('[data-fw-range]')).to_contain_text('今天 2 筆')
         expect(week.locator('[data-fw-group]')).to_have_count(3)
@@ -98,6 +99,9 @@ def run_fund_week_cases(pw, root):
         assert ids() == ['previous']
         command('next').click()
         assert len(ids()) == 4
+        control('anchor').fill('2026-11-07')
+        assert control('anchor').evaluate('e=>e.validity.rangeOverflow')
+        expect(week.locator('[data-fw-range]')).to_contain_text('2026-11-01')
         control('anchor').fill('2026-10-30')
         expect(week.locator('[data-fw-range]')).to_contain_text('2026-10-25')
         assert ids() == ['previous']
@@ -231,6 +235,8 @@ def run_fund_week_cases(pw, root):
                 expect(page.locator(f'.tabbar [data-tab={name}]')).to_have_attribute('aria-current','page')
                 assert page.locator('#screen').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
                 assert page.evaluate('currentPet().id') == a
+                if name=='fund' and week.locator('[data-fw-tools]').get_attribute('open') is not None:
+                    week.locator('[data-fw-tools] summary').click()
                 if shots:
                     Path(shots).mkdir(parents=True,exist_ok=True)
                     page.screenshot(path=str(Path(shots)/f'{theme}-{name}.png'),animations='disabled')

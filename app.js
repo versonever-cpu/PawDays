@@ -3274,7 +3274,7 @@ function fundWeekControl(event){
  const c=fundWeekContext(),value=el.value;
  c.view.tools=true;
  if(key==='anchor'){
-  if(value&&(!validDate(value)||value<c.first||value>c.today))return;
+  if(value&&(!validDate(value)||value<c.first||value>c.today)){el.reportValidity();return}
   c.view.anchor=value;
   c.view.category='';
   c.view.today=false;

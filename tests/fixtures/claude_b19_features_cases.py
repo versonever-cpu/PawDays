@@ -119,9 +119,9 @@ with tempfile.TemporaryDirectory() as td:
             ev("close()")
             prev=ev("(()=>{const t=localDate();const [y,m]=t.split('-').map(Number);const d=new Date(Date.UTC(y,m-2,10));return d.toISOString().slice(0,10)})()")
             ev("(d)=>{meta.state.fund_transactions.push({id:'fake-prev',pet_id:currentPet().id,kind:'expense',amount_minor:20000,note:'假上月',occurred_on:d,created_at:new Date().toISOString()});meta.tab='fund';render()}",prev)
-            # 11/10: the month comparison now lives once, in the coloured summary at the top of the fund page
+            # Monthly total comparison is distinct from the category-change note.
             page.wait_for_timeout(80);assert page.locator('#screen [data-b19-month]').count()==0
-            ml=page.locator('#screen [data-fund-summary] [data-fs-vs]');t=ml.inner_text()
+            ml=page.locator('#screen [data-fund-summary] .fs-total [data-fs-vs]');t=ml.inner_text()
             assert 'NT$480' in t and ml.get_attribute('data-fs-vs')=='up',t
             # F10 birthday countdown (fake birthday in 5 days)
             bd=add(today,5);bd='2020'+bd[4:]

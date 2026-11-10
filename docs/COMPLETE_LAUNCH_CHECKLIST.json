@@ -1795,6 +1795,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
+            "docs/CODEX_FUND_WEEK_20261110.md",
+            "tests/fixtures/fund_week_cases.py",
             "docs/PREFERENCES_AND_FUND.md",
             "tests/test_preferences_and_fund.py"
           ],
@@ -1841,6 +1843,8 @@
           "dependencies": [],
           "owner": "Codex",
           "evidence": [
+            "docs/CODEX_FUND_WEEK_20261110.md",
+            "tests/fixtures/fund_week_cases.py",
             "docs/PREFERENCES_AND_FUND.md",
             "tests/test_preferences_and_fund.py",
             "2026-10-29 V2.6.2：期間分類甜甜圈及表格含未分類，排除存入，整數分計算並保留小數金額；共同支出模型仍須完整驗收。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
