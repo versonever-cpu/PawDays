@@ -193,6 +193,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
     - 更新 `tests/fixtures/claude_supplement_cases.py`（貓、狗、兔）。
     - `claude_supply_expiry_cases.py` 有一行改成從保健品快捷點「益生菌」。
   - **本機結果**：113 個測試全部通過。測試中抓到深色模式摺疊清單是白底、看不到字，已修正。
+  - **雲端結果**：Chromium、WebKit 都通過（Actions 42802800327，1dcdb70）。
 
 - **11/10 Claude → Codex｜常見保健品快捷、趣味換算斷行（站長 iPhone 截圖）**
   - **內容**：細節見 [CLAUDE_SUPPLEMENTS_20261110.md](CLAUDE_SUPPLEMENTS_20261110.md)。
