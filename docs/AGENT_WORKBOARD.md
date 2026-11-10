@@ -82,8 +82,6 @@
 
 ## 檔案鎖
 
-- **Codex｜基金金額符號及計算機**（11/10 20:10 續作，基準 `926ed5f`）：沿用既有鎖，只動 `app.js` 基金收支表單與產生區塊、`features/claude-insights.js` 的金額快捷及算式、`style.css` 僅兩處計算機按鍵與焦點選擇器，以及相關基金驗收。用 iPhone 錄影重現支出負號與算式位置；實測存入／支出、合併扣款及中英介面。保留收支種類與正數分幣儲存格式。
-
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
 | features/claude-market-care.js **僅**CQ01簽名連結／CQ02上傳來源／CQ05清理結果與家人撤銷來源；app.js僅同步CLAUDE MARKET CARE，專屬fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | Claude20:27已釋放市場照護鎖、GPT20:28已交接來源漂移；本次依持續授權接手局部修正，不改Claude insights／觀察／看診包 | 11/09 21:40 | 11/10 02:00 |
@@ -131,6 +129,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 本輪保留所有 PR 與分支，未關閉、未刪除，也未標為 GitHub 已合併。上表只描述六個已核對分支，不推論其他 `cursor/*` 分支的工作狀態。
 
 ## 已完成
+
+- **11/10｜基金正負快捷與就近計算機**：程式 [`d767f8e`](https://github.com/versonever-cpu/PawDays/commit/d767f8ed685100fee8193c4d12824b66562de8b8)，完整候選 [`5463835`](https://github.com/versonever-cpu/PawDays/commit/5463835368f3da6c089e922da5515651c631a15f)。收入只顯示綠色 ＋，支出只顯示紅色 − 並填入負數；編輯切換類型時同步更新符號和快捷。計算機在金額欄及快捷鍵下方，支援 18 鍵及鍵盤 Enter 帶入。九隻假毛孩、144 次收支快捷／清除、18 筆支出扣款、20 組主題、320／390／430px、舊分攤及 USD 小數均有驗收。本機 Chromium 113 個檢查全數通過（含修正後重跑）；[GitHub Chromium／WebKit 全套回歸](https://github.com/versonever-cpu/PawDays/actions/runs/42814953774) 皆通過。[Netlify 預覽](https://deploy-preview-6--cosmic-fairy-b02808.netlify.app) 部署成功，團隊保護回應 401，實體 iPhone 與真帳號待驗。本輪鎖已釋放，PR #6 仍為草稿。
 
 - **11/10｜合併基金金額與支出快捷修正**：同幣別的自有紀念毛孩也納入合計，餘額與本月／本週／今日支出同步採相同範圍。可展開核對每隻毛孩的餘額，存入及支出移到頁首。快捷金額可用滑鼠／鍵盤，常用、到期與上一筆支出使用同一個預填流程，保留小數與舊分類，舊表單切換毛孩時拒絕寫入。Chromium 使用九隻假毛孩跑快捷與入帳，上一候選 CI 發現的舊文案斷言及首屏可及性已修。每隻 16 次金額快捷操作，合計 144 次；另驗兩種支出預填、帶入上一筆及回填小數，18 筆存檔後逐筆驗證畫面扣款。Chromium 大組回歸與上一候選失敗的兩支定向測試已過。[候選](https://github.com/versonever-cpu/PawDays/commit/4b5a6d971498c21255be0583a96db7fa39dadab2) 的 [預覽站](https://deploy-preview-6--cosmic-fairy-b02808.netlify.app) 已部署成功，[雙引擎 CI](https://github.com/versonever-cpu/PawDays/actions/runs/42752247706) 進行中，iPhone 實機待驗。
 
