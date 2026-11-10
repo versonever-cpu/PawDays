@@ -6668,7 +6668,7 @@ function insightLastByKind(){
 function insightHealthPanel(){
  const last=insightLastByKind();
  return '<div class="panel insight-panel" data-insight-panel="health"><h3 class="insight-title">🗓 '+esc(uiCopy('距離上次','Since last'))+'</h3>'+
-  (last.length?'<ul class="insight-since">'+last.map(([k,e,l,d])=>'<li data-since="'+k+'">'+e+' '+esc(l)+'：<strong>'+esc(insightDaysAgo(d))+'</strong> <small>'+esc(d)+'</small></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('新增健康紀錄後，這裡會顯示距離上次就醫、疫苗、檢查與量體重的天數。','After you add health records, days since the last visit, vaccine, test and weigh-in appear here.'))+'</p>')+
+  (last.length?'<ul class="insight-since">'+last.map(([k,e,l,d])=>'<li data-since="'+k+'"><span class="since-k">'+e+' '+esc(l)+'</span><strong>'+esc(insightDaysAgo(d))+'</strong><small>'+esc(d)+'</small></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('新增健康紀錄後，這裡會顯示距離上次就醫、疫苗、檢查與量體重的天數。','After you add health records, days since the last visit, vaccine, test and weigh-in appear here.'))+'</p>')+
   '<div class="insight-actions"><button type="button" class="button outline" data-action="insightHealthKind" data-id="visit">'+esc(uiCopy('依類型瀏覽','Browse by type'))+'</button><button type="button" class="button outline" data-action="insightWeight">'+esc(uiCopy('體重變化','Weight change'))+'</button></div></div>';
 }
 function insightHealthKind(kind){
@@ -9145,6 +9145,36 @@ const s28BaseAction=handleAction;handleAction=async function(action,id,...rest){
  '[data-human-age]{text-wrap:wrap;word-break:keep-all;overflow-wrap:anywhere;line-break:strict}'+
  /* same kind everywhere: small text fills each line on iPhone instead of leaving a gap (strict punctuation rules stay) */
  ':root .desc,:root .caption,:root .smallprint{text-wrap:wrap}';document.head.append(s)})();
+/* ===== Even rows (2026-11-10, owner's iPhone): chip groups left an empty strip on the right and chip text sat high.
+   Each group now gets as many equal columns as its widest chip allows (never under 64px), rows are split evenly
+   (5 → 3+2, 7 → 4+3), every row fills the width, and text is centred both ways. Layout only. ===== */
+/* .batch-chips:not(.fund-cats): Codex's observation status chips (layout only); .fund-cats sits in Codex's locked fund form and is left alone */
+const EQ_SEL='.b19-seg,.insight-chips,.cp-opts,.quick-minutes,.two-buttons,.batch-chips:not(.fund-cats)';
+const eqSeen=new WeakSet();let eqRO=null;
+function eqFit(g){const all=[...g.children].filter(k=>!k.hidden&&(k.classList.contains('quick-break')||getComputedStyle(k).display!=='none'));const kids=all.filter(k=>!k.classList.contains('quick-break'));const n=kids.length;if(n<2){g.classList.remove('eq-rows');return}
+ const cs=getComputedStyle(g),W=g.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);if(W<=0)return;
+ const key=n+':'+Math.round(W)+':'+kids.map(k=>k.textContent.length).join(',');if(g.dataset.eq===key)return;g.dataset.eq=key;g.classList.add('eq-rows');
+ kids.forEach(k=>{k.style.flex='0 0 auto';k.style.maxWidth='none'});const nat=Math.max(64,...kids.map(k=>Math.ceil(k.getBoundingClientRect().width)));
+ const fit=Math.max(1,Math.floor((W+8)/(nat+8)));
+ /* a .quick-break keeps its meaning (e.g. − steps on one row, + steps on the next): each segment is laid out on its own */
+ const segs=[[]];for(const k of all){if(k.classList.contains('quick-break'))segs.push([]);else segs[segs.length-1].push(k)}
+ for(const seg of segs.filter(x=>x.length)){const m=seg.length,cols=Math.min(m,fit),rows=Math.ceil(m/cols),base=Math.floor(m/rows),extra=m%rows;let i=0;
+  for(let r=0;r<rows;r++){const k=base+(r<extra?1:0);for(let j=0;j<k;j++,i++){seg[i].style.flex='0 0 calc((100% - '+(k-1)*8+'px) / '+k+')';seg[i].style.maxWidth=''}}}}
+function eqPaint(){const groups=document.querySelectorAll('#screen :is('+EQ_SEL+'),.modal :is('+EQ_SEL+')');if(!groups.length)return;
+ if(!eqRO&&typeof ResizeObserver==='function')eqRO=new ResizeObserver(es=>{for(const e of es)try{eqFit(e.target)}catch{}});
+ groups.forEach(g=>{if(!eqSeen.has(g)){eqSeen.add(g);eqRO?.observe(g)}eqFit(g)})}
+const eqBasePaint=b13Paint;b13Paint=function(root){eqBasePaint(root);try{eqPaint()}catch(e){insightReport(e)}};
+(function(){if(document.getElementById('eq-css'))return;const s=document.createElement('style');s.id='eq-css';s.textContent=
+ '.eq-rows.eq-rows{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;grid-template-columns:none}.eq-rows.eq-rows>*{margin:0!important}'+
+ '.eq-rows.eq-rows>*{box-sizing:border-box;margin:0;width:auto;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.25;grid-column:auto}'+
+ '.eq-rows.eq-rows>[hidden],.eq-rows.eq-rows>.quick-break{display:none}'+
+ /* radio chips whose pill is the inner span (飼糧補給 status): the pill fills its slot */
+ '.eq-rows.eq-rows>label>input[type=radio]+span{flex:1 1 auto;align-self:stretch;width:100%;min-height:44px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}'+
+ /* 距離上次: a 2-column grid of tiles (label, how long ago, date) instead of a narrow text column */
+ '[data-insight-panel=health] .insight-since{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 10px}'+
+ '[data-insight-panel=health] .insight-since>li{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding:10px 6px;border:1px solid var(--line,#e2ddd5);border-radius:12px;min-width:0;word-break:keep-all;overflow-wrap:anywhere}'+
+ '[data-insight-panel=health] .insight-since>li:last-child:nth-child(odd){grid-column:1/-1}'+
+ '[data-insight-panel=health] .insight-since .since-k{font-size:14px}[data-insight-panel=health] .insight-since strong{font-size:17px}[data-insight-panel=health] .insight-since small{font-size:12px}';document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

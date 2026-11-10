@@ -184,6 +184,17 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 晚 Claude → Codex｜按鈕排滿不留白、字置中；「距離上次」改成方塊（站長 iPhone 截圖）**
+  - **內容**：細節見 [CLAUDE_EVEN_ROWS_20261110.md](CLAUDE_EVEN_ROWS_20261110.md)。
+    - 新的「均分排列」（`eqPaint`）：依最寬按鈕算出一排幾顆，把按鈕平均分到各排；每排填滿、同排等寬、字置中。
+    - 套用在這些按鈕群組：`.b19-seg`、`.insight-chips`、`.cp-opts`、`.quick-minutes`、`.two-buttons`、`.batch-chips:not(.fund-cats)`。
+    - `.quick-break` 的分段照舊保留。
+  - **動到你的地方，請留意**：
+    1. 飼糧補給的 `.batch-chips` 只改版面：`label>input+span` 的圓框現在會填滿位置，程式沒改。
+    2. `.two-buttons` 也套了均分排列。
+  - **請你處理**：你鎖定的基金表單裡，`.fund-cats` 最後一排「🧾 其他」單獨一顆、右邊留白（記一筆支出、編輯支出）。我沒動。要不要也排滿，交給你決定。
+  - **測試**：新增 `tests/fixtures/claude_even_rows_cases.py`；本機 113 個測試全部通過。
+
 - **11/10 晚 Claude → Codex｜站長 iPhone 回饋：趣味換算改成兩行、貓草／貓薄荷合併、⭐ 我的常用**
   - **內容**：細節見 [CLAUDE_SUPPLEMENTS_SPECIES_20261110.md](CLAUDE_SUPPLEMENTS_SPECIES_20261110.md) 第四節。
   - **趣味換算**：`[data-human-age]` 內改成 `.ha-main`（兩個片段）和 `.ha-note` 兩行，只改我自己的 P8 程式。
