@@ -40,19 +40,17 @@ with tempfile.TemporaryDirectory() as td:
             page.goto(url);ev=page.evaluate;page.wait_for_function("typeof meta!=='undefined'")
             A,B,C=ev(SEED);modal=lambda:page.locator('.modal')
             def go(pid,tab):ev("([pid,tab])=>{try{close()}catch{};meta.currentPet=pid;meta.tab=tab;render()}",[pid,tab]);page.wait_for_timeout(80)
-            # 1. human-age line: normal wrapping that breaks at punctuation; at large text sizes no line leaves a big empty strip
-            go(A,'home');L=ev(LINES);assert L['wb']=='keep-all' and L['wrap'] in ('wrap',''),L
+            # 1. human-age line: two intentional lines (value, then the note); every phrase stays on one line, nothing is split
+            HA=r"""()=>{const e=document.querySelector('#screen [data-human-age]'),m=e.querySelector('.ha-main'),n=e.querySelector('.ha-note'),one=x=>{const lh=parseFloat(getComputedStyle(x).lineHeight)||parseFloat(getComputedStyle(x).fontSize)*1.6;return x.getBoundingClientRect().height<lh*1.5};
+             return {parts:[...m.querySelectorAll(':scope>span')].map(x=>x.textContent),note:n.textContent,whole:[...m.querySelectorAll(':scope>span'),n].every(one),below:n.getBoundingClientRect().top>=m.getBoundingClientRect().bottom-1,inside:[...m.querySelectorAll(':scope>span'),n].every(x=>x.getBoundingClientRect().right<=e.getBoundingClientRect().right+1),text:e.textContent}}"""
+            go(A,'home');H=ev(HA);assert H['parts']==['🎈 趣味換算：','約等於人類 57 歲'] and H['note']=='常見算法，僅供參考',H
             for w in (390,320):
                 for size in (12,17,20):
-                    page.set_viewport_size({'width':w,'height':844});ev(f"document.querySelector('#screen [data-human-age]').style.fontSize='{size}px'");L=ev(LINES)
-                    assert all(g<size*6.5 for g in L['gaps']),(w,size,L)
-                    # never split inside a word: 常見 / 算法 / 參考 stay together
-                    cut=ev(r"""()=>{const e=document.querySelector('#screen [data-human-age]'),t=e.firstChild,txt=t.textContent,r=document.createRange(),top=i=>{r.setStart(t,i);r.setEnd(t,i+1);return Math.round(r.getBoundingClientRect().top)};
-                      return ['常見','算法','參考','人類','趣味','換算'].filter(w=>{const i=txt.indexOf(w);return i>=0&&top(i)!==top(i+1)})}""")
-                    assert not cut,(w,size,cut)
+                    page.set_viewport_size({'width':w,'height':844});ev(f"document.querySelector('#screen [data-human-age]').style.fontSize='{size}px'");H=ev(HA)
+                    assert H['whole'] and H['below'] and H['inside'],(w,size,H)
                     assert ev("document.documentElement.scrollWidth<=innerWidth")
             page.set_viewport_size({'width':390,'height':844})
-            CAT=['化毛膏','貓草','貓薄荷','離胺酸','益生菌','蔓越莓'];DOG=['潔牙骨','關節保健','魚油','益生菌','葉黃素','綜合維他命'];OTHER=['益生菌','魚油','關節保健','綜合維他命','葉黃素','消化酵素']
+            CAT=['化毛膏','貓草／貓薄荷','離胺酸','益生菌','蔓越莓','魚油'];DOG=['潔牙骨','關節保健','魚油','益生菌','葉黃素','綜合維他命'];OTHER=['益生菌','魚油','關節保健','綜合維他命','葉黃素','消化酵素']
             CATS=['口腔','腸胃','關節','皮膚／毛髮','眼睛','免疫','心血管']
             quick=lambda:[x.strip() for x in modal().locator('.supp-quick [data-action=suppPick]').all_inner_texts()]
             heads=lambda:[x.strip() for x in modal().locator('.supp-cat h4').all_text_contents()]
@@ -85,7 +83,7 @@ with tempfile.TemporaryDirectory() as td:
             # quick picks fill and toggle; typing keeps the pressed state honest
             row.locator('.supp-quick [data-id="化毛膏"]').click();assert row.locator('input[name=food_supp]').input_value()=='化毛膏' and row.locator('.supp-quick [data-id="化毛膏"]').get_attribute('aria-pressed')=='true'
             row.locator('.supp-quick [data-id="化毛膏"]').click();assert row.locator('input[name=food_supp]').input_value()=='' and row.locator('[aria-pressed=true]').count()==0
-            row.locator('input[name=food_supp]').fill('貓草');assert row.locator('.supp-quick [data-id="貓草"]').get_attribute('aria-pressed')=='true'
+            row.locator('input[name=food_supp]').fill('貓草／貓薄荷');assert row.locator('.supp-quick [data-id="貓草／貓薄荷"]').get_attribute('aria-pressed')=='true' and not row.locator('[data-supp-hint]').is_visible()
             row.locator('input[name=food_supp]').fill('');assert row.locator('[aria-pressed=true]').count()==0
             row.locator('.supp-quick [data-id="益生菌"]').click();row.locator('label:has(input[name=st_supp][value=finished])').click()
             assert '保健品' in modal().locator('[data-batch-submit]').inner_text()
@@ -96,8 +94,26 @@ with tempfile.TemporaryDirectory() as td:
             ev("close()");ev("handleAction('observationGroup','diet')");page.wait_for_selector('.modal [data-batch-row=supp] [data-supp-box]');row=modal().locator('[data-batch-row=supp]')
             row.locator('label:has(input[name=st_supp][value=finished])').click();modal().locator('[data-batch-submit]').click()
             page.wait_for_function("Object.values(meta.state).flat().some(x=>x&&x.food_type==='保健品')")
+            # ⭐ 我的常用: a typed name shows a hint, and after saving it becomes a button for this pet (picks from the long list too)
+            ev("close()");ev("handleAction('observationGroup','diet')");page.wait_for_selector('.modal [data-batch-row=supp] [data-supp-box]');row=modal().locator('[data-batch-row=supp]')
+            assert row.locator('.supp-mine-wrap').get_attribute('hidden') is not None  # 益生菌 and the default 保健品 are not added
+            row.locator('input[name=food_supp]').fill('假資料雞肉凍乾粉');assert '假資料雞肉凍乾粉' in row.locator('[data-supp-hint]').inner_text()
+            row.locator('label:has(input[name=st_supp][value=finished])').click();modal().locator('[data-batch-submit]').click();page.wait_for_selector('.modal form[data-form=observationBatch]',state='detached')
+            ev("handleAction('observationGroup','diet')");page.wait_for_selector('.modal [data-batch-row=supp] [data-supp-box]');row=modal().locator('[data-batch-row=supp]')
+            row.locator('details.supp-guide summary').click();row.locator('[data-id="柿子萃取"]').first.click();row.locator('label:has(input[name=st_supp][value=left])').click();modal().locator('[data-batch-submit]').click()
+            page.wait_for_selector('.modal form[data-form=observationBatch]',state='detached')
+            ev("handleAction('observationGroup','diet')");page.wait_for_selector('.modal [data-batch-row=supp] .supp-mine');row=modal().locator('[data-batch-row=supp]')
+            mine=lambda:[x.strip() for x in row.locator('.supp-mine [data-action=suppPick]').all_inner_texts()]
+            assert mine()==['柿子萃取','假資料雞肉凍乾粉'],mine()
+            row.locator('.supp-mine [data-id="假資料雞肉凍乾粉"]').first.click();assert row.locator('input[name=food_supp]').input_value()=='假資料雞肉凍乾粉' and not row.locator('[data-supp-hint]').is_visible()
+            for w in (390,320):
+                page.set_viewport_size({'width':w,'height':844});q=ev(GRID,'.modal .supp-mine');assert q['rows']==[2] and max(q['gaps'])<4 and not q['small'] and not q['hscroll'],(w,q)
+            page.set_viewport_size({'width':390,'height':844})
+            row.locator('.supp-mine [data-action=suppForget][data-id="柿子萃取"]').click();assert mine()==['假資料雞肉凍乾粉'] and row.locator('input[name=food_supp]').input_value()=='假資料雞肉凍乾粉'
+            assert row.locator('.supp-mine [data-id="假資料雞肉凍乾粉"]').first.get_attribute('aria-pressed')=='true'
             # the dog gets dog picks and a dog section; its sheet starts empty and has none of the cat's records
             go(B,'home');ev("handleAction('observationGroup','diet')");page.wait_for_selector('.modal [data-batch-row=supp] [data-supp-box]');assert modal().locator('input[name=food_supp]').input_value()==''
+            assert modal().locator('.supp-mine [data-action=suppPick]').count()==0
             assert quick()==DOG,quick();assert heads()[0].endswith('狗狗常見') and '潔牙骨' in modal().locator('.supp-guide').text_content() and '化毛膏' not in modal().locator('.supp-guide').text_content()
             assert not ev(f"Object.values(meta.state).flat().some(x=>x&&x.food_type==='益生菌'&&x.pet_id==='{B}')")
             modal().locator('.supp-quick [data-id="潔牙骨"]').click();assert modal().locator('input[name=food_supp]').input_value()=='潔牙骨'
@@ -113,17 +129,21 @@ with tempfile.TemporaryDirectory() as td:
             f.locator('.supp-quick [data-id="離胺酸"]').click();assert f.locator('[name=name]').input_value()=='離胺酸' and f.locator('[name=kind]').input_value()=='supp' and f.locator('[name=days]').input_value()=='30'
             f.locator('details.supp-guide summary').click();f.locator('[data-action=suppPick]',has_text='葡萄糖胺').click();assert f.locator('[name=name]').input_value()=='葡萄糖胺'
             f.locator('[data-sup-preset="0"]').click();assert f.locator('[name=name]').input_value()=='乾飼料' and f.locator('[aria-pressed=true]').count()==0
-            f.locator('[name=name]').fill('魚油');assert f.locator('[aria-pressed=true]').count()==0  # cats' quick picks have no 魚油; the guide has none either
-            f.locator('[name=name]').fill('貓薄荷');assert f.locator('.supp-quick [data-id="貓薄荷"]').get_attribute('aria-pressed')=='true'
-            f.locator('.supp-quick [data-id="貓薄荷"]').click();f.locator('.supp-quick [data-id="貓薄荷"]').click();f.locator('button[type=submit]').click()
-            page.wait_for_function("(meta.state.pets||[]).some(p=>(p.profile_details?.supplies||[]).some(x=>x.name==='貓薄荷'&&x.kind==='supp'))");ev("close()")
+            f.locator('[name=name]').fill('假資料凍乾');assert f.locator('[aria-pressed=true]').count()==0 and '假資料凍乾' in f.locator('[data-supp-hint]').inner_text()
+            f.locator('[name=name]').fill('貓草／貓薄荷');assert f.locator('.supp-quick [data-id="貓草／貓薄荷"]').get_attribute('aria-pressed')=='true'
+            # a typed supply name becomes one of this pet's buttons after saving
+            f.locator('[name=name]').fill('假資料羊奶粉');f.locator('[name=kind]').select_option('supp');f.locator('button[type=submit]').click()
+            page.wait_for_function("(meta.state.pets||[]).some(p=>(p.profile_details?.supplies||[]).some(x=>x.name==='假資料羊奶粉'&&x.kind==='supp'))");ev("close()")
+            ev("handleAction('supplyAdd')");page.wait_for_selector('.modal form[data-form=supply] [data-supp-box]');f=modal().locator('form[data-form=supply]')
+            assert f.locator('.supp-mine [data-action=suppPick]').all_inner_texts()[0].strip()=='假資料羊奶粉';f.locator('.supp-mine [data-id="假資料羊奶粉"]').first.click()
+            assert f.locator('[name=name]').input_value()=='假資料羊奶粉' and f.locator('[name=kind]').input_value()=='supp';ev("close()")
             go(B,'health');ev("handleAction('supplyAdd')");page.wait_for_selector('.modal form[data-form=supply] [data-supp-box]')
             assert [x.strip() for x in modal().locator('.supp-quick [data-action=suppPick]').all_inner_texts()]==DOG;ev("close()")
             # 4. English
             ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');0");go(A,'home');ev("handleAction('observationGroup','diet')");page.wait_for_selector('.modal [data-batch-row=supp]')
             assert 'Hairball paste' in modal().locator('.batch-supp').inner_text() and 'probiotics' in modal().locator('input[name=food_supp]').get_attribute('placeholder') and 'Browse by purpose' in modal().locator('.supp-guide summary').inner_text() and 'not medical advice' in modal().locator('.supp-note').text_content();ev("close()")
             ev("localStorage.removeItem('pawdays-locale:'+appearanceScope());0")
-            print('PASS supplements: human-age line wraps without a big gap; 🌿 保健品 row with species quick picks (cat/dog/other, 3+3 or 2+2+2 full rows, 44px), by-purpose list (species section + 7 purposes, disclaimer, no gaps or clipping at 390/320px), pick from list folds it, toggle, typing syncs, saved as appetite record, default name, pets isolated, no duplicates, supply form uses the same picker (kind supp, 30 days, saves), English')
+            print('PASS supplements: human-age value and note on two intentional lines, no phrase split (390/320px, 12/17/20px); 🌿 保健品 row with species quick picks (cat/dog/other, 3+3 or 2+2+2 full rows, 44px), by-purpose list (species section + 7 purposes, disclaimer, no gaps or clipping at 390/320px), pick from list folds it, toggle, typing syncs, saved as appetite record, default name, pets isolated, no duplicates, supply form uses the same picker (kind supp, 30 days, saves), ⭐ my usual buttons from typed or listed names (hint, newest first, per pet, remove, 2-column full rows, supply form too), English')
             print('NOT TESTED: real iPhone Safari text wrapping (WebKit runs in CI), cloud accounts')
             assert not errors,errors
             browser.close()

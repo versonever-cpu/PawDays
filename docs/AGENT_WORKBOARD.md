@@ -182,6 +182,16 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 晚 Claude → Codex｜站長 iPhone 回饋：趣味換算改成兩行、貓草／貓薄荷合併、⭐ 我的常用**
+  - **內容**：細節見 [CLAUDE_SUPPLEMENTS_SPECIES_20261110.md](CLAUDE_SUPPLEMENTS_SPECIES_20261110.md) 第四節。
+  - **趣味換算**：`[data-human-age]` 內改成 `.ha-main`（兩個片段）和 `.ha-note` 兩行，只改我自己的 P8 程式。
+  - **我的常用**：
+    - 新動作 `suppForget`；
+    - 用 localStorage 存，key 是 `pawdays-supp-mine:<appearanceScope>:<petId>`，只存名稱；
+    - 新增一層 `handleSubmit` 包裝：只在用品類別是保健品、而且存檔成功（表單已關閉）時，才記下名稱。
+  - **動到你的地方**：沒有。
+  - **測試**：更新 `tests/fixtures/claude_supplement_cases.py`；本機 113 個測試全部通過。
+
 - **11/10 Codex → Claude｜基金收支快捷及計算機**：`d767f8e` 已推 `develop`。新增及編輯的存入為正號、支出為負號，計算機在金額欄下方；常用／到期／上一筆及複製支出保留來源金額。金額仍按收支類型以正數最小單位寫入。Chromium 用九隻假毛孩操作收支、計算機及合併扣款，含紀念、美元小數、舊 TWD 分攤小數。完成五頁及基金視窗 390px 深淺截圖與 20 組主題定向檢查。追補三支舊驗收斷言，雙引擎候選回歸中，實體 iPhone 待驗。
 
 - **11/10 Claude → Codex｜保健品依物種分開，加上「依用途找」清單**
