@@ -73,10 +73,16 @@ with tempfile.TemporaryDirectory() as td:
             for pid in (A,B,E):
                 go(pid,'walk');assert page.locator('#screen [data-m27-walk]').count()==0 and '最近 7 天' in page.locator('#screen').inner_text()
                 go(pid,'health');assert page.locator('#screen [data-m27-obs]').count()==0
+            # date fields refuse dates before 1990, like the rest of the app (native min and on submit)
+            REJECT=r"""async ([sel,name,val])=>{const f=document.querySelector(sel);f.elements[name].value=val;const native=f.elements[name].checkValidity();const before=JSON.stringify(meta.state)+localStorage.length;let msg='';try{await handleSubmit(f)}catch(e){msg=String(e.message)}return [native,msg,JSON.stringify(meta.state)+localStorage.length===before]}"""
+            go(A,'health','supplyOpen',None,'supplyAdd');page.locator('.modal form[data-form=supply] [name=name]').fill('假資料飼料')
+            n,msg,same=ev(REJECT,['.modal form[data-form=supply]','opened_on','1900-01-01']);assert not n and '1990' in msg and same,(n,msg,same)
+            wid=ev(f"meta.state.walk_sessions.find(x=>x.pet_id==='{A}').id");go(A,'walk','activityEdit',wid)
+            n,msg,same=ev(REJECT,['.modal form[data-form=activityEdit]','occurred_on','1900-01-01']);assert not n and msg and same,(n,msg,same)
             # English
             ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');0");go(C,'walk');assert 'Everything you did together' in page.locator('#screen [data-m27-walk]').inner_text()
             ev("localStorage.removeItem('pawdays-locale:'+appearanceScope());0")
-            print('PASS multi-pet audit: 44px switches and checkbox rows, equal-width chip and button rows (390/320px, three pets), odd last chip spans the row, rainbow-pet walk totals and health wording, other pets unchanged, English')
+            print('PASS multi-pet audit: 44px switches and checkbox rows, equal-width chip and button rows (390/320px, three pets), odd last chip spans the row, rainbow-pet walk totals and health wording, other pets unchanged, pre-1990 dates refused in supply and activity edit, English')
             print('NOT TESTED: real iPhone, cloud accounts and WebKit locally (CI)')
             assert not errors,errors
             browser.close()

@@ -1555,7 +1555,7 @@ function supplyForm(id){const p=currentPet();if(!p||isMemorialPet(p))return;cons
  modal(uiCopy(s?'編輯用品':'新增用品',s?'Edit supply':'Add supply'),'<form data-form="supply" data-pet="'+esc(p.id)+'" data-id="'+esc(s?.id||'')+'">'+chips+
   '<label>'+esc(uiCopy('名稱','Name'))+'<input name="name" maxlength="40" required value="'+esc(s?.name||'')+'" placeholder="'+esc(uiCopy('例如：雞肉乾飼料 2kg','e.g. Chicken kibble 2 kg'))+'"></label>'+
   '<label>'+esc(uiCopy('類別','Type'))+'<select name="kind">'+kinds+'</select></label>'+
-  '<label>'+esc(uiCopy('開封日','Opened on'))+'<input type="date" name="opened_on" required max="'+localDate()+'" value="'+esc(s?.opened_on||localDate())+'"></label>'+
+  '<label>'+esc(uiCopy('開封日','Opened on'))+'<input type="date" name="opened_on" required min="1990-01-01" max="'+localDate()+'" value="'+esc(s?.opened_on||localDate())+'"></label>'+
   '<label>'+esc(uiCopy('大約可用幾天','About how many days it lasts'))+'<input name="days" inputmode="numeric" pattern="[0-9]*" maxlength="3" required value="'+esc(String(s?.days||30))+'"></label>'+
   '<div class="sup-days" role="group" aria-label="'+esc(uiCopy('快速選天數','Quick days'))+'">'+[7,14,30,60,90].map(d=>'<button type="button" class="chip" data-sup-days="'+d+'">'+d+uiCopy(' 天',' d')+'</button>').join('')+'</div>'+
   '<div class="form-actions"><button type="submit" class="button">'+esc(uiCopy('保存','Save'))+'</button><button type="button" class="button outline" data-action="supplyOpen">'+esc(uiCopy('返回清單','Back to list'))+'</button></div></form>');
@@ -1567,6 +1567,7 @@ async function supplySubmit(form){const p=currentPet(),petId=form.dataset.pet,id
  if(!name||name.length>40)throw Error(uiCopy('名稱請填 1 到 40 字','Name must be 1–40 characters'));
  if(!Object.hasOwn(SUP_KINDS,kind))throw Error(uiCopy('請選擇類別','Choose a type'));
  if(!validDate(opened)||opened>localDate())throw Error(uiCopy('開封日不能是未來日期','The opened date cannot be in the future'));
+ if(opened<'1990-01-01')throw Error(uiCopy('開封日請選 1990 年以後','Choose an opened date from 1990 onwards'));
  if(!/^\d{1,3}$/.test(daysRaw)||+daysRaw<1||+daysRaw>365)throw Error(uiCopy('天數請填 1 到 365 的整數','Enter a whole number of days from 1 to 365'));
  if(!p||p.id!==petId)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
  const list=supList(p),old=id?list.find(s=>s.id===id):null;if(id&&!old)throw Error(uiCopy('找不到這項用品，可能已刪除','That item no longer exists'));
@@ -1951,7 +1952,7 @@ function activityEditSheet(id){const p=currentPet(),r=meta.state.walk_sessions.f
  const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why.replace('再刪除','再修改'));const st=new Date(r.started_at),min=Math.max(1,Math.round(Number(r.duration_seconds)/60)),v25=v25Ready(),kind=activityOf(r);
  modal(uiCopy('編輯活動','Edit activity'),'<form data-form="activityEdit" data-id="'+esc(r.id)+'" data-pet="'+esc(p.id)+'">'+
   (v25?'<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('活動','Activity'))+'</legend><div class="ae-types">'+Object.entries(ACTIVITY).map(([k,[em,l]])=>'<label class="ae-type"><input type="radio" name="activity_type" value="'+k+'"'+(k===kind?' checked':'')+'><span><span class="mc-ic" aria-hidden="true">'+em+'</span>'+esc(typeof dataLabel==='function'?dataLabel(l):l)+'</span></label>').join('')+'</div></fieldset>':'')+
-  '<div class="time-row two"><div><label class="field" for="ae-date">'+esc(uiCopy('日期','Date'))+'</label><input class="input" type="date" id="ae-date" name="occurred_on" required max="'+localDate()+'" value="'+localDate(st)+'"></div><div><label class="field" for="ae-time">'+esc(uiCopy('開始時間','Start time'))+'</label><input class="input" type="time" id="ae-time" name="start_time" required value="'+aeTime(st)+'"></div></div>'+
+  '<div class="time-row two"><div><label class="field" for="ae-date">'+esc(uiCopy('日期','Date'))+'</label><input class="input" type="date" id="ae-date" name="occurred_on" required min="1990-01-01" max="'+localDate()+'" value="'+localDate(st)+'"></div><div><label class="field" for="ae-time">'+esc(uiCopy('開始時間','Start time'))+'</label><input class="input" type="time" id="ae-time" name="start_time" required value="'+aeTime(st)+'"></div></div>'+
   '<label class="field" for="ae-min">'+esc(uiCopy('多久（分鐘）','Minutes'))+'</label><input class="input" id="ae-min" name="minutes" type="number" min="1" max="'+ACT_EDIT_MAX_MIN+'" step="1" inputmode="numeric" data-no-quick required value="'+min+'">'+
   '<div class="quick-minutes" role="group" aria-label="'+esc(uiCopy('快速選擇分鐘','Quick minutes'))+'">'+[10,20,30,45,60].map(n=>'<button type="button" class="chip-button" data-action="pickMinutes" data-id="'+n+'">'+n+uiCopy(' 分',' min')+'</button>').join('')+'</div>'+
   (v25?'<label class="field" for="ae-note">'+esc(uiCopy('備註（可略過）','Note (optional)'))+'</label><input class="input" id="ae-note" name="note" maxlength="500" value="'+esc(r.note||'')+'">':'')+
@@ -1961,7 +1962,7 @@ async function activityEditSubmit(form){const p=currentPet(),r=meta.state.walk_s
  if(!p||!r||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換或紀錄已不存在，這次沒有保存','The pet changed or the record is gone, so nothing was saved'));
  const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why.replace('再刪除','再修改'));
  const el=form.elements,date=String(el.occurred_on.value),time=String(el.start_time.value),minutes=Number(String(el.minutes.value).trim());
- if(!validRecordDate(date)||!TIME_RE.test(time))throw Error(uiCopy('請填寫正確的日期與開始時間','Enter a valid date and start time'));
+ if(!validRecordDate(date)||date<'1990-01-01'||!TIME_RE.test(time))throw Error(uiCopy('請填寫正確的日期與開始時間','Enter a valid date and start time'));
  if(!Number.isInteger(minutes)||minutes<1||minutes>ACT_EDIT_MAX_MIN)throw Error(uiCopy('時間請填 1 到 '+ACT_EDIT_MAX_MIN+' 分鐘','Minutes must be 1–'+ACT_EDIT_MAX_MIN));
  const start=new Date(date+'T'+time+':00');if(!Number.isFinite(start.getTime())||start.getTime()>Date.now())throw Error(uiCopy('開始時間不可晚於現在','The start time cannot be in the future'));
  const values={started_at:start.toISOString(),ended_at:new Date(start.getTime()+minutes*60000).toISOString(),duration_seconds:minutes*60};
