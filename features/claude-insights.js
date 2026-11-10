@@ -1556,7 +1556,7 @@ function supplyForm(id){const p=currentPet();if(!p||isMemorialPet(p))return;cons
   '<label>'+esc(uiCopy('名稱','Name'))+'<input name="name" maxlength="40" required value="'+esc(s?.name||'')+'" placeholder="'+esc(uiCopy('例如：雞肉乾飼料 2kg','e.g. Chicken kibble 2 kg'))+'"></label>'+
   '<label>'+esc(uiCopy('類別','Type'))+'<select name="kind">'+kinds+'</select></label>'+
   '<label>'+esc(uiCopy('開封日','Opened on'))+'<input type="date" name="opened_on" required max="'+localDate()+'" value="'+esc(s?.opened_on||localDate())+'"></label>'+
-  '<label>'+esc(uiCopy('大約可用幾天','About how many days it lasts'))+'<input name="days" inputmode="numeric" pattern="[0-9]*" required value="'+esc(String(s?.days||30))+'"></label>'+
+  '<label>'+esc(uiCopy('大約可用幾天','About how many days it lasts'))+'<input name="days" inputmode="numeric" pattern="[0-9]*" maxlength="3" required value="'+esc(String(s?.days||30))+'"></label>'+
   '<div class="sup-days" role="group" aria-label="'+esc(uiCopy('快速選天數','Quick days'))+'">'+[7,14,30,60,90].map(d=>'<button type="button" class="chip" data-sup-days="'+d+'">'+d+uiCopy(' 天',' d')+'</button>').join('')+'</div>'+
   '<div class="form-actions"><button type="submit" class="button">'+esc(uiCopy('保存','Save'))+'</button><button type="button" class="button outline" data-action="supplyOpen">'+esc(uiCopy('返回清單','Back to list'))+'</button></div></form>');
  const f=document.querySelector('form[data-form=supply]');f?.addEventListener('click',e=>{const pre=e.target.closest('[data-sup-preset]'),d=e.target.closest('[data-sup-days]');
@@ -1787,7 +1787,7 @@ function ftSheet(editId){const p=currentPet();if(!p)return;const list=ftList(),e
   '<button type="button" class="button outline" data-action="ftEdit" data-id="'+esc(t.id)+'">'+esc(uiCopy('編輯','Edit'))+'</button><button type="button" class="button outline ft-del" data-action="ftDelete" data-id="'+esc(t.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></li>'};
  const form=(list.length<FT_MAX||e)?'<form data-form="ftAdd" data-pet="'+esc(p.id)+'"'+(e?' data-edit="'+esc(e.id)+'"':'')+'><h4 class="ft-form-title">'+esc(e?uiCopy('編輯「'+e.name+'」','Edit “'+e.name+'”'):uiCopy('新增一項','Add an item'))+'</h4>'+
   '<label class="field" for="ft-name">'+esc(uiCopy('名稱（會寫進支出備註）','Name (goes into the note)'))+'</label><input class="input" id="ft-name" name="name" maxlength="30" required value="'+esc(e?.name||'')+'" placeholder="'+esc(uiCopy('例如：寵物保險、飼料','e.g. Pet insurance, food'))+'">'+
-  '<label class="field" for="ft-amount">'+esc(uiCopy('金額','Amount'))+'</label><input class="input" id="ft-amount" name="amount" inputmode="decimal" data-no-quick required value="'+esc(e?.amount||'')+'" placeholder="0">'+
+  '<label class="field" for="ft-amount">'+esc(uiCopy('金額','Amount'))+'</label><input class="input" id="ft-amount" name="amount" inputmode="decimal" maxlength="12" data-no-quick required value="'+esc(e?.amount||'')+'" placeholder="0">'+
   '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('分類（可不選）','Category (optional)'))+'</legend><div class="cp-opts">'+radio('category','',uiCopy('不指定','None'),!cat)+cats.map(c=>radio('category',c,((FUND_CATS.find(([n])=>n===c)||[])[1]||'🏷️')+' '+(typeof dataLabel==='function'?dataLabel(c):c),cat===c)).join('')+'</div></fieldset>'+
   '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('多久一次','How often'))+'</legend><div class="cp-opts ft-grid">'+[['none',uiCopy('不重複（只當常用按鈕）','No repeat (quick button only)')],['week',uiCopy('每週','Weekly')],['month',uiCopy('每月','Monthly')],['year',uiCopy('每年','Yearly')]].map(([v,l])=>radio('repeat',v,l,rep===v)).join('')+'</div></fieldset>'+
   '<div class="ft-sched" data-ft-sched'+(rep==='none'?' hidden':'')+'><div class="time-row two"><div><label class="field" for="ft-start">'+esc(uiCopy('第一次日期','First date'))+'</label><input class="input" type="date" id="ft-start" name="start" value="'+esc(e?.start||localDate())+'"></div><div><label class="field" for="ft-time">'+esc(uiCopy('時間','Time'))+'</label><input class="input" type="time" id="ft-time" name="time" value="'+esc(e?.time||'09:00')+'"></div></div>'+
@@ -2329,6 +2329,29 @@ const p26BasePaint=b13Paint;b13Paint=function(root){p26BasePaint(root);try{p26Pa
 (function(){if(document.getElementById('p26-css'))return;const s=document.createElement('style');s.id='p26-css';s.textContent=
  '.fq-sort{margin:0 0 10px}[data-fq-cats]{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin:0 0 10px}[data-fq-cats] .chip-button{width:100%;justify-content:center;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}[data-fq-cats] .chip-button{min-height:44px}[data-fq-cats] .chip-button[aria-pressed=true]{background:var(--brand,#2f6b4f);color:#fff}'+
  '.p26-copy{margin:8px 0 0;text-align:right}.p26-copy .mini-link{min-height:44px}.p26-peak{font-weight:700;margin:0 0 10px}[data-act-week],[data-act-year],[data-diary-year]{margin:0 0 2px}[data-hy-vs]{margin:0 0 10px}';document.head.append(s)})();
+
+/* ===== Multi-pet audit (2026-11-10): touch sizes, equal-width rows and rainbow-pet wording. Display only; no record is changed. ===== */
+function m27Paint(){const p=currentPet(),scr=document.getElementById('screen');if(!p||!scr||!isMemorialPet(p))return;
+ /* Walk: "last 7 days" is always 0 for a rainbow pet, so show everything you did together instead. */
+ const mw=scr.querySelector('[data-memorial-walk]'),g=mw&&[...scr.querySelectorAll('.grid2')].find(x=>mw.compareDocumentPosition(x)&Node.DOCUMENT_POSITION_FOLLOWING);
+ if(g&&!g.hasAttribute('data-m27-walk')){const all=owned('walk_sessions'),ps=g.querySelectorAll('.panel');if(ps.length===2){g.setAttribute('data-m27-walk','');
+   ps[0].querySelector('strong').textContent=uiCopy(all.length+' 次',all.length+(all.length===1?' time':' times'));ps[0].querySelector('.desc').textContent=uiCopy('一起活動的全部紀錄','Everything you did together');
+   ps[1].querySelector('strong').textContent=activityMinutesText(all.reduce((s,x)=>s+Number(x.duration_seconds||0),0));ps[1].querySelector('.desc').textContent=uiCopy('一起活動的總時間','Total time together')}}
+ /* Health: no "today's count" for a rainbow pet; the tiles stay for adding past observations. */
+ const ob=scr.querySelector('section.daily-observations');if(ob&&!ob.hasAttribute('data-m27-obs')){ob.setAttribute('data-m27-obs','');const c=[...ob.querySelectorAll(':scope > .caption')].find(x=>/今天已有填報|today/i.test(x.textContent));if(c)c.textContent=uiCopy('🌈 想補記以前的觀察，點下面的方塊就可以。','🌈 Tap a tile below to add a past observation.');
+   ob.querySelectorAll('.observation-group .desc').forEach(d=>{if(/今日尚未記錄|Not recorded today/.test(d.textContent))d.textContent=uiCopy('點一下補記','Tap to add a past one')})}}
+const m27BasePaint=b13Paint;b13Paint=function(root){m27BasePaint(root);try{m27Paint()}catch(e){insightReport(e)}};
+(function(){if(document.getElementById('m27-css'))return;const s=document.createElement('style');s.id='m27-css';s.textContent=
+ /* switches and checkbox rows: the whole row is the ≥44px tap target */
+ '.reminder-toggle{min-height:44px}[data-tracker-row] .entry-text{display:flex;align-items:center;gap:8px;min-height:44px}'+
+ /* one-row choices: equal cells that fill the row */
+ '.weight-ranges,.insight-goal-presets,.sup-days,.batch-detail-links{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;flex-wrap:nowrap}'+
+ '.weight-ranges>*,.insight-goal-presets>*,.sup-days>*,.batch-detail-links>*{width:100%;margin:0;min-height:44px;justify-content:center;text-align:center}'+
+ /* many chips: two equal columns; an odd last chip takes the whole row */
+ '.routine-presets,[data-vq-suggest],.sup-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}'+
+ '.routine-presets>*,[data-vq-suggest]>*,.sup-presets>*{width:100%;margin:0;min-height:44px;justify-content:center;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}'+
+ '.routine-presets>:last-child:nth-child(odd),[data-vq-suggest]>:last-child:nth-child(odd),.sup-presets>:last-child:nth-child(odd){grid-column:1/-1}'+
+ '[data-form=supply] .form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}[data-form=supply] .form-actions>*{width:100%;margin:0}.modal [data-form=supply] .form-actions>.button{margin:0;height:auto;min-height:48px}';document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;
