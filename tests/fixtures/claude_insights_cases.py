@@ -71,11 +71,11 @@ with tempfile.TemporaryDirectory() as td:
             # 4. Repeat last expense, plus amount chips and date chips (14, 15).
             page.locator('[data-action=insightRepeatExpense]').click()
             form=modal().locator('form[data-form=fund]')
-            assert form.locator('[name=amount]').input_value() in ('900','300'),form.locator('[name=amount]').input_value()
+            assert form.locator('[name=amount]').input_value() in ('-900','-300'),form.locator('[name=amount]').input_value()
             assert form.locator('[data-insight-repeat-note]').count()==1
             form.locator('[data-insight-amount="0"]').click();assert form.locator('[name=amount]').input_value()==''
-            form.locator('[data-insight-amount="500"]').click();form.locator('[data-insight-amount="100"]').click()
-            assert form.locator('[name=amount]').input_value()=='600'
+            form.locator('[data-insight-amount="-500"]').click();form.locator('[data-insight-amount="-100"]').click()
+            assert form.locator('[name=amount]').input_value()=='-600'
             form.locator('[data-insight-date="-1"]').click();assert form.locator('[name=occurred_on]').input_value()==ago(1)
             form.locator('[data-insight-date="0"]').click();assert form.locator('[name=occurred_on]').input_value()==today
             form.locator('button:not([type=button])').last.click()
@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory() as td:
             # Plain expense sheet offers "fill from last expense".
             page.locator('[data-action=fundExpense]').click()
             modal().locator('[data-insight-fill-last]').click()
-            v=modal().locator('[name=amount]').input_value();assert v=='600',v
+            v=modal().locator('[name=amount]').input_value();assert v=='-600',v
             page.evaluate("handleAction('close')")
             if modal().count(): modal().locator('[data-action=discardDraft]').click()
 

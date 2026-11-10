@@ -18,6 +18,7 @@ run node tests/test_sw_push.cjs
 run node scripts/sync_claude_market_care.cjs --check
 run node scripts/sync_custom_trackers.cjs --check
 run node tests/test_custom_trackers_contract.cjs
+run node tests/fixtures/claude_p4_choice_contract_cases.cjs
 run node tests/check_v25_patch_pglite.mjs
 run node tests/check_observations_pglite.mjs
 run node tests/check_routines_pglite.mjs

@@ -110,7 +110,7 @@ with tempfile.TemporaryDirectory() as td:
             # F14 last expense category remembered; F11 month comparison; B1 amount 0
             ev("handleAction('fundExpense')");f=modal().locator('form[data-form=fund]')
             f.locator('[name=amount]').fill('0');submit(f);page.wait_for_timeout(150)
-            assert '至少要 1' in f.locator('[data-form-error]').inner_text(),f.locator('[data-form-error]').inner_text()
+            assert '金額需大於 0' in f.locator('[data-form-error]').inner_text(),f.locator('[data-form-error]').inner_text()
             cats=f.locator('input[name=category]');pick=cats.nth(1).get_attribute('value');cats.nth(1).check(force=True)
             f.locator('[name=amount]').fill('680');submit(f);page.wait_for_function("meta.state.fund_transactions.length===1")
             ev("(()=>{const n=document.getElementById('fund-notice');n&&n.remove()})()")
@@ -119,8 +119,10 @@ with tempfile.TemporaryDirectory() as td:
             ev("close()")
             prev=ev("(()=>{const t=localDate();const [y,m]=t.split('-').map(Number);const d=new Date(Date.UTC(y,m-2,10));return d.toISOString().slice(0,10)})()")
             ev("(d)=>{meta.state.fund_transactions.push({id:'fake-prev',pet_id:currentPet().id,kind:'expense',amount_minor:20000,note:'假上月',occurred_on:d,created_at:new Date().toISOString()});meta.tab='fund';render()}",prev)
-            page.wait_for_timeout(80);ml=page.locator('#screen [data-b19-month]');t=ml.inner_text()
-            assert 'NT$680' in t and 'NT$200' in t and '多' in t and ml.get_attribute('data-trend')=='up',t
+            # Monthly total comparison is distinct from the category-change note.
+            page.wait_for_timeout(80);assert page.locator('#screen [data-b19-month]').count()==0
+            ml=page.locator('#screen [data-fund-summary] .fs-total [data-fs-vs]');t=ml.inner_text()
+            assert 'NT$480' in t and ml.get_attribute('data-fs-vs')=='up',t
             # F10 birthday countdown (fake birthday in 5 days)
             bd=add(today,5);bd='2020'+bd[4:]
             ev("(b)=>{currentPet().birthday=b;meta.tab='home';render()}",bd);page.wait_for_timeout(80)

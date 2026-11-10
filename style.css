@@ -94,7 +94,7 @@ details.visit-extra summary{min-height:44px;display:flex;align-items:center;font
 
 /* Fast daily entry and automatic, accessible weight chart. */
 .daily-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
-.daily-shortcuts button{min-width:0;text-align:left}.daily-shortcuts .desc{overflow-wrap:anywhere}
+.daily-shortcuts button{min-width:0;text-align:left}
 .today-tasks .entry{gap:8px}.today-tasks .mini-button{min-width:64px;min-height:44px;flex-shrink:0}
 .weight-ranges{display:flex;gap:8px;margin:8px 0 12px}.weight-ranges button{min-height:44px}
 .weight-ranges [aria-pressed=true]{background:var(--action-bg);color:var(--action-ink);box-shadow:inset 0 -3px 0 currentColor}
@@ -121,7 +121,10 @@ details.visit-extra summary{min-height:44px;display:flex;align-items:center;font
 .daily-observations,.observation-history{margin-top:20px}
 .observation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .observation-grid .panel-button{min-height:100px;align-items:flex-start;text-align:left}
-.observation-last{display:block;margin-top:5px;color:var(--muted,#756f68);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.desc,.caption,.smallprint{line-break:strict;overflow-wrap:break-word;text-wrap:pretty}
+.observation-last{display:block;margin-top:5px;color:var(--muted,#756f68);font-size:12px;line-height:1.6;line-break:strict;overflow-wrap:break-word}
+.observation-description-line{display:block}
+.observation-description-phrase{display:inline-block;max-width:100%}
 .observation-choices{border:0;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .observation-choices legend{font-weight:650;margin-bottom:10px;font-size:14px}
 .observation-choices label{position:relative;display:flex;align-items:center;gap:8px;min-height:48px;border:1px solid #d5cec4;border-radius:12px;padding:9px 11px;cursor:pointer;font-size:14px}
@@ -575,24 +578,39 @@ fieldset{min-width:0;max-width:100%}
    Preserve status fills, deletion colours, original rules and business behaviour. */
 :root .avatar-button,
 :root .profile-color-button.input,
-:root .tabbar button,
-:root summary,
 :root .b20-opt,
 :root .b19-seg-btn,
-:root .mini-link:not(.record-delete),
 :root .calendar-day,
-:root button[data-action="observationHistoryMode"],
-:root button[data-action="insightHealthKind"],
-:root button[data-action="activityType"],
-:root button[data-action="fundChart"],
 :root .profile-color-palette button,
 :root .profile-rgb,
-:root .profile-editor-dialog .input,
-:root .button.outline:not(.danger):not(.record-delete),
-:root .button.reminder-button:not(.danger):not(.record-delete){
- border:2px solid var(--ink)!important;
+:root .profile-editor-dialog .input{
+ border:2px solid var(--btn-edge,var(--green))!important;
 }
-:root .tabbar button{border-radius:12px}
+:root select#observation-filter.input:not([aria-invalid=true]){
+ border:2px solid var(--btn-edge,var(--green));
+}
+:root .calc-ops button.chip{
+ border:1.5px solid var(--btn-edge,var(--green));
+ border-radius:11px;
+ background:var(--paper);
+ color:var(--green);
+}
+:root form[data-form="supply"] :is(input,select,button.chip){
+ min-width:44px;
+ min-height:44px;
+ border:1.5px solid var(--btn-edge,var(--green));
+ border-radius:11px;
+ background:var(--paper);
+ color:var(--ink);
+}
+:root form[data-form="supply"] :is(input,select){width:100%;min-width:0;padding:8px 10px}
+:root .ft-switch{border-color:var(--btn-edge,var(--green))}
+:root .ft-switch .ft-knob{background:var(--ink)}
+:root .ft-switch .ft-knob::after{background:var(--paper)}
+:root .ft-switch[aria-checked="true"] .ft-knob{background:var(--action-bg)}
+:root .ft-switch[aria-checked="true"] .ft-knob::after{background:var(--action-ink)}
+.ft-item-actions .ft-del{--btn-edge:var(--danger);--btn-tint:var(--paper)}
+[data-care-workbench]{overflow-wrap:anywhere}
 :root summary{min-height:44px;padding:10px;border-radius:8px}
 :root #memory-month.input{min-height:44px}
 :root :is(.routine-check,.dose-check,.task-state).done{border-color:#356b3f!important}
@@ -611,8 +629,40 @@ fieldset{min-width:0;max-width:100%}
  button[data-action="observationHistoryMode"],button[data-action="insightHealthKind"],
  button[data-action="activityType"],button[data-action="fundChart"],
  .profile-color-palette button,.profile-rgb,.profile-editor-dialog .input,
+ :where(#observation-filter),.calc-ops button.chip,.ft-switch,
+ :where(form[data-form="supply"] :is(input,select,button.chip)),
  .modal input[type="checkbox"],.modal input[type="radio"]):focus-visible{
  outline:3px solid var(--ink);outline-offset:3px;
 }
 :root[data-theme="dark"] .b19-seg-btn[data-kind="weight"],:root .dose-status legend{color:var(--ink)!important}
 /* MARKET_UI_A11Y_20261109_END */
+
+/* Fund weekly overview and custom quick amounts */
+.fund-week,.fund-recurring{margin:12px 0}
+.fund-week h3{margin-bottom:4px}
+.fund-week :is(h3,strong,small,dd,p,button),.fund-recurring button{overflow-wrap:anywhere}
+.fw-tools,.fw-group{margin-top:10px}
+.fw-tools summary,.fw-group summary{min-height:44px;padding:10px 8px;font-weight:700;cursor:pointer}
+.fw-group summary>strong{display:inline;font-size:15px}
+.fw-group summary small{font-weight:500;color:var(--muted);margin-inline-start:6px}
+.fw-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.fw-metrics dt,.fw-metric-label{color:var(--muted);font-size:12px;font-weight:500}
+.fw-metrics dd{margin:2px 0 0;font-weight:800}
+.fw-actions,.fw-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:8px;margin-top:8px}
+.fw-filters .input{min-width:0}
+.fw-filters [data-fw-field=pet]{grid-column:1/-1}
+.fw-actions button,.fw-record button{width:100%;min-height:44px}
+.fw-actions:empty{display:none}
+.fw-group ul,.fw-tools ul{padding:0;margin:0 0 8px;list-style:none}
+.fw-tools li,.fw-record{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.fw-record>div{min-width:0}
+.fw-record>div:last-child{text-align:end;max-width:55%}
+.fw-record button{display:block;margin-top:6px}
+.fw-note{white-space:pre-wrap}
+[data-quick-editor]{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+[data-quick-editor] .fw-actions button{margin:0}
+[data-fund-summary] .fund-month{margin:12px 0 0;padding:0}
+.fund-recurring .fs-sub{margin-top:0}
+.fw-group summary .fw-metrics{margin-bottom:0}
+.fw-metric-label{display:block}
+.fund-week .fw-metrics strong{font-size:inherit}

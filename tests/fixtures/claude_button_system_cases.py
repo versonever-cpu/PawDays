@@ -55,14 +55,15 @@ with tempfile.TemporaryDirectory() as td:
             ev("meta.tab='health';render()")
             # tiles: two groups of 5, three columns, icons on their own line, names unchanged for screen readers
             top=page.locator('#screen [data-cl-tools=top] .cl-tile');obs=page.locator('#screen [data-cl-tools=obs] .cl-tile')
-            assert top.count()==5 and obs.count()==5,(top.count(),obs.count())
+            assert top.count()==8 and obs.count()==3,(top.count(),obs.count())  # ❓ vet questions (batch 24) + 5 vet tools + 📋 care profile (23g) + 🛒 supplies (batch 22)
             assert len(ev("getComputedStyle(document.querySelector('[data-cl-tools=top] .cl-tools')).gridTemplateColumns").split())==3
             # one framed panel per group: small title, the 'add record' row inside the observation panel, no frame per cell
             assert ev("document.querySelector('[data-cl-tools=obs] .cl-panel-title').textContent")=='觀察工具'
             assert ev("!!document.querySelector('[data-cl-tools=obs] > [data-action=recordRecommendations].cl-row')")
-            assert ev("document.querySelectorAll('#screen [data-cl-tools]').length")==2
+            assert ev("document.querySelectorAll('#screen :is([data-cl-tools=top],[data-cl-tools=obs])').length")==2 and ev("document.querySelectorAll('#screen [data-cl-tools=health] .cl-tile').length")==3
             assert page.locator('#screen [data-cl-tools=top] [data-action=vetSummary] .cl-ic').inner_text().strip()=='🩺'
-            assert ev("document.querySelector('[data-action=customTrackers]').textContent")=='＋ 自訂追蹤 · 數值、勾選、時間、文字'
+            assert page.locator('#screen [data-cl-tools=obs] [data-action=trackerSettings]').inner_text().endswith('管理追蹤')
+            assert page.locator('#screen [data-cl-tools=obs] :is([data-action=customTrackers],[data-action=observationTemplateManage])').count()==0
             assert page.locator('#screen .two-buttons:empty').count()==0
             # renamed dose link: plain underlined text link
             link=page.locator('#screen [data-action=medDoseHistory]');assert link.inner_text()=='看吃藥紀錄 ›'

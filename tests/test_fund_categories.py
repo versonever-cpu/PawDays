@@ -39,8 +39,8 @@ with sync_playwright() as pw:
     expense(500,'醫療',date='2026-09-15')
     rows=page.evaluate('meta.state.fund_transactions')
     assert sorted(r['note'] for r in rows)==['分類：醫療','分類：醫療\n回診','分類：飼料零食'],rows
-    m=page.locator('.fund-month').inner_text()
-    assert 'NT$4,000' in m and '比上月多 NT$3,500' in m and '醫療' in m and '飼料零食' in m, m
+    m=page.locator('[data-fund-summary]').inner_text()
+    assert 'NT$4,000' in m and '較上月 +NT$3,500' in m and '醫療' in m and '飼料零食' in m, m
     screen=page.locator('#screen').inner_text();assert '分類：' not in screen and '醫療 · 回診' in screen
     # edit keeps category and allows changing it
     rid=[r for r in rows if r['note']=='分類：飼料零食'][0]['id']

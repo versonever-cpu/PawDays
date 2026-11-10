@@ -138,7 +138,7 @@ with sync_playwright() as pw:
         form=sheet.locator('form[data-form="'+fname+'"]')
         if not form.count():return ''
         fields=form.locator('input,select,textarea')
-        snapshot=fields.evaluate_all("ns=>ns.map((n,i)=>({index:i,name:n.name,type:n.type,tag:n.tagName,value:n.value,min:n.min,max:n.max,step:n.step,readonly:n.readOnly,disabled:n.disabled}))")
+        snapshot=fields.evaluate_all("ns=>ns.map((n,i)=>({index:i,name:n.name,type:n.type,tag:n.tagName,value:n.value,min:n.min,max:n.max,step:n.step,maxLength:n.maxLength,readonly:n.readOnly,disabled:n.disabled}))")
         snapshot.sort(key=lambda n:n['tag']=='SELECT')
         for spec in snapshot:
             item={'where':where,'form':fname,'name':spec['name'],'type':spec['type'],'index':spec['index']}
@@ -179,10 +179,13 @@ with sync_playwright() as pw:
                     elif 'microchip' in name:value='900123456789012'
                     elif 'date' in name or name.endswith('_on'):value='2026-11-05'
                     else:value='Synthetic English input'
+                    limit=spec.get('maxLength',-1)
+                    if isinstance(limit,int) and limit>=0:value=value[:limit]
                     node.fill(value,timeout=1200)
                     if node.count():assert node.input_value()==value
                     item.update(outcome='operated',input=value)
-            except Exception as exc:item.update(outcome='operation-failed',error=str(exc).splitlines()[0])
+            except Exception as exc:
+                item.update(outcome='operation-failed',error=str(exc).partition('\n')[0] or type(exc).__name__)
             field_operations.append(item)
         for disabled in form.locator('button[type=submit]:disabled,input[type=submit]:disabled').all():
             control_operations.append({'form':fname,'action':'submit','outcome':'disabled-in-current-state','label':disabled.text_content()})

@@ -33,7 +33,7 @@ with sync_playwright() as pw:
  page.locator('[data-action=fundDeposit]').click()
  page.locator('form[data-form=fund] [name=amount]').fill('120')
  page.locator('form[data-form=fund] [name=note]').fill('醫療基金')
- page.locator('form[data-form=fund] button').click()
+ page.locator('form[data-form=fund] button.button.wide').click()
  assert 'NT$120' in page.locator('.figure').inner_text()
  page.locator('#account-btn').click()
  page.locator('[data-action=exportFull]').click()

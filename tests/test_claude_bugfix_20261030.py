@@ -14,17 +14,21 @@ with sync_playwright() as pw:
     p.evaluate("()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=String(v),removeItem:k=>delete __store[k]}});window.PAWDAYS_CONFIG={}}")
     p.add_script_tag(content=JS)
     p.evaluate("()=>{meta.state.pets=[{id:'p1',name:'貓',species:'cat',joined_on:'2024-01-01'}];meta.currentPet='p1';saveGuest();meta.tab='fund';render()}")
-    def submit_amount(val):
+    def submit_amount(val, action="fundExpense"):
         p.evaluate("()=>{close&&close();meta.tab='fund';render()}")
-        p.locator('[data-action=fundExpense]').first.click()
+        p.locator(f'[data-action={action}]').first.click()
         f=p.locator('.modal form').first
         f.locator('[name=amount]').evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}",val)
         before=p.evaluate("()=>meta.state.fund_transactions.length")
         f.locator('button[type=submit],button:not([type])').last.click();p.wait_for_timeout(250)
         return p.evaluate("()=>meta.state.fund_transactions.length")-before
-    for bad in ['1e3','1E2','0x10','12.','.5','-3','1 2']:
+    for bad in ['1e3','1E2','0x10','12.','.5','1 2']:
         assert submit_amount(bad)==0, f'{bad!r} must be rejected'
-    assert submit_amount('120')==1 and p.evaluate("()=>meta.state.fund_transactions.at(-1).amount_minor")==12000
+    assert submit_amount('-3','fundDeposit')==0
+    for amount in ('120','-120'):
+        assert submit_amount(amount)==1
+        record=p.evaluate("meta.state.fund_transactions.at(-1)")
+        assert (record['kind'],record['amount_minor'])==('expense',12000)
     print('ok   numeric fields reject scientific/hex/partial notation, plain integers still save')
     p.evaluate("()=>{close&&close();meta.tab='walk';render()}")
     save=p.locator('[data-action=walkSave]').first

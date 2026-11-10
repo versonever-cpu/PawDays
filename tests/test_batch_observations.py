@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     rows=lambda: page.evaluate('meta.state.health_observations')
     page.locator('[data-action=observationGroup][data-id=diet]').click()
     form=page.locator('form[data-form=observationBatch]')
-    assert form.locator('[data-batch-row]').count()==5
+    assert form.locator('[data-batch-row]').count()==6  # water, dry, wet, snack, 🌿 supplement (Claude s28), other
     btn=page.locator('[data-batch-submit]')
     assert btn.inner_text()=='儲存（尚未選擇）'
     # empty save is rejected with message, nothing written, sheet stays

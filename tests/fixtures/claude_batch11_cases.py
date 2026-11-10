@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as td:
             deposit(100);page.wait_for_function("meta.state.fund_transactions.length===3");page.wait_for_timeout(200)
             assert page.locator('[data-goal-celebrate]').count()==0,'same goal must not celebrate twice'
             page.evaluate("meta.tab='fund';render()")
-            assert '達成紀錄 1 次' in page.locator('[data-goal-history]').inner_text()
+            assert '儲蓄目標達成紀錄（1 次）' in page.locator('[data-goal-history]').inner_text()
             # Raising the goal and reaching it again records a second achievement; the new-goal button opens the goal sheet.
             page.evaluate("handleAction('fundGoal')");modal().locator('[name=goal]').fill('1500');modal().locator('form button').last.click()
             page.wait_for_function("meta.state.pets[0].fund_target_minor===150000")

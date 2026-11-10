@@ -15,6 +15,7 @@ function mcFormStamp(form){return JSON.stringify([...form.querySelectorAll('inpu
 function mcFormAlive(o,form){return mcSameView(o)&&form.isConnected&&document.querySelector('.modal')?.contains(form)&&mcFormStamp(form)===o.stamp&&(!o.file||form.querySelector('[name=doc_file]')?.files?.[0]===o.file)}
 function mcAssertForm(o,form){if(!mcFormAlive(o,form))throw Error(uiCopy('帳號、毛孩、畫面或輸入已變更，請重新開啟文件表單。','The account, pet, view or inputs changed. Reopen the document form.'))}
 function mcPrunePrivateScope(){const scope=mcScope();if(mcState.scope!==scope){mcState.docs.clear();mcState.loading.clear();mcState.failed.clear();mcState.scope=scope;mcState.epoch=(mcState.epoch||0)+1}}
+function mcRemoved(result){return !result?.error&&Array.isArray(result?.data)&&result.data.length>0}
 function mcDocumentModal(title,html){const result=modal(title,html),sheet=document.querySelector('.modal');if(sheet)sheet._mcDocumentOrigin=mcOrigin();return result}
 function mcDoseFingerprint(t){return JSON.stringify([t.m.id,t.date,t.slot,t.log.id,t.log.status,t.log.owner_id??null,t.log.pet_id,t.log.medication_id,t.log.dose_on,t.log.dose_time??'',t.log.recorded_by??null,t.log.given_at??null,t.log.created_at??null,t.log.updated_at??null,t.log.revision??null])}
 function mcReturnDose(intent){
@@ -58,6 +59,9 @@ async function mcLoadDocs(pet,force=false){
  const list=(data||[]).slice().sort((a,b)=>String(b.doc_date||b.created_at).localeCompare(String(a.doc_date||a.created_at))||String(a.id).localeCompare(String(b.id)));
  mcState.docs.set(key,list);mcState.failed.delete(key);return list;
 }
+/* CQ01/CQ02 (11/09, Claude as proxy for GPT): every await below can outlive an account or pet switch. Remember who and which pet
+   started the action, and drop late results instead of showing another account's link or saving under the wrong pet. */
+function mcStill(){const scope=mcScope(),pet=currentPet()?.id||null;return ()=>mcScope()===scope&&(currentPet()?.id||null)===pet}
 function mcNotMine(pet){return meta.mode==='cloud'&&!!pet?.owner_id&&pet.owner_id!==meta.user?.id}
 function mcSharedBlock(pet){if(!mcNotMine(pet))return false;modal(uiCopy('毛孩文件','Pet documents'),'<p class="card-note">'+esc(uiCopy('這是家人共享的毛孩。雲端文件只有建立毛孩的主照顧者看得到，也只有主照顧者能新增。','This pet is shared with you. Cloud documents are visible to, and can be added by, the primary caregiver only.'))+'</p>');return true}
 function mcDocEntry(d){
@@ -102,7 +106,7 @@ async function mcCloudDocAction(action,id){
   const c=await getClient();if(!mcSameView(origin))return;const {error}=await c.from('pet_documents').delete().eq('id',d.id).eq('owner_id',origin.owner);
   if(!mcSameView(origin))return;
   if(error)throw Error(uiCopy('刪除失敗，文件仍保留','Delete failed; the document is kept'));
-  let warn='';try{const r=await c.storage.from(MC_BUCKET).remove([d.object_path]);if(!mcSameIdentity(origin))return;if(r?.error)throw r.error;const confirmed=await c.rpc('pawdays_storage_cleanup_confirm',{p_paths:[d.object_path]});if(confirmed?.error)throw confirmed.error}catch{warn=uiCopy('；檔案清理尚未確認，請稍後核對','; file cleanup is not confirmed; review it later')}
+  let warn='';try{const r=await c.storage.from(MC_BUCKET).remove([d.object_path]);if(!mcSameIdentity(origin))return;if(!mcRemoved(r))throw Error('file removal was not confirmed');const confirmed=await c.rpc('pawdays_storage_cleanup_confirm',{p_paths:[d.object_path]});if(confirmed?.error)throw confirmed.error}catch{warn=uiCopy('；檔案清理尚未確認，請稍後核對','; file cleanup is not confirmed; review it later')}
   if(!mcSameView(origin))return;await mcLoadDocs(pet,true);if(!mcSameView(origin))return;await mcCloudDocAction('petDocuments');if(!mcSameIdentity(origin))return;toast(uiCopy('文件已刪除','Document deleted')+warn,warn?'warning':'success');render();return;
  }
 }
@@ -137,7 +141,7 @@ async function mcCloudDocSubmit(form){
  const row={id,pet_id:pet.id,category:cat,title,doc_date:date||null,note,mime_type:mime,size_bytes:bytes.length,pages:mime==='application/pdf'?pdfPageCount(bytes):null,file_name:String(file.name||'').slice(0,120),object_path:path,expires_on:expires||null};
  const {error}=await c.from('pet_documents').insert(row);
  if(!mcFormAlive(origin,form))return;
- if(error){let removed=false;try{const cleanup=await c.storage.from(MC_BUCKET).remove([path]);removed=!cleanup?.error}catch{}if(!mcFormAlive(origin,form))return;throw Error(removed?uiCopy('儲存失敗，已移除剛上傳的檔案','Save failed; the uploaded file was removed'):uiCopy('儲存失敗，檔案清理尚未確認，請保留資料並稍後核對。','Save failed and file cleanup is not confirmed. Keep your data and review it later.'))}
+ if(error){let removed=false;try{const cleanup=await c.storage.from(MC_BUCKET).remove([path]);removed=mcRemoved(cleanup)}catch{}if(!mcFormAlive(origin,form))return;throw Error(removed?uiCopy('儲存失敗，已移除剛上傳的檔案','Save failed; the uploaded file was removed'):uiCopy('儲存失敗，檔案清理尚未確認，請保留資料並稍後核對。','Save failed and file cleanup is not confirmed. Keep your data and review it later.'))}
  await mcLoadDocs(pet,true);if(!mcFormAlive(origin,form))return;await mcCloudDocAction('petDocuments');if(!mcSameIdentity(origin))return;toast(uiCopy('文件已保存到雲端','Document saved to the cloud'),'success');render();
 }
 function mcExpiryField(root){
@@ -218,6 +222,8 @@ function mcNextItems(pet=currentPet()){
  const v=meta.state.health_records.filter(h=>h.pet_id===pet.id&&h.next_visit_at&&Date.parse(h.next_visit_at)>=now.getTime()).sort((a,b)=>String(a.next_visit_at).localeCompare(String(b.next_visit_at)))[0];
  if(v)items.push({e:'🏥',label:v.clinic_name||uiCopy('回診','Vet revisit'),when:localDate(new Date(v.next_visit_at))+' '+mcHHMM(v.next_visit_at),action:'health'});
  const d=mcPetDocs(pet).filter(d=>d.expires_on).sort((a,b)=>a.expires_on.localeCompare(b.expires_on))[0];if(d)items.push({e:'📄',label:d.title,when:d.expires_on+' · '+mcDueText(d.expires_on),action:'petDocuments'});
+ /* Supplies whose expiry reminder is on (claude-insights block); none for rainbow pets. */
+ const sx=typeof supNextExpiry==='function'?supNextExpiry(pet):null;if(sx)items.push(sx);
  return items;
 }
 function mcNextSheet(){
@@ -282,7 +288,7 @@ function mcEnhanceSheet(action){
 const MC_ACTIONS={mcNext:()=>mcNextSheet(),mcTodayLog:()=>mcTodayLog(),mcAllPets:()=>mcAllPets(),mcPromise:()=>mcPromiseSheet(),mcTemplates:()=>mcTemplateSheet(),mcTemplate:id=>mcUseTemplate(id),
  mcClose:()=>mcKeepDose(),mcLinkGoogle:()=>mcLinkGoogle(),
  mcSwitch:async id=>{close();await mcBaseAction('choosePet',id)},
- mcGo:async id=>{if(id==='petDocuments')return handleAction('petDocuments');if(id==='todayTasks')return mcBaseAction('todayTasks');close();meta.tab='health';render()}};
+ mcGo:async id=>{if(id==='petDocuments')return handleAction('petDocuments');if(id==='supplyOpen'){close();return handleAction('supplyOpen')}if(id==='todayTasks')return mcBaseAction('todayTasks');close();meta.tab='health';render()}};
 const mcBaseRender=render,mcBaseAction=handleAction,mcBaseSubmit=handleSubmit;
 render=function(...args){mcPrunePrivateScope();const privateOrigin=document.querySelector('.modal')?._mcDocumentOrigin;if(privateOrigin&&!mcSameIdentity(privateOrigin))close();const r=mcBaseRender.apply(this,args);try{mcDecorateHome();mcStyles()}catch(e){mcReport(e)}return r};
 handleAction=async function(action,id,slot,...rest){

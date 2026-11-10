@@ -67,6 +67,10 @@ with tempfile.TemporaryDirectory() as td:
             f.locator('[data-b21-ago="30"]').click();exp=ev("(()=>{const d=new Date(Date.now()-30*60000);return [localDate(d),String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')]})()")
             assert [f.locator('[name=occurred_on]').input_value(),f.locator('[name=event_time]').input_value()]==exp
             tall(f.locator('[data-b21-ago]'))
+            # In the first half hour of the day "30 minutes ago" is yesterday, which is what the pick must do (asserted above).
+            # The cases below are about a vomit logged today, so in that window put this entry back on today at 00:00.
+            # (CI ran at 00:02 UTC on 11/10 and the "today" line was rightly missing; the test, not the app, was wrong.)
+            if exp[0]!=today:f.locator('[name=occurred_on]').fill(today);f.locator('[name=event_time]').fill('00:00')
             save(f)
             r=ev("meta.state.health_observations.find(r=>r.kind==='vomit')")
             assert r['event_count']==2 and r['note'].startswith('嘔吐外觀：吐黃水\n和進食的關係：空腹時\n主人感覺的程度：中等\n可能相關：換飼料、新零食'),r['note']

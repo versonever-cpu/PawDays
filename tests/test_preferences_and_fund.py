@@ -21,6 +21,8 @@ from fixtures.ten_calendarfile_cases import run_ten_calendarfile_cases
 from fixtures.ten_mapping_cases import run_ten_mapping_cases
 from fixtures.ten_profilepack_cases import run_ten_profilepack_cases
 from fixtures.ten_coverage_cases import run_ten_coverage_cases
+from fixtures.fund_savings_cases import run_fund_savings_cases
+from fixtures.fund_week_cases import run_fund_week_cases
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
@@ -79,4 +81,6 @@ with sync_playwright() as pw:
     run_ten_mapping_cases(pw, ROOT)
     run_ten_profilepack_cases(pw, ROOT)
     run_ten_coverage_cases(pw, ROOT)
+    run_fund_savings_cases(pw, ROOT)
+    run_fund_week_cases(pw, ROOT)
 print('PASS: independent anniversary intent/calendar, tracker visibility/order and exact scoped fund summary')

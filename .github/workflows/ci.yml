@@ -88,6 +88,7 @@ jobs:
         run: |
           node scripts/sync_custom_trackers.cjs --check
           node tests/test_custom_trackers_contract.cjs
+          node tests/fixtures/claude_p4_choice_contract_cases.cjs
       - name: Verify additive schema, per-dose uniqueness and account isolation locally
         run: |
           npm ci --ignore-scripts

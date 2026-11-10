@@ -62,6 +62,17 @@ Google 設定目前**沒有可用的連結工具直接修改 Google Auth Platfor
 
 Apple Web Sign in 需要 Apple Developer 身分、Primary App ID、Services ID 與關聯的網域。Apple Developer Program 年費 US$99 為官方標準；PawsDays 尚未取得必要管理設定，**不應先花費或展示可用的 Apple 登入按鈕**。對 PWA 更應單獨檢查 Apple JS 與 iOS 的返回 Session 行為，避免再發生另開網站／帳號分裂。
 
+## 2026-11-10 驗收交接
+
+| 層級 | 已有證據 | 通過條件 |
+|---|---|---|
+| 預覽版設定 | `develop/config.js` 有公開 Google Client ID，登入旗標開啟，手動綁定旗標關閉 | 先比對當前預覽來源、Google Client 設定與 Supabase Provider，並確認兩邊服務的設定生效 |
+| 自動化模擬 | `tests/test_google_social_auth.py` 在 Chromium／WebKit 通過。驗證 nonce、過期回呼、明確綁定、Provider 關閉及本機毛孩保留 | 後續更動登入程式時維持雙引擎通過 |
+| 正式庫唯讀 | 11/09 已查有 Google 身分紀錄，並確認受查表啟用 RLS。見 [工作看板](AGENT_WORKBOARD.md) | 另外回讀 Supabase 手動綁定開關。使用者已授權開啟；需要使用者本人登入管理台，機密由本人輸入 |
+| 雙帳號隔離 | 待真實 session | 用兩個獨立瀏覽器環境和測試帳號 A／B。A 建假毛孩、日記和照片，A 重新登入仍能讀。B 的列表及直接用 A 的資料 ID／私人圖片路徑請求都須無法讀取，不分享 A 的簽名網址。登出並切帳後再檢查畫面和快取 |
+| 帳號綁定 | 待功能開關及真實 OAuth | 已登入測試帳號主動綁一個未被其他帳號使用的 Google 身分，驗證原 `user.id`、毛孩和照片仍一致，再用 Google 登入同一帳號。另驗證已歸屬其他帳號的身分被拒，兩邊資料仍各自保留 |
+| iPhone | 待實機 | 在 Safari 驗證後，再由主畫面 PWA 使用同一預覽版驗登入、取消、重開 session、讀取假毛孩及照片。測試過程保留本機資料 |
+
 ## 完成定義與待實機驗收
 
 - [ ] Google Cloud Client + Supabase Google Provider 已由專案擁有者設定，並以非敏感測試帳號實際登入一次。
