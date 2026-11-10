@@ -104,7 +104,7 @@ with tempfile.TemporaryDirectory() as td:
             # 8. form: preset, quick expiry, live countdown, switch, save
             sheet();modal().locator('[data-action=supplyAdd]').click();page.wait_for_selector('.modal form[data-form=supply]');f=modal().locator('form[data-form=supply]')
             assert f.locator('[name=remind]').is_checked() is False and f.locator('[name=remind_days]').input_value()=='7' and f.locator('[name=expires_on]').input_value()==''
-            f.locator('[data-sup-preset]',has_text='益生菌').click();assert f.locator('[name=kind]').input_value()=='supp'
+            f.locator('.supp-quick [data-action=suppPick]',has_text='益生菌').click();assert f.locator('[name=kind]').input_value()=='supp'
             f.locator('[data-sup-exp="3"]').click();exp3=f.locator('[name=expires_on]').input_value()
             y,m,d=T.year,T.month+3,T.day
             while m>12:y,m=y+1,m-12

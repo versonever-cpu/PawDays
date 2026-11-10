@@ -7883,7 +7883,7 @@ b13Paint=function(root){clBasePaint(root);try{clPaint()}catch(e){insightReport(e
    so it follows the existing cloud row and ZIP backup; no new table and no SQL. Memorial pets get no tile. */
 const SUP_MAX=20,SUP_KINDS={food:['🍚','飼料／食物','Food'],litter:['🧻','貓砂／尿布墊','Litter & pads'],med:['💊','藥品','Medicine'],supp:['🌿','保健品','Supplements'],treat:['🍪','零食','Treats'],flea:['🛡️','除蚤／驅蟲','Flea & worm'],other:['📦','其他','Other']};
 const SUP_REMIND=[0,3,7,14,30];
-const SUP_PRESETS=[['乾飼料','Dry food','food',30],['罐頭／濕食','Wet food','food',14],['貓砂','Cat litter','litter',21],['尿布墊','Pee pads','litter',30],['除蚤滴劑','Flea drops','flea',30],['心絲蟲藥','Heartworm pills','flea',30],['益生菌','Probiotics','supp',30],['魚油','Fish oil','supp',30],['關節保健','Joint care','supp',30],['綜合維他命','Multivitamin','supp',30],['離胺酸','L-lysine','supp',30],['零食','Treats','treat',20]];
+const SUP_PRESETS=[['乾飼料','Dry food','food',30],['罐頭／濕食','Wet food','food',14],['貓砂','Cat litter','litter',21],['尿布墊','Pee pads','litter',30],['除蚤滴劑','Flea drops','flea',30],['心絲蟲藥','Heartworm pills','flea',30],['零食','Treats','treat',20]];
 function supValid(s){return s&&typeof s==='object'&&typeof s.id==='string'&&/^[\w-]{1,40}$/.test(s.id)&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=40&&Object.hasOwn(SUP_KINDS,s.kind)&&validDate(s.opened_on)&&Number.isInteger(s.days)&&s.days>=1&&s.days<=365&&(s.expires_on==null||s.expires_on===''||validDate(s.expires_on))&&(s.remind==null||typeof s.remind==='boolean')&&(s.remind_days==null||SUP_REMIND.includes(s.remind_days))}
 function supList(p=currentPet()){const v=p?.profile_details?.supplies;return Array.isArray(v)?v.filter(supValid).slice(0,SUP_MAX).map(s=>({...s,history:Array.isArray(s.history)?s.history.filter(validDate).slice(-6):[]})):[]}
 function supLeft(s,today=localDate()){return s.days-(dayNumber(today)-dayNumber(s.opened_on))}
@@ -7941,7 +7941,7 @@ function supplyForm(id){const p=currentPet();if(!p||isMemorialPet(p))return;cons
  const kinds=Object.entries(SUP_KINDS).map(([k,v])=>'<option value="'+k+'"'+((s?.kind||'food')===k?' selected':'')+'>'+v[0]+' '+esc(uiCopy(v[1],v[2]))+'</option>').join('');
  const chips=s?'':'<div class="sup-presets" role="group" aria-label="'+esc(uiCopy('常用品名','Common items'))+'">'+SUP_PRESETS.map((x,i)=>'<button type="button" class="chip" data-sup-preset="'+i+'">'+esc(uiCopy(x[0],x[1]))+'</button>').join('')+'</div>';
  modal(uiCopy(s?'編輯用品':'新增用品',s?'Edit supply':'Add supply'),'<form data-form="supply" data-pet="'+esc(p.id)+'" data-id="'+esc(s?.id||'')+'">'+chips+
-  '<label>'+esc(uiCopy('名稱','Name'))+'<input name="name" maxlength="40" required value="'+esc(s?.name||'')+'" placeholder="'+esc(uiCopy('例如：雞肉乾飼料 2kg','e.g. Chicken kibble 2 kg'))+'"></label>'+
+  '<label>'+esc(uiCopy('名稱','Name'))+'<input name="name" maxlength="40" required value="'+esc(s?.name||'')+'" placeholder="'+esc(uiCopy('例如：雞肉乾飼料 2kg','e.g. Chicken kibble 2 kg'))+'"></label>'+(s?'':'<p class="sup-supp-head">'+esc(uiCopy('🌿 保健品','🌿 Supplements'))+'</p>'+s28Box('sup-supp',''))+
   '<label>'+esc(uiCopy('類別','Type'))+'<select name="kind">'+kinds+'</select></label>'+
   '<label>'+esc(uiCopy('開封日','Opened on'))+'<input type="date" name="opened_on" required min="1990-01-01" max="'+localDate()+'" value="'+esc(s?.opened_on||localDate())+'"></label>'+
   '<label>'+esc(uiCopy('大約可用幾天','About how many days it lasts'))+'<input name="days" inputmode="numeric" pattern="[0-9]*" maxlength="3" required value="'+esc(String(s?.days||30))+'"></label>'+
@@ -7954,11 +7954,11 @@ function supplyForm(id){const p=currentPet();if(!p||isMemorialPet(p))return;cons
   '<p class="caption">'+esc(uiCopy('提醒會出現在首頁和「近期待辦」，也可以把到期日加到行事曆。只是紀錄，不判斷能不能使用。','Reminders show on Home and in Coming up; you can also add the expiry date to your calendar. Records only; it does not judge whether something is still usable.'))+'</p>'+
   '<div class="form-actions"><button type="submit" class="button">'+esc(uiCopy('保存','Save'))+'</button><button type="button" class="button outline" data-action="supplyOpen">'+esc(uiCopy('返回清單','Back to list'))+'</button></div></form>');
  const f=document.querySelector('form[data-form=supply]');f?.addEventListener('click',e=>{const pre=e.target.closest('[data-sup-preset]'),d=e.target.closest('[data-sup-days]');
-  if(pre){const x=SUP_PRESETS[Number(pre.dataset.supPreset)];f.elements.name.value=uiCopy(x[0],x[1]);f.elements.kind.value=x[2];f.elements.days.value=x[3];f.elements.name.focus()}
+  if(pre){const x=SUP_PRESETS[Number(pre.dataset.supPreset)];f.elements.name.value=uiCopy(x[0],x[1]);s28Sync(f.querySelector('[data-supp-box]'),f.elements.name.value);f.elements.kind.value=x[2];f.elements.days.value=x[3];f.elements.name.focus()}
   if(d)f.elements.days.value=d.dataset.supDays;
   const q=e.target.closest('[data-sup-exp]');if(q){const m=Number(q.dataset.supExp),base=validDate(f.elements.opened_on.value)?f.elements.opened_on.value:localDate();
    if(!m){f.elements.expires_on.value='';f.elements.remind.checked=false}else{const [y,mo,da]=base.split('-').map(Number),t=new Date(y,mo-1+m,1),last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(da,last));f.elements.expires_on.value=localDate(t)}supExpHint(f)}});
- if(f){f.addEventListener('input',e=>{if(['expires_on','opened_on'].includes(e.target.name))supExpHint(f)});supExpHint(f)}}
+ if(f){f.addEventListener('input',e=>{if(['expires_on','opened_on'].includes(e.target.name))supExpHint(f);if(e.target.name==='name')s28Sync(f.querySelector('[data-supp-box]'),e.target.value.trim())});supExpHint(f)}}
 /* Shows the countdown right under the date field while the owner picks it. */
 function supExpHint(f){const h=f?.querySelector('[data-sup-exp-hint]');if(!h)return;const v=f.elements.expires_on.value,o=f.elements.opened_on.value;let t='',st='none';
  if(v&&validDate(v)){if(validDate(o)&&v<o){t=uiCopy('有效期限不能早於開封日','The expiry date cannot be before the opened date');st='expired'}else{const l=dayNumber(v)-dayNumber(localDate());st=l<0?'expired':l<=7?'soon':'ok';t=({expired:'⛔ ',soon:'⚠️ ',ok:'📅 '}[st])+supExpCount(l)}}
@@ -8783,24 +8783,60 @@ const m27BasePaint=b13Paint;b13Paint=function(root){m27BasePaint(root);try{m27Pa
  '.routine-presets>*,[data-vq-suggest]>*,.sup-presets>*{width:100%;margin:0;min-height:44px;justify-content:center;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}'+
  '.routine-presets>:last-child:nth-child(odd),[data-vq-suggest]>:last-child:nth-child(odd),.sup-presets>:last-child:nth-child(odd){grid-column:1/-1}'+
  '[data-form=supply] .form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}[data-form=supply] .form-actions>*{width:100%;margin:0}.modal [data-form=supply] .form-actions>.button{margin:0;height:auto;min-height:48px}';document.head.append(s)})();
-/* ===== Supplements (2026-11-10): five common picks (probiotics, fish oil, joint care, multivitamin, L-lysine), chosen from what
-   pet owners most often buy. They are quick-fill names only, in Supplies and as a 🌿 row in 飼糧補給; no dosing or health advice. ===== */
-const SUPP_PICKS=[['益生菌','Probiotics'],['魚油','Fish oil'],['關節保健','Joint care'],['綜合維他命','Multivitamin'],['離胺酸','L-lysine']];
+/* ===== Supplements (2026-11-10, revised): quick picks differ by species (cats: hairball paste, cat grass, catnip…; dogs: dental chews,
+   joint care…), plus a fold-out list sorted by purpose (mouth, gut, joints, skin/coat, eyes, immunity, heart) tidied from what
+   owners share online. Every button only fills a name, in Supplies and in the 🌿 row of 飼糧補給; no dosing or health advice. ===== */
+const SUPP_QUICK={
+ cat:[['化毛膏','Hairball paste'],['貓草','Cat grass'],['貓薄荷','Catnip'],['離胺酸','L-lysine'],['益生菌','Probiotics'],['蔓越莓','Cranberry']],
+ dog:[['潔牙骨','Dental chews'],['關節保健','Joint care'],['魚油','Fish oil'],['益生菌','Probiotics'],['葉黃素','Lutein'],['綜合維他命','Multivitamin']],
+ other:[['益生菌','Probiotics'],['魚油','Fish oil'],['關節保健','Joint care'],['綜合維他命','Multivitamin'],['葉黃素','Lutein'],['消化酵素','Digestive enzymes']]};
+const SUPP_SPECIES={
+ cat:['🐱','貓咪常見','Common for cats',[['幫助排出毛球','Helps pass hairballs',[['化毛膏','Hairball paste'],['排毛粉','Hairball powder']]],['放鬆、玩樂','Relax and play',[['貓草','Cat grass'],['貓薄荷','Catnip']]],['泌尿道保養','Urinary care',[['蔓越莓','Cranberry']]],['貓飼主常買','Popular with cat owners',[['離胺酸','L-lysine']]]]],
+ dog:['🐶','狗狗常見','Common for dogs',[['潔牙、啃咬','Teeth and chewing',[['潔牙骨','Dental chews'],['潔牙錠','Dental tablets']]],['關節保養','Joint care',[['關節保健','Joint care']]],['皮毛保養','Skin and coat',[['魚油','Fish oil']]],['眼睛保養','Eye care',[['葉黃素','Lutein']]]]]};
+const SUPP_GUIDE=[
+ ['🦷','口腔','Mouth',[['嘴巴臭','Bad breath',[['柿子萃取','Persimmon extract']]],['顧口腔菌叢','Oral flora',[['K12 口腔益生菌','K12 oral probiotic']]],['牙齦日常保養','Daily gum care',[['蜂膠','Propolis'],['褐藻','Brown seaweed']]]]],
+ ['💩','腸胃','Gut',[['維持菌叢','Gut flora',[['益生菌','Probiotics']]],['幫助好菌生長','Feeds good bacteria',[['益生元','Prebiotics']]],['消化輔助','Digestion support',[['消化酵素','Digestive enzymes']]]]],
+ ['🦴','關節','Joints',[['軟骨保養','Cartilage care',[['葡萄糖胺','Glucosamine'],['軟骨素','Chondroitin']]],['關節靈活','Joint mobility',[['UC-II 非變性二型膠原蛋白','UC-II collagen']]],['日常抗氧化','Daily antioxidant',[['薑黃素','Curcumin']]]]],
+ ['🐟','皮膚／毛髮','Skin and coat',[['皮毛健康','Skin and coat',[['Omega-3（EPA＋DHA）','Omega-3 (EPA + DHA)']]],['皮膚屏障','Skin barrier',[['神經醯胺','Ceramides']]],['毛髮營養','Coat nutrition',[['生物素','Biotin'],['鋅','Zinc']]]]],
+ ['👀','眼睛','Eyes',[['視網膜保養','Retina care',[['葉黃素','Lutein'],['玉米黃素','Zeaxanthin']]],['抗氧化','Antioxidant',[['花青素','Anthocyanins'],['蝦紅素','Astaxanthin']]],['視網膜營養','Retina nutrition',[['DHA','DHA']]]]],
+ ['🛡️','免疫','Immunity',[['日常防護','Daily defence',[['β-葡聚糖','Beta-glucan']]],['維持菌叢與防護力','Flora and defence',[['益生菌','Probiotics'],['後生元','Postbiotics']]],['抗氧化','Antioxidant',[['維生素 E','Vitamin E']]]]],
+ ['❤️','心血管','Heart',[['心血管保養','Heart care',[['Omega-3（EPA＋DHA）','Omega-3 (EPA + DHA)']]],['心肌營養','Heart muscle nutrition',[['牛磺酸','Taurine'],['輔酶 Q10','CoQ10']]]]]];
 /* Adds one custom row to the diet batch list (Codex's OBS_BATCH_ROWS); its records are ordinary appetite observations with the supplement as food type. */
 if(typeof OBS_BATCH_ROWS==='object'&&Array.isArray(OBS_BATCH_ROWS.diet)&&!OBS_BATCH_ROWS.diet.some(r=>r.key==='supp')){const i=OBS_BATCH_ROWS.diet.findIndex(r=>r.key==='other');OBS_BATCH_ROWS.diet.splice(i<0?OBS_BATCH_ROWS.diet.length:i,0,{key:'supp',kind:'appetite',label:'🌿 保健品',custom:true})}
-function s28Picks(cls,value){return '<div class="supp-picks '+cls+'" role="group" aria-label="'+esc(uiCopy('常見保健品（點一下填入）','Common supplements (tap to fill)'))+'">'+SUPP_PICKS.map(([z,e],i)=>{const n=uiCopy(z,e);return '<button type="button" class="chip-button" data-action="suppPick" data-id="'+i+'" aria-pressed="'+(value===n)+'">'+esc(n)+'</button>'}).join('')+'</div>'}
-function s28Paint(){const row=document.querySelector('.modal form[data-form=observationBatch] [data-batch-row=supp]');if(!row||row.querySelector('.supp-picks'))return;const inp=row.querySelector('input[name=food_supp]');if(!inp)return;
- inp.placeholder=uiCopy('保健品名稱（可略過），例如 益生菌','Supplement name (optional), e.g. probiotics');inp.setAttribute('aria-label',uiCopy('保健品名稱（可略過）','Supplement name (optional)'));inp.insertAdjacentHTML('afterend',s28Picks('batch-supp',inp.value.trim()))}
+function s28Species(){const s=currentPet()?.species;return s==='cat'||s==='dog'?s:'other'}
+function s28Btn([z,e],value){const n=uiCopy(z,e);return '<button type="button" class="chip-button" data-action="suppPick" data-id="'+esc(n)+'" aria-pressed="'+(value===n)+'">'+esc(n)+'</button>'}
+function s28Cat([icon,z,e,needs],value){return '<section class="supp-cat"><h4>'+icon+' '+esc(uiCopy(z,e))+'</h4>'+needs.map(([a,b,items])=>'<div class="supp-need"><p class="supp-need-label">'+esc(uiCopy(a,b))+'</p><div class="supp-need-picks">'+items.map(x=>s28Btn(x,value)).join('')+'</div></div>').join('')+'</section>'}
+function s28Box(cls,value){const sp=s28Species(),own=SUPP_SPECIES[sp];
+ const title=sp==='cat'?uiCopy('🐱 貓咪常用（點一下填入，再點取消）','🐱 Popular for cats (tap to fill, tap again to clear)'):sp==='dog'?uiCopy('🐶 狗狗常用（點一下填入，再點取消）','🐶 Popular for dogs (tap to fill, tap again to clear)'):uiCopy('常見保健品（點一下填入，再點取消）','Common supplements (tap to fill, tap again to clear)');
+ return '<div class="supp-box '+cls+'" data-supp-box data-species="'+sp+'"><p class="supp-box-title">'+esc(title)+'</p>'+
+  '<div class="supp-picks supp-quick" role="group" aria-label="'+esc(title)+'">'+SUPP_QUICK[sp].map(x=>s28Btn(x,value)).join('')+'</div>'+
+  '<details class="supp-guide"><summary>'+esc(uiCopy('依用途找：口腔、腸胃、關節、皮毛、眼睛、免疫、心血管','Browse by purpose: mouth, gut, joints, coat, eyes, immunity, heart'))+'</summary>'+
+  '<p class="caption supp-note">'+esc(uiCopy('網友分享整理，只是幫你快速填名稱，不是醫療建議。要不要吃、吃多少，請先問獸醫；有不舒服請先就醫。','Tidied from what other owners share. It only fills in a name and is not medical advice. Ask your vet whether and how much to give, and see a vet first if your pet seems unwell.'))+'</p>'+
+  (own?s28Cat(own,value):'')+SUPP_GUIDE.map(c=>s28Cat(c,value)).join('')+'</details></div>'}
+function s28Sync(box,v){box?.querySelectorAll('[data-action=suppPick]').forEach(b=>b.setAttribute('aria-pressed',String(!!v&&b.dataset.id===v)))}
+function s28Paint(){const row=document.querySelector('.modal form[data-form=observationBatch] [data-batch-row=supp]');if(!row||row.querySelector('[data-supp-box]'))return;const inp=row.querySelector('input[name=food_supp]');if(!inp)return;
+ inp.placeholder=uiCopy('保健品名稱（可略過），例如 益生菌','Supplement name (optional), e.g. probiotics');inp.setAttribute('aria-label',uiCopy('保健品名稱（可略過）','Supplement name (optional)'));inp.insertAdjacentHTML('afterend',s28Box('batch-supp',inp.value.trim()));
+ inp.addEventListener('input',()=>s28Sync(row.querySelector('[data-supp-box]'),inp.value.trim()))}
 const s28BasePaint=b13Paint;b13Paint=function(root){s28BasePaint(root);try{s28Paint()}catch(e){insightReport(e)}};
 const s28BaseAction=handleAction;handleAction=async function(action,id,...rest){
- if(action==='suppPick'){const pick=SUPP_PICKS[Number(id)],row=document.querySelector('.modal [data-batch-row=supp]'),inp=row?.querySelector('input[name=food_supp]');if(!pick||!inp)return;const n=uiCopy(pick[0],pick[1]);inp.value=inp.value.trim()===n?'':n;
-  row.querySelectorAll('[data-action=suppPick]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id&&inp.value===n)));return}
+ if(action==='suppPick'){const box=document.querySelector('.modal [data-supp-box]'),n=String(id||'');if(!box||!n)return;const f=box.closest('form'),sup=f?.dataset.form==='supply';
+  const inp=sup?f.elements.name:box.closest('[data-batch-row]')?.querySelector('input[name=food_supp]');if(!inp)return;const on=inp.value.trim()!==n;inp.value=on?n:'';
+  if(sup&&on){f.elements.kind.value='supp';f.elements.days.value='30'}s28Sync(box,inp.value.trim());
+  /* a pick from the long list folds it back up so the filled field is in view */
+  const g=box.querySelector('details.supp-guide');if(on&&g?.open&&g.querySelector('[data-id="'+CSS.escape(n)+'"]')){g.open=false;inp.scrollIntoView?.({block:'nearest'})}return}
  if(action==='observationBatchSave'){const f=document.querySelector('.modal form[data-form=observationBatch]'),inp=f?.elements.food_supp;if(inp&&f.elements.st_supp?.value&&!inp.value.trim())inp.value=uiCopy('保健品','Supplement')}
  return s28BaseAction(action,id,...rest)};
 (function(){if(document.getElementById('s28-css'))return;const s=document.createElement('style');s.id='s28-css';s.textContent=
- /* five picks: three on the first row, two on the second, both rows filled */
- '.supp-picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:8px 0}.supp-picks>*{grid-column:span 2;width:100%;margin:0;min-height:44px;justify-content:center;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}.supp-picks>:nth-child(n+4){grid-column:span 3}'+
- '.supp-picks [aria-pressed=true]{background:var(--brand,#2f6b4f);color:#fff;border-color:transparent}'+
+ /* six quick picks fill two rows of three (two per row on very narrow phones); the purpose list stacks a small grey purpose over its picks */
+ '.supp-box{margin:8px 0}.supp-box-title{margin:4px 0;font-size:14px;color:var(--muted,#6b6b6b)}'+
+ '.supp-picks,.supp-need-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}.supp-need-picks{grid-template-columns:repeat(2,minmax(0,1fr))}.supp-need-picks>:last-child:nth-child(odd){grid-column:1/-1}'+
+ '.supp-picks>*,.supp-need-picks>*{width:100%;margin:0;min-height:44px;padding:4px 8px;justify-content:center;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3}'+
+ '@media (max-width:360px){.supp-picks{grid-template-columns:repeat(2,minmax(0,1fr))}}'+
+ '.supp-box [aria-pressed=true]{background:var(--brand,#2f6b4f);color:#fff;border-color:transparent}'+
+ '.supp-guide{margin-top:8px;border:1px solid var(--line,#e2ddd5);border-radius:12px;background:transparent}.supp-guide>summary{min-height:44px;display:flex;align-items:center;padding:8px 12px;cursor:pointer;font-weight:600;word-break:keep-all;overflow-wrap:anywhere}'+
+ '.supp-guide[open]>summary{border-bottom:1px solid var(--line,#e2ddd5)}.supp-note{margin:8px 12px}.supp-cat{margin:0 12px 12px;padding-top:8px;border-top:1px dashed var(--line,#e2ddd5)}.supp-cat:first-of-type{border-top:0}'+
+ '.supp-cat h4{margin:0 0 4px;font-size:15px}.supp-need{margin:6px 0}.supp-need-label{margin:0;font-size:13px;color:var(--muted,#6b6b6b);word-break:keep-all;overflow-wrap:anywhere}'+
+ '[data-form=supply] .supp-box{padding-top:4px}.sup-supp-head{margin:14px 0 0;font-weight:700}'+
  /* Safari's text-wrap:pretty pulled words down and split 「常見」; wrap normally and break only at punctuation */
  '[data-human-age]{text-wrap:wrap;word-break:keep-all;overflow-wrap:anywhere;line-break:strict}'+
  /* same kind everywhere: small text fills each line on iPhone instead of leaving a gap (strict punctuation rules stay) */

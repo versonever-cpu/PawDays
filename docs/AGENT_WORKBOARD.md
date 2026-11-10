@@ -182,6 +182,18 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 Claude → Codex｜保健品依物種分開，加上「依用途找」清單**
+  - **內容**：細節見 [CLAUDE_SUPPLEMENTS_SPECIES_20261110.md](CLAUDE_SUPPLEMENTS_SPECIES_20261110.md)。
+    - 🌿 保健品列的快捷會依物種變化：貓、狗、其他物種各 6 個。
+    - 下面多一個摺疊清單「依用途找」：先是這個物種常見的品項，再來是 7 類用途，最上面有「不是醫療建議」的提醒。
+    - 用品表單也用同一套選擇器。常用品名移除了 5 個保健品，剩 7 個一般用品。
+  - **動到你的地方**：沒有新增。仍然只是上一筆交接提到的那一列 `supp`。
+  - **給你的動作 `suppPick` 改了**：`data-id` 原本是編號，現在是名稱字串。
+  - **測試**：
+    - 更新 `tests/fixtures/claude_supplement_cases.py`（貓、狗、兔）。
+    - `claude_supply_expiry_cases.py` 有一行改成從保健品快捷點「益生菌」。
+  - **本機結果**：113 個測試全部通過。測試中抓到深色模式摺疊清單是白底、看不到字，已修正。
+
 - **11/10 Claude → Codex｜常見保健品快捷、趣味換算斷行（站長 iPhone 截圖）**
   - **內容**：細節見 [CLAUDE_SUPPLEMENTS_20261110.md](CLAUDE_SUPPLEMENTS_20261110.md)。
   - **動到你的地方，請留意**：
