@@ -1522,7 +1522,7 @@ b13Paint=function(root){clBasePaint(root);try{clPaint()}catch(e){insightReport(e
    so it follows the existing cloud row and ZIP backup; no new table and no SQL. Memorial pets get no tile. */
 const SUP_MAX=20,SUP_KINDS={food:['🍚','飼料／食物','Food'],litter:['🧻','貓砂／尿布墊','Litter & pads'],med:['💊','藥品','Medicine'],supp:['🌿','保健品','Supplements'],treat:['🍪','零食','Treats'],flea:['🛡️','除蚤／驅蟲','Flea & worm'],other:['📦','其他','Other']};
 const SUP_REMIND=[0,3,7,14,30];
-const SUP_PRESETS=[['乾飼料','Dry food','food',30],['罐頭／濕食','Wet food','food',14],['貓砂','Cat litter','litter',21],['尿布墊','Pee pads','litter',30],['除蚤滴劑','Flea drops','flea',30],['心絲蟲藥','Heartworm pills','flea',30],['保健品','Supplement','supp',30],['零食','Treats','treat',20]];
+const SUP_PRESETS=[['乾飼料','Dry food','food',30],['罐頭／濕食','Wet food','food',14],['貓砂','Cat litter','litter',21],['尿布墊','Pee pads','litter',30],['除蚤滴劑','Flea drops','flea',30],['心絲蟲藥','Heartworm pills','flea',30],['益生菌','Probiotics','supp',30],['魚油','Fish oil','supp',30],['關節保健','Joint care','supp',30],['綜合維他命','Multivitamin','supp',30],['離胺酸','L-lysine','supp',30],['零食','Treats','treat',20]];
 function supValid(s){return s&&typeof s==='object'&&typeof s.id==='string'&&/^[\w-]{1,40}$/.test(s.id)&&typeof s.name==='string'&&s.name.trim()&&s.name.length<=40&&Object.hasOwn(SUP_KINDS,s.kind)&&validDate(s.opened_on)&&Number.isInteger(s.days)&&s.days>=1&&s.days<=365&&(s.expires_on==null||s.expires_on===''||validDate(s.expires_on))&&(s.remind==null||typeof s.remind==='boolean')&&(s.remind_days==null||SUP_REMIND.includes(s.remind_days))}
 function supList(p=currentPet()){const v=p?.profile_details?.supplies;return Array.isArray(v)?v.filter(supValid).slice(0,SUP_MAX).map(s=>({...s,history:Array.isArray(s.history)?s.history.filter(validDate).slice(-6):[]})):[]}
 function supLeft(s,today=localDate()){return s.days-(dayNumber(today)-dayNumber(s.opened_on))}
@@ -2422,6 +2422,28 @@ const m27BasePaint=b13Paint;b13Paint=function(root){m27BasePaint(root);try{m27Pa
  '.routine-presets>*,[data-vq-suggest]>*,.sup-presets>*{width:100%;margin:0;min-height:44px;justify-content:center;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}'+
  '.routine-presets>:last-child:nth-child(odd),[data-vq-suggest]>:last-child:nth-child(odd),.sup-presets>:last-child:nth-child(odd){grid-column:1/-1}'+
  '[data-form=supply] .form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}[data-form=supply] .form-actions>*{width:100%;margin:0}.modal [data-form=supply] .form-actions>.button{margin:0;height:auto;min-height:48px}';document.head.append(s)})();
+/* ===== Supplements (2026-11-10): five common picks (probiotics, fish oil, joint care, multivitamin, L-lysine), chosen from what
+   pet owners most often buy. They are quick-fill names only, in Supplies and as a 🌿 row in 飼糧補給; no dosing or health advice. ===== */
+const SUPP_PICKS=[['益生菌','Probiotics'],['魚油','Fish oil'],['關節保健','Joint care'],['綜合維他命','Multivitamin'],['離胺酸','L-lysine']];
+/* Adds one custom row to the diet batch list (Codex's OBS_BATCH_ROWS); its records are ordinary appetite observations with the supplement as food type. */
+if(typeof OBS_BATCH_ROWS==='object'&&Array.isArray(OBS_BATCH_ROWS.diet)&&!OBS_BATCH_ROWS.diet.some(r=>r.key==='supp')){const i=OBS_BATCH_ROWS.diet.findIndex(r=>r.key==='other');OBS_BATCH_ROWS.diet.splice(i<0?OBS_BATCH_ROWS.diet.length:i,0,{key:'supp',kind:'appetite',label:'🌿 保健品',custom:true})}
+function s28Picks(cls,value){return '<div class="supp-picks '+cls+'" role="group" aria-label="'+esc(uiCopy('常見保健品（點一下填入）','Common supplements (tap to fill)'))+'">'+SUPP_PICKS.map(([z,e],i)=>{const n=uiCopy(z,e);return '<button type="button" class="chip-button" data-action="suppPick" data-id="'+i+'" aria-pressed="'+(value===n)+'">'+esc(n)+'</button>'}).join('')+'</div>'}
+function s28Paint(){const row=document.querySelector('.modal form[data-form=observationBatch] [data-batch-row=supp]');if(!row||row.querySelector('.supp-picks'))return;const inp=row.querySelector('input[name=food_supp]');if(!inp)return;
+ inp.placeholder=uiCopy('保健品名稱（可略過），例如 益生菌','Supplement name (optional), e.g. probiotics');inp.setAttribute('aria-label',uiCopy('保健品名稱（可略過）','Supplement name (optional)'));inp.insertAdjacentHTML('afterend',s28Picks('batch-supp',inp.value.trim()))}
+const s28BasePaint=b13Paint;b13Paint=function(root){s28BasePaint(root);try{s28Paint()}catch(e){insightReport(e)}};
+const s28BaseAction=handleAction;handleAction=async function(action,id,...rest){
+ if(action==='suppPick'){const pick=SUPP_PICKS[Number(id)],row=document.querySelector('.modal [data-batch-row=supp]'),inp=row?.querySelector('input[name=food_supp]');if(!pick||!inp)return;const n=uiCopy(pick[0],pick[1]);inp.value=inp.value.trim()===n?'':n;
+  row.querySelectorAll('[data-action=suppPick]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id&&inp.value===n)));return}
+ if(action==='observationBatchSave'){const f=document.querySelector('.modal form[data-form=observationBatch]'),inp=f?.elements.food_supp;if(inp&&f.elements.st_supp?.value&&!inp.value.trim())inp.value=uiCopy('保健品','Supplement')}
+ return s28BaseAction(action,id,...rest)};
+(function(){if(document.getElementById('s28-css'))return;const s=document.createElement('style');s.id='s28-css';s.textContent=
+ /* five picks: three on the first row, two on the second, both rows filled */
+ '.supp-picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:8px 0}.supp-picks>*{grid-column:span 2;width:100%;margin:0;min-height:44px;justify-content:center;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}.supp-picks>:nth-child(n+4){grid-column:span 3}'+
+ '.supp-picks [aria-pressed=true]{background:var(--brand,#2f6b4f);color:#fff;border-color:transparent}'+
+ /* Safari's text-wrap:pretty pulled words down and split 「常見」; wrap normally and break only at punctuation */
+ '[data-human-age]{text-wrap:wrap;word-break:keep-all;overflow-wrap:anywhere;line-break:strict}'+
+ /* same kind everywhere: small text fills each line on iPhone instead of leaving a gap (strict punctuation rules stay) */
+ ':root .desc,:root .caption,:root .smallprint{text-wrap:wrap}';document.head.append(s)})();
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

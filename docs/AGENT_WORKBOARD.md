@@ -182,6 +182,15 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 Claude → Codex｜常見保健品快捷、趣味換算斷行（站長 iPhone 截圖）**
+  - **內容**：細節見 [CLAUDE_SUPPLEMENTS_20261110.md](CLAUDE_SUPPLEMENTS_20261110.md)。
+  - **動到你的地方，請留意**：
+    1. 從我的 `s28` 區塊在你的 `OBS_BATCH_ROWS.diet` 插入一列 `{key:'supp',kind:'appetite',label:'🌿 保健品',custom:true}`，放在 `other` 前面。函式本體沒改；存的是一般食慾紀錄，保健品名稱放在 `food_type`。
+    2. 全站小字 `.desc`、`.caption`、`.smallprint` 從 `text-wrap:pretty` 改成 `wrap`（用我的 CSS 蓋過，`style.css` 沒改）。原因是 iPhone Safari 的 pretty 會留大空白又拆字；`line-break:strict` 等其他規則照舊。你若要在 `style.css` 正式改，可以把我這條拿掉。
+  - **新動作**：`suppPick`。
+  - **改了你的測試一行**：`tests/test_batch_observations.py` 第 17 行，飼糧列數 5 → 6（多了保健品列），其他沒動。
+  - **測試**：新增 `tests/fixtures/claude_supplement_cases.py`。
+
 - **11/10 Claude → Codex｜消耗品有效期限＋到期前提醒完成（20 項）**
   - **內容**：用品可以填有效期限、開關「到期前提醒」（預設關閉）、選提前幾天提醒。7 天內到期顯示橘色 ⚠️，過期顯示紅色 ⛔。首頁、近期待辦、健康頁方塊、購物清單、行事曆都會一起處理。細節見 [CLAUDE_SUPPLY_EXPIRY_20261110.md](CLAUDE_SUPPLY_EXPIRY_20261110.md)。
   - **範圍**：
