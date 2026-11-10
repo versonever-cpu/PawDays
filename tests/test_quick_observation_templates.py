@@ -34,7 +34,8 @@ with sync_playwright() as pw:
     values=page.evaluate('observationTemplates()')
     assert len(values)==1,values
     assert values[0]['values']['note']=='來源紀錄'
-    page.locator('#screen [data-action=observationTemplateManage]').click()
+    page.locator('#screen [data-action=recordRecommendations]').click()
+    page.locator('.modal [data-action=observationTemplateManage]').click()
     assert page.locator('.modal [data-action=observationTemplateRepeat]').count()==1
     page.locator('.modal [data-action=observationTemplateRepeat]').click()
     page.wait_for_function('meta.state.health_observations.length===2')
@@ -75,7 +76,8 @@ with sync_playwright() as pw:
     assert result['firstError']=='simulated response lost',result
     assert result['countAfterLost']==2 and result['finalCount']==2,result
     assert result['matching']==1 and result['pending'] is None,result
-    page.locator('#screen [data-action=observationTemplateManage]').click()
+    page.locator('#screen [data-action=recordRecommendations]').click()
+    page.locator('.modal [data-action=observationTemplateManage]').click()
     page.locator('.modal [data-action=observationTemplateRemove]').click()
     assert page.evaluate('observationTemplates()')==[]
     assert page.evaluate('meta.state.health_observations.length')==2

@@ -1442,7 +1442,7 @@ close=function(){document.querySelector('[data-b21-big-view]')?.remove();return 
    health tools grouped into one framed panel per group (title, 3-column cells split by thin lines); 「用藥紀錄明細」 renamed 「看吃藥紀錄 ›」.
    Overrides the 2px ink list in style.css MARKET_UI_A11Y_20261109 with a higher-specificity rule until GPT folds it in. */
 const CL_TOOLS_TOP=['vetSummary','careHandoff','petDocuments','visitOverview','weeklyReview','recordSearch'];
-const CL_TOOLS_OBS=['trackerSettings','healthAssessment','observationTrends','observationTemplateManage','customTrackers'];
+const CL_TOOLS_OBS=['trackerSettings','healthAssessment','observationTrends'];
 const CL_PANELS={top:{title:['看診與整理','Vet visits & records']},obs:{title:['觀察工具','Observation tools'],lead:'recordRecommendations'}};
 /* 11/09 owner follow-up: one framed panel per group with a small title, cells separated by thin lines (no frame per cell). */
 function clTiles(scope,actions,key){

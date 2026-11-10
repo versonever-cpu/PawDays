@@ -160,7 +160,7 @@ with tempfile.TemporaryDirectory() as td:
             ev("currentPet().joined_on=addDays(localDate(),-150);render()");page.wait_for_selector('#screen [data-cl-tools=home]');assert ms().count()==0
             ev("currentPet().joined_on=addDays(localDate(),-99);currentPet().profile_details={...(currentPet().profile_details||{}),stopped_on:localDate()};render()");page.wait_for_selector('#screen .pet-date-grid');page.wait_for_timeout(200);assert ms().count()==0   # memorial: no countdown
             ev("delete currentPet().profile_details.stopped_on;currentPet().joined_on=addDays(localDate(),-150);render()");page.wait_for_selector('#screen [data-cl-tools=home]')
-            for key,n in [('home',3),('obs',5)]:
+            for key,n in [('home',3),('obs',3)]:
                 g=ev("k=>{const g=document.querySelector('#screen [data-cl-tools='+k+'] .cl-tools'),b=[...g.children];return [b.length,g.getBoundingClientRect().right-Math.max(...b.map(x=>x.getBoundingClientRect().right)),Math.min(...b.map(x=>x.getBoundingClientRect().height))]}",key)
                 assert g[0]==n and g[1]<3 and g[2]>=44,(key,g)
             for a in ['insightOverview','homeLayout','voiceManage']:
@@ -175,8 +175,8 @@ with tempfile.TemporaryDirectory() as td:
                 ev(f"changePet('{pet}')");page.wait_for_function(f"currentPet().id==='{pet}'")
                 for tab in ['home','health']:
                     ev(f"meta.tab='{tab}';render()");st=obs_state();assert st[1]==0 and st[2]==1,(pet,tab,st);seen.append(st[0])
-            assert len(set(seen))==1,seen   # same five tools, same order, on both tabs and for both pets
-            ev("meta.tab='home';render()");page.wait_for_selector('#screen [data-cl-tools=obs] [data-action=customTrackers]');page.locator('#screen [data-cl-tools=obs] [data-action=observationTrends]').click();page.wait_for_selector('.modal');ev("close()")
+            assert seen==['trackerSettings,healthAssessment,observationTrends']*6,seen
+            ev("meta.tab='home';render()");page.wait_for_selector('#screen [data-cl-tools=obs] [data-action=trackerSettings]');page.locator('#screen [data-cl-tools=obs] [data-action=observationTrends]').click();page.wait_for_selector('.modal');ev("close()")
             # same-kind sweep: fund tools and the grooming menu are tiles too (equal width, icon above, no gap), built once
             ev("meta.tab='fund';render()");page.wait_for_selector('#screen [data-cl-tools=fundtools] .cl-tile');page.wait_for_timeout(300)
             g=ev("(()=>{const g=document.querySelector('#screen [data-cl-tools=fundtools] .cl-tools'),b=[...g.children];return [b.map(x=>x.dataset.action).join(','),g.getBoundingClientRect().right-Math.max(...b.map(x=>x.getBoundingClientRect().right)),Math.abs(b[0].getBoundingClientRect().width-b[1].getBoundingClientRect().width),document.querySelectorAll('#screen [data-cl-tools=fundtools]').length,b.every(x=>x.querySelector('.cl-ic'))]})()")
@@ -188,7 +188,7 @@ with tempfile.TemporaryDirectory() as td:
             gt.nth(0).click();page.wait_for_function("!document.querySelector('.modal [data-cl-tools=groom]')");ev("close()")
             # menus inside sheets: stacked icon choices become tiles; submit and delete buttons are left alone; built once
             ev("meta.tab='home';render()");ev("handleAction('recordRecommendations')");page.wait_for_selector('.modal [data-cl-tools^=menu] .cl-tile');page.wait_for_timeout(300)
-            mt=page.locator('.modal [data-cl-tools^=menu] .cl-tile');assert mt.count()==5 and page.locator('.modal [data-cl-tools^=menu]').count()==1
+            mt=page.locator('.modal [data-cl-tools^=menu] .cl-tile');assert mt.count()==6 and page.locator('.modal [data-cl-tools^=menu]').count()==1
             assert page.locator('.modal [data-cl-tools^=menu] .cl-sub',has_text='用日記記錄').count()==2 and mt.nth(2).get_attribute('aria-label')=='美容／護理（用日記記錄）'
             g=ev("(()=>{const g=document.querySelector('.modal [data-cl-tools^=menu] .cl-tools'),b=[...g.children];return [g.getBoundingClientRect().right-Math.max(...b.map(x=>x.getBoundingClientRect().right)),Math.min(...b.map(x=>x.getBoundingClientRect().height))]})()");assert g[0]<3 and g[1]>=44,g
             mt.nth(1).click();page.wait_for_function("!document.querySelector('.modal [data-cl-tools^=menu] [data-action=recordRecommendations]')");ev("close()")
