@@ -1,5 +1,4 @@
-"""Claude batch 15 (2026-11-06): ① an expense that takes the fund balance below zero shows a warning first and is saved on
-the second press; ② quick buttons on number fields — money ±100/300/500/800/1000 plus the owner's own quick amounts, and
+"""Claude batch 15 (2026-11-06): ① an expense that takes the fund balance below zero shows a warning after it saves; ② quick buttons on number fields — signed deposit/expense shortcuts plus the owner's own quick amounts, and
 unit values for weight, minutes and counts. Fake local data only. Run from tests/test_record_delete.py."""
 from pathlib import Path
 import os, shutil, tempfile
@@ -38,16 +37,16 @@ with tempfile.TemporaryDirectory() as td:
             def chip(f,label): return f.locator('[data-quick-for] .insight-chip',has_text=label).first
             def amount_of(f): return f.locator('[name=amount]').input_value()
 
-            # ② Money chips on the deposit form: +/− 100/300/500/800/1000, clear and custom; no sideways scroll at 320 px.
+            # ② Deposit shortcuts add only; clear and custom remain available at 320 px.
             page.evaluate("handleAction('fundDeposit')");f=modal().locator('form[data-form=fund]');page.wait_for_timeout(50)
             labels=f.locator('[data-quick-for=amount] .insight-chip').all_inner_texts()
-            for n in ['100','300','500','800','1,000']: assert '+'+n in labels and '−'+n in labels,labels
+            for n in ['100','300','500','800','1,000']: assert '+'+n in labels and '−'+n not in labels,labels
             assert '清除' in labels and any('自訂' in x for x in labels),labels
             assert not page.evaluate("document.documentElement.scrollWidth>innerWidth+1")
             f.locator('[name=amount]').fill('')
-            f.locator('[data-insight-amount="500"]').click();f.locator('[data-insight-amount="300"]').click();f.locator('[data-insight-amount="-100"]').click()
-            assert amount_of(f)=='700',amount_of(f)
-            f.locator('[data-insight-amount="-1000"]').click();assert amount_of(f)=='',amount_of(f)
+            f.locator('[data-insight-amount="500"]').click();f.locator('[data-insight-amount="300"]').click()
+            assert amount_of(f)=='800',amount_of(f)
+            f.locator('[data-insight-amount="0"]').click();assert amount_of(f)=='',amount_of(f)
             # Custom quick amounts from the form (full-width digits accepted), shown as chips right away and kept on the device.
             page.once('dialog',lambda d:d.accept('1200，２５００'))
             f.locator('[data-quick-custom]').click();page.wait_for_timeout(50)
@@ -60,8 +59,9 @@ with tempfile.TemporaryDirectory() as td:
             # ① Overspend reminder: saving is never blocked; crossing below zero adds a warning to the saved message.
             notice=lambda: page.locator('#fund-notice').inner_text() if page.locator('#fund-notice').count() else ''
             page.evaluate("handleAction('fundExpense')");f=modal().locator('form[data-form=fund]')
-            assert f.locator('[data-insight-amount="2500"]').count()==1,'custom chips persist'
-            f.locator('[name=amount]').fill('800');f.locator('button:not([type=button])').last.click()
+            assert f.locator('[data-insight-amount="-2500"]').count()==1,'custom chips persist'
+            f.locator('[data-insight-amount="-800"]').click();assert amount_of(f)=='-800'
+            f.locator('button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===2")
             assert page.evaluate("moneyBalance()")==-30000
             assert '支出已超過基金餘額' in notice() and '-⁠NT$300' in notice(),notice()
@@ -83,6 +83,11 @@ with tempfile.TemporaryDirectory() as td:
             # Editing an expense upward past the balance also reminds (and saves).
             big=page.evaluate("meta.state.fund_transactions.find(r=>r.kind==='expense'&&r.amount_minor===80000).id")
             page.evaluate(f"handleAction('editFund','{big}')");f=modal().locator('form[data-form=fundEdit]')
+            assert amount_of(f)=='-800'
+            f.locator('[name=kind]').select_option('deposit')
+            assert amount_of(f)=='800' and f.locator('[data-insight-amount="500"]').count()==1
+            f.locator('[name=kind]').select_option('expense')
+            assert amount_of(f)=='-800' and f.locator('[data-insight-amount="-500"]').count()==1
             f.locator('[name=amount]').fill('1500');f.locator('button[type=submit]').click()
             page.wait_for_function(f"meta.state.fund_transactions.find(r=>r.id==='{big}').amount_minor===150000")
             assert '-⁠NT$150' in notice(),notice()
@@ -102,7 +107,7 @@ with tempfile.TemporaryDirectory() as td:
             f.locator('[name=quick_amounts]').fill('50, abc');f.locator('button[type=submit]').click();page.wait_for_timeout(200)
             assert '整數' in err(f),err(f)
             f.locator('[name=quick_amounts]').fill('');f.locator('button[type=submit]').click();page.wait_for_timeout(200)
-            page.evaluate("handleAction('fundExpense')");assert modal().locator('[data-insight-amount="2500"]').count()==0
+            page.evaluate("handleAction('fundExpense')");assert modal().locator('[data-insight-amount="-2500"]').count()==0
             page.evaluate("handleAction('close')")
             # Goal and monthly budget get the same money chips.
             for action,form_name,name in [('fundGoal','goal','goal'),('insightBudget','insightBudget','budget')]:
@@ -130,5 +135,5 @@ with tempfile.TemporaryDirectory() as td:
             browser.close()
     finally:
         srv.shutdown()
-print('PASS quick input: overspend popup after save (only when crossing zero; close button, 3 s auto-close, deposit shortcut), money ±100…1000 + custom amounts, goal/budget, weight steps, minute presets')
+print('PASS quick input: overspend popup after save (only when crossing zero; close button, 3 s auto-close, deposit shortcut), signed deposit and expense shortcuts + custom amounts, goal/budget, weight steps, minute presets')
 print('NOT TESTED: iPhone prompt dialog look, group fund overspend reminder (same code path, not exercised here)')

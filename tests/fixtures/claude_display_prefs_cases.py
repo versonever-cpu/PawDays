@@ -63,16 +63,16 @@ with tempfile.TemporaryDirectory() as td:
             # P3 calculator: 120+85×2 = 290 saved through the real form; bad input refused
             assert ev("calcAmount('120+85×2')")==290 and ev("calcAmount('500－120')")==380 and ev("calcAmount('300')") is None
             n0=ev("meta.state.fund_transactions.length");ev("close();meta.tab='fund';render();handleAction('fundExpense')");f=page.locator('.modal form[data-form=fund]')
-            f.locator('.calc-box summary').click();assert f.locator('.calc-ops [role=button]').count()>=5 and f.locator('.calc-eq').count()==1
-            x=f.locator('[data-calc-expr]');x.fill('120+85');f.locator('.calc-ops [role=button]',has_text='×').click();x.press('End');x.type('2');f.locator('.calc-eq').click()
-            assert f.locator('[name=amount]').input_value()=='290';f.evaluate('f=>f.requestSubmit()');page.wait_for_function(f"meta.state.fund_transactions.length==={n0+1}")
+            f.locator('.calc-box summary').click();assert f.locator('.calc-ops button[type=button]').count()==18 and f.locator('.calc-eq').count()==1
+            x=f.locator('[data-calc-expr]');x.fill('120+85');f.get_by_role('button',name='乘',exact=True).click();f.get_by_role('button',name='2',exact=True).click();f.locator('.calc-eq').click()
+            assert f.locator('[name=amount]').input_value()=='-290';f.evaluate('f=>f.requestSubmit()');page.wait_for_function(f"meta.state.fund_transactions.length==={n0+1}")
             assert ev("meta.state.fund_transactions.some(r=>Number(r.amount_minor)===29000)"),ev("meta.state.fund_transactions.map(r=>r.amount_minor)")
             ev("handleAction('fundExpense')");f=page.locator('.modal form[data-form=fund]');f.locator('.calc-box summary').click();f.locator('[data-calc-expr]').fill('10/0');f.locator('.calc-eq').click()
             page.wait_for_function("document.getElementById('toast').textContent.includes('不能除以 0')");assert f.locator('[name=amount]').input_value()=='';ev("close()")
             # P2 copy: the 290 expense copied as a new one (today), saved only after Save
             rid=ev("meta.state.fund_transactions.find(r=>Number(r.amount_minor)===29000).id");n1=ev("meta.state.fund_transactions.length")
             ev("close();meta.tab='fund';render()");page.locator(f'[data-action=editFund][data-id="{rid}"]').first.click();page.locator('.modal [data-cp-copy]').click()
-            f=page.locator('.modal form[data-form=fund]');assert f.locator('[name=amount]').input_value() in ('290','290.00'),f.locator('[name=amount]').input_value()
+            f=page.locator('.modal form[data-form=fund]');assert f.locator('[name=amount]').input_value() in ('-290','-290.00'),f.locator('[name=amount]').input_value()
             assert ev("meta.state.fund_transactions.length")==n1;f.evaluate('f=>f.requestSubmit()');page.wait_for_function(f"meta.state.fund_transactions.length==={n1+1}")
             assert ev("meta.state.fund_transactions.filter(r=>Number(r.amount_minor)===29000).length")==2;ev("close()")
             # P2/P3 v2 (owner feedback 11/10): saved + recurring items with date, time, repeat count and optional auto-record
@@ -98,7 +98,7 @@ with tempfile.TemporaryDirectory() as td:
             page.wait_for_function("document.getElementById('toast').textContent.includes('整數')");assert page.locator('.modal .ft-list li').count()==1
             ev("close();meta.tab='fund';render()");due=page.locator('#screen .ft-due').inner_text();assert '假資料保險' in due and '到期還沒記' in due,due
             page.locator('#screen .ft-due [data-action=ftUse]').click();f=page.locator('.modal form[data-form=fund]')
-            assert f.locator('[name=amount]').input_value()=='500' and f.locator('[name=note]').input_value()=='假資料保險' and f.locator('[name=occurred_on]').input_value()==first;assert ev("meta.state.fund_transactions.length")==n2
+            assert f.locator('[name=amount]').input_value()=='-500' and f.locator('[name=note]').input_value()=='假資料保險' and f.locator('[name=occurred_on]').input_value()==first;assert ev("meta.state.fund_transactions.length")==n2
             f.evaluate('f=>f.requestSubmit()');page.wait_for_function(f"meta.state.fund_transactions.length==={n2+1}")
             ev("close();meta.tab='fund';render()");assert page.locator('#screen .ft-due').count()==0 and page.locator('#screen .ft-chips .ft-chip').count()==1
             # edit keeps the schedule history; skip clears a reminder without recording

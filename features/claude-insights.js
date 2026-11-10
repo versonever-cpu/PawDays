@@ -83,9 +83,9 @@ function fillFundExpense(form,minor,category,note,date){
  if(!form||form.dataset.fundScope!==fundEntryScope())throw Error(uiCopy('請重新開啟這隻毛孩的支出表單。','Reopen the expense form for this pet.'));
  const {amount,occurred_on}=form.elements;
  form._fundPrefillMinor=minor;
- if(minor%100){amount.step='0.01';amount.min='0.01';amount.inputMode='decimal'}
- else{const decimal=petCurrency()==='USD';amount.step=decimal?'0.01':'1';amount.min=decimal?'0.01':'1';amount.inputMode=decimal?'decimal':'numeric'}
- amount.value=String(minor/100);form.elements.note.value=String(note||'').slice(0,250);
+ const decimal=petCurrency()==='USD'||minor%100!==0;
+ amount.step=decimal?'0.01':'1';amount.inputMode=decimal?'decimal':'numeric';
+ amount.value=String(-minor/100);form.elements.note.value=String(note||'').slice(0,250);
  const radios=[...form.querySelectorAll('input[name=category]')];
  if(category&&!radios.some(r=>r.value===category)){
   const template=document.createElement('template');template.innerHTML=fundCatChips(category);
@@ -231,7 +231,20 @@ document.addEventListener('click',event=>{
  if(t.dataset.insightFillLast!==undefined){const last=insightExpenses().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];if(last)insightFillExpense(last);return}
  const form=t.closest('form');if(!form)return;let input;
  if(t.dataset.insightDate!==undefined){input=t.parentElement.previousElementSibling;if(!input?.matches('input[type=date]'))return;input.value=addDays(localDate(),Number(t.dataset.insightDate))}
- else if(t.dataset.insightAmount!==undefined){input=form.elements[t.closest('[data-quick-for]')?.dataset.quickFor||'amount'];if(!input)return;const n=Number(t.dataset.insightAmount),cur=Number(b12Digits(input.value))||0,next=Math.round((cur+n)*100)/100;input.value=n&&next>0?String(Math.min(Number(input.max)||999999999,next)):''}
+ else if(t.dataset.insightAmount!==undefined){
+  input=form.elements[t.closest('[data-quick-for]')?.dataset.quickFor||'amount'];if(!input)return;
+  const n=Number(t.dataset.insightAmount),cur=Number(b12Digits(input.value))||0,max=Number(input.max)||999999999;
+  if(!n)input.value='';
+  else if(input.hasAttribute('data-fund-amount')){
+   const sign=form.elements.kind.value==='expense'?-1:1;
+   if(Math.sign(n)!==sign)return;
+   const total=Math.round((Math.abs(cur)+Math.abs(n))*100)/100;
+   input.value=String(sign*Math.min(max,total));
+  }else{
+   const next=Math.round((cur+n)*100)/100;
+   input.value=next>0?String(Math.min(max,next)):'';
+  }
+ }
  else{input=form.elements.weekly_goal;if(!input)return;input.value=t.dataset.insightGoalPreset}
  input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));input.setCustomValidity?.('');
 });
@@ -598,7 +611,8 @@ function b12Normalize(form){
   if(v!==el.value)el.value=v}
 }
 function b12Amount(form,type){
- const el=type==='goal'?form.elements.goal:form.elements.amount;if(!el||el.disabled)return;const v=String(el.value||'').trim();if(!v)return;
+ const el=type==='goal'?form.elements.goal:form.elements.amount;if(!el||el.disabled)return;
+ const v=String(fundAmountMagnitude(el.value,form.elements.kind?.value)||'').trim();if(!v)return;
  if(/^-/.test(v))throw Error(uiCopy('金額不能是負數；支出請改用「基金支出」','The amount cannot be negative; record spending as an expense'));
  if(/^\d+$/.test(v)&&v.replace(/^0+/,'').length>9)throw Error(uiCopy('金額最多 999,999,999 元','The amount can be at most 999,999,999'));
  if(type!=='goal'&&/^0+(\.0*)?$/.test(v))throw Error(uiCopy('金額需大於 0','The amount must be more than 0'));
@@ -692,13 +706,17 @@ function b15Num(n){return Number(n).toLocaleString('zh-TW',{maximumFractionDigit
 function b15Box(input,rows){const box=document.createElement('div');box.className='insight-chips quick-chips';box.dataset.quickFor=input.name;for(const r of rows)box.append(r);return box}
 function b15MoneyBox(input){
  const base=[100,300,500,800,1000],mine=b15Custom().filter(n=>!base.includes(n)),all=[...base,...mine],chips=[];
- for(const n of all)chips.push(insightChip('+'+b15Num(n),uiCopy('金額加 '+moneySymbol()+b15Num(n),'Add '+moneySymbol()+b15Num(n)),'insightAmount',String(n)));
- const br=()=>{const e=document.createElement('span');e.className='quick-break';e.setAttribute('aria-hidden','true');return e};chips.push(br());
- for(const n of all)chips.push(insightChip('−'+b15Num(n),uiCopy('金額減 '+moneySymbol()+b15Num(n),'Subtract '+moneySymbol()+b15Num(n)),'insightAmount',String(-n)));
+ const kind=input.hasAttribute('data-fund-amount')?input.form.elements.kind.value:'';
+ const br=()=>{const e=document.createElement('span');e.className='quick-break';e.setAttribute('aria-hidden','true');return e};
+ if(kind!=='expense')for(const n of all)chips.push(insightChip('+'+b15Num(n),uiCopy('金額加 '+moneySymbol()+b15Num(n),'Add '+moneySymbol()+b15Num(n)),'insightAmount',String(n)));
+ if(!kind)chips.push(br());
+ if(kind!=='deposit')for(const n of all)chips.push(insightChip('−'+b15Num(n),uiCopy('金額減 '+moneySymbol()+b15Num(n),'Subtract '+moneySymbol()+b15Num(n)),'insightAmount',String(-n)));
  chips.push(br());
  chips.push(insightChip(uiCopy('清除','Clear'),uiCopy('清除金額','Clear amount'),'insightAmount','0'));
  const c=insightChip(uiCopy('⚙️ 自訂','⚙️ Custom'),uiCopy('自訂快捷金額','Set your own quick amounts'),'quickCustom','1');chips.push(c);
- const box=b15Box(input,chips);box.dataset.insightAmounts='';return box}
+ const box=b15Box(input,chips);box.dataset.insightAmounts='';
+ if(kind)box.dataset.fundQuick=kind;
+ return box}
 function b15Within(input,n){const min=input.min!==''?Number(input.min):-Infinity,max=input.max!==''?Number(input.max):Infinity;return n>=min&&n<=max}
 function b15Enhance(root){
  if(!root?.querySelectorAll)return;
@@ -715,6 +733,21 @@ function b15Enhance(root){
    if(box)input.after(box);
   }
  })}
+document.addEventListener('change',event=>{
+ const field=event.target,form=field.form,amount=form?.elements.amount;
+ if(!amount?.hasAttribute('data-fund-amount'))return;
+ const kind=form.elements.kind;
+ if(field===kind){
+  amount.min=kind.value==='expense'?'-999999999':amount.step;
+  const box=amount.nextElementSibling;
+  if(box?.matches('[data-quick-for=amount]'))box.replaceWith(b15MoneyBox(amount));
+ }
+ // The native mobile keypad can enter unsigned digits; show the expense sign on commit.
+ if((field===kind||field===amount)&&/^-?\d+(?:\.\d+)?$/.test(amount.value)&&Number(amount.value)!==0){
+  if(kind.value==='expense'&&!amount.value.startsWith('-'))amount.value='-'+amount.value;
+  else if(field===kind&&kind.value==='deposit')amount.value=amount.value.replace(/^-/,'');
+ }
+});
 document.addEventListener('click',event=>{
  const t=event.target?.closest?.('[data-quick-set],[data-quick-step],[data-quick-custom]');if(!t)return;
  const box=t.closest('[data-quick-for]'),form=t.closest('form'),input=form?.elements?.[box?.dataset.quickFor];if(!input)return;
@@ -741,7 +774,7 @@ function b15OverspendNote(before){
  toast((prev?prev+' ':'')+uiCopy('⚠️ 支出已超過基金餘額，餘額變成 '+nb(after)+'。需要的話記得補存入。','⚠️ Spending is now more than the fund balance: '+nb(after)+'. Add a deposit if needed.'),'warning');
  clearTimeout(toast.t);toast.t=setTimeout(()=>n?.classList.remove('show'),7000);
 }
-function quickAmountsSheet(){return modal(uiCopy('自訂快捷金額','Your quick amounts'),'<form data-form="quickAmounts"><p class="caption">'+esc(uiCopy('存入與支出的金額欄會固定有 ±100、300、500、800、1000，另外加上你自訂的金額（最多 5 個）。只存在這台裝置。','Amount fields always offer ±100, 300, 500, 800 and 1000, plus up to 5 amounts of your own. Saved on this device only.'))+'</p>'+field(uiCopy('快捷金額（用逗號分開）','Quick amounts (comma separated)'),'quick_amounts','text','maxlength="60" inputmode="numeric" placeholder="1200, 2500" value="'+esc(b15Custom().join(', '))+'"')+'<button type="submit" class="button wide">'+esc(uiCopy('儲存','Save'))+'</button></form>')}
+function quickAmountsSheet(){return modal(uiCopy('自訂快捷金額','Your quick amounts'),'<form data-form="quickAmounts"><p class="caption">'+esc(uiCopy('存入用 ＋，支出用 −。預設金額為 100、300、500、800、1000，你也能自訂最多 5 個金額。設定只存在這台裝置。','Deposits use + and expenses use −. The presets are 100, 300, 500, 800 and 1000. Add up to 5 of your own. Saved on this device only.'))+'</p>'+field(uiCopy('快捷金額（用逗號分開）','Quick amounts (comma separated)'),'quick_amounts','text','maxlength="60" inputmode="numeric" placeholder="1200, 2500" value="'+esc(b15Custom().join(', '))+'"')+'<button type="submit" class="button wide">'+esc(uiCopy('儲存','Save'))+'</button></form>')}
 const B15_ACTIONS={quickAmounts:quickAmountsSheet};
 const b15BaseAction=handleAction,b15BaseSubmit=handleSubmit;
 handleAction=async function(action,id,...rest){if(Object.hasOwn(B15_ACTIONS,action))return B15_ACTIONS[action](id);return b15BaseAction(action,id,...rest)};
@@ -753,7 +786,7 @@ handleSubmit=async function(form,submitter){
  return r;
 };
 const b15InsightPanel=insightFundPanel;insightFundPanel=function(){return b15InsightPanel().replace(/<\/div>$/,'<button type="button" class="button outline wide" data-action="quickAmounts">⚡ '+esc(uiCopy('自訂快捷金額','Your quick amounts'))+'</button></div>')};
-function b15Styles(){if(document.getElementById('b15-styles'))return;const s=document.createElement('style');s.id='b15-styles';s.textContent='.quick-chips .quick-break{flex-basis:100%;height:0}.quick-chips.quick-chips [data-insight-amount]:not([data-insight-amount="0"]){color:var(--money-pos)}.quick-chips.quick-chips.quick-chips [data-insight-amount^="-"]{color:var(--money-neg)}.quick-chips.quick-chips{gap:5px}.quick-chips.quick-chips .insight-chip{padding-left:8px;padding-right:8px;min-width:44px}';document.head.appendChild(s)}
+function b15Styles(){if(document.getElementById('b15-styles'))return;const s=document.createElement('style');s.id='b15-styles';s.textContent='.quick-chips .quick-break{flex-basis:100%;height:0}.quick-chips.quick-chips [data-insight-amount]:not([data-insight-amount="0"]){color:var(--money-pos)}.quick-chips.quick-chips.quick-chips [data-insight-amount^="-"]{color:var(--money-neg)}.quick-chips.quick-chips{gap:5px}.quick-chips.quick-chips .insight-chip{padding-left:8px;padding-right:8px;min-width:44px}.quick-chips[data-fund-quick] .insight-chip{flex:1 0 auto}';document.head.appendChild(s)}
 b15Styles();
 const b15BasePaint=b13Paint;
 b13Paint=function(root){b15BasePaint(root);try{b15Enhance(root)}catch(e){insightReport(e)}};
@@ -1771,34 +1804,60 @@ function calcAmount(text){const src=String(text).replace(/[×xX＊]/g,'*').repla
  const tok=src.match(/\d+(?:\.\d+)?|[+\-*/]/g),terms=[];let cur=Number(tok[0]);
  for(let i=1;i<tok.length;i+=2){const op=tok[i],n=Number(tok[i+1]);if(op==='*')cur*=n;else if(op==='/'){if(n===0)throw Error(uiCopy('不能除以 0','Cannot divide by 0'));cur/=n}else{terms.push(cur);cur=op==='-'?-n:n}}
  terms.push(cur);const v=Math.round(terms.reduce((a,b)=>a+b,0)*100)/100;if(!(v>0))throw Error(uiCopy('算出來的金額要大於 0','The result must be more than 0'));return v}
-const calcBaseSubmit=handleSubmit;
-handleSubmit=async function(form,submitter){const f=form.elements?.amount;if(f&&['fund','fundEdit','petGroupFund'].includes(form.dataset.form)){const v=calcAmount(f.value);if(v!=null){f.value=Number.isInteger(v)?String(v):v.toFixed(2);toast(uiCopy('已算好：'+f.value,'Calculated: '+f.value),'info')}}return calcBaseSubmit(form,submitter)};
-/* Keys are role=button spans so existing 'form button' lookups (submit) stay unambiguous; Enter/Space work like a button. */
-function calcKey(){const k=document.createElement('span');k.className='chip';k.setAttribute('role','button');k.tabIndex=0;return k}
-function calcOn(k,fn){k.addEventListener('click',fn);k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}})}
 function calcPaint(){document.querySelectorAll('.modal form:is([data-form=fund],[data-form=fundEdit]) [name=amount]:not([data-calc])').forEach(inp=>{inp.dataset.calc='';
  const bar=document.createElement('div');bar.className='calc-ops';bar.setAttribute('role','group');bar.setAttribute('aria-label',uiCopy('算式計算機','Sum calculator'));
- const ex=document.createElement('input');ex.className='input';ex.dataset.calcExpr='';ex.dataset.noQuick='';ex.setAttribute('inputmode','decimal');ex.setAttribute('aria-label',uiCopy('算式，例如 120+85','Sum, e.g. 120+85'));ex.placeholder=uiCopy('算式：120+85','Sum: 120+85');ex.maxLength=60;ex.setAttribute('form','pawdays-calc-detached');bar.append(ex);
- [['+','plus','加'],['−','minus','減'],['×','times','乘'],['÷','divided by','除']].forEach(([l,en,zh])=>{const b=calcKey();b.textContent=l;b.setAttribute('aria-label',uiCopy(zh,en));calcOn(b,()=>{ex.value=String(ex.value).replace(/[+\-*/×÷−]$/,'')+l;ex.focus()});bar.append(b)});
- const eq=calcKey();eq.classList.add('calc-eq');eq.textContent=uiCopy('＝ 帶入','= Use');
- calcOn(eq,()=>{try{
+ const ex=document.createElement('input');ex.className='input';ex.dataset.calcExpr='';ex.dataset.noQuick='';ex.setAttribute('inputmode','decimal');ex.setAttribute('aria-label',uiCopy('算式，例如 120+85','Calculation, e.g. 120+85'));ex.placeholder=uiCopy('算式：120+85','Calculation: 120+85');ex.maxLength=60;ex.setAttribute('form','pawdays-calc-detached');bar.append(ex);
+ const key=(label,name,action)=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='chip';button.textContent=label;
+  if(name)button.setAttribute('aria-label',name);
+  button.addEventListener('click',action);bar.append(button);return button;
+ };
+ const operators={'+':['加','Plus'],'−':['減','Minus'],'×':['乘','Multiply'],'÷':['除','Divide']};
+ for(const label of '789÷456×123−.0⌫+'){
+  const operator=operators[label];
+  const name=operator?uiCopy(...operator):label==='.'?uiCopy('小數點','Decimal point'):label==='⌫'?uiCopy('刪除最後一字','Backspace'):'';
+  key(label,name,()=>{
+   if(label==='⌫'){ex.value=ex.value.slice(0,-1);return}
+   if(operator){
+    const prefix=ex.value.replace(/[+\-*/×÷−]$/,'');
+    if(prefix&&prefix.length<ex.maxLength)ex.value=prefix+label;
+    return;
+   }
+   if(label==='.'){
+    const operand=ex.value.split(/[+\-*/×÷−]/).at(-1);
+    if(operand.includes('.'))return;
+    const decimal=operand?'.':'0.';
+    if(ex.value.length+decimal.length<=ex.maxLength)ex.value+=decimal;
+   }else if(ex.value.length<ex.maxLength)ex.value+=label;
+  });
+ }
+ key(uiCopy('清除','Clear'),uiCopy('清除算式','Clear calculation'),()=>{ex.value=''});
+ const eq=key(uiCopy('＝ 帶入','= Use amount'),'',()=>{try{
   const raw=ex.value.trim();
   if(!raw)throw Error(uiCopy('請先輸入算式','Type a sum first'));
   const result=calcAmount(raw)??(/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)?Number(raw):NaN);
   if(!Number.isFinite(result))throw Error(uiCopy('算式只能有數字和 + − × ÷','Use only numbers and + − × ÷'));
   const amount=Number.isInteger(result)?String(result):result.toFixed(2);
   fundAmountMinor(amount,inp.step==='0.01'?'USD':'TWD');
-  inp.value=amount;
+  inp.value=inp.form.elements.kind.value==='expense'?'-'+amount:amount;
   inp.dispatchEvent(new Event('input',{bubbles:true}));
-  toast(uiCopy('已帶入金額 '+amount,'Amount set to '+amount),'info');
- }catch(e){toast(e.message,'warning')}});bar.append(eq);
- const det=document.createElement('details');det.className='calc-box';const sum=document.createElement('summary');sum.textContent=uiCopy('🧮 用算式算金額','🧮 Work out the amount');det.append(sum,bar);
- /* Not directly after the amount input: batch-15 quick chips expect to be its next sibling. Put it just above the save button. */
- const sub=inp.form?.querySelector('button[type=submit]'),host=sub&&sub.parentElement!==inp.form?sub.parentElement:sub;if(host&&inp.form.contains(host))host.before(det);else inp.parentElement.append(det)})}
+  inp.dispatchEvent(new Event('change',{bubbles:true}));
+  inp.setCustomValidity('');
+  det.open=false;
+  sum.focus({preventScroll:true});
+  toast(uiCopy('已帶入金額 '+inp.value,'Amount set to '+inp.value),'info');
+ }catch(e){toast(e.message,'warning')}});
+ eq.classList.add('calc-eq');
+ ex.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();eq.click()}});
+ const det=document.createElement('details');det.className='calc-box';const sum=document.createElement('summary');sum.textContent=uiCopy('🧮 計算機','🧮 Calculator');det.append(sum,bar);
+ const quick=inp.nextElementSibling;
+ (quick?.matches('[data-quick-for=amount]')?quick:inp).after(det);
+})}
 /* The calculator row is not part of the record: keep it out of the unsaved-changes snapshot (same mapping as the original). */
 modalDraftSnapshot=function(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].filter(e=>!e.hasAttribute('data-calc-expr')).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))};
 const calcBasePaint=b13Paint;b13Paint=function(root){calcBasePaint(root);try{calcPaint()}catch(e){insightReport(e)}};
-(function(){if(document.getElementById('calc-css'))return;const s=document.createElement('style');s.id='calc-css';s.textContent='.calc-ops{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}.calc-ops [data-calc-expr]{flex:1 1 100%;font-size:16px}.calc-box{margin:6px 0}.calc-ops .chip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-size:18px;font-weight:800;cursor:pointer}';document.head.append(s)})();
+(function(){if(document.getElementById('calc-css'))return;const s=document.createElement('style');s.id='calc-css';s.textContent='.calc-ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 2px}.calc-ops [data-calc-expr]{grid-column:1/-1;font-size:16px}.calc-box{margin:6px 0}.calc-box summary{min-height:44px;align-content:center;cursor:pointer}.calc-ops .chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px;font-size:16px;font-weight:800;cursor:pointer}.calc-ops .calc-eq{grid-column:span 3}';document.head.append(s)})();
 /* ======================= Claude batch 23d: copy a record as a new one (owner pick P2, part 1) =======================
    Edit sheets for diary, health, expense/deposit and medication get 「複製成新的一筆」: opens the normal add form with the same
    values but today's date; nothing is saved until the owner presses Save. Photos and files are never copied. */
@@ -1810,6 +1869,10 @@ function cpPaint(){const f=document.querySelector('.modal form[data-form]');if(!
   const action=CP_MAP[f.dataset.form](f);close();await handleAction(action);const nf=document.querySelector('.modal form[data-form]');if(!nf)return;
   for(const [name,value,type] of vals){const els=[...nf.elements].filter(e=>e.name===name);if(!els.length)continue;
    if(type==='checkbox'||type==='radio'){els.forEach(e=>{if(e.type===type)e.checked=value!=null&&e.value===value})}else if(value!=null&&els[0].type!=='file'){els[0].value=value}els.forEach(e=>e.dispatchEvent(new Event('input',{bubbles:true})))}
+  if(action==='fundExpense'){
+   const minor=Math.round(Math.abs(Number(f.elements.amount.value))*100);
+   if(minor>0)fillFundExpense(nf,minor,f.elements.category?.value,f.elements.note.value);
+  }
   toast(uiCopy('已帶入舊紀錄的內容，確認後再按保存','Copied the old entry; check it, then press Save'),'info')});
  f.after(b)}
 const cpBasePaint=b13Paint;b13Paint=function(root){cpBasePaint(root);try{cpPaint()}catch(e){insightReport(e)}};

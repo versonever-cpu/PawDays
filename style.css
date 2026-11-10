@@ -589,7 +589,7 @@ fieldset{min-width:0;max-width:100%}
 :root select#observation-filter.input:not([aria-invalid=true]){
  border:2px solid var(--btn-edge,var(--green));
 }
-:root .calc-ops .chip[role="button"]{
+:root .calc-ops button.chip{
  border:1.5px solid var(--btn-edge,var(--green));
  border-radius:11px;
  background:var(--paper);
@@ -629,7 +629,7 @@ fieldset{min-width:0;max-width:100%}
  button[data-action="observationHistoryMode"],button[data-action="insightHealthKind"],
  button[data-action="activityType"],button[data-action="fundChart"],
  .profile-color-palette button,.profile-rgb,.profile-editor-dialog .input,
- :where(#observation-filter),.calc-ops .chip[role="button"],.ft-switch,
+ :where(#observation-filter),.calc-ops button.chip,.ft-switch,
  :where(form[data-form="supply"] :is(input,select,button.chip)),
  .modal input[type="checkbox"],.modal input[type="radio"]):focus-visible{
  outline:3px solid var(--ink);outline-offset:3px;

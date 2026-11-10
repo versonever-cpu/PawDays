@@ -56,12 +56,12 @@ with tempfile.TemporaryDirectory() as td:
             assert hs and min(hs)>=44,hs
             close()
 
-            # ③ Fund amounts. Browsers with form validation block -5 / 0 / too large (min/max on the field) and nothing is saved;
+            # ③ Invalid deposits are blocked by the browser or by the application;
             #   where that validation is skipped, the app now says what is wrong instead of "no scientific notation".
-            page.evaluate("handleAction('fundExpense')");f=modal().locator('form[data-form=fund]');f.locator('[name=amount]').fill('-5')
+            page.evaluate("handleAction('fundDeposit')");f=modal().locator('form[data-form=fund]');f.locator('[name=amount]').fill('-5')
             assert f.evaluate("f=>!f.checkValidity()");close()
             for value,needle in [('-5','負數'),('9999999999','999,999,999'),('0','大於 0'),('1e3','科學記號')]:
-                page.evaluate("handleAction('fundExpense')");f=modal().locator('form[data-form=fund]');f.evaluate("f=>f.noValidate=true")
+                page.evaluate("handleAction('fundDeposit')");f=modal().locator('form[data-form=fund]');f.evaluate("f=>f.noValidate=true")
                 f.locator('[name=amount]').fill(value);f.locator('button:not([type=button])').last.click()
                 page.wait_for_timeout(150);assert needle in err(f),(value,err(f));close()
                 if modal().count():page.evaluate("()=>{document.querySelector('.modal [data-action=discardDraft]')?.click()}")

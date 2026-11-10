@@ -17,7 +17,7 @@ def run_market_ux_cases(pw,root):
             p.evaluate("""async([tab,action])=>{document.querySelectorAll('dialog[open]').forEach(d=>{d.close();d.remove()});close();meta.tab=tab;render();if(action==='editProfileColor')await handleAction('editPet',currentPet().id);if(action==='lostPoster')await handleAction('emergencySheet');if(action)await handleAction(action,action==='petProfile'?currentPet().id:action==='editHealth'?'ux-weight':undefined)}""",[tab,action])
             if action=='fundExpense':
                 p.locator('.calc-box summary').click()
-                expect(p.locator('.calc-ops .chip[role=button]')).to_have_count(5)
+                expect(p.locator('.calc-ops button[type=button]')).to_have_count(18)
                 expect(p.locator('.calc-ops [data-quick-step]')).to_have_count(0)
             if action=='ftManage':
                 form=p.locator('form[data-form=ftAdd]')
@@ -60,21 +60,22 @@ def run_market_ux_cases(pw,root):
             if action=='fundExpense':
                 expression=p.locator('[data-calc-expr]')
                 expression.fill('120')
-                plus=p.locator('.calc-ops .chip[role=button]').first
+                plus=p.locator('.calc-ops').get_by_role('button',name='Plus',exact=True)
                 plus.focus()
                 plus.press('Enter')
                 expect(expression).to_have_value('120+')
                 expression.fill('120+85')
                 p.locator('.calc-eq').click()
                 amount=p.locator('form[data-form=fund] [name=amount]')
-                expect(amount).to_have_value('205')
+                expect(amount).to_have_value('-205')
                 for invalid in ('Infinity','1e2','1/0','1000000000'):
+                    if not expression.is_visible(): p.locator('.calc-box summary').click()
                     expression.fill(invalid)
                     p.locator('.calc-eq').click()
-                    expect(amount).to_have_value('205')
+                    expect(amount).to_have_value('-205')
                 expression.fill('1/2')
                 p.locator('.calc-eq').click()
-                expect(amount).to_have_value('0.50')
+                expect(amount).to_have_value('-0.50')
             if action=='homeLayout':
                 checkbox=p.locator('.modal input[type=checkbox]').first
                 assert checkbox.is_visible() and checkbox.locator('xpath=..').evaluate('n=>n.getBoundingClientRect().height>=44')
@@ -97,10 +98,10 @@ def run_market_ux_cases(pw,root):
         p.evaluate("close();meta.currentPet='wb-b';render();handleAction('fundExpense')")
         p.locator('.calc-box summary').click()
         amount=p.locator('form[data-form=fund] [name=amount]')
-        amount.fill('205')
+        amount.fill('-205')
         p.locator('[data-calc-expr]').fill('1/2')
         p.locator('.calc-eq').click()
-        expect(amount).to_have_value('205')
+        expect(amount).to_have_value('-205')
         assert p.evaluate('JSON.stringify(meta.state)===__uxOriginal')
         assert not errors,errors
         print('PASS market UX: 16 states × 20 themes, observation filter, calculator, care profile, supplies and recurring expenses, keyboard/focus, 320/390/430 and unchanged synthetic records',flush=True)

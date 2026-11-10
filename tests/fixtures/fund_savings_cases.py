@@ -163,30 +163,41 @@ def run_fund_savings_cases(pw, root):
             amount_minor = 4525 if i in (2, 4, 5, 8) else 4500
             balance = page.evaluate('fundSavings().balance')
             count = page.evaluate('meta.state.fund_transactions.length')
-            page.locator('#screen [data-action=fundExpense]').click()
             form = page.locator('.modal form[data-form=fund]')
             amount = form.locator('[name=amount]')
             quick = form.locator('[data-quick-for=amount]')
-            expect(quick).to_have_count(1)
-            total = 0
-            for n in (100, 300, 500, 800, 1000, 1250, 1750):
-                button = quick.locator(f'button[data-insight-amount="{n}"]')
-                if n == 100:
-                    button.press('Enter')
-                else:
-                    button.click()
-                total += n
-                expect(amount).to_have_value(str(total))
-            for n in (1750, 1250, 1000, 800, 500, 300, 100):
-                quick.locator(f'button[data-insight-amount="-{n}"]').click()
-                total -= n
-                expect(amount).to_have_value(str(total) if total else '')
-            quick.locator('button[data-insight-amount="100"]').click()
-            quick.locator('button[data-insight-amount="0"]').click()
-            expect(amount).to_have_value('')
-            page.evaluate('close()')
+            for action, sign in (('fundDeposit', 1), ('fundExpense', -1)):
+                page.locator(f'#screen [data-action={action}]').click()
+                expect(quick).to_have_count(1)
+                expected = [100, 300, 500, 800, 1000, 1250, 1750]
+                assert quick.locator('[data-insight-amount]').evaluate_all(
+                    'buttons=>buttons.map(button=>Number(button.dataset.insightAmount))'
+                ) == [n*sign for n in expected] + [0]
+                total = 0
+                for n in expected:
+                    button = quick.locator(f'button[data-insight-amount="{n*sign}"]')
+                    if n == 100:
+                        button.press('Enter')
+                    else:
+                        button.click()
+                    total += n
+                    expect(amount).to_have_value(str(sign*total))
+                quick.locator('button[data-insight-amount="0"]').click()
+                expect(amount).to_have_value('')
+                calc = form.locator('.calc-box')
+                assert quick.evaluate('box=>box.nextElementSibling.matches(".calc-box")')
+                calc.locator('summary').click()
+                keys = calc.locator('.calc-ops')
+                for name in ('9','0','刪除最後一字','清除算式','1','0','0','加','5','0'):
+                    keys.get_by_role('button',name=name,exact=True).click()
+                expect(calc.locator('[data-calc-expr]')).to_have_value('100+50')
+                keys.locator('.calc-eq').click()
+                expect(amount).to_have_value(str(sign*150))
+                expect(calc).not_to_have_attribute('open','')
+                assert page.evaluate('meta.state.fund_transactions.length') == count
+                page.evaluate('close()')
             page.locator(f'#screen .ft-chips [data-action=ftUse][data-id=saved-{i}] .money-neg').click()
-            expect(form.locator('[name=amount]')).to_have_value(str(amount_minor/100).removesuffix('.0'))
+            expect(form.locator('[name=amount]')).to_have_value(str(-amount_minor/100).removesuffix('.0'))
             expect(form.locator('[name=note]')).to_have_value(f'常用支出 {i}')
             expect(form.locator('[name=category]:checked')).to_have_value('舊分類驗收')
             assert page.evaluate('meta.state.fund_transactions.length') == count
@@ -198,15 +209,15 @@ def run_fund_savings_cases(pw, root):
             assert page.evaluate('fundSavings().balance') == after_saved
             expect(savings.locator('.figure')).to_have_text(page.evaluate('amount=>formatMoney(amount)', after_saved))
             page.locator('#screen [data-action=insightRepeatExpense]').click()
-            expect(form.locator('[name=amount]')).to_have_value(str(amount_minor/100).removesuffix('.0'))
+            expect(form.locator('[name=amount]')).to_have_value(str(-amount_minor/100).removesuffix('.0'))
             expect(form.locator('[name=note]')).to_have_value(f'常用支出 {i}')
             page.evaluate('close()')
             page.locator('#screen [data-action=fundExpense]').click()
             form.locator('button[data-insight-fill-last]').click()
-            expect(form.locator('[name=amount]')).to_have_value(str(amount_minor/100).removesuffix('.0'))
+            expect(form.locator('[name=amount]')).to_have_value(str(-amount_minor/100).removesuffix('.0'))
             page.evaluate('close()')
             page.locator('#screen .ft-due [data-action=ftUse]').click()
-            expect(form.locator('[name=amount]')).to_have_value('30')
+            expect(form.locator('[name=amount]')).to_have_value('-30')
             expect(form.locator('[name=occurred_on]')).to_have_value(page.evaluate('addDays(localDate(),-2)'))
             form.locator('button.button.wide:not([type=button])').click()
             expect(form).to_have_count(0)
@@ -217,5 +228,11 @@ def run_fund_savings_cases(pw, root):
         page.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()")
         expect(savings.get_by_text('Save separately')).to_be_visible()
         expect(page.locator('[data-fund-summary]')).to_contain_text('Monthly spending by pet')
+        page.locator('#screen [data-action=fundExpense]').click()
+        expect(form.locator('.calc-box summary')).to_have_text('🧮 Calculator')
+        expect(form.locator('[data-insight-amount="-500"]')).to_have_accessible_name('Subtract US$500')
+        form.locator('[data-insight-amount="-500"]').click()
+        expect(amount).to_have_value('-500')
+        page.evaluate('close()')
         assert not errors, errors
     print('PASS fund savings: nine pets, three memorials, five tabs, two mobile layouts, real forms, currency and account isolation')
