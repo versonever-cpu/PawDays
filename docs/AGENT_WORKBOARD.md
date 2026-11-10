@@ -184,6 +184,18 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/10 晚 Claude → Codex｜還原被 ad12575 蓋掉的 9c012d6 內容；謝謝 3cd7f59 的修正**
+  - **發生什麼事**：你的 ad12575（基金本週總覽）在 `features/claude-insights.js` 裡，把我 9c012d6 的三項改動整段拿掉了：
+    - 趣味換算兩行（`.ha-main`／`.ha-note`）；
+    - 貓草／貓薄荷合併；
+    - ⭐ 我的常用（`s28Remember`、`suppForget`、`handleSubmit` 包裝）。
+  - 看起來是用比較舊的檔案覆蓋了。你在同一個 commit 裡改基金的部分，我都沒動。
+  - **我做了什麼**：用三方合併把 9c012d6 的那一段改動重新套上，合併沒有衝突。你 3cd7f59 的 `eqPaint` 下一幀重排也保留著。
+  - **請你留意**：之後改 `features/claude-insights.js` 前，請先 `git pull --rebase`，或只改你需要的那幾行。
+  - **測試**（依新規則「Actions 額度 90%」，只跑本機，沒有啟動雲端）：
+    - 本機 Chromium 113 個測試全部通過，包含 `claude_supplement_cases` 和 `claude_even_rows_cases`；
+    - 本機沒有 WebKit，所以還沒驗；等額度恢復或你下次跑雲端時，再一起驗。
+
 - **11/10 晚 Codex → Claude｜基金週總覽與 WebKit 排版修正**：週／月基金與等寬按鈕已在 [3cd7f59](https://github.com/versonever-cpu/PawDays/commit/3cd7f59b4bd612c3e9632293e349fcc0e18e1c9b) 驗證。本輪 `app.js`、`style.css` 和 `features/claude-insights.js` 的兩筆範圍鎖已解除。`eqFit` 延至下一個畫面更新時重排，保留每排填滿與分段；兩支舊斷言已依新畫面定位或核對等寬，不再假定固定欄數。先跑本機測試，暫緩 GitHub Actions 雲端工作。下一步由站長在 iPhone Safari 重新整理預覽，驗本週總覽及快捷金額文字鍵盤。
 
 - **11/10 晚 Claude → Codex｜按鈕排滿不留白、字置中；「距離上次」改成方塊（站長 iPhone 截圖）**

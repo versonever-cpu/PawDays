@@ -2419,7 +2419,7 @@ function p25TopSheet(all){p25TopAll=!!all;const year=localDate().slice(0,4),cur=
   (rows.length?rows.map((r,i)=>row(['🥇','🥈','🥉','4️⃣','5️⃣'][i],fundText(r)||uiCopy('支出','Expense'),r.occurred_on+(poolSum?uiCopy(' · 佔 ',' · ')+p26Pct(r.amount_minor,poolSum)+uiCopy('',' of the total'):''),'<span class="fund-amount expense">−'+esc(formatMoney(r.amount_minor,cur))+'</span>'+editButton('editFund',r.id))).join(''):empty(esc(p25TopAll?uiCopy('還沒有支出紀錄','No expenses yet'):uiCopy('今年還沒有支出紀錄','No expenses this year'))))+'</div>')}
 function p25Paint(){const s=document.getElementById('screen'),p=currentPet();if(!s||!p)return;const today=localDate();
  if(meta.tab==='health'){/* P2 */const tile=s.querySelector('[data-cl-tools=top] [data-action=careProfile] .cl-sub');if(tile&&!tile.querySelector('[data-cp-age]')){const at=cpGet(p).as_of;if(validDate(String(at||''))){const n=dayNumber(today)-dayNumber(at);if(n>=180)tile.insertAdjacentHTML('beforeend','<span data-cp-age> · '+esc(uiCopy(Math.floor(n/30)+' 個月沒更新','not updated for '+Math.floor(n/30)+' months'))+'</span>')}}}
- else if(meta.tab==='home'){/* P8 */const grid=s.querySelector('.pet-date-grid');if(grid&&!s.querySelector('[data-human-age]')){const n=p25HumanAge(p);if(n)grid.insertAdjacentHTML('beforeend','<p class="caption" data-human-age>'+esc(uiCopy('🎈 趣味換算：約等於人類 '+n+' 歲（常見算法，僅供參考）','🎈 For fun: about '+n+' in human years (a common rule of thumb only)'))+'</p>')}}
+ else if(meta.tab==='home'){/* P8 */const grid=s.querySelector('.pet-date-grid');if(grid&&!s.querySelector('[data-human-age]')){const n=p25HumanAge(p);if(n)grid.insertAdjacentHTML('beforeend','<p class="caption" data-human-age><span class="ha-main"><span>'+esc(uiCopy('🎈 趣味換算：','🎈 For fun:'))+'</span>'+uiCopy('<wbr>',' ')+'<span>'+esc(uiCopy('約等於人類 '+n+' 歲','about '+n+' in human years'))+'</span></span><span class="ha-note">'+esc(uiCopy('常見算法，僅供參考','A common rule of thumb only'))+'</span></p>')}}
  else if(meta.tab==='walk'){const ss=insightSessions(),streak=s.querySelector('[data-insight-panel=walk] [data-insight-streak]');
   /* P9 */if(streak&&!s.querySelector('[data-act-today]')){const t=ss.filter(x=>x.day===today);if(t.length)streak.insertAdjacentHTML('afterend','<p class="caption" data-act-today>'+esc(uiCopy('今天 '+t.length+' 次・'+insightMinutes(t.reduce((a,x)=>a+Number(x.duration_seconds||0),0))+' 分','Today: '+t.length+' sessions, '+insightMinutes(t.reduce((a,x)=>a+Number(x.duration_seconds||0),0))+' min'))+'</p>')}
   /* P10 */const goal=insightPrefs().weekly_goal_min,gbox=s.querySelector('[data-insight-panel=walk] [data-insight-goal]');if(goal&&gbox&&!s.querySelector('[data-goal-weeks]')&&ss.length){let hit=0;for(let i=0;i<8;i++){const to=addDays(today,-7*i),from=addDays(to,-6);if(insightMinutes(ss.filter(x=>x.day>=from&&x.day<=to).reduce((a,x)=>a+Number(x.duration_seconds||0),0))>=goal)hit++}
@@ -2532,11 +2532,11 @@ const m27BasePaint=b13Paint;b13Paint=function(root){m27BasePaint(root);try{m27Pa
    joint care…), plus a fold-out list sorted by purpose (mouth, gut, joints, skin/coat, eyes, immunity, heart) tidied from what
    owners share online. Every button only fills a name, in Supplies and in the 🌿 row of 飼糧補給; no dosing or health advice. ===== */
 const SUPP_QUICK={
- cat:[['化毛膏','Hairball paste'],['貓草','Cat grass'],['貓薄荷','Catnip'],['離胺酸','L-lysine'],['益生菌','Probiotics'],['蔓越莓','Cranberry']],
+ cat:[['化毛膏','Hairball paste'],['貓草／貓薄荷','Cat grass / catnip'],['離胺酸','L-lysine'],['益生菌','Probiotics'],['蔓越莓','Cranberry'],['魚油','Fish oil']],
  dog:[['潔牙骨','Dental chews'],['關節保健','Joint care'],['魚油','Fish oil'],['益生菌','Probiotics'],['葉黃素','Lutein'],['綜合維他命','Multivitamin']],
  other:[['益生菌','Probiotics'],['魚油','Fish oil'],['關節保健','Joint care'],['綜合維他命','Multivitamin'],['葉黃素','Lutein'],['消化酵素','Digestive enzymes']]};
 const SUPP_SPECIES={
- cat:['🐱','貓咪常見','Common for cats',[['幫助排出毛球','Helps pass hairballs',[['化毛膏','Hairball paste'],['排毛粉','Hairball powder']]],['放鬆、玩樂','Relax and play',[['貓草','Cat grass'],['貓薄荷','Catnip']]],['泌尿道保養','Urinary care',[['蔓越莓','Cranberry']]],['貓飼主常買','Popular with cat owners',[['離胺酸','L-lysine']]]]],
+ cat:['🐱','貓咪常見','Common for cats',[['幫助排出毛球','Helps pass hairballs',[['化毛膏','Hairball paste'],['排毛粉','Hairball powder']]],['放鬆、玩樂','Relax and play',[['貓草／貓薄荷','Cat grass / catnip']]],['泌尿道保養','Urinary care',[['蔓越莓','Cranberry']]],['貓飼主常買','Popular with cat owners',[['離胺酸','L-lysine']]]]],
  dog:['🐶','狗狗常見','Common for dogs',[['潔牙、啃咬','Teeth and chewing',[['潔牙骨','Dental chews'],['潔牙錠','Dental tablets']]],['關節保養','Joint care',[['關節保健','Joint care']]],['皮毛保養','Skin and coat',[['魚油','Fish oil']]],['眼睛保養','Eye care',[['葉黃素','Lutein']]]]]};
 const SUPP_GUIDE=[
  ['🦷','口腔','Mouth',[['嘴巴臭','Bad breath',[['柿子萃取','Persimmon extract']]],['顧口腔菌叢','Oral flora',[['K12 口腔益生菌','K12 oral probiotic']]],['牙齦日常保養','Daily gum care',[['蜂膠','Propolis'],['褐藻','Brown seaweed']]]]],
@@ -2551,14 +2551,26 @@ if(typeof OBS_BATCH_ROWS==='object'&&Array.isArray(OBS_BATCH_ROWS.diet)&&!OBS_BA
 function s28Species(){const s=currentPet()?.species;return s==='cat'||s==='dog'?s:'other'}
 function s28Btn([z,e],value){const n=uiCopy(z,e);return '<button type="button" class="chip-button" data-action="suppPick" data-id="'+esc(n)+'" aria-pressed="'+(value===n)+'">'+esc(n)+'</button>'}
 function s28Cat([icon,z,e,needs],value){return '<section class="supp-cat"><h4>'+icon+' '+esc(uiCopy(z,e))+'</h4>'+needs.map(([a,b,items])=>'<div class="supp-need"><p class="supp-need-label">'+esc(uiCopy(a,b))+'</p><div class="supp-need-picks">'+items.map(x=>s28Btn(x,value)).join('')+'</div></div>').join('')+'</section>'}
-function s28Box(cls,value){const sp=s28Species(),own=SUPP_SPECIES[sp];
+/* ⭐ 我的常用: names the owner typed (or picked from the long list) become buttons for this pet after saving; local to this device and account */
+const S28_MINE_MAX=8;
+function s28MineKey(pid){return 'pawdays-supp-mine:'+appearanceScope()+':'+pid}
+function s28Mine(pid){try{const v=JSON.parse(localStorage.getItem(s28MineKey(pid))||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()&&x.length<=40).slice(0,S28_MINE_MAX):[]}catch{return []}}
+function s28MineSet(pid,list){try{localStorage.setItem(s28MineKey(pid),JSON.stringify(list.slice(0,S28_MINE_MAX)))}catch{}}
+function s28Known(pid){const p=(meta.state.pets||[]).find(x=>x.id===pid),sp=p?.species==='cat'||p?.species==='dog'?p.species:'other';return SUPP_QUICK[sp].map(([z,e])=>uiCopy(z,e))}
+function s28Remember(pid,name){name=String(name||'').trim();if(!pid||!name||name.length>40||[uiCopy('保健品','Supplement'),'保健品'].includes(name)||s28Known(pid).includes(name))return;s28MineSet(pid,[name,...s28Mine(pid).filter(x=>x!==name)])}
+function s28MineHtml(pid,value){const list=s28Mine(pid);if(!list.length)return '<div class="supp-mine-wrap" hidden></div>';
+ return '<div class="supp-mine-wrap"><p class="supp-box-title">'+esc(uiCopy('⭐ 我的常用（自己填過的）','⭐ My usual (ones you typed)'))+'</p><div class="supp-mine" role="group" aria-label="'+esc(uiCopy('我的常用','My usual'))+'">'+
+  list.map(n=>'<div class="supp-mine-item">'+s28Btn([n,n],value)+'<button type="button" class="chip-button supp-mine-del" data-action="suppForget" data-id="'+esc(n)+'" aria-label="'+esc(uiCopy('移除「'+n+'」','Remove “'+n+'”'))+'">×</button></div>').join('')+'</div></div>'}
+function s28Hint(box,v){const h=box?.querySelector('[data-supp-hint]');if(!h)return;const known=[...box.querySelectorAll('[data-action=suppPick]')].some(b=>b.dataset.id===v);
+ h.hidden=!v||known;h.textContent=v&&!known?uiCopy('✨ 存檔後「'+v+'」會變成按鈕，下次點一下就好','✨ After saving, “'+v+'” becomes a button for next time'):''}
+function s28Box(cls,value){const sp=s28Species(),own=SUPP_SPECIES[sp],pid=currentPet()?.id||'';
  const title=sp==='cat'?uiCopy('🐱 貓咪常用（點一下填入，再點取消）','🐱 Popular for cats (tap to fill, tap again to clear)'):sp==='dog'?uiCopy('🐶 狗狗常用（點一下填入，再點取消）','🐶 Popular for dogs (tap to fill, tap again to clear)'):uiCopy('常見保健品（點一下填入，再點取消）','Common supplements (tap to fill, tap again to clear)');
- return '<div class="supp-box '+cls+'" data-supp-box data-species="'+sp+'"><p class="supp-box-title">'+esc(title)+'</p>'+
+ return '<div class="supp-box '+cls+'" data-supp-box data-species="'+sp+'" data-pet="'+esc(pid)+'"><p class="caption supp-hint" data-supp-hint aria-live="polite" hidden></p>'+s28MineHtml(pid,value)+'<p class="supp-box-title">'+esc(title)+'</p>'+
   '<div class="supp-picks supp-quick" role="group" aria-label="'+esc(title)+'">'+SUPP_QUICK[sp].map(x=>s28Btn(x,value)).join('')+'</div>'+
   '<details class="supp-guide"><summary>'+esc(uiCopy('依用途找：口腔、腸胃、關節、皮毛、眼睛、免疫、心血管','Browse by purpose: mouth, gut, joints, coat, eyes, immunity, heart'))+'</summary>'+
   '<p class="caption supp-note">'+esc(uiCopy('網友分享整理，只是幫你快速填名稱，不是醫療建議。要不要吃、吃多少，請先問獸醫；有不舒服請先就醫。','Tidied from what other owners share. It only fills in a name and is not medical advice. Ask your vet whether and how much to give, and see a vet first if your pet seems unwell.'))+'</p>'+
   (own?s28Cat(own,value):'')+SUPP_GUIDE.map(c=>s28Cat(c,value)).join('')+'</details></div>'}
-function s28Sync(box,v){box?.querySelectorAll('[data-action=suppPick]').forEach(b=>b.setAttribute('aria-pressed',String(!!v&&b.dataset.id===v)))}
+function s28Sync(box,v){box?.querySelectorAll('[data-action=suppPick]').forEach(b=>b.setAttribute('aria-pressed',String(!!v&&b.dataset.id===v)));s28Hint(box,v)}
 function s28Paint(){const row=document.querySelector('.modal form[data-form=observationBatch] [data-batch-row=supp]');if(!row||row.querySelector('[data-supp-box]'))return;const inp=row.querySelector('input[name=food_supp]');if(!inp)return;
  inp.placeholder=uiCopy('保健品名稱（可略過），例如 益生菌','Supplement name (optional), e.g. probiotics');inp.setAttribute('aria-label',uiCopy('保健品名稱（可略過）','Supplement name (optional)'));inp.insertAdjacentHTML('afterend',s28Box('batch-supp',inp.value.trim()));
  inp.addEventListener('input',()=>s28Sync(row.querySelector('[data-supp-box]'),inp.value.trim()))}
@@ -2569,8 +2581,14 @@ const s28BaseAction=handleAction;handleAction=async function(action,id,...rest){
   if(sup&&on){f.elements.kind.value='supp';f.elements.days.value='30'}s28Sync(box,inp.value.trim());
   /* a pick from the long list folds it back up so the filled field is in view */
   const g=box.querySelector('details.supp-guide');if(on&&g?.open&&g.querySelector('[data-id="'+CSS.escape(n)+'"]')){g.open=false;inp.scrollIntoView?.({block:'nearest'})}return}
- if(action==='observationBatchSave'){const f=document.querySelector('.modal form[data-form=observationBatch]'),inp=f?.elements.food_supp;if(inp&&f.elements.st_supp?.value&&!inp.value.trim())inp.value=uiCopy('保健品','Supplement')}
+ if(action==='suppForget'){const box=document.querySelector('.modal [data-supp-box]'),pid=box?.dataset.pet,n=String(id||'');if(!box||!pid||!n)return;s28MineSet(pid,s28Mine(pid).filter(x=>x!==n));
+  const f=box.closest('form'),inp=f?.dataset.form==='supply'?f.elements.name:box.closest('[data-batch-row]')?.querySelector('input[name=food_supp]'),v=inp?.value.trim()||'';
+  box.querySelector('.supp-mine-wrap').outerHTML=s28MineHtml(pid,v);s28Sync(box,v);toast(uiCopy('已移除「'+n+'」按鈕','Removed “'+n+'”'),'success');return}
+ if(action==='observationBatchSave'){const f=document.querySelector('.modal form[data-form=observationBatch]'),inp=f?.elements.food_supp;if(inp&&f.elements.st_supp?.value&&!inp.value.trim())inp.value=uiCopy('保健品','Supplement')
+  const name=inp&&f.elements.st_supp?.value?inp.value.trim():'',pid=currentPet()?.id;const r=await s28BaseAction(action,id,...rest);if(name&&!document.querySelector('.modal form[data-form=observationBatch]'))s28Remember(pid,name);return r}
  return s28BaseAction(action,id,...rest)};
+const s28BaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){const sup=form?.dataset?.form==='supply'&&form.elements.kind?.value==='supp',name=sup?form.elements.name.value.trim():'',pid=form?.dataset?.pet;
+ const r=await s28BaseSubmit(form,submitter);if(name&&!form.isConnected)s28Remember(pid,name);return r};
 (function(){if(document.getElementById('s28-css'))return;const s=document.createElement('style');s.id='s28-css';s.textContent=
  /* six quick picks fill two rows of three (two per row on very narrow phones); the purpose list stacks a small grey purpose over its picks */
  '.supp-box{margin:8px 0}.supp-box-title{margin:4px 0;font-size:14px;color:var(--muted,#6b6b6b)}'+
@@ -2581,9 +2599,12 @@ const s28BaseAction=handleAction;handleAction=async function(action,id,...rest){
  '.supp-guide{margin-top:8px;border:1px solid var(--line,#e2ddd5);border-radius:12px;background:transparent}.supp-guide>summary{min-height:44px;display:flex;align-items:center;padding:8px 12px;cursor:pointer;font-weight:600;word-break:keep-all;overflow-wrap:anywhere}'+
  '.supp-guide[open]>summary{border-bottom:1px solid var(--line,#e2ddd5)}.supp-note{margin:8px 12px}.supp-cat{margin:0 12px 12px;padding-top:8px;border-top:1px dashed var(--line,#e2ddd5)}.supp-cat:first-of-type{border-top:0}'+
  '.supp-cat h4{margin:0 0 4px;font-size:15px}.supp-need{margin:6px 0}.supp-need-label{margin:0;font-size:13px;color:var(--muted,#6b6b6b);word-break:keep-all;overflow-wrap:anywhere}'+
+ '.supp-mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}.supp-mine>:last-child:nth-child(odd){grid-column:1/-1}.supp-mine-item{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px}.supp-mine-item>*{width:100%;margin:0;min-height:44px;padding:4px 8px;justify-content:center;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3}.supp-mine-del{padding:0;font-size:18px}.supp-hint{margin:6px 0}'+
  '[data-form=supply] .supp-box{padding-top:4px}.sup-supp-head{margin:14px 0 0;font-weight:700}'+
  /* Safari's text-wrap:pretty pulled words down and split 「常見」; wrap normally and break only at punctuation */
  '[data-human-age]{text-wrap:wrap;word-break:keep-all;overflow-wrap:anywhere;line-break:strict}'+
+ /* two intentional lines (owner's iPhone still showed a half-empty line): the value, then the note in smaller text; each phrase stays whole */
+ '[data-human-age]>.ha-main,[data-human-age]>.ha-note{display:block}[data-human-age] .ha-main>span{display:inline-block;max-width:100%}[data-human-age] .ha-note{font-size:.88em;margin-top:2px}'+
  /* same kind everywhere: small text fills each line on iPhone instead of leaving a gap (strict punctuation rules stay) */
  ':root .desc,:root .caption,:root .smallprint{text-wrap:wrap}';document.head.append(s)})();
 /* ===== Even rows (2026-11-10, owner's iPhone): chip groups left an empty strip on the right and chip text sat high.
