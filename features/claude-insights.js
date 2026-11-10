@@ -70,17 +70,31 @@ function insightFundTop(){
 async function insightRepeatExpense(){
  const last=insightExpenses().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
  if(!last)throw Error(uiCopy('還沒有可參考的支出','No earlier expense to copy'));
- await insightBaseAction('fundExpense');insightFillExpense(last);
+ await handleAction('fundExpense');insightFillExpense(last);
 }
 function insightFillExpense(last){
  const form=document.querySelector('.modal form[data-form=fund]');if(!form)return;
- const f=fundParts(last),amount=Number(last.amount_minor)/100;
- if(Number.isInteger(amount))form.elements.amount.value=String(amount);
- const radio=[...form.querySelectorAll('input[name=category]')].find(x=>x.value===f.cat);if(radio)radio.checked=true;
- if(f.note)form.elements.note.value=f.note.slice(0,250);
+ const f=fundParts(last);
+ fillFundExpense(form,Number(last.amount_minor),f.cat,f.note);
  form.querySelector('[data-insight-repeat-note]')?.remove();
  const note=document.createElement('p');note.className='caption';note.dataset.insightRepeatNote='';note.textContent=uiCopy('已帶入上一筆（'+last.occurred_on+'），日期為今天，請確認後保存。','Filled from the last expense ('+last.occurred_on+'); the date is today. Check, then save.');form.prepend(note);
- form.elements.amount.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function fillFundExpense(form,minor,category,note,date){
+ if(!form||form.dataset.fundScope!==fundEntryScope())throw Error(uiCopy('請重新開啟這隻毛孩的支出表單。','Reopen the expense form for this pet.'));
+ const {amount,occurred_on}=form.elements;
+ form._fundPrefillMinor=minor;
+ if(minor%100){amount.step='0.01';amount.min='0.01';amount.inputMode='decimal'}
+ else{const decimal=petCurrency()==='USD';amount.step=decimal?'0.01':'1';amount.min=decimal?'0.01':'1';amount.inputMode=decimal?'decimal':'numeric'}
+ amount.value=String(minor/100);form.elements.note.value=String(note||'').slice(0,250);
+ const radios=[...form.querySelectorAll('input[name=category]')];
+ if(category&&!radios.some(r=>r.value===category)){
+  const template=document.createElement('template');template.innerHTML=fundCatChips(category);
+  form.querySelector('.fund-cats').replaceWith(template.content.querySelector('.fund-cats'));
+ }else radios.forEach(r=>{r.checked=r.value===category});
+ if(validDate(date))occurred_on.value=date;
+ for(const input of [amount,form.elements.note,occurred_on]){
+  input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));input.setCustomValidity('');
+ }
 }
 
 /* 5–8. Health tab: days since last of each kind, browse by kind, weight change, copy as template. */
@@ -182,7 +196,7 @@ function insightHomeButton(){return '<button type="button" class="button outline
 /* 14–16. Field shortcuts inside sheets: today/yesterday chips, amount chips, live character counts. */
 /* In-form shortcuts are role=button spans, not <button>: forms keep exactly their own buttons (submit
    detection, draft checks and existing "form X button" selectors stay unchanged). Enter/Space activate them. */
-function insightChip(text,label,key,value){const b=document.createElement('span');b.className='mini-button insight-chip';b.setAttribute('role','button');b.tabIndex=0;b.dataset[key]=value;b.textContent=text;if(label)b.setAttribute('aria-label',label);return b}
+function insightChip(text,label,key,value){const native=['insightAmount','quickCustom','insightFillLast'].includes(key),b=document.createElement(native?'button':'span');b.className='mini-button insight-chip';if(native)b.type='button';else{b.setAttribute('role','button');b.tabIndex=0;}b.dataset[key]=value;b.textContent=text;if(label)b.setAttribute('aria-label',label);return b}
 document.addEventListener('keydown',event=>{const t=event.target;if(t?.classList?.contains('insight-chip')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();t.click()}});
 function insightEnhanceSheet(sheet){
  if(!sheet||sheet.dataset.insightEnhanced)return;sheet.dataset.insightEnhanced='1';
@@ -235,7 +249,7 @@ function insightDecorate(){
  const screen=$('screen'),p=currentPet();if(!screen||!p)return;
  const head=screen.querySelector('.heading');if(!head||screen.querySelector('[data-insight-panel]'))return;
  const html=meta.tab==='fund'?insightFundPanel():meta.tab==='health'?insightHealthPanel():meta.tab==='walk'?insightWalkPanel():meta.tab==='home'?insightHomeButton():'';
- if(html)head.insertAdjacentHTML('afterend',html);
+ if(html)(meta.tab==='fund'?screen.querySelector('[data-fund-entry-actions]')||head:head).insertAdjacentHTML('afterend',html);
 }
 const insightBaseRender=render,insightBaseAction=handleAction,insightBaseSubmit=handleSubmit;
 const INSIGHT_ACTIONS={insightFundYear:insightFundYear,insightFundTop:insightFundTop,insightBudget:insightBudgetSheet,insightRepeatExpense:insightRepeatExpense,insightHealthKind:insightHealthKind,insightWeight:insightWeight,insightHealthCopy:insightHealthCopy,insightGoal:insightGoalSheet,insightActivityWeeks:insightActivityWeeks,insightActivityHours:insightActivityHours,insightOverview:insightOverview};
@@ -666,7 +680,7 @@ b13Paint=function(root){b14BasePaint(root);try{b14Dictation(root)}catch(e){insig
    Owner: ① warn before an expense takes the fund balance below zero (press save again to keep it);
    ② quick buttons on every number field — money ±100/300/500/800/1000 plus the owner's own quick amounts,
    and unit-appropriate values for weight, minutes, counts and days. Chips are role=button spans (see insightChip). */
-const B15_MONEY={fund:'amount',fundEdit:'amount',goal:'goal',petGroupFund:'amount',insightBudget:'budget'};
+const B15_MONEY={fund:'amount',fundEdit:'amount',goal:'goal',fundPoolGoal:'goal',petGroupFund:'amount',insightBudget:'budget'};
 const B15_SETS={minutes:[10,15,20,30,45,60],event_count:[1,2,3,5,10],repeat_interval:[2,3,7,14,30],cycle_days:[2,3,7,14,30],repeat_times:[1,2,3,4],cycle_times:[1,2,3,4],keep_days:[30,90,180,365,1095,3650]};
 const B15_STEPS={weight_kg:[0.1,0.5,1]};
 const B15_SKIP=new Set(['weekly_goal','voice_start_exact','voice_end_exact','custom_min','custom_max','microchip_no','otp_code','quick_amounts']);
@@ -733,9 +747,9 @@ const b15BaseAction=handleAction,b15BaseSubmit=handleSubmit;
 handleAction=async function(action,id,...rest){if(Object.hasOwn(B15_ACTIONS,action))return B15_ACTIONS[action](id);return b15BaseAction(action,id,...rest)};
 handleSubmit=async function(form,submitter){
  if(form.dataset.form==='quickAmounts'){const list=b15ParseList(form.elements.quick_amounts.value);b15SaveCustom(list);close();render();toast(list.length?uiCopy('已儲存快捷金額 '+list.map(b15Num).join('、'),'Quick amounts saved: '+list.map(b15Num).join(', ')):uiCopy('已清除自訂快捷金額','Custom quick amounts cleared'),'success');return}
- const before=B15_FUND_FORMS.has(form.dataset.form)&&currentPet()?moneyBalance():null;
+ const before=B15_FUND_FORMS.has(form.dataset.form)&&currentPet()?fundSavings().balance:null,scope=fundEntryScope();
  const r=await b15BaseSubmit(form,submitter);
- if(before!==null)try{b15OverspendNote(before)}catch(e){insightReport(e)}
+ if(before!==null&&scope===fundEntryScope())try{b15OverspendNote(before)}catch(e){insightReport(e)}
  return r;
 };
 const b15InsightPanel=insightFundPanel;insightFundPanel=function(){return b15InsightPanel().replace(/<\/div>$/,'<button type="button" class="button outline wide" data-action="quickAmounts">⚡ '+esc(uiCopy('自訂快捷金額','Your quick amounts'))+'</button></div>')};
@@ -792,7 +806,7 @@ function b17Notice(title,text,actions=[]){
  const x=document.createElement('button');x.type='button';x.className='mini-button fund-notice-close';x.dataset.fundNoticeClose='1';x.textContent=uiCopy('✕ 關閉','✕ Close');x.setAttribute('aria-label',uiCopy('關閉提醒','Close reminder'));x.addEventListener('click',b17CloseNotice);btns.append(x);
  n.append(body,btns);document.body.append(n);b17NoticeTimer=setTimeout(b17CloseNotice,3000);return n}
 b15OverspendNote=function(before){
- const after=moneyBalance();if(!(before>=0&&after<0))return;
+ const after=fundSavings().balance;if(!(before>=0&&after<0))return;
  const nb=v=>formatMoney(v).replace('-','-⁠');
  b17Notice(uiCopy('⚠️ 支出已超過基金餘額','⚠️ Spending is over the fund balance'),uiCopy('餘額變成 '+nb(after)+'。需要的話記得補存入。','The balance is now '+nb(after)+'. Add a deposit if needed.'),[[uiCopy('＋ 補存入','＋ Add deposit'),()=>handleAction('fundDeposit'),'fund-notice-deposit']]);
 };
@@ -815,7 +829,7 @@ readCloudTable=function(client,table){
  return b17BaseRead(client,table)};
 /* Batch 17 part 3 (UX): put each tab's main job first. The insight panels moved below the balance/actions (fund),
    the timer (walk), the record buttons (health) and the pet card (home), so daily entry needs no scrolling. */
-const B17_AFTER={fund:'.two-buttons',walk:'.walk-circle',health:'.two-buttons',home:'.pet-overview'};
+const B17_AFTER={fund:'[data-fund-savings]',walk:'.walk-circle',health:'.two-buttons',home:'.pet-overview'};
 function b17Reorder(){
  const screen=$('screen'),panel=screen?.querySelector(':scope>[data-insight-panel]');if(!panel||panel.dataset.b17Moved)return;
  const sel=B17_AFTER[meta.tab];if(!sel)return;
@@ -1660,7 +1674,8 @@ try{const st=dpRead().start;if(st!=='home'&&meta.tab==='home')meta.tab=st}catch{
 /* ======================= Claude batch 23b: month summary and per-pet spending (owner picks P8/P9) ======================= */
 function fsMonthTotal(rows,month){return rows.filter(r=>insightMonthKey(r.occurred_on)===month).reduce((s,r)=>s+Number(r.amount_minor||0),0)}
 function fsPrevMonth(month){const [y,m]=month.split('-').map(Number);return m===1?(y-1)+'-12':y+'-'+String(m-1).padStart(2,'0')}
-function fsSummary(){const p=currentPet();if(!p)return '';const month=insightMonthKey(localDate()),rows=insightExpenses(),now=fsMonthTotal(rows,month),prev=fsMonthTotal(rows,fsPrevMonth(month)),diff=now-prev,cur=petCurrency(p);
+function fsExpenses(savings=fundSavings()){return savings.rows.filter(r=>r.kind==='expense'&&validDate(String(r.occurred_on)))}
+function fsSummary(){const p=currentPet();if(!p)return '';const savings=fundSavings(p),month=insightMonthKey(localDate()),rows=fsExpenses(savings),now=fsMonthTotal(rows,month),prev=fsMonthTotal(rows,fsPrevMonth(month)),diff=now-prev,cur=savings.cur;
  const vs=!prev?uiCopy('上個月沒有支出','No spending last month'):diff===0?uiCopy('和上月一樣','Same as last month'):uiCopy('較上月 '+(diff>0?'+':'−')+formatMoney(Math.abs(diff),cur),(diff>0?'+':'−')+formatMoney(Math.abs(diff),cur)+' vs last month');
  const cats={};rows.filter(r=>insightMonthKey(r.occurred_on)===month).forEach(r=>{const c=fundParts(r).cat||uiCopy('其他','Other');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)});
  const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5);
@@ -1670,7 +1685,7 @@ function fsSummary(){const p=currentPet();if(!p)return '';const month=insightMon
  }
  const pets=meta.state.pets.filter(x=>petCurrency(x)===cur&&fundPetOwned(x));
  const per=pets.map(x=>[x,totals.get(x.id)||0]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),perTotal=per.reduce((sum,[,v])=>sum+v,0);
- return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月總覽','This month at a glance'))+'</h3><p class="caption">'+esc(uiCopy(p.name+' 本月支出',p.name+'’s spending this month'))+'</p><div class="fs-total"><strong>'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(!prev?'none':diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
+ return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月總覽','This month at a glance'))+'</h3><p class="caption">'+esc(savings.combined?uiCopy('合併本月支出','Combined spending this month'):uiCopy(p.name+' 本月支出',p.name+'’s spending this month'))+'</p><div class="fs-total"><strong>'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(!prev?'none':diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
   (top.length?'':'<p class="caption">'+esc(uiCopy('本月還沒有支出','No spending yet this month'))+'</p>')+
   (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('各毛孩本月支出','Monthly spending by pet'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(x.name)+(isMemorialPet(x)?' <small>'+esc(uiCopy('（紀念）','(In memory)'))+'</small>':'')+'</span><span>'+esc(formatMoney(v,cur))+'</span><span class="fs-track" aria-hidden="true"><i style="width:'+Math.round(v/perTotal*100)+'%"></i></span></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.some(x=>petCurrency(x)!==cur)?'<p class="caption">'+esc(uiCopy('只比較相同幣別的支出','Only spending in the same currency is compared'))+'</p>':''):'')+'</div>'}
 const fsBasePanel=insightFundPanel;
@@ -1756,10 +1771,13 @@ const FT_WD=[['日','Sun'],['一','Mon'],['二','Tue'],['三','Wed'],['四','Thu
 function ftWhen(t){if(t.repeat==='none'||!t.start)return '';const [y,m,d]=t.start.split('-').map(Number),wd=FT_WD[new Date(y,m-1,d).getDay()];
  const base=t.repeat==='week'?uiCopy('每週'+wd[0],'Every '+wd[1]):t.repeat==='month'?uiCopy('每月 '+d+' 日'+(d>28?'（小月為月底）':''),'Monthly on day '+d+(d>28?' (month end in short months)':'')):uiCopy('每年 '+m+'/'+d,'Yearly on '+m+'/'+d);
  return base+' '+t.time+uiCopy('・'+(t.count?'共 '+t.count+' 次':'不限次數'),' · '+(t.count?t.count+' times':'no end'))}
-async function ftUse(id){const [tid,occ]=String(id||'').split('|');const t=ftList().find(x=>x.id===tid);if(!t)return;close();await handleAction('fundExpense');const f=document.querySelector('.modal form[data-form=fund]');if(!f)return;
- f.elements.amount.value=String(t.amount);if(f.elements.note)f.elements.note.value=t.name;if(t.category){const r=[...f.querySelectorAll('input[name=category]')].find(e=>e.value===t.category);if(r)r.checked=true}
- if(occ&&validDate(occ)&&f.elements.occurred_on)f.elements.occurred_on.value=occ;
- [...f.elements].forEach(e=>e.dispatchEvent(new Event('input',{bubbles:true})));toast(uiCopy('已帶入「'+t.name+'」，確認後按保存','Filled in “'+t.name+'”; check it and press Save'),'info')}
+async function ftUse(id){
+ const [tid,occ]=String(id||'').split('|'),scope=fundEntryScope(),t=ftList().find(x=>x.id===tid);
+ if(!t)throw Error(uiCopy('找不到目前毛孩的支出捷徑，請重新整理基金頁。','This pet’s expense shortcut could not be found. Refresh the fund page.'));
+ await handleAction('fundExpense');
+ if(scope!==fundEntryScope())throw Error(uiCopy('目前毛孩或幣別已變更，請重新開啟。','The pet or currency changed. Reopen the expense form.'));
+ fillFundExpense(document.querySelector('.modal form[data-form=fund]'),ftMinor(t),t.category,t.name,occ);
+ toast(uiCopy('已帶入「'+t.name+'」，確認後按保存','Filled in “'+t.name+'”; check it and press Save'),'info')}
 function ftCats(){return [...new Set([...FUND_CATS.map(([c])=>c),...insightExpenses().map(r=>fundParts(r).cat).filter(Boolean)])].slice(0,16)}
 function ftSheet(editId){const p=currentPet();if(!p)return;const list=ftList(),e=list.find(x=>x.id===editId)||null,rep=e?.repeat||'none',cats=ftCats(),cat=e?.category||'';
  const radio=(name,val,label,on)=>'<label class="cp-opt"><input type="radio" name="'+name+'" value="'+esc(val)+'"'+(on?' checked':'')+'><span>'+esc(label)+'</span></label>';
@@ -2027,7 +2045,7 @@ function n24GoalEta(){const p=currentPet(),{goal,balance:bal,cur,rows:transactio
  const months=Math.ceil((goal-bal)/monthly);if(months>240)return uiCopy('照最近的速度，要超過 20 年才會達成目標。','At the recent pace the goal is more than 20 years away.');
  const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+months);
  return uiCopy('照最近 '+span+' 天的速度（每月淨存入約 '+formatMoney(monthly,cur)+'），大約 '+d.getFullYear()+' 年 '+(d.getMonth()+1)+' 月達成目標。這只是估算。','At the pace of the last '+span+' days (about '+formatMoney(monthly,cur)+' net a month) you reach the goal around '+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'. This is only an estimate.')}
-function n24FundPaint(s){const p=currentPet();if(!p)return;const cur=petCurrency(p),today=localDate(),month=insightMonthKey(today),exps=insightExpenses();
+function n24FundPaint(s){const p=currentPet();if(!p)return;const cur=petCurrency(p),today=localDate(),month=insightMonthKey(today),exps=fsExpenses();
  const gb=s.querySelector('[data-action=fundGoal]');if(gb&&!gb.parentElement.querySelector('[data-goal-eta]')){const t=n24GoalEta();if(t){const el=document.createElement('p');el.className='caption';el.dataset.goalEta='';el.textContent=t;gb.before(el)}}
  /* N3 */
  const tot=s.querySelector('[data-fund-summary] .fs-total');if(tot&&!s.querySelector('[data-fs-week]')&&fsMonthTotal(exps,month)>0){   /* nothing spent this month: the summary already says so, no extra zero line */const back=(new Date(today+'T12:00:00').getDay()-(dpRead().week==='mon'?1:0)+7)%7,start=addDays(today,-back),wk=n24Sum(exps.filter(r=>r.occurred_on>=start&&r.occurred_on<=today)),td=n24Sum(exps.filter(r=>r.occurred_on===today));

@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as td:
             assert page.locator('[data-fund-summary] [data-fs-pets]').count()==0  # only one pet
             ev("handleAction('addPet')");modal().locator('[name=name]').fill('假資料二號');modal().locator('form[data-form=pet] button[type=submit]').click();page.wait_for_function("meta.state.pets.length===2")
             ev(f"close();meta.currentPet='{pet}';meta.tab='fund';render()");t=page.locator('[data-fund-summary]').inner_text()
-            assert '按毛孩' in t and '假資料小麥' in t,t
+            assert '各毛孩本月支出' in t and '假資料小麥' in t,t
             assert ev("document.documentElement.scrollWidth<=innerWidth")
             # P3 calculator: 120+85×2 = 290 saved through the real form; bad input refused
             assert ev("calcAmount('120+85×2')")==290 and ev("calcAmount('500－120')")==380 and ev("calcAmount('300')") is None

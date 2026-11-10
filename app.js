@@ -3063,14 +3063,14 @@ function fundCatChips(current=''){
  return '<label class="field">支出分類</label><div class="batch-chips fund-cats">'+options.map(c=>
   '<label><input type="radio" name="category" value="'+esc(c.name)+'"'+(c.name===current?' checked':'')+'><span>'+c.emoji+' '+esc(c.name)+(c.active?'':'（舊分類）')+'</span></label>').join('')+'</div>';
 }
-function fundMonthSummary(){
+function fundMonthSummary({rows,combined}=fundSavings()){
  const month=localDate().slice(0,7),prev=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7))-2,1)).toISOString().slice(0,7);
- const exp=owned('fund_transactions').filter(r=>r.kind==='expense'),cur=exp.filter(r=>r.occurred_on.startsWith(month)),last=exp.filter(r=>r.occurred_on.startsWith(prev));
+ const exp=rows.filter(r=>r.kind==='expense'),cur=exp.filter(r=>r.occurred_on.startsWith(month)),last=exp.filter(r=>r.occurred_on.startsWith(prev));
  const sum=rs=>rs.reduce((n,r)=>n+Number(r.amount_minor),0),total=sum(cur),lastTotal=sum(last);
  if(!total&&!lastTotal)return '';
  const by=[...new Set(cur.map(r=>fundParts(r).cat||'其他'))].map(c=>[c,fundCatEmoji(c),sum(cur.filter(r=>(fundParts(r).cat||'其他')===c))]).filter(x=>x[2]>0).sort((a,b)=>b[2]-a[2]);
  const diff=total-lastTotal;
- return '<div class="panel fund-month"><p class="caption">本月支出</p><div class="fund-month-total">'+formatMoney(total)+'</div><small class="fund-diff">'+(lastTotal?'比上月'+(diff>=0?'多 ':'少 ')+formatMoney(Math.abs(diff)):'上月沒有支出紀錄')+'</small>'+
+ return '<div class="panel fund-month"><p class="caption">'+esc(combined?uiCopy('合併本月支出','Combined spending this month'):uiCopy('本月支出','Spending this month'))+'</p><div class="fund-month-total">'+formatMoney(total)+'</div><small class="fund-diff">'+(lastTotal?'比上月'+(diff>=0?'多 ':'少 ')+formatMoney(Math.abs(diff)):'上月沒有支出紀錄')+'</small>'+
   (by.length?fundChartToggle():'')+(by.length&&fundChartKind()==='pie'?fundPie(by,total):
   by.map(([c,e,v])=>'<div class="fund-bar"><span class="fund-bar-label">'+e+' '+esc(c)+'</span><span class="fund-bar-track"><span style="width:'+Math.max(4,Math.round(v/total*100))+'%"></span></span><span class="fund-bar-value">'+formatMoney(v)+'</span></div>').join(''))+'</div>';
 }
@@ -3094,6 +3094,7 @@ function fundPageLimit(){
  if(meta.fundPageScope!==scope){meta.fundPageScope=scope;meta.fundPageLimit=20}
  return meta.fundPageLimit;
 }
+function fundEntryScope(){return JSON.stringify([trackerKey(),petCurrency()])}
 function fundSavingsKey(){return 'pawdays-fund-savings:'+appearanceScope()}
 function fundSavingsPrefs(){
  try{
@@ -3108,25 +3109,30 @@ function saveFundSavings(prefs){
  catch{throw Error(uiCopy('這台裝置無法儲存基金設定，請稍後再試。','Could not save fund settings on this device. Try again.'))}
 }
 function fundPetOwned(p){return !!p&&(meta.mode==='guest'||!p.owner_id||p.owner_id===meta.user?.id)}
-function fundPoolEligible(p){return fundPetOwned(p)&&!isMemorialPet(p)}
 function fundSavings(p=currentPet()){
- const prefs=fundSavingsPrefs(),cur=petCurrency(p),combined=prefs.mode==='combined'&&fundPoolEligible(p);
- const pets=combined?meta.state.pets.filter(x=>fundPoolEligible(x)&&petCurrency(x)===cur):[p].filter(Boolean);
- const ids=new Set(pets.map(x=>x.id)),rows=meta.state.fund_transactions.filter(r=>ids.has(r.pet_id));
- const balance=rows.reduce((sum,r)=>sum+(r.kind==='deposit'?Number(r.amount_minor):-Number(r.amount_minor)),0);
- return {prefs,cur,combined,pets,rows,balance,goal:combined?prefs.goals[cur]:Number(p?.fund_target_minor||0)};
+ const prefs=fundSavingsPrefs(),cur=petCurrency(p),combined=prefs.mode==='combined'&&fundPetOwned(p);
+ const pets=combined?meta.state.pets.filter(x=>fundPetOwned(x)&&petCurrency(x)===cur):[p].filter(Boolean);
+ const balances=new Map(pets.map(x=>[x.id,0])),rows=meta.state.fund_transactions.filter(r=>balances.has(r.pet_id));
+ for(const r of rows)balances.set(r.pet_id,balances.get(r.pet_id)+(r.kind==='deposit'?1:-1)*Number(r.amount_minor));
+ const balance=[...balances.values()].reduce((sum,value)=>sum+value,0);
+ return {prefs,cur,combined,pets,rows,balances,balance,goal:combined?prefs.goals[cur]:Number(p?.fund_target_minor||0)};
+}
+function fundContributors({combined,pets,balances,cur}){
+ if(!combined)return '';
+ return '<details data-fund-contributors><summary>'+esc(uiCopy('查看各毛孩的餘額','See each pet’s balance'))+'</summary>'+
+  pets.map(p=>{const balance=balances.get(p.id);return '<div class="stat"><small>'+esc(p.name)+'</small><strong class="'+(balance<0?'money-neg':balance>0?'money-pos':'')+'">'+esc(formatMoney(balance,cur))+'</strong></div>'}).join('')+'</details>';
 }
 function fundSavingsOptions(p,savings){
  const {prefs,combined,pets,cur}=savings;
  const mode=key=>prefs.mode===key?' class="on" aria-pressed="true"':' aria-pressed="false"';
- const note=combined?uiCopy('合併 '+pets.length+' 隻同幣別毛孩的餘額（'+moneySymbol(cur)+'）。紀念毛孩與受邀共享的毛孩各自查看。','Balances from '+pets.length+' pets in '+moneySymbol(cur)+'. View memorial pets and pets shared with you individually.')
+ const note=combined?uiCopy('合併 '+pets.length+' 隻同幣別毛孩的餘額（'+moneySymbol(cur)+'），包含紀念毛孩。','Balances from '+pets.length+' pets in '+moneySymbol(cur)+', including memorial pets.')
   :prefs.mode==='combined'?uiCopy('這隻毛孩的基金獨立顯示。','This pet’s fund is shown separately.'):'';
  return '<div class="segmented fund-savings-mode" role="group" aria-label="'+esc(uiCopy('儲蓄方式','Savings mode'))+'">'+
   '<button type="button" data-action="fundSavingsMode" data-id="separate"'+mode('separate')+'>'+esc(uiCopy('分開儲蓄','Save separately'))+'</button>'+
   '<button type="button" data-action="fundSavingsMode" data-id="combined"'+mode('combined')+'>'+esc(uiCopy('合併儲蓄','Save together'))+'</button></div>'+
   (note?'<p class="caption">'+esc(note)+'</p>':'')+'<p class="caption">'+esc(uiCopy('存入、支出和流水帳歸 '+p.name+'。儲蓄方式及合併目標保存在這台裝置。','Deposits, expenses and ledger for '+p.name+'. Savings mode and combined goals are saved on this device.'))+'</p>';
 }
-function fund(){const p=currentPet();if(!p)return home();const savings=fundSavings(p),{goal,balance,combined}=savings,pct=goal?Math.max(0,Math.min(100,balance/goal*100)):0,rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id))),limit=fundPageLimit(),visible=rs.slice(0,limit);return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。','pets')+`<div class="panel" data-fund-savings="${combined?'combined':'separate'}">${fundSavingsOptions(p,savings)}<p class="caption">${esc(combined?uiCopy('合併記帳餘額','Combined balance'):uiCopy(p.name+' 的記帳餘額',p.name+'’s balance'))}</p><div class="figure">${formatMoney(balance)}</div><div class="stat" style="margin-top:11px"><small>${esc(combined?uiCopy('合併儲蓄目標','Combined savings goal'):uiCopy('儲蓄目標','Savings goal'))} ${formatMoney(goal)}</small><small>${pct.toFixed(0)}%</small></div><div class="progress"><span style="width:${pct}%"></span></div><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button></div><div class="two-buttons" style="margin-top:12px"><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button><button type="button" class="button outline wide" data-action="fundCategoryManage">⚙️ 管理支出分類</button>${fundMonthSummary()}${section('基金流水帳')}`+(rs.length?'<p class="caption">共 '+rs.length+' 筆，顯示 '+visible.length+' 筆；餘額和統計包含全部紀錄。</p>'+visible.map(x=>{const f=fundParts(x);return row(x.kind==='deposit'?'💚':fundCatEmoji(f.cat),f.cat?(f.cat+(f.note?' · '+f.note:'')):f.note||'支出',x.occurred_on,`<span class="fund-amount ${x.kind==='deposit'?'deposit':'expense'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)}).join('')+(visible.length<rs.length?'<button type="button" class="button secondary wide" data-action="fundMore">查看更多（目前 '+visible.length+' / '+rs.length+' 筆）</button>':''):empty(uiCopy('尚無收支紀錄。','No transactions yet.')+'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="fundDeposit">'+uiCopy('＋ 存入第一筆基金','+ Add your first deposit')+'</button>'))+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
+function fund(){const p=currentPet();if(!p)return home();const savings=fundSavings(p),{goal,balance,combined}=savings,pct=goal?Math.max(0,Math.min(100,balance/goal*100)):0,rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id))),limit=fundPageLimit(),visible=rs.slice(0,limit);return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。','pets')+`<div class="two-buttons" data-fund-entry-actions><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div><div class="panel" data-fund-savings="${combined?'combined':'separate'}">${fundSavingsOptions(p,savings)}<p class="caption">${esc(combined?uiCopy('合併記帳餘額','Combined balance'):uiCopy(p.name+' 的記帳餘額',p.name+'’s balance'))}</p><div class="figure">${formatMoney(balance)}</div><div class="stat" style="margin-top:11px"><small>${esc(combined?uiCopy('合併儲蓄目標','Combined savings goal'):uiCopy('儲蓄目標','Savings goal'))} ${formatMoney(goal)}</small><small>${pct.toFixed(0)}%</small></div><div class="progress"><span style="width:${pct}%"></span></div><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button>${fundContributors(savings)}</div><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button><button type="button" class="button outline wide" data-action="fundCategoryManage">⚙️ 管理支出分類</button>${fundMonthSummary(savings)}${section('基金流水帳')}`+(rs.length?'<p class="caption">共 '+rs.length+' 筆，顯示 '+visible.length+' 筆；餘額和統計包含全部紀錄。</p>'+visible.map(x=>{const f=fundParts(x);return row(x.kind==='deposit'?'💚':fundCatEmoji(f.cat),f.cat?(f.cat+(f.note?' · '+f.note:'')):f.note||'支出',x.occurred_on,`<span class="fund-amount ${x.kind==='deposit'?'deposit':'expense'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)}).join('')+(visible.length<rs.length?'<button type="button" class="button secondary wide" data-action="fundMore">查看更多（目前 '+visible.length+' / '+rs.length+' 筆）</button>':''):empty(uiCopy('尚無收支紀錄。','No transactions yet.')+'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="fundDeposit">'+uiCopy('＋ 存入第一筆基金','+ Add your first deposit')+'</button>'))+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
 function timerString(s){return [Math.floor(s/3600),Math.floor(s%3600/60),Math.floor(s%60)].map(x=>String(x).padStart(2,'0')).join(':')}
 function walkElapsed(){return meta.walkSeconds+(meta.activeWalk?Math.max(0,Math.floor((Date.now()-meta.activeWalk)/1000)):0)}
 function walkDraftKey(){return 'pawdays-activity-draft:'+JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id])}
@@ -4111,7 +4117,7 @@ if(action==='editFund'){
 if(action==='addDiary')return modal('新增生活日記',`<form data-form="diary">${field('日期','occurred_on','date',`value="${localDate()}" required`)}<label class="field">今天的心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">今天發生的故事（可略過）</label><textarea class="input" maxlength="5000" name="note" placeholder="今天和毛孩做了什麼？"></textarea><label class="button secondary wide file-button diary-photo">📷 加入照片（可略過）<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-file-label></label><button class="button wide" type="submit">保存日記</button><p class="smallprint">照片只有你看得到。</p></form>`);
 if(action==='addHealth')return modal('新增健康紀錄',`<form data-form="health"><label class="field">紀錄類型</label><select class="input" name="kind"><option value="visit">就醫</option><option value="weight">體重</option><option value="vaccine">疫苗</option><option value="test">檢查</option><option value="other">其他</option></select>${field('日期','occurred_on','date',`value="${localDate()}" required`)}${field('體重 kg（可略過）','weight_kg','number','min="0.01" max="499.99" step="0.01"')}<label class="field">紀錄內容（可略過）</label><textarea class="input" name="note" maxlength="5000" placeholder="實際看診情況、檢查項目、獸醫說明……"></textarea>${visitFields(null)}<button class="button wide">保存健康紀錄</button></form>`);
 if(action==='addMedication')return modal('新增用藥',medForm(null));
-if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field(moneyLabel('金額'),'amount','number',fundAmountAttrs()+' enterkeyhint="done" data-native-keypad="1" required')}${action==='fundExpense'?fundCatChips('醫療'):''}${field('備註（可略過）','note','text','maxlength="250" placeholder="'+(action==='fundExpense'?'例如：回診、飼料':'例如：每月存入')+'"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
+if(action==='fundDeposit'||action==='fundExpense')return modal(action==='fundDeposit'?'存入基金':'基金支出',`<form data-form="fund" data-fund-scope="${esc(fundEntryScope())}"><input type="hidden" name="kind" value="${action==='fundDeposit'?'deposit':'expense'}">${field(moneyLabel('金額'),'amount','number',fundAmountAttrs()+' enterkeyhint="done" data-native-keypad="1" required')}${action==='fundExpense'?fundCatChips('醫療'):''}${field('備註（可略過）','note','text','maxlength="250" placeholder="'+(action==='fundExpense'?'例如：回診、飼料':'例如：每月存入')+'"')}${field('日期','occurred_on','date',`value="${localDate()}" required`)}<button class="button wide">保存基金紀錄</button></form>`);
 if(action==='fundGoal'&&id!=='pet'&&fundSavings().combined){
  const {goal,cur}=fundSavings(),scope=JSON.stringify([trackerKey(),cur]);
  return modal(uiCopy('合併儲蓄目標','Combined savings goal'),'<form data-form="fundPoolGoal"><input type="hidden" name="scope" value="'+esc(scope)+'">'+
@@ -5613,7 +5619,7 @@ if(type==='fundCategoryAdd'||type==='fundCategoryRename'){
  else renameFundCategory(Number(v.index),v.old_name,v.category_name);
  fundCategoryManage();return;
 }
-if(type==='fund'){v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on)||!clean('note')||clean('note').length>300)throw Error('基金紀錄日期、類型或備註不正確');const minor=fundAmountMinor(v.amount);await write('fund_transactions',inject({pet_id:p.id,kind:v.kind,amount_minor:minor,note:clean('note'),occurred_on:v.occurred_on}));await afterWrite((v.kind==='deposit'?'已存入 ':'已記錄支出 ')+formatMoney(minor));return}
+if(type==='fund'){if(form.dataset.fundScope!==fundEntryScope())throw Error(uiCopy('毛孩、帳號或幣別已切換，請重新開啟。','The pet, account or currency changed. Reopen this form.'));v.note=fundNote(v.kind,v.category||'',v.note);if(!['deposit','expense'].includes(v.kind)||!validRecordDate(v.occurred_on)||!clean('note')||clean('note').length>300)throw Error('基金紀錄日期、類型或備註不正確');const minor=v.kind==='expense'&&form._fundPrefillMinor?fundEditAmountMinor(v.amount,{amount_minor:form._fundPrefillMinor}):fundAmountMinor(v.amount);await write('fund_transactions',inject({pet_id:p.id,kind:v.kind,amount_minor:minor,note:clean('note'),occurred_on:v.occurred_on}));await afterWrite((v.kind==='deposit'?'已存入 ':'已記錄支出 ')+formatMoney(minor));return}
 if(type==='memorialWord'){
  if(!p||!isMemorialPet(p))throw Error('只有紀念模式的毛孩可以留言');if(!memorialWordsEditable(p))throw Error(isSharedPet(p)?'只有主照顧者可以留言':'雲端資料庫版本較舊，暫時不能保存');
  const text=String(v.text||'').replace(/\r\n?/g,'\n').trim();if(!text)throw Error('請先寫下想說的話');if(text.length>MEMORIAL_WORD_MAX)throw Error('每則最多 '+MEMORIAL_WORD_MAX+' 字');
@@ -6425,17 +6431,31 @@ function insightFundTop(){
 async function insightRepeatExpense(){
  const last=insightExpenses().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
  if(!last)throw Error(uiCopy('還沒有可參考的支出','No earlier expense to copy'));
- await insightBaseAction('fundExpense');insightFillExpense(last);
+ await handleAction('fundExpense');insightFillExpense(last);
 }
 function insightFillExpense(last){
  const form=document.querySelector('.modal form[data-form=fund]');if(!form)return;
- const f=fundParts(last),amount=Number(last.amount_minor)/100;
- if(Number.isInteger(amount))form.elements.amount.value=String(amount);
- const radio=[...form.querySelectorAll('input[name=category]')].find(x=>x.value===f.cat);if(radio)radio.checked=true;
- if(f.note)form.elements.note.value=f.note.slice(0,250);
+ const f=fundParts(last);
+ fillFundExpense(form,Number(last.amount_minor),f.cat,f.note);
  form.querySelector('[data-insight-repeat-note]')?.remove();
  const note=document.createElement('p');note.className='caption';note.dataset.insightRepeatNote='';note.textContent=uiCopy('已帶入上一筆（'+last.occurred_on+'），日期為今天，請確認後保存。','Filled from the last expense ('+last.occurred_on+'); the date is today. Check, then save.');form.prepend(note);
- form.elements.amount.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function fillFundExpense(form,minor,category,note,date){
+ if(!form||form.dataset.fundScope!==fundEntryScope())throw Error(uiCopy('請重新開啟這隻毛孩的支出表單。','Reopen the expense form for this pet.'));
+ const {amount,occurred_on}=form.elements;
+ form._fundPrefillMinor=minor;
+ if(minor%100){amount.step='0.01';amount.min='0.01';amount.inputMode='decimal'}
+ else{const decimal=petCurrency()==='USD';amount.step=decimal?'0.01':'1';amount.min=decimal?'0.01':'1';amount.inputMode=decimal?'decimal':'numeric'}
+ amount.value=String(minor/100);form.elements.note.value=String(note||'').slice(0,250);
+ const radios=[...form.querySelectorAll('input[name=category]')];
+ if(category&&!radios.some(r=>r.value===category)){
+  const template=document.createElement('template');template.innerHTML=fundCatChips(category);
+  form.querySelector('.fund-cats').replaceWith(template.content.querySelector('.fund-cats'));
+ }else radios.forEach(r=>{r.checked=r.value===category});
+ if(validDate(date))occurred_on.value=date;
+ for(const input of [amount,form.elements.note,occurred_on]){
+  input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));input.setCustomValidity('');
+ }
 }
 
 /* 5–8. Health tab: days since last of each kind, browse by kind, weight change, copy as template. */
@@ -6537,7 +6557,7 @@ function insightHomeButton(){return '<button type="button" class="button outline
 /* 14–16. Field shortcuts inside sheets: today/yesterday chips, amount chips, live character counts. */
 /* In-form shortcuts are role=button spans, not <button>: forms keep exactly their own buttons (submit
    detection, draft checks and existing "form X button" selectors stay unchanged). Enter/Space activate them. */
-function insightChip(text,label,key,value){const b=document.createElement('span');b.className='mini-button insight-chip';b.setAttribute('role','button');b.tabIndex=0;b.dataset[key]=value;b.textContent=text;if(label)b.setAttribute('aria-label',label);return b}
+function insightChip(text,label,key,value){const native=['insightAmount','quickCustom','insightFillLast'].includes(key),b=document.createElement(native?'button':'span');b.className='mini-button insight-chip';if(native)b.type='button';else{b.setAttribute('role','button');b.tabIndex=0;}b.dataset[key]=value;b.textContent=text;if(label)b.setAttribute('aria-label',label);return b}
 document.addEventListener('keydown',event=>{const t=event.target;if(t?.classList?.contains('insight-chip')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();t.click()}});
 function insightEnhanceSheet(sheet){
  if(!sheet||sheet.dataset.insightEnhanced)return;sheet.dataset.insightEnhanced='1';
@@ -6590,7 +6610,7 @@ function insightDecorate(){
  const screen=$('screen'),p=currentPet();if(!screen||!p)return;
  const head=screen.querySelector('.heading');if(!head||screen.querySelector('[data-insight-panel]'))return;
  const html=meta.tab==='fund'?insightFundPanel():meta.tab==='health'?insightHealthPanel():meta.tab==='walk'?insightWalkPanel():meta.tab==='home'?insightHomeButton():'';
- if(html)head.insertAdjacentHTML('afterend',html);
+ if(html)(meta.tab==='fund'?screen.querySelector('[data-fund-entry-actions]')||head:head).insertAdjacentHTML('afterend',html);
 }
 const insightBaseRender=render,insightBaseAction=handleAction,insightBaseSubmit=handleSubmit;
 const INSIGHT_ACTIONS={insightFundYear:insightFundYear,insightFundTop:insightFundTop,insightBudget:insightBudgetSheet,insightRepeatExpense:insightRepeatExpense,insightHealthKind:insightHealthKind,insightWeight:insightWeight,insightHealthCopy:insightHealthCopy,insightGoal:insightGoalSheet,insightActivityWeeks:insightActivityWeeks,insightActivityHours:insightActivityHours,insightOverview:insightOverview};
@@ -7021,7 +7041,7 @@ b13Paint=function(root){b14BasePaint(root);try{b14Dictation(root)}catch(e){insig
    Owner: ① warn before an expense takes the fund balance below zero (press save again to keep it);
    ② quick buttons on every number field — money ±100/300/500/800/1000 plus the owner's own quick amounts,
    and unit-appropriate values for weight, minutes, counts and days. Chips are role=button spans (see insightChip). */
-const B15_MONEY={fund:'amount',fundEdit:'amount',goal:'goal',petGroupFund:'amount',insightBudget:'budget'};
+const B15_MONEY={fund:'amount',fundEdit:'amount',goal:'goal',fundPoolGoal:'goal',petGroupFund:'amount',insightBudget:'budget'};
 const B15_SETS={minutes:[10,15,20,30,45,60],event_count:[1,2,3,5,10],repeat_interval:[2,3,7,14,30],cycle_days:[2,3,7,14,30],repeat_times:[1,2,3,4],cycle_times:[1,2,3,4],keep_days:[30,90,180,365,1095,3650]};
 const B15_STEPS={weight_kg:[0.1,0.5,1]};
 const B15_SKIP=new Set(['weekly_goal','voice_start_exact','voice_end_exact','custom_min','custom_max','microchip_no','otp_code','quick_amounts']);
@@ -7088,9 +7108,9 @@ const b15BaseAction=handleAction,b15BaseSubmit=handleSubmit;
 handleAction=async function(action,id,...rest){if(Object.hasOwn(B15_ACTIONS,action))return B15_ACTIONS[action](id);return b15BaseAction(action,id,...rest)};
 handleSubmit=async function(form,submitter){
  if(form.dataset.form==='quickAmounts'){const list=b15ParseList(form.elements.quick_amounts.value);b15SaveCustom(list);close();render();toast(list.length?uiCopy('已儲存快捷金額 '+list.map(b15Num).join('、'),'Quick amounts saved: '+list.map(b15Num).join(', ')):uiCopy('已清除自訂快捷金額','Custom quick amounts cleared'),'success');return}
- const before=B15_FUND_FORMS.has(form.dataset.form)&&currentPet()?moneyBalance():null;
+ const before=B15_FUND_FORMS.has(form.dataset.form)&&currentPet()?fundSavings().balance:null,scope=fundEntryScope();
  const r=await b15BaseSubmit(form,submitter);
- if(before!==null)try{b15OverspendNote(before)}catch(e){insightReport(e)}
+ if(before!==null&&scope===fundEntryScope())try{b15OverspendNote(before)}catch(e){insightReport(e)}
  return r;
 };
 const b15InsightPanel=insightFundPanel;insightFundPanel=function(){return b15InsightPanel().replace(/<\/div>$/,'<button type="button" class="button outline wide" data-action="quickAmounts">⚡ '+esc(uiCopy('自訂快捷金額','Your quick amounts'))+'</button></div>')};
@@ -7147,7 +7167,7 @@ function b17Notice(title,text,actions=[]){
  const x=document.createElement('button');x.type='button';x.className='mini-button fund-notice-close';x.dataset.fundNoticeClose='1';x.textContent=uiCopy('✕ 關閉','✕ Close');x.setAttribute('aria-label',uiCopy('關閉提醒','Close reminder'));x.addEventListener('click',b17CloseNotice);btns.append(x);
  n.append(body,btns);document.body.append(n);b17NoticeTimer=setTimeout(b17CloseNotice,3000);return n}
 b15OverspendNote=function(before){
- const after=moneyBalance();if(!(before>=0&&after<0))return;
+ const after=fundSavings().balance;if(!(before>=0&&after<0))return;
  const nb=v=>formatMoney(v).replace('-','-⁠');
  b17Notice(uiCopy('⚠️ 支出已超過基金餘額','⚠️ Spending is over the fund balance'),uiCopy('餘額變成 '+nb(after)+'。需要的話記得補存入。','The balance is now '+nb(after)+'. Add a deposit if needed.'),[[uiCopy('＋ 補存入','＋ Add deposit'),()=>handleAction('fundDeposit'),'fund-notice-deposit']]);
 };
@@ -7170,7 +7190,7 @@ readCloudTable=function(client,table){
  return b17BaseRead(client,table)};
 /* Batch 17 part 3 (UX): put each tab's main job first. The insight panels moved below the balance/actions (fund),
    the timer (walk), the record buttons (health) and the pet card (home), so daily entry needs no scrolling. */
-const B17_AFTER={fund:'.two-buttons',walk:'.walk-circle',health:'.two-buttons',home:'.pet-overview'};
+const B17_AFTER={fund:'[data-fund-savings]',walk:'.walk-circle',health:'.two-buttons',home:'.pet-overview'};
 function b17Reorder(){
  const screen=$('screen'),panel=screen?.querySelector(':scope>[data-insight-panel]');if(!panel||panel.dataset.b17Moved)return;
  const sel=B17_AFTER[meta.tab];if(!sel)return;
@@ -8015,7 +8035,8 @@ try{const st=dpRead().start;if(st!=='home'&&meta.tab==='home')meta.tab=st}catch{
 /* ======================= Claude batch 23b: month summary and per-pet spending (owner picks P8/P9) ======================= */
 function fsMonthTotal(rows,month){return rows.filter(r=>insightMonthKey(r.occurred_on)===month).reduce((s,r)=>s+Number(r.amount_minor||0),0)}
 function fsPrevMonth(month){const [y,m]=month.split('-').map(Number);return m===1?(y-1)+'-12':y+'-'+String(m-1).padStart(2,'0')}
-function fsSummary(){const p=currentPet();if(!p)return '';const month=insightMonthKey(localDate()),rows=insightExpenses(),now=fsMonthTotal(rows,month),prev=fsMonthTotal(rows,fsPrevMonth(month)),diff=now-prev,cur=petCurrency(p);
+function fsExpenses(savings=fundSavings()){return savings.rows.filter(r=>r.kind==='expense'&&validDate(String(r.occurred_on)))}
+function fsSummary(){const p=currentPet();if(!p)return '';const savings=fundSavings(p),month=insightMonthKey(localDate()),rows=fsExpenses(savings),now=fsMonthTotal(rows,month),prev=fsMonthTotal(rows,fsPrevMonth(month)),diff=now-prev,cur=savings.cur;
  const vs=!prev?uiCopy('上個月沒有支出','No spending last month'):diff===0?uiCopy('和上月一樣','Same as last month'):uiCopy('較上月 '+(diff>0?'+':'−')+formatMoney(Math.abs(diff),cur),(diff>0?'+':'−')+formatMoney(Math.abs(diff),cur)+' vs last month');
  const cats={};rows.filter(r=>insightMonthKey(r.occurred_on)===month).forEach(r=>{const c=fundParts(r).cat||uiCopy('其他','Other');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)});
  const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5);
@@ -8025,7 +8046,7 @@ function fsSummary(){const p=currentPet();if(!p)return '';const month=insightMon
  }
  const pets=meta.state.pets.filter(x=>petCurrency(x)===cur&&fundPetOwned(x));
  const per=pets.map(x=>[x,totals.get(x.id)||0]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),perTotal=per.reduce((sum,[,v])=>sum+v,0);
- return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月總覽','This month at a glance'))+'</h3><p class="caption">'+esc(uiCopy(p.name+' 本月支出',p.name+'’s spending this month'))+'</p><div class="fs-total"><strong>'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(!prev?'none':diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
+ return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月總覽','This month at a glance'))+'</h3><p class="caption">'+esc(savings.combined?uiCopy('合併本月支出','Combined spending this month'):uiCopy(p.name+' 本月支出',p.name+'’s spending this month'))+'</p><div class="fs-total"><strong>'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(!prev?'none':diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
   (top.length?'':'<p class="caption">'+esc(uiCopy('本月還沒有支出','No spending yet this month'))+'</p>')+
   (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('各毛孩本月支出','Monthly spending by pet'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(x.name)+(isMemorialPet(x)?' <small>'+esc(uiCopy('（紀念）','(In memory)'))+'</small>':'')+'</span><span>'+esc(formatMoney(v,cur))+'</span><span class="fs-track" aria-hidden="true"><i style="width:'+Math.round(v/perTotal*100)+'%"></i></span></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.some(x=>petCurrency(x)!==cur)?'<p class="caption">'+esc(uiCopy('只比較相同幣別的支出','Only spending in the same currency is compared'))+'</p>':''):'')+'</div>'}
 const fsBasePanel=insightFundPanel;
@@ -8111,10 +8132,13 @@ const FT_WD=[['日','Sun'],['一','Mon'],['二','Tue'],['三','Wed'],['四','Thu
 function ftWhen(t){if(t.repeat==='none'||!t.start)return '';const [y,m,d]=t.start.split('-').map(Number),wd=FT_WD[new Date(y,m-1,d).getDay()];
  const base=t.repeat==='week'?uiCopy('每週'+wd[0],'Every '+wd[1]):t.repeat==='month'?uiCopy('每月 '+d+' 日'+(d>28?'（小月為月底）':''),'Monthly on day '+d+(d>28?' (month end in short months)':'')):uiCopy('每年 '+m+'/'+d,'Yearly on '+m+'/'+d);
  return base+' '+t.time+uiCopy('・'+(t.count?'共 '+t.count+' 次':'不限次數'),' · '+(t.count?t.count+' times':'no end'))}
-async function ftUse(id){const [tid,occ]=String(id||'').split('|');const t=ftList().find(x=>x.id===tid);if(!t)return;close();await handleAction('fundExpense');const f=document.querySelector('.modal form[data-form=fund]');if(!f)return;
- f.elements.amount.value=String(t.amount);if(f.elements.note)f.elements.note.value=t.name;if(t.category){const r=[...f.querySelectorAll('input[name=category]')].find(e=>e.value===t.category);if(r)r.checked=true}
- if(occ&&validDate(occ)&&f.elements.occurred_on)f.elements.occurred_on.value=occ;
- [...f.elements].forEach(e=>e.dispatchEvent(new Event('input',{bubbles:true})));toast(uiCopy('已帶入「'+t.name+'」，確認後按保存','Filled in “'+t.name+'”; check it and press Save'),'info')}
+async function ftUse(id){
+ const [tid,occ]=String(id||'').split('|'),scope=fundEntryScope(),t=ftList().find(x=>x.id===tid);
+ if(!t)throw Error(uiCopy('找不到目前毛孩的支出捷徑，請重新整理基金頁。','This pet’s expense shortcut could not be found. Refresh the fund page.'));
+ await handleAction('fundExpense');
+ if(scope!==fundEntryScope())throw Error(uiCopy('目前毛孩或幣別已變更，請重新開啟。','The pet or currency changed. Reopen the expense form.'));
+ fillFundExpense(document.querySelector('.modal form[data-form=fund]'),ftMinor(t),t.category,t.name,occ);
+ toast(uiCopy('已帶入「'+t.name+'」，確認後按保存','Filled in “'+t.name+'”; check it and press Save'),'info')}
 function ftCats(){return [...new Set([...FUND_CATS.map(([c])=>c),...insightExpenses().map(r=>fundParts(r).cat).filter(Boolean)])].slice(0,16)}
 function ftSheet(editId){const p=currentPet();if(!p)return;const list=ftList(),e=list.find(x=>x.id===editId)||null,rep=e?.repeat||'none',cats=ftCats(),cat=e?.category||'';
  const radio=(name,val,label,on)=>'<label class="cp-opt"><input type="radio" name="'+name+'" value="'+esc(val)+'"'+(on?' checked':'')+'><span>'+esc(label)+'</span></label>';
@@ -8382,7 +8406,7 @@ function n24GoalEta(){const p=currentPet(),{goal,balance:bal,cur,rows:transactio
  const months=Math.ceil((goal-bal)/monthly);if(months>240)return uiCopy('照最近的速度，要超過 20 年才會達成目標。','At the recent pace the goal is more than 20 years away.');
  const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+months);
  return uiCopy('照最近 '+span+' 天的速度（每月淨存入約 '+formatMoney(monthly,cur)+'），大約 '+d.getFullYear()+' 年 '+(d.getMonth()+1)+' 月達成目標。這只是估算。','At the pace of the last '+span+' days (about '+formatMoney(monthly,cur)+' net a month) you reach the goal around '+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'. This is only an estimate.')}
-function n24FundPaint(s){const p=currentPet();if(!p)return;const cur=petCurrency(p),today=localDate(),month=insightMonthKey(today),exps=insightExpenses();
+function n24FundPaint(s){const p=currentPet();if(!p)return;const cur=petCurrency(p),today=localDate(),month=insightMonthKey(today),exps=fsExpenses();
  const gb=s.querySelector('[data-action=fundGoal]');if(gb&&!gb.parentElement.querySelector('[data-goal-eta]')){const t=n24GoalEta();if(t){const el=document.createElement('p');el.className='caption';el.dataset.goalEta='';el.textContent=t;gb.before(el)}}
  /* N3 */
  const tot=s.querySelector('[data-fund-summary] .fs-total');if(tot&&!s.querySelector('[data-fs-week]')&&fsMonthTotal(exps,month)>0){   /* nothing spent this month: the summary already says so, no extra zero line */const back=(new Date(today+'T12:00:00').getDay()-(dpRead().week==='mon'?1:0)+7)%7,start=addDays(today,-back),wk=n24Sum(exps.filter(r=>r.occurred_on>=start&&r.occurred_on<=today)),td=n24Sum(exps.filter(r=>r.occurred_on===today));

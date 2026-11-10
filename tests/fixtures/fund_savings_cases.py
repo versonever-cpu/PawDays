@@ -9,7 +9,7 @@ def run_fund_savings_cases(pw, root):
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.evaluate("""() => {
-          const date=localDate(),stamp=new Date().toISOString();
+          const date=localDate(),stamp=new Date(Date.now()-60000).toISOString();
           meta.state.pets=Array.from({length:9},(_,i)=>({
             id:'savings-'+i,name:i===8?'紀念毛孩名字很長也要顯示完整第九隻':'毛孩 '+(i+1),
             species:i%2?'dog':'cat',joined_on:'2024-01-01',
@@ -57,19 +57,25 @@ def run_fund_savings_cases(pw, root):
         save_goal('goal', '1234')
         assert page.evaluate('currentPet().fund_target_minor') == 123400
         mode('combined')
-        expect(savings.locator('.figure')).to_have_text('NT$900')
-        save_goal('fundPoolGoal', '2000')
-        expect(savings).to_contain_text('NT$2,000')
-        expect(savings.locator('.stat')).to_contain_text('45%')
-        expect(page.locator('[data-fund-summary]')).to_contain_text('各毛孩本月支出')
+        expect(savings.locator('.figure')).to_have_text('NT$2,250')
+        save_goal('fundPoolGoal', '4000')
+        expect(savings).to_contain_text('NT$4,000')
+        expect(savings.locator(':scope > .stat')).to_contain_text('56%')
+        summary = page.locator('[data-fund-summary]')
+        expect(summary).to_contain_text('各毛孩本月支出')
+        expect(summary.locator('.fs-total strong')).to_have_text('NT$250')
+        expect(summary.locator('[data-fs-week]')).to_contain_text('今天 NT$250')
+        savings.locator('[data-fund-contributors] summary').click()
+        expect(savings.locator('[data-fund-contributors] .stat')).to_have_count(6)
+        expect(savings.locator('[data-fund-contributors]')).to_contain_text('毛孩 7')
         bars = page.locator('[data-fs-pets] .fs-track i').evaluate_all(
             'bars=>bars.map(bar=>bar.getBoundingClientRect().width/bar.parentElement.getBoundingClientRect().width)')
         assert len(bars) == 6 and max(bars) < 1 and max(bars) > min(bars), bars
 
         switch_pet(4)
-        expect(savings.locator('.figure')).to_have_text('US$990.00')
-        save_goal('fundPoolGoal', '1700.25')
-        expect(savings).to_contain_text('US$1,700.25')
+        expect(savings.locator('.figure')).to_have_text('US$1,800.00')
+        save_goal('fundPoolGoal', '2700.25')
+        expect(savings).to_contain_text('US$2,700.25')
         # A late form can't write into a new pet, even if the currency matches.
         page.locator('#screen [data-action=fundGoal]').click()
         rejected = page.evaluate("""async()=>{
@@ -77,7 +83,7 @@ def run_fund_savings_cases(pw, root):
           meta.currentPet='savings-5';
           try{await handleSubmit(form);return false}catch{return true}finally{close()}
         }""")
-        assert rejected and page.evaluate('fundSavingsPrefs().goals.USD') == 170025
+        assert rejected and page.evaluate('fundSavingsPrefs().goals.USD') == 270025
         page.reload()
         tab('fund')
         expect(savings).to_have_attribute('data-fund-savings', 'combined')
@@ -87,10 +93,10 @@ def run_fund_savings_cases(pw, root):
             page.emulate_media(color_scheme=theme)
             for i in range(9):
                 switch_pet(i)
-                combined = i < 6
+                combined = True
                 expect(savings).to_have_attribute('data-fund-savings', 'combined' if combined else 'separate')
                 want = page.evaluate("""([i,combined])=>{
-                  const p=currentPet(),cur=petCurrency(p),amount=combined?(i<4?90000:99000):(i+1)*9000;
+                  const p=currentPet(),cur=petCurrency(p),amount=cur==='TWD'?225000:180000;
                   return formatMoney(amount,cur)
                 }""", [i, combined])
                 expect(savings.locator('.figure')).to_have_text(want)
@@ -118,13 +124,13 @@ def run_fund_savings_cases(pw, root):
         switch_pet(1)
         expect(savings).to_contain_text('NT$2,000')
         mode('combined')
-        expect(savings.locator('.figure')).to_have_text('NT$900')
+        expect(savings.locator('.figure')).to_have_text('NT$2,250')
         page.locator('#screen [data-action=fundDeposit]').click()
         form = page.locator('form[data-form=fund]')
         form.locator('[name=amount]').fill('20')
         form.locator('button:not([type=button])').click()
         expect(form).to_have_count(0)
-        expect(savings.locator('.figure')).to_have_text('NT$920')
+        expect(savings.locator('.figure')).to_have_text('NT$2,270')
         assert page.evaluate("meta.state.fund_transactions.at(-1).pet_id") == 'savings-1'
         assert page.evaluate("meta.state.fund_transactions.length") == 19
 
@@ -136,10 +142,78 @@ def run_fund_savings_cases(pw, root):
         }""")
         expect(savings).to_have_attribute('data-fund-savings', 'separate')
         mode('combined')
-        expect(savings.locator('.figure')).to_have_text('NT$830')
+        expect(savings.locator('.figure')).to_have_text('NT$2,180')
         assert page.evaluate('fundSavingsPrefs().goals.TWD') == 0
         page.evaluate("meta.user={id:'a-second-fake-owner'};render()")
         expect(savings).to_have_attribute('data-fund-savings', 'separate')
+        page.evaluate("""()=>{
+          meta.mode='guest';meta.user=null;
+          b15SaveCustom([1250,1750]);
+          const today=localDate();
+          meta.state.pets.forEach((p,i)=>{
+            const amount=petCurrency(p)==='USD'||i===2?'45.25':'45';
+            const saved={id:'saved-'+i,name:'常用支出 '+i,amount,category:'舊分類驗收',repeat:'none',created:today};
+            const recurring={id:'due-'+i,name:'到期支出 '+i,amount:'30',category:'用品',repeat:'month',start:addDays(today,-2),time:'00:00',count:1,created:today};
+            ftSave([saved,recurring],p);
+          });
+          saveGuest();render();
+        }""")
+        for i in range(9):
+            switch_pet(i)
+            amount_minor = 4525 if i in (2, 4, 5, 8) else 4500
+            balance = page.evaluate('fundSavings().balance')
+            count = page.evaluate('meta.state.fund_transactions.length')
+            page.locator('#screen [data-action=fundExpense]').click()
+            form = page.locator('.modal form[data-form=fund]')
+            amount = form.locator('[name=amount]')
+            quick = form.locator('[data-quick-for=amount]')
+            expect(quick).to_have_count(1)
+            total = 0
+            for n in (100, 300, 500, 800, 1000, 1250, 1750):
+                button = quick.locator(f'button[data-insight-amount="{n}"]')
+                if n == 100:
+                    button.press('Enter')
+                else:
+                    button.click()
+                total += n
+                expect(amount).to_have_value(str(total))
+            for n in (1750, 1250, 1000, 800, 500, 300, 100):
+                quick.locator(f'button[data-insight-amount="-{n}"]').click()
+                total -= n
+                expect(amount).to_have_value(str(total) if total else '')
+            quick.locator('button[data-insight-amount="100"]').click()
+            quick.locator('button[data-insight-amount="0"]').click()
+            expect(amount).to_have_value('')
+            page.evaluate('close()')
+            page.locator(f'#screen .ft-chips [data-action=ftUse][data-id=saved-{i}] .money-neg').click()
+            expect(form.locator('[name=amount]')).to_have_value(str(amount_minor/100).removesuffix('.0'))
+            expect(form.locator('[name=note]')).to_have_value(f'常用支出 {i}')
+            expect(form.locator('[name=category]:checked')).to_have_value('舊分類驗收')
+            assert page.evaluate('meta.state.fund_transactions.length') == count
+            form.locator('button.button.wide:not([type=button])').click()
+            expect(form).to_have_count(0)
+            saved = page.evaluate('meta.state.fund_transactions.at(-1)')
+            assert (saved['pet_id'], saved['amount_minor'], saved['kind']) == (f'savings-{i}', amount_minor, 'expense')
+            after_saved = balance-amount_minor
+            assert page.evaluate('fundSavings().balance') == after_saved
+            expect(savings.locator('.figure')).to_have_text(page.evaluate('amount=>formatMoney(amount)', after_saved))
+            page.locator('#screen [data-action=insightRepeatExpense]').click()
+            expect(form.locator('[name=amount]')).to_have_value(str(amount_minor/100).removesuffix('.0'))
+            expect(form.locator('[name=note]')).to_have_value(f'常用支出 {i}')
+            page.evaluate('close()')
+            page.locator('#screen [data-action=fundExpense]').click()
+            form.locator('button[data-insight-fill-last]').click()
+            expect(form.locator('[name=amount]')).to_have_value(str(amount_minor/100).removesuffix('.0'))
+            page.evaluate('close()')
+            page.locator('#screen .ft-due [data-action=ftUse]').click()
+            expect(form.locator('[name=amount]')).to_have_value('30')
+            expect(form.locator('[name=occurred_on]')).to_have_value(page.evaluate('addDays(localDate(),-2)'))
+            form.locator('button.button.wide:not([type=button])').click()
+            expect(form).to_have_count(0)
+            after_due = after_saved-3000
+            assert page.evaluate('fundSavings().balance') == after_due
+            expect(savings.locator('.figure')).to_have_text(page.evaluate('amount=>formatMoney(amount)', after_due))
+            expect(page.locator('#screen .ft-due')).to_have_count(0)
         page.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()")
         expect(savings.get_by_text('Save separately')).to_be_visible()
         expect(page.locator('[data-fund-summary]')).to_contain_text('Monthly spending by pet')
