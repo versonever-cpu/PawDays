@@ -67,7 +67,10 @@ with tempfile.TemporaryDirectory() as td:
                 bad=ev(ROWS,SEL);assert not bad,(w,bad);ev("close()")
             # 4. turning the phone narrower re-balances an open sheet
             page.set_viewport_size({'width':390,'height':844});go(A,'health');page.locator('#screen [data-action=addHealth]').first.click();page.wait_for_selector('.modal [data-b19-kinds] [data-b19-pick]')
-            page.set_viewport_size({'width':320,'height':844});page.wait_for_timeout(250);bad=ev(ROWS,SEL);assert not bad,('resize',bad)
+            for width in (320, 430, 390, 320):
+                page.set_viewport_size({'width':width,'height':844})
+                page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+                bad=ev(ROWS,SEL);assert not bad,('resize',width,bad)
             # repainting leaves one set of chips with the same layout
             before=ev("document.querySelector('.modal [data-b19-kinds]').innerHTML");ev("b13Paint(document)");assert ev("document.querySelectorAll('.modal [data-b19-kinds]').length")==1 and ev("document.querySelector('.modal [data-b19-kinds]').innerHTML")==before
             ev("close()")

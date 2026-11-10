@@ -9150,7 +9150,19 @@ const s28BaseAction=handleAction;handleAction=async function(action,id,...rest){
    (5 → 3+2, 7 → 4+3), every row fills the width, and text is centred both ways. Layout only. ===== */
 /* .batch-chips:not(.fund-cats): Codex's observation status chips (layout only); .fund-cats sits in Codex's locked fund form and is left alone */
 const EQ_SEL='.b19-seg,.insight-chips,.cp-opts,.quick-minutes,.two-buttons,.batch-chips:not(.fund-cats)';
-const eqSeen=new WeakSet();let eqRO=null;
+const eqSeen=new WeakSet(),eqPending=new Set();let eqRO=null,eqFrame=0;
+function eqAfterResize(entries){
+ for(const {target} of entries)eqPending.add(target);
+ if(eqFrame)return;
+ // Measuring and resizing chips during ResizeObserver delivery can trigger a loop in WebKit.
+ eqFrame=requestAnimationFrame(()=>{
+  eqFrame=0;
+  for(const group of eqPending){
+   if(group.isConnected)try{eqFit(group)}catch(e){insightReport(e)}
+  }
+  eqPending.clear();
+ });
+}
 function eqFit(g){const all=[...g.children].filter(k=>!k.hidden&&(k.classList.contains('quick-break')||getComputedStyle(k).display!=='none'));const kids=all.filter(k=>!k.classList.contains('quick-break'));const n=kids.length;if(n<2){g.classList.remove('eq-rows');return}
  const cs=getComputedStyle(g),W=g.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);if(W<=0)return;
  const key=n+':'+Math.round(W)+':'+kids.map(k=>k.textContent.length).join(',');if(g.dataset.eq===key)return;g.dataset.eq=key;g.classList.add('eq-rows');
@@ -9161,7 +9173,7 @@ function eqFit(g){const all=[...g.children].filter(k=>!k.hidden&&(k.classList.co
  for(const seg of segs.filter(x=>x.length)){const m=seg.length,cols=Math.min(m,fit),rows=Math.ceil(m/cols),base=Math.floor(m/rows),extra=m%rows;let i=0;
   for(let r=0;r<rows;r++){const k=base+(r<extra?1:0);for(let j=0;j<k;j++,i++){seg[i].style.flex='0 0 calc((100% - '+(k-1)*8+'px) / '+k+')';seg[i].style.maxWidth=''}}}}
 function eqPaint(){const groups=document.querySelectorAll('#screen :is('+EQ_SEL+'),.modal :is('+EQ_SEL+')');if(!groups.length)return;
- if(!eqRO&&typeof ResizeObserver==='function')eqRO=new ResizeObserver(es=>{for(const e of es)try{eqFit(e.target)}catch{}});
+ if(!eqRO&&typeof ResizeObserver==='function')eqRO=new ResizeObserver(eqAfterResize);
  groups.forEach(g=>{if(!eqSeen.has(g)){eqSeen.add(g);eqRO?.observe(g)}eqFit(g)})}
 const eqBasePaint=b13Paint;b13Paint=function(root){eqBasePaint(root);try{eqPaint()}catch(e){insightReport(e)}};
 (function(){if(document.getElementById('eq-css'))return;const s=document.createElement('style');s.id='eq-css';s.textContent=
