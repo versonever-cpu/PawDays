@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     page.locator('[data-action=fundDeposit]').click()
     page.locator('[name=amount]').fill('500')
     page.locator('[name=note]').fill('醫療基金')
-    page.locator('form[data-form=fund] button').click()
+    page.locator('form[data-form=fund] button.button.wide').click()
     page.wait_for_timeout(80)
     assert 'NT$500' in page.locator('.figure').inner_text()
     page.locator('.tabbar [data-tab=walk]').click()

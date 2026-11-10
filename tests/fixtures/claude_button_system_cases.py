@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as td:
             # one framed panel per group: small title, the 'add record' row inside the observation panel, no frame per cell
             assert ev("document.querySelector('[data-cl-tools=obs] .cl-panel-title').textContent")=='觀察工具'
             assert ev("!!document.querySelector('[data-cl-tools=obs] > [data-action=recordRecommendations].cl-row')")
-            assert ev("document.querySelectorAll('#screen :is([data-cl-tools=top],[data-cl-tools=obs])').length")==2 and ev("document.querySelectorAll('#screen [data-cl-tools=health] .cl-tile').length")==2
+            assert ev("document.querySelectorAll('#screen :is([data-cl-tools=top],[data-cl-tools=obs])').length")==2 and ev("document.querySelectorAll('#screen [data-cl-tools=health] .cl-tile').length")==3
             assert page.locator('#screen [data-cl-tools=top] [data-action=vetSummary] .cl-ic').inner_text().strip()=='🩺'
             assert page.locator('#screen [data-cl-tools=obs] [data-action=trackerSettings]').inner_text().endswith('管理追蹤')
             assert page.locator('#screen [data-cl-tools=obs] :is([data-action=customTrackers],[data-action=observationTemplateManage])').count()==0

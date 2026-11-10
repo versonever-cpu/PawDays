@@ -78,12 +78,12 @@ with sync_playwright() as pw:
  page.locator('[data-action=fundDeposit]').click()
  page.locator('form[data-form=fund] [name=amount]').fill('500')
  page.locator('form[data-form=fund] [name=note]').fill('起始基金')
- page.locator('form[data-form=fund] button').click()
+ page.locator('form[data-form=fund] button.button.wide').click()
  assert 'NT$500' in page.locator('.figure').inner_text()
  page.locator('[data-action=editFund]').click()
  page.locator('form[data-form=fundEdit] [name=amount]').fill('750')
  page.locator('form[data-form=fundEdit] [name=kind]').select_option('expense')
- page.locator('form[data-form=fundEdit] button').click()
+ page.locator('form[data-form=fundEdit] button[type=submit]').click()
  assert '-NT$750' in page.locator('.figure').inner_text()
  assert len(page.evaluate('JSON.parse(window.__store["pawdays-v2-guest"]).state.fund_transactions'))==1
  assert not errs,errs
