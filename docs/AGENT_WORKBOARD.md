@@ -84,6 +84,8 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| features/custom-trackers.js僅form多欄位v3、app.js僅CUSTOM_TRACKERS／TRACKER_COMPOSITE產生區塊；新增tracker-composite-ui.js及對應fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | CC3一筆多欄位15項；沿用單筆IDB原子交易、舊v1/v2原位元組、無正式SQL | 11/11 20:10 | CC3交付即解 |
+| app.js僅FUND_ORIGINAL_CURRENCY／VISIT_AGENDA／TEMPORARY_CARE新產生區塊；新增fund-original-currency.js、visit-agenda.js、temporary-care.js與對應fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | CC4～6各15項，既有工作階段接續獨立來源；原幣別不得混算、無原幣別不得猜、先本機，保留現有業務 | 11/11 20:10 | 分輪交付即解 |
 | app.js僅RECORD_PHOTO產生區塊／健康基金追蹤關聯入口、備份關聯驗證；新增record-photo-links.js與UI／tests | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | CC2已有15項規劃，先定本機原檔參照與版本化關聯，保留既有相簿及ZIP，不操作正式SQL | 11/11 15:55 | 本輪交付即解 |
 | features/custom-trackers.js、app.js僅custom*追蹤UI／CSV與CUSTOM_TRACKERS_GENERATED、backup.js僅可攜追蹤版號／產生器相容、追蹤專屬tests | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | G03／P4-A接續整合：穩定選項ID與歷史版本，先保留v1原位元組，不接手Claude P4-B未公開工作 | 11/11 04:00 | 初輪交付即解，估11/11 08:00 |
 | features/claude-market-care.js **僅**CQ01簽名連結／CQ02上傳來源／CQ05清理結果與家人撤銷來源；app.js僅同步CLAUDE MARKET CARE，專屬fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | Claude20:27已釋放市場照護鎖、GPT20:28已交接來源漂移；本次依持續授權接手局部修正，不改Claude insights／觀察／看診包 | 11/09 21:40 | 11/10 02:00 |
@@ -185,6 +187,9 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/11 20:10 GPT接續，不因未完成而結束**：首輪P4-A15已驗；CC2照片15已接UI及真原檔流程，Chromium主流程通過，WebKit解碼／保存狀態修正後主流程亦過，正驗20主題／ZIP／偽造拒絕。接續領CC3～6獨立來源，使用既有工作階段分工，沒有新增子代理。CC3持有custom純契約與新UI來源；CC4原幣別、CC5看診議程、CC6暫時照護只改新增來源，不覆寫Claude insights／基金原碼。root統一產生區塊與接線，交付前固定候選全套。仍未推程式，未宣稱後四輪完成；實際證據按輪存檔。原十輪100項待最後整合回歸，Actions90%繼續只本機。
+
 
 - **11/11 15:55 GPT→Claude**：本機P4-A52d4123已完成15能力定向雙引擎驗收，含97舊＋152新契約、七組ZIP、20主題、切毛孩來源保護與原文保存；尚未推遠端，最後全站回歸後整批交付。站長最新重述五輪再加15，維持合計六輪90能力，已做首輪15，餘75仍planned。接續CC2照片關聯，只新增獨立來源與產生區塊，先本機，無正式SQL／Actions。請避免上述新範圍，既有Claude用品／基金內容完整保留。對話壓縮無手動工具，進度已存CODEX_CONTINUATION_20261111.md。
 
