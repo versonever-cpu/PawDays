@@ -8,7 +8,8 @@ function rejects(fn,pattern){checks++;assert.throws(fn,pattern)}
 function ok(value,message){checks++;assert.ok(value,message)}
 function equal(a,b){checks++;assert.deepEqual(a,b)}
 const pet=()=>CT.pet(state,'p1'),definition=id=>pet().definitions.find(d=>d.id===id),row=id=>pet().records.find(r=>r.id===id);
-for(const [kind,label]of Object.entries(CT.TYPES))run('define','d-'+kind,0,def(label,kind));
+// Preserve the legacy four-type fixture; choice definitions require their own options.
+for(const kind of ['number','check','time','text'])run('define','d-'+kind,0,def(CT.TYPES[kind],kind));
 run('define','other-owner-pet',0,def('數值'), 'p2');
 equal(pet().definitions.length,4);equal(CT.pet(state,'p2').definitions.length,1);
 const zero=run('record','zero',1,{tracker_id:'d-number',definition_version:1,event:event(0)});
@@ -70,3 +71,7 @@ run('record','negative',1,{tracker_id:'fraction',definition_version:1,event:even
 equal(CT.scopeKey('guest',null),'pawdays-custom-trackers:["guest",null]');ok(CT.scopeKey('cloud','u1')!==CT.scopeKey('cloud','u2'));rejects(()=>CT.scopeKey('guest','u1'));rejects(()=>CT.scopeKey('cloud',null));
 console.log('PASS C10 separate portable block, strict forged-payload rejection, receipt exclusion and safe version/unit/zone-preserving CSV');
 console.log('PASS custom tracker contract: '+checks+' assertions across the ten assigned tasks');
+
+// P4 choice uses its own definitions; every legacy assertion above remains intact.
+require("./fixtures/p4_choice_contract_cases.cjs");
+require("node:child_process").execFileSync(process.execPath,["scripts/sync_tracker_choice_ui.cjs","--check"],{stdio:"inherit"});

@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 143 個測試檔；CI 執行 142 個，其中 92 個也在 WebKit（Safari 引擎）執行；只在本機執行 1 個。
+共 144 個測試檔；CI 執行 143 個，其中 92 個也在 WebKit（Safari 引擎）執行；只在本機執行 1 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -18,6 +18,7 @@
 | check_patch_rollbacks_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_documents_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_groups_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_pet_profile_keys_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | — |
 | check_prod_order_v33_v35_v40_v39_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_record_archive_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_rls_rollback_script_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |

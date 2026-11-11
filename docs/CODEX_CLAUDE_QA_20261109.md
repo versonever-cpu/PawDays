@@ -66,6 +66,22 @@
 - 家人給藥確認固定原log ID、狀態、記錄者、日期、時段、revision與時間；失效時停止原toggle，避免缺log分支新增taken。自己／guest仍保留一鍵復原。Keep、X、Escape、背景取消回到原完整待辦session與完成區展開狀態、焦點。後端跨裝置條件刪除／CAS仍屬未驗收限制。
 - Google綁定先固定來源，傳`skipBrowserRedirect:true`避免SDK在await回傳前自動跳頁；回應後重驗原帳號／畫面，驗HTTPS與無URL帳密才發出明確導頁。沒有毛孩的雲端帳號也可顯示與使用綁定入口。假導頁不等於真正Google授權。
 
-`tests/fixtures/claude_market_care_cases.py`保留11項正常與失敗流程，使用`pawdays-synthetic-acceptance.pdf`真實可讀的一頁合成PDF；末尾呼叫`claude_market_care_races.py`，涵蓋22組延遲回應／實際控制項案例：簽名URL關閉、換寵、換帳號、晚到錯誤；準備期改輸入、換帳號、替換同屬性File；upload在途換帳號；清理失敗文字；四種家人紀錄失效；Keep／X／Escape／背景回待辦；Google準備期換帳號、回應期換帳號或關閉、非HTTPS拒絕及零毛孩帳號。
+`tests/fixtures/claude_market_care_cases.py`保留11項正常與失敗流程，使用`pawdays-synthetic-acceptance.pdf`真實可讀的一頁合成PDF；末尾呼叫`claude_market_care_races.py`，最新整合涵蓋26組延遲回應／實際控制項案例：簽名URL關閉、換寵、換帳號、晚到錯誤；準備期改輸入、換帳號、替換同屬性File；upload在途換帳號；清理失敗文字；四種家人紀錄失效；Keep／X／Escape／背景回待辦；Google準備期換帳號、回應期換帳號或關閉、非HTTPS拒絕及零毛孩帳號。
 
-執行狀態：兩引擎最終版本測試進行中，尚未以此段文字宣告通過。實際結果將在執行完成後補入；正式Auth、iPhone與雲端PDF驗收仍未完成。
+執行狀態：11/11整合最新develop後，兩引擎專屬測試均已完成並通過，詳見下節；正式Auth、iPhone與雲端PDF驗收仍未完成。
+
+
+## 2026-11-11 最新develop整合與本機實測
+
+整合基準為`44043ca`（保留最新develop `d5c5f51` 的基金與Claude用品／年齡／常用品修正）。五處market-care衝突採局部三方整合，不以舊檔覆蓋；保留用品到期的`supNextExpiry`與`supplyOpen`掛點、最新近期待辦標籤。
+
+- 原來源世代／表單／File／畫面防護、Google手動導向與零毛孩帳號、家人原log指紋核對皆保留。
+- 合併後移除上傳分支中無對應定義的舊`still()`／`changed()`呼叫。帳號變更後不再用替換帳號發出insert或cleanup，已開始upload的孤立原檔仍需後端核對。
+- `mcRemoved`同時要求Storage沒有error且回傳非空移除結果。insert失敗清理與刪除都採同一判定；刪除再核對cleanup-confirm RPC error。不把空結果或RPC失敗說成完全清理，也不宣稱尚未驗證的背景重試必會執行。
+- 假client補正真實Storage回應形狀；每個案例重設mock狀態。新增失敗insert清理的error／空結果／reject，以及刪除原檔空結果／確認RPC error，合併後共26組競態與控制項案例。
+
+實際命令為`PAWDAYS_BROWSER=chromium|webkit python -u tests/fixtures/claude_market_care_cases.py`（搭配既有隔離Playwright環境）。兩引擎各自exit 0：原11功能的正常／錯誤表單流程、有效單頁合成PDF、CQ01/02/05、自己一鍵／家人確認、英文、假Google清單／導向，以及26/26延遲回應與實際控制項案例全部通過；兩引擎皆無pageerror。這是本機假服務測試，沒有啟動GitHub Actions或操作正式資料。
+
+受測market-care來源SHA256：`0181a4d1d01ed2a0aa46a9337f7cbb09ecf9a8fa3ca43a4c9689f65a6271778d`。測試站複製當時App SHA256：`63fce87b7a5d129c8acf8a85db1e543dcb323d0e116c42bfca4abf96dcf1a9a3`；之後P4等新增產生區塊若改App，仍需root的最終整合回歸。
+
+完整本機輸出保留於`/workspace/work/market-care-merged-20261111-chromium.log`與`/workspace/work/market-care-merged-20261111-webkit.log`。真Google往返、真兩帳號RLS、iPhone Safari／背景推播／麥克風、每日備份與雲端原檔清理仍未由本輪證明。

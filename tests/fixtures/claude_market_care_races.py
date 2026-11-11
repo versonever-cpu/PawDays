@@ -10,7 +10,7 @@ def run_market_care_races(page, cloud, pdf):
         print('PASS market-care race:', case, flush=True)
 
     def reset():
-        page.evaluate("close();mcState.docs.clear();mcState.loading.clear();mcState.failed.clear()")
+        page.evaluate("close();mcState.docs.clear();mcState.loading.clear();mcState.failed.clear();document.getElementById('toast').textContent=''")
         page.evaluate(cloud)
         page.wait_for_function("mcState.loading.size===0")
 
@@ -85,14 +85,36 @@ def run_market_care_races(page, cloud, pdf):
     assert modal().count() == 0
     mark('upload-in-flight-account-change')
 
-    # A failed cleanup must not claim the object was removed.
-    form = add_form()
-    page.evaluate("__failInsert=true;__store.remove=async paths=>{__calls.push({remove:paths});return {error:{message:'cleanup denied'}}};0")
-    form.locator('button[type=submit]').click()
-    page.wait_for_function("document.getElementById('toast').textContent.includes('清理尚未確認')||document.getElementById('toast').textContent.includes('cleanup is not confirmed')")
-    assert '已移除剛上傳' not in page.locator('#toast').inner_text()
-    assert page.evaluate('__docs.length') == 0
-    mark('cleanup-failure-truthful')
+    # Error, empty success and rejection are independently unconfirmed removals.
+    for kind in ['error', 'empty', 'rejected']:
+        form = add_form()
+        response = {
+            'error': "return {data:null,error:{message:'cleanup denied'}}",
+            'empty': "return {data:[],error:null}",
+            'rejected': "throw Error('fake cleanup rejected')",
+        }[kind]
+        page.evaluate("__failInsert=true;__store.remove=async paths=>{__calls.push({remove:paths});" + response + "};0")
+        form.locator('button[type=submit]').click()
+        page.wait_for_function("document.getElementById('toast').textContent.includes('清理尚未確認')||document.getElementById('toast').textContent.includes('cleanup is not confirmed')")
+        assert '已移除剛上傳' not in page.locator('#toast').inner_text()
+        assert page.evaluate('__docs.length') == 0
+        assert page.evaluate('__calls.filter(c=>c.remove).length') == 1
+        mark('cleanup-failure-truthful-' + kind)
+
+    # A deleted row does not imply its object or cleanup queue is confirmed.
+    for kind in ['empty-removal', 'rpc-error']:
+        document()
+        if kind == 'empty-removal':
+            page.evaluate("__removeEmpty=true")
+        else:
+            page.evaluate("__client.rpc=async(fn,args)=>{__calls.push({rpc:fn,args});return {data:null,error:{message:'fake confirm failure'}}};0")
+        modal().locator('[data-action=docEdit]').click()
+        modal().locator('[data-action=docDeleteAsk]').click()
+        modal().locator('[data-action=docDeleteNow]').click()
+        page.wait_for_function("document.getElementById('toast').textContent.includes('清理尚未確認')||document.getElementById('toast').textContent.includes('cleanup is not confirmed')")
+        assert page.evaluate('__docs.length') == 0
+        assert page.evaluate("__calls.some(c=>c.rpc==='pawdays_storage_cleanup_confirm')") is (kind == 'rpc-error')
+        mark('delete-cleanup-unconfirmed-' + kind)
 
     def family():
         reset()

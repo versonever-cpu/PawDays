@@ -2,7 +2,7 @@
 const PawDaysTrackingReview=(()=>{
  'use strict';
  const H=PawDaysWorkbench.helpers,{cv,html,input,select,check,button,value,checked,dates,picked,bad,csv,guard}=H;
- const types=[['number','數量','Number'],['check','開關','Yes or no'],['text','短文','Text'],['time','時間','Time']];
+ const types=[['number','數量','Number'],['check','開關','Yes or no'],['text','短文','Text'],['time','時間','Time'],['choice','選項','Choice']];
  const kindName=k=>{const t=types.find(t=>t[0]===k);return t?cv(t[1],t[2]):k};
  const sourceError=()=>Error(cv('追蹤來源已變更，請按「重設此工具」後重新讀取。','Tracking sources changed. Reset this tool and load the snapshot again.'));
  function project(state,id){
@@ -59,7 +59,7 @@ const PawDaysTrackingReview=(()=>{
   return u.stash.tracking.data.records.filter(r=>byId.has(r.tracker_id)).map(r=>{const d=byId.get(r.tracker_id),v=d.versions.find(v=>v.version===r.definition_version);return {...r,definition:v,tracker:d}});
  }
  function time(r){return new Date(Date.parse(r.occurred_at)+r.utc_offset_minutes*60000).toISOString().slice(11,16)}
- function valueText(r){return r.definition.kind==='check'?(r.value?cv('是','Yes'):cv('否','No')):String(r.value)}
+ function valueText(r){return r.definition.kind==='check'?(r.value?cv('是','Yes'):cv('否','No')):r.definition.kind==='choice'?r.value.label:String(r.value)}
  function optionalNumber(u,key){const raw=value(u,key).normalize('NFKC').trim();if(!raw)return null;if(!/^-?\d+(?:\.\d{1,6})?$/.test(raw)||!Number.isSafeInteger(Math.round(Number(raw)*1e6)))bad(key,'請填最多六位小數的有效數字。','Enter a valid number with up to six decimal places.');return Number(raw)}
  function commonMeta(u){return {schema:'pawdays-tracking-review',version:1,snapshot_at:new Date().toISOString(),notice:'Read-only local snapshot, not a restorable backup. No health assessment, unit conversion or inferred missing values.',...(checked(u,'pet-name')?{pet_name:u.data.pet.name}:{})};}
  const group={id:'tracking',formats:['csv','json'],title:['自訂追蹤紀錄檢視','Tracking record explorer'],guard:cachedGuard,validate,action,change,
@@ -71,14 +71,15 @@ const PawDaysTrackingReview=(()=>{
    const minimum=optionalNumber(u,'minimum'),maximum=optionalNumber(u,'maximum');if(minimum!==null&&maximum!==null&&minimum>maximum)bad('maximum','最大數值不能小於最小數值。','Maximum value must be at least the minimum.');
    if(minimum!==null||maximum!==null){if(unit==='all'&&new Set(rows.filter(r=>r.definition.kind==='number').map(r=>r.definition.unit)).size>1)bad('unit','請先選一種原始單位再篩選數值，不會換算單位。','Choose one original unit before filtering numbers. Units are never converted.');rows=rows.filter(r=>r.definition.kind==='number'&&(minimum===null||r.value>=minimum)&&(maximum===null||r.value<=maximum));}
    const fold=s=>{s=String(s).normalize('NFKC');return checked(u,'case-sensitive')?s:s.toLowerCase()},query=fold(value(u,'query'));
-   rows=rows.filter(r=>fold([r.definition.name,String(r.value),checked(u,'notes')?r.note:''].join('\n')).includes(query));
+   rows=rows.filter(r=>fold([r.definition.name,valueText(r),r.definition.kind==='choice'?r.value.option_id:'',checked(u,'notes')?r.note:''].join('\n')).includes(query));
    const order=value(u,'order');rows.sort((a,b)=>(order==='tracker'?a.definition.name.localeCompare(b.definition.name):order==='date'?a.occurred_on.localeCompare(b.occurred_on):0)||(order==='oldest'?a.occurred_at.localeCompare(b.occurred_at):b.occurred_at.localeCompare(a.occurred_at))||a.id.localeCompare(b.id));
-   const headers=['tracker','definition_version','entry_type','unit','original_date','original_time','utc_offset_minutes','occurred_at','value','withdrawn',...(checked(u,'notes')?['note']:[]),...(checked(u,'identifiers')?['tracker_id','record_id']:[])];
-   const data=rows.map(r=>[r.definition.name,r.definition_version,r.definition.kind,r.definition.unit,r.occurred_on,time(r),r.utc_offset_minutes,r.occurred_at,r.value,r.withdrawn,...(checked(u,'notes')?[r.note]:[]),...(checked(u,'identifiers')?[r.tracker_id,r.id]:[])]);
-   const report={...commonMeta(u),from:period.from,to:period.to,entries:data.map(row=>Object.fromEntries(headers.map((h,i)=>[h,row[i]])))};
-   const csvHeaders=checked(u,'pet-name')?['pet_name',...headers]:headers,csvRows=checked(u,'pet-name')?data.map(row=>[u.data.pet.name,...row]):data;
+   const hasChoices=rows.some(r=>r.definition.kind==='choice');
+   const headers=['tracker','definition_version','entry_type','unit','original_date','original_time','utc_offset_minutes','occurred_at','value','withdrawn',...(hasChoices?['option_id','option_label']:[]),...(checked(u,'notes')?['note']:[]),...(checked(u,'identifiers')?['tracker_id','record_id']:[])];
+   const data=rows.map(r=>[r.definition.name,r.definition_version,r.definition.kind,r.definition.unit,r.occurred_on,time(r),r.utc_offset_minutes,r.occurred_at,r.value,r.withdrawn,...(hasChoices?[r.definition.kind==='choice'?r.value.option_id:null,r.definition.kind==='choice'?r.value.label:null]:[]),...(checked(u,'notes')?[r.note]:[]),...(checked(u,'identifiers')?[r.tracker_id,r.id]:[])]);
+   const report={...commonMeta(u),version:hasChoices?2:1,from:period.from,to:period.to,entries:data.map(row=>Object.fromEntries(headers.map((h,i)=>[h,row[i]])))};
+   const csvData=data.map(row=>row.map((cell,i)=>headers[i]==='value'&&cell&&typeof cell==='object'?cell.label:cell)),csvHeaders=checked(u,'pet-name')?['pet_name',...headers]:headers,csvRows=checked(u,'pet-name')?csvData.map(row=>[u.data.pet.name,...row]):csvData;
    return {note:cv('符合 '+rows.length+' 筆；顯示原版本、原日期與時區，空白不代表0或未完成。最多預覽200筆，檔案包含全部符合項。','Matching entries: '+rows.length+'. Original versions, dates and offsets are preserved. Blank does not mean zero or not done. Preview shows up to 200 entries; files include every match.'),sections:[[cv('追蹤紀錄','Tracking entries'),[cv('項目','Tracker'),cv('版本','Version'),cv('填法','Entry type'),cv('單位','Unit'),cv('原日期','Original date'),cv('原時間','Original time'),cv('時差分鐘','UTC offset (minutes)'),cv('原時間戳','Original timestamp'),cv('原值','Original value'),cv('已撤回','Withdrawn'),...(checked(u,'notes')?[cv('原備註','Original note')]:[])],rows.slice(0,200).map(r=>[r.definition.name,r.definition_version,kindName(r.definition.kind),r.definition.unit,r.occurred_on,time(r),r.utc_offset_minutes,r.occurred_at,valueText(r),r.withdrawn?cv('是','Yes'):cv('否','No'),...(checked(u,'notes')?[r.note]:[])])]],files:rows.length?{csv:{type:'text/csv;charset=utf-8',text:csv(csvHeaders,csvRows)},json:{type:'application/json',text:JSON.stringify(report,null,2)}}:{}};
   }};
  PawDaysWorkbench.register(group);
- return {baseFields,action,change,selected,entries,validate,cachedGuard,time,kindName,commonMeta};
+ return {baseFields,action,change,selected,entries,validate,cachedGuard,time,kindName,commonMeta,valueText};
 })();

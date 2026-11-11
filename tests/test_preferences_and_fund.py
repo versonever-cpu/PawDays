@@ -13,6 +13,7 @@ from fixtures.care_workbench_cases import run_care_workbench_cases
 from fixtures.market_ux_cases import run_market_ux_cases
 from fixtures.tracking_review_cases import run_tracking_review_cases
 from fixtures.tracking_statistics_cases import run_tracking_statistics_cases
+from fixtures.p4_choice_workbench_cases import run_p4_choice_workbench_cases
 from fixtures.ten_doses_cases import run_ten_doses_cases
 from fixtures.ten_receipts_cases import run_ten_receipts_cases
 from fixtures.ten_activity_cases import run_activity_cases
@@ -73,6 +74,7 @@ with sync_playwright() as pw:
     run_market_ux_cases(pw, ROOT)
     run_tracking_review_cases(pw, ROOT)
     run_tracking_statistics_cases(pw, ROOT)
+    run_p4_choice_workbench_cases(pw, ROOT)
     run_ten_doses_cases(pw, ROOT)
     run_ten_receipts_cases(pw, ROOT)
     run_activity_cases(pw, ROOT)

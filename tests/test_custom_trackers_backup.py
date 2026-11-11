@@ -115,3 +115,8 @@ with TemporaryDirectory() as temp:
         browser.close()
     server.shutdown()
 print('PASS custom tracker ZIP v9 round trip, strict file-picker restore and transactional failure protection')
+
+# Additive P4 acceptance runs in the same two existing CI engine entries.
+from fixtures.p4_choice_backup_cases import run_p4_choice_backup_cases
+with sync_playwright() as pw:
+    run_p4_choice_backup_cases(pw, ROOT)

@@ -14,7 +14,7 @@ assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n
 print('PASS claude market-care block in app.js matches features/claude-market-care.js')
 PDF=(ROOT/'tests'/'fixtures'/'pawdays-synthetic-acceptance.pdf').read_bytes()
 CLOUD="""()=>{
- window.__docs=[];window.__calls=[];window.__failInsert=false;window.__stale=false;window.__linked=['email'];
+ window.__docs=[];window.__calls=[];window.__failInsert=false;window.__stale=false;window.__linked=['email'];window.__removeEmpty=false;window.__uploadHook=null;window.__signGate=null;
  const match=(row,f)=>f.every(([k,v])=>row[k]===v);
  const builder=table=>{const c={table,op:'select',filters:[],payload:null};const q={
   select(){if(c.op==='select')c.op='select';return q},insert(p){c.op='insert';c.payload=p;return q},update(p){c.op='update';c.payload=p;return q},delete(){c.op='delete';return q},
@@ -165,12 +165,12 @@ with tempfile.TemporaryDirectory() as td:
             f.locator('[name=doc_file]').set_input_files({'name':'fake2.pdf','mimeType':'application/pdf','buffer':PDF})
             f.locator('[name=doc_category]').select_option('vaccine');f.locator('[name=doc_title]').fill('切帳號中的文件')
             page.evaluate("__calls.length=0;window.__uploadHook=async()=>{meta.user={id:'u-other',email:'other@example.invalid'}};0");f.locator('button[type=submit]').click()
-            page.wait_for_function("__calls.some(c=>c.remove)");page.wait_for_timeout(100)
+            page.wait_for_function("__calls.some(c=>c.upload)");page.wait_for_timeout(100)
             assert page.evaluate("__docs.every(d=>d.title!=='切帳號中的文件')"),'no row is saved after the account changed'
-            assert not page.evaluate("__calls.some(c=>c.table==='pet_documents'&&c.op==='insert')")
+            assert not page.evaluate("__calls.some(c=>(c.table==='pet_documents'&&c.op==='insert')||c.remove)"),'no new write or cleanup runs under the replacement account'
             page.evaluate("window.__uploadHook=null;meta.user={id:'u-owner',email:'owner@example.invalid'};close();mcState.docs.clear();__removeEmpty=true;handleAction('petDocuments')")
             modal().locator('[data-action=docEdit]').first.click();modal().locator('[data-action=docDeleteAsk]').click();modal().locator('[data-action=docDeleteNow]').click()
-            page.wait_for_function("!__docs.some(d=>d.id==='d-late')");page.wait_for_function("(document.querySelector('.toast')?.textContent||'').includes('稍後自動重試')")
+            page.wait_for_function("!__docs.some(d=>d.id==='d-late')");page.wait_for_function("(document.querySelector('.toast')?.textContent||'').includes('清理尚未確認')")
             page.evaluate("__removeEmpty=false;close();meta.state.pets=meta.state.pets.filter(p=>p.id!=='p-two');render()")
             print('PASS CQ01 late link dropped, CQ02 account switch during upload saves nothing, CQ05 empty remove warns')
 
