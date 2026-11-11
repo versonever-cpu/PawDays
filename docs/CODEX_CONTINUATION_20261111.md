@@ -38,3 +38,11 @@ P4-A新定義的選項使用穩定ID與當時文字快照；一般編輯保留�
 ## 初輪P4-A定向驗收完成
 
 15項能力已建置：原97／新增152契約斷言過；Chromium／WebKit UI、原文保存、20主題、欄位與按鈕、切毛孩來源保護皆過，UI同份產品SHA1ea031c8…9e8。備份兩引擎各七組過，選項讀取／統計整合兩引擎過。完整全站候選仍待最後固定來源回歸。後續CC2～CC6共75項仍未實作，接續CC2。
+
+## CC2已開始，尚未交付
+
+新增features/record-photo-links.js：獨立版本化關聯契約，只參照既有照片ID，不移除原檔。以來源毛孩／紀錄／照片ID核對，支援批次關聯、註解、順序、封面、更換、拆下、清空、反查與可攜驗證；目前只有node語法檢查，未接介面、未做偽資料驗證，CC2的15項不列完成。profile_details儲存位置與ZIP關聯檢查仍待接線，不使用localStorage當另一套影像來源。
+
+初輪實作commit52d4123已保存所有P4-A／市場照護／100入口補測檔案，尚未推遠端。遠端看板CAS7c075a42已領CC2，請續作先讀最新develop及OWNER_PREFERENCES並保留d5c5f51整合。工作分支仍codex/two-cycle-development-20261109；勿動/workspace/PawDays原worktree。新子代理依最新開發者指示禁止主動spawn。node_modules是暫時symlink，最後僅移除symlink勿刪實體依賴。
+
+照片關聯契約已做一份外部初驗（/tmp/photo_contract_smoke.cjs）：批次加入三張、上限拒絕原資料不變、封面／排序／註解／替換／拆下／清空／反查／可攜／不同毛孩拒絕均過。但尚無UI，CC2整輪仍未完成。新schema儲存物件為{schema:'pawdays-record-photos',version:1,revision,links:[{table,record_id,photos:[{asset_id,caption,added_at}]}]}，最多100筆、每筆3張、64KiB；現有原檔不刪除。UI待新增record-photo-ui.js，透過profile_details.record_photos保存，客戶端先限guest。資料來源需把CT紀錄補pet_id到context供核對；不能偽造另一隻ID。
