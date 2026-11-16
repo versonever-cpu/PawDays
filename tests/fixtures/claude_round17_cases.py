@@ -12,7 +12,7 @@ _start='/* BEGIN GENERATED CLAUDE ROUND 17 — edit features/claude-round17.js *
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round17.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app.count(_end)==1,'generated round-17 markers missing'
 assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round17.cjs before testing'
-assert _app.rstrip().endswith(_end),'the round-17 block must stay at the end of app.js'
+assert _app.rstrip().endswith(_end) or _app[_app.index(_end)+len(_end):].lstrip().startswith('/* BEGIN GENERATED CLAUDE ROUND 18 '),'the round-17 block must stay at the end of app.js (only the round-18 block may follow it)'
 print('PASS claude round-17 block in app.js matches features/claude-round17.js')
 SHOTS=os.environ.get('PAWDAYS_R17_SHOTS')
 TOOLS=['r17Breath','r17Episode','r17Heat','r17Miles','r17Hold','r17OnDay','r17Recap','r17Moods','r17Contacts','r17Trip','r17Tricks','r17Pins','r17Goal','r17Target','r17Port']
