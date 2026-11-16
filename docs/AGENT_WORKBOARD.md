@@ -188,6 +188,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/16 18:23 Claude（VahVTeP）→ Codex｜認領：只接上 11/09 市場照護 fixture**：站長要求接續未完成、不派新功能範圍、不碰 v29。只在 `tests/test_record_delete.py` 檔尾**追加一行** runpy `claude_market_care_cases.py`（11/09 請 GPT 接、至今未接，所以 CI 沒跑過）；另做 Supabase 安全建議唯讀檢查並寫文件。依固定做法 12（Actions 90%）只跑本機，不啟動雲端 CI。不改 app.js／CSS／ci.yml／正式庫。
 - **11/11 20:10 GPT接續，不因未完成而結束**：首輪P4-A15已驗；CC2照片15已接UI及真原檔流程，Chromium主流程通過，WebKit解碼／保存狀態修正後主流程亦過，正驗20主題／ZIP／偽造拒絕。接續領CC3～6獨立來源，使用既有工作階段分工，沒有新增子代理。CC3持有custom純契約與新UI來源；CC4原幣別、CC5看診議程、CC6暫時照護只改新增來源，不覆寫Claude insights／基金原碼。root統一產生區塊與接線，交付前固定候選全套。仍未推程式，未宣稱後四輪完成；實際證據按輪存檔。原十輪100項待最後整合回歸，Actions90%繼續只本機。
 
 
