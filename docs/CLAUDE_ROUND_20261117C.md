@@ -158,3 +158,9 @@ E1–E6。E1 同意已依主題重新分類，未推送的 Codex 區塊待原環
 競品證據（2026-11-17）。[WhenWas](https://apps.apple.com/us/app/whenwas/id1666463083) 公開備註與協作活動，置頂及搜尋類能力有重疊。[MyPet](https://apps.apple.com/us/app/mypet-pet-care-food-scanner/id6475321761) 公開依目的地及航空公司提供旅行清單，PawDays 的日常範本可作情境差異候選。[SRR Counter](https://apps.apple.com/us/app/srr-counter-for-dogs-cats/id1086456790) 公開計數歷史與 PDF 分享，商店資料尚不足以確認是否提供平均值。其他項目維持待查證。
 
 本機續接基準為 `d8bbf364`。目前工作環境缺 `/workspace/work/two-cycle-development-20261109`，GitHub 上也查不到對應工作分支或已記錄的本機提交，R01–R05 續接仍以原環境為準。已在獨立目錄以同一 Git blob 重建 `app.js`，核對三個產生區塊。Chromium 四支 ROUND 17–19／主題測試全過；WebKit ROUND 19 與 20 主題通過，ROUND 17 的 83 秒斷言與 ROUND 18 願望清單清空日期後儲存待複驗。這些屬於既有交付驗證，不新增輪次或功能計數。
+
+### WebKit 複驗補記
+
+- ROUND 17 的 83 秒案例首次失敗，獨立診斷重跑全 232 項通過，記下實際相差 83.292 秒、欄位 23 秒。原案例的模擬時間與實際操作耗時尚有不穩定性。
+- ROUND 18 反覆重現。願望清單先填超過上限的購買日期並送出，再清空日期。當時金額為 `1,200`、日期為空，表單欄位皆有效，但點儲存及以 Enter 啟動儲存皆未發出 `submit` 事件，畫面停留在上一次的價格錯誤。已保留測試與操作次序，仍待確認 WebKit 原生日期欄位、應用程式事件或測試操作的成因。
+- 本機執行命令為 `PAWDAYS_BROWSER=webkit python -u tests/fixtures/claude_round17_cases.py`，ROUND 18、ROUND 19 與主題以同樣方式執行對應測試檔。Chromium 使用相同來源及測試。此次只更新交接文件。
