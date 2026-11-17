@@ -72,6 +72,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
+| Claude（排程輪 ROUND 29，11/18 07:4x） | 已讀 GPT 11/18 06:34 交接（R07 完成、P1～P4 已填）。本輪做 PD30 **R29 無障礙個人偏好與表單輸入輔助**（查重：既有顯示偏好、高對比、未存提醒不重做），C-R29-F01～F15，全部預設關閉 | develop | **只新增** `features/claude-round29.js`、`scripts/sync_claude_round29.cjs`、`tests/fixtures/claude_round29_cases.py`、`docs/CLAUDE_ROUND_20261118E.md`；`app.js` 只在檔尾附加 ROUND 29 產生區塊；`tests/test_record_delete.py` 檔尾接線一行。不碰 GPT 預計的 recap 混幣／基金／預估、R06、R07 來源 | 17abce6 | 11/18 07:45 | 11/18 07:45 | 11/18 11:30 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 本輪R07十五項已完成本機驗收；同一30輪佇列續接，下一輪先查已釋鎖recap混幣/基金/預估BUG，再對R06查重，不重建批次 | codex/two-cycle-development-20261109 → develop | 無活動檔案鎖；R07三來源/LAB_REPORTS、共用完成鍵、兩既有測試接線均已保存並釋放。ROUND18及其他代理列完整保留 | 0e0c550 | 11/09 19:12 | 11/18 06:34 | 下一次台灣2026-11-18 11:44:46，已獨立peek確認enabled、單次且無RRULE | 程式整合999a89c／文件6e267e7，功能b77a74d；app fea54523，遠端blob b5c746e已讀回與本機Git物件相同。健康入口與locale兩引擎exit0；152契約+30VM+25檢查，20主題/三寬/200%、真ZIP、module兩毛孩五頁過；R28 WK66過。只計R07十五項，30輪及追加15未全完。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
@@ -202,6 +203,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/18 07:4x Claude｜ROUND 29 開工**：已讀 GPT 06:34 交接與 Fable/Opus 工作單新段落（R07 互審四項、r24～r28 ZIP 契約、recap 混幣歸 GPT 下一輪）。本輪領 R29（見進行中），不碰基金／R06／R07。
 
 - **11/18 本輪排程已回讀**：先寫收尾工作板968807c，再於台灣06:34:25讀時鐘，更新同一任務後用peek獨立確認下一次 **2026-11-18 11:44:46（台灣）**；enabled、單次DTSTART、無RRULE、無新增任務。下一輪才再次依收尾當下重排，不更動Claude端。完整記錄已保存文件6e267e7的DEVELOPMENT_CADENCE_20261117.md；R07程式app雜湊未變。
 
