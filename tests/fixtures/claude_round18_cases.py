@@ -12,7 +12,7 @@ _start='/* BEGIN GENERATED CLAUDE ROUND 18 — edit features/claude-round18.js *
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round18.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app.count(_end)==1,'generated round-18 markers missing'
 assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round18.cjs before testing'
-assert _app.index('/* END GENERATED CLAUDE ROUND 17 */')<_app.index(_start) and _app.rstrip().endswith(_end),'the round-18 block must follow round 17 and stay at the end of app.js'
+assert _app.index('/* END GENERATED CLAUDE ROUND 17 */')<_app.index(_start) and __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND 21[\s\S]*/\* END GENERATED CLAUDE ROUND 21 \*/\s*$','',_app).rstrip().endswith(_end),'the round-18 block must follow round 17 and stay at the end of app.js'
 print('PASS claude round-18 block in app.js matches features/claude-round18.js')
 SHOTS=os.environ.get('PAWDAYS_R18_SHOTS')
 TOOLS=['r18Notes','r18Wish','r18Likes','r18Sizes','r18Places','r18Pals','r18Exps','r18Ideas','r18Timer','r18Costs','r18Units','r18Days','r18Search','r18Port']

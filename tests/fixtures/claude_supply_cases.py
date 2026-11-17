@@ -97,8 +97,10 @@ with tempfile.TemporaryDirectory() as td:
             assert all(not (p.get('profile_details') or {}).get('supplies') or all(s['name']!='假資料不該存' for s in p['profile_details']['supplies']) for p in ev("meta.state.pets"))
             # 13 delete asks first; cancel keeps, accept removes
             ev(f"close();meta.currentPet='{first}';render()");ev("handleAction('supplyOpen')");lid=[x for x in sup() if x['id']!=fid][0]['id']
-            page.once('dialog',lambda d:d.dismiss());modal().locator(f'[data-sup="{lid}"] [data-action=supplyDelete]').click();page.wait_for_timeout(300);assert len(sup())==2
-            page.once('dialog',lambda d:d.accept());modal().locator(f'[data-sup="{lid}"] [data-action=supplyDelete]').click();page.wait_for_function("meta.state.pets.find(p=>p.id===meta.currentPet).profile_details.supplies.length===1")
+            # Round 21 (owner rule): no delete on the list; it lives in the edit sheet and needs a second tap.
+            assert modal().locator('[data-action=supplyDelete]').count()==0
+            modal().locator(f'[data-sup="{lid}"] [data-action=supplyEdit]').click();modal().locator(f'[data-action=r21SupDel][data-id="{lid}"]').click();page.wait_for_timeout(300);assert len(sup())==2
+            modal().locator(f'[data-action=r21SupDel][data-id="{lid}"]').click();page.wait_for_function("meta.state.pets.find(p=>p.id===meta.currentPet).profile_details.supplies.length===1")
             # 14 phone width: no sideways scroll, controls at least 44px tall
             ev("handleAction('supplyOpen')");assert ev("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.modal')].every(m=>m.scrollWidth<=m.clientWidth+1)")
             small=ev("[...document.querySelectorAll('.modal .sup-actions button,.modal .sup-foot button')].filter(b=>b.getBoundingClientRect().height<44).map(b=>b.textContent)");assert not small,small
