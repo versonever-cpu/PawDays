@@ -1,5 +1,17 @@
 # 接續工作狀態（2026-11-11，台灣時間）
 
+## 11/18 R07輪次收尾（最新，優先於下方歷史）
+
+- 本輪程式 b77a74d，最終app fea54523283eb92976743f47b59d3e56295f38230beefa5ac2e16558d9f56e9f；原工作樹保留，沒有重建/覆蓋1648快照。未推R07先以2d1f8ec保存，再三方合併最新Claude25～28基準0dff47b。
+- R07十五項完成本機訪客定向驗收，不把原100/CC1～6重算。健康入口Chromium/WebKit完整exit0，含舊觀察照片/CC2/真CSVJSON/完整ZIP還原、真正module兩隻毛孩五頁切換；純152+VM30、25檢查過；20主題/320390430/200%通過，每引擎92次click。詳CODEX_R07_LAB_REPORTS_20261118.md及evidence/R07_20261118.json。
+- 共用數字enterkeyhint WebKit反射差異已在c922aa7修正；最終app既有locale數字主題入口兩引擎也exit0。Claude獨立r24寫法仍按其來源與測試判讀，不把共用修正冒充全部基金BUG已關閉。
+- 已接Claude ROUND28 WebKit66檢查並填原D的P1～P4。30輪索引更新R07及Claude25/26/27/28對應R11/R16/R12/R20，未驗範圍明示。仍未全部30輪與追加15完成。
+- 最新Claude交接已明示全部釋鎖並避開R07；基金不再沿用舊ROUND24活躍鎖說法，但recap混幣、基金/預估和對比沒有因此自動全過。下輪先讀新工作板，認領後處理既有確證BUG，再選未重複獨立項。
+- 新R07來源僅LAB_REPORTS區塊在CLAUDE17之前；已逐位元組證明區塊外只多本端完成鍵提示，其他內容與0dff47b一致。新測試接既有custom tracker/observation photos入口，不新開CI工作、不動main/付費/正式SQLAuth。
+- 本機舊CODEX_CC2_PHOTO_EVIDENCE_20261117.md追加歷史9734固定快照證據與CODEX_CLAUDE_R20_REVIEW_20261117.md草稿保留，後者不是最新互審權威文件。node_modules symlink與patches不要誤推。
+- 自動續接訊息在本輪進行中到達，沿同一R07佇列完成，沒有重開重複批次。收尾先寫共享工作板，再讀當下時間，才更新同一任務一次性+5h10；不能沿用舊06:10時間。
+
+
 ## 2026-11-18 目前續接（優先於以下歷史紀錄）
 
 - 原工作樹HEAD db7d384，程式基準02072ef，app SHA1488b95e6e37b82ee6c8ba903efee4ab90604ad30c7f13adad5873154e2ead0c。本輪開始沒有未提交程式；只有node_modules依賴symlink與舊patch，不可誤推。原CC1～6已在710aa55及其祖先保存到develop，不再是未公開的1648e01草稿。
