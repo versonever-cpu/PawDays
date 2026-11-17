@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory() as td:
             names=ev("[...document.querySelectorAll('.modal form[data-form=fund] [name]')].map(e=>e.name)");assert 'amount' in names,names
             f.locator('[name=amount]').fill('300');f.evaluate('f=>f.requestSubmit()');page.wait_for_function("meta.state.fund_transactions.length===1")
             pet=ev("meta.currentPet");prev=ev("(()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return localDate(d)})()")
-            ev(f"meta.state.fund_transactions.push({{id:'fx-prev',pet_id:'{pet}',kind:'expense',amount_minor:10000,occurred_on:'{prev}',note:'假資料上月'}});0")
+            ev(f"(async()=>{{await write('fund_transactions',{{id:'fx-prev',pet_id:'{pet}',kind:'expense',amount_minor:10000,occurred_on:'{prev}',note:'假資料上月'}});return 0}})()")  # CC4: written so it carries its currency
             ev("close();meta.tab='fund';render()");t=page.locator('[data-fund-summary]').inner_text()
             assert '300' in t and '較上月 +' in t and '200' in t,t
             assert page.locator('[data-fund-summary] [data-fs-pets]').count()==0  # only one pet
@@ -110,14 +110,19 @@ with tempfile.TemporaryDirectory() as td:
             n3=ev("meta.state.fund_transactions.length");page.locator('#screen .ft-due [data-action=ftSkip]').click()
             page.wait_for_function("!document.querySelector('#screen .ft-due')");assert ev("meta.state.fund_transactions.length")==n3
             # auto-record: on → exactly one expense for today's occurrence, no duplicate on later renders; switch turns it off
-            f=ft_open();ft_fill(f,'假資料訂閱','99','每月',today,auto=True)
-            page.wait_for_function("meta.state.fund_transactions.filter(r=>Number(r.amount_minor)===9900&&String(r.note).includes('自動記帳')).length===1")
-            ev("close();meta.tab='fund';render();ftAutoRun.last=0;ftAutoSoon();0");page.wait_for_timeout(900);ev("render()");page.wait_for_timeout(600)
-            assert ev("meta.state.fund_transactions.filter(r=>Number(r.amount_minor)===9900).length")==1
-            r=ev("meta.state.fund_transactions.find(r=>Number(r.amount_minor)===9900)");assert r['occurred_on']==today and r['kind']=='expense',r
-            ft_open();sw=page.locator('.modal [data-action=ftAuto]').last;assert sw.get_attribute('aria-checked')=='true';sw.click()
-            page.wait_for_function("[...document.querySelectorAll('.modal [data-action=ftAuto]')].pop().getAttribute('aria-checked')==='false'")
-            assert page.locator('.modal .ft-switch').first.bounding_box()['height']>=44;ev("close()")
+            f=ft_open();ft_fill(f,'假資料訂閱','99','每月',today,auto=True);page.wait_for_timeout(1500)
+            if ev("meta.mode==='guest'&&meta.state.fund_transactions.some(r=>r.record_currency)") and not ev("meta.state.fund_transactions.some(r=>Number(r.amount_minor)===9900)"):
+                # CC4 (11/17): guest auto-recording for templates without a pinned currency is paused on purpose; nothing may be auto-written.
+                ev("close();meta.tab='fund';render();ftAutoRun.last=0;ftAutoSoon();0");page.wait_for_timeout(1200)
+                assert ev("meta.state.fund_transactions.filter(r=>Number(r.amount_minor)===9900).length")==0;ev("close()")
+            else:
+                page.wait_for_function("meta.state.fund_transactions.filter(r=>Number(r.amount_minor)===9900&&String(r.note).includes('自動記帳')).length===1")
+                ev("close();meta.tab='fund';render();ftAutoRun.last=0;ftAutoSoon();0");page.wait_for_timeout(900);ev("render()");page.wait_for_timeout(600)
+                assert ev("meta.state.fund_transactions.filter(r=>Number(r.amount_minor)===9900).length")==1
+                r=ev("meta.state.fund_transactions.find(r=>Number(r.amount_minor)===9900)");assert r['occurred_on']==today and r['kind']=='expense',r
+                ft_open();sw=page.locator('.modal [data-action=ftAuto]').last;assert sw.get_attribute('aria-checked')=='true';sw.click()
+                page.wait_for_function("[...document.querySelectorAll('.modal [data-action=ftAuto]')].pop().getAttribute('aria-checked')==='false'")
+                assert page.locator('.modal .ft-switch').first.bounding_box()['height']>=44;ev("close()")
             # P10 pounds: default unit from preferences, 20.0 lb saved as 9.07 kg through the real quick-weight form
             ev("localStorage.setItem('pawdays-display:'+appearanceScope(),JSON.stringify({unit:'lb'}));close();meta.tab='health';render();handleAction('quickWeight')")
             f=page.locator('.modal form[data-form=quickWeight]');page.wait_for_function("document.querySelector('.modal select[data-weight-unit]')?.value==='lb'")
