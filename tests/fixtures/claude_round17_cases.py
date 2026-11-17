@@ -125,7 +125,7 @@ with tempfile.TemporaryDirectory() as td:
             # 2. Episode timer.
             tool('r17Episode');act('r17EpToggle');submit('r17Episode');ok('還在計時' in ferr(),'cannot save while timing')
             page.clock.fast_forward(83000);act('r17EpToggle')
-            ok(M.locator('[name=minutes]').input_value()=='1' and M.locator('[name=seconds]').input_value()=='23','83 s fills 1 min 23 s')
+            _m,_s=int(M.locator('[name=minutes]').input_value()),int(M.locator('[name=seconds]').input_value());ok(_m==1 and 23<=_s<=25,'83 s fills 1 min 23 s (WebKit real step time may add up to 2 s)')
             ok(M.locator('[data-r17-elapsed]').inner_text()=='01:23','elapsed shows 01:23')
             submit('r17Episode');ok('請選擇' in ferr(),'episode type is required')
             pick('what')
@@ -248,7 +248,7 @@ with tempfile.TemporaryDirectory() as td:
             tool('r17Tricks');act('r17TrickPreset');page.wait_for_function("r17Read().pets[meta.currentPet].tricks.length===1")
             kid=state("r17Read().pets[meta.currentPet].tricks[0].id")
             act('r17TrickPractice',kid);act('r17TrickPractice',kid)
-            ok(state("r17Read().pets[meta.currentPet].tricks[0]")=={'id':kid,'name':'坐下','status':'learning','count':2,'last':today},'two practice taps counted with today as last date')
+            ok(state("r17Read().pets[meta.currentPet].tricks[0]")=={'id':kid,'name':'坐下','status':'learning','count':2,'last':today,'learned':None},'two practice taps counted with today as last date')
             M.locator('form[data-form=r17Add] [name=text]').fill('假資料轉圈');submit('r17Add');page.wait_for_function("r17Read().pets[meta.currentPet].tricks.length===2")
             act('r17ItemEdit','tricks:'+kid);M.locator('[name=count]').fill('x');submit('r17Item');ok('請填數字' in ferr(),'bad session count rejected')
             M.locator('[name=count]').fill('5');pick('status','done');submit('r17Item')

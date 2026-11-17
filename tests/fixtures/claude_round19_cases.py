@@ -209,7 +209,7 @@ with tempfile.TemporaryDirectory() as td:
             tool('r17Breath');ok(M.locator('[data-r17-breath-stats]').count()==0,'no summary without records')
             for v in ['20','30','24']:
                 M.locator('form[data-form=r17Breath] [name=rate]').fill(v);submit17('r17Breath');page.wait_for_function(f"meta.state.health_records.filter(r=>r.pet_id===currentPet().id&&r.note.startsWith('🫁')).length>={['20','30','24'].index(v)+1}")
-            tool('r17Breath');ok(M.locator('[data-r17-breath-stats]').inner_text().startswith('最近 3 次：最低 20、最高 30、平均 24.7 次／分鐘') and '請問獸醫' in M.locator('[data-r17-breath-stats]').inner_text(),'summary is plain arithmetic with no judgement')
+            tool('r17Breath');ok(M.locator('[data-r17-breath-stats]').inner_text().startswith('最近 3 次（') and '）：最低 20、最高 30、平均 24.7 次／分鐘' in M.locator('[data-r17-breath-stats]').inner_text() and '請問獸醫' in M.locator('[data-r17-breath-stats]').inner_text(),'summary is plain arithmetic with no judgement')
 
             # F14 On this day: copy as text.
             page.evaluate("async()=>{await write('diary_entries',{pet_id:currentPet().id,occurred_on:r17ShiftMonths(localDate(),-1),mood:'calm',note:'假資料：一個月前的散步'});render()}")
@@ -259,7 +259,7 @@ with tempfile.TemporaryDirectory() as td:
             tool('r18Notes');add('notes','Fake note');chk('pin');save();ok(rows('notes').inner_text().startswith('📌 Fake note') and not cjk.search(M.inner_text()),'English pinned note')
             tool('r18Likes');add('likes','Fake jerky');edit('likes','Fake jerky');ok('Very important' in M.inner_text() and not cjk.search(M.inner_text()),'English important mark')
             switch(A);tool('r18Likes');ok('假資料雞肉乾' in M.inner_text() and '⭐ 假資料葡萄' in M.inner_text(),'pet A likes keep the owner’s Chinese text in English mode')
-            tool('r17Breath');ok(M.locator('[data-r17-breath-stats]').inner_text().startswith('Last 3 counts: lowest 20, highest 30, average 24.7 breaths/min'),'English breath summary reads the Chinese records')
+            tool('r17Breath');ok(M.locator('[data-r17-breath-stats]').inner_text().startswith('Last 3 counts (') and '): lowest 20, highest 30, average 24.7 breaths/min' in M.locator('[data-r17-breath-stats]').inner_text(),'English breath summary reads the Chinese records')
 
             # Dark appearance: changed sheets fit 390px, controls are at least 44px tall, selected controls are readable.
             page.evaluate("close()");page.evaluate("handleAction('appearance')");M.locator('select[name=appearance_mode]').select_option('dark');submit('appearance');page.evaluate("close()")
