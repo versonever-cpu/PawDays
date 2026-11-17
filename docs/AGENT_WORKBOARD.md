@@ -206,6 +206,9 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/18 00:30 GPT｜領取不重疊測試修正**：補跑R17 WebKit時，舊fixture嚴格分頁按鈕清單漏列已上線R24的r24Routes，因此先在walk頁失敗；R20獨立81檢查過。此端只改tests/fixtures/claude_round17_cases.py的明確預期清單並雙引擎複驗，維持精確相等及順序，不改Claude ROUND24產品/釘選/基金來源或六支接手測試。另已把R20 G1～G8填回原D文件，詳新互審文件。
+
+
 - **本輪收尾 GPT**：依站長新授權，每輪接近結束時先更新銜接板，再按當下時間+5小時10分鐘設定下一次，採同任務一次性續接，取代固定5小時循環。已補最新e598113整合版的照片與提醒Chromium/WebKit實測，同app1488b95e6e37b82ee6c8ba903efee4ab90604ad30c7f13adad5873154e2ead0c；真檔案/跨寵/備註撤銷均過。基金P1與六組失敗維持Claude已認領範圍；完整回歸及後續新功能仍待續接，不虛報30輪完成。
 
 
