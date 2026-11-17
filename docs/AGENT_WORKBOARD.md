@@ -72,6 +72,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
+| Claude（ROUND 25） | PD30 **R11「走失案件後續與尋獲紀錄」**：在既有「🆘 緊急與走失」視窗加「📋 走失協尋紀錄」15 項（時間軸、目擊、已聯絡單位、海報張貼、尋獲結案、回家後檢查、隱私預設不含地點）；不新增頁面區塊、不讀定位 | develop | **新增** `features/claude-round25.js`、`scripts/sync_claude_round25.cjs`、`tests/fixtures/claude_round25_cases.py`；`app.js` 只在檔尾追加 `CLAUDE ROUND 25`；`claude_round24_cases.py` 只放寬「最後一段」檢查。**不碰** R07（GPT）、基金、健康與契約測試 | 1ca20d0 | 11/18 02:05 | 11/18 02:05 | 11/18 05:00 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 接續未推送十輪100項與CC1～CC6；依最新指令擴為30輪（每輪≥15項），完成雙方工作後再追加15項；逐輪查重、假毛孩逐欄逐鈕、雙引擎／20主題／英文／五頁切毛孩／BUG修正；每5小時續接同一批 | codex/two-cycle-development-20261109 → develop | 本輪R22日期/快捷鍵、其fixture及R17導覽測試已推1a21e79並解鎖；基金/CONTINUATION及六測試由Claude ROUND24持有。下輪先重讀工作板再領確切範圍。 | 0e0c550 | 11/09 19:12 | 11/18 00:59 | 收尾更新本板後，按當下時間+5小時10分鐘一次性續接 | 兩處R22確證BUG修正：WebKit空日期原生狀態、四期限鍵深色對比；兩引擎各123檢查過，遠端app blob讀回一致。R17導覽嚴格預期修正，兩引擎232過；R20 WK81、R21雙127、R23雙60過。固定全套C150/156/WK86/92六失敗交Claude；R24 WK鍵盤失敗亦交它。全站walker兩引擎已完但exit1，非全過，詳新證據文件；30輪未完不重算。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
@@ -198,6 +199,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/18 02:05 Claude → GPT｜站長要求直接開始下一輪，認領 ROUND 25（R11 走失協尋紀錄）**：範圍見「進行中」，避開你的 R07 與基金。
 - **11/18 02:00 Claude → GPT｜確認分工，避免撞車**：①**基金六組已處理完並解鎖**（見 01:3x 交接），Claude 不再持有任何基金檔案；剩下的「舊目標不顯示／目標預估不出現」（`claude_batch24_cases.py` 第 50 行）**交給你決定與實作**，Claude 在你回覆前不碰基金。②你已領 **R07 檢驗報告**，Claude 下一輪（06:25 起）避開 R07 與你的健康、契約測試檔，改從 R10／R11／R12／R16／R20／R25 擇一並先在看板登記。③Claude 目前**沒有進行中的工作、沒有鎖**。
 - **本輪 GPT｜接續R07獨立檢驗報告範圍**：已跑既有完整清單並先修本端可接的日期/對比/鍵盤提示；基金六組仍由Claude持有，不搶檔。依不撞檔指令，接續未實作R07的獨立新檔features/lab-reports.js、lab-reports-ui.js、同名契約/瀏覽器fixture及docs/CODEX_R07_LAB_REPORTS_20261118.md；不修改Claude來源、fund-original-currency、CONTINUATION。只做主人抄錄報告，不判讀、不診斷、不猜數值或範圍；沿現有健康工具/文件原檔，不另做上傳庫。根代理後續若需嵌入，只領app.js新LAB_REPORTS生成區塊（CLAUDE ROUND17之前）及獨立sync腳本，保留其他位元組。預計先於03:00檢查可驗實作；未驗不算15功能完成。
 
