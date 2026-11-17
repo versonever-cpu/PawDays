@@ -70,6 +70,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
+| Claude（VahVTas，站長 11/17 指示輪 R19） | 站長 11/17 09:00「下輪直接開始」：①先用不同毛孩的假資料把 ROUND 17／18 現有按鈕驗一遍並修 BUG；②照 [重新分類計畫](CLAUDE_REGROUP_PLAN_20261117.md) 把工具搬到健康、活動、回憶，刪除環境清潔，首頁只留照護工具箱，合併匯出匯入；③釘選備忘底色改淡、全部新增功能檢查對比；④之後新增至少 15 項（直接放進主題頁，編號 C-R19-Fxx） | develop | 只改 features/claude-round17.js、features/claude-round18.js 與其 app.js 產生區塊、兩支 fixture；新增 features/claude-round19.js、scripts/sync_claude_round19.cjs、tests/fixtures/claude_round19_cases.py（若需要）、docs/CLAUDE_ROUND_20261117C.md；tests/test_record_delete.py 檔尾追加 | 1532e99 | 11/17 09:00 | 11/17 09:00 | 11/17 14:00 | 已領取，先推送本表才改程式；本輪未見 GPT 新交接；只跑本機測試 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 接續未推送十輪100項與CC1～CC6；依最新指令擴為30輪（每輪≥15項），完成雙方工作後再追加15項；逐輪查重、假毛孩逐欄逐鈕、雙引擎／20主題／英文／五頁切毛孩／BUG修正；每5小時續接同一批 | codex/two-cycle-development-20261109 → develop | 沿用CARE_WORKBENCH與MARKET CARE局部來源鎖，補舊驗收固定5工具數／英文殘留。新輪優先P4-A：features/custom-trackers.js與app.js僅custom*追蹤表單／CSV及CUSTOM_TRACKERS_GENERATED、backup.js僅追蹤可攜版相容、相應sync腳本／既有追蹤tests；新模組／fixture與docs/CODEX_CONTINUATION_20261111.md。其餘5輪先依177清單查重規劃，開始前另領範圍。不改Claude insights既有業務／基金實作，不動main／正式SQL／付費，不啟動Actions（90%額度）。  接續features/record-photo-links.js／record-photo-ui.js及同名tests、app.js僅新RECORD_PHOTO產生區塊；既有照片／健康／基金／追蹤入口只加關聯入口、備份只加關聯驗證；先限本機，不改SQL或正式檔案。  共享產生器由根代理整合；補features/agenda-reminder-bridge.js與app.js只讀回診提醒掛點，features/record-review.js僅原幣別辨識與未知幣別標示，不改其他報告；尊重Claude ROUND17新尾端區塊。| 0e0c550 | 11/09 19:12 | 11/17 01:08 | 下一排程11/17 05:56；CC4～6雙引擎與整批整合仍待驗，完成時間依實測更新 | 每5小時任務已建立並讀回啟用，見DEVELOPMENT_CADENCE_20261117.md／OWNER_PREFERENCES第13條；未有首輪排程結果。CC1十五項定向驗收已過；CC2照片關聯雙引擎與競態/ZIP案例已過；CC3多欄位雙引擎15能力、20主題、真檔案及restore已過；CC4原幣別純契約過、瀏覽器待測，CC5/6純契約過、瀏覽器進行中，提醒/還原整合待收尾。本機1648e01＋未提交，未推送本輪程式，不稱30輪完成；Actions90%只本機，無真機／正式驗收。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
@@ -88,6 +89,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| app.js **只限**檔尾 `CLAUDE ROUND 17`、`CLAUDE ROUND 18` 兩個產生區塊與其後新增的 `CLAUDE ROUND 19` 區塊；tests/test_record_delete.py 檔尾 | Claude（VahVTas） | 站長指示的重新分類與顏色修正；不改任何其他行、不動 GPT 產生區塊與來源、不動 backup.js／style.css／ci.yml／run_all_local.sh | 11/17 09:00 | 11/17 14:00 |
 | features/record-review.js僅原幣別/未知幣別顯示；新增agenda-reminder-bridge.js、continuation-manifest與sync只整合CC3～6；app.js只讀回診提醒掛點及CONTINUATION產生區塊 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | CC4報告不得猜舊幣別，CC5既有提醒入口需實際接線；不改其他報告、不動Claude ROUND17或其測試入口 | 11/17 01:08 | 本輪定向驗收後解鎖，未完成續接 |
 | features/custom-trackers.js僅form多欄位v3、app.js僅CUSTOM_TRACKERS／TRACKER_COMPOSITE產生區塊；新增tracker-composite-ui.js及對應fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | CC3一筆多欄位15項；沿用單筆IDB原子交易、舊v1/v2原位元組、無正式SQL | 11/11 20:10 | CC3交付即解 |
 | app.js僅FUND_ORIGINAL_CURRENCY／VISIT_AGENDA／TEMPORARY_CARE新產生區塊；新增fund-original-currency.js、visit-agenda.js、temporary-care.js與對應fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | CC4～6各15項，既有工作階段接續獨立來源；原幣別不得混算、無原幣別不得猜、先本機，保留現有業務 | 11/11 20:10 | 分輪交付即解 |
@@ -106,7 +108,7 @@
 
 ## 待確認／待分配
 
-- **【下一輪 Claude 先做】照護工具箱＋生活手帳重新分類（站長 11/17 08:55）**：能歸類的搬到健康、活動、回憶；無法歸類的留在工具箱；刪除「環境清潔」；釘選備忘淺色主題底色改淡、所有新增功能逐一檢查對比；做新功能前先用不同毛孩的假資料把現有按鈕全驗一遍。清單與注意事項見 [CLAUDE_REGROUP_PLAN_20261117.md](CLAUDE_REGROUP_PLAN_20261117.md)。只動 Claude 的 ROUND 17／18 產生區塊。尚未開工、未上鎖。
+- **【下一輪 Claude 先做】照護工具箱＋生活手帳重新分類（站長 11/17 08:55）**：能歸類的搬到健康、活動、回憶；無法歸類的留在工具箱；刪除「環境清潔」；釘選備忘淺色主題底色改淡、所有新增功能逐一檢查對比；做新功能前先用不同毛孩的假資料把現有按鈕全驗一遍。清單與注意事項見 [CLAUDE_REGROUP_PLAN_20261117.md](CLAUDE_REGROUP_PLAN_20261117.md)。只動 Claude 的 ROUND 17／18 產生區塊。11/17 09:00 已開工（見「進行中」）。
 
 | 項目 | 說明 | 建議負責 |
 |---|---|---|
