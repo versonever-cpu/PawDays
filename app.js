@@ -13872,7 +13872,7 @@ function r21DecorateForm(id){const f=document.querySelector('form[data-form=supp
   '<label>'+esc(r21T('家裡還有幾包沒開封（備品）','Unopened spare packs at home'))+'<input name="r21_spare" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick value="'+(o.spare||'')+'" placeholder="0"></label>'+
   '<label>'+esc(r21T('這包的批號（包裝上的 Lot／批次號）','This pack’s lot number (from the pack)'))+'<input name="r21_lot" maxlength="40" autocomplete="off" value="'+esc(o.lot)+'" placeholder="'+esc(r21T('例如：L2611A','e.g. L2611A'))+'"></label>'+
   '<label>'+esc(r21T('開封後要在幾天內用完（包裝有寫才填）','Use within how many days after opening (if the pack says)'))+'<input name="r21_open" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-no-quick value="'+(o.open_days||'')+'"></label>'+
-  '<div class="sup-days r21-open-chips" role="group" aria-label="'+esc(r21T('快速選開封後天數','Quick after-opening days'))+'">'+R21_OPEN_CHIPS.map(d=>'<button type="button" class="chip" data-r21-open-days="'+d+'">'+d+esc(r21T(' 天',' d'))+'</button>').join('')+'<button type="button" class="chip" data-r21-open-days="0">'+esc(r21T('清除','Clear'))+'</button></div>'+
+  '<div class="r21-open-chips" role="group" aria-label="'+esc(r21T('快速選開封後天數','Quick after-opening days'))+'">'+R21_OPEN_CHIPS.map(d=>'<button type="button" class="chip" data-r21-open-days="'+d+'">'+d+esc(r21T(' 天',' d'))+'</button>').join('')+'<button type="button" class="chip" data-r21-open-days="0">'+esc(r21T('清除','Clear'))+'</button></div>'+
   '<label class="reminder-toggle"><span>'+esc(r21T('暫停追蹤（暫時沒在用）','Pause tracking (not using it for now)'))+'</span><input type="checkbox" role="switch" name="r21_paused"'+(o.paused?' checked':'')+'></label>'+
   '<p class="caption">'+esc(r21T('暫停後：不提醒、不算快用完或快過期、不放進購物清單；資料都保留，關掉就恢復。','While paused: no reminders, not counted as low or expiring, left off the shopping list. Nothing is deleted; switch it off to resume.'))+'</p>'+
   (s?'<div class="r21-danger"><button type="button" class="button outline wide r21-del" data-action="r21SupDel" data-id="'+esc(s.id)+'">'+esc(r21T('刪除這項用品','Delete this item'))+'</button></div>':'')+'</div>';
@@ -13895,7 +13895,7 @@ function r21Opened(s,on,{expires='',lot='',bought=0,remindKeep=false}={}){const 
 SUP_ACTIONS.supplyRefill=id=>{let info=null;return supplyChange(id,(s,list)=>{const today=localDate();
  if(s.opened_on===today){toast(uiCopy('「'+s.name+'」今天已經記過補貨','“'+s.name+'” was already restocked today'),'info');return null}
  info=r21Opened(s,today);return list.map(x=>x.id===id?info.item:x)},
- s=>uiCopy('已記錄「'+s.name+'」補貨，從今天重新計算','Restocked “'+s.name+'”; counting from today')+(info?.fromSpare?uiCopy('；備品剩 '+r21Packs(info.spare),'; '+r21Packs(info.spare)+' spare left'):'')+(s.expires_on?uiCopy('；新包裝的有效期限請按「🧾 記一次補貨」或「編輯」填寫','. Enter the new pack’s expiry in “Record a restock” or Edit'):''))};
+ s=>uiCopy('已記錄「'+s.name+'」補貨，從今天重新計算','Restocked “'+s.name+'”; counting from today')+(info?.fromSpare?uiCopy('；備品剩 '+r21Packs(info.spare),'; '+r21Packs(info.spare)+' spare left'):'')+(s.expires_on?uiCopy('；新包裝的有效期限請按「編輯」填寫（也可以用「🧾 記一次補貨」）','. Tap Edit to enter the new pack’s expiry date (or use “Record a restock”)'):''))};
 
 /* ---- "🧾 Record a restock" sheet: date, packs, price, shop, new expiry and lot; history and undo underneath ---- */
 function r21BuySheet(id){const p=currentPet();if(!p||isMemorialPet(p))return;const s=supList(p).find(x=>x.id===id);if(!s){toast(uiCopy('找不到這項用品，可能已刪除','That item no longer exists'),'warning');return supplyOpen()}
@@ -13974,8 +13974,8 @@ handleSubmit=async function(form,submitter=null){if(form?.dataset?.form==='r21Bu
  '.r21-line{margin:4px 0 0;overflow-wrap:anywhere}.r21-open[data-r21-open=soon]{color:var(--sup-soon);font-weight:700}.r21-open[data-r21-open=expired]{color:var(--sup-out);font-weight:700}'+
  '.sup-actions[data-r21-actions]{gap:6px 18px}.sup-actions[data-r21-actions]>.button{flex:1 1 calc(50% - 9px);min-width:0;margin:0}'+
  '.sup-pill[data-state=paused]{background:transparent;color:var(--ink);border:1.5px solid var(--line,currentColor)}.sup-item[data-r21-paused]{opacity:.82}.sup-item[data-r21-paused] .sup-bar{display:none}'+
- '.r21-open-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.r21-open-chips>.chip{width:100%;margin:0;justify-content:center;min-height:44px}'+
- '.r21-danger{margin:14px 0 4px}.r21-del{color:var(--danger);min-height:44px}.r21-del[data-confirm]{background:var(--danger);color:#fff;border-color:var(--danger)}'+
+ '.r21-open-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.r21-open-chips>.chip{width:100%;margin:0;justify-content:center;text-align:center;white-space:nowrap;min-height:44px}'+
+ '.r21-danger{margin:22px 0 10px}:root:root .r21-danger .r21-del{color:var(--danger)!important;border-color:var(--danger)!important;min-height:44px}:root:root .r21-danger .r21-del[data-confirm]{background:var(--danger)!important;color:#fff!important}'+
  '.r21-hist{display:grid;gap:2px;margin:4px 0 10px}.r21-hist p{margin:0;overflow-wrap:anywhere}[data-r21-sheet] .wide{margin-top:8px}[data-r21-copy]{width:100%;font-size:16px}';
  document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 21 */
