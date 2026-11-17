@@ -29,12 +29,12 @@ function r17Parts(note){return String(note).split(/\s*[｜|]\s*/)}
 
 /* Device data: one key per mode/account. */
 function r17CleanPet(p){
- const o={pins:[],goalMin:null,targetKg:null,trip:null,tricks:[]};if(!p||typeof p!=='object'||Array.isArray(p))return o;
+ const o={pins:[],goalMin:null,targetKg:null,trip:null,tricks:[]};if(!p||typeof p!=='object'||Array.isArray(p))return o;if(p.r23Show===true)o.r23Show=true;
  if(Array.isArray(p.pins))o.pins=p.pins.map(x=>({id:r17Str(x?.id,40)||r17Id(),text:r17Str(x?.text,40)})).filter(x=>x.text).slice(0,R17_MAX.pins);
  if(Number.isInteger(p.goalMin)&&p.goalMin>=10&&p.goalMin<=10080)o.goalMin=p.goalMin;
  if(typeof p.targetKg==='number'&&p.targetKg>=0.01&&p.targetKg<500)o.targetKg=Math.round(p.targetKg*100)/100;
  if(Array.isArray(p.trip))o.trip=p.trip.map(x=>({id:r17Str(x?.id,40)||r17Id(),text:r17Str(x?.text,40),done:x?.done===true})).filter(x=>x.text).slice(0,R17_MAX.trip);
- if(Array.isArray(p.tricks))o.tricks=p.tricks.map(x=>({id:r17Str(x?.id,40)||r17Id(),name:r17Str(x?.name,40),status:x?.status==='done'?'done':'learning',count:Number.isInteger(x?.count)&&x.count>=0&&x.count<=99999?x.count:0,last:validDate(String(x?.last||''))?x.last:null,learned:x?.status==='done'&&validDate(String(x?.learned||''))?x.learned:null})).filter(x=>x.name).slice(0,R17_MAX.tricks);
+ if(Array.isArray(p.tricks))o.tricks=p.tricks.map(x=>({id:r17Str(x?.id,40)||r17Id(),name:r17Str(x?.name,40),status:x?.status==='done'?'done':'learning',count:Number.isInteger(x?.count)&&x.count>=0&&x.count<=99999?x.count:0,last:validDate(String(x?.last||''))?x.last:null,learned:x?.status==='done'&&validDate(String(x?.learned||''))?x.learned:null,...(typeof r23CleanPlan==='function'&&x?.plan?{plan:r23CleanPlan(x.plan)}:{})})).filter(x=>x.name).slice(0,R17_MAX.tricks);
  return o}
 function r17Phone(v){const s=String(v??'').normalize('NFKC').trim();return /^[0-9+()#\-\s]{3,30}$/.test(s)&&/\d{3}/.test(s.replace(/\D/g,''))?s:''}
 function r17Clean(raw){
@@ -43,7 +43,7 @@ function r17Clean(raw){
  if(raw.pets&&typeof raw.pets==='object'&&!Array.isArray(raw.pets))for(const [k,v] of Object.entries(raw.pets).slice(0,200))if(/^[A-Za-z0-9-]{1,80}$/.test(k))d.pets[k]=r17CleanPet(v);
  return d}
 function r17Read(){try{return r17Clean(JSON.parse(localStorage.getItem(R17_PREFIX+r17Scope())||'null'))}catch{return r17Clean(null)}}
-function r17PetEmpty(v){return !v.pins.length&&v.goalMin===null&&v.targetKg===null&&v.trip===null&&!v.tricks.length}
+function r17PetEmpty(v){return !v.pins.length&&v.goalMin===null&&v.targetKg===null&&v.trip===null&&!v.tricks.length&&!v.r23Show}
 function r17Save(d){
  if((meta.mode==='guest'&&!meta.guestError)||(meta.mode==='cloud'&&meta.cloudStatus==='ready')){const live=new Set(meta.state.pets.map(p=>p.id));for(const k of Object.keys(d.pets))if(!live.has(k))delete d.pets[k]}
  for(const [k,v] of Object.entries(d.pets))if(r17PetEmpty(v))delete d.pets[k];

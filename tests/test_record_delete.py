@@ -168,3 +168,4 @@ runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_theme_contrast_cases.py'),run
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round20_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round21_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round22_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round23_cases.py'),run_name='__main__')
