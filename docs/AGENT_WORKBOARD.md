@@ -88,6 +88,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `app.js` 的 ROUND 18 產生區塊（願望清單日期驗證）及對應來源／測試 | Codex | WebKit 願望清單日期修正 | 11/17 | 複驗後 |
 | features/record-review.js僅原幣別/未知幣別顯示；新增agenda-reminder-bridge.js、continuation-manifest與sync只整合CC3～6；app.js只讀回診提醒掛點及CONTINUATION產生區塊 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | CC4報告不得猜舊幣別，CC5既有提醒入口需實際接線；不改其他報告、不動Claude ROUND17或其測試入口 | 11/17 01:08 | 本輪定向驗收後解鎖，未完成續接 |
 | features/custom-trackers.js僅form多欄位v3、app.js僅CUSTOM_TRACKERS／TRACKER_COMPOSITE產生區塊；新增tracker-composite-ui.js及對應fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | CC3一筆多欄位15項；沿用單筆IDB原子交易、舊v1/v2原位元組、無正式SQL | 11/11 20:10 | CC3交付即解 |
 | app.js僅FUND_ORIGINAL_CURRENCY／VISIT_AGENDA／TEMPORARY_CARE新產生區塊；新增fund-original-currency.js、visit-agenda.js、temporary-care.js與對應fixtures | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | CC4～6各15項，既有工作階段接續獨立來源；原幣別不得混算、無原幣別不得猜、先本機，保留現有業務 | 11/11 20:10 | 分輪交付即解 |
