@@ -95,7 +95,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('form[data-form=fund] [name=amount]').fill('900')
             page.locator('form[data-form=fund] button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===1")
-            page.evaluate(f"""meta.state.fund_transactions.push({{id:'fake-group-share',pet_id:'{pid}',kind:'expense',amount_minor:30000,note:'群組「假家庭」共同支出 NT$600',occurred_on:'2026-11-01',created_at:new Date().toISOString()}});saveGuest();meta.tab='fund';render()""")
+            page.evaluate(f"""meta.state.fund_transactions.push({{id:'fake-group-share',pet_id:'{pid}',kind:'expense',amount_minor:30000,note:'群組「假家庭」共同支出 NT$600',record_currency:'TWD',occurred_on:'2026-11-01',created_at:new Date().toISOString()}});saveGuest();meta.tab='fund';render()""")
             assert 'NT$600' in page.locator('.figure').inner_text()
             page.evaluate("handleAction('editFund','fake-group-share')")
             fb=page.locator('.modal [data-action=recordDelete]');fb.click()
@@ -167,3 +167,4 @@ runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round19_cases.py'),run_name='
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_theme_contrast_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round20_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round21_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round22_cases.py'),run_name='__main__')
