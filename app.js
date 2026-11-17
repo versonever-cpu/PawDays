@@ -16445,7 +16445,7 @@ async function r26CopyNext(){const pet=r17NeedPet(),soon=addDays(localDate(),30)
 const R26_LOGGED={medCalendar:'med',routineCalendar:'routine',calendarVisit:'visit',anniversaryCalendar:'anniv',supplyIcs:'supply',r24PinIcs:'pin',r26ClaimIcs:'claim'};
 /* Claim deadlines get their own button inside each claim card. */
 function r26ClaimButtons(){const m=document.querySelector('.modal');if(!m)return;for(const card of m.querySelectorAll('[data-r22-due]')){const id=card.closest('[data-r22]')?.dataset?.r22;
- if(!id||card.querySelector('[data-r26-claim-ics]')||!r22List().some(c=>c.id===id&&c.due_on))continue;card.insertAdjacentHTML('beforeend',' <button type="button" class="mini-link" data-r26-claim-ics data-action="r26ClaimIcs" data-id="'+esc(id)+'">'+esc(r26T('加到行事曆','Add to calendar'))+'</button>')}}
+ if(!id||card.nextElementSibling?.matches?.('.r26-claim-row')||!r22List().some(c=>c.id===id&&c.due_on))continue;card.insertAdjacentHTML('afterend','<p class="r26-claim-row"><button type="button" class="mini-link r26-claim-ics" data-r26-claim-ics data-action="r26ClaimIcs" data-id="'+esc(id)+'">📅 '+esc(r26T('送件期限加到行事曆','Add the deadline to the calendar'))+'</button></p>')}}
 function r26HomePaint(){const s=document.getElementById('screen');s?.querySelector('[data-r26-home-note]')?.remove();if(!s||meta.tab!=='home'||r26Read().home!==true)return;const pet=currentPet();if(!pet)return;
  const log=r26Log(pet),n=r26Items(pet).filter(it=>r26State(it,log)==='changed').length;if(!n)return;
  const b=document.createElement('button');b.type='button';b.className='r26-home-note';b.dataset.r26HomeNote='';b.dataset.action='r26Cal';b.dataset.noTranslate='';b.textContent='📅 '+r26T(n+' 項提醒改過了，行事曆裡還是舊的（點這裡看）',n+' reminders changed; the calendar still has the old ones (tap to review)');
@@ -16477,6 +16477,7 @@ new MutationObserver(()=>{try{r26ClaimButtons()}catch{}}).observe(document.body,
  '.r26-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.r26-pair .button{margin:0;min-height:48px;white-space:normal;line-height:1.25}'+
  '.r26-fold{margin:8px 0}.r26-fold>summary{display:flex;align-items:center;min-height:44px;font-weight:700;cursor:pointer}.r26-days{margin:4px 0 8px;padding-left:20px}.r26-days li{margin:4px 0;overflow-wrap:anywhere}'+
  '.r26-home{display:flex;gap:10px;align-items:center;min-height:44px;margin:8px 0}.r26-home input{width:22px;height:22px;flex:none}'+
+ '.r26-claim-row{margin:2px 0}.r26-claim-ics{min-height:44px;display:inline-flex;align-items:center}'+
  '.r26-goal-line{margin-top:6px}.r26-goal-line .caption{margin:0}'+
  '.r26-home-note{display:block;width:100%;min-height:48px;margin:0 0 10px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--paper,var(--bg));color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer;overflow-wrap:anywhere}';
  document.head.append(s)})();
