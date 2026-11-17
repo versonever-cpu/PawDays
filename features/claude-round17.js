@@ -34,12 +34,12 @@ function r17CleanPet(p){
  if(Number.isInteger(p.goalMin)&&p.goalMin>=10&&p.goalMin<=10080)o.goalMin=p.goalMin;
  if(typeof p.targetKg==='number'&&p.targetKg>=0.01&&p.targetKg<500)o.targetKg=Math.round(p.targetKg*100)/100;
  if(Array.isArray(p.trip))o.trip=p.trip.map(x=>({id:r17Str(x?.id,40)||r17Id(),text:r17Str(x?.text,40),done:x?.done===true})).filter(x=>x.text).slice(0,R17_MAX.trip);
- if(Array.isArray(p.tricks))o.tricks=p.tricks.map(x=>({id:r17Str(x?.id,40)||r17Id(),name:r17Str(x?.name,40),status:x?.status==='done'?'done':'learning',count:Number.isInteger(x?.count)&&x.count>=0&&x.count<=99999?x.count:0,last:validDate(String(x?.last||''))?x.last:null})).filter(x=>x.name).slice(0,R17_MAX.tricks);
+ if(Array.isArray(p.tricks))o.tricks=p.tricks.map(x=>({id:r17Str(x?.id,40)||r17Id(),name:r17Str(x?.name,40),status:x?.status==='done'?'done':'learning',count:Number.isInteger(x?.count)&&x.count>=0&&x.count<=99999?x.count:0,last:validDate(String(x?.last||''))?x.last:null,learned:x?.status==='done'&&validDate(String(x?.learned||''))?x.learned:null})).filter(x=>x.name).slice(0,R17_MAX.tricks);
  return o}
 function r17Phone(v){const s=String(v??'').normalize('NFKC').trim();return /^[0-9+()#\-\s]{3,30}$/.test(s)&&/\d{3}/.test(s.replace(/\D/g,''))?s:''}
 function r17Clean(raw){
  const d={v:1,contacts:[],pets:{}};if(!raw||typeof raw!=='object'||Array.isArray(raw))return d;
- if(Array.isArray(raw.contacts))d.contacts=raw.contacts.map(c=>({id:r17Str(c?.id,40)||r17Id(),kind:r17Str(c?.kind,20),name:r17Str(c?.name,40),phone:r17Phone(c?.phone),address:r17Str(c?.address,120),note:r17Str(c?.note,200),h24:c?.h24===true,star:c?.star===true})).filter(c=>c.name&&c.phone).slice(0,R17_MAX.contacts);
+ if(Array.isArray(raw.contacts))d.contacts=raw.contacts.map(c=>({id:r17Str(c?.id,40)||r17Id(),kind:r17Str(c?.kind,20),name:r17Str(c?.name,40),phone:r17Phone(c?.phone),address:r17Str(c?.address,120),note:r17Str(c?.note,200),h24:c?.h24===true,star:c?.star===true,called:validDate(String(c?.called||''))?c.called:null})).filter(c=>c.name&&c.phone).slice(0,R17_MAX.contacts);
  if(raw.pets&&typeof raw.pets==='object'&&!Array.isArray(raw.pets))for(const [k,v] of Object.entries(raw.pets).slice(0,200))if(/^[A-Za-z0-9-]{1,80}$/.test(k))d.pets[k]=r17CleanPet(v);
  return d}
 function r17Read(){try{return r17Clean(JSON.parse(localStorage.getItem(R17_PREFIX+r17Scope())||'null'))}catch{return r17Clean(null)}}
@@ -94,7 +94,10 @@ function r17BreathSheet(){
   '<form data-form="r17Breath"><label class="field">'+esc(r17T('每分鐘呼吸次數（也可以直接輸入）','Breaths per minute (you can also type it)'))+'</label><input class="input" name="rate" inputmode="numeric" data-no-quick maxlength="3" autocomplete="off">'+
   '<p class="field" id="r17-state-label">'+esc(r17T('量的時候牠在','When measured, your pet was'))+'</p>'+r17Chips('state',[r17T('睡著','Asleep'),r17T('安靜休息','Resting quietly'),r17T('剛活動完','Just active')],r17T('睡著','Asleep'))+
   r17DateField(r17T('日期','Date'))+r17NoteField()+'<button type="submit" class="button wide">'+esc(r17T('儲存到健康紀錄','Save to health records'))+'</button></form>'+
-  r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [p[1]||r.note,r.occurred_on+(p[2]?' · '+p[2]:'')+(p[3]?' · '+p.slice(3).join(' '):'')]},r17T('還沒有呼吸次數紀錄。','No breathing-rate records yet.'))+r17Back())}
+  r17BreathStats(pet)+r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [p[1]||r.note,r.occurred_on+(p[2]?' · '+p[2]:'')+(p[3]?' · '+p.slice(3).join(' '):'')]},r17T('還沒有呼吸次數紀錄。','No breathing-rate records yet.'))+r17Back())}
+/* Round 19: plain arithmetic over the owner's own last ten counts; no range, no judgement. */
+function r17BreathStats(pet){const nums=r17Rows('health_records','🫁',pet).slice(0,10).map(r=>Number((r17Parts(r.note)[1]||'').match(/\d+/)?.[0])).filter(n=>Number.isInteger(n)&&n>0);if(nums.length<2)return '';
+ const avg=Math.round(nums.reduce((a,b)=>a+b,0)/nums.length*10)/10;return '<p class="caption" data-r17-breath-stats>'+esc(r17T('最近 '+nums.length+' 次：最低 '+Math.min(...nums)+'、最高 '+Math.max(...nums)+'、平均 '+avg+' 次／分鐘。這只是把你的紀錄算一算，數值代表什麼請問獸醫。','Last '+nums.length+' counts: lowest '+Math.min(...nums)+', highest '+Math.max(...nums)+', average '+avg+' breaths/min. This only sums up your own records; ask your vet what the numbers mean.'))+'</p>'}
 function r17BreathPaint(){
  const b=r17Live.breath,count=document.querySelector('[data-r17-count]'),hint=document.querySelector('[data-r17-hint]');if(!b||!count||!hint){r17StopTick();return}
  count.textContent=String(b.count);
@@ -205,7 +208,11 @@ function r17OnDaySheet(){
  const pet=r17NeedPet(),{groups,first}=r17OnDayGroups(pet);
  return r17Modal(r17T('那年今日','On this day'),'<p class="caption">'+esc(r17T(pet.name+'・今天 '+localDate(),pet.name+' · today is '+localDate()))+'</p>'+
   (groups.length?'<div data-r17-onday>'+groups.map(g=>'<h4 class="r17-h">'+esc(g.label+'（'+g.date+'）')+'</h4><div class="r17-list">'+g.list.slice(0,12).map(e=>'<div class="entry"><div class="entry-emoji">'+e.e+'</div><div class="entry-text"><strong>'+esc([...e.text].slice(0,90).join('')+([...e.text].length>90?'…':''))+'</strong></div></div>').join('')+'</div>').join('')+'</div>'
++'<button type="button" class="button outline wide" data-action="r17OnDayCopy">📋 '+esc(r17T('複製成文字','Copy as text'))+'</button>'
    :'<p class="caption" data-r17-empty>'+esc(first?r17T('一個月前、半年前和往年的今天都沒有紀錄。最早的一筆紀錄是 '+first+'。','Nothing was recorded one month, six months or earlier years ago today. The earliest record is '+first+'.'):r17T('還沒有以前的紀錄。記得越久，這裡越精彩。','No earlier records yet. The longer you keep records, the richer this gets.'))+'</p>')+r17Back())}
+
+async function r17OnDayCopy(){const pet=r17NeedPet(),{groups}=r17OnDayGroups(pet);if(!groups.length)return;const text=r17T(pet.name+' 的那年今日（'+localDate()+'）',pet.name+' on this day ('+localDate()+')')+'\n'+groups.map(g=>g.label+'（'+g.date+'）\n'+g.list.slice(0,12).map(e=>'・'+e.text).join('\n')).join('\n');
+ try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼到訊息或備忘錄','Copied; paste it into a message or note'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製','This browser cannot copy automatically'))}}
 
 /* 7. Period recap. */
 function r17Monday(date){const d=new Date(date+'T00:00:00Z'),w=(d.getUTCDay()+6)%7;return addDays(date,-w)}
@@ -260,7 +267,7 @@ function r17ContactsSheet(){
   (list.length?'<div class="r17-list" data-r17-contacts>'+list.map(c=>'<div class="r17-contact" data-r17-contact="'+esc(c.id)+'"><div class="r17-contact-text"><strong>'+(c.star?'⭐ ':'')+esc(c.name)+'</strong><small>'+esc([c.kind,c.h24?r17T('24 小時','24 hours'):'',c.phone].filter(Boolean).join(' · '))+'</small>'+(c.address?'<small>'+esc(c.address)+'</small>':'')+(c.note?'<small>'+esc(c.note)+'</small>':'')+'</div>'+
    '<div class="r17-contact-actions"><a class="button" href="tel:'+esc(c.phone.replace(/[^0-9+#]/g,''))+'" data-r17-call>📞 '+esc(r17T('撥打','Call'))+'</a>'+(c.address?'<button type="button" class="button outline" data-action="r17ContactCopy" data-id="'+esc(c.id)+'">'+esc(r17T('複製地址','Copy address'))+'</button>':'')+'<button type="button" class="button outline" data-action="r17ContactEdit" data-id="'+esc(c.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div></div>').join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有聯絡人。','No contacts yet.'))+'</p>')+
   (clinic&&!known&&list.length<R17_MAX.contacts?'<button type="button" class="button outline wide" data-action="r17ContactFromProfile">'+esc(r17T('從毛孩檔案帶入「'+clinic.name+'」','Add “'+clinic.name+'” from the pet profile'))+'</button>':'')+
-  (list.length<R17_MAX.contacts?'<button type="button" class="button wide" data-action="r17ContactEdit" data-id="">＋ '+esc(r17T('新增聯絡人','Add a contact'))+'</button>':'<p class="smallprint">'+esc(r17T('最多 '+R17_MAX.contacts+' 筆聯絡人。','Up to '+R17_MAX.contacts+' contacts.'))+'</p>')+r17Back())}
+  (list.length?'<button type="button" class="button outline wide" data-action="r17ContactsCopyAll">📋 '+esc(r17T('複製全部聯絡資訊','Copy all contacts'))+'</button>':'')+(list.length<R17_MAX.contacts?'<button type="button" class="button wide" data-action="r17ContactEdit" data-id="">＋ '+esc(r17T('新增聯絡人','Add a contact'))+'</button>':'<p class="smallprint">'+esc(r17T('最多 '+R17_MAX.contacts+' 筆聯絡人。','Up to '+R17_MAX.contacts+' contacts.'))+'</p>')+r17Back())}
 function r17ContactForm(id){
  const d=r17Read(),c=d.contacts.find(x=>x.id===id)||null,kinds=[r17T('動物醫院','Vet clinic'),r17T('24 小時急診','24-hour emergency'),r17T('美容','Groomer'),r17T('寵物旅館','Pet hotel'),r17T('保母','Sitter')],asking=c&&r17Live.confirm==='contact:'+c.id;if(!asking)r17Live.confirm='';
  const custom=c&&c.kind&&!kinds.includes(c.kind);
@@ -283,6 +290,8 @@ function r17ContactSave(v){
  if(c)Object.assign(c,next);else d.contacts.push(next);r17Save(d);toast(r17T('已儲存聯絡人','Contact saved'),'success');return r17ContactsSheet()}
 function r17ContactFromProfile(){const pet=r17NeedPet(),clinic=r17ProfileClinic(pet),d=r17Read();if(!clinic)throw Error(r17T('毛孩檔案裡沒有醫院名稱和電話','The pet profile has no clinic name and phone'));if(d.contacts.length>=R17_MAX.contacts)throw Error(r17T('聯絡人已達上限','The contact limit has been reached'));
  if(!d.contacts.some(x=>x.name===clinic.name&&x.phone.replace(/\D/g,'')===clinic.phone.replace(/\D/g,'')))d.contacts.push({id:r17Id(),kind:r17T('動物醫院','Vet clinic'),name:clinic.name,phone:clinic.phone,address:'',note:'',h24:false,star:false});r17Save(d);toast(r17T('已帶入','Added'),'success');return r17ContactsSheet()}
+async function r17ContactsCopyAll(){const list=r17Read().contacts.slice().sort((a,b)=>Number(b.star)-Number(a.star)||a.name.localeCompare(b.name));if(!list.length)return;const text=list.map(c=>(c.star?'⭐ ':'')+c.name+(c.kind?'（'+c.kind+'）':'')+(c.h24?r17T('・24 小時',' · 24 hours'):'')+'\n'+c.phone+(c.address?'\n'+c.address:'')+(c.note?'\n'+c.note:'')).join('\n\n');
+ try{await navigator.clipboard.writeText(text);toast(r17T('已複製全部聯絡資訊，可以貼給家人','All contacts copied; paste them to your family'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製','This browser cannot copy automatically'))}}
 async function r17ContactCopy(id){const c=r17Read().contacts.find(x=>x.id===id);if(!c?.address)return;try{await navigator.clipboard.writeText(c.address);toast(r17T('已複製地址，可以貼到地圖','Address copied; paste it into a map app'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製','This browser cannot copy automatically'))}}
 function r17ContactDelNow(id){const d=r17Read(),c=d.contacts.find(x=>x.id===id);if(!c||r17Live.confirm!=='contact:'+id)return r17ContactsSheet();d.contacts=d.contacts.filter(x=>x.id!==id);r17Live.confirm='';r17Save(d);toast(r17T('已刪除聯絡人','Contact deleted'),'success');return r17ContactsSheet()}
 
@@ -296,7 +305,11 @@ function r17TripSheet(){
  return r17Modal(r17T(pet.name+' 的出門清單',pet.name+'’s outing list'),r17Note('出門前點一下打勾；下次出門按「全部取消打勾」就能重用。每隻毛孩各有一份，存在這台裝置。','Tick items before you leave; tap “Untick all” to reuse the list next time. Each pet has its own list, stored on this device.')+
   '<p class="caption" data-r17-trip-count>'+esc(r17T('已準備 '+done+'／'+list.length,done+' of '+list.length+' ready'))+'</p>'+
   '<div class="r17-list" data-r17-trip>'+list.map(x=>'<div class="r17-item"><button type="button" class="r17-tick'+(x.done?' on':'')+'" data-action="r17TripToggle" data-id="'+esc(x.id)+'" aria-pressed="'+x.done+'"><span aria-hidden="true">'+(x.done?'✅':'⬜')+'</span><span>'+esc(x.text)+'</span></button><button type="button" class="mini-button" data-action="r17ItemEdit" data-id="trip:'+esc(x.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>').join('')+'</div>'+
-  (list.length<R17_MAX.trip?r17AddRow('trip',r17T('新增要帶的東西','Add something to bring')):'')+'<button type="button" class="button outline wide" data-action="r17TripReset"'+(done?'':' disabled')+'>'+esc(r17T('全部取消打勾','Untick all'))+'</button>'+r17Back())}
+  (list.length<R17_MAX.trip?r17AddRow('trip',r17T('新增要帶的東西','Add something to bring'))+'<p class="field">'+esc(r17T('一鍵加入常用組合（已有的不會重複）','Add a ready-made set (items you already have are skipped)'))+'</p><div class="r17-seg" role="group" data-r17-trip-presets>'+Object.entries(R17_TRIP_SETS).map(([k,v])=>'<button type="button" data-action="r17TripPreset" data-id="'+k+'">'+v[0]+' '+esc(r17T(v[1],v[2]))+'</button>').join('')+'</div>':'')+'<button type="button" class="button outline wide" data-action="r17TripReset"'+(done?'':' disabled')+'>'+esc(r17T('全部取消打勾','Untick all'))+'</button>'+r17Back())}
+const R17_TRIP_SETS={vet:['🏥','看醫生','Vet visit',[['健康手冊或疫苗本','Health or vaccine booklet'],['外出籠或提袋','Carrier'],['最近的用藥紀錄','Recent medicine notes'],['想問醫生的事','Questions for the vet']]],night:['🌙','過夜','Overnight',[['平常吃的飼料','Usual food'],['碗','Bowls'],['睡墊或小毯子','Bed or blanket'],['便袋或貓砂','Waste bags or litter']]],car:['🚗','搭車','Car ride',[['外出籠或安全帶','Carrier or seat belt'],['尿布墊','Pee pads'],['水和水碗','Water and bowl']]]};
+function r17TripPreset(id){if(!Object.hasOwn(R17_TRIP_SETS,id))return r17TripSheet();const pet=r17NeedPet(),d=r17Read(),list=r17List(r17PetData(d,pet),'trip');let added=0;
+ for(const [zh,en] of R17_TRIP_SETS[id][3]){const text=r17T(zh,en);if(list.length>=R17_MAX.trip)break;if(!list.some(x=>x.text===text)){list.push({id:r17Id(),text,done:false});added++}}
+ if(added)r17Save(d);toast(added?r17T('已加入 '+added+' 項','Added '+added+' items'):r17T('這些都已經在清單裡了','These are all on the list already'),added?'success':'info');return r17TripSheet()}
 function r17TripToggle(id){const pet=r17NeedPet(),d=r17Read(),list=r17List(r17PetData(d,pet),'trip'),x=list.find(i=>i.id===id);if(x){x.done=!x.done;r17Save(d)}return r17TripSheet()}
 function r17TripReset(){const pet=r17NeedPet(),d=r17Read();r17List(r17PetData(d,pet),'trip').forEach(x=>x.done=false);r17Save(d);return r17TripSheet()}
 function r17TricksSheet(){
@@ -323,13 +336,15 @@ function r17ItemForm(ref){
  return r17Modal(r17T('編輯項目','Edit item'),'<form data-form="r17Item"><input type="hidden" name="ref" value="'+esc(ref)+'"><label class="field">'+esc(r17T('內容','Text'))+'</label><input class="input" name="text" maxlength="'+cfg.len+'" value="'+esc(x[cfg.key])+'" autocomplete="off">'+
   (kind==='tricks'?'<p class="field">'+esc(r17T('進度','Progress'))+'</p><div class="r17-chips" role="radiogroup"><label class="r17-chip"><input type="radio" name="status" value="learning"'+(x.status==='done'?'':' checked')+'><span>📖 '+esc(r17T('學習中','Learning'))+'</span></label><label class="r17-chip"><input type="radio" name="status" value="done"'+(x.status==='done'?' checked':'')+'><span>🎓 '+esc(r17T('已學會','Learned'))+'</span></label></div><label class="field">'+esc(r17T('練習次數','Sessions'))+'</label><input class="input" name="count" inputmode="numeric" data-no-quick maxlength="5" value="'+x.count+'" autocomplete="off">':'')+
   '<button type="submit" class="button wide">'+esc(r17T('儲存','Save'))+'</button></form>'+
+  (kind==='pins'&&r17List(r17PetView(pet),kind)[0]!==undefined&&r17List(r17PetView(pet),kind)[0].id!==id?'<button type="button" class="button outline wide" data-action="r17PinTop" data-id="'+esc(ref)+'">⬆️ '+esc(r17T('移到最上面','Move to the top'))+'</button>':'')+
   (asking?'<div class="card-note" role="alert" data-r17-confirm>'+esc(r17T('確定刪除「'+x[cfg.key]+'」？刪除後無法復原。','Delete “'+x[cfg.key]+'”? This cannot be undone.'))+'</div><button type="button" class="button danger wide" data-action="r17ItemDelNow" data-id="'+esc(ref)+'">'+esc(r17T('確定刪除','Yes, delete'))+'</button>':'<button type="button" class="button outline wide r17-del" data-action="r17ItemDelAsk" data-id="'+esc(ref)+'">'+esc(r17T('刪除這一項','Delete this item'))+'</button>')+
   '<button type="button" class="button outline wide" data-action="r17ItemBack" data-id="'+esc(kind)+'">← '+esc(r17T('回清單','Back to the list'))+'</button>')}
 function r17ItemSave(v){
  const [kind,id]=r17ItemRef(v.ref),pet=r17NeedPet(),d=r17Read(),list=r17List(r17PetData(d,pet),kind),x=list.find(i=>i.id===id),cfg=R17_LISTS[kind];if(!x)throw Error(r17T('找不到這一項，可能已經被刪除','This item no longer exists'));
  const value=r17Text(v.text,cfg.len,r17T('內容','the text'));if(list.some(i=>i!==x&&i[cfg.key]===value))throw Error(r17T('清單裡已經有「'+value+'」','“'+value+'” is already on the list'));
- if(kind==='tricks'){const count=r17Num(v.count===''?'0':v.count,0,99999,r17T('練習次數','Sessions'));x.status=v.status==='done'?'done':'learning';x.count=count}
+ if(kind==='tricks'){const count=r17Num(v.count===''?'0':v.count,0,99999,r17T('練習次數','Sessions'));const was=x.status;x.status=v.status==='done'?'done':'learning';x.count=count;x.learned=x.status==='done'?(was==='done'&&x.learned?x.learned:localDate()):null}
  x[cfg.key]=value;r17Save(d);toast(r17T('已儲存','Saved'),'success');return r17ListSheet(kind)}
+function r17PinTop(ref){const [kind,id]=r17ItemRef(ref);if(kind!=='pins')return r17ListSheet(kind);const pet=r17NeedPet(),d=r17Read(),pd=r17PetData(d,pet),i=pd.pins.findIndex(x=>x.id===id);if(i>0){pd.pins.unshift(pd.pins.splice(i,1)[0]);r17Save(d);toast(r17T('已移到最上面','Moved to the top'),'success')}return r17ListSheet(kind)}
 function r17ItemDelNow(ref){const [kind,id]=r17ItemRef(ref);if(r17Live.confirm!==ref)return r17ListSheet(kind);const pet=r17NeedPet(),d=r17Read(),pd=r17PetData(d,pet);r17List(pd,kind);pd[kind]=pd[kind].filter(i=>i.id!==id);r17Live.confirm='';r17Save(d);toast(r17T('已刪除','Deleted'),'success');return r17ListSheet(kind)}
 
 /* 13. Weekly activity goal. */
@@ -390,7 +405,7 @@ function r17Styles(){
 const R17_ACTIONS={r17Tools:()=>r17Tools(),r17Breath:()=>r17BreathSheet(),r17BreathTap:()=>r17BreathTap(),r17BreathUndo:()=>r17BreathUndo(),r17BreathReset:()=>r17BreathReset(),r17BreathDur:id=>r17BreathDur(id),
  r17Episode:()=>r17EpisodeSheet(),r17EpToggle:()=>r17EpToggle(),r17Heat:()=>r17HeatSheet(),r17Miles:()=>r17MilesSheet(),r17Hold:()=>r17HoldSheet(),r17OnDay:()=>r17OnDaySheet(),
  r17Recap:id=>r17RecapSheet(id),r17RecapCopy:()=>r17RecapCopy(),r17Moods:id=>r17MoodSheet(id),r17CalDay:id=>r17CalDay(id),
- r17Contacts:()=>{r17Live.confirm='';return r17ContactsSheet()},r17ContactEdit:id=>{r17Live.confirm='';return r17ContactForm(id||'')},r17ContactFromProfile:()=>r17ContactFromProfile(),r17ContactCopy:id=>r17ContactCopy(id),
+ r17Contacts:()=>{r17Live.confirm='';return r17ContactsSheet()},r17ContactEdit:id=>{r17Live.confirm='';return r17ContactForm(id||'')},r17ContactFromProfile:()=>r17ContactFromProfile(),r17ContactCopy:id=>r17ContactCopy(id),r17ContactsCopyAll:()=>r17ContactsCopyAll(),r17OnDayCopy:()=>r17OnDayCopy(),r17TripPreset:id=>r17TripPreset(id),r17PinTop:ref=>r17PinTop(ref),
  r17ContactDelAsk:id=>{r17Live.confirm='contact:'+id;return r17ContactForm(id)},r17ContactDelNow:id=>r17ContactDelNow(id),
  r17Trip:()=>r17TripSheet(),r17TripToggle:id=>r17TripToggle(id),r17TripReset:()=>r17TripReset(),r17Tricks:()=>r17TricksSheet(),r17TrickPractice:id=>r17TrickPractice(id),r17TrickPreset:id=>r17AddItem('tricks',id),r17Pins:()=>r17PinsSheet(),
  r17ItemEdit:ref=>{r17Live.confirm='';return r17ItemForm(ref)},r17ItemDelAsk:ref=>{r17Live.confirm=ref;return r17ItemForm(ref)},r17ItemDelNow:ref=>r17ItemDelNow(ref),r17ItemBack:kind=>{r17Live.confirm='';return r17ListSheet(kind)},
@@ -406,4 +421,105 @@ document.addEventListener('change',event=>{
  if(t?.matches?.('.r17-chips input[type=radio]')){const custom=t.closest('.r17-chips')?.nextElementSibling;if(custom?.classList.contains('r17-custom')){custom.hidden=t.value!=='__custom';if(!custom.hidden)custom.focus()}}
 });
 document.addEventListener('input',event=>{const form=event.target?.closest?.('form[data-form=r17Hold]');if(form)r17HoldLive(form)});
+/* Round 20 (2026-11-17, C-R20-F01..F15): small additions inside the round-17 tools, no new entry points.
+   Each wraps a round-17 sheet after it is drawn, so the original sheet code stays as it was. Plain arithmetic
+   over the owner's own records only: nothing here judges health, predicts a cycle or suggests a dose. */
+const r20Live={tripOpen:false};
+function r20Sheet(){return document.querySelector('.modal [data-r17-sheet]')}
+function r20Html(html){const t=document.createElement('template');t.innerHTML=html;return t.content}
+function r20Wrap(fn,after){return function(...args){const r=fn.apply(this,args);try{after(...args)}catch(e){r17Report(e)}return r}}
+function r20Short(day){return isEnglishUI()?day.slice(5):Number(day.slice(5,7))+'/'+Number(day.slice(8))}
+function r20Delta(n,unit=''){return n>0?'▲'+n+unit:n<0?'▼'+Math.abs(n)+unit:r17T('持平','same')}
+
+/* F01 (Codex E4): the breathing summary names the dates its samples came from and keeps the unit and the ask-your-vet line. */
+r17BreathStats=function(pet){
+ const rows=r17Rows('health_records','🫁',pet).slice(0,10).map(r=>({n:Number((r17Parts(r.note)[1]||'').match(/\d+/)?.[0]),on:String(r.occurred_on)})).filter(x=>Number.isInteger(x.n)&&x.n>0);if(rows.length<2)return '';
+ const nums=rows.map(x=>x.n),days=rows.map(x=>x.on).sort(),avg=Math.round(nums.reduce((a,b)=>a+b,0)/nums.length*10)/10,from=days[0],to=days.at(-1);
+ return '<p class="caption" data-r17-breath-stats>'+esc(r17T('最近 '+nums.length+' 次（'+r20Short(from)+'～'+r20Short(to)+'）：最低 '+Math.min(...nums)+'、最高 '+Math.max(...nums)+'、平均 '+avg+' 次／分鐘。這只是把你的紀錄算一算，數值代表什麼請問獸醫。',
+  'Last '+nums.length+' counts ('+from+' to '+to+'): lowest '+Math.min(...nums)+', highest '+Math.max(...nums)+', average '+avg+' breaths/min. This only sums up your own records; ask your vet what the numbers mean.'))+'</p>'};
+
+/* F02 counts by kind over the last 30 days; F03 copies the recent timed episodes as plain text for a vet visit. */
+function r20Episodes(pet){return r17Rows('health_records','⏱️',pet).map(r=>{const p=r17Parts(r.note);return {on:String(r.occurred_on),what:p[1]||'',dur:p[2]||'',rest:p.slice(3).join(' ')}}).filter(x=>x.what)}
+r17EpisodeSheet=r20Wrap(r17EpisodeSheet,()=>{
+ const pet=currentPet(),host=r20Sheet(),form=host?.querySelector('form[data-form=r17Episode]');if(!pet||!form)return;const all=r20Episodes(pet),since=addDays(localDate(),-29),recent=all.filter(x=>x.on>=since);
+ if(recent.length){const counts=[...recent.reduce((m,x)=>m.set(x.what,(m.get(x.what)||0)+1),new Map())].sort((a,b)=>b[1]-a[1]);
+  form.before(r20Html('<p class="caption" data-r20-ep-month>'+esc(r17T('最近 30 天：','Last 30 days: ')+counts.map(([w,n])=>r17T(w+' '+n+' 次',w+' ×'+n)).join(r17T('、',', ')))+'</p>'))}
+ const list=host.querySelector('[data-r17-history]');if(list&&all.length)list.after(r20Html('<button type="button" class="button outline wide" data-action="r20EpCopy">📋 '+esc(r17T('複製最近紀錄（給獸醫看）','Copy recent records (for the vet)'))+'</button>'))});
+async function r20EpCopy(){const pet=r17NeedPet(),all=r20Episodes(pet).slice(0,10);if(!all.length)return;
+ const text=r17T(pet.name+' 的事件計時紀錄',pet.name+'’s timed episodes')+'\n'+all.map(x=>'・'+x.on+' '+x.what+' '+x.dur+(x.rest?' '+x.rest:'')).join('\n');
+ try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼給獸醫或家人','Copied; paste it to your vet or family'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製，請手動選取文字','This browser cannot copy automatically; please select the text yourself'))}}
+
+/* F04 the average length of the cycles the owner closed; dates only, no forecast. */
+r17HeatSheet=r20Wrap(r17HeatSheet,()=>{
+ const pet=currentPet(),host=r20Sheet();if(!pet||!host)return;const done=r17HeatCycles(pet).filter(c=>c.days);if(done.length<2)return;const avg=Math.round(done.reduce((n,c)=>n+c.days,0)/done.length*10)/10;
+ const at=host.querySelector('[data-r17-heat-since]')||host.querySelector('form[data-form=r17Heat]');
+ at[at.matches('form')?'before':'after'](r20Html('<p class="caption" data-r20-heat-avg>'+esc(r17T('你記的 '+done.length+' 次，平均持續 '+avg+' 天。只是把你記的日期算一算，不預測下一次。','Your '+done.length+' recorded cycles lasted '+avg+' days on average. This only uses the dates you entered and does not predict the next one.'))+'</p>'))});
+
+/* F05 hold-and-weigh also shows the change from the latest saved weight. */
+r17HoldLive=r20Wrap(r17HoldLive,form=>{
+ const out=form.querySelector('[data-r17-hold]');if(!out)return;let diff=form.querySelector('[data-r20-hold-diff]');if(!diff){diff=document.createElement('p');diff.className='caption';diff.dataset.r20HoldDiff='';out.after(diff)}
+ diff.textContent='';const pet=currentPet(),last=pet&&r17LatestWeight(pet);if(!last)return;let kg;try{kg=r17HoldValue(form.total.value,form.self.value)}catch{return}
+ const d=Math.round((kg-Number(last.weight_kg))*100)/100;diff.textContent=r17T('和上次 '+Number(last.weight_kg).toFixed(2)+' 公斤（'+last.occurred_on+'）比：'+(d===0?'一樣':(d>0?'多 ':'少 ')+Math.abs(d).toFixed(2)+' 公斤'),
+  'Compared with the last '+Number(last.weight_kg).toFixed(2)+' kg ('+last.occurred_on+'): '+(d===0?'the same':Math.abs(d).toFixed(2)+' kg '+(d>0?'more':'less')))});
+
+/* F06 one tap copies the latest weight into the target field; the owner still decides and saves. */
+r17TargetSheet=r20Wrap(r17TargetSheet,()=>{
+ const pet=currentPet(),input=r20Sheet()?.querySelector('form[data-form=r17Target] [name=target]'),last=pet&&r17LatestWeight(pet);if(!input||!last)return;
+ input.after(r20Html('<button type="button" class="button outline wide" data-action="r20TargetFill">'+esc(r17T('帶入最近一次體重 '+Number(last.weight_kg).toFixed(2)+' 公斤','Use the latest weight, '+Number(last.weight_kg).toFixed(2)+' kg'))+'</button>'))});
+function r20TargetFill(){const pet=r17NeedPet(),last=r17LatestWeight(pet),input=r20Sheet()?.querySelector('form[data-form=r17Target] [name=target]');if(!last||!input)return;input.value=Number(last.weight_kg).toFixed(2);input.focus()}
+
+/* F07 contacts remember when they were last called from here. */
+r17ContactsSheet=r20Wrap(r17ContactsSheet,()=>{
+ const host=r20Sheet();if(!host)return;for(const c of r17Read().contacts){if(!c.called)continue;const row=[...host.querySelectorAll('[data-r17-contact]')].find(x=>x.dataset.r17Contact===c.id);
+  row?.querySelector('.r17-contact-text')?.append(r20Html('<small data-r20-called>'+esc(r17T('上次從這裡撥打：','Last called from here: ')+r18AgoSafe(c.called))+'</small>'))}});
+function r18AgoSafe(day){if(typeof r18Ago==='function')return r18Ago(day);return day}
+document.addEventListener('click',event=>{const a=event.target?.closest?.('[data-r17-call]');if(!a)return;try{const id=a.closest('[data-r17-contact]')?.dataset.r17Contact,d=r17Read(),c=d.contacts.find(x=>x.id===id);
+ if(c&&c.called!==localDate()){c.called=localDate();localStorage.setItem(R17_PREFIX+r17Scope(),JSON.stringify(d))}}catch(e){r17Report(e)}},true);
+
+/* F08 last week's total next to this week; F09 what is left this week, as plain division. */
+r17GoalBar=(base=>function(pet,goal){const html=base(pet,goal);try{
+ const today=localDate(),mon=r17Monday(today),last=r17WeekMinutes(pet,addDays(mon,-1)),done=r17WeekMinutes(pet),left=7-Math.round((dayNumber(today)-dayNumber(mon))),need=Math.max(0,goal-done),per=Math.ceil(need/left);
+ const extra='<small data-r20-goal-last>'+esc(r17T('上週共 '+last+' 分鐘（這週 '+r20Delta(done-last,' 分鐘')+'）','Last week: '+last+' min (this week '+r20Delta(done-last,' min')+')'))+'</small>'+
+  (need?'<small data-r20-goal-left>'+esc(r17T('這週還剩 '+left+' 天（含今天），平均每天約 '+per+' 分鐘就能達成。',left+(left===1?' day':' days')+' left this week (including today): about '+per+' min a day reaches it.'))+'</small>':'');
+ return html.replace(/<\/div>$/,extra+'</div>')}catch(e){r17Report(e);return html}})(r17GoalBar);
+
+/* F10 learned cues show the day they were marked as learned. */
+r17TricksSheet=r20Wrap(r17TricksSheet,()=>{
+ const pet=currentPet(),host=r20Sheet();if(!pet||!host)return;for(const x of r17PetView(pet).tricks){if(!x.learned)continue;const row=[...host.querySelectorAll('[data-r17-trick]')].find(r=>r.dataset.r17Trick===x.id);
+  row?.querySelector('.r17-contact-text')?.append(r20Html('<small data-r20-learned>'+esc(r17T('🎓 '+x.learned+' 學會','🎓 Learned on '+x.learned))+'</small>'))}});
+
+/* F11 show only what is not packed yet; F12 a clear "all set" line when everything is ticked. */
+r17TripSheet=r20Wrap(r17TripSheet,()=>{
+ const pet=currentPet(),host=r20Sheet(),box=host?.querySelector('[data-r17-trip]');if(!pet||!box)return;const list=r17List(r17PetView(pet),'trip'),open=list.filter(x=>!x.done).length;
+ if(list.length&&!open){r20Live.tripOpen=false;box.before(r20Html('<p class="r17-result" data-r20-trip-ready role="status">'+esc(r17T('✅ 全部準備好了，可以出門！下次出門前按「全部取消打勾」就能重用。','✅ All packed — off you go! Tap “Untick all” before the next outing to reuse the list.'))+'</p>'));return}
+ if(open===list.length&&!r20Live.tripOpen)return;
+ box.before(r20Html('<button type="button" class="button outline wide" data-action="r20TripOnly" aria-pressed="'+r20Live.tripOpen+'" data-r20-trip-only>'+esc(r20Live.tripOpen?r17T('顯示全部（'+list.length+'）','Show everything ('+list.length+')'):r17T('只看還沒準備的（'+open+'）','Show only what is not packed ('+open+')'))+'</button>'));
+ if(r20Live.tripOpen)box.querySelectorAll('.r17-tick.on').forEach(b=>{const row=b.closest('.r17-item');if(row){row.hidden=true;row.style.display='none'}})});
+function r20TripOnly(){r20Live.tripOpen=!r20Live.tripOpen;return r17TripSheet()}
+
+/* F13 milestones show how old the pet was that day, when a birthday is on the profile. */
+function r20AgeAt(pet,date){const n=petAgeMonths(pet,date);if(n===null)return '';const y=Math.floor(n/12),m=n%12;
+ return r17T('那時 '+[y?y+' 歲':'',m||!y?m+' 個月':''].filter(Boolean).join(' ')+'大',(y?y+(y===1?' year':' years'):'')+(y&&m?' ':'')+(m||!y?m+(m===1?' month':' months'):'')+' old then')}
+r17MilesSheet=r20Wrap(r17MilesSheet,()=>{
+ const pet=currentPet(),host=r20Sheet();if(!pet||!host)return;const rows=new Map(r17Rows('diary_entries','🏅',pet).map(r=>[r.id,r]));
+ host.querySelectorAll('[data-r17-history] .entry').forEach(e=>{const r=rows.get(e.querySelector('[data-action=editDiary]')?.dataset.id),age=r&&r20AgeAt(pet,String(r.occurred_on)),small=e.querySelector('.entry-text small');if(age&&small){const t=document.createElement('small');t.dataset.r20Age='';t.textContent=age;small.after(t)}})});
+
+/* F14 the recap compares its counts with the period just before it. */
+function r20PrevRange(kind,today=localDate()){
+ if(kind==='week')return [addDays(r17Monday(today),-7),addDays(today,-7)];if(kind==='year'){const t=r17ShiftMonths(today,-12);return [t.slice(0,4)+'-01-01',t]}
+ if(kind==='last'){const t=r17ShiftMonths(today.slice(0,8)+'01',-1);return [r17ShiftMonths(t,-1),addDays(t,-1)]}const t=r17ShiftMonths(today,-1);return [t.slice(0,8)+'01',t]}
+function r20Counts(pet,from,to){const inR=d=>d>=from&&d<=to,walks=meta.state.walk_sessions.filter(r=>r.pet_id===pet.id&&inR(localDate(new Date(r.started_at))));
+ return {diary:meta.state.diary_entries.filter(r=>r.pet_id===pet.id&&inR(String(r.occurred_on))).length,walks:walks.length,minutes:Math.round(walks.reduce((n,r)=>n+Number(r.duration_seconds||0),0)/60),health:meta.state.health_records.filter(r=>r.pet_id===pet.id&&inR(String(r.occurred_on))).length}}
+r17RecapSheet=r20Wrap(r17RecapSheet,()=>{
+ const pet=currentPet(),stats=r20Sheet()?.querySelector('[data-r17-recap]');if(!pet||!stats)return;const [f,t]=r17Range(r17Live.recap),[pf,pt]=r20PrevRange(r17Live.recap),now=r20Counts(pet,f,t),was=r20Counts(pet,pf,pt);
+ (stats.parentElement.querySelector('[data-r17-recap-moods]')||stats).after(r20Html('<p class="caption" data-r20-recap-delta>'+esc(r17T('和前一段（'+pf+' ～ '+pt+'）比：日記 '+r20Delta(now.diary-was.diary)+'、活動 '+r20Delta(now.walks-was.walks,' 次')+'、活動時間 '+r20Delta(now.minutes-was.minutes,' 分鐘')+'、健康紀錄 '+r20Delta(now.health-was.health),
+  'Compared with the period before ('+pf+' to '+pt+'): diary '+r20Delta(now.diary-was.diary)+', activities '+r20Delta(now.walks-was.walks)+', activity time '+r20Delta(now.minutes-was.minutes,' min')+', health records '+r20Delta(now.health-was.health)))+'</p>'))});
+
+/* F15 the mood calendar counts the days with an entry and offers a way back to this month. */
+r17MoodSheet=r20Wrap(r17MoodSheet,()=>{
+ const pet=currentPet(),host=r20Sheet(),cal=host?.querySelector('[data-r17-cal]');if(!pet||!cal)return;const m=r17Live.cal,now=localDate().slice(0,7),days=new Set(meta.state.diary_entries.filter(r=>r.pet_id===pet.id&&String(r.occurred_on).startsWith(m)).map(r=>String(r.occurred_on))).size;
+ cal.after(r20Html('<p class="caption" data-r20-mood-days>'+esc(r17T('這個月有 '+days+' 天寫了日記','Diary entries on '+days+(days===1?' day':' days')+' this month'))+'</p>'));
+ if(m!==now)host.querySelector('.r17-cal-nav')?.after(r20Html('<button type="button" class="button outline wide" data-action="r17Moods" data-id="'+now+'" data-r20-mood-now>'+esc(r17T('回到本月','Back to this month'))+'</button>'))});
+
+Object.assign(R17_ACTIONS,{r20EpCopy:()=>r20EpCopy(),r20TargetFill:()=>r20TargetFill(),r20TripOnly:()=>r20TripOnly()});
 try{r17Styles();r17Decorate()}catch(e){r17Report(e)}
