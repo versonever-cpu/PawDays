@@ -206,6 +206,9 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **本輪 GPT｜R22同類快捷鍵對比修正**：完整WebKit稽核另確證4顆送件期限快捷鍵在深色主題文字對比1.82（30/90/180天及清除）。在剛已領取的R22日期範圍內，統一改用既有button outline樣式，保留原2欄/44px與所有行為；只改CLAUDE ROUND22，不改基金money-neg（3.79）或R24鍵盤接手範圍。fixture補20主題實際文字AA與等寬/觸控尺寸檢查，不降低門檻。
+
+
 - **本輪 GPT｜R22日期清空確證BUG領取**：原生date曾填值後，WebKit點一次既有留空按鈕仍可讓checkValidity回false。只換測試操作不能算修好。此端接手features/claude-round22.js僅r22Form的留空分支、app.js僅CLAUDE ROUND22對應生成區塊與其fixture；用重建相同name/id/min/max的空date節點清除原生編輯狀態，保持所有HTML與業務驗證，不碰Claude ROUND24基金/釘選/六檔接手範圍。修後兩引擎原76+新增1個有效空日期檢查。
 
 
