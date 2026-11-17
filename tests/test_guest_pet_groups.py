@@ -17,6 +17,8 @@ with sync_playwright() as pw:
     toast=lambda:ev("()=>document.getElementById('toast')?.textContent||''")
     groups=lambda:ev("()=>readPetGroups().groups")
     def submit(form):
+        # CC4 (11/17): shared expenses need the owner's currency confirmation (covered by fund_original_currency_cases); tick it here.
+        if form.locator('[name=fc_group_confirm]').count() and not form.locator('[name=fc_group_confirm]').is_checked():form.locator('[name=fc_group_confirm]').check()
         form.locator('button[type=submit]').click();p.wait_for_timeout(250)
         err=form.locator('[data-form-error]')
         return (err.inner_text() if err.count() else '')+'|'+toast()

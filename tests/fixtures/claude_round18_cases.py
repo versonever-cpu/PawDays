@@ -123,7 +123,7 @@ with tempfile.TemporaryDirectory() as td:
             shot('toolbox');page.evaluate("close()")
             for tab,want in PAGES:
                 page.locator(f'[data-tab={tab}]').first.click();panel=page.locator('#screen [data-r18-panel]')
-                ok(panel.count()==1 and page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==want+(['r22Claims'] if tab=='fund' else []),f'{tab} page offers its own tools in one panel')
+                ok(panel.count()==1 and page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==want+(['r22Claims'] if tab=='fund' else ['r24Routes'] if tab=='walk' else []),f'{tab} page offers its own tools in one panel')
                 geo=page.eval_on_selector_all('#screen [data-r18-panel] .cl-tile','e=>e.map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.height),Math.round(r.right),Math.round(r.top)]})');pr=page.eval_on_selector('#screen [data-r18-panel] .cl-tools','e=>Math.round(e.getBoundingClientRect().right)')
                 ok(min(g[0] for g in geo)>=44 and geo[-1][1]>=pr-2 and page.evaluate('document.documentElement.scrollWidth<=390'),f'{tab} tool tiles are at least 44px tall, fill the last row and fit 390px')
                 if SHOTS: panel.screenshot(path=str(Path(SHOTS)/f'panel-{tab}.png'))

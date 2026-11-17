@@ -40,8 +40,15 @@ with tempfile.TemporaryDirectory() as td:
             reload=lambda: (page.reload(),page.wait_for_function("meta.state.pets.length===1"))
 
             # ① Savings goal: NT$1,000; 600 does not reach it, +500 does -> celebration with date/time, diary, new-goal offer.
-            page.evaluate("handleAction('fundGoal')");modal().locator('[name=goal]').fill('1000');modal().locator('form button').last.click()
-            page.wait_for_function("meta.state.pets[0].fund_target_minor===100000")
+            def set_goal(n):
+                page.evaluate("handleAction('fundGoal')")
+                if modal().locator('form[data-form=fcGoal]').count():  # CC4 (11/17): guest goals are kept per currency
+                    modal().locator('form[data-form=fcGoal] [name=amount]').fill(str(n));modal().locator('form[data-form=fcGoal] button[type=submit]').click()
+                    page.wait_for_function(f"(meta.state.pets[0].profile_details.fund_currency_v1?.goals||[]).some(g=>g.currency==='TWD'&&g.target_minor==={n*100})");close()
+                else:
+                    modal().locator('[name=goal]').fill(str(n));modal().locator('form button').last.click()
+                    page.wait_for_function(f"meta.state.pets[0].fund_target_minor==={n*100}")
+            set_goal(1000)
             def deposit(n):
                 page.evaluate("handleAction('fundDeposit')");modal().locator('form[data-form=fund] [name=amount]').fill(str(n))
                 modal().locator('form[data-form=fund] button:not([type=button])').last.click()
@@ -60,11 +67,10 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate("meta.tab='fund';render()")
             assert '儲蓄目標達成紀錄（1 次）' in page.locator('[data-goal-history]').inner_text()
             # Raising the goal and reaching it again records a second achievement; the new-goal button opens the goal sheet.
-            page.evaluate("handleAction('fundGoal')");modal().locator('[name=goal]').fill('1500');modal().locator('form button').last.click()
-            page.wait_for_function("meta.state.pets[0].fund_target_minor===150000")
+            set_goal(1500)
             deposit(400);page.wait_for_selector('[data-goal-celebrate]')
             page.locator('[data-goal-celebrate] [data-action=fundGoal]').click()
-            assert modal().locator('form[data-form=goal]').count()==1
+            assert modal().locator('form[data-form=goal],form[data-form=fcGoal]').count()==1
             close();assert len(page.evaluate("goalHistory()"))==2
 
             # ② Tidy vet-prep and handoff: original headers kept, one clinic line, no weight-only rows, empty activity folded, glance cells, share parts kept.

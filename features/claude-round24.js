@@ -58,18 +58,20 @@ r23Greet=function(){if(meta.tab!=='home')return;const h=document.querySelector('
  if(!['今天也很美好','Today was a good day too',...R24_GREET.flat()].includes(t))return;const want=r23Greeting();if(t!==want){h.textContent=want;h.dataset.r23Greet='1';h.setAttribute('data-no-translate','')}};
 
 /* ===== A3. Fund (taken over from GPT's original-currency work, owner 22:3x) ===== */
-/* Shared expense: when every pet in the group already uses the chosen currency, the "I confirmed the currency" box starts ticked
-   (it still blocks mixed currencies); amount fields in the original-currency sheets get the phone number keyboard. */
-function r24GroupConfirm(){const f=document.querySelector('.modal form[data-form=petGroupFund]');if(!f||!f.elements.fc_group_confirm||!f.elements.fc_group_currency)return;
- const g=typeof petGroup==='function'?petGroup(f.elements.group_id?.value):null,pets=g&&typeof groupPets==='function'?groupPets(g):[],c=f.elements.fc_group_currency.value;
- const same=pets.length>=2&&pets.every(p=>petCurrency(p)===c);if(f.dataset.r24Auto!==String(same)){f.dataset.r24Auto=String(same);f.elements.fc_group_confirm.checked=same}
- if(!f.dataset.r24Bound){f.dataset.r24Bound='1';f.elements.fc_group_currency.addEventListener('change',()=>{delete f.dataset.r24Auto;r24GroupConfirm()})}}
+/* Amount fields in the original-currency sheets get the phone number keyboard. (The shared-expense "I confirmed the currency"
+   box stays unticked on purpose: GPT's CC4 design asks the owner to confirm it, and its own test requires that.) */
 function r24FcKeyboard(){for(const sheet of document.querySelectorAll('.modal [data-fc-sheet]')){const cur=sheet.querySelector('select[name=currency]')?.value||petCurrency();
-  for(const i of sheet.querySelectorAll('input[name=amount],input[name=target],input[name=rate]')){const dec=cur==='USD'||i.name==='rate',mode=dec?'decimal':'numeric';
+  for(const i of sheet.querySelectorAll('input[name=amount],input[name=target]')){const dec=cur==='USD',mode=dec?'decimal':'numeric';
    if(i.inputMode!==mode)i.inputMode=mode;if(i.enterKeyHint!=='done')i.enterKeyHint='done';if(i.dataset.nativeKeypad!=='1')i.dataset.nativeKeypad='1';if(i.dataset.numericInput!=='1'){i.dataset.numericInput='1';i.dataset.r24Kb='1'}
    const st=dec?'0.01':'1';if(i.getAttribute('step')!==st)i.setAttribute('step',st);i.autocomplete='off'}}}
 document.addEventListener('change',e=>{if(e.target?.matches?.('.modal [data-fc-sheet] select[name=currency]'))r24FcKeyboard()});
-function r24Owner(){try{r24PinPaint();r24GroupConfirm();r24FcKeyboard()}catch(e){try{insightReport(e)}catch{}}}
+/* A3c. Bug found while taking over (11/17): editing a record from the Fund week overview opens the form with openModal directly,
+   so the original-currency guard was never stamped and every save was refused as "changed". Stamp it once when the form appears,
+   exactly as the normal entry does. */
+function r24FcStamp(){if(meta.mode!=='guest')return;for(const f of document.querySelectorAll('.modal form[data-form=fund],.modal form[data-form=fundEdit]')){if(f._fcNative||f.dataset.r24Fp)continue;f.dataset.r24Fp='1';
+  /* Opened without going through handleAction (week overview → openModal('editFund')), so the guard was never stamped. */
+  const p=currentPet();if(p)f._fcNative={pet:p.id,currency:petCurrency(),fingerprint:JSON.stringify([meta.state.pets,meta.state.fund_transactions])}}}
+function r24Owner(){try{r24PinPaint();r24FcKeyboard();r24FcStamp()}catch(e){try{insightReport(e)}catch{}}}
 let r24Queued=false;try{new MutationObserver(()=>{if(r24Queued)return;r24Queued=true;queueMicrotask(()=>{r24Queued=false;r24Owner()})}).observe(document.body,{childList:true,subtree:true})}catch{}
 (function(){if(document.getElementById('r24-css'))return;const s=document.createElement('style');s.id='r24-css';s.textContent=
  '.r24-when{display:block;font-size:14px;font-weight:700;margin-top:2px}.r17-pin-btn[data-r24-due] {border-color:var(--r23-pin,#8a4b00)}.r24-every{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.r24-every .r17-chip{min-width:0}';
@@ -83,6 +85,18 @@ const R24_ACTIONS={r24PinIcs:id=>r24PinIcs(id),ftUse:id=>meta.mode==='guest'?r24
 const r24BaseAction=handleAction,r24BaseRender=render;function r24BaseActionRef(id){return r24BaseAction('ftUse',id)}
 handleAction=async function(action,id,...rest){if(Object.hasOwn(R24_ACTIONS,action))return R24_ACTIONS[action](id);return r24BaseAction(action,id,...rest)};
 render=function(...args){const r=r24BaseRender.apply(this,args);try{r24Owner()}catch(e){r17Report(e)}return r};
+
+/* A3d. Bug found while taking over (11/18): with CC4 the guest savings goal lives in the original-currency ledger, and the old
+   goal check was switched off, so reaching a goal never showed the 🎉 celebration or the 「儲蓄目標達成紀錄」 any more.
+   In guest mode with a currency goal, compare the same-currency, tagged balance with that goal and celebrate exactly as before. */
+function r24FcGoal(p){const g=(p?.profile_details?.fund_currency_v1?.goals||[]).find(g=>g.currency===petCurrency(p));return g&&g.target_minor>0?g.target_minor:0}
+function r24FcBalance(p){const cur=petCurrency(p);let n=0;for(const r of meta.state.fund_transactions||[]){if(r.pet_id!==p.id||r.record_currency!==cur||r.record_withdrawn_at||r.record_fx)continue;const a=Math.abs(Number(r.amount_minor)||0);n+=r.kind==='deposit'?a:r.kind==='expense'?-a:0}return n}
+const r24BaseSnapshot=goalSnapshot,r24BaseGoalCheck=goalCheck;
+goalSnapshot=function(){const snap=r24BaseSnapshot();if(!snap||meta.mode!=='guest')return snap;const p=currentPet(),g=r24FcGoal(p);return g?{pet:snap.pet,goal:g,balance:r24FcBalance(p),fc:true}:snap};
+goalCheck=function(before){if(meta.mode!=='guest'||!before?.fc)return r24BaseGoalCheck(before);
+ const p=currentPet(),now=goalSnapshot();if(!p||!now?.fc||before.pet!==now.pet||!(now.goal>0)||now.balance<now.goal)return false;if(before.goal===now.goal&&before.balance>=before.goal)return false;
+ const list=goalHistory(p);if(list.some(x=>x.goal_minor===now.goal))return false;const entry={goal_minor:now.goal,balance_minor:now.balance,achieved_at:new Date().toISOString()};
+ try{b11Write(goalKey(p),[...list,entry].slice(-50))}catch{}goalCelebrate(p,entry);return true};
 
 /* ===== B. ROUND 24 (C-R24-F01..F15): 🗺️ walking routes on the Activity page (PD30 R19, owner-typed, no GPS) =====
    One tile in the Activity tools panel. Stored on this device per account and pet (pawdays-r24:<scope>); nothing reads location. */

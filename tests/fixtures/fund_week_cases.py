@@ -28,18 +28,21 @@ def run_fund_week_cases(pw, root):
         a = add_pet('假貓阿果', 'cat')
         page.locator('#screen .heading [data-action=pets]').click()
         b = add_pet('假狗小松', 'dog')
-        page.evaluate(r"""([a,b])=>{
+        page.evaluate(r"""async([a,b])=>{
           meta.state.pets.push({id:'week-mem',name:'假紀念毛孩',species:'cat',joined_on:'2024-01-01',profile_details:{stopped_on:'2025-05-01'}},
             {id:'week-usd',name:'假美元長名字毛孩',species:'cat',joined_on:'2024-01-01',profile_details:{currency:'USD'}});
           const add=(id,pet_id,kind,occurred_on,amount_minor,note)=>meta.state.fund_transactions.push({
             id,pet_id,kind,occurred_on,amount_minor,note,created_at:occurred_on+'T04:00:00Z'});
-          add('previous',a,'deposit','2026-10-30',10000,'前一週存入');
-          add('previous-month',a,'expense','2026-10-13',3000,'分類：醫療\n上月支出');
-          add('sunday',a,'expense','2026-11-01',1250,'分類：醫療\n週日看診');
-          add('older-b',b,'expense','2026-11-04',30000,'分類：用品\n新玩具');
-          add('today-b',b,'expense','2026-11-06',15025,'分類：醫療\n=HYPERLINK("fake")');
-          add('today-mem','week-mem','expense','2026-11-06',7300,'未分類支出');
-          add('today-usd','week-usd','deposit','2026-11-06',12345,'美元分開');
+          // CC4 (11/17): real records carry their original currency; write them through the normal path, then keep the seeded times.
+          const put=async(id,pet_id,kind,occurred_on,amount_minor,note)=>{const was=meta.currentPet;meta.currentPet=pet_id;await write('fund_transactions',{id,pet_id,kind,occurred_on,amount_minor,note});meta.currentPet=was;
+            const r=meta.state.fund_transactions.find(x=>x.id===id);if(r)r.created_at=occurred_on+'T04:00:00Z'};
+          await put('previous',a,'deposit','2026-10-30',10000,'前一週存入');
+          await put('previous-month',a,'expense','2026-10-13',3000,'分類：醫療\n上月支出');
+          await put('sunday',a,'expense','2026-11-01',1250,'分類：醫療\n週日看診');
+          await put('older-b',b,'expense','2026-11-04',30000,'分類：用品\n新玩具');
+          await put('today-b',b,'expense','2026-11-06',15025,'分類：醫療\n=HYPERLINK("fake")');
+          await put('today-mem','week-mem','expense','2026-11-06',7300,'未分類支出');
+          await put('today-usd','week-usd','deposit','2026-11-06',12345,'美元分開');
           add('future',a,'deposit','2026-11-07',99999900,'未來日期');
           add('foreign','other-account-pet','deposit','2026-11-06',99999900,'帳外資料');
           for(const id of [a,b]){
@@ -135,7 +138,7 @@ def run_fund_week_cases(pw, root):
         file = download.value
         assert file.suggested_filename == 'PawDays_fund_2026-11-01.csv'
         records = list(csv.DictReader(io.StringIO(Path(file.path()).read_text(encoding='utf-8-sig'))))
-        assert [row['amount'] for row in records] == ['-300', '-150.25']
+        assert [row['amount'] for row in records] == ['-300', '-150.25'], [(row['amount'],row.get('currency'),row.get('original_minor')) for row in records]
         # CC4 (11/17): seeded legacy rows carry no original-currency tag, so the CSV must not claim one for them.
         assert all(row['pet'] == '假狗小松' and row['currency'] in ('TWD','','unknown','未知') for row in records), [row['currency'] for row in records]
         assert records[1]['note'].startswith("'=HYPERLINK")
@@ -144,6 +147,9 @@ def run_fund_week_cases(pw, root):
         expect(page.locator('form[data-form=fundPeriod] [name=period_to]')).to_have_value('2026-11-06')
         expect(page.locator('.modal')).to_contain_text('假貓阿果')
         close()
+        # CC4 (11/17) validates every stored row on each write, so the synthetic other-account row (already shown to stay out of
+        # every view above) is removed before the first edit; a real guest store never holds another account's rows.
+        page.evaluate("meta.state.fund_transactions=meta.state.fund_transactions.filter(r=>r.id!=='foreign');saveGuest();render()")
         week.locator('[data-fw-group="2026-11-06"] summary').click()
         command('edit|today-b').click()
         assert page.evaluate('currentPet().id') == b

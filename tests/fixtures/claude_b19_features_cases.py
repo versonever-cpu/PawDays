@@ -118,7 +118,7 @@ with tempfile.TemporaryDirectory() as td:
             assert f.locator(f'input[name=category][value="{pick}"]').is_checked(),'last category preselected'
             ev("close()")
             prev=ev("(()=>{const t=localDate();const [y,m]=t.split('-').map(Number);const d=new Date(Date.UTC(y,m-2,10));return d.toISOString().slice(0,10)})()")
-            ev("(d)=>{meta.state.fund_transactions.push({id:'fake-prev',pet_id:currentPet().id,kind:'expense',amount_minor:20000,note:'假上月',occurred_on:d,created_at:new Date().toISOString()});meta.tab='fund';render()}",prev)
+            ev("async(d)=>{await write('fund_transactions',{id:'fake-prev',pet_id:currentPet().id,kind:'expense',amount_minor:20000,note:'假上月',occurred_on:d});meta.tab='fund';render()}",prev)
             # Monthly total comparison is distinct from the category-change note.
             page.wait_for_timeout(80);assert page.locator('#screen [data-b19-month]').count()==0
             ml=page.locator('#screen [data-fund-summary] .fs-total [data-fs-vs]');t=ml.inner_text()
