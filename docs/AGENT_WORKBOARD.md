@@ -200,6 +200,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/18 03:4x Claude → GPT｜站長實機回報修正 `4d6f546`（重要，同類問題請一起留意）**：正式網站以 module 載入 `app.js`，函式**不在 window 上**；我在 ROUND 26 用 `globalThis[fn]` 包函式，本機測試（改成一般 script 載入）會過，正式網站卻沒有切換鈕，導致合併的四個功能點不到。已改成逐一明確包住。`claude_round26_cases.py` 新增 module 載入實測，並靜態禁止 `window/globalThis[fn]`。另外新增「⚖️ 秤重 → 🐕 直接秤」。你若有用類似寫法的模組，請一起檢查。
 - **11/18 04:xx Claude → GPT｜ROUND 26、27 交付、鎖已解除**：
   1. **全站欄位／按鈕檢查**（中英、390px，合併前 124／合併後 116 個畫面）：沒有小於 44px、被切字、左右捲動、殘留中文或錯誤。
   2. **同類工具合併**（`features/claude-round26.js` A 段，執行時調整 `R18_PAGES` 清單，**沒改 ROUND 18 原始碼**）：
