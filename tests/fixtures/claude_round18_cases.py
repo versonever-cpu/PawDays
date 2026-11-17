@@ -15,6 +15,8 @@ assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n
 assert _app.index('/* END GENERATED CLAUDE ROUND 17 */')<_app.index(_start) and __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND 2\d[\s\S]*/\* END GENERATED CLAUDE ROUND 2\d \*/\s*$','',_app).rstrip().endswith(_end),'the round-18 block must follow round 17 and stay at the end of app.js'
 print('PASS claude round-18 block in app.js matches features/claude-round18.js')
 SHOTS=os.environ.get('PAWDAYS_R18_SHOTS')
+R26_VIA={'r17Target':('r17Hold','health'),'r17Episode':('r17Breath','health'),'r24Routes':('r17Trip','walk'),'r18Ideas':('r18Pals','walk'),'r17Goal':('insightGoal','walk')}  # ROUND 26 merged these into two-in-one tiles
+R26_HIDDEN=['r17Target','r17Episode','r18Ideas','r17Goal']
 TOOLS=['r18Notes','r18Wish','r18Likes','r18Sizes','r18Places','r18Pals','r18Exps','r18Ideas','r18Timer','r18Costs','r18Units','r18Days','r18Search','r18Port']
 # Owner 2026-11-17: tools live on the page they belong to; only the rest stays in the care toolbox. The cleaning log was removed.
 PAGES=[('health',['r17Breath','r17Episode','r17Heat','r17Hold','r17Target','r17Contacts','r18Sizes','r18Likes']),('walk',['r17Goal','r17Tricks','r17Trip','r18Pals','r18Ideas','r18Timer']),('diary',['r17Miles','r17OnDay','r17Recap','r17Moods','r18Notes']),('fund',['r18Wish','r18Costs'])]
@@ -54,6 +56,8 @@ with tempfile.TemporaryDirectory() as td:
             ferr=lambda: page.locator('.modal [data-form-error]').last.inner_text()
             act=lambda a,i=None: page.locator(f'.modal [data-action={a}]'+(f'[data-id="{i}"]' if i is not None else '')).first.click()
             def tool(a):
+                if a in R26_VIA:
+                    lead,tab=R26_VIA[a];page.evaluate("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
                 page.evaluate("close()");first=VIA[a][0] if a in VIA else a
                 if first in PLACE: page.locator(f'[data-tab={PLACE[first]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={first}]').click()
                 else: page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator(f'.modal .r17-tile[data-action={first}]').click()
@@ -116,14 +120,14 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('[data-tab=home]').first.click()
             ok(page.locator('#screen [data-action=r18Book]').count()==0 and page.locator('#screen [data-r17-home] button').count()==1,'home keeps one toolbox button; the separate notebook entry is gone')
             page.locator('#screen [data-action=r17Tools]').click()
-            ok(page.eval_on_selector_all('.modal .r17-tile','e=>e.map(x=>x.dataset.action)')==BOX,'the toolbox keeps only the tools that fit no page')
+            ok(page.eval_on_selector_all('.modal .r17-tile','e=>e.map(x=>x.dataset.action)')==BOX+['r26Cal'],'the toolbox keeps only the tools that fit no page (+ ROUND 26 calendar overview)')
             tr=page.eval_on_selector_all('.modal .r17-tile','e=>e.map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.left),Math.round(r.right),Math.round(r.top)]})');br=page.eval_on_selector('.modal .r17-tiles','e=>{const r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.right)]}')
-            ok(tr[0][0]<=br[0]+1 and tr[2][1]>=br[1]-1 and tr[4][1]>=br[1]-1 and tr[3][2]==tr[4][2] and abs((tr[3][1]-tr[3][0])-(tr[4][1]-tr[4][0]))<=1,'toolbox tiles fill both rows with no gap on the right')
+            ok(tr[0][0]<=br[0]+1 and tr[2][1]>=br[1]-1 and tr[-1][1]>=br[1]-1 and tr[3][2]==tr[-1][2] and abs((tr[3][1]-tr[3][0])-(tr[-1][1]-tr[-1][0]))<=1,'toolbox tiles fill both rows with no gap on the right')
             ok('假資料麻糬' in M.inner_text(),'toolbox names the current pet')
             shot('toolbox');page.evaluate("close()")
             for tab,want in PAGES:
                 page.locator(f'[data-tab={tab}]').first.click();panel=page.locator('#screen [data-r18-panel]')
-                ok(panel.count()==1 and page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==want+(['r22Claims'] if tab=='fund' else ['r24Routes'] if tab=='walk' else []),f'{tab} page offers its own tools in one panel')
+                ok(panel.count()==1 and page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==[a for a in want if a not in R26_HIDDEN]+(['r22Claims'] if tab=='fund' else []),f'{tab} page offers its own tools in one panel')
                 geo=page.eval_on_selector_all('#screen [data-r18-panel] .cl-tile','e=>e.map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.height),Math.round(r.right),Math.round(r.top)]})');pr=page.eval_on_selector('#screen [data-r18-panel] .cl-tools','e=>Math.round(e.getBoundingClientRect().right)')
                 ok(min(g[0] for g in geo)>=44 and geo[-1][1]>=pr-2 and page.evaluate('document.documentElement.scrollWidth<=390'),f'{tab} tool tiles are at least 44px tall, fill the last row and fit 390px')
                 if SHOTS: panel.screenshot(path=str(Path(SHOTS)/f'panel-{tab}.png'))
@@ -135,7 +139,7 @@ with tempfile.TemporaryDirectory() as td:
                 ok(M.locator('[data-r18-sheet][data-no-translate]').count()==1,f'{a} sheet keeps owner text untranslated')
                 low=page.evaluate(CONTRAST);ok(low==[],f'{a}: selected controls are readable in light mode: {low}')
             tool('r18Wish');M.locator('.r17-back').click();ok(page.locator('.modal').count()==0 and state('meta.tab')=='fund','the back button of a page tool closes the sheet on its own page')
-            tool('r18Units');M.locator('.r17-back').click();ok(M.locator('.r17-tile').count()==len(BOX),'the back button of a toolbox tool returns to the toolbox')
+            tool('r18Units');M.locator('.r17-back').click();ok(M.locator('.r17-tile').count()==len(BOX)+1,'the back button of a toolbox tool returns to the toolbox')
             tool('r18Days');ok(M.locator('[data-r18-calc-switch] .on').inner_text().strip()=='📅 天數計算' and M.locator('form[data-form=r18Shift]').count()==1,'unit converter and date calculator share one entry with a switch')
             tool('r18Exps');ok(M.locator('[data-r18-miles-switch] .on').inner_text().strip()=='🌈 新體驗','milestones and new experiences share one entry with a switch')
             M.locator('[data-r18-miles-switch] [data-action=r17Miles]').click();ok(M.locator('[data-r18-miles-switch] .on').inner_text().strip()=='🏅 里程碑' and M.locator('form[data-form=r17Mile]').count()==1,'the switch goes back to milestones')
@@ -416,7 +420,7 @@ with tempfile.TemporaryDirectory() as td:
             page.wait_for_function("isEnglishUI()");page.evaluate("close()")
             # The free preview allows two pets, so pet B is renamed (normal edit form) instead of adding a third.
             page.evaluate(f"handleAction('editPet',{json.dumps(B)})");M.locator('[name=name]').fill('Fake Kola');submit('petEdit');page.wait_for_function("meta.state.pets.some(p=>p.name==='Fake Kola')");switch(B)
-            page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();ok(not cjk.search(M.inner_text()) and M.locator('.r17-tile').count()==len(BOX),'English toolbox has no Chinese');page.evaluate("close()")
+            page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();ok(not cjk.search(M.inner_text()) and M.locator('.r17-tile').count()==len(BOX)+1,'English toolbox has no Chinese');page.evaluate("close()")
             for tab,want in PAGES:
                 page.locator(f'[data-tab={tab}]').first.click();ptxt=page.locator('#screen [data-r18-panel]').inner_text();ok(not cjk.search(ptxt),f'English {tab} tool panel has no Chinese: {ptxt[:40]}')
             for a in TOOLS:
@@ -457,7 +461,7 @@ with tempfile.TemporaryDirectory() as td:
                 first=state(f"r18List(r18PetView(currentPet()),'{kind}')[0].id");page.evaluate(f"handleAction('r18ItemEdit','{kind}:{first}')");tidy('edit '+kind)
                 if kind in('wish','clean','exps'): shot('dark-edit-'+kind)
             page.evaluate("close()");page.locator('[data-tab=health]').first.click();page.locator('#screen [data-r18-panel] [data-action=r17Breath]').click()
-            low=page.evaluate(CONTRAST);ok(low==[] and M.locator('.r17-seg .on').count()==1,f'dark round-17 breath sheet: selected controls are readable: {low}')
+            low=page.evaluate(CONTRAST);ok(low==[] and M.locator('.r17-seg:not([data-r26-switch]) .on').count()==1,f'dark round-17 breath sheet: selected controls are readable: {low}')
             page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok(page.evaluate("document.documentElement.scrollWidth<=390"),'dark home fits 390px');
             if SHOTS: page.locator('#screen [data-r17-home]').screenshot(path=str(Path(SHOTS)/'dark-home-row.png'))
             ok(errors==[],'no page errors or dialogs: '+'; '.join(errors)[:300])

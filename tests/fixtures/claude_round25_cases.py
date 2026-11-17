@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 25 — edit features/claude-round25.js */';_end='/* END GENERATED CLAUDE ROUND 25 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round25.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round25.cjs before testing'
-assert _app.rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 24 */')<_app.index(_start),'the round-25 block must follow round 24 and end app.js'
+assert __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND (?:2[6-9]|[3-9]\d)[\s\S]*/\* END GENERATED CLAUDE ROUND (?:2[6-9]|[3-9]\d) \*/\s*$','',_app).rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 24 */')<_app.index(_start),'the round-25 block must follow round 24 (only later Claude rounds may follow it)'
 print('PASS claude round-25 block is in sync and is the last block of app.js')
 SHOTS=os.environ.get('PAWDAYS_R25_SHOTS')
 class Quiet(SimpleHTTPRequestHandler):

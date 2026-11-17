@@ -14,6 +14,7 @@ assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_e
 assert __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND (?:2[4-9]|[3-9]\d)[\s\S]*/\* END GENERATED CLAUDE ROUND (?:2[4-9]|[3-9]\d) \*/\s*$','',_app).rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 22 */')<_app.index(_start),'the round-23 block must follow round 22 and come before any later Claude round only'
 print('PASS claude round-23 block is in sync and is the last block of app.js')
 SHOTS=os.environ.get('PAWDAYS_R23_SHOTS')
+R26_VIA={'r17Target':('r17Hold','health'),'r17Episode':('r17Breath','health'),'r24Routes':('r17Trip','walk'),'r18Ideas':('r18Pals','walk'),'r17Goal':('insightGoal','walk')}  # ROUND 26 merged these into two-in-one tiles
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 passed=0
@@ -81,6 +82,8 @@ with tempfile.TemporaryDirectory() as td:
             def order_ok():
                 return state("""(()=>{const bad=[];document.querySelectorAll('.modal button[type=submit]').forEach(s=>{[...s.parentElement.children].filter(b=>b.tagName==='BUTTON'&&b.type!=='submit'&&r21IsBack(b)).forEach(b=>{if(s.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)bad.push(s.textContent)})});return bad})()""")
             def tool(a):
+                if a in R26_VIA:
+                    lead,tab=R26_VIA[a];state("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
                 state("close()");page.locator('[data-tab=walk]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
             # A1 edit buttons become pencil icons (activity list, supplies list), same accessible name
             page.locator('[data-tab=walk]').first.click();ic=page.locator('#screen [data-r23-icon]')
