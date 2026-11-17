@@ -4289,6 +4289,7 @@ function enhanceNumericInputs(sheet){
   input.type='text';input.dataset.numericInput='1';input.dataset.nativeKeypad='1';input.dataset.numStep=step;
   delete input.dataset.numpad;input.classList.remove('numpad-target');
   input.inputMode=decimal?'decimal':'numeric';input.enterKeyHint='done';input.autocomplete='off';
+  if(input.getAttribute('enterkeyhint')!=='done')input.setAttribute('enterkeyhint','done');
   input.setAttribute('autocorrect','off');input.spellcheck=false;
  }
 }

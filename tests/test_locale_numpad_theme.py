@@ -49,6 +49,8 @@ with sync_playwright() as pw:
  ev("handleAction('quickWeight')")
  assert p.locator('[data-weight-unit] option').nth(1).inner_text()=='g グラム'
  assert p.locator('.numpad').count()==0 and p.locator('[name=weight_value]').get_attribute('inputmode')=='decimal'
+ assert p.locator('[name=weight_value]').get_attribute('enterkeyhint')=='done'
+ assert p.locator('[name=weight_value]').evaluate("n=>n.enterKeyHint==='done'")
  p.locator('[data-action=close]').click()
  ev("handleAction('language')");p.locator('[name=locale_id][value=zh-TW]').check();p.locator('form[data-form=locale] button[type=submit]').click()
  expect(p.locator('.tabbar [data-tab=health] small')).to_have_text('健康')
@@ -61,12 +63,19 @@ with sync_playwright() as pw:
  # Food grams accept two decimal places from the same pad. Counts stay whole numbers.
  ev("handleAction('observation','appetite')");p.locator('[name=status][value=finished]').check();p.locator('[name=amount]').click()
  assert p.locator('[name=amount]').get_attribute('inputmode')=='decimal'
+ assert p.locator('[name=amount]').get_attribute('enterkeyhint')=='done'
+ assert p.locator('[name=amount]').evaluate("n=>n.enterKeyHint==='done'")
  p.keyboard.type('80.25')
  assert p.locator('[name=amount]').input_value()=='80.25'
  p.locator('form[data-form=observation] button[type=submit]').click()
  assert ev('meta.state.health_observations.at(-1).amount')==80.25 and ev("meta.state.health_observations.at(-1).unit")=='g'
  ev("handleAction('observation','stool')");p.locator('[name=event_count]').click()
  assert p.locator('[name=event_count]').get_attribute('inputmode')=='numeric' and p.locator('.numpad').count()==0
+ assert p.locator('[name=event_count]').get_attribute('enterkeyhint')=='done'
+ assert p.locator('[name=event_count]').evaluate("n=>n.enterKeyHint==='done'")
+ before_enter=ev('meta.state.health_observations.length')
+ p.keyboard.press('Enter')
+ assert ev("document.activeElement?.name!=='event_count'") and ev('meta.state.health_observations.length')==before_enter
  p.locator('[data-action=close]').click()
  # Optional dark backgrounds and accents keep text, buttons, options and the pad readable.
  ev("""()=>{const id=currentPet().id;meta.state.medications=[{id:'med-theme',pet_id:id,name:'顏色藥',active:true,dose_times:['08:00'],repeat_kind:'daily'}];meta.tab='home'}""")
