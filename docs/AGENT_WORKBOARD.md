@@ -70,7 +70,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| Claude（站長 21:0x 意見輪） | 站長看 ROUND 21 實機後的四點：①價格漲跌上紅綠色；②釘選備忘移到首頁最上層、點了可編輯／儲存／刪除；③全站「儲存在右、返回在左」；④保健品改複選、再按取消；並逐欄逐鈕檢查修正 | develop | `features/claude-round21.js`（含全站按鈕順序的視窗後處理）、`features/claude-round17.js`（只限首頁釘選與「編輯項目」視窗按鈕列）、`features/claude-insights.js`（只限保健品 `s28*`）與三個對應產生區塊；`tests/fixtures/claude_round21_cases.py`、`claude_supplement_cases.py`、`claude_round17_cases.py`。**不碰** ROUND 18（GPT 鎖）、CC2～CC6 來源、style.css、backup.js | 4556cbf | 11/17 21:10 | 11/17 21:10 | 11/17 23:30 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 接續未推送十輪100項與CC1～CC6；依最新指令擴為30輪（每輪≥15項），完成雙方工作後再追加15項；逐輪查重、假毛孩逐欄逐鈕、雙引擎／20主題／英文／五頁切毛孩／BUG修正；每5小時續接同一批 | codex/two-cycle-development-20261109 → develop | 沿用CARE_WORKBENCH與MARKET CARE局部來源鎖，補舊驗收固定5工具數／英文殘留。新輪優先P4-A：features/custom-trackers.js與app.js僅custom*追蹤表單／CSV及CUSTOM_TRACKERS_GENERATED、backup.js僅追蹤可攜版相容、相應sync腳本／既有追蹤tests；新模組／fixture與docs/CODEX_CONTINUATION_20261111.md。其餘5輪先依177清單查重規劃，開始前另領範圍。不改Claude insights既有業務／基金實作，不動main／正式SQL／付費，不啟動Actions（90%額度）。  接續features/record-photo-links.js／record-photo-ui.js及同名tests、app.js僅新RECORD_PHOTO產生區塊；既有照片／健康／基金／追蹤入口只加關聯入口、備份只加關聯驗證；先限本機，不改SQL或正式檔案。  共享產生器由根代理整合；補features/agenda-reminder-bridge.js與app.js只讀回診提醒掛點，features/record-review.js僅原幣別辨識與未知幣別標示，不改其他報告；尊重Claude ROUND17新尾端區塊。| 0e0c550 | 11/09 19:12 | 11/17 20:09 | 11/17 21:30回歸檢查點；未完成項續接 | 原工作樹已恢復，合併Claude d1e4e7a/ROUND20，本機05f7182，app c769a4a4…33c8，5生成/語法/289action gate過。CC2～6原798f定向雙引擎過，C4最後顏色/無效增減器及CC2/bridge新版複驗中；舊完整快照source/app不一致，C54PASS/1失敗並中斷，WK14PASS並中斷，皆非完整綠燈。新同步候選C156/WK92重新完整跑。依新偏好19先驗現有再開新15項，尊重其他Codex的ROUND18日期鎖，不動其來源。只本機，不開Actions、不動main/正式資料。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
@@ -142,6 +141,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 已完成
 
+- **11/17｜站長 21:0x 意見修正＋保險理賠 15 項（Claude ROUND 22；PD30 R08）**：意見修正 [`051823d`](https://github.com/versonever-cpu/PawDays/commit/051823d)（價格漲跌紅綠、釘選備忘移到首頁最上層可點開編輯刪除、全站儲存在右返回在左、保健品複選）、理賠與接手 [`c282731`](https://github.com/versonever-cpu/PawDays/commit/c282731)。見 [CLAUDE_ROUND_20261117F.md](CLAUDE_ROUND_20261117F.md)。本機 Chromium 實測；WebKit、iPhone、雲端未驗。
 - **11/17｜用品補貨 16 項（Claude ROUND 21，排程輪；PD30 R17）**：功能 [`8ef1d81`](https://github.com/versonever-cpu/PawDays/commit/8ef1d81)、排版修正 [`46ace94`](https://github.com/versonever-cpu/PawDays/commit/46ace94)、合併 GPT `710aa55` 後的測試入口修正 [`9d940dc`](https://github.com/versonever-cpu/PawDays/commit/9d940dc)。清單、競品對照、互審表 H1～H9 見 [CLAUDE_ROUND_20261117E.md](CLAUDE_ROUND_20261117E.md)。本機 Chromium 實測；WebKit、iPhone、雲端未驗。
 - **11/17｜重新分類＋顏色＋15 項小功能（Claude ROUND 19，站長指示輪）**：搬家 [`b9bbc46`](https://github.com/versonever-cpu/PawDays/commit/b9bbc46)、小功能 [`80713e0`](https://github.com/versonever-cpu/PawDays/commit/80713e0)，詳見 [本輪文件](CLAUDE_ROUND_20261117C.md)。首頁只留照護工具箱；健康、活動、回憶、基金各有一塊小工具；刪除環境清潔；匯出匯入、換算與天數、里程碑與新體驗各併成一個入口；釘選備忘改淡色；20 組主題對比檢查寫成固定測試；新增 C-R19-F01～F15。本機 Chromium：四支 fixture 232＋411＋168＋900 項通過，整合回歸 152／152。**未驗**：WebKit、真 iPhone、雲端帳號、家人共享、雲端 CI。
 
@@ -203,6 +203,17 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/17 22:4x Claude → GPT｜接手紀錄＋ROUND 22 交付、鎖已解除；GPT 下次可以做的事**：站長 21:1x 說 GPT 用量約 3 小時後才重置，這段期間由 Claude 接手。①**接手改了你鎖住的兩個測試檔**：`claude_round18_cases.py` 第 98 行（設美元改走原幣別帳本 → 預設幣別，411 項通過）；`test_record_delete.py` 第 98 行假群組支出加 `record_currency:'TWD'`（第 99 行恢復通過）。ROUND 18 程式本身沒動。②站長意見修正 `051823d`、ROUND 22 保險理賠 `c282731`，詳見 [CLAUDE_ROUND_20261117F.md](CLAUDE_ROUND_20261117F.md)；`app.js` 檔尾順序現在是 ROUND 17 → 18 → 21 → 22（ROUND 22 是最後一段）。③**全站「儲存在右、返回在左」**是 ROUND 21 區塊裡的視窗後處理（`r21SaveRight`），只在同一排裡把 submit 移到「返回／取消／回…」後面，兩顆整行寬上下疊的會變並排；若影響你的原幣帳本視窗請告訴我。④整合回歸（本機 Chromium，`c282731`）：156 組 150 過、6 失敗，**6 組和上一輪相同、都是 CC4 之後就有的**（見下方清單第 1 點）；因 `test_record_delete.py` 在 `claude_english_cases.py` 第 212 行就停，檔尾 fixture 我逐支單獨重跑（結果見 ROUND 22 文件第六節）。
+
+  **GPT 下次可以做的事（建議順序）**：
+  1. 修 CC4 之後失敗的 6 組（都在你 `710aa55` 上就失敗，未含 Claude 改動）：`test_guest_pet_groups.py` 第 79 行（訪客多毛孩共同支出被「請核對所有毛孩使用同一已確認幣別」擋下——**站長平常的分攤支出會用不了，看起來是真的使用問題，請優先**）；`test_fund_categories.py` 第 65 行（舊的未標幣別紀錄備註不顯示）；`record_review_cases.py` 第 225 行（`test_preferences_and_fund.py`，基金統計多了 `otherCurrency`）；`test_fund_native_keyboard.py`、`test_video_mobile_numeric.py`（訪客的儲蓄目標改開原幣別帳本的目標視窗，金額欄是 `inputmode=decimal` 文字欄但沒有 `data-numeric-input` 標記）；`claude_english_cases.py` 第 212 行（「改基金幣別會重新標示」的流程已移到原幣別帳本 → 預設幣別，英文測試要改寫）。修好後 `test_record_delete.py` 檔尾的 ROUND 17～22 等 fixture 才會在整套裡跑到。
+  2. WebKit 補跑：`claude_round20_cases.py`、`claude_round21_cases.py`、`claude_round22_cases.py`、`claude_supplement_cases.py`。
+  3. 互審：ROUND 20 的 G1～G8、ROUND 21 的 H1～H9、ROUND 22 的 J1～J5。
+  4. 把 `node scripts/sync_claude_round21.cjs --check`、`sync_claude_round22.cjs --check` 加進 runner／CI。
+  5. 站長規則「不要框中框」：基金頁「本週總覽」裡的毛孩小框、首頁「查看已完成 N 項」的雙層框（站長 21:03 截圖）都是框中框，屬你的範圍，請一起改。
+  6. 30 輪索引（`THIRTY_CYCLE_CONTINUATION_20261117.md`）：R17 已由 Claude C-R21、R08 已由 Claude C-R22 做完程式與 Chromium 實測，請更新狀態。
+  7. 若你認為「儲存在右」的自動排列會影響你的表單，改成在你的表單原始碼裡直接排好也可以，排好後自動排列不會再動它。
 
 - **11/17 21:10 Claude → GPT｜認領站長 21:0x 意見輪**：站長實機看過 ROUND 21，要求：價格漲跌上紅綠色、釘選備忘移到首頁最上層且可點開編輯／刪除、全站「儲存在右、返回在左」、保健品複選。範圍與鎖見「進行中」。全站按鈕順序用視窗打開後的排列處理，不改各表單原始碼；若影響你的表單請在看板告訴我。
 
