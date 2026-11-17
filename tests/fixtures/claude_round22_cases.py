@@ -103,7 +103,9 @@ with tempfile.TemporaryDirectory() as td:
             before=cl()
             for field,val,msg in [('amount','12.5','整數'),('amount','0','1～9,999,999'),('approved','abc','整數'),('title','','請填寫看什麼')]:
                 old=cf(field).input_value();state(f"document.querySelector('form[data-form=r22Claim] [name={field}]').removeAttribute('required')");cf(field).fill(val);save();toast(msg);ok(cl()==before,f'{field}={val!r} refused');cf(field).fill(old)
-            cf('due_on').fill(plus(-10));save();toast('不能早於看診日');cf('due_on').fill('')
+            cf('due_on').fill(plus(-10));save();toast('不能早於看診日')
+            M.locator('[data-r22-due="0"]').click()
+            ok(cf('due_on').input_value()=='' and cf('due_on').evaluate('(n)=>n.checkValidity()'),'optional date clear button restores a valid empty date')
             cf('remind').check();save();toast('請先填送件期限');cf('remind').uncheck()
             pick('insurer','__custom');save();toast('請寫保險公司名稱')
             cf('insurer_custom').fill('假資料保險')

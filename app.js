@@ -15759,7 +15759,7 @@ function r22Form(id){const p=currentPet();if(!p||isMemorialPet(p))return;const c
    '<div class="r21-danger"><button type="button" class="button outline wide r21-del" data-action="r22Del" data-id="'+esc(c.id)+'"'+(asking?' data-confirm="1"':'')+'>'+esc(asking?r22T('再按一次確認刪除','Tap again to delete'):r22T('刪除這件理賠','Delete this claim'))+'</button></div>':'');
  modal(r22T(c?'編輯理賠':'新增理賠',c?'Edit claim':'New claim'),'<div data-no-translate data-r22-sheet>'+html+'</div>');
  const f=document.querySelector('.modal form[data-form=r22Claim]');f?.addEventListener('click',e=>{const b=e.target.closest('[data-r22-due]');if(!b)return;const n=Number(b.dataset.r22Due),v=f.elements.visit_on.value;
-  if(!n){f.elements.due_on.value='';f.elements.remind.checked=false;return}if(validDate(v))f.elements.due_on.value=addDays(v,n)})}
+  if(!n){const previous=f.elements.due_on,empty=previous.cloneNode(true);empty.defaultValue='';empty.value='';empty.removeAttribute('aria-invalid');previous.replaceWith(empty);f.elements.remind.checked=false;return}if(validDate(v))f.elements.due_on.value=addDays(v,n)})}
 function r22Money(v,cur,zh,en,required=false){const s=String(v??'').normalize('NFKC').replace(/[,\s]/g,'');if(!s){if(required)throw Error(r22T('請填寫'+zh,'Please enter '+en));return null}
  if(cur==='USD'?!/^\d+(?:\.\d{1,2})?$/.test(s):!/^\d+$/.test(s))throw Error(cur==='USD'?r22T(zh+'請填數字（美元最多 2 位小數）',en+' must be a number (up to 2 decimals)'):r22T(zh+'請填整數（新台幣不用小數）',en+' must be a whole number (no decimals for NT$)'));
  const m=Math.round(Number(s)*100);if(m<(required?100:0)||m>999999900)throw Error(r22T(zh+'要在 '+(required?1:0)+'～9,999,999 之間',en+' must be between '+(required?1:0)+' and 9,999,999'));return m}
