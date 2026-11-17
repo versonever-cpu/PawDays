@@ -15,6 +15,8 @@ assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n
 assert _app.rstrip().endswith(_end) or _app[_app.index(_end)+len(_end):].lstrip().startswith('/* BEGIN GENERATED CLAUDE ROUND 18 '),'the round-17 block must stay at the end of app.js (only the round-18 block may follow it)'
 print('PASS claude round-17 block in app.js matches features/claude-round17.js')
 SHOTS=os.environ.get('PAWDAYS_R17_SHOTS')
+R26_VIA={'r17Target':('r17Hold','health'),'r17Episode':('r17Breath','health'),'r24Routes':('r17Trip','walk'),'r18Ideas':('r18Pals','walk'),'r17Goal':('insightGoal','walk')}  # ROUND 26 merged these into two-in-one tiles
+R26_HIDDEN=['r17Target','r17Episode','r18Ideas','r17Goal']
 TOOLS=['r17Breath','r17Episode','r17Heat','r17Miles','r17Hold','r17OnDay','r17Recap','r17Moods','r17Contacts','r17Trip','r17Tricks','r17Pins','r17Goal','r17Target']
 # Owner 2026-11-17: tools live on the page they belong to; only the rest stays in the care toolbox.
 PAGES=[('health',['r17Breath','r17Episode','r17Heat','r17Hold','r17Target','r17Contacts','r18Sizes','r18Likes']),('walk',['r17Goal','r17Tricks','r17Trip','r18Pals','r18Ideas','r18Timer']),('diary',['r17Miles','r17OnDay','r17Recap','r17Moods','r18Notes']),('fund',['r18Wish','r18Costs'])]
@@ -50,6 +52,8 @@ with tempfile.TemporaryDirectory() as td:
             submit=lambda form: page.locator(f'.modal form[data-form={form}] button[type=submit], .modal form[data-form={form}] button:not([type])').last.click()
             act=lambda a,i=None: page.locator(f'.modal [data-action={a}]'+(f'[data-id="{i}"]' if i is not None else '')).first.click()
             def tool(a):
+                if a in R26_VIA:
+                    lead,tab=R26_VIA[a];page.evaluate("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
                 page.evaluate("close()")
                 if a in PLACE: page.locator(f'[data-tab={PLACE[a]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
                 else: page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator(f'.modal .r17-tile[data-action={a}]').click()
@@ -92,8 +96,8 @@ with tempfile.TemporaryDirectory() as td:
             ok(page.locator('#screen [data-r17-home] [data-action=r17Tools]').count()==1 and page.locator('#screen [data-r17-home] button').count()==1,'home shows exactly one toolbox button')
             for tab,want in PAGES:
                 page.locator(f'[data-tab={tab}]').first.click()
-                additions=['r22Claims'] if tab=='fund' else ['r24Routes'] if tab=='walk' else []
-                ok(page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==want+additions,f'{tab} page offers its own tools')
+                additions=['r22Claims'] if tab=='fund' else []
+                ok(page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==[a for a in want if a not in R26_HIDDEN]+additions,f'{tab} page offers its own tools')
             for a in TOOLS:
                 tool(a)
                 ok(M.locator('.r17-back').count()==1 and M.locator('.r17-back').get_attribute('data-action')==('r18Leave' if a in PLACE else 'r17Tools'),f'{a} sheet has a way back to where it lives')

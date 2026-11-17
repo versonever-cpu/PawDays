@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 24 — edit features/claude-round24.js */';_end='/* END GENERATED CLAUDE ROUND 24 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round24.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round24.cjs before testing'
-assert _app.rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 23 */')<_app.index(_start),'the round-24 block must follow round 23 and end app.js'
+assert __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND (?:2[5-9]|[3-9]\d)[\s\S]*/\* END GENERATED CLAUDE ROUND (?:2[5-9]|[3-9]\d) \*/\s*$','',_app).rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 23 */')<_app.index(_start),'the round-24 block must follow round 23 and come before any later Claude round only'
 print('PASS claude round-24 block is in sync and is the last block of app.js')
 SHOTS=os.environ.get('PAWDAYS_R24_SHOTS')
 class Quiet(SimpleHTTPRequestHandler):
@@ -108,9 +108,9 @@ with tempfile.TemporaryDirectory() as td:
             state("close()")
             # B. Walking routes
             def routes():
-                state("close()");page.locator('[data-tab=walk]').first.click();page.locator('#screen [data-r18-panel=walk] [data-action=r24Routes]').click();page.wait_for_selector('.modal [data-r24-sheet]')
+                state("close()");page.locator('[data-tab=walk]').first.click();page.locator('#screen [data-r18-panel=walk] [data-action=r17Trip]').click();page.locator('.modal [data-r26-switch] [data-action=r24Routes]').click();page.wait_for_selector('.modal [data-r24-sheet]')
             rt=lambda n: M.locator(f'form[data-form=r24Route] [name={n}]')
-            page.locator('[data-tab=walk]').first.click();ok(page.locator('#screen [data-r18-panel=walk] [data-action=r24Routes]').count()==1,'F01 tile in the Activity tools panel')
+            page.locator('[data-tab=walk]').first.click();ok(page.locator('#screen [data-r18-panel=walk] [data-action=r17Trip][data-r26-group]').count()==1,'F01 routes live in the Activity tools panel (inside 出門與路線 since ROUND 26)')
             routes();ok(M.locator('[data-r24-empty]').count()==1 and '本週照路線走了 0 次' in M.locator('[data-r24-week]').inner_text(),'empty list and week line')
             act('r24New');ok(order_ok()==[],'route form: back left, save right')
             for n in ['km','min']: ok(rt(n).get_attribute('data-no-quick') is not None,f'{n} has no ±1 keys')

@@ -13,6 +13,8 @@ _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round17.js').read
 assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round17.cjs before testing'
 print('PASS claude round-17 block is in sync (round-20 additions live in the round-17 module)')
 SHOTS=os.environ.get('PAWDAYS_R20_SHOTS')
+R26_VIA={'r17Target':('r17Hold','health'),'r17Episode':('r17Breath','health'),'r24Routes':('r17Trip','walk'),'r18Ideas':('r18Pals','walk'),'r17Goal':('insightGoal','walk')}  # ROUND 26 merged these into two-in-one tiles
+R26_HIDDEN=['r17Target','r17Episode','r18Ideas','r17Goal']
 PAGES={'r17Breath':'health','r17Episode':'health','r17Heat':'health','r17Hold':'health','r17Target':'health','r17Contacts':'health','r17Goal':'walk','r17Tricks':'walk','r17Trip':'walk','r17Miles':'diary','r17Recap':'diary','r17Moods':'diary'}
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
@@ -50,6 +52,8 @@ with tempfile.TemporaryDirectory() as td:
             plus=lambda n: page.evaluate(f"addDays(localDate(),{n})")
             fits=lambda: page.evaluate("(()=>{const m=document.querySelector('.modal');return m.scrollWidth<=m.clientWidth+1&&document.documentElement.scrollWidth<=390})()")
             def tool(a):
+                if a in R26_VIA:
+                    lead,tab=R26_VIA[a];page.evaluate("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
                 page.evaluate("close()")
                 if a in PAGES: page.locator(f'[data-tab={PAGES[a]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
                 else: page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator(f'.modal .r17-tile[data-action={a}]').click()

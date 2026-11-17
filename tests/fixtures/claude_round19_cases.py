@@ -15,6 +15,8 @@ assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n
 assert _app.index('/* END GENERATED CLAUDE ROUND 17 */')<_app.index(_start) and __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND 2\d[\s\S]*/\* END GENERATED CLAUDE ROUND 2\d \*/\s*$','',_app).rstrip().endswith(_end),'the round-18 block must follow round 17 and stay at the end of app.js'
 print('PASS claude round-18 block is in sync (round-19 additions live in the round-17 and round-18 modules)')
 SHOTS=os.environ.get('PAWDAYS_R19_SHOTS')
+R26_VIA={'r17Target':('r17Hold','health'),'r17Episode':('r17Breath','health'),'r24Routes':('r17Trip','walk'),'r18Ideas':('r18Pals','walk'),'r17Goal':('insightGoal','walk')}  # ROUND 26 merged these into two-in-one tiles
+R26_HIDDEN=['r17Target','r17Episode','r18Ideas','r17Goal']
 TOOLS=['r18Notes','r18Wish','r18Likes','r18Sizes','r18Places','r18Pals','r18Exps','r18Ideas','r18Timer','r18Costs','r18Units','r18Days','r18Search','r18Port']
 # Owner 2026-11-17: tools live on the page they belong to; only the rest stays in the care toolbox. The cleaning log was removed.
 PAGES=[('health',['r17Breath','r17Episode','r17Heat','r17Hold','r17Target','r17Contacts','r18Sizes','r18Likes']),('walk',['r17Goal','r17Tricks','r17Trip','r18Pals','r18Ideas','r18Timer']),('diary',['r17Miles','r17OnDay','r17Recap','r17Moods','r18Notes']),('fund',['r18Wish','r18Costs'])]
@@ -54,6 +56,8 @@ with tempfile.TemporaryDirectory() as td:
             ferr=lambda: page.locator('.modal [data-form-error]').last.inner_text()
             act=lambda a,i=None: page.locator(f'.modal [data-action={a}]'+(f'[data-id="{i}"]' if i is not None else '')).first.click()
             def tool(a):
+                if a in R26_VIA:
+                    lead,tab=R26_VIA[a];page.evaluate("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
                 page.evaluate("close()");first=VIA[a][0] if a in VIA else a
                 if first in PLACE: page.locator(f'[data-tab={PLACE[first]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={first}]').click()
                 else: page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator(f'.modal .r17-tile[data-action={first}]').click()

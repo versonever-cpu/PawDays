@@ -16342,3 +16342,611 @@ const r24BaseOwner=r24Owner;r24Owner=function(){r24BaseOwner();try{r24Tile()}cat
 try{r24Tile()}catch(e){}
 if(typeof R18_PLACE==='object')R18_PLACE.r24Routes='walk';
 /* END GENERATED CLAUDE ROUND 24 */
+/* BEGIN GENERATED CLAUDE ROUND 25 — edit features/claude-round25.js */
+/* Claude round 25 (2026-11-18): 📋 lost-pet search log inside the existing 「🆘 緊急與走失」 sheet (PD30 R11),
+   see docs/CLAUDE_ROUND_20261118B.md. No new page section, no location reading: places are words the owner types.
+   Stored on this device per account and pet (pawdays-r25:<scope>). Appended after CLAUDE ROUND 24
+   (node scripts/sync_claude_round25.cjs); no existing app.js line changes. */
+const R25_PREFIX='pawdays-r25:',R25_MAX_LOG=200;
+const R25_KINDS=[['place','🔍','找過的地方','Searched'],['poster','📣','貼海報','Posters'],['call','📞','打電話','Phone call'],['post','💬','網路貼文','Online post'],['seen','👀','目擊回報','Sighting'],['other','📝','其他','Other']];
+const R25_CONTACTS=[['vet','附近動物醫院','Nearby vets'],['shelter','收容所／動保處','Shelter / animal services'],['chip','晶片登記單位','Microchip registry'],['police','派出所','Police station'],['building','管委會／里長','Building / neighbourhood office'],['group','在地社團／粉專','Local online groups']];
+const R25_HOME=[['chip','確認晶片登記資料正確','Check the microchip record'],['tell','通知已聯絡的單位：已尋獲','Tell everyone you contacted it was found'],['posters','撤下海報與網路貼文','Take down posters and online posts'],['look','檢查有沒有受傷、需不需要看醫生','Check for injuries; see a vet if needed'],['tag','檢查項圈、名牌是否還在','Check collar and ID tag']];
+const r25Live={confirm:'',edit:null};
+function r25T(z,e){return uiCopy(z,e)}
+function r25Scope(){try{return r17Scope()}catch{return 'guest'}}
+function r25Str(v,n){return typeof v==='string'?[...v.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim()].slice(0,n).join(''):''}
+function r25When(v){const s=String(v||'');return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s)&&validDate(s.slice(0,10))?s:null}
+function r25Clean(c){if(!c||typeof c!=='object')return null;const lost=r25When(c.lost_at);if(!lost)return null;
+ const contacts={};for(const [k] of R25_CONTACTS){const d=c.contacts?.[k];contacts[k]=validDate(String(d||''))?d:null}
+ const home={};for(const [k] of R25_HOME)home[k]=c.home?.[k]===true;
+ return {id:r25Str(c.id,40)||r17Id(),lost_at:lost,last_area:r25Str(c.last_area,80),looks:r25Str(c.looks,200),contacts,contact_other:r25Str(c.contact_other,30),contact_other_on:validDate(String(c.contact_other_on||''))?c.contact_other_on:null,
+  log:(Array.isArray(c.log)?c.log:[]).map(l=>({id:r25Str(l?.id,40)||r17Id(),kind:R25_KINDS.some(k=>k[0]===l?.kind)?l.kind:'other',at:r25When(l?.at),place:r25Str(l?.place,80),note:r25Str(l?.note,200),count:Number.isInteger(l?.count)&&l.count>=1&&l.count<=999?l.count:null,who:r25Str(l?.who,40)})).filter(l=>l.at).slice(-R25_MAX_LOG),
+  found_at:r25When(c.found_at),found_place:r25Str(c.found_place,80),found_note:r25Str(c.found_note,200),home}}
+function r25Read(){try{const raw=JSON.parse(localStorage.getItem(R25_PREFIX+r25Scope())||'null'),d={v:1,pets:{}};if(raw&&typeof raw.pets==='object'&&!Array.isArray(raw.pets))for(const [k,v] of Object.entries(raw.pets).slice(0,200))if(/^[A-Za-z0-9-]{1,80}$/.test(k)&&Array.isArray(v))d.pets[k]=v.map(r25Clean).filter(Boolean).slice(-20);return d}catch{return {v:1,pets:{}}}}
+function r25Save(d){const live=new Set((meta.state.pets||[]).map(p=>p.id));for(const k of Object.keys(d.pets))if(!d.pets[k].length||(meta.mode==='guest'&&!live.has(k)))delete d.pets[k];
+ try{if(Object.keys(d.pets).length)localStorage.setItem(R25_PREFIX+r25Scope(),JSON.stringify(d));else localStorage.removeItem(R25_PREFIX+r25Scope())}catch{throw Error(r25T('這台裝置的儲存空間不足，這次沒有保存','This device is out of storage; nothing was saved'))}render()}
+function r25Cases(pet){return r25Read().pets[pet.id]||[]}
+function r25Open(pet){return r25Cases(pet).find(c=>!c.found_at)||null}
+function r25Now(){const d=new Date();return localDate(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function r25Ms(at){const [d,t]=at.split('T');const [y,m,dd]=d.split('-').map(Number),[h,mi]=t.split(':').map(Number);return new Date(y,m-1,dd,h,mi).getTime()}
+/* F06 elapsed time. */
+function r25Span(from,to){const ms=Math.max(0,r25Ms(to)-r25Ms(from)),h=Math.floor(ms/3600000),d=Math.floor(h/24);return d?r25T(d+' 天 '+(h%24)+' 小時',d+(d===1?' day ':' days ')+(h%24)+' h'):r25T(h+' 小時 '+Math.floor(ms%3600000/60000)+' 分',h+' h '+Math.floor(ms%3600000/60000)+' min')}
+function r25Fmt(at){return at.replace('T',' ')}
+function r25Kind(k){return R25_KINDS.find(x=>x[0]===k)||R25_KINDS[5]}
+function r25Modal(title,html){return modal(title,'<div data-no-translate data-r25-sheet>'+html+'</div>')}
+function r25Back(label){return '<button type="button" class="button outline" data-action="r25Sheet">'+esc(label||r25T('← 返回協尋紀錄','← Back to the search log'))+'</button>'}
+
+/* Entry from the existing emergency sheet. */
+emergencySheet=(function(base){return function(...a){const r=base.apply(this,a);try{r25Entry()}catch(e){r17Report(e)}return r}})(emergencySheet);
+function r25Entry(){const pet=currentPet(),m=document.querySelector('.modal');if(!pet||!m||m.querySelector('[data-action=r25Sheet]'))return;const c=r25Open(pet);
+ const b='<button type="button" class="button outline wide" data-action="r25Sheet" data-r25-entry>'+esc(c?r25T('📋 走失協尋紀錄（協尋中 · '+r25Span(c.lost_at,r25Now())+'）','📋 Lost-pet search log (searching · '+r25Span(c.lost_at,r25Now())+')'):r25T('📋 走失協尋紀錄','📋 Lost-pet search log'))+'</button>';
+ const poster=m.querySelector('[data-action=lostPoster]');if(poster)poster.insertAdjacentHTML('afterend',b);else m.querySelector('.modal-body,.sheet-body,form,div')?.insertAdjacentHTML('beforeend',b)}
+
+/* Main sheet: open case summary, quick log buttons, contacts, timeline; or start a case; past cases (F11). */
+function r25Sheet(){const pet=r17NeedPet(),cases=r25Cases(pet),c=cases.find(x=>!x.found_at),past=cases.filter(x=>x.found_at).sort((a,b)=>b.found_at.localeCompare(a.found_at));r25Live.confirm='';
+ let html=r17Note('自己記下協尋過程：找過哪裡、貼了哪些海報、聯絡了誰、有沒有人看到。地點只記你打的文字，不會讀取定位；存在這台裝置。','Keep your own record of the search: places, posters, who you contacted, sightings. Places are only the words you type; no location is read. Stored on this device.');
+ if(c){const seen=c.log.filter(l=>l.kind==='seen').sort((a,b)=>b.at.localeCompare(a.at))[0],posters=c.log.filter(l=>l.kind==='poster').reduce((n,l)=>n+(l.count||1),0),places=[...new Set(c.log.filter(l=>l.kind==='place'&&l.place).map(l=>l.place))];
+  const done=R25_CONTACTS.filter(([k])=>c.contacts[k]).length+(c.contact_other&&c.contact_other_on?1:0),total=R25_CONTACTS.length+(c.contact_other?1:0);
+  html+='<div class="r25-case" data-r25-open><p class="r25-big" data-r25-elapsed>🆘 '+esc(r25T('協尋中：已經 '+r25Span(c.lost_at,r25Now()),'Searching: '+r25Span(c.lost_at,r25Now())+' so far'))+'</p>'+
+   '<p class="caption">'+esc(r25T('走失時間 '+r25Fmt(c.lost_at),'Lost '+r25Fmt(c.lost_at)))+(c.last_area?' · '+esc(r25T('最後看到：','Last seen: '))+'<span>'+esc(c.last_area)+'</span>':'')+'</p>'+
+   (c.looks?'<p class="caption">'+esc(r25T('特徵：','Looks: '))+esc(c.looks)+'</p>':'')+
+   '<p class="caption" data-r25-stats>'+esc(r25T('已記 '+c.log.length+' 筆 · 找過 '+places.length+' 個地方 · 貼了 '+posters+' 張海報 · 聯絡 '+done+'／'+total+' 個單位',c.log.length+(c.log.length===1?' entry':' entries')+' · '+places.length+(places.length===1?' place':' places')+' searched · '+posters+(posters===1?' poster':' posters')+' · '+done+'/'+total+' contacted'))+'</p>'+
+   (seen?'<p class="r25-seen" data-r25-last-seen>👀 '+esc(r25T('最新目擊 '+r25Fmt(seen.at)+(seen.place?'：'+seen.place:''),'Latest sighting '+r25Fmt(seen.at)+(seen.place?': '+seen.place:'')))+'</p>':'')+'</div>'+
+   '<p class="field">'+esc(r25T('記一筆','Log something'))+'</p><div class="r25-quick">'+R25_KINDS.map(([k,e,z,en])=>'<button type="button" class="button outline" data-action="r25Add" data-id="'+k+'">'+e+' '+esc(r25T(z,en))+'</button>').join('')+'</div>'+
+   '<h4 class="r17-h">'+esc(r25T('要聯絡的單位（聯絡過就按一下記日期）','Who to contact (tap when done to note the date)'))+'</h4><div class="r25-contacts" data-r25-contacts>'+R25_CONTACTS.map(([k,z,e])=>'<button type="button" class="r17-tick" data-action="r25Contact" data-id="'+k+'" aria-pressed="'+!!c.contacts[k]+'">'+(c.contacts[k]?'✅ ':'⬜ ')+esc(r25T(z,e))+(c.contacts[k]?'<small> · '+esc(c.contacts[k])+'</small>':'')+'</button>').join('')+
+   (c.contact_other?'<button type="button" class="r17-tick" data-action="r25Contact" data-id="other" aria-pressed="'+!!c.contact_other_on+'">'+(c.contact_other_on?'✅ ':'⬜ ')+esc(c.contact_other)+(c.contact_other_on?'<small> · '+esc(c.contact_other_on)+'</small>':'')+'</button>':'')+'</div>'+
+   '<h4 class="r17-h">'+esc(r25T('協尋時間軸（新的在上）','Search timeline (newest first)'))+'</h4>'+
+   (c.log.length?'<div class="r17-list" data-r25-log>'+c.log.slice().sort((a,b)=>b.at.localeCompare(a.at)).map(l=>{const k=r25Kind(l.kind);return '<div class="entry" data-r25-entry="'+esc(l.id)+'"><div class="entry-text"><strong>'+k[1]+' '+esc(r25T(k[2],k[3]))+(l.count?' ×'+l.count:'')+(l.place?' · '+esc(l.place):'')+'</strong><small>'+esc(r25Fmt(l.at)+(l.who?' · '+l.who:'')+(l.note?' · '+l.note:''))+'</small></div><button type="button" class="mini-button" data-action="r25EditLog" data-id="'+esc(l.id)+'">'+esc(r25T('編輯','Edit'))+'</button></div>'}).join('')+'</div>':'<p class="caption" data-r25-nolog>'+esc(r25T('還沒有紀錄。','Nothing logged yet.'))+'</p>')+
+   '<div class="r21-pair"><button type="button" class="button outline" data-action="r25CopySummary">'+esc(r25T('📋 複製協尋貼文','📋 Copy a search post'))+'</button><button type="button" class="button outline" data-action="r25CopyAll">'+esc(r25T('📄 複製完整紀錄','📄 Copy the full log'))+'</button></div>'+
+   '<label class="reminder-toggle"><span>'+esc(r25T('貼文包含「最後看到的地點」（預設不含）','Include “last seen” in the post (off by default)'))+'</span><input type="checkbox" role="switch" data-r25-area></label>'+
+   '<div class="r21-pair"><button type="button" class="button outline" data-action="r25CaseEdit">'+esc(r25T('✏️ 修改案件資料','✏️ Edit case details'))+'</button><button type="button" class="button" data-action="r25Found">'+esc(r25T('🎉 已經找到了','🎉 Found!'))+'</button></div>'}
+ else html+='<p class="caption" data-r25-none>'+esc(r25T('目前沒有協尋中的案件。','No open search.'))+'</p><button type="button" class="button wide" data-action="r25Start">'+esc(r25T('🆘 開始協尋紀錄','🆘 Start a search log'))+'</button>';
+ if(past.length)html+='<h4 class="r17-h">'+esc(r25T('過去的案件','Past cases'))+'</h4><div class="r17-list" data-r25-past>'+past.map(x=>'<div class="entry"><div class="entry-text"><strong>'+esc(r25T('🏠 '+r25Fmt(x.found_at)+' 尋獲','🏠 Found '+r25Fmt(x.found_at)))+'</strong><small>'+esc(r25T('走失 '+r25Fmt(x.lost_at)+' · 共 '+r25Span(x.lost_at,x.found_at)+' · '+x.log.length+' 筆紀錄','Lost '+r25Fmt(x.lost_at)+' · '+r25Span(x.lost_at,x.found_at)+' · '+x.log.length+' entries'))+'</small></div><button type="button" class="mini-button" data-action="r25Home" data-id="'+esc(x.id)+'">'+esc(r25T('回家後','After'))+'</button></div>').join('')+'</div>';
+ html+='<button type="button" class="button outline wide" data-action="emergencySheet">'+esc(r25T('← 回緊急與走失','← Back to emergency & lost'))+'</button>';
+ return r25Modal(r25T(pet.name+' 的走失協尋紀錄',pet.name+'’s lost-pet search log'),html)}
+/* F01 start / edit case. */
+function r25CaseForm(edit){const pet=r17NeedPet(),c=edit?r25Open(pet):null;
+ return r25Modal(r25T(c?'修改案件資料':'開始協尋紀錄',c?'Edit case details':'Start a search log'),'<form data-form="r25Case" data-edit="'+(c?'1':'')+'">'+
+  '<label class="field">'+esc(r25T('走失時間','When it went missing'))+'</label><div class="r23-two"><input class="input" type="date" name="day" required min="1990-01-01" max="'+localDate()+'" value="'+esc((c?.lost_at||r25Now()).slice(0,10))+'"><input class="input" type="time" name="time" required value="'+esc((c?.lost_at||r25Now()).slice(11))+'"></div>'+
+  '<label class="field">'+esc(r25T('最後看到的地方（用文字描述，例如「○○公園東側」，可略過）','Last seen (in words, e.g. “east side of the park”, optional)'))+'</label><input class="input" name="last_area" maxlength="80" autocomplete="off" value="'+esc(c?.last_area||'')+'">'+
+  '<label class="field">'+esc(r25T('特徵、當時穿戴（可略過）','Looks and what it was wearing (optional)'))+'</label><input class="input" name="looks" maxlength="200" autocomplete="off" value="'+esc(c?.looks||'')+'">'+
+  '<label class="field">'+esc(r25T('另外要聯絡的單位（自填，可略過）','Another place to contact (optional)'))+'</label><input class="input" name="contact_other" maxlength="30" autocomplete="off" value="'+esc(c?.contact_other||'')+'">'+
+  '<div class="r21-pair">'+r25Back()+'<button type="submit" class="button">'+esc(r25T('儲存','Save'))+'</button></div></form>'+
+  (c?'<div class="r21-danger"><button type="button" class="button outline wide r21-del" data-action="r25DelCase"'+(r25Live.confirm==='case'?' data-confirm="1"':'')+'>'+esc(r25Live.confirm==='case'?r25T('再按一次確認刪除整個案件','Tap again to delete the whole case'):r25T('刪除這個案件（例如誤開）','Delete this case (e.g. opened by mistake)'))+'</button></div>':''))}
+function r25CaseSave(v,form){const pet=r17NeedPet(),d=r25Read(),list=d.pets[pet.id]||(d.pets[pet.id]=[]),edit=form.dataset.edit==='1',c=edit?list.find(x=>!x.found_at):null;
+ if(!edit&&list.some(x=>!x.found_at))throw Error(r25T('已經有協尋中的案件','There is already an open search'));
+ const day=String(v.day||''),time=String(v.time||'');if(!validDate(day)||day<'1990-01-01'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw Error(r25T('請填走失的日期和時間','Enter the date and time it went missing'));
+ const at=day+'T'+time;if(at>r25Now())throw Error(r25T('走失時間不能是未來','The time cannot be in the future'));
+ if(c&&c.log.some(l=>l.at<at))throw Error(r25T('已經有比這個時間更早的紀錄，請先檢查時間','Some entries are earlier than this time; check the time'));
+ const fields={lost_at:at,last_area:r17Text(v.last_area,80,r25T('地點','the place'),false),looks:r17Text(v.looks,200,r25T('特徵','the description'),false),contact_other:r17Text(v.contact_other,30,r25T('單位','the contact'),false)};
+ if(c){Object.assign(c,fields);if(!c.contact_other)c.contact_other_on=null}else{if(list.length>=20)list.shift();list.push(r25Clean({id:r17Id(),...fields,log:[],contacts:{},home:{}}))}
+ r25Save(d);toast(r25T(c?'已更新案件資料':'已開始協尋紀錄，加油！',c?'Case details updated':'Search log started. Good luck!'),'success');return r25Sheet()}
+/* F02/F03/F05 log form (kind-specific fields), F13 edit/delete. */
+function r25LogForm(kind,id){const pet=r17NeedPet(),c=r25Open(pet);if(!c)return r25Sheet();const l=id?c.log.find(x=>x.id===id):null;if(id&&!l)return r25Sheet();const k=r25Kind(l?.kind||kind),now=l?.at||r25Now(),asking=l&&r25Live.confirm==='log:'+l.id;
+ return r25Modal(k[1]+' '+r25T(k[2],k[3]),'<form data-form="r25Log" data-kind="'+k[0]+'" data-id="'+esc(l?.id||'')+'">'+
+  '<label class="field">'+esc(r25T('時間','When'))+'</label><div class="r23-two"><input class="input" type="date" name="day" required min="1990-01-01" max="'+localDate()+'" value="'+esc(now.slice(0,10))+'"><input class="input" type="time" name="time" required value="'+esc(now.slice(11))+'"></div>'+
+  '<label class="field">'+esc(k[0]==='call'?r25T('打給誰／哪個單位','Who you called'):k[0]==='post'?r25T('貼在哪裡（例如社團名稱）','Where you posted'):r25T('地點（文字描述）','Place (in words)'))+(k[0]==='place'||k[0]==='poster'?'':esc(r25T('（可略過）',' (optional)')))+'</label><input class="input" name="place" maxlength="80" autocomplete="off" value="'+esc(l?.place||'')+'">'+
+  (k[0]==='poster'?'<label class="field">'+esc(r25T('貼了幾張','How many'))+'</label><input class="input" name="count" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-no-quick value="'+(l?.count||'')+'">':'')+
+  (k[0]==='seen'?'<label class="field">'+esc(r25T('誰回報的（可略過，例如「鄰居」）','Who reported it (optional, e.g. “a neighbour”)'))+'</label><input class="input" name="who" maxlength="40" autocomplete="off" value="'+esc(l?.who||'')+'">':'')+
+  '<label class="field">'+esc(k[0]==='seen'?r25T('看到的情形（方向、狀態，可略過）','What they saw (direction, state; optional)'):r25T('備註（可略過）','Note (optional)'))+'</label><input class="input" name="note" maxlength="200" autocomplete="off" value="'+esc(l?.note||'')+'">'+
+  '<div class="r21-pair">'+r25Back()+'<button type="submit" class="button">'+esc(r25T('儲存','Save'))+'</button></div></form>'+
+  (l?'<div class="r21-danger"><button type="button" class="button outline wide r21-del" data-action="r25DelLog" data-id="'+esc(l.id)+'"'+(asking?' data-confirm="1"':'')+'>'+esc(asking?r25T('再按一次確認刪除','Tap again to delete'):r25T('刪除這筆','Delete this entry'))+'</button></div>':''))}
+function r25LogSave(v,form){const pet=r17NeedPet(),d=r25Read(),c=(d.pets[pet.id]||[]).find(x=>!x.found_at);if(!c)throw Error(r25T('目前沒有協尋中的案件','No open search'));
+ const kind=form.dataset.kind,id=form.dataset.id,day=String(v.day||''),time=String(v.time||'');if(!validDate(day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw Error(r25T('請填日期和時間','Enter the date and time'));
+ const at=day+'T'+time;if(at>r25Now())throw Error(r25T('時間不能是未來','The time cannot be in the future'));if(at<c.lost_at)throw Error(r25T('時間不能早於走失時間（'+r25Fmt(c.lost_at)+'）','The time cannot be before it went missing ('+r25Fmt(c.lost_at)+')'));
+ const place=r17Text(v.place,80,r25T('地點','the place'),kind==='place'||kind==='poster');let count=null;
+ if(kind==='poster'){const s=String(v.count||'').normalize('NFKC').trim();if(!/^\d{1,3}$/.test(s)||+s<1||+s>999)throw Error(r25T('張數請填 1～999','Posters: 1–999'));count=+s}
+ const entry={id:id||r17Id(),kind,at,place,note:r17Text(v.note,200,r25T('備註','the note'),false),count,who:kind==='seen'?r17Text(v.who,40,r25T('回報人','the reporter'),false):''};
+ if(id){const i=c.log.findIndex(x=>x.id===id);if(i<0)throw Error(r25T('找不到這筆紀錄','That entry no longer exists'));c.log[i]=entry}else{if(c.log.length>=R25_MAX_LOG)throw Error(r25T('紀錄已達 '+R25_MAX_LOG+' 筆','The log is full ('+R25_MAX_LOG+')'));c.log.push(entry)}
+ r25Save(d);toast(r25T(id?'已更新':'已記下',id?'Updated':'Logged'),'success');return r25Sheet()}
+function r25DelLog(id){if(r25Live.confirm!=='log:'+id){r25Live.confirm='log:'+id;return r25LogForm('',id)}r25Live.confirm='';const pet=r17NeedPet(),d=r25Read(),c=(d.pets[pet.id]||[]).find(x=>!x.found_at);if(c){c.log=c.log.filter(l=>l.id!==id);r25Save(d)}toast(r25T('已刪除','Deleted'),'success');return r25Sheet()}
+function r25DelCase(){if(r25Live.confirm!=='case'){r25Live.confirm='case';return r25CaseForm(true)}r25Live.confirm='';const pet=r17NeedPet(),d=r25Read();d.pets[pet.id]=(d.pets[pet.id]||[]).filter(x=>x.found_at);r25Save(d);toast(r25T('已刪除案件','Case deleted'),'success');return r25Sheet()}
+/* F04 contacts: one tap notes today, a second tap clears it. */
+function r25Contact(k){const pet=r17NeedPet(),d=r25Read(),c=(d.pets[pet.id]||[]).find(x=>!x.found_at);if(!c)return r25Sheet();
+ if(k==='other'){c.contact_other_on=c.contact_other_on?null:localDate()}else if(Object.hasOwn(c.contacts,k))c.contacts[k]=c.contacts[k]?null:localDate();r25Save(d);return r25Sheet()}
+/* F07 found, F10 after-coming-home checklist. */
+function r25FoundForm(){const pet=r17NeedPet(),c=r25Open(pet);if(!c)return r25Sheet();
+ return r25Modal(r25T('🎉 找到了！','🎉 Found!'),'<form data-form="r25Found"><label class="field">'+esc(r25T('找到的時間','When it was found'))+'</label><div class="r23-two"><input class="input" type="date" name="day" required min="1990-01-01" max="'+localDate()+'" value="'+localDate()+'"><input class="input" type="time" name="time" required value="'+r25Now().slice(11)+'"></div>'+
+  '<label class="field">'+esc(r25T('在哪裡找到（可略過）','Where (optional)'))+'</label><input class="input" name="place" maxlength="80" autocomplete="off"><label class="field">'+esc(r25T('備註（可略過）','Note (optional)'))+'</label><input class="input" name="note" maxlength="200" autocomplete="off">'+
+  '<div class="r21-pair">'+r25Back()+'<button type="submit" class="button">'+esc(r25T('確認已找到','Confirm found'))+'</button></div></form>')}
+function r25FoundSave(v){const pet=r17NeedPet(),d=r25Read(),c=(d.pets[pet.id]||[]).find(x=>!x.found_at);if(!c)throw Error(r25T('目前沒有協尋中的案件','No open search'));
+ const day=String(v.day||''),time=String(v.time||'');if(!validDate(day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw Error(r25T('請填日期和時間','Enter the date and time'));const at=day+'T'+time;
+ if(at>r25Now())throw Error(r25T('時間不能是未來','The time cannot be in the future'));if(at<c.lost_at)throw Error(r25T('找到的時間不能早於走失時間','Found cannot be before it went missing'));
+ c.found_at=at;c.found_place=r17Text(v.place,80,r25T('地點','the place'),false);c.found_note=r17Text(v.note,200,r25T('備註','the note'),false);r25Save(d);toast(r25T('太好了！共協尋 '+r25Span(c.lost_at,at),'Wonderful! Search took '+r25Span(c.lost_at,at)),'success');return r25HomeSheet(c.id)}
+function r25HomeSheet(id){const pet=r17NeedPet(),c=r25Cases(pet).find(x=>x.id===id);if(!c)return r25Sheet();
+ return r25Modal(r25T('回家後的檢查','After coming home'),'<p class="caption">'+esc(r25T('尋獲 '+r25Fmt(c.found_at)+(c.found_place?' · '+c.found_place:'')+'，共 '+r25Span(c.lost_at,c.found_at)+'。','Found '+r25Fmt(c.found_at)+(c.found_place?' · '+c.found_place:'')+', after '+r25Span(c.lost_at,c.found_at)+'.'))+'</p>'+
+  '<div class="r25-contacts" data-r25-home>'+R25_HOME.map(([k,z,e])=>'<button type="button" class="r17-tick" data-action="r25HomeTick" data-id="'+esc(c.id+':'+k)+'" aria-pressed="'+c.home[k]+'">'+(c.home[k]?'✅ ':'⬜ ')+esc(r25T(z,e))+'</button>').join('')+'</div>'+
+  '<p class="smallprint">'+esc(r25T('只是提醒清單，不判斷健康狀況；有任何不舒服請直接看醫生。','A reminder list only, not a health check; see a vet if anything seems wrong.'))+'</p>'+r25Back(r25T('← 返回協尋紀錄','← Back to the search log')))}
+function r25HomeTick(ref){const [id,k]=String(ref).split(':'),pet=r17NeedPet(),d=r25Read(),c=(d.pets[pet.id]||[]).find(x=>x.id===id);if(c&&Object.hasOwn(c.home,k)){c.home[k]=!c.home[k];r25Save(d)}return r25HomeSheet(id)}
+/* F08/F09 search post (last-seen area only when switched on; never a phone number), F15 full log. */
+function r25Post(c,pet,withArea){return [r25T('【協尋】'+pet.name,'[Missing] '+pet.name),r25T('走失時間：','Missing since: ')+r25Fmt(c.lost_at),withArea&&c.last_area?r25T('最後看到：','Last seen: ')+c.last_area:'',c.looks?r25T('特徵：','Looks: ')+c.looks:'',petLine(pet)?r25T('基本資料：','About: ')+petLine(pet):'',r25T('如果看到牠，請和我聯絡（聯絡方式請自行補上）。謝謝！','If you see them, please contact me (add your contact details). Thank you!')].filter(Boolean).join('\n')}
+async function r25CopySummary(){const pet=r17NeedPet(),c=r25Open(pet);if(!c)return;await r18Copy(r25Post(c,pet,!!document.querySelector('.modal [data-r25-area]')?.checked))}
+async function r25CopyAll(){const pet=r17NeedPet(),c=r25Open(pet);if(!c)return;const lines=c.log.slice().sort((a,b)=>a.at.localeCompare(b.at)).map(l=>{const k=r25Kind(l.kind);return r25Fmt(l.at)+' '+r25T(k[2],k[3])+(l.count?' ×'+l.count:'')+(l.place?'：'+l.place:'')+(l.who?'（'+l.who+'）':'')+(l.note?' — '+l.note:'')});
+ const contacted=R25_CONTACTS.filter(([k])=>c.contacts[k]).map(([k,z,e])=>r25T(z,e)+' '+c.contacts[k]);if(c.contact_other&&c.contact_other_on)contacted.push(c.contact_other+' '+c.contact_other_on);
+ await r18Copy([r25T(pet.name+' 走失協尋紀錄',pet.name+' — lost-pet search log'),r25T('走失時間：','Missing since: ')+r25Fmt(c.lost_at)+' ('+r25Span(c.lost_at,r25Now())+')',c.last_area?r25T('最後看到：','Last seen: ')+c.last_area:'',c.looks?r25T('特徵：','Looks: ')+c.looks:'',contacted.length?r25T('已聯絡：','Contacted: ')+contacted.join(r25T('、',', ')):'','',...lines].filter((x,i)=>x!==''||i===5).join('\n'))}
+/* F12 Home banner while a search is open (it disappears when found). */
+function r25HomePaint(){const s=document.getElementById('screen'),pet=currentPet();if(!s||!pet||meta.tab!=='home')return;const c=r25Open(pet),old=s.querySelector('[data-r25-home-banner]');
+ const key=c?pet.id+'|'+uiCopy('zh','en')+'|'+r25Span(c.lost_at,r25Now()):'';if(old&&old.dataset.key===key)return;old?.remove();if(!c)return;
+ const b=document.createElement('button');b.type='button';b.className='r25-banner';b.dataset.r25HomeBanner='';b.dataset.key=key;b.dataset.action='r25Sheet';b.dataset.noTranslate='';
+ b.textContent='🆘 '+r25T(pet.name+' 協尋中：已經 '+r25Span(c.lost_at,r25Now())+'（點這裡記錄）',pet.name+' is missing: '+r25Span(c.lost_at,r25Now())+' (tap to log)');s.prepend(b)}
+const R25_ACTIONS={r25Sheet:()=>r25Sheet(),r25Start:()=>r25CaseForm(false),r25CaseEdit:()=>{r25Live.confirm='';return r25CaseForm(true)},r25Add:k=>{r25Live.confirm='';return r25LogForm(k,'')},r25EditLog:id=>{r25Live.confirm='';return r25LogForm('',id)},
+ r25DelLog:id=>r25DelLog(id),r25DelCase:()=>r25DelCase(),r25Contact:k=>r25Contact(k),r25Found:()=>r25FoundForm(),r25Home:id=>r25HomeSheet(id),r25HomeTick:ref=>r25HomeTick(ref),r25CopySummary:()=>r25CopySummary(),r25CopyAll:()=>r25CopyAll()};
+const R25_FORMS={r25Case:(v,f)=>r25CaseSave(v,f),r25Log:(v,f)=>r25LogSave(v,f),r25Found:v=>r25FoundSave(v)};
+const r25BaseAction=handleAction,r25BaseSubmit=handleSubmit,r25BaseRender=render;
+handleAction=async function(action,id,...rest){if(Object.hasOwn(R25_ACTIONS,action))return R25_ACTIONS[action](id);return r25BaseAction(action,id,...rest)};
+handleSubmit=async function(form,submitter=null){const t=form?.dataset?.form;if(Object.hasOwn(R25_FORMS,t))return R25_FORMS[t](Object.fromEntries(new FormData(form)),form);return r25BaseSubmit(form,submitter)};
+render=function(...args){const r=r25BaseRender.apply(this,args);try{r25HomePaint()}catch(e){r17Report(e)}return r};
+(function(){if(document.getElementById('r25-css'))return;const s=document.createElement('style');s.id='r25-css';s.textContent=
+ '.r25-case{border-left:6px solid var(--sup-out,#a1262b);padding:4px 0 4px 12px;margin:8px 0}.r25-case p{margin:2px 0;overflow-wrap:anywhere}.r25-big{font-size:18px;font-weight:800;color:var(--sup-out,#a1262b)}.r25-seen{font-weight:700}'+
+ '.r25-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}.r25-quick .button{margin:0;min-height:48px;padding:6px 4px;white-space:normal;line-height:1.25}'+
+ '.r25-contacts{display:grid;gap:6px;margin:6px 0}.r25-contacts small{font-weight:600;opacity:.85}'+
+ '.r25-banner{display:block;width:100%;min-height:52px;margin:0 0 10px;padding:10px 14px;border-radius:14px;border:2px solid var(--sup-out,#a1262b);background:var(--paper,var(--bg));color:var(--sup-out,#a1262b);font:inherit;font-size:16px;font-weight:800;text-align:left;cursor:pointer;overflow-wrap:anywhere}';
+ document.head.append(s)})();
+try{r25HomePaint()}catch(e){}
+/* END GENERATED CLAUDE ROUND 25 */
+/* BEGIN GENERATED CLAUDE ROUND 26 — edit features/claude-round26.js */
+/* Claude round 26 (2026-11-18): owner's 02:3x request — check every field and button, merge what belongs together,
+   then build. Part A merges tool tiles of the same kind (two-in-one entries with a switch at the top, like the
+   existing 里程碑／新體驗 pair) and makes the two weekly activity goals one number. Part B is the 📅 calendar overview
+   in the care toolbox (PD30 R16): every reminder that can go into the phone calendar, what was already sent there,
+   what changed since, one combined file, and how to remove old events. See docs/CLAUDE_ROUND_20261118C.md.
+   Appended after CLAUDE ROUND 25 (node scripts/sync_claude_round26.cjs); no existing app.js line changes. */
+const R26_PREFIX='pawdays-r26:';
+const r26Live={filter:'all'};
+function r26T(z,e){return uiCopy(z,e)}
+
+/* ---------- A. Merge tools of the same kind ---------- */
+const R26_GROUPS=[
+ {lead:'r17Hold',page:'health',icon:'⚖️',name:['體重工具','Weight tools'],sub:['秤重和目標體重','Weigh and target'],members:[['r17Hold','⚖️','秤重','Weigh','r17HoldSheet'],['r17Target','🧭','目標體重','Target weight','r17TargetSheet']]},
+ {lead:'r17Breath',page:'health',icon:'🫁',name:['呼吸與計時','Breathing & timer'],sub:['呼吸計數和事件計時','Breath count and episode timer'],members:[['r17Breath','🫁','呼吸計數','Breath count','r17BreathSheet'],['r17Episode','⏱️','事件計時','Episode timer','r17EpisodeSheet']]},
+ {lead:'r17Trip',page:'walk',icon:'🎒',name:['出門與路線','Outings & routes'],sub:['出門清單和散步路線','Outing list and walking routes'],members:[['r17Trip','🎒','出門清單','Outing list','r17TripSheet'],['r24Routes','🗺️','散步路線','Walking routes','r24Sheet']]},
+ {lead:'r18Pals',page:'walk',icon:'🐾',name:['玩伴與遊戲','Playmates & games'],sub:['玩伴名單和今天玩什麼','Playmates and play picker'],members:[['r18Pals','🐾','玩伴名單','Playmates','r18PalsSheet'],['r18Ideas','🎲','今天玩什麼','Play picker','r18IdeasSheet']]}];
+const R26_HIDDEN=['r17Target','r17Episode','r18Ideas','r17Goal'];
+function r26GroupOf(a){return R26_GROUPS.find(g=>g.members.some(m=>m[0]===a))}
+function r26SwitchHtml(g,on){return r18Switch('data-r26-switch="'+g.lead+'"',r26T(...g.name),g.members.map(([a,e,zh,en])=>[a,a,e+' '+r26T(zh,en)]),on)}
+function r26AddSwitch(a){const g=r26GroupOf(a);if(!g)return;const host=document.querySelector('.modal [data-r17-sheet],.modal [data-r18-sheet],.modal [data-r24-sheet]');
+ if(!host||host.querySelector(':scope > [data-r26-switch]'))return;host.insertAdjacentHTML('afterbegin',r26SwitchHtml(g,a))}
+/* app.js is loaded as a module in the real app, so its functions are not properties of window: wrap each one by name. */
+function r26Wrap(base,a,after){return function(...args){const r=base.apply(this,args);try{r26AddSwitch(a);if(after)after()}catch(e){r17Report(e)}return r}}
+r17HoldSheet=r26Wrap(r17HoldSheet,'r17Hold',()=>r26WeighModes());r17TargetSheet=r26Wrap(r17TargetSheet,'r17Target');
+r17BreathSheet=r26Wrap(r17BreathSheet,'r17Breath');r17EpisodeSheet=r26Wrap(r17EpisodeSheet,'r17Episode');
+r17TripSheet=r26Wrap(r17TripSheet,'r17Trip');r24Sheet=r26Wrap(r24Sheet,'r24Routes');
+r18PalsSheet=r26Wrap(r18PalsSheet,'r18Pals');r18IdeasSheet=r26Wrap(r18IdeasSheet,'r18Ideas');
+/* Owner 03:3x: big dogs cannot be held — the weighing sheet also takes a weight read straight off the scale. */
+const R26_WEIGH_KEY='pawdays-r26-weigh';
+function r26WeighMode(){try{return localStorage.getItem(R26_WEIGH_KEY)==='direct'?'direct':'hold'}catch{return 'hold'}}
+function r26WeighModes(){const m=document.querySelector('.modal'),form=m?.querySelector('form[data-form=r17Hold]');if(!form||form.querySelector('[data-r26-weigh]'))return;
+ const h=m.querySelector('.modal-top h3');if(h)h.textContent=r26T('秤重','Weigh');m.querySelector('[role=dialog],.modal')?.setAttribute?.('aria-label',r26T('秤重','Weigh'));
+ const total=form.querySelector('[name=total]'),self=form.querySelector('[name=self]'),out=form.querySelector('[data-r17-hold]'),note=m.querySelector('[data-r17-sheet] > .caption, [data-r17-sheet] > p:not([data-r26-switch])');
+ form.insertAdjacentHTML('afterbegin','<div class="r17-seg" role="group" data-r26-weigh aria-label="'+esc(r26T('怎麼秤','How you weigh'))+'"><button type="button" data-r26-mode="direct">🐕 '+esc(r26T('直接秤','On the scale'))+'</button><button type="button" data-r26-mode="hold">🤱 '+esc(r26T('抱著秤','Holding them'))+'</button></div><input type="hidden" name="r26_mode" value="hold">'+
+  '<div data-r26-direct hidden><p class="caption">'+esc(r26T('大狗或願意站上體重計的毛孩：直接填體重計上的數字。','Big dogs, or pets that stay on the scale: type the number on the scale.'))+'</p><label class="field">'+esc(r26T('牠的體重（公斤）','Your pet’s weight (kg)'))+'</label><input class="input" name="r26_kg" inputmode="decimal" data-no-quick maxlength="6" autocomplete="off"></div>');
+ const holdNodes=[total?.previousElementSibling,total,self?.previousElementSibling,self,out].filter(Boolean);
+ const set=mode=>{form.elements.r26_mode.value=mode;for(const b of form.querySelectorAll('[data-r26-mode]')){const on=b.dataset.r26Mode===mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}
+  for(const n of holdNodes){n.hidden=mode==='direct';n.style.display=mode==='direct'?'none':''}const d=form.querySelector('[data-r26-direct]');d.hidden=mode!=='direct';
+  const sub=form.querySelector('button[type=submit]');if(sub)sub.textContent=mode==='direct'?'＋ '+r26T('新增體重紀錄','Add weight record'):r17T('存成體重紀錄','Save as a weight record');
+  const n=m.querySelector('[data-r26-hold-note]');if(n)n.hidden=mode==='direct'};
+ if(note&&!note.closest('form')){note.dataset.r26HoldNote=''}
+ form.addEventListener('click',e=>{const b=e.target.closest?.('[data-r26-mode]');if(!b)return;set(b.dataset.r26Mode);try{localStorage.setItem(R26_WEIGH_KEY,b.dataset.r26Mode)}catch{}});
+ set(r26WeighMode())}
+async function r26DirectSave(v){const pet=r17NeedPet(),raw=String(v.r26_kg||'').trim();if(!raw)throw Error(r26T('請填牠的體重','Enter your pet’s weight'));
+ const kg=r17Num(raw,0.01,200,r26T('牠的體重','Your pet’s weight'),2),date=r17Date(v.occurred_on,r17T('日期','The date'));
+ await r17Record('health_records',{pet_id:pet.id,kind:'weight',occurred_on:date,note:defaultNote('體重'),weight_kg:kg});
+ toast(r26T('已新增體重紀錄：'+kg.toFixed(2)+' 公斤','Weight record added: '+kg.toFixed(2)+' kg'),'success');close();meta.tab='health';render()}
+for(const key of ['health','walk']){const t=R18_PAGES[key]?.tools;if(Array.isArray(t))for(let i=t.length-1;i>=0;i--)if(R26_HIDDEN.includes(t[i]))t.splice(i,1)}
+/* The walking-route tile now lives inside 「出門與路線」. */
+r24Tile=function(){};
+const r26BasePanel=r18Panel;
+r18Panel=function(key,pet){const panel=r26BasePanel(key,pet);
+ for(const g of R26_GROUPS){if(g.page!==key)continue;const b=panel.querySelector('[data-action="'+g.lead+'"]');if(!b)continue;
+  b.dataset.r26Group='';b.innerHTML='<span class="cl-ic" aria-hidden="true">'+g.icon+'</span>'+esc(r26T(...g.name))+'<span class="cl-sub">'+esc(r26T(...g.sub))+'</span>'}
+ return panel};
+/* One weekly activity goal: the Activity tools keep one 🎯 tile; both sheets read and save the same number. */
+function r26PetGoal(pet){return r17PetView(pet).goalMin}
+function r26SetR17Goal(pet,min){const d=r17Read();r17PetData(d,pet).goalMin=Number.isInteger(min)&&min>=10&&min<=10080?min:null;r17Save(d)}
+const r26BaseGoalSave=r17GoalSave,r26BaseGoalClear=r17GoalClear;
+r17GoalSave=function(v){const r=r26BaseGoalSave(v),pet=currentPet(),g=pet?r26PetGoal(pet):null;if(g&&g<=5000)saveInsightPrefs({weekly_goal_min:g});return r};
+r17GoalClear=function(){const r=r26BaseGoalClear();saveInsightPrefs({weekly_goal_min:0});return r};
+const r26BaseGoalSheet=r17GoalSheet;
+r17GoalSheet=function(...args){const r=r26BaseGoalSheet.apply(this,args),host=document.querySelector('.modal [data-r17-sheet]');
+ if(host&&!host.querySelector('[data-r26-goal-same]'))host.insertAdjacentHTML('afterbegin','<p class="caption" data-r26-goal-same>'+esc(r26T('這裡和活動頁的「🎯 每週目標」是同一個目標，改哪一邊都一樣。','This is the same goal as “🎯 Weekly goal” on the Activity page; changing either one changes both.'))+'</p>');return r};
+/* The insight goal sheet is reached through the insight action table, so it is decorated after it opens. */
+function r26InsightGoalBefore(){const pet=currentPet(),old=pet?r26PetGoal(pet):null;if(pet&&old&&!insightPrefs().weekly_goal_min&&old<=5000)saveInsightPrefs({weekly_goal_min:old})}
+function r26InsightGoalAfter(){const form=document.querySelector('.modal form[data-form=insightGoal]');
+ if(form&&!document.querySelector('.modal [data-r26-week]'))form.insertAdjacentHTML('afterend','<button type="button" class="button outline wide" data-r26-week data-action="r17Goal">📅 '+esc(r26T('看本週（週一到週日）進度和上週比較','This week (Mon–Sun) and last week'))+'</button>')}
+function r26GoalAfterInsight(){const pet=currentPet();if(!pet)return;const g=insightPrefs().weekly_goal_min;r26SetR17Goal(pet,g>=10?g:null)}
+/* When both goal boxes would show on the Activity page, keep one: the 7-day line moves under the weekly bar. */
+function r26GoalOne(){const s=document.getElementById('screen');if(!s||meta.tab!=='walk')return;const bar=s.querySelector('[data-r17-goal]'),ins=s.querySelector('[data-insight-panel=walk] [data-insight-goal]');
+ if(!bar||!ins||bar.contains(ins))return;for(const n of [...ins.children])if(!n.matches('p.caption'))n.remove();ins.classList.add('r26-goal-line');bar.querySelector('[data-r17-goal-bar]')?.append(ins)}
+
+/* ---------- B. 📅 Calendar overview (care toolbox) ---------- */
+const R26_KINDS=[['med','💊','用藥','Medicine'],['routine','🧽','例行照護','Routine care'],['visit','🩺','回診','Vet visits'],['anniv','🎂','紀念日','Anniversaries'],['supply','🛒','用品用完日','Supply run-out'],['pin','📌','釘選提醒','Pinned reminders'],['claim','🧾','理賠送件期限','Claim deadlines']];
+function r26Key(){return R26_PREFIX+r17Scope()}
+function r26Read(){try{const v=JSON.parse(localStorage.getItem(r26Key())||'null');return v&&typeof v==='object'&&v.pets&&typeof v.pets==='object'?v:{pets:{},home:false}}catch{return {pets:{},home:false}}}
+function r26Write(d){try{localStorage.setItem(r26Key(),JSON.stringify(d))}catch{throw Error(r26T('這台裝置的儲存空間不足，沒有存到','This device is out of storage; nothing was saved'))}}
+function r26Log(pet){const d=r26Read(),v=d.pets[pet.id];const out={};if(v&&typeof v==='object')for(const [k,x] of Object.entries(v))if(x&&typeof x.sig==='string'&&validDate(String(x.on||'')))out[k]={sig:x.sig.slice(0,400),on:x.on,how:x.how==='file'?'file':'open'};return out}
+function r26Mark(pet,keys,how){const d=r26Read(),items=r26Items(pet),box=d.pets[pet.id]&&typeof d.pets[pet.id]==='object'?d.pets[pet.id]:{};
+ for(const k of keys){const it=items.find(x=>x.key===k);if(it)box[k]={sig:it.sig,on:localDate(),how}}d.pets[pet.id]=box;r26Write(d)}
+function r26Forget(pet,key){const d=r26Read();if(d.pets[pet.id])delete d.pets[pet.id][key];r26Write(d)}
+function r26Ev(uid,title,day,time,alarms,extra={}){return {uid,title:String(title).slice(0,120),start:day+'T'+time,durationMin:15,alarmsMin:alarms,...extra}}
+function r26Items(pet){
+ const out=[],today=localDate(),memo=isMemorialPet(pet);
+ if(!memo){
+  for(const m of (meta.state.medications||[]).filter(x=>x.pet_id===pet.id&&x.active)){let ev=[];try{ev=calendarEventsForMed(m,pet)}catch{}
+   out.push({key:'med:'+m.id,kind:'med',title:m.name+(m.dose?' '+m.dose:''),day:ev[0]?.start.slice(0,10)||'',time:ev[0]?.start.slice(11,16)||'',repeat:!!ev[0]?.repeat,sig:ev.length?ev.map(e=>e.uid).join('|'):'none',events:ev,act:['medCalendar',m.id],blocked:ev.length?'':r26T('還沒填吃藥時間，請先到用藥設定填','No dose time yet; add one in the medicine settings')})}
+  for(const r of routineRows(pet).filter(x=>!x.paused)){let ev=[];try{ev=calendarEventsForRoutine(r,pet)}catch{}
+   out.push({key:'routine:'+r.id,kind:'routine',title:r.title,day:ev[0]?.start.slice(0,10)||r.next_due_on,time:ev[0]?.start.slice(11,16)||'',repeat:!!ev[0]?.repeat||ev.length>1,sig:ev.length?ev.map(e=>e.uid).join('|'):'none',events:ev,act:['routineCalendar',r.id],blocked:ev.length?'':r26T('這個排程沒有可加入的日期','This schedule has no date to add')})}
+  for(const h of (meta.state.health_records||[]).filter(x=>x.pet_id===pet.id&&x.next_visit_at)){let ev;try{ev=calendarEventForVisit(h,pet)}catch{continue}const day=ev.start.slice(0,10);if(day<today)continue;
+   out.push({key:'visit:'+h.id,kind:'visit',title:h.clinic_name||r26T('回診','Vet visit'),day,time:ev.start.slice(11,16),repeat:false,sig:ev.uid,events:[ev],act:['calendarVisit',h.id],blocked:''})}
+  for(const s of supList(pet)){if(s.r21?.paused)continue;const left=Math.max(0,supLeft(s)),day=addDays(today,left),sig=calendarSig([s.name,s.opened_on,s.days]);
+   out.push({key:'supply:'+s.id,kind:'supply',title:s.name,day,time:'09:00',repeat:false,sig,events:[r26Ev('supply-'+safeUid(s.id)+'-'+sig,'🛒 '+pet.name+'｜'+s.name+r26T(' 預計用完',' runs out'),day,'09:00',[2880],{description:r26T('PawDays 依開封日與可用天數估算，只是提醒。','Estimated by PawDays from the opening date and days of use; reminder only.')})],act:['supplyIcs',s.id],blocked:''})}
+  for(const c of r22List(pet)){if(!c.due_on||c.due_on<today||!['prep','more'].includes(c.status))continue;const sig=calendarSig([c.title,c.due_on,c.insurer]);
+   out.push({key:'claim:'+c.id,kind:'claim',title:c.title,day:c.due_on,time:'09:00',repeat:false,sig,events:[r26Claim(c,pet,sig)],act:['r26ClaimIcs',c.id],blocked:''})}
+ }
+ for(const type of ['birthday','joined']){let n=null;try{n=anniversarySchedule(type)}catch{}if(!n)continue;const sig=calendarSig([type,n.date,n.time,n.remindOn]);
+  const label=type==='birthday'?r26T('生日','Birthday'):r26T('收編日','Adoption day');
+  out.push({key:'anniv:'+type,kind:'anniv',title:label,day:n.date,time:n.time,repeat:false,sig,events:[r26Ev('anniv-'+type+'-'+sig,'🎂 '+pet.name+'｜'+label,n.date,n.time,[dayNumber(n.date)-dayNumber(n.remindOn)>0?(dayNumber(n.date)-dayNumber(n.remindOn))*1440:0])],act:['anniversaryCalendar',type],blocked:''})}
+ for(const p of r17PetView(pet).pins){if(!p.rem)continue;const next=r24Next(p.rem);if(!next)continue;const sig=calendarSig([p.text,p.rem]),freq={day:'DAILY',week:'WEEKLY',month:'MONTHLY'}[p.rem.every];
+  out.push({key:'pin:'+p.id,kind:'pin',title:p.text,day:next,time:p.rem.at,repeat:!!freq,sig,events:[r26Ev('pin-'+safeUid(p.id)+'-'+sig,'📌 '+pet.name+'｜'+p.text,p.rem.on,p.rem.at,[0],freq?{repeat:{freq,interval:1,...(p.rem.times?{count:p.rem.times}:{})}}:{})],act:['r24PinIcs',p.id],blocked:''})}
+ return out}
+function r26Claim(c,pet,sig){return r26Ev('claim-'+safeUid(c.id)+'-'+sig,'🧾 '+pet.name+'｜'+r26T('理賠送件期限：','Claim deadline: ')+c.title,c.due_on,'09:00',[4320,0],{description:r26T('PawDays 理賠追蹤：請確認文件都準備好了再送件。','PawDays claim tracker: check the documents before filing.')})}
+function r26State(it,log){const l=log[it.key];return !l?'new':l.sig===it.sig?'same':'changed'}
+/* The phone calendar file, same layout as the app's own calendar route (Taipei time). */
+function r26IcsText(events,name){
+ const enc=new TextEncoder(),x=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r\n|\r|\n/g,'\\n'),pad=n=>String(n).padStart(2,'0');
+ const loc=s=>s.slice(0,10).replace(/-/g,'')+'T'+s.slice(11,16).replace(':','')+'00';
+ const endOf=(s,min)=>{const [y,mo,d]=s.slice(0,10).split('-').map(Number),[h,mi]=s.slice(11,16).split(':').map(Number),t=new Date(Date.UTC(y,mo-1,d,h,mi)+min*60000);return t.getUTCFullYear()+pad(t.getUTCMonth()+1)+pad(t.getUTCDate())+'T'+pad(t.getUTCHours())+pad(t.getUTCMinutes())+'00'};
+ const utc=t=>t.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+ const trig=m=>!m?'PT0S':m%1440===0?'-P'+m/1440+'D':m%60===0?'-PT'+m/60+'H':'-PT'+m+'M';
+ const rule=r=>{const p=['FREQ='+r.freq];if(r.interval>1)p.push('INTERVAL='+r.interval);if(r.byDay?.length)p.push('BYDAY='+r.byDay.join(','));if(r.count)p.push('COUNT='+r.count);if(r.until){const [y,mo,d]=r.until.split('-').map(Number);p.push('UNTIL='+utc(new Date(Date.UTC(y,mo-1,d,23,59,59)-8*3600000)))}return p.join(';')};
+ const fold=line=>{if(enc.encode(line).length<=75)return line;const out=[];let cur='',b=0,lim=75;for(const ch of line){const n=enc.encode(ch).length;if(b+n>lim){out.push(cur);cur='';b=0;lim=74}cur+=ch;b+=n}out.push(cur);return out.join('\r\n ')};
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PawDays//Calendar overview//ZH-TW','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+x(name),'X-WR-TIMEZONE:Asia/Taipei','BEGIN:VTIMEZONE','TZID:Asia/Taipei','BEGIN:STANDARD','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:CST','DTSTART:19700101T000000','END:STANDARD','END:VTIMEZONE'],stamp=utc(new Date());
+ for(const e of events){lines.push('BEGIN:VEVENT','UID:'+e.uid+'@pawdays.app','DTSTAMP:'+stamp,'DTSTART;TZID=Asia/Taipei:'+loc(e.start),'DTEND;TZID=Asia/Taipei:'+endOf(e.start,e.durationMin||15),'SUMMARY:'+x(e.title));
+  if(e.repeat)lines.push('RRULE:'+rule(e.repeat));if(e.description)lines.push('DESCRIPTION:'+x(e.description));if(e.location)lines.push('LOCATION:'+x(e.location));
+  (e.alarmsMin||[0]).forEach(m=>lines.push('BEGIN:VALARM','TRIGGER:'+trig(m),'ACTION:DISPLAY','DESCRIPTION:'+x(e.title),'END:VALARM'));lines.push('END:VEVENT')}
+ lines.push('END:VCALENDAR');return lines.map(fold).join('\r\n')+'\r\n'}
+function r26Download(name,text){const url=URL.createObjectURL(new Blob([text],{type:'text/calendar'})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function r26KindMeta(k){return R26_KINDS.find(x=>x[0]===k)||R26_KINDS[0]}
+function r26Md(day){if(!isEnglishUI())return mdText(day);const [y,m,d]=day.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',weekday:'short'})}
+function r26When(it){if(!it.day)return '';return r26Md(it.day)+(it.time?' '+it.time:'')+(it.repeat?r26T('（重複）',' (repeats)'):'')}
+function r26Ago(on){const n=dayNumber(localDate())-dayNumber(on);return n<=0?r26T('今天','today'):r26T(n+' 天前',n+(n===1?' day ago':' days ago'))}
+function r26Sheet(){
+ const pet=r17NeedPet(),items=r26Items(pet),log=r26Log(pet),st=Object.fromEntries(items.map(it=>[it.key,r26State(it,log)])),f=r26Live.filter;
+ const n={all:items.length,new:items.filter(it=>st[it.key]==='new'&&!it.blocked).length,changed:items.filter(it=>st[it.key]==='changed').length,same:items.filter(it=>st[it.key]==='same').length};
+ const shown=items.filter(it=>f==='all'||st[it.key]===f),soon=addDays(localDate(),30),next=items.filter(it=>it.day&&it.day<=soon).sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
+ const chip=(k,zh,en)=>'<button type="button" data-action="r26Filter" data-id="'+k+'" class="'+(f===k?'on':'')+'" aria-pressed="'+(f===k)+'">'+esc(r26T(zh,en))+' '+n[k]+'</button>';
+ const row=it=>{const [,e,zh,en]=r26KindMeta(it.kind),s=st[it.key],l=log[it.key];
+  const stText=it.blocked?it.blocked:s==='new'?r26T('還沒從 PawDays 加入行事曆','Not sent to the calendar from PawDays yet'):s==='same'?r26T((l.how==='file'?'已下載行事曆檔 ':'已開啟加入 ')+r26Ago(l.on)+'，內容沒變',(l.how==='file'?'Calendar file downloaded ':'Opened for the calendar ')+r26Ago(l.on)+'; unchanged'):r26T('⚠️ 加入後內容改過了，行事曆裡還是舊的','⚠️ Changed after it was added; the calendar still has the old one');
+  return '<div class="r26-item" data-r26-item="'+esc(it.key)+'" data-st="'+(it.blocked?'blocked':s)+'"><label class="r26-pick"><input type="checkbox" name="k" value="'+esc(it.key)+'"'+(it.blocked?' disabled':'')+' aria-label="'+esc(r26T('勾選 ','Select ')+it.title)+'"></label>'+
+   '<div class="r26-text"><strong>'+e+' '+esc(it.title)+'</strong><small>'+esc(r26T(zh,en))+(it.day?' · '+esc(r26When(it)):'')+'</small><small class="r26-st">'+esc(stText)+'</small></div>'+
+   '<div class="r26-acts">'+(it.blocked?'':'<button type="button" class="button outline" data-action="r26Add" data-id="'+esc(it.key)+'">'+esc(s==='changed'?r26T('重新加入','Add again'):r26T('加入','Add'))+'</button>')+
+   (l?'<button type="button" class="button outline" data-action="r26Forget" data-id="'+esc(it.key)+'" aria-label="'+esc(r26T('我已從行事曆刪掉：','I removed it from the calendar: ')+it.title)+'">'+esc(r26T('已刪掉','Removed'))+'</button>':'')+'</div></div>'};
+ const home=r26Read().home===true;
+ const html='<div data-r26-cal>'+r17Note('把 '+pet.name+' 所有可以放進手機行事曆的提醒集中在這裡：一項一項加入，或勾選後下載成一個行事曆檔。行事曆裡的行程不會跟著 PawDays 自動更新，內容改過的會標出來。','Everything for '+pet.name+' that can go into the phone calendar is collected here: add items one by one, or tick several and download one calendar file. Calendar events do not update with PawDays; changed ones are marked.')+
+  '<p class="r26-count" data-r26-count><strong>'+esc(r26T('共 '+n.all+' 項','Total '+n.all))+'</strong> · '+esc(r26T('還沒加入 '+n.new+'・內容改過 '+n.changed+'・已加入 '+n.same,n.new+' not added · '+n.changed+' changed · '+n.same+' added'))+'</p>'+
+  (items.length?'<div class="r17-seg" role="group" data-r26-filter aria-label="'+esc(r26T('篩選','Filter'))+'">'+chip('all','全部','All')+chip('new','還沒加入','Not added')+chip('changed','內容改過','Changed')+'</div>'+
+   '<form data-form="r26Bundle" novalidate><div class="r26-list" data-r26-list>'+(shown.length?shown.map(row).join(''):'<p class="caption" data-r26-none>'+esc(r26T('這個篩選沒有項目。','Nothing matches this filter.'))+'</p>')+'</div>'+
+   (shown.some(it=>!it.blocked)?'<div class="r26-pair"><button type="button" class="button outline" data-action="r26PickNew">'+esc(r26T('勾選還沒加入的','Tick the ones not added'))+'</button><button type="submit" class="button">📥 '+esc(r26T('下載勾選的行事曆檔','Download ticked as one file'))+'</button></div>':'')+'</form>'
+  :'<p class="caption" data-r26-empty>'+esc(r26T(pet.name+' 目前沒有可以加入行事曆的提醒。用藥、例行照護、回診、紀念日、用品、釘選提醒和理賠送件期限設定好之後會出現在這裡。','Nothing for '+pet.name+' can go into the calendar yet. Medicine, routine care, vet visits, anniversaries, supplies, pinned reminders and claim deadlines appear here once set.'))+'</p>')+
+  '<details class="r26-fold" data-r26-next><summary>🗓️ '+esc(r26T('接下來 30 天（'+next.length+' 項）','Next 30 days ('+next.length+')'))+'</summary>'+(next.length?'<ul class="r26-days">'+next.map(it=>'<li><strong>'+esc(r26When(it))+'</strong> '+r26KindMeta(it.kind)[1]+' '+esc(it.title)+'</li>').join('')+'</ul><button type="button" class="button outline wide" data-action="r26CopyNext">📋 '+esc(r26T('複製這 30 天的清單','Copy this 30-day list'))+'</button>':'<p class="caption">'+esc(r26T('30 天內沒有日期。','No dates in the next 30 days.'))+'</p>')+'</details>'+
+  '<details class="r26-fold" data-r26-help><summary>🧹 '+esc(r26T('怎麼刪掉行事曆裡的舊行程？','How do I remove old calendar events?'))+'</summary><ol class="steps"><li>'+esc(r26T('打開 iPhone「行事曆」，點右上角的放大鏡。','Open the iPhone Calendar app and tap the search icon.'))+'</li><li>'+esc(r26T('搜尋「'+pet.name+'」或「PawDays」，找到舊的行程。','Search for “'+pet.name+'” or “PawDays” to find the old event.'))+'</li><li>'+esc(r26T('點進行程，拉到最下面按「刪除行程」；重複的行程可選「刪除所有未來的行程」。','Open it, scroll down and tap “Delete Event”; for repeating events choose “Delete All Future Events”.'))+'</li><li>'+esc(r26T('回到這裡按「已刪掉」，這一項就會回到「還沒加入」。','Come back and tap “Removed” so the item shows as not added again.'))+'</li></ol><p class="smallprint">'+esc(r26T('PawDays 沒辦法替你刪除或修改行事曆裡的行程，也不會知道你有沒有按「加入」；這裡記的是你從 PawDays 開啟或下載的時間。','PawDays cannot delete or change events in your calendar and cannot tell whether you tapped “Add”; this page records when you opened or downloaded from PawDays.'))+'</p></details>'+
+  '<label class="r26-home"><input type="checkbox" data-r26-home'+(home?' checked':'')+'> '+esc(r26T('首頁提醒「內容改過、行事曆還是舊的」項目（預設關）','Show a Home note when calendar items changed (off by default)'))+'</label></div>';
+ r18Live.tool='r26Cal';return r17Modal(r26T('📅 '+pet.name+' 的行事曆總覽','📅 '+pet.name+'’s calendar overview'),html+r17Back())}
+async function r26Add(key){const pet=r17NeedPet(),it=r26Items(pet).find(x=>x.key===key);if(!it||it.blocked)return;await handleAction(it.act[0],it.act[1])}
+function r26Bundle(form){const pet=r17NeedPet(),keys=[...form.querySelectorAll('input[name=k]:checked')].map(i=>i.value),items=r26Items(pet).filter(it=>keys.includes(it.key)&&!it.blocked);
+ if(!items.length)throw Error(r26T('請至少勾選一項','Tick at least one item'));
+ const events=items.flatMap(it=>it.events);r26Download('pawdays-'+localDate()+'-'+items.length+'.ics',r26IcsText(events,'PawDays · '+pet.name));
+ r26Mark(pet,items.map(it=>it.key),'file');toast(r26T('已下載 '+items.length+' 項（'+events.length+' 個行程）的行事曆檔，打開它就能加入','Downloaded '+items.length+' items ('+events.length+' events) as one calendar file; open it to add them'),'success');return r26Sheet()}
+function r26ClaimIcs(id){const pet=r17NeedPet(),c=r22List(pet).find(x=>x.id===id);if(!c?.due_on)return;const sig=calendarSig([c.title,c.due_on,c.insurer]);
+ r26Download('pawdays-claim-'+c.id+'.ics',r26IcsText([r26Claim(c,pet,sig)],'PawDays · '+pet.name));toast(r26T('已下載送件期限的行事曆檔','Claim deadline calendar file downloaded'),'success')}
+async function r26CopyNext(){const pet=r17NeedPet(),soon=addDays(localDate(),30),next=r26Items(pet).filter(it=>it.day&&it.day<=soon).sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));if(!next.length)return;
+ await r18Copy(r26T(pet.name+' 接下來 30 天',pet.name+' — next 30 days')+'\n'+next.map(it=>'・'+r26When(it)+' '+r26T(...r26KindMeta(it.kind).slice(2))+'：'+it.title).join('\n'))}
+const R26_LOGGED={medCalendar:'med',routineCalendar:'routine',calendarVisit:'visit',anniversaryCalendar:'anniv',supplyIcs:'supply',r24PinIcs:'pin',r26ClaimIcs:'claim'};
+/* Claim deadlines get their own button inside each claim card. */
+function r26ClaimButtons(){const m=document.querySelector('.modal');if(!m)return;for(const card of m.querySelectorAll('[data-r22-due]')){const id=card.closest('[data-r22]')?.dataset?.r22;
+ if(!id||card.nextElementSibling?.matches?.('.r26-claim-row')||!r22List().some(c=>c.id===id&&c.due_on))continue;card.insertAdjacentHTML('afterend','<p class="r26-claim-row"><button type="button" class="mini-link r26-claim-ics" data-r26-claim-ics data-action="r26ClaimIcs" data-id="'+esc(id)+'">📅 '+esc(r26T('送件期限加到行事曆','Add the deadline to the calendar'))+'</button></p>')}}
+function r26HomePaint(){const s=document.getElementById('screen');s?.querySelector('[data-r26-home-note]')?.remove();if(!s||meta.tab!=='home'||r26Read().home!==true)return;const pet=currentPet();if(!pet)return;
+ const log=r26Log(pet),n=r26Items(pet).filter(it=>r26State(it,log)==='changed').length;if(!n)return;
+ const b=document.createElement('button');b.type='button';b.className='r26-home-note';b.dataset.r26HomeNote='';b.dataset.action='r26Cal';b.dataset.noTranslate='';b.textContent='📅 '+r26T(n+' 項提醒改過了，行事曆裡還是舊的（點這裡看）',n+' reminders changed; the calendar still has the old ones (tap to review)');
+ const top=s.querySelector('[data-r25-home-banner]')||null;if(top)top.after(b);else s.prepend(b)}
+
+R18_TOOLS.push(['r26Cal','📅','行事曆總覽','Calendar overview']);R18_BOX.push('r26Cal');R18_PLACE.r26Cal='tools';
+const R26_ACTIONS={r26Cal:()=>{r26Live.filter='all';return r26Sheet()},r26Filter:id=>{r26Live.filter=['all','new','changed'].includes(id)?id:'all';return r26Sheet()},r26Add:id=>r26Add(id),r26ClaimIcs:id=>r26ClaimIcs(id),
+ r26Forget:id=>{const pet=r17NeedPet();r26Forget(pet,id);toast(r26T('已標記為從行事曆刪掉','Marked as removed from the calendar'),'success');return r26Sheet()},
+ r26PickNew:()=>{const m=document.querySelector('.modal [data-r26-list]');if(!m)return;let n=0;for(const row of m.querySelectorAll('[data-r26-item]')){const i=row.querySelector('input[name=k]');if(!i||i.disabled)continue;i.checked=row.dataset.st==='new'||row.dataset.st==='changed';if(i.checked)n++}toast(n?r26T('已勾選 '+n+' 項',n+' ticked'):r26T('全部都加入過了','Everything was already added'),n?'success':'warning')},
+ r26CopyNext:()=>r26CopyNext()};
+const R26_FORMS={r26Bundle:(v,f)=>r26Bundle(f)};
+const r26BaseAction=handleAction,r26BaseSubmit=handleSubmit,r26BaseRender=render;
+handleAction=async function(action,id,...rest){
+ if(Object.hasOwn(R26_ACTIONS,action))return R26_ACTIONS[action](id);
+ if(action==='insightGoal'){try{r26InsightGoalBefore()}catch(e){r17Report(e)}const r=await r26BaseAction(action,id,...rest);try{r26InsightGoalAfter()}catch(e){r17Report(e)}return r}
+ if(Object.hasOwn(R26_LOGGED,action)){const pet=currentPet(),r=await r26BaseAction(action,id,...rest);try{if(pet&&currentPet()?.id===pet.id){const key=R26_LOGGED[action]+':'+id,file=['supplyIcs','r24PinIcs','r26ClaimIcs'].includes(action);if(r26Items(pet).some(x=>x.key===key)&&(file||document.querySelector('.modal .calendar-go'))){r26Mark(pet,[key],file?'file':'open');if(document.querySelector('.modal [data-r26-cal]'))r26Sheet()}}}catch(e){r17Report(e)}return r}
+ return r26BaseAction(action,id,...rest)};
+handleSubmit=async function(form,submitter=null){const t=form?.dataset?.form;if(Object.hasOwn(R26_FORMS,t))return R26_FORMS[t](Object.fromEntries(new FormData(form)),form);
+ if(t==='r17Hold'&&form.elements.r26_mode?.value==='direct')return r26DirectSave(Object.fromEntries(new FormData(form)));
+ const r=await r26BaseSubmit(form,submitter);if(t==='insightGoal'){try{r26GoalAfterInsight();render()}catch(e){r17Report(e)}}return r};
+render=function(...args){const r=r26BaseRender.apply(this,args);try{r26GoalOne();r26HomePaint()}catch(e){r17Report(e)}return r};
+document.addEventListener('change',e=>{const t=e.target;if(!t?.matches?.('.modal [data-r26-home]'))return;try{const d=r26Read();d.home=t.checked;r26Write(d);toast(t.checked?r26T('首頁會提醒改過的行程','Home will note changed items'):r26T('已關閉首頁提醒','Home note turned off'),'success')}catch(err){t.checked=!t.checked;toast(err.message,'error')}});
+new MutationObserver(()=>{try{r26ClaimButtons()}catch{}}).observe(document.body,{childList:true,subtree:true});
+(function(){if(document.getElementById('r26-css'))return;const s=document.createElement('style');s.id='r26-css';s.textContent=
+ '.r26-count{margin:6px 0}.r26-list{display:grid;gap:8px;margin:8px 0}'+
+ '.r26-item{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 8px;align-items:start;padding:8px 10px;border-radius:14px;background:var(--bg)}.r26-item[data-st=changed]{box-shadow:inset 4px 0 0 var(--sup-out,#a1262b)}'+
+ '.r26-pick{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}.r26-pick input{width:22px;height:22px}'+
+ '.r26-text{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.r26-text small{color:var(--muted)}.r26-item[data-st=changed] .r26-st{color:var(--sup-out,#a1262b);font-weight:700}'+
+ '.r26-acts{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.r26-acts .button{margin:0;min-height:44px}'+
+ '.r26-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.r26-pair .button{margin:0;min-height:48px;white-space:normal;line-height:1.25}'+
+ '.r26-fold{margin:8px 0}.r26-fold>summary{display:flex;align-items:center;min-height:44px;font-weight:700;cursor:pointer}.r26-days{margin:4px 0 8px;padding-left:20px}.r26-days li{margin:4px 0;overflow-wrap:anywhere}'+
+ '.r26-home{display:flex;gap:10px;align-items:center;min-height:44px;margin:8px 0}.r26-home input{width:22px;height:22px;flex:none}'+
+ '.r26-claim-row{margin:2px 0}.r26-claim-ics{min-height:44px;display:inline-flex;align-items:center}'+
+ '.r26-goal-line{margin-top:6px}.r26-goal-line .caption{margin:0}'+
+ '.r26-home-note{display:block;width:100%;min-height:48px;margin:0 0 10px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--paper,var(--bg));color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer;overflow-wrap:anywhere}';
+ document.head.append(s)})();
+try{r26HomePaint()}catch(e){}
+/* END GENERATED CLAUDE ROUND 26 */
+/* BEGIN GENERATED CLAUDE ROUND 27 — edit features/claude-round27.js */
+/* Claude round 27 (2026-11-18): 🔐 who helps with which pet and what they may receive (PD30 R12), built into the
+   existing 「☎️ 醫院電話」 contacts (no new tile, the clinic list is not replaced). Per contact, on this device:
+   which pets, what they are trusted with, an optional vet-decision ceiling and end date, what a copied data card
+   may contain, a note for them, when you last contacted them, and archiving. See docs/CLAUDE_ROUND_20261118C.md.
+   Appended after CLAUDE ROUND 26 (node scripts/sync_claude_round27.cjs); no existing app.js line changes. */
+const R27_PREFIX='pawdays-r27:';
+const R27_ROLES=[['pickup','🚗','可以接送','Can pick up'],['key','🔑','有家裡鑰匙','Has a house key'],['feed','🍚','可以餵食','Can feed'],['meds','💊','照紀錄給藥','Gives medicine as recorded'],['vet','🏥','可代為決定就醫','May decide on vet care']];
+const R27_SHARE=[['basic','基本資料（名字、品種、年齡、注意事項）','Basics (name, breed, age, cautions)'],['chip','晶片號碼','Microchip number'],['meds','用藥紀錄（照你填的）','Medicines (as you recorded them)'],['vet','動物醫院電話','Vet clinic numbers'],['sos','⭐ 緊急聯絡人','⭐ Emergency contacts'],['msg','給他的話','Your note to them']];
+const r27Live={only:false};
+function r27T(z,e){return uiCopy(z,e)}
+function r27Key(){return R27_PREFIX+r17Scope()}
+function r27Str(v,n){return typeof v==='string'?[...v.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim()].slice(0,n).join(''):''}
+function r27Clean(x){if(!x||typeof x!=='object'||Array.isArray(x))return null;
+ const pets=Array.isArray(x.pets)?[...new Set(x.pets.filter(p=>typeof p==='string'&&p.length<=80))].slice(0,30):[];
+ const roles=Array.isArray(x.roles)?R27_ROLES.map(r=>r[0]).filter(k=>x.roles.includes(k)):[];
+ const share=Array.isArray(x.share)?R27_SHARE.map(r=>r[0]).filter(k=>x.share.includes(k)):['basic'];
+ const limit=Number.isSafeInteger(x.limit)&&x.limit>=100&&x.limit<=1000000000&&roles.includes('vet')?x.limit:null;
+ return {pets,roles,role_other:r27Str(x.role_other,20),limit,cur:limit&&['TWD','USD'].includes(x.cur)?x.cur:null,until:validDate(String(x.until||''))?x.until:'',share,msg:r27Str(x.msg,200),last:validDate(String(x.last||''))?x.last:'',archived:x.archived===true}}
+function r27Read(){let v=null;try{v=JSON.parse(localStorage.getItem(r27Key())||'null')}catch{}const out={c:{},only:false};if(!v||typeof v!=='object')return out;
+ out.only=v.only===true;if(v.c&&typeof v.c==='object')for(const [id,x] of Object.entries(v.c)){const c=r27Clean(x);if(c&&/^[\w-]{1,40}$/.test(id))out.c[id]=c}return out}
+function r27Write(d){const ids=new Set(r17Read().contacts.map(c=>c.id));for(const id of Object.keys(d.c))if(!ids.has(id))delete d.c[id];
+ try{localStorage.setItem(r27Key(),JSON.stringify(d))}catch{throw Error(r27T('這台裝置的儲存空間不足，沒有存到','This device is out of storage; nothing was saved'))}}
+function r27Of(d,id){return d.c[id]||r27Clean({})}
+function r27For(x,pet){return !x.pets.length||x.pets.includes(pet.id)}
+function r27Expired(x){return !!x.until&&x.until<localDate()}
+function r27RoleText(x){return R27_ROLES.filter(r=>x.roles.includes(r[0])).map(r=>r27T(r[2],r[3])).concat(x.role_other?[x.role_other]:[])}
+function r27Md(day){if(!isEnglishUI())return mdText(day);const [y,m,d]=day.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+function r27Ago(day){const n=dayNumber(localDate())-dayNumber(day);return n<=0?r27T('今天','today'):r27T(n+' 天前',n+(n===1?' day ago':' days ago'))}
+
+/* F01–F07: the contact form gets a folded 「🔐 授權與分享」 section. */
+function r27Fields(id){const d=r27Read(),x=id?r27Of(d,id):r27Clean({}),pets=meta.state.pets||[],cur=petCurrency(currentPet());
+ const box=(name,value,label,on)=>'<label class="r27-check"><input type="checkbox" name="'+name+'" value="'+esc(value)+'"'+(on?' checked':'')+'><span>'+label+'</span></label>';
+ const filled=x.pets.length||x.roles.length||x.role_other||x.until||x.msg||x.share.join()!=='basic';
+ return '<details class="r27-fold" data-r27-auth'+(filled?' open':'')+'><summary>🔐 '+esc(r27T('授權與分享（可不填）','Trust and sharing (optional)'))+'</summary>'+
+  '<p class="caption">'+esc(r27T('只存在這台裝置，用來整理誰負責哪隻毛孩、可以做什麼，以及複製「資料卡」時要放哪些內容。','Stored on this device only: who helps with which pet, what they may do, and what a copied data card contains.'))+'</p>'+
+  '<p class="field">'+esc(r27T('負責哪些毛孩（都不勾＝全部）','Which pets (none ticked = all)'))+'</p><div class="r27-checks" data-r27-pets>'+pets.map(p=>box('r27_pets',p.id,esc(p.name),x.pets.includes(p.id))).join('')+'</div>'+
+  '<p class="field">'+esc(r27T('可以做的事（可複選，再點一下取消）','Trusted with (tick any; tap again to untick)'))+'</p><div class="r27-checks" data-r27-roles>'+R27_ROLES.map(([k,e,zh,en])=>box('r27_roles',k,e+' '+esc(r27T(zh,en)),x.roles.includes(k))).join('')+'</div>'+
+  '<label class="field">✏️ '+esc(r27T('自填一項（可略過）','Your own item (optional)'))+'</label><input class="input" name="r27_role_other" maxlength="20" value="'+esc(x.role_other)+'" autocomplete="off">'+
+  '<label class="field">'+esc(r27T('就醫決定金額上限（'+cur+'，可略過）','Vet decision limit ('+cur+', optional)'))+'</label><input class="input" name="r27_limit" inputmode="numeric" data-no-quick maxlength="9" value="'+esc(x.limit?String(x.limit/100):'')+'" autocomplete="off">'+
+  '<label class="field">'+esc(r27T('授權到哪一天（可略過）','Trusted until (optional)'))+'</label><input class="input" type="date" name="r27_until" value="'+esc(x.until)+'">'+
+  '<p class="field">'+esc(r27T('複製資料卡時可以放的內容','What a copied data card may contain'))+'</p><div class="r27-checks" data-r27-share>'+R27_SHARE.map(([k,zh,en])=>box('r27_share',k,esc(r27T(zh,en)),x.share.includes(k))).join('')+'</div>'+
+  '<label class="field">'+esc(r27T('給他的話（可略過），例如散步習慣、怕什麼','A note to them (optional), e.g. walking habits, fears'))+'</label><input class="input" name="r27_msg" maxlength="200" value="'+esc(x.msg)+'" autocomplete="off">'+
+  '</details>'}
+const r27BaseForm=r17ContactForm;
+r17ContactForm=function(id,...rest){const r=r27BaseForm.call(this,id,...rest);try{const f=document.querySelector('.modal form[data-form=r17Contact]');if(f&&!f.querySelector('[data-r27-auth]')){const sub=f.querySelector('button[type=submit]');sub.insertAdjacentHTML('beforebegin',r27Fields(id||''))}}catch(e){r17Report(e)}return r};
+function r27FromForm(form,old){const all=n=>[...form.querySelectorAll('input[name='+n+']:checked')].map(i=>i.value),val=n=>String(form.elements[n]?.value||'').normalize('NFKC').trim();
+ const roles=all('r27_roles'),share=all('r27_share'),limitRaw=val('r27_limit'),until=val('r27_until'),msg=r27Str(form.elements.r27_msg?.value||'',200),other=val('r27_role_other');
+ if(other.length>20)throw Error(r27T('自填項目最多 20 個字','Your own item can be at most 20 characters'));
+ let limit=null;if(limitRaw){if(!/^\d{1,7}$/.test(limitRaw)||Number(limitRaw)<1)throw Error(r27T('就醫金額上限請填 1 到 9999999 的整數','Enter a whole vet decision limit from 1 to 9999999'));
+  if(!roles.includes('vet'))throw Error(r27T('要填就醫金額上限，請先勾選「可代為決定就醫」','Tick “May decide on vet care” to set a vet decision limit'));limit=Number(limitRaw)*100}
+ if(until&&!validDate(until))throw Error(r27T('授權日期不正確','The trusted-until date is not valid'));
+ if(until&&until!==old.until&&until<localDate())throw Error(r27T('授權日期不能早於今天','The trusted-until date cannot be before today'));
+ if(share.includes('msg')&&!msg)throw Error(r27T('勾了「給他的話」，請填寫內容或取消勾選','You ticked “Your note to them”; write the note or untick it'));
+ const pets=all('r27_pets').filter(id=>(meta.state.pets||[]).some(p=>p.id===id));
+ return {pets,roles,role_other:other,limit,cur:limit?petCurrency(currentPet()):null,until,share,msg}}
+/* F14: deleting a contact also removes its trust data. */
+const r27BaseDel=r17ContactDelNow;
+r17ContactDelNow=function(id,...rest){const r=r27BaseDel.call(this,id,...rest);try{if(!r17Read().contacts.some(c=>c.id===id)){const d=r27Read();if(d.c[id]){delete d.c[id];r27Write(d)}}}catch(e){r17Report(e)}return r};
+
+/* F08–F13: list decorations. */
+function r27Badges(x,pet){const parts=[],roles=r27RoleText(x);if(roles.length)parts.push('🔐 '+roles.join('、'));
+ if(x.limit)parts.push(r27T('就醫上限 ','Vet limit ')+formatMoney(x.limit,x.cur||'TWD'));
+ if(x.pets.length){const names=x.pets.map(id=>(meta.state.pets||[]).find(p=>p.id===id)?.name).filter(Boolean);if(names.length)parts.push(r27T('負責：','Helps with: ')+names.join('、'))}
+ if(x.until)parts.push(r27Expired(x)?'⛔ '+r27T('授權已在 '+r27Md(x.until)+' 到期','Trust ended on '+r27Md(x.until)):r27T('授權到 '+r27Md(x.until),'Trusted until '+r27Md(x.until)));
+ if(x.last)parts.push(r27T('上次聯絡 ','Last contacted ')+r27Ago(x.last));return parts}
+const r27BaseSheet=r17ContactsSheet;
+r17ContactsSheet=function(...args){const r=r27BaseSheet.apply(this,args);try{r27Decorate()}catch(e){r17Report(e)}return r};
+function r27Decorate(){const host=document.querySelector('.modal [data-r17-sheet]'),list=host?.querySelector('[data-r17-contacts]');if(!host)return;const pet=currentPet(),d=r27Read();
+ if(list&&!host.querySelector('[data-r27-only]'))list.insertAdjacentHTML('beforebegin','<label class="r27-only"><input type="checkbox" data-r27-only'+(d.only?' checked':'')+'> '+esc(r27T('只看負責 '+pet.name+' 的人','Only people who help with '+pet.name))+'</label>');
+ const archived=[];let hidden=0;
+ for(const row of host.querySelectorAll('[data-r17-contact]')){const id=row.dataset.r17Contact,x=r27Of(d,id),text=row.querySelector('.r17-contact-text');
+  if(!row.querySelector('[data-r27-badges]')){const b=r27Badges(x,pet);if(b.length)text.insertAdjacentHTML('beforeend','<small class="r27-badges" data-r27-badges data-expired="'+r27Expired(x)+'">'+b.map(esc).join(' · ')+'</small>')}
+  if(!row.querySelector('[data-r27-acts]'))row.insertAdjacentHTML('beforeend','<div class="r27-acts" data-r27-acts><button type="button" class="button outline" data-action="r27Card" data-id="'+esc(id)+'">📋 '+esc(r27T('資料卡','Data card'))+'</button><button type="button" class="button outline" data-action="r27Touch" data-id="'+esc(id)+'">✅ '+esc(r27T('今天聯絡過','Contacted today'))+'</button><button type="button" class="button outline" data-action="r27Archive" data-id="'+esc(id)+'">'+(x.archived?'↩️ '+esc(r27T('取消封存','Unarchive')):'📦 '+esc(r27T('封存','Archive')))+'</button></div>');
+  if(x.archived)archived.push(row);else if(d.only&&!r27For(x,pet)){row.hidden=true;row.style.display='none';hidden++}}
+ if(list&&archived.length&&!host.querySelector('[data-r27-archived]')){const det=document.createElement('details');det.className='r27-fold';det.dataset.r27Archived='';det.innerHTML='<summary>📦 '+esc(r27T('已封存 '+archived.length+' 位（不再聯絡）','Archived: '+archived.length+' (no longer in touch)'))+'</summary>';const inner=document.createElement('div');inner.className='r17-list';inner.append(...archived);det.append(inner);list.after(det)}
+ if(list&&hidden&&!host.querySelector('[data-r27-hidden]'))list.insertAdjacentHTML('beforeend','<p class="caption" data-r27-hidden>'+esc(r27T('另有 '+hidden+' 位沒有負責 '+pet.name+'，已先隱藏。',hidden+' more do not help with '+pet.name+' and are hidden.'))+'</p>');
+ const copyAll=host.querySelector('[data-action=r17ContactsCopyAll]');if(copyAll&&!host.querySelector('[data-action=r27Auth]'))copyAll.insertAdjacentHTML('afterend','<button type="button" class="button outline wide" data-action="r27Auth">📄 '+esc(r27T('複製 '+pet.name+' 的照顧授權說明','Copy '+pet.name+'’s care authorisation note'))+'</button>')}
+function r27Contact(id){return r17Read().contacts.find(c=>c.id===id)||null}
+function r27CardText(c,x,pet){const L=[],sec=k=>x.share.includes(k),today=localDate();
+ L.push(r27T('給 '+c.name+' 的 '+pet.name+' 資料（'+today+'）',pet.name+' — notes for '+c.name+' ('+today+')'));
+ if(sec('basic')){L.push('','【'+r27T('基本資料','Basics')+'】',pet.name+(petLine(pet)?' · '+petLine(pet):''));if(pet.allergies)L.push(r27T('注意：','Caution: ')+pet.allergies)}
+ if(sec('chip')){const chip=pet.profile_details?.emergency?.chip||pet.microchip_no||'';L.push('','【'+r27T('晶片號碼','Microchip')+'】',chip||r27T('（還沒填）','(not filled in)'))}
+ if(sec('meds')){const meds=(meta.state.medications||[]).filter(m=>m.pet_id===pet.id&&m.active);L.push('','【'+r27T('用藥紀錄（照飼主填的，不是用藥建議）','Medicines (as the owner recorded them; not dosing advice)')+'】');
+  if(meds.length)for(const m of meds){let t='';try{t=medScheduleText(m)}catch{}L.push('・'+m.name+(m.dose?' '+m.dose:'')+(t?'（'+t+'）':''))}else L.push(r27T('目前沒有用藥','No current medicines'))}
+ const others=r17Read().contacts.filter(o=>o.id!==c.id&&!r27Of(r27Read(),o.id).archived);
+ if(sec('vet')){const vets=others.filter(o=>/醫院|急診|vet|clinic|emergency/i.test(o.kind));L.push('','【'+r27T('動物醫院','Vet clinics')+'】');L.push(...(vets.length?vets.map(o=>'・'+o.name+(o.h24?r27T('（24 小時）',' (24 hours)'):'')+' '+o.phone):[r27T('（還沒填）','(none yet)')]))}
+ if(sec('sos')){const s=others.filter(o=>o.star);L.push('','【'+r27T('緊急聯絡人','Emergency contacts')+'】');L.push(...(s.length?s.map(o=>'・'+o.name+' '+o.phone):[r27T('（還沒有 ⭐ 聯絡人）','(no ⭐ contacts yet)')]))}
+ if(sec('msg')&&x.msg)L.push('','【'+r27T('給你的話','A note for you')+'】',x.msg);
+ const roles=r27RoleText(x);if(roles.length){L.push('','【'+r27T('你可以','You may')+'】',roles.join('、')+(x.limit?r27T('；就醫決定上限 ','; vet decisions up to ')+formatMoney(x.limit,x.cur||'TWD'):'')+(x.until?(r27Expired(x)?r27T('（授權已於 '+x.until+' 到期）',' (this ended on '+x.until+')'):r27T('（到 '+x.until+'）',' (until '+x.until+')')):''))}
+ return L.join('\n')}
+async function r27Card(id){const pet=r17NeedPet(),c=r27Contact(id);if(!c)return;const x=r27Of(r27Read(),id);
+ if(!r27For(x,pet))throw Error(r27T('「'+c.name+'」沒有負責 '+pet.name+'；要分享，請先在授權裡勾選這隻毛孩','“'+c.name+'” does not help with '+pet.name+'; tick this pet in their trust settings first'));
+ if(!x.share.length)throw Error(r27T('「'+c.name+'」的分享內容都沒勾，沒有東西可以複製','Nothing is ticked to share with “'+c.name+'”'));
+ await r18Copy(r27CardText(c,x,pet))}
+function r27Touch(id){const c=r27Contact(id);if(!c)return;const d=r27Read(),x=r27Of(d,id);x.last=localDate();d.c[id]=x;r27Write(d);toast(r27T('已記下今天聯絡過 '+c.name,'Noted: contacted '+c.name+' today'),'success');return r17ContactsSheet()}
+function r27Archive(id){const c=r27Contact(id);if(!c)return;const d=r27Read(),x=r27Of(d,id);x.archived=!x.archived;d.c[id]=x;r27Write(d);toast(x.archived?r27T('已封存「'+c.name+'」，放在清單最下面','Archived “'+c.name+'”; it is at the bottom of the list'):r27T('已取消封存「'+c.name+'」','“'+c.name+'” is back in the list'),'success');return r17ContactsSheet()}
+async function r27Auth(){const pet=r17NeedPet(),d=r27Read(),people=r17Read().contacts.map(c=>[c,r27Of(d,c.id)]).filter(([c,x])=>!x.archived&&r27For(x,pet)&&(x.roles.length||x.role_other));
+ if(!people.length)throw Error(r27T('還沒有人被授權照顧 '+pet.name+'；請在聯絡人的「🔐 授權與分享」勾選','Nobody is trusted with '+pet.name+' yet; tick items under “🔐 Trust and sharing” on a contact'));
+ const lines=[r27T(pet.name+' 照顧授權說明（'+localDate()+'）',pet.name+' — care authorisation note ('+localDate()+')'),''];
+ for(const [c,x] of people)lines.push('・'+c.name+'（'+c.phone+'）：'+r27RoleText(x).join('、')+(x.limit?r27T('；就醫決定上限 ','; vet decisions up to ')+formatMoney(x.limit,x.cur||'TWD'):'')+(x.until?(r27Expired(x)?r27T('；已於 '+x.until+' 到期','; ended '+x.until):r27T('；到 '+x.until,'; until '+x.until)):''));
+ lines.push('',r27T('這是飼主自己整理的說明，不是法律文件。','Written by the owner for convenience; not a legal document.'));await r18Copy(lines.join('\n'))}
+/* F15: the 🆘 sheet lists the people to call right away. */
+function r27Sos(){const m=document.querySelector('.modal');if(!m||m.querySelector('[data-r27-sos]'))return;const anchor=m.querySelector('[data-action=emergencyCard]');if(!anchor)return;const pet=currentPet();if(!pet)return;const d=r27Read();
+ const people=r17Read().contacts.filter(c=>{const x=r27Of(d,c.id);return !x.archived&&r27For(x,pet)&&(c.star||x.roles.includes('pickup')||x.roles.includes('vet'))&&!r27Expired(x)}).sort((a,b)=>Number(b.star)-Number(a.star)).slice(0,6);if(!people.length)return;
+ anchor.insertAdjacentHTML('beforebegin','<div class="r27-sos" data-r27-sos data-no-translate><p class="field">☎️ '+esc(r27T('可以馬上聯絡的人','People to call right away'))+'</p>'+people.map(c=>{const x=r27Of(d,c.id),why=[c.star?'⭐':'',...R27_ROLES.filter(r=>['pickup','vet'].includes(r[0])&&x.roles.includes(r[0])).map(r=>r[1])].filter(Boolean).join(' ');
+  return '<a class="button outline wide r27-call" href="tel:'+esc(c.phone.replace(/[^0-9+#]/g,''))+'" data-r27-call>📞 '+esc(c.name)+(why?' · '+esc(why):'')+'</a>'}).join('')+'</div>')}
+emergencySheet=(function(base){return function(...a){const r=base.apply(this,a);try{r27Sos()}catch(e){r17Report(e)}return r}})(emergencySheet);
+
+const R27_ACTIONS={r27Card:id=>r27Card(id),r27Touch:id=>r27Touch(id),r27Archive:id=>r27Archive(id),r27Auth:()=>r27Auth()};
+const r27BaseAction=handleAction,r27BaseSubmit=handleSubmit;
+handleAction=async function(action,id,...rest){if(Object.hasOwn(R27_ACTIONS,action))return R27_ACTIONS[action](id);return r27BaseAction(action,id,...rest)};
+handleSubmit=async function(form,submitter=null){
+ if(form?.dataset?.form==='r17Contact'&&form.querySelector('[data-r27-auth]')){const before=new Set(r17Read().contacts.map(c=>c.id)),given=String(form.elements.id?.value||''),d0=r27Read(),extra=r27FromForm(form,r27Of(d0,given));
+  const r=await r27BaseSubmit(form,submitter),after=r17Read().contacts,id=given&&after.some(c=>c.id===given)?given:after.find(c=>!before.has(c.id))?.id;
+  const blank=!extra.pets.length&&!extra.roles.length&&!extra.role_other&&!extra.limit&&!extra.until&&!extra.msg&&extra.share.join()==='basic';
+  if(id&&!(blank&&!r27Read().c[id])){const d=r27Read(),old=r27Of(d,id);d.c[id]={...old,...extra};r27Write(d);if(document.querySelector('.modal [data-r17-contacts],.modal [data-r17-sheet]'))r27Decorate()}return r}
+ return r27BaseSubmit(form,submitter)};
+document.addEventListener('change',e=>{const t=e.target;if(!t?.matches?.('.modal [data-r27-only]'))return;try{const d=r27Read();d.only=t.checked;r27Write(d);r17ContactsSheet()}catch(err){toast(err.message,'error')}});
+(function(){if(document.getElementById('r27-css'))return;const s=document.createElement('style');s.id='r27-css';s.textContent=
+ '.r27-fold{margin:10px 0}.r27-fold>summary{display:flex;align-items:center;min-height:44px;font-weight:700;cursor:pointer}'+
+ '.r27-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 8px}.r27-check{display:flex;gap:8px;align-items:center;min-height:44px;padding:4px 8px;border-radius:12px;background:var(--bg);overflow-wrap:anywhere}.r27-check input{width:22px;height:22px;flex:none}'+
+ '.r27-badges{display:block;color:var(--ink)!important;font-weight:600}.r27-badges[data-expired=true]{color:var(--sup-out,#a1262b)!important}'+
+ '.r27-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px;width:100%}.r27-acts .button{margin:0;min-height:44px;padding:4px 2px;white-space:normal;line-height:1.2;font-size:14px}'+
+ '.r27-only{display:flex;gap:10px;align-items:center;min-height:44px;margin:6px 0}.r27-only input{width:22px;height:22px;flex:none}'+
+ '.r27-sos{margin:8px 0}.r27-call{display:flex;align-items:center;justify-content:center;min-height:48px;text-decoration:none;white-space:normal}';
+ document.head.append(s)})();
+/* END GENERATED CLAUDE ROUND 27 */
+/* BEGIN GENERATED CLAUDE ROUND 28 — edit features/claude-round28.js */
+/* Claude round 28 (2026-11-18): owner 04:0x — long histories show five rows and fold the rest; a second check of
+   every merged tool in the way the real app loads (module); then 📖 growth story (PD30 R20) inside the Memories
+   tool 「📊 期間回顧」, which becomes the two-in-one 「回顧與故事」. See docs/CLAUDE_ROUND_20261118D.md.
+   Appended after CLAUDE ROUND 27 (node scripts/sync_claude_round28.cjs); no existing app.js line changes. */
+const R28_PREFIX='pawdays-r28:',R28_SHOW=5;
+const r28Live={open:new Set(),confirm:'',chapter:'',read:false};
+function r28T(z,e){return uiCopy(z,e)}
+
+/* ---------- A. Five rows, the rest folded ---------- */
+const R28_FOLDS=[['walk','活動歷史','Activity history'],['diary','回憶時間軸','Memory timeline']];
+function r28FoldKey(k){return k+':'+(currentPet()?.id||'')}
+function r28FoldList(kind,rows,afterNode,extra){
+ if(rows.length<=R28_SHOW){for(const n of extra)n.hidden=false;return}
+ const open=r28Live.open.has(r28FoldKey(kind));rows.forEach((r,i)=>{const hide=!open&&i>=R28_SHOW;r.classList.toggle('r28-folded',hide)});
+ for(const n of extra){n.classList.toggle('r28-folded',!open)}
+ let b=afterNode.parentNode.querySelector(':scope > [data-r28-fold="'+kind+'"]');
+ if(!b){b=document.createElement('button');b.type='button';b.className='button outline wide r28-fold';b.dataset.r28Fold=kind;b.dataset.noTranslate='';afterNode.after(b)}
+ else if(b.previousElementSibling!==afterNode)afterNode.after(b);
+ const rest=rows.length-R28_SHOW;b.textContent=open?'▲ '+r28T('收合，只顯示最近 '+R28_SHOW+' 筆','Fold back to the latest '+R28_SHOW):'▼ '+r28T('展開其餘 '+rest+' 筆','Show the other '+rest);b.setAttribute('aria-expanded',String(open))}
+function r28Fold(){const s=document.getElementById('screen');if(!s)return;
+ for(const [tab,zh,en] of R28_FOLDS){if(meta.tab!==tab)continue;const head=[...s.querySelectorAll('.section-row h3')].find(h=>[zh,en].includes(h.textContent.trim()))?.closest('.section-row');if(!head)continue;
+  const rows=[];let n=head.nextElementSibling,last=null;const extra=[];
+  while(n&&!n.matches('.section-row,section,[data-r18-panel]')){if(n.matches('.entry')){rows.push(n);last=n}else if(n.matches('.list-more'))extra.push(n);n=n.nextElementSibling}
+  if(last)r28FoldList(tab,rows,last,extra)}
+ if(meta.tab==='health'){const box=s.querySelector('section.observation-history');if(box){const rows=[...box.querySelectorAll('.entry')].filter(e=>e.querySelector('[data-action=editObservation]'));
+  if(rows.length){const extra=[...box.querySelectorAll('[data-action=observationMore]')];r28FoldList('obs',rows,rows.at(-1),extra);
+   for(const g of box.querySelectorAll('[data-obs-hour]'))g.classList.toggle('r28-folded',[...g.querySelectorAll('.entry')].every(e=>e.classList.contains('r28-folded')))}}}}
+
+/* ---------- B. 📖 Growth story ---------- */
+function r28Key(){return R28_PREFIX+r17Scope()}
+function r28Str(v,n){return typeof v==='string'?[...v.normalize('NFC').replace(/\r\n?/g,'\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,' ').trim()].slice(0,n).join(''):''}
+function r28CleanCh(x,custom){if(!x||typeof x!=='object')return null;const o={title:r28Str(x.title,30).replace(/\n/g,' '),text:r28Str(x.text,1000),emoji:r28Str(x.emoji,4).replace(/\s/g,''),hide:x.hide===true,picks:Array.isArray(x.picks)?[...new Set(x.picks.filter(p=>typeof p==='string'&&p.length<=80))].slice(0,5):[]};
+ if(custom){const id=typeof x.id==='string'&&/^[\w-]{1,40}$/.test(x.id)?x.id:null,from=validDate(String(x.from||''))?x.from:null,to=validDate(String(x.to||''))?x.to:null;if(!id||!from||!to||to<from||!o.title)return null;Object.assign(o,{id,from,to})}return o}
+function r28CleanPet(p){const o={base:'joined',ch:{},custom:[],health:false};if(!p||typeof p!=='object')return o;o.base=p.base==='birth'?'birth':'joined';o.health=p.health===true;
+ if(p.ch&&typeof p.ch==='object')for(const [k,v] of Object.entries(p.ch)){if(!/^y\d{1,2}$|^c\d{4}$/.test(k))continue;const c=r28CleanCh(v,false);if(c)o.ch[k]=c}
+ o.custom=(Array.isArray(p.custom)?p.custom:[]).map(c=>r28CleanCh(c,true)).filter(Boolean).slice(0,20);return o}
+function r28Read(){try{const v=JSON.parse(localStorage.getItem(r28Key())||'null');const d={pets:{}};if(v?.pets&&typeof v.pets==='object')for(const [id,p] of Object.entries(v.pets))d.pets[id]=r28CleanPet(p);return d}catch{return {pets:{}}}}
+function r28Write(d){try{localStorage.setItem(r28Key(),JSON.stringify(d))}catch{throw Error(r28T('這台裝置的儲存空間不足，沒有存到','This device is out of storage; nothing was saved'))}}
+function r28Pet(pet){return r28Read().pets[pet.id]||r28CleanPet(null)}
+function r28Save(pet,fn){const d=r28Read(),p=d.pets[pet.id]||r28CleanPet(null);fn(p);d.pets[pet.id]=p;r28Write(d)}
+function r28Diary(pet){return (meta.state.diary_entries||[]).filter(r=>r.pet_id===pet.id&&validDate(String(r.occurred_on||''))).sort((a,b)=>a.occurred_on.localeCompare(b.occurred_on))}
+function r28End(pet){return pet.profile_details?.stopped_on&&validDate(pet.profile_details.stopped_on)?pet.profile_details.stopped_on:localDate()}
+/* Automatic chapters: one per year since the adoption day or birthday; without either date, one per calendar year. */
+function r28Auto(pet,st){const end=r28End(pet),base=st.base==='birth'?pet.birthday:pet.joined_on,out=[];
+ if(base&&validDate(base)&&base<=end){for(let k=0;k<40;k++){const from=k?addMonthsClamped(base,12*k):base;if(from>end)break;const to=addDays(addMonthsClamped(base,12*(k+1)),-1);
+   out.push({key:'y'+k,from,to:to<end?to:end,label:st.base==='birth'?r28T(k===0?'出生到 1 歲':k+' 歲到 '+(k+1)+' 歲',k===0?'Birth to age 1':'Age '+k+' to '+(k+1)):r28T('來家裡第 '+(k+1)+' 年','Year '+(k+1)+' at home')})}}
+ else{const days=r28Diary(pet).map(r=>r.occurred_on),first=(days[0]||end).slice(0,4);for(let y=Number(first);y<=Number(end.slice(0,4));y++)out.push({key:'c'+y,from:y+'-01-01',to:String(y)===end.slice(0,4)?end:y+'-12-31',label:r28T(y+' 年',String(y))})}
+ return out}
+function r28Chapters(pet){const st=r28Pet(pet),auto=r28Auto(pet,st).map(a=>{const c=st.ch[a.key]||r28CleanCh({},false);return {...a,custom:false,...c,title:c.title||a.label,emoji:c.emoji||'🐾'}});
+ const custom=st.custom.map(c=>({...c,key:'x:'+c.id,custom:true,label:c.title,emoji:c.emoji||'⭐'}));return auto.concat(custom).sort((a,b)=>a.from.localeCompare(b.from)||Number(a.custom)-Number(b.custom))}
+function r28Facts(pet,c,health){const inR=d=>d>=c.from&&d<=c.to,diary=r28Diary(pet).filter(r=>inR(r.occurred_on)),miles=diary.filter(r=>String(r.note).startsWith('🏅')).map(r=>r17Parts(r.note)[1]||r.note);
+ const exps=r18List(r18PetView(pet),'exps').filter(x=>x.on&&inR(x.on)).map(x=>x.name),walks=(meta.state.walk_sessions||[]).filter(w=>w.pet_id===pet.id&&inR(localDate(new Date(w.started_at)))),mins=Math.round(walks.reduce((a,w)=>a+Number(w.duration_seconds||0),0)/60);
+ const w=health?(meta.state.health_records||[]).filter(r=>r.pet_id===pet.id&&r.kind==='weight'&&Number(r.weight_kg)>0&&inR(r.occurred_on)).sort((a,b)=>a.occurred_on.localeCompare(b.occurred_on)):[];
+ return {diary,miles,exps,walks:walks.length,mins,weight:w.length?[Number(w[0].weight_kg),Number(w.at(-1).weight_kg)]:null}}
+function r28Range(c){return c.from.replace(/-/g,'/').slice(0,7)+' – '+c.to.replace(/-/g,'/').slice(0,7)}
+function r28FactLine(f){return [f.diary.length?r28T(f.diary.length+' 篇日記',f.diary.length+' diary entries'):'',f.miles.length?r28T(f.miles.length+' 個里程碑',f.miles.length+' milestones'):'',f.exps.length?r28T(f.exps.length+' 個新體驗',f.exps.length+' new experiences'):'',f.walks?r28T(f.walks+' 次活動・'+f.mins+' 分鐘',f.walks+' activities · '+f.mins+' min'):'',f.weight?r28T('體重 '+f.weight[0]+' → '+f.weight[1]+' 公斤','weight '+f.weight[0]+' → '+f.weight[1]+' kg'):''].filter(Boolean).join('・')||r28T('這段期間還沒有紀錄','No records in this period yet')}
+function r28Starter(pet,c,f){const parts=[r28T('這段時間（'+r28Range(c)+'），'+pet.name,'From '+r28Range(c)+', '+pet.name)];
+ if(f.miles.length)parts.push(r28T('經歷了「'+f.miles.slice(0,3).join('」「')+'」',' had these firsts: '+f.miles.slice(0,3).join(', ')));
+ if(f.exps.length)parts.push(r28T('第一次接觸了'+f.exps.slice(0,3).join('、'),' tried '+f.exps.slice(0,3).join(', ')+' for the first time'));
+ if(f.walks)parts.push(r28T('一起活動了 '+f.walks+' 次',' and we were active together '+f.walks+' times'));
+ if(parts.length===1)parts.push(r28T('……（寫下你記得的事）',' … (write what you remember)'));return parts.join(isEnglishUI()?'':'，')+(isEnglishUI()?'.':'。')}
+function r28Sheet(){const pet=r17NeedPet(),st=r28Pet(pet),list=r28Chapters(pet);r28Live.confirm='';
+ const seg='<div class="r17-seg" role="group" data-r28-base aria-label="'+esc(r28T('章節從哪一天開始算','Chapters start from'))+'">'+[['joined',r28T('從'+petJoinedLabel(pet)+'算起','From '+(isEnglishUI()?'the adoption day':petJoinedLabel(pet)))],['birth',r28T('從生日算起','From the birthday')]].map(([k,l])=>'<button type="button" data-action="r28Base" data-id="'+k+'" class="'+(st.base===k?'on':'')+'" aria-pressed="'+(st.base===k)+'">'+esc(l)+'</button>').join('')+'</div>';
+ const card=c=>{const f=r28Facts(pet,c,st.health);return '<div class="r28-ch" data-r28-ch="'+esc(c.key)+'" data-hidden="'+c.hide+'"><div class="r28-ch-head"><strong>'+esc(c.emoji)+' '+esc(c.title)+'</strong><small>'+esc(r28Range(c))+(c.custom?r28T('・自訂章節',' · your chapter'):'')+(c.hide?r28T('・不放進故事',' · left out of the story'):'')+'</small></div>'+
+  '<small class="r28-facts">'+esc(r28FactLine(f))+'</small>'+(c.text?'<p class="r28-text">'+esc(c.text.length>120?c.text.slice(0,120)+'…':c.text)+'</p>':'<p class="caption">'+esc(r28T('還沒寫內容','Nothing written yet'))+'</p>')+
+  '<div class="r28-acts"><button type="button" class="button outline" data-action="r28Edit" data-id="'+esc(c.key)+'">✏️ '+esc(r28T('寫這一章','Write'))+'</button><button type="button" class="button outline" data-action="r28Hide" data-id="'+esc(c.key)+'">'+(c.hide?'👁 '+esc(r28T('放回故事','Put back')):'🙈 '+esc(r28T('不放進故事','Leave out')))+'</button></div></div>'};
+ const html='<div data-r28-story>'+r17Note('依照時間把 '+pet.name+' 的日子分成幾章：每章會整理那段期間的日記、里程碑、新體驗和活動，你可以自己寫下故事、挑幾篇日記放進去，再整份複製或下載。只存在這台裝置。',pet.name+'’s days are split into chapters by time. Each chapter gathers the diary entries, milestones, new experiences and activity of that period; write the story yourself, pick a few entries, then copy or download it. Stored on this device only.')+seg+
+  (list.length?'<div class="r28-list" data-r28-list>'+list.map(card).join('')+'</div>':'<p class="caption" data-r28-empty>'+esc(r28T('還沒有可以整理的日期。','No dates to build chapters from yet.'))+'</p>')+
+  '<button type="button" class="button outline wide" data-action="r28Edit" data-id="new">＋ '+esc(r28T('自訂一章（例如搬家那段時間）','Add your own chapter (e.g. the moving months)'))+'</button>'+
+  '<label class="r28-check"><input type="checkbox" data-r28-health'+(st.health?' checked':'')+'> '+esc(r28T('故事裡放體重變化（預設不放健康資料）','Include weight changes (health data is left out by default)'))+'</label>'+
+  '<div class="r28-pair"><button type="button" class="button outline" data-action="r28Read">📖 '+esc(r28T('讀整篇故事','Read the story'))+'</button><button type="button" class="button outline" data-action="r28Copy">📋 '+esc(r28T('複製整篇','Copy it all'))+'</button></div>'+
+  '<button type="button" class="button outline wide" data-action="r28Download">📥 '+esc(r28T('下載成文字檔','Download as a text file'))+'</button></div>';
+ r18Live.tool='r28Story';return r17Modal(r28T('📖 '+pet.name+' 的成長故事','📖 '+pet.name+'’s story'),html+r17Back())}
+function r28Find(pet,key){return r28Chapters(pet).find(c=>c.key===key)||null}
+function r28Form(key){const pet=r17NeedPet(),isNew=key==='new',c=isNew?null:r28Find(pet,key);if(!isNew&&!c)return r28Sheet();r28Live.chapter=key;
+ const f=c?r28Facts(pet,c,false):null,asking=c?.custom&&r28Live.confirm==='del:'+c.key,emojis=['🐾','🌱','🏠','🎉','🌈','⭐'];const em=c?.emoji||(isNew?'⭐':'🐾'),custom=!emojis.includes(em);
+ const html='<form data-form="r28Ch" novalidate><input type="hidden" name="key" value="'+esc(key)+'">'+
+  (c&&!c.custom?'<p class="caption">'+esc(r28T('期間：'+r28Range(c)+'。','Period: '+r28Range(c)+'.'))+'</p>':'')+
+  '<label class="field">'+esc(r28T('章節名稱','Chapter title'))+'</label><input class="input" name="title" maxlength="30" value="'+esc(c?.title||'')+'" autocomplete="off">'+
+  '<p class="field">'+esc(r28T('圖示','Icon'))+'</p><div class="r28-emoji" data-r28-emoji>'+emojis.map(e=>'<label class="r17-chip"><input type="radio" name="emoji" value="'+e+'"'+(em===e?' checked':'')+'><span>'+e+'</span></label>').join('')+'<label class="r17-chip"><input type="radio" name="emoji" value="__custom"'+(custom?' checked':'')+'><span>✏️ '+esc(r28T('自填','Own'))+'</span></label></div>'+
+  '<input class="input" name="emoji_custom" maxlength="4" value="'+esc(custom?em:'')+'" placeholder="'+esc(r28T('自填一個表情符號','Type one emoji'))+'" autocomplete="off"'+(custom?'':' hidden')+'>'+
+  (isNew||c?.custom?'<label class="field">'+esc(r28T('從哪一天','From'))+'</label><input class="input" type="date" name="from" value="'+esc(c?.from||'')+'"><label class="field">'+esc(r28T('到哪一天','To'))+'</label><input class="input" type="date" name="to" value="'+esc(c?.to||'')+'">':'')+
+  '<label class="field">'+esc(r28T('這一章的故事','The story of this chapter'))+' <small data-r28-count>'+((c?.text||'').length)+'／1000</small></label><textarea class="input r28-area" name="text" maxlength="1000">'+esc(c?.text||'')+'</textarea>'+
+  (c?'<button type="button" class="button outline wide" data-action="r28Starter" data-id="'+esc(c.key)+'">✨ '+esc(r28T('用紀錄幫我起個頭','Start it from the records'))+'</button>':'')+
+  (f&&f.diary.length?'<p class="field">'+esc(r28T('挑幾篇日記放進這一章（最多 5 篇）','Pick diary entries for this chapter (up to 5)'))+'</p><div class="r28-picks" data-r28-picks>'+f.diary.slice(-30).reverse().map(r=>'<label class="r28-check"><input type="checkbox" name="picks" value="'+esc(r.id)+'"'+(c.picks.includes(r.id)?' checked':'')+'><span>'+esc(r.occurred_on+' '+String(r.note||'').slice(0,40))+'</span></label>').join('')+'</div>':'')+
+  '<div class="r17-save-row"><button type="button" class="button outline" data-action="r28Back">← '+esc(r28T('回故事','Back to the story'))+'</button><button type="submit" class="button">'+esc(r28T('儲存','Save'))+'</button></div></form>'+
+  (c?.custom?(asking?'<div class="card-note" role="alert" data-r28-confirm>'+esc(r28T('確定刪除「'+c.title+'」這一章？','Delete the chapter “'+c.title+'”?'))+'</div><button type="button" class="button danger wide" data-action="r28Del" data-id="'+esc(c.key)+'">'+esc(r28T('確定刪除','Yes, delete'))+'</button>':'<button type="button" class="button outline wide r17-del" data-action="r28Del" data-id="'+esc(c.key)+'">'+esc(r28T('刪除這一章','Delete this chapter'))+'</button>'):'');
+ return r17Modal(isNew?r28T('自訂一章','Your own chapter'):r28T('寫這一章','Write this chapter'),html)}
+function r28ChSave(v,form){const pet=r17NeedPet(),key=String(v.key||''),isNew=key==='new',c=isNew?null:r28Find(pet,key);if(!isNew&&!c)return r28Sheet();
+ const title=r28Str(v.title,30).replace(/\n/g,' ');if((isNew||c.custom)&&!title)throw Error(r28T('請填章節名稱','Enter a chapter title'));
+ let emoji=v.emoji==='__custom'?r28Str(v.emoji_custom,4).replace(/\s/g,''):String(v.emoji||'');if(v.emoji==='__custom'&&!emoji)throw Error(r28T('請自填一個表情符號，或選一個圖示','Type an emoji or choose an icon'));
+ const text=r28Str(v.text,1000);if(String(v.text||'').trim().length>1000)throw Error(r28T('故事最多 1000 個字','The story can be at most 1000 characters'));
+ const picks=[...form.querySelectorAll('input[name=picks]:checked')].map(i=>i.value);if(picks.length>5)throw Error(r28T('最多挑 5 篇日記','Pick at most 5 diary entries'));
+ let from=null,to=null;if(isNew||c.custom){from=String(v.from||'');to=String(v.to||'');if(!validDate(from)||!validDate(to))throw Error(r28T('請選擇開始和結束日期','Choose a start and an end date'));
+  if(to<from)throw Error(r28T('結束日期不能早於開始日期','The end date cannot be before the start date'));if(to>r28End(pet))throw Error(r28T('結束日期不能晚於今天','The end date cannot be after today'))}
+ r28Save(pet,p=>{if(isNew)p.custom.push({id:r17Id(),title,text,emoji:emoji||'⭐',hide:false,picks,from,to});else if(c.custom)Object.assign(p.custom.find(x=>'x:'+x.id===key),{title,text,emoji,picks,from,to});
+  else p.ch[key]={...(p.ch[key]||{}),title:title===c.label?'':title,text,emoji:emoji==='🐾'?'':emoji,picks,hide:c.hide}});
+ toast(r28T('已儲存這一章','Chapter saved'),'success');return r28Sheet()}
+function r28Hide(key){const pet=r17NeedPet(),c=r28Find(pet,key);if(!c)return;r28Save(pet,p=>{if(c.custom){const x=p.custom.find(y=>'x:'+y.id===key);if(x)x.hide=!x.hide}else p.ch[key]={...(p.ch[key]||r28CleanCh({},false)),hide:!c.hide}});
+ toast(c.hide?r28T('已放回故事','Back in the story'):r28T('這一章不會放進故事','This chapter is left out of the story'),'success');return r28Sheet()}
+function r28Del(key){const pet=r17NeedPet(),c=r28Find(pet,key);if(!c?.custom)return r28Sheet();if(r28Live.confirm!=='del:'+key){r28Live.confirm='del:'+key;return r28Form(key)}
+ r28Save(pet,p=>{p.custom=p.custom.filter(x=>'x:'+x.id!==key)});r28Live.confirm='';toast(r28T('已刪除這一章','Chapter deleted'),'success');return r28Sheet()}
+function r28StoryText(pet){const st=r28Pet(pet),list=r28Chapters(pet).filter(c=>!c.hide),diary=r28Diary(pet),L=[r28T('📖 '+pet.name+' 的成長故事','📖 '+pet.name+'’s story')];
+ for(const c of list){const f=r28Facts(pet,c,st.health);L.push('',c.emoji+' '+c.title+'（'+r28Range(c)+'）');if(c.text)L.push(c.text);
+  if(f.miles.length)L.push(r28T('第一次：','Firsts: ')+f.miles.join('、'));if(f.exps.length)L.push(r28T('新體驗：','New experiences: ')+f.exps.join('、'));
+  if(st.health&&f.weight)L.push(r28T('體重：'+f.weight[0]+' → '+f.weight[1]+' 公斤','Weight: '+f.weight[0]+' → '+f.weight[1]+' kg'));
+  for(const id of c.picks){const r=diary.find(x=>x.id===id);if(r)L.push('・'+r.occurred_on+' '+r.note)}}
+ if(!list.length)L.push('',r28T('（所有章節都設成不放進故事）','(every chapter is left out)'));return L.join('\n')}
+function r28ReadSheet(){const pet=r17NeedPet(),text=r28StoryText(pet);return r17Modal(r28T('📖 讀故事','📖 Read the story'),'<div class="r28-read" data-r28-read>'+text.split('\n').map(l=>l?'<p>'+esc(l)+'</p>':'').join('')+'</div><button type="button" class="button outline wide" data-action="r28Back">← '+esc(r28T('回故事','Back to the story'))+'</button>')}
+function r28Download(){const pet=r17NeedPet(),url=URL.createObjectURL(new Blob(['﻿'+r28StoryText(pet)],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='pawdays-story-'+localDate()+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);toast(r28T('已下載故事文字檔','Story text file downloaded'),'success')}
+function r28StarterFill(key){const pet=r17NeedPet(),c=r28Find(pet,key),area=document.querySelector('.modal form[data-form=r28Ch] [name=text]');if(!c||!area)return;const t=r28Starter(pet,c,r28Facts(pet,c,false));
+ area.value=area.value.trim()?(area.value.trim()+'\n'+t).slice(0,1000):t;area.dispatchEvent(new Event('input',{bubbles:true}));toast(r28T('已幫你起頭，可以再修改','A starting sentence was added; edit it as you like'),'success')}
+/* The story joins 「📊 期間回顧」 as the second half of a two-in-one tile (same pattern as ROUND 26). */
+R26_GROUPS.push({lead:'r17Recap',page:'diary',icon:'📊',name:['回顧與故事','Recap & story'],sub:['期間回顧和成長故事','Recap and growth story'],members:[['r17Recap','📊','期間回顧','Recap','r17RecapSheet'],['r28Story','📖','成長故事','Story','r28Sheet']]});
+r17RecapSheet=r26Wrap(r17RecapSheet,'r17Recap');r28Sheet=r26Wrap(r28Sheet,'r28Story');
+R18_PLACE.r28Story='diary';
+const R28_ACTIONS={r28Story:()=>r28Sheet(),r28Base:id=>{const pet=r17NeedPet();r28Save(pet,p=>{p.base=id==='birth'?'birth':'joined'});return r28Sheet()},r28Edit:id=>{r28Live.confirm='';return r28Form(id)},r28Back:()=>r28Sheet(),
+ r28Hide:id=>r28Hide(id),r28Del:id=>r28Del(id),r28Read:()=>r28ReadSheet(),r28Copy:()=>r18Copy(r28StoryText(r17NeedPet())),r28Download:()=>r28Download(),r28Starter:id=>r28StarterFill(id)};
+const R28_FORMS={r28Ch:(v,f)=>r28ChSave(v,f)};
+const r28BaseAction=handleAction,r28BaseSubmit=handleSubmit,r28BaseRender=render;
+handleAction=async function(action,id,...rest){if(action==='r28Fold'){const k=r28FoldKey(id);if(r28Live.open.has(k))r28Live.open.delete(k);else r28Live.open.add(k);r28Fold();return}
+ if(Object.hasOwn(R28_ACTIONS,action))return R28_ACTIONS[action](id);return r28BaseAction(action,id,...rest)};
+handleSubmit=async function(form,submitter=null){const t=form?.dataset?.form;if(Object.hasOwn(R28_FORMS,t))return R28_FORMS[t](Object.fromEntries(new FormData(form)),form);return r28BaseSubmit(form,submitter)};
+render=function(...args){const r=r28BaseRender.apply(this,args);try{r28Fold()}catch(e){r17Report(e)}return r};
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-r28-fold]');if(!b)return;e.preventDefault();e.stopPropagation();handleAction('r28Fold',b.dataset.r28Fold)},true);
+document.addEventListener('change',e=>{const t=e.target;if(t?.matches?.('.modal [data-r28-health]')){try{const pet=r17NeedPet();r28Save(pet,p=>{p.health=t.checked});r28Sheet()}catch(err){t.checked=!t.checked;toast(err.message,'error')}}
+ if(t?.matches?.('.modal form[data-form=r28Ch] input[name=emoji]')){const c=t.form.querySelector('[name=emoji_custom]');if(c)c.hidden=t.value!=='__custom'}
+ if(t?.matches?.('.modal form[data-form=r28Ch] input[name=picks]')&&t.checked&&t.form.querySelectorAll('input[name=picks]:checked').length>5){t.checked=false;toast(r28T('最多挑 5 篇日記','Pick at most 5 diary entries'),'warning')}});
+document.addEventListener('input',e=>{const t=e.target;if(t?.matches?.('.modal form[data-form=r28Ch] [name=text]')){const n=t.form.querySelector('[data-r28-count]');if(n)n.textContent=t.value.length+'／1000'}});
+(function(){if(document.getElementById('r28-css'))return;const s=document.createElement('style');s.id='r28-css';s.textContent=
+ '.r28-folded{display:none!important}.r28-fold{margin-top:6px}'+
+ '.r28-list{display:grid;gap:10px;margin:8px 0}.r28-ch{display:grid;gap:6px;padding:10px 12px;border-radius:14px;background:var(--bg)}.r28-ch[data-hidden=true]{opacity:.75}.r28-ch-head{display:grid;gap:2px;overflow-wrap:anywhere}.r28-ch-head small,.r28-facts{color:var(--muted)}.r28-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}'+
+ '.r28-acts,.r28-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.r28-acts .button,.r28-pair .button{margin:0;min-height:44px;white-space:normal;line-height:1.2}.r28-pair{margin:8px 0}'+
+ '.r28-check{display:flex;gap:10px;align-items:center;min-height:44px;margin:4px 0;overflow-wrap:anywhere}.r28-check input{width:22px;height:22px;flex:none}'+
+ '.r28-emoji{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 8px}.r28-area{min-height:160px;resize:vertical;line-height:1.5}.r28-picks{display:grid;gap:2px;margin:4px 0 8px}'+
+ '.r28-read p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}';
+ document.head.append(s)})();
+try{r28Fold()}catch(e){}
+/* END GENERATED CLAUDE ROUND 28 */
