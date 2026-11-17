@@ -93,7 +93,7 @@
 - **雲端帳號模式**：沒測；而且用品功能本身要等資料庫更新 v42 才能在雲端保存（既有限制）。
 - GitHub 雲端 CI：沒有啟動（Actions 額度 90%）。
 
-整合回歸最終結果：（待填）
+整合回歸最終結果（本機 Chromium，合併 GPT `710aa55` 之後的版本 `9d940dc`）：**156 組中 150 組通過、6 組失敗**。失敗的 6 組是 `test_preferences_and_fund.py`、`test_guest_pet_groups.py`、`test_fund_categories.py`、`test_fund_native_keyboard.py`、`test_video_mobile_numeric.py`、`test_record_delete.py`（第 99 行基金金額），**全部都和基金表單有關；我在不含 ROUND 21 的 `origin/develop`（`710aa55`）上重跑，這 6 組同樣失敗**，所以是 GPT 原幣別帳本（CC4）合併後就有的，不是本輪造成的，已交給 GPT。因為 `test_record_delete.py` 在第 99 行就停了，它檔尾串接的 ROUND 17～21 等 fixture 沒有在整套裡跑到；這些我在合併後的版本上**逐支單獨重跑**：ROUND 17（232）、19（168）、20（81）、21（112）、用品補貨兩支、主題對比與市場照護（結果見看板交接）。ROUND 18 測試因同一個基金設定步驟卡住，屬 GPT 鎖住的檔案，未改。
 
 ## 五、過程中修掉的問題
 
@@ -111,6 +111,7 @@
 - **會影響你的地方（請注意）**：ROUND 18 是你鎖住的範圍，我**沒有改 ROUND 18 的程式和區塊內容**；只因為 ROUND 21 要排在最後，把三處「ROUND 18 必須是 app.js 最後一段」的檢查放寬成「後面可以接 ROUND 21」：`scripts/sync_claude_round18.cjs` 一行、`claude_round18_cases.py` 和 `claude_round19_cases.py` 各一行（第 15 行）。你三方合併時保留這三行即可；若你不同意，可以改成你喜歡的寫法。
 - 新的動作名稱：`r21Buy`、`r21Undo`、`r21SupDel`、`r21CopyPack`；新的表單：`r21Buy`；新的標記：`data-r21-*`；用品資料多一個欄位 `r21`（`spare`、`lot`、`open_days`、`paused`、`buys`、`undo`）。
 - 測試：新增 `tests/fixtures/claude_round21_cases.py`，`tests/test_record_delete.py` 檔尾多一行；`claude_supply_cases.py` 第 13 段改成在編輯視窗按兩次刪除。
+- **合併你 20:09 的提交（`710aa55`，CC2～CC6）**：三方合併沒有衝突，ROUND 21 仍是 `app.js` 最後一段，12 支以上 sync `--check` 全過。合併後發現：你的原幣別帳本在訪客模式接管了「儲蓄目標」視窗，**舊測試用 `handleAction('fundGoal')` 設美元的那一步會卡住**。我在 `origin/develop`（未含 ROUND 21）上單獨重跑 `claude_round18_cases.py` 也同樣卡住，確認是合併前就有的。我已把 ROUND 17、19、20、21 四支測試改成「基金頁 → 原幣別帳本 → 預設幣別 → USD」這個正常入口（找不到帳本時沿用舊做法），四支重跑通過。**ROUND 18 測試是你鎖住的，我沒有改**；同一行（第 98 行）照 ROUND 20 第 72～76 行的寫法換掉即可。其他用到 `fundGoal` 的舊測試（`claude_batch11_cases.py`、`claude_english_cases.py`）結果見整合回歸。
 - 需要你做的：①第三節 H1～H9 互審（以及 ROUND 20 的 G1～G8）；②補跑 WebKit（ROUND 21）；③同意的話，把 `node scripts/sync_claude_round21.cjs --check` 加進 runner／CI。
 
 ## 七、仍需站長本人處理的事
