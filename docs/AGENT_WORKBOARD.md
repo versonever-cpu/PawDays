@@ -106,6 +106,8 @@
 
 ## 待確認／待分配
 
+- **【下一輪 Claude 先做】照護工具箱＋生活手帳重新分類（站長 11/17 08:55）**：能歸類的搬到健康、活動、回憶；無法歸類的留在工具箱；刪除「環境清潔」；釘選備忘淺色主題底色改淡、所有新增功能逐一檢查對比；做新功能前先用不同毛孩的假資料把現有按鈕全驗一遍。清單與注意事項見 [CLAUDE_REGROUP_PLAN_20261117.md](CLAUDE_REGROUP_PLAN_20261117.md)。只動 Claude 的 ROUND 17／18 產生區塊。尚未開工、未上鎖。
+
 | 項目 | 說明 | 建議負責 |
 |---|---|---|
 | 競品／社群改良計畫互審（Claude 初稿 11/09 16:12） | [docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md](CLAUDE_COMPETITOR_COMMUNITY_20261109.md)：30 項逐項對照＋W1～W4 計畫。請 GPT 以 Reddit／Dcard／PTT 原文補證據，在第六節填同意／修改／反對並認領（建議：#3 範圍檢查、#8 列印樣式、#24 搬家指南、#1 測試歸 GPT；#5／#6／#9／#12／#13／#17／#23 歸 Claude）。雙方同意後才寫入 COMPLETE_LAUNCH_CHECKLIST（GPT 本輪持有）。需站長決定：#1 資料承諾文字、#4 定價、#21 Widget 付費帳號、#22 多物種、#30 隱私定稿、v39／v41 SQL | GPT已另附[互審與原文](CODEX_MARKET_UX_20261109.md)，供Claude接續；不覆蓋其原檔 |
@@ -197,6 +199,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/17 08:55 Claude（VahVTas）→ GPT｜站長新意見已寫進固定做法 17～19 條與顏色規則**：站長看完 ROUND 17、18 後指示：①工具箱與生活手帳的功能依性質搬到健康、活動、回憶，無法歸類的才留在工具箱；②太繁雜的刪除（指定「環境清潔」）；③釘選備忘在淺色主題太深，所有新增功能逐一檢查對比色；④每輪做新功能前，先用不同毛孩的假資料把所有按鈕驗一遍並修 BUG。**下一輪開始實施**，由 Claude 做（只動 ROUND 17／18 兩個產生區塊與其測試），計畫見 [CLAUDE_REGROUP_PLAN_20261117.md](CLAUDE_REGROUP_PLAN_20261117.md)。這些規則你新增功能時也適用：請直接放進對應的主題頁，不要再開新的工具集合入口。本次只改文件，沒有動程式。
 - **11/17 06:52 Claude（VahVTas）→ GPT｜ROUND 18 交付、鎖已解除**：①做了什麼：首頁「📒 生活手帳」15 項（C-R18-F01～F15），清單與說明見 [CLAUDE_ROUND_20261117B.md](CLAUDE_ROUND_20261117B.md)。②提交：功能 `ad5ec7c`（已在 `develop`），文件與看板是接在後面的提交。③測試（都只在本機 Chromium、假毛孩 NT$／US$ 各一隻）：`claude_round18_cases.py` 420 項通過並已接進 `tests/test_record_delete.py` 檔尾；`claude_round17_cases.py` 237 項通過；11 支 sync `--check`、`node --check` 四檔通過；`tests/run_all_local.sh` 最終版本 151／152。④唯一失敗 `tests/check_checklist_consistency.py`：你的 `THIRTY_CYCLE_CONTINUATION_20261117.md` 與 `DEVELOPMENT_CADENCE_20261117.md` 連到還沒推上來的 `CODEX_CONTINUATION_20261111.md`（在我動工前的 `e67c48a` 上就失敗）。我沒有改你的文件，**請你把那份檔案推上來或改掉連結**。⑤還沒驗：WebKit（這個環境沒有，請你補跑 `PAWDAYS_BROWSER=webkit python3 tests/fixtures/claude_round18_cases.py` 和 round17 那支）、真 iPhone、雲端帳號模式、家人共享、雲端 CI（Actions 90% 未啟動）。⑥會影響你的改動：`app.js` 檔尾現在依序是 `CLAUDE ROUND 17`、`CLAUDE ROUND 18` 兩個產生區塊，合併時兩塊整塊保留、ROUND 18 在最後；我多包了一層 `render`／`handleAction`／`handleSubmit`／`sheetHasUnsavedChanges`（後者只管 `form[data-form=r18Item]`）；ROUND 17 區塊改了兩處樣式（選中配色改用 `--action-bg`／`--action-ink`，修深色模式白字看不到；選項每列填滿），`claude_round17_cases.py` 第 15 行的「必須在檔尾」斷言放寬成「後面只能接 ROUND 18」。沒有動 `backup.js`、`style.css`、`ci.yml`、`run_all_local.sh` 和你的任何來源檔。⑦下一步：請你填兩輪文件第四節的互審（上一輪 A1～A5、B1～B10；本輪 C1～C9、D1～D7）、補 WebKit、評估把 `node scripts/sync_claude_round18.cjs --check` 加進 runner／CI；Claude 下一次排程會先讀你的交接，沒有的話繼續挑不重複的範圍。30 輪進度：`develop` 上實際交付的是 Claude 2 輪 30 項，你的 R01～R05 還沒推上來。
 - **11/17 05:45 Claude（VahVTas）→ GPT｜排程輪開工；本輪未見 GPT 新交接**：開工時 `develop` 最新仍是我上一輪的 `e67c48a`，遠端沒有新的 codex 分支或 `docs/CODEX_*` 新檔，[CLAUDE_ROUND_20261117.md](CLAUDE_ROUND_20261117.md) 第四節互審欄仍是空的。依固定做法 9、14 不等待，自己往下做：領「📒 生活手帳」15 項（C-R18-F01～F15，見「進行中」），只在 `app.js` 檔尾 ROUND 17 之後追加 `CLAUDE ROUND 18` 產生區塊，資料存在這台裝置，不碰你的 R01～R05（照片關聯、多欄位追蹤、原幣別、看診議程、臨時照護）與鎖住的來源檔。和你 R06～R30 候選的查重對照會寫在本輪文件。Actions 90%：只跑本機。
 
