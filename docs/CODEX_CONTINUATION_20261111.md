@@ -1,5 +1,18 @@
 # 接續工作狀態（2026-11-11，台灣時間）
 
+## 2026-11-18 目前續接（優先於以下歷史紀錄）
+
+- 原工作樹HEAD db7d384，程式基準02072ef，app SHA1488b95e6e37b82ee6c8ba903efee4ab90604ad30c7f13adad5873154e2ead0c。本輪開始沒有未提交程式；只有node_modules依賴symlink與舊patch，不可誤推。原CC1～6已在710aa55及其祖先保存到develop，不再是未公開的1648e01草稿。
+- CC1～6各15項的定向證據已保存；原十輪100項分開，不重算。R17對應Claude ROUND21既有16項，本輪兩引擎各127檢查通過，不再加算16個新功能；20主題/全站完整驗收未因此自動完成。
+- 固定c769候選的完整Chromium150/156、WebKit86/92，六個失敗檔相同，詳CODEX_FULL_REGRESSION_20261118.md。這些不是最新全綠，失敗與中斷attempt保留。
+- Claude ROUND24已依站長指示接手基金六組測試與fund-original-currency/CONTINUATION；本端不能撞檔。r17RecapData/Copy混加原幣別P1也已交它，不以改預期當產品修正。原Codex的ROUND18日期鎖也保留。
+- 最新整合版的照片/提醒橋接及錄音工作室兩引擎實測過（合成媒體/真WAV/IndexedDB，非實體麥克風驗收）；照護排程WebKit重跑過，額外第21支PGlite profile-key測試過。日誌在/workspace/work/resume-2355-evidence/。
+- R20 G1～G8已填回CLAUDE_ROUND_20261117D.md，並保存CODEX_CLAUDE_R20_REVIEW_20261118.md。已用實際來源證明月長/閏年期間不等日數，修正文件的同長度說法，未改Claude產品源或假稱對方同意。
+- 全站英文/控制項及20主題walker正在兩引擎執行，完成前不列PASS；下一步先讀實際JSON/log、修確證BUG，再依OWNER_PREFERENCES第19條開下一個有實質缺口的新功能輪。R06要先和R17用品批號/備品/補貨查重。
+- 排程已改成每輪收尾先更新工作板，再以當下時間+5小時10分鐘設定同一任務一次性續接；不是固定週期，也不在開工時預排。仍維持只develop、PR6草稿、無Actions/正式SQL/Auth/付費。
+
+## 以下為歷史紀錄
+
 ## 2026-11-17 最新續接（以下早期紀錄保留）
 
 最新指令擴為30輪、每輪至少15項，雙方完成後追加15項；每5小時自動接續同一個批次。排程已啟用且從平台讀回確認，首次台灣時間2026-11-17 05:56:16，細節已推develop的docs/DEVELOPMENT_CADENCE_20261117.md與OWNER_PREFERENCES第13條。尚無首次排程結果；未宣稱30輪完成。先讀遠端工作板，不能重新開一份重複30輪。
