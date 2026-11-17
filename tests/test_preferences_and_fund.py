@@ -11,6 +11,17 @@ from fixtures.document_browser_cases import run_document_browser_cases
 from fixtures.voice_history_cases import run_voice_history_cases
 from fixtures.care_workbench_cases import run_care_workbench_cases
 from fixtures.market_ux_cases import run_market_ux_cases
+from fixtures.tracking_review_cases import run_tracking_review_cases
+from fixtures.tracking_statistics_cases import run_tracking_statistics_cases
+from fixtures.p4_choice_workbench_cases import run_p4_choice_workbench_cases
+from fixtures.ten_doses_cases import run_ten_doses_cases
+from fixtures.ten_receipts_cases import run_ten_receipts_cases
+from fixtures.ten_activity_cases import run_activity_cases
+from fixtures.ten_ledger_cases import run_ledger_cases
+from fixtures.ten_calendarfile_cases import run_ten_calendarfile_cases
+from fixtures.ten_mapping_cases import run_ten_mapping_cases
+from fixtures.ten_profilepack_cases import run_ten_profilepack_cases
+from fixtures.ten_coverage_cases import run_ten_coverage_cases
 from fixtures.fund_savings_cases import run_fund_savings_cases
 from fixtures.fund_week_cases import run_fund_week_cases
 ROOT=Path(__file__).resolve().parents[1]
@@ -61,6 +72,28 @@ with sync_playwright() as pw:
     run_voice_history_cases(pw, ROOT)
     run_care_workbench_cases(pw, ROOT)
     run_market_ux_cases(pw, ROOT)
+    run_tracking_review_cases(pw, ROOT)
+    run_tracking_statistics_cases(pw, ROOT)
+    run_p4_choice_workbench_cases(pw, ROOT)
+    run_ten_doses_cases(pw, ROOT)
+    run_ten_receipts_cases(pw, ROOT)
+    run_activity_cases(pw, ROOT)
+    run_ledger_cases(pw, ROOT)
+    run_ten_calendarfile_cases(pw, ROOT)
+    run_ten_mapping_cases(pw, ROOT)
+    run_ten_profilepack_cases(pw, ROOT)
+    run_ten_coverage_cases(pw, ROOT)
     run_fund_savings_cases(pw, ROOT)
     run_fund_week_cases(pw, ROOT)
 print('PASS: independent anniversary intent/calendar, tracker visibility/order and exact scoped fund summary')
+
+# Continuation acceptance uses the same two existing browser-engine entries.
+from fixtures.fund_original_currency_cases import run_fund_original_currency_cases
+from fixtures.visit_agenda_cases import run_visit_agenda_cases
+from fixtures.temporary_care_cases import run_temporary_care_cases
+from fixtures.agenda_reminder_bridge_cases import run_agenda_reminder_bridge_cases
+with sync_playwright() as pw:
+    run_fund_original_currency_cases(pw, ROOT)
+    run_visit_agenda_cases(pw, ROOT)
+    run_temporary_care_cases(pw, ROOT)
+    run_agenda_reminder_bridge_cases(pw, ROOT)

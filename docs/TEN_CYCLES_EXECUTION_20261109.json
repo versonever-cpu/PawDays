@@ -1,0 +1,912 @@
+{
+  "schema": "pawdays-development-execution-supplement-v1",
+  "id": "TC-20261109",
+  "cycle_count": 10,
+  "feature_count": 100,
+  "scope": "Local review and export tools; no business-record mutation, cloud import or medical judgement. Targeted and final integrated evidence are separate.",
+  "report": "docs/CODEX_TEN_CYCLES_20261109.md",
+  "evidence": "docs/CODEX_TEN_CYCLES_EVIDENCE_20261109.json",
+  "canonical_tasks_unchanged": 177,
+  "features": [
+    {
+      "id": "TC1-01",
+      "cycle": 1,
+      "title": "從有效IndexedDB讀取單一毛孩快照，顯示項目／紀錄量",
+      "acceptance": "不讀其他毛孩；來源損壞不修補、不清除",
+      "source": "features/care-workbench-tracking.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC1-02",
+      "cycle": 1,
+      "title": "跨多追蹤項目選取，已停用項目另行顯示",
+      "acceptance": "個別勾選、明確包含已停用；不偷偷合併定義",
+      "source": "features/care-workbench-tracking.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC1-03",
+      "cycle": 1,
+      "title": "依歷史數量／開關／短文／時間填法篩選",
+      "acceptance": "依每筆當時版本，保留明確0與否",
+      "source": "features/care-workbench-tracking.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC1-04",
+      "cycle": 1,
+      "title": "全歷史／目前版本／指定版本檢視",
+      "acceptance": "同項目mL改L後仍保留原版本單位，不換算",
+      "source": "features/care-workbench-tracking.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC1-05",
+      "cycle": 1,
+      "title": "1～366日含首尾區間及7／30／90日快捷",
+      "acceptance": "反向或過長保留輸入，原記錄日期不被UTC改日",
+      "source": "features/care-workbench-tracking.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC1-06",
+      "cycle": 1,
+      "title": "逐字名稱與原值搜尋、大小寫及備註隱私選擇",
+      "acceptance": "備註預設不搜尋／顯示／輸出；不修改使用者原文",
+      "source": "features/care-workbench-tracking.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC1-07",
+      "cycle": 1,
+      "title": "原單位數值上下限篩選",
+      "acceptance": "混合單位須先選一種；0有效、反向／科學記號明示錯誤",
+      "source": "features/care-workbench-tracking.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC1-08",
+      "cycle": 1,
+      "title": "明確是／否及已撤回紀錄檢視",
+      "acceptance": "false與未記錄不同；撤回狀態只讀不恢復",
+      "source": "features/care-workbench-tracking.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC1-09",
+      "cycle": 1,
+      "title": "新到舊、舊到新、項目、原日期穩定排列",
+      "acceptance": "原時區時刻／UTC時間戳同時保留，相同時間以原ID穩定排序",
+      "source": "features/care-workbench-tracking.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC1-10",
+      "cycle": 1,
+      "title": "全部符合項的CSV／JSON快照與分享欄位選擇",
+      "acceptance": "真預覽＋使用者點下載；名字／ID／備註預設不輸出；公式字串防護",
+      "source": "features/care-workbench-tracking.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC2-01",
+      "cycle": 2,
+      "title": "同版本與原單位的數值摘要",
+      "acceptance": "count／sum／mean／median／min／max；0.1+0.2=0.3，0保留",
+      "source": "features/care-workbench-statistics.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC2-02",
+      "cycle": 2,
+      "title": "日／週／月曆彙整數值",
+      "acceptance": "週一開週，按原記錄日；版本與mL／L不混算",
+      "source": "features/care-workbench-statistics.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC2-03",
+      "cycle": 2,
+      "title": "前一個等長區間比較",
+      "acceptance": "7日對前7日；沒有前期平均維持null，不用0猜測或算百分比",
+      "source": "features/care-workbench-statistics.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC2-04",
+      "cycle": 2,
+      "title": "逐日紀錄量與空白日期",
+      "acceptance": "7日中6日有紀錄，空白日標No entries，不當成健康正常或數值0",
+      "source": "features/care-workbench-statistics.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC2-05",
+      "cycle": 2,
+      "title": "明確是／否的項目分布",
+      "acceptance": "是1／否1，未記錄不是false，撤回不列入",
+      "source": "features/care-workbench-statistics.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC2-06",
+      "cycle": 2,
+      "title": "原文值頻率與明確分享開關",
+      "acceptance": "預設只輸出筆數，原文字值需選擇；不執行script原文",
+      "source": "features/care-workbench-statistics.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC2-07",
+      "cycle": 2,
+      "title": "原時區事件／時間項目時段分布",
+      "acceptance": "每1／3／6小時、原事件19:30與時間值23:15，不能改按UTC小時",
+      "source": "features/care-workbench-statistics.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC2-08",
+      "cycle": 2,
+      "title": "歷史定義、填法與單位對照",
+      "acceptance": "同項目數量改開關後分版本，舊值不被新型別改寫",
+      "source": "features/care-workbench-statistics.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC2-09",
+      "cycle": 2,
+      "title": "星期分布與實際可用日期數",
+      "acceptance": "各星期日期數／有紀錄天數／筆數分開，不當成依從性或健康分數",
+      "source": "features/care-workbench-statistics.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC2-10",
+      "cycle": 2,
+      "title": "九種CSV摘要表與完整JSON",
+      "acceptance": "每表真下載逐列比對；名字分享同時作用於CSV／JSON；原備註排除",
+      "source": "features/care-workbench-statistics.js",
+      "report": "docs/CODEX_TWO_CYCLES_20261109.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC3-01",
+      "cycle": 3,
+      "title": "指定原定日期範圍、7／30日捷徑及已停用藥品選取",
+      "acceptance": "起訖反向拒絕，原欄位保留；不從排程推算漏給",
+      "source": "features/care-workbench-doses.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC3-02",
+      "cycle": 3,
+      "title": "逐筆原狀態與各藥品、逐日狀態矩陣",
+      "acceptance": "given／skipped／未知保留不同值，不算服藥遵從率",
+      "source": "features/care-workbench-doses.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC3-03",
+      "cycle": 3,
+      "title": "使用明確UTC時差比較原定時刻與實際給藥時間",
+      "acceptance": "+480下10／45分鐘；0時差下-470分鐘；超出±840拒絕",
+      "source": "features/care-workbench-doses.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC3-04",
+      "cycle": 3,
+      "title": "跨原定日期的實際時間檢視",
+      "acceptance": "原定11/4 23:30與實際11/5 00:15同列，不改原記錄",
+      "source": "features/care-workbench-doses.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC3-05",
+      "cycle": 3,
+      "title": "實際時間完整度檢視",
+      "acceptance": "明確／未填／格式錯誤分開；created_at不充當given_at",
+      "source": "features/care-workbench-doses.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC3-06",
+      "cycle": 3,
+      "title": "同藥品同時段多筆候選",
+      "acceptance": "同時段兩筆均保留，只列候選，不合併、刪除或作劑量決定",
+      "source": "features/care-workbench-doses.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC3-07",
+      "cycle": 3,
+      "title": "正負分鐘差範圍篩選",
+      "acceptance": "0有效，反向上下限與科學記號拒絕，最多六位小數",
+      "source": "features/care-workbench-doses.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC3-08",
+      "cycle": 3,
+      "title": "來源欄位問題清冊及未連結藥品選項",
+      "acceptance": "異常日期、時刻、狀態、重複ID及未連結項目不補猜；另一毛孩名字不外洩",
+      "source": "features/care-workbench-doses.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC3-09",
+      "cycle": 3,
+      "title": "可見欄位搜尋與隱私選擇",
+      "acceptance": "備註、記錄者稱呼、原輸入用法、來源ID及毛孩名字各自勾選；未勾選不搜尋或輸出",
+      "source": "features/care-workbench-doses.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC3-10",
+      "cycle": 3,
+      "title": "四種穩定排序、五種CSV表及完整JSON下載",
+      "acceptance": "原值可檢視；CSV公式字串防護；輸入／來源變更撤銷舊下載；原資料與持久化不變",
+      "source": "features/care-workbench-doses.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC4-01",
+      "cycle": 4,
+      "title": "原收據與已載入健康紀錄連結檢查",
+      "acceptance": "相符／逐欄變更／未載入／重複健康ID分開，不修補連結",
+      "source": "features/care-workbench-receipts.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC4-02",
+      "cycle": 4,
+      "title": "收據支援欄位的前後差異表",
+      "acceptance": "note差異預設只顯示欄位，不輸出內容；勾選才顯示原值",
+      "source": "features/care-workbench-receipts.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC4-03",
+      "cycle": 4,
+      "title": "同健康ID由多照護項目引用的清冊",
+      "acceptance": "原收據的引用數可見，不把同一筆自動指派給某一項",
+      "source": "features/care-workbench-receipts.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC4-04",
+      "cycle": 4,
+      "title": "期別、設定次數與目前／完成前排程核對",
+      "acceptance": "保留next_due、last_done、paused及固定原點；不執行撤銷",
+      "source": "features/care-workbench-receipts.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC4-05",
+      "cycle": 4,
+      "title": "舊日期標記與文件化預設次數",
+      "acceptance": "沒有收據只保留舊完成日期；舊repeat_times缺值有效預設1，不偽造新收據",
+      "source": "features/care-workbench-receipts.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC4-06",
+      "cycle": 4,
+      "title": "不支援版本、重複或超界次序、日期問題清冊",
+      "acceptance": "未支援版本的收據數保持未知；重複slot不被當作正常兩次完成",
+      "source": "features/care-workbench-receipts.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC4-07",
+      "cycle": 4,
+      "title": "嵌入其他毛孩快照的隔離",
+      "acceptance": "顯示排除原因；即使開啟ID／備註也不輸出其ID、日期及秘密內容",
+      "source": "features/care-workbench-receipts.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC4-08",
+      "cycle": 4,
+      "title": "未連結照護式備註候選（明確勾選）",
+      "acceptance": "不按標題自動連結；候選未確認照護關係，不套用照護／類型篩選，介面明示",
+      "source": "features/care-workbench-receipts.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC4-09",
+      "cycle": 4,
+      "title": "完成日期、連結狀態、類型、問題、大小寫與隱私篩選",
+      "acceptance": "個別狀態筆數核對；中文原標題不翻譯；原備註與ID不默認加入搜尋",
+      "source": "features/care-workbench-receipts.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC4-10",
+      "cycle": 4,
+      "title": "三種排序、六種CSV表及完整JSON下載",
+      "acceptance": "真實下載與預覽一致、CSV公式防護、來源變更使下載失效、原資料不變",
+      "source": "features/care-workbench-receipts.js",
+      "report": "docs/CODEX_TEN_CYCLES_03_04.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC5-01",
+      "cycle": 5,
+      "title": "UTC或目前裝置曆日／小時分組，保留原時間戳",
+      "acceptance": "UTC跨日的23:50，台灣裝置歸次日07:50",
+      "source": "features/care-workbench-activity.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC5-02",
+      "cycle": 5,
+      "title": "記錄時長上下限、類型及未知時長的明確選擇",
+      "acceptance": "0秒有效；未知不被當成0或字串數字",
+      "source": "features/care-workbench-activity.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC5-03",
+      "cycle": 5,
+      "title": "原時長與起訖差並列核對",
+      "acceptance": "1800秒起訖差、1200秒記錄、600秒未記時差，不自動修正",
+      "source": "features/care-workbench-activity.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC5-04",
+      "cycle": 5,
+      "title": "跨日期活動清冊",
+      "acceptance": "UTC跨日與目前裝置日期不同時不偷偷分配秒數到兩天",
+      "source": "features/care-workbench-activity.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC5-05",
+      "cycle": 5,
+      "title": "起訖重疊候選",
+      "acceptance": "兩個保存區間重疊600秒，只列候選、不合併或作健康判斷",
+      "source": "features/care-workbench-activity.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC5-06",
+      "cycle": 5,
+      "title": "時長區段分布",
+      "acceptance": "明確0、至15／30／60分鐘、超過60分鐘及未知分開",
+      "source": "features/care-workbench-activity.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC5-07",
+      "cycle": 5,
+      "title": "開始小時分布",
+      "acceptance": "依使用者所選UTC／目前裝置，不把時鐘來源隱藏",
+      "source": "features/care-workbench-activity.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC5-08",
+      "cycle": 5,
+      "title": "逐日與週一開週的已知／未知時長報表",
+      "acceptance": "空白日無值；未知單位不加入已知總時長",
+      "source": "features/care-workbench-activity.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC5-09",
+      "cycle": 5,
+      "title": "按類型的同長前期比較",
+      "acceptance": "只比較實際紀錄量與已知秒數，無資料保留null",
+      "source": "features/care-workbench-activity.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC5-10",
+      "cycle": 5,
+      "title": "九種CSV表與完整JSON、備註／ID隱私選擇",
+      "acceptance": "真下載、公式字串防護、原備註預設不搜尋或輸出",
+      "source": "features/care-workbench-activity.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC6-01",
+      "cycle": 6,
+      "title": "指定期間的實際帳本與目前幣別來源說明",
+      "acceptance": "無幣別的舊資料用目前毛孩帳本幣別，不宣稱復原未保存的歷史幣別",
+      "source": "features/care-workbench-ledger.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC6-02",
+      "cycle": 6,
+      "title": "由先前紀錄計算期初，來源不明則保留未知",
+      "acceptance": "先前金額格式錯誤，不當成0或偽造已知餘額",
+      "source": "features/care-workbench-ledger.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC6-03",
+      "cycle": 6,
+      "title": "完整帳本逐筆餘額、篩選明細不改算餘額",
+      "acceptance": "只顯示支出時，仍包含隱藏存入對餘額的影響",
+      "source": "features/care-workbench-ledger.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC6-04",
+      "cycle": 6,
+      "title": "每日期末餘額與當日有效／待核對量",
+      "acceptance": "沒交易日延續已知餘額；來源未知後不宣稱已知",
+      "source": "features/care-workbench-ledger.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC6-05",
+      "cycle": 6,
+      "title": "週／月完整金流表",
+      "acceptance": "逐組列入存入、支出、淨額與不可用欄位數",
+      "source": "features/care-workbench-ledger.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC6-06",
+      "cycle": 6,
+      "title": "有效支出原分類與占比",
+      "acceptance": "不因名字改變改寫歷史；占比下捨兩位小數，可能不加到100%",
+      "source": "features/care-workbench-ledger.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC6-07",
+      "cycle": 6,
+      "title": "同金額／同分類跨日期模式候選",
+      "acceptance": "報最早／最後、不同日期數與日期間隔，不建立自動扣款",
+      "source": "features/care-workbench-ledger.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC6-08",
+      "cycle": 6,
+      "title": "其他幣別隔離清冊",
+      "acceptance": "EUR保留原最小單位，完全不加進USD帳本或換算",
+      "source": "features/care-workbench-ledger.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC6-09",
+      "cycle": 6,
+      "title": "自填外部期末餘額的精確算術核對",
+      "acceptance": "72.00對7200最小單位差0；0及負數有效，非銀行驗證",
+      "source": "features/care-workbench-ledger.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC6-10",
+      "cycle": 6,
+      "title": "七種CSV表與完整JSON、精確大數／負數輸出",
+      "acceptance": "大於JS安全整數的總額不流失；可信衍生負數不錯加公式引號，原備註仍防公式",
+      "source": "features/care-workbench-ledger.js",
+      "report": "docs/CODEX_TEN_CYCLES_05_06.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC7-01",
+      "cycle": 7,
+      "title": "以真實檔案欄位選擇本機 ICS，限制 1 byte–1 MB、有效 UTF-8",
+      "acceptance": "未選、錯誤副檔名、非法 UTF-8、超量檔案有可修正錯誤",
+      "source": "features/care-workbench-calendarfile.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC7-02",
+      "cycle": 7,
+      "title": "讀取折行及跳脫文字，分辨全天、未指定時區、UTC、具名時區",
+      "acceptance": "六事件樣本含五種時間結果，保留原日期／時刻，不轉換具名時區",
+      "source": "features/care-workbench-calendarfile.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC7-03",
+      "cycle": 7,
+      "title": "依原始日期起訖篩選，明確決定是否保留無效日期",
+      "acceptance": "反向日期保留輸入並提示；無效 2/30 不被猜成另一日期",
+      "source": "features/care-workbench-calendarfile.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC7-04",
+      "cycle": 7,
+      "title": "原事件狀態與時間表示篩選",
+      "acceptance": "CANCELLED、CONFIRMED、TENTATIVE 與每種時間表示都有實際選擇",
+      "source": "features/care-workbench-calendarfile.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC7-05",
+      "cycle": 7,
+      "title": "相同 UID＋RECURRENCE-ID＋TZID 候選清冊",
+      "acceptance": "序號 0／1 保留；不同例外日期不當作重複；不自動刪除",
+      "source": "features/care-workbench-calendarfile.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC7-06",
+      "cycle": 7,
+      "title": "僅看重複規則／例外事件，保留 RRULE 不展開",
+      "acceptance": "月底／DST 不猜測，不宣稱匯入第三方日曆",
+      "source": "features/care-workbench-calendarfile.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC7-07",
+      "cycle": 7,
+      "title": "提醒數量與明確選擇後的觸發／動作資訊",
+      "acceptance": "-PT15M 只顯示原字串，不播放、排程或發送提醒",
+      "source": "features/care-workbench-calendarfile.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC7-08",
+      "cycle": 7,
+      "title": "描述／地點／網址及 UID／時區分別選擇公開",
+      "acceptance": "預設輸出排除私人描述、網址、UID；網址不聯網，腳本只為文字",
+      "source": "features/care-workbench-calendarfile.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC7-09",
+      "cycle": 7,
+      "title": "可見欄位搜尋、原檔／日期／標題排序及格式問題清冊",
+      "acceptance": "缺 UID、無效序號、反向／相同結束、日期種類不合、P1DT 均有問題碼",
+      "source": "features/care-workbench-calendarfile.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC7-10",
+      "cycle": 7,
+      "title": "真正按下 CSV／JSON 下載、重設與撤銷過期讀取",
+      "acceptance": "CSV 公式防護；晚到失敗不能清掉更新後的成功結果；原始紀錄不變",
+      "source": "features/care-workbench-calendarfile.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC8-01",
+      "cycle": 8,
+      "title": "選擇 CSV 並以逗號／分號／Tab 明確讀取表頭",
+      "acceptance": "真實檔案輸入；副檔名、UTF-8、引號、欄數錯誤可修正",
+      "source": "features/care-workbench-mapping.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC8-02",
+      "cycle": 8,
+      "title": "以欄位索引手動對照日期、數值及可選備註",
+      "acceptance": "不猜來源欄位；檔案／分隔符號變更後必須重讀",
+      "source": "features/care-workbench-mapping.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC8-03",
+      "cycle": 8,
+      "title": "明確選擇四種日期格式",
+      "acceptance": "01/02/2026 分別按 DD/MM 與 MM/DD 產生不同預演結果",
+      "source": "features/care-workbench-mapping.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC8-04",
+      "cycle": 8,
+      "title": "選擇小數點或逗號小數，不接受科學記號／千分位",
+      "acceptance": "分號 CSV 的 1,25 精確得到 125 最小單位",
+      "source": "features/care-workbench-mapping.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC8-05",
+      "cycle": 8,
+      "title": "體重 kg／g 正規化及範圍／精度驗證",
+      "acceptance": "4200g 為 4.2kg；0.01kg／499.99kg 可用；500kg、0.001kg、1.001kg 與非 10g 整數倍拒絕，直接共用 App 的 parseWeight 驗證",
+      "source": "features/care-workbench-mapping.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC8-06",
+      "cycle": 8,
+      "title": "基金資料方向固定值或來源欄對照",
+      "acceptance": "expense／deposit 可選；其他字串拒絕，不直接入帳",
+      "source": "features/care-workbench-mapping.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC8-07",
+      "cycle": 8,
+      "title": "幣別明確確認、來源幣別欄核對、最小單位精度",
+      "acceptance": "USD 1.234 拒絕；直接共用 App 的 fundAmountMinor 上限（999999999），超出一美分即拒絕；來源 TWD 不混加 USD，不換匯",
+      "source": "features/care-workbench-mapping.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC8-08",
+      "cycle": 8,
+      "title": "同檔與既有資料的相似候選",
+      "acceptance": "同日期／數值及種類只列候選，ID 預設不輸出、不合併",
+      "source": "features/care-workbench-mapping.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC8-09",
+      "cycle": 8,
+      "title": "全部／格式可用／需修正／候選篩選及可見內容搜尋",
+      "acceptance": "未選備註不能搜尋隱藏備註；未對照欄位永不輸出",
+      "source": "features/care-workbench-mapping.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC8-10",
+      "cycle": 8,
+      "title": "備註／拒絕原值／候選 ID／毛孩名分別選擇，下載 CSV／JSON",
+      "acceptance": "公式防護、更新檔案撤銷舊結果、晚到讀取錯誤與來源改動防護",
+      "source": "features/care-workbench-mapping.js",
+      "report": "docs/CODEX_TEN_CYCLES_07_08.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC9-01",
+      "cycle": 9,
+      "title": "八類資料逐項選擇的私人分享稿",
+      "acceptance": "逐一操作每個類別；預設只有識別、原日期及有來源年齡",
+      "source": "features/care-workbench-profilepack.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC9-02",
+      "cycle": 9,
+      "title": "基本識別、照顧者、就醫資料三個範圍預設",
+      "acceptance": "三個按鈕改變已選欄位；不修改毛孩原資料",
+      "source": "features/care-workbench-profilepack.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC9-03",
+      "cycle": 9,
+      "title": "任選參考日的完整曆月年齡",
+      "acceptance": "原生日 2018-03-01，2026-11-09 為 104 個月；未來日期保留輸入並阻擋輸出",
+      "source": "features/care-workbench-profilepack.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC9-04",
+      "cycle": 9,
+      "title": "保存的估計年齡與精度、來源日期",
+      "acceptance": "18 個月／2026-10-09 在 11/09 為約 19 個月；不捏造生日",
+      "source": "features/care-workbench-profilepack.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC9-05",
+      "cycle": 9,
+      "title": "紀念日期封存年齡",
+      "acceptance": "原停止日 2025-02-15 優先作年齡終點，為 83 個月，之後日期不再增加",
+      "source": "features/care-workbench-profilepack.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC9-06",
+      "cycle": 9,
+      "title": "只搜尋已選欄位的分享篩選",
+      "acceptance": "搜尋私人電話不會把未選電話加入；無符合欄位時不可下載",
+      "source": "features/care-workbench-profilepack.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC9-07",
+      "cycle": 9,
+      "title": "私人聯絡／晶片分別授權與來源標記",
+      "acceptance": "兩處晶片原值分開保留；原未結紮 false 明確為 No；未知不變成 false",
+      "source": "features/care-workbench-profilepack.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC9-08",
+      "cycle": 9,
+      "title": "照護／聯絡／識別三種閱讀順序與未填欄位選擇",
+      "acceptance": "每個順序選項實際操作，明確區別未填／已填",
+      "source": "features/care-workbench-profilepack.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC9-09",
+      "cycle": 9,
+      "title": "僅本次、不寫回資料的分享留言與包含開關",
+      "acceptance": "輸入 script 和試算表公式字串，預設排除、明確選入後才分享",
+      "source": "features/care-workbench-profilepack.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC9-10",
+      "cycle": 9,
+      "title": "TXT、CSV、JSON、可列印 HTML 四份真正下載檔",
+      "acceptance": "HTML 跳脫 script；CSV 防公式；唯讀原始資料、來源變更時撤銷下載",
+      "source": "features/care-workbench-profilepack.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC10-01",
+      "cycle": 10,
+      "title": "五種元件可選的本機用量快照",
+      "acceptance": "明確按下讀取才檢查；空選擇阻擋；不建立原本不存在的 IndexedDB",
+      "source": "features/care-workbench-coverage.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC10-02",
+      "cycle": 10,
+      "title": "每種文字紀錄筆數與 UTF-8 快照位元組估計",
+      "acceptance": "目前毛孩內容與全裝置純筆數分開；其他毛孩內容不輸出",
+      "source": "features/care-workbench-coverage.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC10-03",
+      "cycle": 10,
+      "title": "本機照片舊 Blob／新版 bytes 的存在與大小核對",
+      "acceptance": "同時放入兩種真正 IndexedDB 表示與遺失原檔，不改寫儲存格式",
+      "source": "features/care-workbench-coverage.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC10-04",
+      "cycle": 10,
+      "title": "文件原檔遺失、0 位元組、大小及宣告類型不符清冊",
+      "acceptance": "5 份偽文件包含 present、missing、empty、size/type mismatch；讀不到不當成 0",
+      "source": "features/care-workbench-coverage.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC10-05",
+      "cycle": 10,
+      "title": "目前帳號與毛孩的錄音用量及 ZIP 排除提示",
+      "acceptance": "新 bytes 與舊 Blob 錄音都能計量；另一毛孩、另一 scope 及無歸屬錄音不被猜配或刪除",
+      "source": "features/care-workbench-coverage.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC10-06",
+      "cycle": 10,
+      "title": "自訂追蹤正式快照的定義／紀錄／撤回數",
+      "acceptance": "直接唯讀 scopes，不用可能清理孤立資料的管理 API；不輸出重試收據",
+      "source": "features/care-workbench-coverage.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC10-07",
+      "cycle": 10,
+      "title": "原有 ZIP／純文字 JSON／一般 CSV 的五元件涵蓋矩陣",
+      "acceptance": "三格式選單實際切換；照片、文件與追蹤只有 ZIP 相應區塊承載，錄音皆排除",
+      "source": "features/care-workbench-coverage.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC10-08",
+      "cycle": 10,
+      "title": "裝置筆數限制與目前毛孩照片／文件 50 MB 比較",
+      "acceptance": "有遺失原檔即為未能判定；明確說明不是整台裝置備份驗收",
+      "source": "features/care-workbench-coverage.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC10-09",
+      "cycle": 10,
+      "title": "類型、需核對項目、文字搜尋及私人原檔名／ID 授權",
+      "acceptance": "預設報告不含名稱或 ID；搜尋不會解開隱私選擇；CSV 原名稱防公式",
+      "source": "features/care-workbench-coverage.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    },
+    {
+      "id": "TC10-10",
+      "cycle": 10,
+      "title": "五種 CSV 表與 JSON 報告、來源新鮮度檢查",
+      "acceptance": "真正下載；大小改變或元件改選後不得輸出舊報告；延遲讀取後欄位變更不讓按鈕永久停用",
+      "source": "features/care-workbench-coverage.js",
+      "report": "docs/CODEX_TEN_CYCLES_09_10.md",
+      "status": "implemented; targeted acceptance in progress; final frozen run pending"
+    }
+  ]
+}

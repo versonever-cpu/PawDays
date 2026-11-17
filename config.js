@@ -4,5 +4,5 @@ window.PAWDAYS_CONFIG = {
   "emailOtpEnabled": false,
   "googleLoginEnabled": true,
   "googleClientId": "1078582386568-plllbj0ju8cjindglfmc93j4ahlbepmd.apps.googleusercontent.com",
-  "googleLinkEnabled": false
+  "googleLinkEnabled": true
 };

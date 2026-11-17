@@ -73,7 +73,14 @@ def run_inspector_cases(pw,root):
         p.evaluate("File.prototype.arrayBuffer=__wbFileRead;meta.currentPet='wb-a';render()")
         open_tool(p,'inspector');choose('file-a',primary);build();check_workbench_ui(p,root)
         assert p.evaluate('JSON.stringify(meta.state)===__wbOriginal && localStorage.getItem(STORE_KEY)===__wbStored')
-        action('launcher').click();expect(p.locator('[data-wb-tool]')).to_have_count(5);p.locator('[data-wb-tool=inspector]').click();action('build').click();expect(p.locator('[data-wb-error]')).to_contain_text('1 byte to 1 MB');choose('file-a',primary);build();p.locator('.modal').evaluate('n=>n.scrollTop=0')
+        action('launcher').click()
+        # The original five tools remain available alongside the ten added tools.
+        # Check identities and uniqueness, rather than an obsolete count alone.
+        expected_tools={'medication','care','fund','quality','inspector','tracking','statistics','doses','receipts','activity','ledger','calendarfile','mapping','profilepack','coverage'}
+        expect(p.locator('[data-wb-tool]')).to_have_count(len(expected_tools))
+        actual_tools=p.locator('[data-wb-tool]').evaluate_all("nodes=>nodes.map(n=>n.dataset.wbTool)")
+        assert len(actual_tools)==len(set(actual_tools)) and set(actual_tools)==expected_tools,actual_tools
+        p.locator('[data-wb-tool=inspector]').click();action('build').click();expect(p.locator('[data-wb-error]')).to_contain_text('1 byte to 1 MB');choose('file-a',primary);build();p.locator('.modal').evaluate('n=>n.scrollTop=0')
 
         assert not errors,errors
         print('PASS cycle 5: ten local inspector features, CSV/BOM/JSON, filters/columns, unique-key differences, literal formulas, bounds, async races, real downloads and no writes',flush=True)

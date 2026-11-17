@@ -7,6 +7,26 @@ const MC_BUCKET='pawdays-documents',MC_SOON_DAYS=30;
 const mcState={docs:new Map(),loading:new Set(),failed:new Set()};
 function mcScope(){return JSON.stringify([meta.mode,meta.user?.id||null])}
 function mcReport(e){try{insightReport(e)}catch{}}
+/* Bind private async work to the account, pet and user-opened view that started it. */
+function mcOrigin(pet=currentPet()){mcPrunePrivateScope();return {scope:mcScope(),epoch:mcState.epoch,owner:meta.user?.id||null,pet:pet?.id||null,view:meta.customViewSeq||0,tab:meta.tab}}
+function mcSameIdentity(o){return !!o&&meta.mode==='cloud'&&mcScope()===o.scope&&mcState.epoch===o.epoch&&(currentPet()?.id||null)===o.pet}
+function mcSameView(o){return mcSameIdentity(o)&&(meta.customViewSeq||0)===o.view&&meta.tab===o.tab}
+function mcFormStamp(form){return JSON.stringify([...form.querySelectorAll('input,select,textarea')].map(n=>[n.name,n.type==='file'?[...n.files].map(f=>[f.name,f.size,f.lastModified]):n.type==='checkbox'||n.type==='radio'?n.checked:n.value]))}
+function mcFormAlive(o,form){return mcSameView(o)&&form.isConnected&&document.querySelector('.modal')?.contains(form)&&mcFormStamp(form)===o.stamp&&(!o.file||form.querySelector('[name=doc_file]')?.files?.[0]===o.file)}
+function mcAssertForm(o,form){if(!mcFormAlive(o,form))throw Error(uiCopy('帳號、毛孩、畫面或輸入已變更，請重新開啟文件表單。','The account, pet, view or inputs changed. Reopen the document form.'))}
+function mcPrunePrivateScope(){const scope=mcScope();if(mcState.scope!==scope){mcState.docs.clear();mcState.loading.clear();mcState.failed.clear();mcState.scope=scope;mcState.epoch=(mcState.epoch||0)+1}}
+function mcRemoved(result){return !result?.error&&Array.isArray(result?.data)&&result.data.length>0}
+function mcDocumentModal(title,html){const result=modal(title,html),sheet=document.querySelector('.modal');if(sheet)sheet._mcDocumentOrigin=mcOrigin();return result}
+function mcDoseFingerprint(t){return JSON.stringify([t.m.id,t.date,t.slot,t.log.id,t.log.status,t.log.owner_id??null,t.log.pet_id,t.log.medication_id,t.log.dose_on,t.log.dose_time??'',t.log.recorded_by??null,t.log.given_at??null,t.log.created_at??null,t.log.updated_at??null,t.log.revision??null])}
+function mcReturnDose(intent){
+ if(!mcSameIdentity(intent?.origin)||intent.viewKey!==taskViewKey()||intent.origin.tab!==meta.tab)return;
+ let root=document.getElementById('screen');
+ if(intent.sheet){todayTasksModal(intent.session);root=document.querySelector('.modal');}if(intent.expanded&&root.querySelector('[data-completed]'))root.querySelector('[data-completed]').open=true;root.scrollTop=intent.scroll;
+ const target=[...root.querySelectorAll('[data-action]')].find(n=>n.dataset.action===intent.action&&n.dataset.id===intent.id&&(n.dataset.slot||'')===(intent.slot||''));
+ if(target){const visible=target.closest('details:not([open])')?.querySelector('summary')||target;visible.focus({preventScroll:true});const r=visible.getBoundingClientRect(),bounds=root.getBoundingClientRect();if(r.top<bounds.top+60||r.bottom>bounds.bottom)visible.scrollIntoView({block:'nearest'});}
+}
+function mcKeepDose(){const sheet=document.querySelector('.modal'),intent=sheet?._mcDoseIntent;close();if(intent)mcReturnDose(intent)}
+
 function mcDaysTo(date){return dayNumber(date)-dayNumber(localDate())}
 function mcDueText(date){const n=mcDaysTo(date);return n<0?uiCopy('已過期 '+(-n)+' 天','Expired '+(-n)+' days ago'):n===0?uiCopy('今天到期','Expires today'):uiCopy(n+' 天後到期','Expires in '+n+' days')}
 function mcHHMM(iso){const d=new Date(iso);return Number.isNaN(d.getTime())?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
@@ -32,8 +52,9 @@ function mcExpiring(pet=currentPet()){const limit=addDays(localDate(),MC_SOON_DA
 /* 3. Cloud documents (v35): private bucket + owner-only table. Shared pets show only to their owner. */
 async function mcLoadDocs(pet,force=false){
  if(meta.mode!=='cloud'||!meta.user||!pet)return [];
- const key=mcScope()+'|'+pet.id;if(!force&&mcState.docs.has(key))return mcState.docs.get(key);
- const c=await getClient();const {data,error}=await c.from('pet_documents').select('*').eq('pet_id',pet.id).eq('owner_id',meta.user.id).order('created_at',{ascending:false});
+ const origin=mcOrigin(pet);mcPrunePrivateScope();const key=origin.scope+'|'+pet.id;if(!force&&mcState.docs.has(key))return mcState.docs.get(key);
+ const c=await getClient();if(!mcSameIdentity(origin))return [];const {data,error}=await c.from('pet_documents').select('*').eq('pet_id',pet.id).eq('owner_id',origin.owner).order('created_at',{ascending:false});
+ if(!mcSameIdentity(origin))return [];
  if(error)throw Error(uiCopy('讀不到雲端文件，請稍後再試','Could not load cloud documents; please try again'));
  const list=(data||[]).slice().sort((a,b)=>String(b.doc_date||b.created_at).localeCompare(String(a.doc_date||a.created_at))||String(a.id).localeCompare(String(b.id)));
  mcState.docs.set(key,list);mcState.failed.delete(key);return list;
@@ -61,67 +82,67 @@ function mcDocForm(d,pet){
 function mcDocTypeName(k,zh){return uiCopy(zh,{vaccine:'Vaccine record',microchip:'Microchip registration',insurance:'Insurance policy',checkup:'Check-up report',other:'Other document'}[k]||zh)}
 async function mcCloudDocAction(action,id){
  const pet=currentPet();if(!pet)throw Error(uiCopy('請先建立毛孩','Add a pet first'));
- if(mcSharedBlock(pet))return;
- const still=mcStill();let list;try{list=await mcLoadDocs(pet,action==='petDocuments')}catch{
-  if(!still())return;
+ if(mcSharedBlock(pet))return;const origin=mcOrigin(pet);
+ let list;try{list=await mcLoadDocs(pet,action==='petDocuments')}catch{
+  if(!mcSameView(origin))return;
   /* Show the failure in the sheet with a retry, instead of an error toast over whatever was open. */
-  return modal(uiCopy('毛孩文件','Pet documents'),'<div class="card-note" role="alert" data-mc-doc-error>'+esc(uiCopy('暫時讀不到雲端文件，資料沒有變更。請確認網路後再試一次。','Cloud documents could not be loaded; nothing was changed. Check the connection and try again.'))+'</div><button type="button" class="button wide" data-action="petDocuments">'+esc(uiCopy('再試一次','Try again'))+'</button>')}
- if(!still())return;
+  return mcDocumentModal(uiCopy('毛孩文件','Pet documents'),'<div class="card-note" role="alert" data-mc-doc-error>'+esc(uiCopy('暫時讀不到雲端文件，資料沒有變更。請確認網路後再試一次。','Cloud documents could not be loaded; nothing was changed. Check the connection and try again.'))+'</div><button type="button" class="button wide" data-action="petDocuments">'+esc(uiCopy('再試一次','Try again'))+'</button>')}
+ if(!mcSameView(origin))return;
  if(action==='petDocuments'){
-  return modal(uiCopy(pet.name+' 的文件',pet.name+'’s documents'),'<p class="smallprint">'+esc(uiCopy('疫苗證明、晶片登記、保險單、健檢報告，PDF 或照片都可以。每份 10 MB 以內，每隻最多 '+DOC_MAX_PER_PET+' 份；可填到期日，首頁會在 30 天內提醒。','Vaccine records, microchip, insurance and check-ups as PDF or photo. Up to 10 MB each and '+DOC_MAX_PER_PET+' per pet; add an expiry date and Home reminds you 30 days ahead.'))+'</p>'+
+  return mcDocumentModal(uiCopy(pet.name+' 的文件',pet.name+'’s documents'),'<p class="smallprint">'+esc(uiCopy('疫苗證明、晶片登記、保險單、健檢報告，PDF 或照片都可以。每份 10 MB 以內，每隻最多 '+DOC_MAX_PER_PET+' 份；可填到期日，首頁會在 30 天內提醒。','Vaccine records, microchip, insurance and check-ups as PDF or photo. Up to 10 MB each and '+DOC_MAX_PER_PET+' per pet; add an expiry date and Home reminds you 30 days ahead.'))+'</p>'+
    (list.length<DOC_MAX_PER_PET?'<button class="button wide" data-action="docAdd">＋ '+esc(uiCopy('新增文件','Add document'))+'</button>':'<p class="card-note">'+esc(uiCopy('已達上限，請先刪除不需要的文件。','Limit reached; delete a document first.'))+'</p>')+
    (list.length?DOC_TYPES.map(([k,e,l])=>{const rs=list.filter(d=>d.category===k);return rs.length?section(e+' '+mcDocTypeName(k,l))+rs.map(mcDocEntry).join(''):''}).join(''):empty(esc(uiCopy('還沒有文件。先存一份疫苗證明，看診或寄宿時就能直接拿出來。','No documents yet. Save a vaccine record so it is ready at the vet or boarding.')))))}
- if(action==='docAdd'){if(list.length>=DOC_MAX_PER_PET)throw Error(uiCopy('這隻毛孩的文件已達上限','This pet has reached the document limit'));return modal(uiCopy('新增文件：'+pet.name,'Add document: '+pet.name),mcDocForm(null,pet))}
+ if(action==='docAdd'){if(list.length>=DOC_MAX_PER_PET)throw Error(uiCopy('這隻毛孩的文件已達上限','This pet has reached the document limit'));return mcDocumentModal(uiCopy('新增文件：'+pet.name,'Add document: '+pet.name),mcDocForm(null,pet))}
  const d=list.find(x=>x.id===id);if(!d)throw Error(uiCopy('找不到這份文件，可能已被刪除','Document not found; it may have been deleted'));
- if(action==='docEdit')return modal(uiCopy('編輯文件','Edit document'),mcDocForm(d,pet));
+ if(action==='docEdit')return mcDocumentModal(uiCopy('編輯文件','Edit document'),mcDocForm(d,pet));
  if(action==='docOpen'){
-  const c=await getClient(),{data,error}=await c.storage.from(MC_BUCKET).createSignedUrl(d.object_path,120);
-  if(!still())return;
+  const c=await getClient();if(!mcSameView(origin))return;const {data,error}=await c.storage.from(MC_BUCKET).createSignedUrl(d.object_path,120);
+  if(!mcSameView(origin))return;
   if(error||!data?.signedUrl)throw Error(uiCopy('暫時打不開這份文件，請稍後再試','Could not open the document; please try again'));
-  return modal(d.title,'<p class="smallprint">'+esc(uiCopy('連結 2 分鐘內有效。','This link works for 2 minutes.'))+'</p><a class="button wide" data-mc-open href="'+esc(data.signedUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(uiCopy('開啟文件','Open document'))+'</a><button type="button" class="button outline wide" data-action="petDocuments">'+esc(uiCopy('回文件列表','Back to documents'))+'</button>');
+  return mcDocumentModal(d.title,'<p class="smallprint">'+esc(uiCopy('連結 2 分鐘內有效。','This link works for 2 minutes.'))+'</p><a class="button wide" data-mc-open href="'+esc(data.signedUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(uiCopy('開啟文件','Open document'))+'</a><button type="button" class="button outline wide" data-action="petDocuments">'+esc(uiCopy('回文件列表','Back to documents'))+'</button>');
  }
- if(action==='docDeleteAsk')return modal(uiCopy('刪除文件','Delete document'),'<div class="card-note" role="alert">'+esc(uiCopy('確定刪除「'+d.title+'」？雲端的檔案也會一起刪除，無法復原。','Delete “'+d.title+'”? The cloud file is deleted too and cannot be recovered.'))+'</div><button class="button danger wide" data-action="docDeleteNow" data-id="'+esc(d.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button><button class="button outline wide" data-action="docEdit" data-id="'+esc(d.id)+'">'+esc(uiCopy('取消','Cancel'))+'</button>');
+ if(action==='docDeleteAsk')return mcDocumentModal(uiCopy('刪除文件','Delete document'),'<div class="card-note" role="alert">'+esc(uiCopy('確定刪除「'+d.title+'」？雲端的檔案也會一起刪除，無法復原。','Delete “'+d.title+'”? The cloud file is deleted too and cannot be recovered.'))+'</div><button class="button danger wide" data-action="docDeleteNow" data-id="'+esc(d.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button><button class="button outline wide" data-action="docEdit" data-id="'+esc(d.id)+'">'+esc(uiCopy('取消','Cancel'))+'</button>');
  if(action==='docDeleteNow'){
-  const c=await getClient(),{error}=await c.from('pet_documents').delete().eq('id',d.id).eq('owner_id',meta.user.id);
+  const c=await getClient();if(!mcSameView(origin))return;const {error}=await c.from('pet_documents').delete().eq('id',d.id).eq('owner_id',origin.owner);
+  if(!mcSameView(origin))return;
   if(error)throw Error(uiCopy('刪除失敗，文件仍保留','Delete failed; the document is kept'));
-  /* CQ05: Storage answers {data:[], error:null} when nothing was removed (e.g. a policy refused it), and rpc() reports failure in
-     {error}, not by throwing. Only a removed object plus a confirmed cleanup counts as a clean delete. */
-  let warn='';try{const r=await c.storage.from(MC_BUCKET).remove([d.object_path]);if(r?.error)throw r.error;if(!Array.isArray(r?.data)||!r.data.length)throw Error('not removed');
-   const cf=await c.rpc('pawdays_storage_cleanup_confirm',{p_paths:[d.object_path]});if(cf?.error)throw cf.error}catch{warn=uiCopy('；檔案清理會稍後自動重試',' ; file cleanup will retry later')}
-  if(!still()){toast(uiCopy('文件已刪除','Document deleted')+warn,warn?'warning':'success');return}
-  await mcLoadDocs(pet,true);await mcCloudDocAction('petDocuments');toast(uiCopy('文件已刪除','Document deleted')+warn,warn?'warning':'success');render();return;
+  let warn='';try{const r=await c.storage.from(MC_BUCKET).remove([d.object_path]);if(!mcSameIdentity(origin))return;if(!mcRemoved(r))throw Error('file removal was not confirmed');const confirmed=await c.rpc('pawdays_storage_cleanup_confirm',{p_paths:[d.object_path]});if(confirmed?.error)throw confirmed.error}catch{warn=uiCopy('；檔案清理尚未確認，請稍後核對','; file cleanup is not confirmed; review it later')}
+  if(!mcSameView(origin))return;await mcLoadDocs(pet,true);if(!mcSameView(origin))return;await mcCloudDocAction('petDocuments');if(!mcSameIdentity(origin))return;toast(uiCopy('文件已刪除','Document deleted')+warn,warn?'warning':'success');render();return;
  }
 }
 async function mcCloudDocSubmit(form){
  const v=Object.fromEntries(new FormData(form)),pet=currentPet(),clean=k=>String(v[k]||'').trim();
+ const origin={...(form._mcOrigin||mcOrigin(pet)),stamp:mcFormStamp(form),file:form.querySelector('[name=doc_file]')?.files?.[0]||null};mcAssertForm(origin,form);
  if(!pet||!meta.user)throw Error(uiCopy('請先登入並建立毛孩','Sign in and add a pet first'));if(mcNotMine(pet))throw Error(uiCopy('共享毛孩的文件只能由主照顧者新增','Only the primary caregiver can add documents for a shared pet'));
  const title=clean('doc_title'),note=clean('doc_note'),date=clean('doc_date'),cat=String(v.doc_category||'');
  if(!DOC_TYPES.some(([k])=>k===cat))throw Error(uiCopy('請選擇文件類型','Choose a document type'));
  if(!title||title.length>60)throw Error(uiCopy('文件名稱需為 1～60 字','Name must be 1–60 characters'));
  if(note.length>500)throw Error(uiCopy('備註最多 500 字','Note is limited to 500 characters'));
  if(date&&!validRecordDate(date))throw Error(uiCopy('文件日期不正確或晚於今天','Document date is invalid or in the future'));
- const still=mcStill(),changed=()=>Error(uiCopy('帳號或目前毛孩已切換，這次沒有保存，請重新開啟','The account or selected pet changed; nothing was saved. Reopen the form'));
- const expires=mcValidExpiry(clean('doc_expires'),date),c=await getClient(),list=await mcLoadDocs(pet,true);if(!still())throw changed();
+ const expires=mcValidExpiry(clean('doc_expires'),date),c=await getClient();mcAssertForm(origin,form);const list=await mcLoadDocs(pet,true);mcAssertForm(origin,form);
  if(form.dataset.form==='docEdit'){
   const d=list.find(x=>x.id===v.doc_id);if(!d)throw Error(uiCopy('找不到這份文件，可能已被刪除','Document not found; it may have been deleted'));
-  const {data,error}=await c.from('pet_documents').update({category:cat,title,doc_date:date||null,note,expires_on:expires||null}).eq('id',d.id).eq('owner_id',meta.user.id).eq('revision',Number(v.doc_rev)).select();
+  const {data,error}=await c.from('pet_documents').update({category:cat,title,doc_date:date||null,note,expires_on:expires||null}).eq('id',d.id).eq('owner_id',origin.owner).eq('revision',Number(v.doc_rev)).select();
+  if(!mcFormAlive(origin,form))return;
   if(error)throw Error(uiCopy('儲存失敗，請稍後再試','Save failed; please try again'));
   if(!data?.length)throw Error(uiCopy('這份文件剛被其他裝置修改過，請重新開啟後再編輯','This document changed on another device; reopen it and try again'));
-  await mcLoadDocs(pet,true);await mcCloudDocAction('petDocuments');toast(uiCopy('文件資訊已更新','Document updated'),'success');render();return;
+  await mcLoadDocs(pet,true);if(!mcFormAlive(origin,form))return;await mcCloudDocAction('petDocuments');if(!mcSameIdentity(origin))return;toast(uiCopy('文件資訊已更新','Document updated'),'success');render();return;
  }
  if(v.pet_id!==pet.id)throw Error(uiCopy('目前毛孩已切換，請重新開啟','The selected pet changed; reopen the form'));
  if(list.length>=DOC_MAX_PER_PET)throw Error(uiCopy('這隻毛孩的文件已達上限','This pet has reached the document limit'));
  const file=form.querySelector('[name=doc_file]')?.files?.[0];if(!file)throw Error(uiCopy('請選擇要保存的檔案','Choose a file to save'));
  if(file.size<1||file.size>DOC_MAX_BYTES)throw Error(uiCopy('檔案需小於 10 MB','The file must be under 10 MB'));
- const bytes=new Uint8Array(await file.arrayBuffer()),mime=sniffDocMime(bytes);if(!still())throw changed();if(!mime)throw Error(uiCopy('只支援 PDF、JPG、PNG 或 WebP','Only PDF, JPG, PNG or WebP'));
- const id=crypto.randomUUID(),path=meta.user.id+'/'+pet.id+'/'+id+'.'+DOC_MIMES[mime];
+ const bytes=new Uint8Array(await file.arrayBuffer());mcAssertForm(origin,form);const mime=sniffDocMime(bytes);if(!mime)throw Error(uiCopy('只支援 PDF、JPG、PNG 或 WebP','Only PDF, JPG, PNG or WebP'));
+ const id=crypto.randomUUID(),path=origin.owner+'/'+pet.id+'/'+id+'.'+DOC_MIMES[mime];
  const up=await c.storage.from(MC_BUCKET).upload(path,new Blob([bytes],{type:mime}),{contentType:mime,upsert:false});
+ /* An upload already in flight may complete after cancellation. Do not insert, display it, or issue cleanup under a new identity. Server-side orphan reconciliation is still required. */
+ if(!mcFormAlive(origin,form))return;
  if(up?.error)throw Error(uiCopy('上傳失敗，文件未保存','Upload failed; nothing was saved'));
- if(!still()){try{await c.storage.from(MC_BUCKET).remove([path])}catch{}throw changed()}
  const row={id,pet_id:pet.id,category:cat,title,doc_date:date||null,note,mime_type:mime,size_bytes:bytes.length,pages:mime==='application/pdf'?pdfPageCount(bytes):null,file_name:String(file.name||'').slice(0,120),object_path:path,expires_on:expires||null};
  const {error}=await c.from('pet_documents').insert(row);
- if(error){try{await c.storage.from(MC_BUCKET).remove([path])}catch{}throw Error(uiCopy('儲存失敗，已移除剛上傳的檔案','Save failed; the uploaded file was removed'))}
- await mcLoadDocs(pet,true);await mcCloudDocAction('petDocuments');toast(uiCopy('文件已保存到雲端','Document saved to the cloud'),'success');render();
+ if(!mcFormAlive(origin,form))return;
+ if(error){let removed=false;try{const cleanup=await c.storage.from(MC_BUCKET).remove([path]);removed=mcRemoved(cleanup)}catch{}if(!mcFormAlive(origin,form))return;throw Error(removed?uiCopy('儲存失敗，已移除剛上傳的檔案','Save failed; the uploaded file was removed'):uiCopy('儲存失敗，檔案清理尚未確認，請保留資料並稍後核對。','Save failed and file cleanup is not confirmed. Keep your data and review it later.'))}
+ await mcLoadDocs(pet,true);if(!mcFormAlive(origin,form))return;await mcCloudDocAction('petDocuments');if(!mcSameIdentity(origin))return;toast(uiCopy('文件已保存到雲端','Document saved to the cloud'),'success');render();
 }
 function mcExpiryField(root){
  const form=root?.querySelector?.('form[data-form=docAdd],form[data-form=docEdit]');if(!form||form.querySelector('[name=doc_expires]'))return;
@@ -142,10 +163,12 @@ function mcDoseTarget(action,id,slot){
  const log=doseLog(m,date,slot);if(log?.status!=='taken'||meta.mode!=='cloud'||!log.recorded_by||log.recorded_by===meta.user?.id)return null;return {m,date,slot,log};
 }
 function mcDoseConfirm(action,id,slot,t){
+ const old=document.querySelector('.modal'),intent={origin:mcOrigin(),viewKey:taskViewKey(),action,id,slot:slot===undefined?undefined:slot,fingerprint:mcDoseFingerprint(t),sheet:!!old?.querySelector('.all-tasks'),session:old?._taskSession,expanded:!!(old?.querySelector('.all-tasks')?old:document.getElementById('screen')).querySelector('[data-completed]')?.open,scroll:(old?.querySelector('.all-tasks')?old:document.getElementById('screen')).scrollTop||0};
  const who=recorderName(t.log),at=mcHHMM(t.log.given_at||t.log.created_at);
  const info=[t.date,t.slot||uiCopy('未指定時段','no set time'),at?uiCopy('記錄於 '+at,'recorded at '+at):'',who?uiCopy('記錄者：'+who,'by '+who):''].filter(Boolean).join(' · ');
- return modal(uiCopy('取消「已吃藥」？','Undo “Given”?'),'<div class="card-note" role="alert" data-mc-undo>'+esc(uiCopy('「'+t.m.name+'」這個時段是家人記錄的已吃藥（'+info+'）。取消後會變回待吃藥，可能造成重複給藥；請先和記錄的家人確認。','A family member recorded “'+t.m.name+'” as given ('+info+'). Undoing marks it pending again and could lead to a double dose; check with them first.'))+'</div>'+
+ const result=modal(uiCopy('取消「已吃藥」？','Undo “Given”?'),'<div class="card-note" role="alert" data-mc-undo>'+esc(uiCopy('「'+t.m.name+'」這個時段是家人記錄的已吃藥（'+info+'）。取消後會變回待吃藥，可能造成重複給藥；請先和記錄的家人確認。','A family member recorded “'+t.m.name+'” as given ('+info+'). Undoing marks it pending again and could lead to a double dose; check with them first.'))+'</div>'+
   '<button type="button" class="button danger wide" data-action="mcDoseUndo" data-id="'+esc(id)+'" data-slot="'+esc(JSON.stringify([action,slot===undefined?null:slot]))+'">'+esc(uiCopy('確定取消已吃藥','Yes, undo'))+'</button><button type="button" class="button outline wide" data-action="mcClose">'+esc(uiCopy('保留已吃藥','Keep as given'))+'</button>');
+ document.querySelector('.modal')._mcDoseIntent=intent;return result;
 }
 
 /* 5. Today's record log: what was done today, at what time, and by whom when the pet is shared. */
@@ -234,20 +257,22 @@ async function mcIdentities(){try{const c=await getClient(),{data,error}=await c
 async function mcAccountSection(sheet){
  if(meta.mode!=='cloud'||!sheet||sheet.querySelector('[data-mc-link]'))return;
  const box=document.createElement('div');box.dataset.mcLink='';box.className='panel';
- const ids=await mcIdentities();const has=ids?.includes('google');
+ const origin=mcOrigin(),ids=await mcIdentities();if(!mcSameView(origin)||!sheet.isConnected||document.querySelector('.modal')!==sheet)return;const has=ids?.includes('google');
  box.innerHTML='<h3 class="settings-group">'+esc(uiCopy('登入方式','Sign-in methods'))+'</h3><p class="caption">'+esc(ids?uiCopy('已連結：'+(ids.map(x=>x==='email'?'Email':x==='google'?'Google':x).join('、')||'—'),'Linked: '+(ids.map(x=>x==='email'?'Email':x==='google'?'Google':x).join(', ')||'—')):uiCopy('暫時讀不到登入方式','Sign-in methods unavailable right now'))+'</p>'+
   (has?'':'<button type="button" class="button outline wide" data-action="mcLinkGoogle">'+esc(uiCopy('綁定 Google 帳號','Link a Google account'))+'</button><p class="smallprint">'+esc(uiCopy('綁定後可用 Email 或 Google 登入同一個帳號，資料不會分成兩份。','After linking you can sign in with Email or Google to the same account; your records stay in one place.'))+'</p>');
  (sheet.querySelector('.modal-body,.sheet-body')||sheet).append(box);
 }
+function mcNavigateGoogle(url){window.location.assign(url)}
 async function mcLinkGoogle(){
- const c=await getClient(),{error}=await c.auth.linkIdentity({provider:'google',options:{redirectTo:location.href.split('#')[0]}});
+ const origin=mcOrigin();if(!mcSameIdentity(origin))return;const c=await getClient();if(!mcSameView(origin))return;const {data,error}=await c.auth.linkIdentity({provider:'google',options:{redirectTo:location.href.split('#')[0],skipBrowserRedirect:true}});if(!mcSameView(origin))return;
  if(error)throw Error(/manual linking/i.test(error.message||'')?uiCopy('伺服器尚未開放帳號綁定，請稍後再試','Account linking is not enabled on the server yet'):/already/i.test(error.message||'')?uiCopy('這個 Google 帳號已經連到另一個 PawDays 帳號','This Google account is already linked to another PawDays account'):uiCopy('綁定失敗，請稍後再試','Linking failed; please try again'));
+ let target;try{target=new URL(data?.url);if(target.protocol!=='https:'||target.username||target.password)throw Error('invalid URL')}catch{throw Error(uiCopy('綁定連結無法使用，請稍後再試','The linking URL is unavailable; please try again'))}if(mcSameView(origin))mcNavigateGoogle(target.href);
 }
 
 /* Home decoration: document expiry banner, "what's next" and "today's log" shortcuts. */
 function mcDecorateHome(){
  if(meta.tab!=='home')return;const pet=currentPet(),screen=document.getElementById('screen');if(!pet||!screen||screen.querySelector('[data-mc-home]'))return;
- if(meta.mode==='cloud'&&meta.user&&!mcNotMine(pet)){const key=mcScope()+'|'+pet.id;if(!mcState.docs.has(key)&&!mcState.loading.has(key)&&!mcState.failed.has(key)){mcState.loading.add(key);mcLoadDocs(pet).then(()=>{if(meta.tab==='home')render()}).catch(()=>mcState.failed.add(key)).finally(()=>mcState.loading.delete(key))}}
+ if(meta.mode==='cloud'&&meta.user&&!mcNotMine(pet)){const key=mcScope()+'|'+pet.id;if(!mcState.docs.has(key)&&!mcState.loading.has(key)&&!mcState.failed.has(key)){const origin=mcOrigin(pet);mcState.loading.add(key);mcLoadDocs(pet).then(()=>{if(mcSameIdentity(origin)&&meta.tab==='home')render()}).catch(()=>{if(mcSameIdentity(origin))mcState.failed.add(key)}).finally(()=>{if(origin.epoch===mcState.epoch)mcState.loading.delete(key)})}}
  const exp=isMemorialPet(pet)?[]:mcExpiring(pet),box=document.createElement('div');box.dataset.mcHome='';box.className='mc-home';
  box.innerHTML=(exp.length?'<div class="card-note mc-expiry" role="status" data-mc-expiring="'+exp.length+'">📄 '+esc(exp.slice(0,2).map(d=>d.title+'：'+mcDueText(d.expires_on)).join('；')+(exp.length>2?uiCopy('；還有 '+(exp.length-2)+' 份',' ; '+(exp.length-2)+' more'):''))+' <button type="button" class="mini-link" data-action="petDocuments">'+esc(uiCopy('查看文件','View documents'))+'</button></div>':'')+
   '<div class="mc-shortcuts"><button type="button" class="mini-button" data-action="mcNext">📅 '+esc(uiCopy('近期待辦','Coming up'))+'</button><button type="button" class="mini-button" data-action="mcTodayLog">🕒 '+esc(uiCopy('今天做了什麼','Today’s log'))+'</button>'+(meta.state.pets.length>1?'<button type="button" class="mini-button" data-action="mcAllPets">🐾 '+esc(uiCopy('所有毛孩','All pets'))+'</button>':'')+'</div>';
@@ -255,20 +280,27 @@ function mcDecorateHome(){
 }
 function mcEnhanceSheet(action){
  const sheet=document.querySelector('.modal');if(!sheet)return;
- mcExpiryField(sheet);
+ mcExpiryField(sheet);const form=sheet.querySelector('form[data-mc-cloud]');if(form&&!form._mcOrigin)form._mcOrigin=mcOrigin();
  if(action==='pets'&&!sheet.querySelector('[data-mc-pets]')){const box=document.createElement('div');box.dataset.mcPets='';box.innerHTML='<div class="line"></div><button type="button" class="button outline wide" data-action="mcPromise">📜 '+esc(uiCopy('資料承諾：匯出備份永遠免費','Data promise: export and backup are always free'))+'</button>'+(meta.state.pets.length>1?'<button type="button" class="button outline wide" data-action="mcAllPets">🐾 '+esc(uiCopy('所有毛孩今天','All pets today'))+'</button>':'');(sheet.querySelector('.modal-body,.sheet-body')||sheet).append(box)}
  if(action==='customTrackers'&&!sheet.querySelector('[data-mc-tpl]')){const b=document.createElement('button');b.type='button';b.className='button outline wide';b.dataset.mcTpl='';b.dataset.action='mcTemplates';b.textContent='🧩 '+uiCopy('從範本建立（喝水、食量、尿團…）','Start from a template (water, food, litter…)');const add=sheet.querySelector('[data-action=customDefine]');if(add)add.after(b);else (sheet.querySelector('.modal-body,.sheet-body')||sheet).append(b)}
  if(action==='account')mcAccountSection(sheet).catch(mcReport);
 }
 const MC_ACTIONS={mcNext:()=>mcNextSheet(),mcTodayLog:()=>mcTodayLog(),mcAllPets:()=>mcAllPets(),mcPromise:()=>mcPromiseSheet(),mcTemplates:()=>mcTemplateSheet(),mcTemplate:id=>mcUseTemplate(id),
- mcClose:()=>close(),mcLinkGoogle:()=>mcLinkGoogle(),
+ mcClose:()=>mcKeepDose(),mcLinkGoogle:()=>mcLinkGoogle(),
  mcSwitch:async id=>{close();await mcBaseAction('choosePet',id)},
  mcGo:async id=>{if(id==='petDocuments')return handleAction('petDocuments');if(id==='supplyOpen'){close();return handleAction('supplyOpen')}if(id==='todayTasks')return mcBaseAction('todayTasks');close();meta.tab='health';render()}};
 const mcBaseRender=render,mcBaseAction=handleAction,mcBaseSubmit=handleSubmit;
-render=function(...args){const r=mcBaseRender.apply(this,args);try{mcDecorateHome();mcStyles()}catch(e){mcReport(e)}return r};
+render=function(...args){mcPrunePrivateScope();const privateOrigin=document.querySelector('.modal')?._mcDocumentOrigin;if(privateOrigin&&!mcSameIdentity(privateOrigin))close();const r=mcBaseRender.apply(this,args);try{mcDecorateHome();mcStyles()}catch(e){mcReport(e)}return r};
 handleAction=async function(action,id,slot,...rest){
  if(Object.hasOwn(MC_ACTIONS,action))return MC_ACTIONS[action](id,slot);
- if(action==='mcDoseUndo'){let a,s;try{[a,s]=JSON.parse(slot)}catch{throw Error(uiCopy('用藥時段不正確','Invalid dose slot'))}if(!['dose','doseOn'].includes(a))throw Error(uiCopy('用藥時段不正確','Invalid dose slot'));close();const r=await mcBaseAction(a,id,s===null?undefined:s);render();return r}
+ if(['close','backdrop'].includes(action)&&document.querySelector('.modal')?._mcDoseIntent)return mcKeepDose();
+ if(action==='mcDoseUndo'){
+  const sheet=document.querySelector('.modal'),intent=sheet?._mcDoseIntent;let a,s;try{[a,s]=JSON.parse(slot)}catch{throw Error(uiCopy('用藥時段不正確','Invalid dose slot'))}
+  if(!intent||!['dose','doseOn'].includes(a)||intent.id!==id||intent.action!==a||JSON.stringify([intent.action,intent.slot===undefined?null:intent.slot])!==slot)throw Error(uiCopy('請重新開啟這筆家人給藥紀錄。','Reopen this family dose record.'));
+  const current=mcSameIdentity(intent.origin)&&intent.viewKey===taskViewKey()?mcDoseTarget(a,id,s===null?undefined:s):null;
+  if(!current||mcDoseFingerprint(current)!==intent.fingerprint){close();mcReturnDose(intent);toast(uiCopy('這筆給藥紀錄已變更，未執行撤銷，請重新核對。','This dose record changed. Nothing was undone; review it again.'),'warning');return;}
+  close();const result=await mcBaseAction(a,id,s===null?undefined:s);if(mcSameIdentity(intent.origin)){render();mcReturnDose(intent)}return result;
+ }
  if((action==='dose'||action==='doseOn')&&!meta.busy){const t=mcDoseTarget(action,id,slot);if(t)return mcDoseConfirm(action,id,slot,t)}
  if(meta.mode==='cloud'&&['petDocuments','docAdd','docOpen','docEdit','docDeleteAsk','docDeleteNow'].includes(action)){const r=await mcCloudDocAction(action,id);try{mcEnhanceSheet(action)}catch(e){mcReport(e)}return r}
  const r=await mcBaseAction(action,id,slot,...rest);try{mcEnhanceSheet(action)}catch(e){mcReport(e)}return r;
@@ -302,3 +334,6 @@ function mcStyles(){
  document.head.append(s);
 }
 void 0;
+
+/* A prepared bearer link must still belong to the view in which the user taps it. */
+document.addEventListener('click',event=>{const link=event.target.closest?.('[data-mc-open]');if(!link)return;const sheet=link.closest('.modal');if(!mcSameView(sheet?._mcDocumentOrigin)){event.preventDefault();event.stopImmediatePropagation();if(sheet===document.querySelector('.modal'))close()}},true);

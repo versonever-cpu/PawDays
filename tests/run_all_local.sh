@@ -15,6 +15,7 @@ run node tests/audit_frontend_privacy.cjs
 run node tests/test_delete_account_plan.mjs
 run node tests/test_webpush_crypto.mjs
 run node tests/test_sw_push.cjs
+run node scripts/sync_claude_market_care.cjs --check
 run node scripts/sync_custom_trackers.cjs --check
 run node tests/test_custom_trackers_contract.cjs
 run node tests/fixtures/claude_p4_choice_contract_cases.cjs
@@ -35,6 +36,9 @@ run node tests/check_dose_actual_time_pglite.mjs
 run node tests/check_observation_photos_pglite.mjs
 run node tests/check_patch_rollbacks_pglite.mjs
 run node tests/check_role_matrix_pglite.mjs
+run node tests/check_web_push_pglite.mjs
+run node tests/check_prod_order_v33_v35_v40_v39_pglite.mjs
+run node tests/check_document_expiry_pglite.mjs
 run node scripts/check_secrets_and_deps.cjs --self-test
 run python3 tests/check_checklist_consistency.py
 run node scripts/check_release_consistency.cjs
