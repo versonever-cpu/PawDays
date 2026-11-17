@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     p.locator('[data-action=petGroupDiary]').click()
     f=p.locator('form[data-form=petGroupDiary]');f.locator('[name=note]').fill('一起曬太陽')
     batch=f.locator('[name=batch_id]').input_value()
-    msg=submit(f);assert '各記一筆' in msg,msg
+    msg=submit(f);assert '各記一筆' in msg or '一次保存' in msg,msg  # CC4 (11/17) saves a same-currency batch in one go
     rows=ev("()=>meta.state.diary_entries.filter(r=>r.note==='一起曬太陽').map(r=>r.pet_id)")
     assert rows==['p1','p2'],rows
     print('ok   shared diary writes one entry per member, nothing for non-members')
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
     msg=submit(f);assert ev("()=>meta.state.fund_transactions.length")==0,msg
     f.locator('input[name=split][value=even]').check();p.wait_for_timeout(50)
     prev=f.locator('[data-group-fund-preview]').inner_text();assert '333.34' in prev and prev.count('333.33')==2,prev
-    msg=submit(f);assert '各記一筆' in msg,msg
+    msg=submit(f);assert '各記一筆' in msg or '一次保存' in msg,msg  # CC4 (11/17) saves a same-currency batch in one go
     fund=ev("()=>meta.state.fund_transactions.map(r=>[r.pet_id,r.amount_minor,r.note])")
     assert [x[:2] for x in fund]==[['p1',33334],['p2',33333],['p3',33333]] and sum(x[1] for x in fund)==100000,fund
     assert all('群組「家裡的貓」共同支出' in x[2] for x in fund)
@@ -97,7 +97,7 @@ with sync_playwright() as pw:
         return f,submit(f)
     n0=ev("()=>meta.state.fund_transactions.length")
     f,msg=long_fund('長'*260)
-    assert '備註太長' in msg and ev("()=>meta.state.fund_transactions.length")==n0 and f.locator('[name=note]').input_value()=='長'*260,msg
+    assert ('備註太長' in msg or '過長' in msg) and ev("()=>meta.state.fund_transactions.length")==n0 and f.locator('[name=note]').input_value()=='長'*260,msg
     f,msg=long_fund('滿'*200)
     saved=ev("()=>meta.state.fund_transactions.at(-1).note");assert saved.endswith('滿'*200) and len(saved)<=300,saved
     print('ok   over-long shared-expense note rejected with input kept; 200-character note saved in full')

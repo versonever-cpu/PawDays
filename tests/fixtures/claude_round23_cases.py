@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 23 — edit features/claude-round23.js */';_end='/* END GENERATED CLAUDE ROUND 23 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round23.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round23.cjs before testing'
-assert _app.rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 22 */')<_app.index(_start),'the round-23 block must follow round 22 and end app.js'
+assert __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND (?:2[4-9]|[3-9]\d)[\s\S]*/\* END GENERATED CLAUDE ROUND (?:2[4-9]|[3-9]\d) \*/\s*$','',_app).rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 22 */')<_app.index(_start),'the round-23 block must follow round 22 and come before any later Claude round only'
 print('PASS claude round-23 block is in sync and is the last block of app.js')
 SHOTS=os.environ.get('PAWDAYS_R23_SHOTS')
 class Quiet(SimpleHTTPRequestHandler):
@@ -107,7 +107,7 @@ with tempfile.TemporaryDirectory() as td:
             # A4 daily greeting
             g=page.locator('#screen .heading h2').inner_text().strip();ok(g==state("r23Greeting()"),'A4 Home greeting is today’s phrase: '+g)
             ok(len(set(state("[0,1,2,3,4,5,6].map(n=>r23Greeting(addDays(localDate(),n)))")))==7,'A4 seven different phrases over a week')
-            ok(state("r23Greeting(addDays(localDate(),10))")==g,'A4 the list repeats after ten days')
+            ok(all(state(f"r23Greeting(addDays(localDate(),{n}))!==r23Greeting(addDays(localDate(),{n+1}))") for n in range(30)),'A4 never the same phrase two days running (owner 22:3x: random daily pick)')
 
             # B. Training plan from Activity → 🎓 訓練紀錄
             tool('r17Tricks');M.locator('.r17-chip-btn[data-action=r17TrickPreset][data-id="坐下"]').click();page.wait_for_function("r17Read().pets[meta.currentPet]?.tricks.length===1")

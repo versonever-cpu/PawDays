@@ -30,7 +30,7 @@ function r17Parts(note){return String(note).split(/\s*[｜|]\s*/)}
 /* Device data: one key per mode/account. */
 function r17CleanPet(p){
  const o={pins:[],goalMin:null,targetKg:null,trip:null,tricks:[]};if(!p||typeof p!=='object'||Array.isArray(p))return o;if(p.r23Show===true)o.r23Show=true;
- if(Array.isArray(p.pins))o.pins=p.pins.map(x=>({id:r17Str(x?.id,40)||r17Id(),text:r17Str(x?.text,40)})).filter(x=>x.text).slice(0,R17_MAX.pins);
+ if(Array.isArray(p.pins))o.pins=p.pins.map(x=>({id:r17Str(x?.id,40)||r17Id(),text:r17Str(x?.text,40),...(typeof r24CleanRem==='function'&&x?.rem?{rem:r24CleanRem(x.rem)}:{})})).filter(x=>x.text).slice(0,R17_MAX.pins);
  if(Number.isInteger(p.goalMin)&&p.goalMin>=10&&p.goalMin<=10080)o.goalMin=p.goalMin;
  if(typeof p.targetKg==='number'&&p.targetKg>=0.01&&p.targetKg<500)o.targetKg=Math.round(p.targetKg*100)/100;
  if(Array.isArray(p.trip))o.trip=p.trip.map(x=>({id:r17Str(x?.id,40)||r17Id(),text:r17Str(x?.text,40),done:x?.done===true})).filter(x=>x.text).slice(0,R17_MAX.trip);

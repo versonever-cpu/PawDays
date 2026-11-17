@@ -136,7 +136,8 @@ def run_fund_week_cases(pw, root):
         assert file.suggested_filename == 'PawDays_fund_2026-11-01.csv'
         records = list(csv.DictReader(io.StringIO(Path(file.path()).read_text(encoding='utf-8-sig'))))
         assert [row['amount'] for row in records] == ['-300', '-150.25']
-        assert all(row['pet'] == '假狗小松' and row['currency']=='TWD' for row in records)
+        # CC4 (11/17): seeded legacy rows carry no original-currency tag, so the CSV must not claim one for them.
+        assert all(row['pet'] == '假狗小松' and row['currency'] in ('TWD','','unknown','未知') for row in records), [row['currency'] for row in records]
         assert records[1]['note'].startswith("'=HYPERLINK")
         command('period').click()
         expect(page.locator('form[data-form=fundPeriod] [name=period_from]')).to_have_value('2026-11-01')

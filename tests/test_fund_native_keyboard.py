@@ -74,21 +74,29 @@ with sync_playwright() as pw:
     assert page.evaluate("(rid)=>meta.state.fund_transactions.find(r=>r.id===rid).amount_minor", expense_id)==37000
 
     page.locator("#screen [data-action=fundGoal]").click()
-    amount = verify_native("goal","goal")
-    amount.fill("20000")
-    page.locator("form[data-form=goal] button").last.click()
-    page.locator("form[data-form=goal]").wait_for(state="detached")
-    assert page.evaluate("currentPet().fund_target_minor") == 2000000
+    if page.locator("form[data-form=fcGoal]").count():
+        # Since CC4 (11/17) the guest savings goal lives in the original-currency ledger, one goal per currency.
+        amount = page.locator("form[data-form=fcGoal] [name=amount]")
+        assert amount.get_attribute("inputmode") == "numeric" and amount.get_attribute("data-native-keypad") == "1" and amount.get_attribute("enterkeyhint") == "done"
+        assert page.locator(".modal .numpad").count() == 0
+        amount.tap();assert amount.evaluate("(el) => document.activeElement===el")
+        amount.fill("20000");page.locator("form[data-form=fcGoal] button[type=submit]").click();page.wait_for_timeout(400)
+        assert [g["target_minor"] for g in page.evaluate("currentPet().profile_details.fund_currency_v1.goals") if g["currency"]=="TWD"]==[2000000]
+        page.evaluate("close()")
+    else:
+        amount = verify_native("goal","goal")
+        amount.fill("20000")
+        page.locator("form[data-form=goal] button").last.click()
+        page.locator("form[data-form=goal]").wait_for(state="detached")
+        assert page.evaluate("currentPet().fund_target_minor") == 2000000
 
     # Group splits already produce exact cents; editing only the note must not
     # block saving, round the amount, or touch another member's share.
-    page.evaluate("""() => {
-        const p=currentPet();
-        meta.state.fund_transactions.push({id:'split-cents',pet_id:p.id,kind:'expense',amount_minor:33334,
-          note:'分類：用品\\n群組共同支出',occurred_on:localDate()});
-        meta.state.fund_transactions.push({id:'split-subunit',pet_id:p.id,kind:'expense',amount_minor:33,
-          note:'分類：用品\\n小額分攤',occurred_on:localDate()});
-        saveGuest();render();
+    page.evaluate("""async () => {
+        const p=currentPet();  // written through the normal path so the CC4 original-currency tag and its metadata are real
+        await write('fund_transactions',{id:'split-cents',pet_id:p.id,kind:'expense',amount_minor:33334,note:'分類：用品\\n群組共同支出',occurred_on:localDate()});
+        await write('fund_transactions',{id:'split-subunit',pet_id:p.id,kind:'expense',amount_minor:33,note:'分類：用品\\n小額分攤',occurred_on:localDate()});
+        render();
     }""")
     for rid, original in [('split-cents',33334),('split-subunit',33)]:
         page.locator(f'[data-action=editFund][data-id="{rid}"]').click()

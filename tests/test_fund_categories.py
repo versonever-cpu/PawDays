@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     page.evaluate("""() => {
       const pet=currentPet();
       meta.state.fund_transactions.push({id:'literal-deposit-memo',pet_id:pet.id,
-        kind:'deposit',amount_minor:700,occurred_on:'2026-10-29',
+        kind:'deposit',amount_minor:700,record_currency:'TWD',occurred_on:'2026-10-29',
         note:'分類：旅行\\n家人存入'});
       render();
     }""")

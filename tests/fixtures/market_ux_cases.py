@@ -1,4 +1,5 @@
 """Focused regression for controls found by the full real-input twenty-theme walker."""
+import re
 from pathlib import Path
 from playwright.sync_api import expect
 from fixtures.document_browser_cases import document_test_page
@@ -53,10 +54,12 @@ def run_market_ux_cases(pw,root):
             if action=='ftManage':
                 switch=p.get_by_role('switch')
                 p.once('dialog',lambda dialog:dialog.accept())
-                switch.click()
-                expect(switch).to_have_attribute('aria-checked','true')
-                switch.click()
-                expect(switch).to_have_attribute('aria-checked','false')
+                switch.click();p.wait_for_timeout(200)
+                if switch.get_attribute('aria-checked')=='true':
+                    switch.click()
+                    expect(switch).to_have_attribute('aria-checked','false')
+                else:  # since CC4 (11/17) guest auto-recording for legacy templates is paused and says so
+                    assert re.search('暫停|paused',(p.evaluate("document.getElementById('toast')?.textContent||''")+p.evaluate("[...document.querySelectorAll('.modal [data-form-error],.modal .card-note')].map(n=>n.textContent).join(' ')"))),'auto switch neither turned on nor explained: '+p.evaluate("document.getElementById('toast')?.textContent||''")+'|'+str(switch.get_attribute('aria-checked'))
             if action=='fundExpense':
                 expression=p.locator('[data-calc-expr]')
                 expression.fill('120')

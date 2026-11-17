@@ -205,10 +205,12 @@ with sync_playwright() as pw:
 
     # US dollars: one currency per pet, cents allowed, never converted; always labelled US$.
     ev("close();meta.state.pets.push({id:'22222222-2222-4222-8222-222222222222',name:'Mochi',species:'dog',joined_on:'2025-01-01',fund_target_minor:50000,profile_details:{},created_at:'2025-01-01T00:00:00Z'});saveGuest();meta.currentPet='22222222-2222-4222-8222-222222222222';meta.tab='fund';render();handleAction('fundGoal')")
-    page.wait_for_selector('#overlay select[name=currency]')
-    no_chinese('sheet fundGoal')
-    page.select_option('#overlay select[name=currency]', 'USD')
-    submit_sheet()
+    # CC4 (11/17): in guest mode the pet's default currency is set in the original-currency ledger; logged amounts keep their own currency.
+    def set_default(cur):
+        ev("close();meta.tab='fund';render()");page.locator('#screen [data-action=fcOpen]').click();page.wait_for_selector('[data-fc-sheet]')
+        page.locator('[data-fc-sheet] [data-action=fcDefault]').first.click();page.wait_for_selector('form[data-form=fcDefault]')
+        page.select_option('form[data-form=fcDefault] select[name=currency]', cur);page.locator('form[data-form=fcDefault] button[type=submit]').click();page.wait_for_timeout(250)
+    ev("close()");set_default('USD')
     assert ev("currentPet().profile_details.currency") == 'USD'
     ev("close();handleAction('fundExpense')")
     page.wait_for_selector('#overlay input[name=amount]')
@@ -220,28 +222,15 @@ with sync_playwright() as pw:
     fund_usd = visible_text()
     assert 'US$12.50' in fund_usd and 'NT$' not in fund_usd and not re.search(r'(?<!US)\$\d', fund_usd), [l for l in fund_usd.split('\n') if '$' in l]
     no_chinese('tab fund (USD)')
-    ev("close();handleAction('fundGoal')")
-    page.wait_for_selector('#overlay select[name=currency]')
-    assert ev("document.querySelector('#overlay select[name=currency]').selectedOptions[0].textContent") == 'US dollar (US$)'
-    assert ev("document.querySelector('#overlay [data-currency-warning]').hidden")
-    page.select_option('#overlay select[name=currency]', 'TWD')
-    assert not ev("document.querySelector('#overlay [data-currency-warning]').hidden"), 'changing currency must show the no-conversion notice'
-    no_chinese('sheet fundGoal currency notice')
-    n_dialogs = len(dialogs)
-    submit_sheet()  # dismissed confirm: nothing changes
-    assert len(dialogs) == n_dialogs + 1 and dialogs[-1].startswith('Change the fund currency from US$ to NT$?') and 'not converted' not in dialogs[-1] and '1 logged amount and' in dialogs[-1], dialogs[-1:]
-    assert ev("currentPet().profile_details.currency") == 'USD'
-    accept_dialogs.append(True)
-    submit_sheet()
-    assert ev("currentPet().profile_details.currency") == 'TWD' and ev("meta.state.fund_transactions.filter(r=>r.pet_id===currentPet().id).map(r=>r.amount_minor)") == [1250], 'currency change must relabel, never convert'
-    ev("close();handleAction('fundGoal')")
-    page.wait_for_selector('#overlay select[name=currency]')
-    page.select_option('#overlay select[name=currency]', 'USD')
-    accept_dialogs.append(True)
-    submit_sheet()
+    ev("close();handleAction('fundGoal')");page.wait_for_selector('#overlay select[name=currency]')
+    no_chinese('sheet savings goal by currency')
+    set_default('TWD')
+    assert ev("currentPet().profile_details.currency") == 'TWD' and ev("meta.state.fund_transactions.filter(r=>r.pet_id===currentPet().id).map(r=>[r.amount_minor,r.record_currency])") == [[1250,'USD']], 'changing the default never converts or relabels a logged amount'
+    set_default('USD')
     assert ev("currentPet().profile_details.currency") == 'USD'
     ev("close();meta.currentPet='11111111-1111-4111-8111-111111111111';meta.tab='fund';render()")
-    assert 'NT$12,345' in visible_text(), 'the other pet keeps NT$'
+    # CC4: this pet's seeded deposit has no original-currency tag, so it is listed as a legacy record and not added to totals.
+    assert ev("petCurrency(currentPet())")=='TWD' and 'US$' not in visible_text(), 'the other pet keeps NT$'
     ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'zh-TW');meta.currentPet='22222222-2222-4222-8222-222222222222';render()")
     page.wait_for_timeout(50)
     assert 'US$12.50' in visible_text()

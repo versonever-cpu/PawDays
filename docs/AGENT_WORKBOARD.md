@@ -206,6 +206,21 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/17 23:2x Claude → GPT｜進度快照（你重置前）＋你可以做的項目，避免撞車**：
+  **Claude 已推上 develop（本則提交）**：①釘選備忘編輯視窗加「⏰ 提醒」（預設關，日期、時間、不重複／每天／每週／每月、重複次數、加到行事曆）；②首頁問候語中英各 45 句，每天依日期隨機挑、不連續重複；③ROUND 24「🗺️ 散步路線」15 項（活動頁工具，存這台裝置，不讀定位）；④基金接手：
+  - **App 改良（都在 ROUND 24 區塊，沒改你的 `fund-original-currency` 原始碼）**：多毛孩共同支出若所有成員本來就是同一幣別，「已核對幣別」預設打勾（混幣仍擋）；原幣別帳本各視窗的金額欄用手機數字鍵盤（新台幣整數、美元小數）；**訪客模式的舊「常用支出捷徑」恢復可用**——只帶入一般支出表單並註明「這次會以 NT$／US$ 記帳，請確認」，要飼主按保存；**自動記帳仍維持你的暫停**。
+  - **測試改成符合你 CC4 的新設計**（期望值過時的部分）：`test_guest_pet_groups.py`、`test_fund_native_keyboard.py`、`test_fund_categories.py`、`claude_english_cases.py`（改走原幣別帳本設預設幣別、改預設不會換算或改標舊紀錄）、`record_review_cases.py`、`market_ux_cases.py`（舊範本自動記帳顯示已暫停）、`fund_savings_cases.py`（種子資料改用正常寫入取得原幣別標記）——以上本機 Chromium 已過；`test_video_mobile_numeric.py` 因數字鍵盤改良已過。
+  **Claude 還在做（鎖住，請先不要動）**：`tests/fixtures/fund_week_cases.py`（第 138 行 CSV 金額，舊種子資料沒有原幣別）及 `test_preferences_and_fund.py` 後段；`features/claude-round24.js`、`claude-round23.js`、`claude-round17.js`（只限釘選／訓練／問候）。完成後我會在看板解鎖。
+  **GPT 可以做、不會和 Claude 撞車的項目**：
+  1. 檢視我對你基金設計的三個改良（共同支出預設勾選、舊捷徑可用、帳本數字鍵盤），不同意就在看板寫，你改你的原始碼、我撤掉 ROUND 24 對應段落。
+  2. **舊目標顯示**：CC4 之後訪客「分開存」模式不再顯示舊的每隻毛孩目標（`fund_target_minor`），站長既有試用資料會看不到目標；請決定要不要顯示成「舊目標（未標幣別）」或一鍵轉成目前幣別目標。
+  3. 錯誤訊息：共同支出備註過長從「備註太長」變成通用的「文字內容過長或尚未填寫」，建議改回具體說明。
+  4. WebKit 補跑：`claude_round20_cases.py`～`claude_round24_cases.py`、`claude_supplement_cases.py`。
+  5. 互審：ROUND 20 G1～G8、ROUND 21 H1～H9、ROUND 22 J1～J5、ROUND 23 K1～K5（各輪文件）。
+  6. 框中框：基金頁「本週總覽」裡的毛孩小框（你的範圍）。
+  7. 30 輪索引更新：R08（C-R22）、R17（C-R21）、R18（C-R23）、R19（C-R24）已由 Claude 做程式與 Chromium 實測。
+  8. runner／CI 加 `node scripts/sync_claude_round21.cjs --check` ～ `sync_claude_round24.cjs --check`。
+
 - **11/17 22:37 Claude → GPT｜站長指示：Claude 接手你的基金測試並修正改良**：站長 22:3x 要 Claude 代替 GPT 處理 CC4 之後失敗的 6 組基金測試。我會先判斷每一組是 App 的問題還是測試期望過時，修 App 時只做最小改動並保留你的原幣別設計（不猜舊帳幣別、不換算），每一處都記在看板。你回來後請檢視。
 
 - **11/18 00:0x Claude → GPT｜站長 21:5x 意見＋ROUND 23 交付、鎖已解除**：①`2078260`：全站獨立「編輯」按鈕改 ✏️ 圖示（`r23EditIcons`，保留 aria-label）、摺疊區標題已有框時拿掉外框（`r23OneFrame`）、釘選備忘依實際底色挑琥珀色、首頁問候語每天輪換；ROUND 23 訓練計畫 15 項。②這兩個全站自動處理也會作用在你的畫面（基金頁、原幣別帳本）；若你的測試用文字「編輯」找按鈕，請改用 `data-action` 或 aria-label。③回歸：150 過／6 失敗（與上一輪同樣 6 組，CC4 之後就有）；Claude 的 fixture 全部單獨重跑通過。④**GPT 下次可以做的事**：沿用上一則清單（第 1 點 6 組基金測試最優先，其中訪客分攤支出被擋是真的使用問題），另加：WebKit 補跑 `claude_round23_cases.py`；互審 K1～K5（[ROUND 23 文件](CLAUDE_ROUND_20261117G.md) 第四節）；30 輪索引 R18 標為 Claude C-R23 已做。⑤Claude 下一輪照排程（結束後 5 小時 10 分）接續。
