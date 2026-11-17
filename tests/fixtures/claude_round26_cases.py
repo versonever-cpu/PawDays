@@ -12,6 +12,8 @@ _start='/* BEGIN GENERATED CLAUDE ROUND 26 — edit features/claude-round26.js *
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round26.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round26.cjs before testing'
 assert __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND (?:2[7-9]|[3-9]\d)[\s\S]*/\* END GENERATED CLAUDE ROUND (?:2[7-9]|[3-9]\d) \*/\s*$','',_app).rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 25 */')<_app.index(_start),'the round-26 block must follow round 24 and end app.js'
+for _f in sorted((ROOT/'features').glob('claude-round2*.js')):
+    assert not re.search(r'(globalThis|window|self)\[\s*fn\s*\]',_f.read_text()),f'{_f.name}: app.js runs as a module, so functions cannot be looked up on window'
 print('PASS claude round-26 block is in sync and is the last block of app.js')
 SHOTS=os.environ.get('PAWDAYS_R26_SHOTS')
 class Quiet(SimpleHTTPRequestHandler):
@@ -25,6 +27,7 @@ with tempfile.TemporaryDirectory() as td:
     t=Path(td)
     for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest']: shutil.copy(ROOT/f,t/f)
     (t/'index.html').write_text((ROOT/'index.html').read_text().replace('<script type="module" src="app.js"></script>','<script src="app.js"></script>'))
+    (t/'module.html').write_text((ROOT/'index.html').read_text())  # the real app loads app.js as a module
     (t/'icons').mkdir()
     for f in ['icon-192.png','icon-512.png','apple-touch-icon.png']: shutil.copy(ROOT/'icons'/f,t/'icons'/f)
     (t/'config.js').write_text('window.PAWDAYS_CONFIG={};\n')
@@ -81,6 +84,19 @@ with tempfile.TemporaryDirectory() as td:
             ok(M.locator('[data-r26-switch]').count()==1,'A2 only one switch on the sheet')
             M.locator('[name=target]').fill('4.2');submit('r17Target');page.wait_for_function("r17PetView(currentPet()).targetKg===4.2");ok(sw()==['r17Hold:false','r17Target:true'],'A2 switch stays after saving')
             ok(state("(()=>{const b=[...document.querySelectorAll('.modal [data-action=r18Leave],.modal .r17-back')].at(-1),f=document.querySelector('.modal form[data-form=r17Target] button[type=submit]');return !!b&&!!f})()"),'A2 back and save buttons present')
+            # owner 03:3x: weigh directly (big dogs cannot be held)
+            tab('health');page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click()
+            ok(M.locator('.modal-top h3').inner_text()=='秤重' and sw()[0]=='r17Hold:true' and M.locator('[data-r26-switch] [data-action=r17Hold]').inner_text()=='⚖️ 秤重','W1 the sheet is 「秤重」 now')
+            ok(M.locator('[data-r26-weigh] [data-r26-mode=hold]').get_attribute('aria-pressed')=='true' and M.locator('[name=total]').is_visible() and not M.locator('[name=r26_kg]').is_visible(),'W1 holding stays the first-time default')
+            M.locator('[data-r26-mode=direct]').click();ok(M.locator('[name=r26_kg]').is_visible() and not M.locator('[name=total]').is_visible() and not M.locator('[data-r17-hold]').is_visible() and M.locator('form[data-form=r17Hold] button[type=submit]').inner_text()=='＋ 新增體重紀錄','W2 直接秤: one weight field and a 新增 button')
+            submit('r17Hold');toast('請填牠的體重')
+            for bad in ['0','abc','250']:
+                M.locator('[name=r26_kg]').fill(bad);submit('r17Hold');ok(state("meta.state.health_records.filter(r=>r.kind==='weight'&&r.pet_id===currentPet().id).length")==0,f'W3 weight {bad} refused')
+            M.locator('[name=r26_kg]').fill('32.5');submit('r17Hold');toast('已新增體重紀錄：32.50 公斤')
+            ok(state("meta.state.health_records.filter(r=>r.kind==='weight'&&r.pet_id===currentPet().id).map(r=>r.weight_kg)")==[32.5],'W4 direct weight saved as a weight record')
+            tab('health');page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click();ok(M.locator('[data-r26-mode=direct]').get_attribute('aria-pressed')=='true','W5 the last way of weighing is remembered')
+            M.locator('[data-r26-mode=hold]').click();ok(M.locator('[name=total]').is_visible() and M.locator('form[data-form=r17Hold] button[type=submit]').inner_text()=='存成體重紀錄','W5 switching back to holding')
+            state("meta.state.health_records=meta.state.health_records.filter(r=>!(r.kind==='weight'&&r.pet_id===currentPet().id));localStorage.removeItem('pawdays-r26-weigh')")
             tab('health');page.locator('#screen [data-r18-panel] [data-action=r17Breath]').click();ok(sw()==['r17Breath:true','r17Episode:false'],'A3 breathing + episode timer merged')
             act('r17Episode');ok(M.locator('form[data-form=r17Episode]').count()==1 and sw()[1]=='r17Episode:true','A3 episode timer reached through the switch')
             tab('walk');ok(tiles()==['r17Tricks','r17Trip','r18Pals','r18Timer'],'A4 activity tools: 7 tiles became 4 '+str(tiles()))
@@ -183,6 +199,20 @@ with tempfile.TemporaryDirectory() as td:
             if SHOTS: page.screenshot(path=str(Path(SHOTS)/'r26-dark-switch.png'),full_page=True)
             tab('walk');ok(state("document.documentElement.scrollWidth<=390"),'dark Activity page fits')
             if SHOTS: page.screenshot(path=str(Path(SHOTS)/'r26-dark-walk.png'),full_page=True)
+            # The real app loads app.js as a module (functions are not on window): click through every merged tile there.
+            p2=browser.new_page(viewport={'width':390,'height':844});e2=[];p2.on('pageerror',lambda e:e2.append(str(e)));p2.on('dialog',lambda d:(e2.append('dialog '+d.message),d.dismiss()))
+            p2.goto(url.replace('index.html','module.html'));p2.locator('[data-action=addPet]').click();p2.locator('.modal [name=name]').fill('假資料大狗');p2.locator('.modal form[data-form=pet] button[type=submit]').last.click()
+            p2.wait_for_selector('.tabbar [data-tab=health]')
+            for tb,lead,member,mark in [('health','r17Hold','r17Target','form[data-form=r17Target]'),('health','r17Breath','r17Episode','form[data-form=r17Episode]'),('walk','r17Trip','r24Routes','[data-r24-sheet]'),('walk','r18Pals','r18Ideas','[data-r18-sheet]')]:
+                if p2.locator('.modal').count(): p2.locator('.modal [data-action=close]').first.click()
+                p2.locator(f'.tabbar [data-tab={tb}]').click();p2.locator(f'#screen [data-r18-panel] [data-action={lead}]').click()
+                ok(p2.locator('.modal [data-r26-switch]').count()==1,f'module mode: {lead} shows the switch')
+                p2.locator(f'.modal [data-r26-switch] [data-action={member}]').click();p2.wait_for_selector('.modal '+mark);ok(True,f'module mode: {member} reachable from the switch')
+            p2.locator('.modal [data-action=close]').first.click();p2.locator('.tabbar [data-tab=health]').click();p2.locator('#screen [data-r18-panel] [data-action=r17Hold]').click()
+            p2.locator('.modal [data-r26-mode=direct]').click();p2.locator('.modal [name=r26_kg]').fill('31.2');p2.locator('.modal form[data-form=r17Hold] button[type=submit]').click()
+            p2.wait_for_function("(document.getElementById('toast')?.textContent||'').includes('31.20')");ok(True,'module mode: direct weight saved')
+            p2.locator('.tabbar [data-tab=home]').click();p2.locator('#screen [data-action=r17Tools]').click();p2.locator('.modal .r17-tile[data-action=r26Cal]').click();ok(p2.locator('.modal [data-r26-cal]').count()==1,'module mode: calendar overview opens')
+            ok(e2==[],'module mode: no page errors '+'; '.join(e2)[:200]);p2.close()
             ok(errors==[],'no page errors or dialogs: '+'; '.join(errors)[:300])
             browser.close()
     finally:

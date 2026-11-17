@@ -16323,7 +16323,7 @@ function r26T(z,e){return uiCopy(z,e)}
 
 /* ---------- A. Merge tools of the same kind ---------- */
 const R26_GROUPS=[
- {lead:'r17Hold',page:'health',icon:'⚖️',name:['體重工具','Weight tools'],sub:['秤重和目標體重','Weigh and target'],members:[['r17Hold','⚖️','抱著秤重','Hold & weigh','r17HoldSheet'],['r17Target','🧭','目標體重','Target weight','r17TargetSheet']]},
+ {lead:'r17Hold',page:'health',icon:'⚖️',name:['體重工具','Weight tools'],sub:['秤重和目標體重','Weigh and target'],members:[['r17Hold','⚖️','秤重','Weigh','r17HoldSheet'],['r17Target','🧭','目標體重','Target weight','r17TargetSheet']]},
  {lead:'r17Breath',page:'health',icon:'🫁',name:['呼吸與計時','Breathing & timer'],sub:['呼吸計數和事件計時','Breath count and episode timer'],members:[['r17Breath','🫁','呼吸計數','Breath count','r17BreathSheet'],['r17Episode','⏱️','事件計時','Episode timer','r17EpisodeSheet']]},
  {lead:'r17Trip',page:'walk',icon:'🎒',name:['出門與路線','Outings & routes'],sub:['出門清單和散步路線','Outing list and walking routes'],members:[['r17Trip','🎒','出門清單','Outing list','r17TripSheet'],['r24Routes','🗺️','散步路線','Walking routes','r24Sheet']]},
  {lead:'r18Pals',page:'walk',icon:'🐾',name:['玩伴與遊戲','Playmates & games'],sub:['玩伴名單和今天玩什麼','Playmates and play picker'],members:[['r18Pals','🐾','玩伴名單','Playmates','r18PalsSheet'],['r18Ideas','🎲','今天玩什麼','Play picker','r18IdeasSheet']]}];
@@ -16332,8 +16332,32 @@ function r26GroupOf(a){return R26_GROUPS.find(g=>g.members.some(m=>m[0]===a))}
 function r26SwitchHtml(g,on){return r18Switch('data-r26-switch="'+g.lead+'"',r26T(...g.name),g.members.map(([a,e,zh,en])=>[a,a,e+' '+r26T(zh,en)]),on)}
 function r26AddSwitch(a){const g=r26GroupOf(a);if(!g)return;const host=document.querySelector('.modal [data-r17-sheet],.modal [data-r18-sheet],.modal [data-r24-sheet]');
  if(!host||host.querySelector(':scope > [data-r26-switch]'))return;host.insertAdjacentHTML('afterbegin',r26SwitchHtml(g,a))}
-for(const g of R26_GROUPS)for(const [a,,,,fn] of g.members){const base=globalThis[fn];if(typeof base!=='function')continue;
- globalThis[fn]=function(...args){const r=base.apply(this,args);try{r26AddSwitch(a)}catch(e){r17Report(e)}return r}}
+/* app.js is loaded as a module in the real app, so its functions are not properties of window: wrap each one by name. */
+function r26Wrap(base,a,after){return function(...args){const r=base.apply(this,args);try{r26AddSwitch(a);if(after)after()}catch(e){r17Report(e)}return r}}
+r17HoldSheet=r26Wrap(r17HoldSheet,'r17Hold',()=>r26WeighModes());r17TargetSheet=r26Wrap(r17TargetSheet,'r17Target');
+r17BreathSheet=r26Wrap(r17BreathSheet,'r17Breath');r17EpisodeSheet=r26Wrap(r17EpisodeSheet,'r17Episode');
+r17TripSheet=r26Wrap(r17TripSheet,'r17Trip');r24Sheet=r26Wrap(r24Sheet,'r24Routes');
+r18PalsSheet=r26Wrap(r18PalsSheet,'r18Pals');r18IdeasSheet=r26Wrap(r18IdeasSheet,'r18Ideas');
+/* Owner 03:3x: big dogs cannot be held — the weighing sheet also takes a weight read straight off the scale. */
+const R26_WEIGH_KEY='pawdays-r26-weigh';
+function r26WeighMode(){try{return localStorage.getItem(R26_WEIGH_KEY)==='direct'?'direct':'hold'}catch{return 'hold'}}
+function r26WeighModes(){const m=document.querySelector('.modal'),form=m?.querySelector('form[data-form=r17Hold]');if(!form||form.querySelector('[data-r26-weigh]'))return;
+ const h=m.querySelector('.modal-top h3');if(h)h.textContent=r26T('秤重','Weigh');m.querySelector('[role=dialog],.modal')?.setAttribute?.('aria-label',r26T('秤重','Weigh'));
+ const total=form.querySelector('[name=total]'),self=form.querySelector('[name=self]'),out=form.querySelector('[data-r17-hold]'),note=m.querySelector('[data-r17-sheet] > .caption, [data-r17-sheet] > p:not([data-r26-switch])');
+ form.insertAdjacentHTML('afterbegin','<div class="r17-seg" role="group" data-r26-weigh aria-label="'+esc(r26T('怎麼秤','How you weigh'))+'"><button type="button" data-r26-mode="direct">🐕 '+esc(r26T('直接秤','On the scale'))+'</button><button type="button" data-r26-mode="hold">🤱 '+esc(r26T('抱著秤','Holding them'))+'</button></div><input type="hidden" name="r26_mode" value="hold">'+
+  '<div data-r26-direct hidden><p class="caption">'+esc(r26T('大狗或願意站上體重計的毛孩：直接填體重計上的數字。','Big dogs, or pets that stay on the scale: type the number on the scale.'))+'</p><label class="field">'+esc(r26T('牠的體重（公斤）','Your pet’s weight (kg)'))+'</label><input class="input" name="r26_kg" inputmode="decimal" data-no-quick maxlength="6" autocomplete="off"></div>');
+ const holdNodes=[total?.previousElementSibling,total,self?.previousElementSibling,self,out].filter(Boolean);
+ const set=mode=>{form.elements.r26_mode.value=mode;for(const b of form.querySelectorAll('[data-r26-mode]')){const on=b.dataset.r26Mode===mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}
+  for(const n of holdNodes){n.hidden=mode==='direct';n.style.display=mode==='direct'?'none':''}const d=form.querySelector('[data-r26-direct]');d.hidden=mode!=='direct';
+  const sub=form.querySelector('button[type=submit]');if(sub)sub.textContent=mode==='direct'?'＋ '+r26T('新增體重紀錄','Add weight record'):r17T('存成體重紀錄','Save as a weight record');
+  const n=m.querySelector('[data-r26-hold-note]');if(n)n.hidden=mode==='direct'};
+ if(note&&!note.closest('form')){note.dataset.r26HoldNote=''}
+ form.addEventListener('click',e=>{const b=e.target.closest?.('[data-r26-mode]');if(!b)return;set(b.dataset.r26Mode);try{localStorage.setItem(R26_WEIGH_KEY,b.dataset.r26Mode)}catch{}});
+ set(r26WeighMode())}
+async function r26DirectSave(v){const pet=r17NeedPet(),raw=String(v.r26_kg||'').trim();if(!raw)throw Error(r26T('請填牠的體重','Enter your pet’s weight'));
+ const kg=r17Num(raw,0.01,200,r26T('牠的體重','Your pet’s weight'),2),date=r17Date(v.occurred_on,r17T('日期','The date'));
+ await r17Record('health_records',{pet_id:pet.id,kind:'weight',occurred_on:date,note:defaultNote('體重'),weight_kg:kg});
+ toast(r26T('已新增體重紀錄：'+kg.toFixed(2)+' 公斤','Weight record added: '+kg.toFixed(2)+' kg'),'success');close();meta.tab='health';render()}
 for(const key of ['health','walk']){const t=R18_PAGES[key]?.tools;if(Array.isArray(t))for(let i=t.length-1;i>=0;i--)if(R26_HIDDEN.includes(t[i]))t.splice(i,1)}
 /* The walking-route tile now lives inside 「出門與路線」. */
 r24Tile=function(){};
@@ -16464,6 +16488,7 @@ handleAction=async function(action,id,...rest){
  if(Object.hasOwn(R26_LOGGED,action)){const pet=currentPet(),r=await r26BaseAction(action,id,...rest);try{if(pet&&currentPet()?.id===pet.id){const key=R26_LOGGED[action]+':'+id,file=['supplyIcs','r24PinIcs','r26ClaimIcs'].includes(action);if(r26Items(pet).some(x=>x.key===key)&&(file||document.querySelector('.modal .calendar-go'))){r26Mark(pet,[key],file?'file':'open');if(document.querySelector('.modal [data-r26-cal]'))r26Sheet()}}}catch(e){r17Report(e)}return r}
  return r26BaseAction(action,id,...rest)};
 handleSubmit=async function(form,submitter=null){const t=form?.dataset?.form;if(Object.hasOwn(R26_FORMS,t))return R26_FORMS[t](Object.fromEntries(new FormData(form)),form);
+ if(t==='r17Hold'&&form.elements.r26_mode?.value==='direct')return r26DirectSave(Object.fromEntries(new FormData(form)));
  const r=await r26BaseSubmit(form,submitter);if(t==='insightGoal'){try{r26GoalAfterInsight();render()}catch(e){r17Report(e)}}return r};
 render=function(...args){const r=r26BaseRender.apply(this,args);try{r26GoalOne();r26HomePaint()}catch(e){r17Report(e)}return r};
 document.addEventListener('change',e=>{const t=e.target;if(!t?.matches?.('.modal [data-r26-home]'))return;try{const d=r26Read();d.home=t.checked;r26Write(d);toast(t.checked?r26T('首頁會提醒改過的行程','Home will note changed items'):r26T('已關閉首頁提醒','Home note turned off'),'success')}catch(err){t.checked=!t.checked;toast(err.message,'error')}});
