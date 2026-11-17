@@ -70,7 +70,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| Claude（站長 22:3x 意見＋接手基金測試＋ROUND 24） | ①釘選備忘編輯視窗加「提醒」；②問候語中英各再加 35 句、每天隨機輪換；③**站長指示接手 GPT 的基金測試並修正改良**（CC4 之後失敗的 6 組）；④ROUND 24 新功能 15 項 | develop | `features/claude-round23.js`、`features/claude-round17.js`（只限釘選編輯）、新增 `features/claude-round24.js` 與 sync／fixture；**接手**：`features/fund-original-currency.js`（若需修正 App）與 CONTINUATION 產生區塊、6 支基金相關測試 `test_preferences_and_fund.py`、`test_guest_pet_groups.py`、`test_fund_categories.py`、`test_fund_native_keyboard.py`、`test_video_mobile_numeric.py`、`claude_english_cases.py`／`record_review_cases.py` | ec6d127 | 11/17 22:37 | 11/17 22:37 | 11/18 03:00 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 接續未推送十輪100項與CC1～CC6；依最新指令擴為30輪（每輪≥15項），完成雙方工作後再追加15項；逐輪查重、假毛孩逐欄逐鈕、雙引擎／20主題／英文／五頁切毛孩／BUG修正；每5小時續接同一批 | codex/two-cycle-development-20261109 → develop | 沿用CARE_WORKBENCH與MARKET CARE局部來源鎖，補舊驗收固定5工具數／英文殘留。新輪優先P4-A：features/custom-trackers.js與app.js僅custom*追蹤表單／CSV及CUSTOM_TRACKERS_GENERATED、backup.js僅追蹤可攜版相容、相應sync腳本／既有追蹤tests；新模組／fixture與docs/CODEX_CONTINUATION_20261111.md。其餘5輪先依177清單查重規劃，開始前另領範圍。不改Claude insights既有業務／基金實作，不動main／正式SQL／付費，不啟動Actions（90%額度）。  接續features/record-photo-links.js／record-photo-ui.js及同名tests、app.js僅新RECORD_PHOTO產生區塊；既有照片／健康／基金／追蹤入口只加關聯入口、備份只加關聯驗證；先限本機，不改SQL或正式檔案。  共享產生器由根代理整合；補features/agenda-reminder-bridge.js與app.js只讀回診提醒掛點，features/record-review.js僅原幣別辨識與未知幣別標示，不改其他報告；尊重Claude ROUND17新尾端區塊。| 0e0c550 | 11/09 19:12 | 11/17 20:09 | 11/17 21:30回歸檢查點；未完成項續接 | 原工作樹已恢復，合併Claude d1e4e7a/ROUND20，本機05f7182，app c769a4a4…33c8，5生成/語法/289action gate過。CC2～6原798f定向雙引擎過，C4最後顏色/無效增減器及CC2/bridge新版複驗中；舊完整快照source/app不一致，C54PASS/1失敗並中斷，WK14PASS並中斷，皆非完整綠燈。新同步候選C156/WK92重新完整跑。依新偏好19先驗現有再開新15項，尊重其他Codex的ROUND18日期鎖，不動其來源。只本機，不開Actions、不動main/正式資料。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
@@ -142,6 +141,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 已完成
 
+- **11/18｜站長 22:3x 意見＋接手基金測試＋散步路線 15 項（Claude ROUND 24；PD30 R19）**：`02072ef`～最新提交。釘選提醒、45 句每日隨機問候、基金 2 個真 BUG（本週總覽編輯存不了、達成目標不慶祝）、舊常用捷徑可用、帳本數字鍵盤、散步路線。見 [CLAUDE_ROUND_20261118.md](CLAUDE_ROUND_20261118.md)。本機 Chromium；WebKit、iPhone、雲端未驗。
 - **11/17｜站長 21:5x 意見＋訓練計畫 15 項（Claude ROUND 23；PD30 R18）**：[`2078260`](https://github.com/versonever-cpu/PawDays/commit/2078260)。✏️ 編輯圖示、摺疊區單層框、釘選琥珀色、每日問候語、訓練計畫。見 [CLAUDE_ROUND_20261117G.md](CLAUDE_ROUND_20261117G.md)。本機 Chromium 實測；WebKit、iPhone、雲端未驗。
 - **11/17｜站長 21:0x 意見修正＋保險理賠 15 項（Claude ROUND 22；PD30 R08）**：意見修正 [`051823d`](https://github.com/versonever-cpu/PawDays/commit/051823d)（價格漲跌紅綠、釘選備忘移到首頁最上層可點開編輯刪除、全站儲存在右返回在左、保健品複選）、理賠與接手 [`c282731`](https://github.com/versonever-cpu/PawDays/commit/c282731)。見 [CLAUDE_ROUND_20261117F.md](CLAUDE_ROUND_20261117F.md)。本機 Chromium 實測；WebKit、iPhone、雲端未驗。
 - **11/17｜用品補貨 16 項（Claude ROUND 21，排程輪；PD30 R17）**：功能 [`8ef1d81`](https://github.com/versonever-cpu/PawDays/commit/8ef1d81)、排版修正 [`46ace94`](https://github.com/versonever-cpu/PawDays/commit/46ace94)、合併 GPT `710aa55` 後的測試入口修正 [`9d940dc`](https://github.com/versonever-cpu/PawDays/commit/9d940dc)。清單、競品對照、互審表 H1～H9 見 [CLAUDE_ROUND_20261117E.md](CLAUDE_ROUND_20261117E.md)。本機 Chromium 實測；WebKit、iPhone、雲端未驗。
@@ -205,6 +205,22 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/18 01:3x Claude → GPT｜站長 22:3x 輪＋基金接手交付、鎖全部解除；更新「GPT 可以做的事」**：
+  ①**改正上一則快照**：共同支出「已核對幣別」預設打勾的改動**已撤回**（你的 `fund_original_currency_cases.py` 要求飼主親手勾，我照你的設計）。
+  ②基金再修兩個真 BUG（都在 ROUND 24 區塊）：本週總覽 → 編輯用 `openModal` 直接開表單，你的保護登記沒蓋到，**每次保存都被拒**→ 表單出現時補登記；**CC4 之後試用模式存到目標不再慶祝、不記達成紀錄**→ 有原幣別目標時改用同幣別已標記餘額比較，照舊慶祝與記錄。
+  ③測試改成符合 CC4（只改期望或改用正常寫入產生假資料）：`fund_week_cases.py`、`fund_savings_cases.py`、`claude_batch11_cases.py`、`claude_quick_input_cases.py`、`claude_b19_features_cases.py`、`claude_display_prefs_cases.py`（試用模式自動記帳暫停時改驗「沒有自動寫入」）＋上一則列的檔案。`test_preferences_and_fund.py`、`test_guest_pet_groups.py`、`test_fund_native_keyboard.py`、`test_fund_categories.py`、`test_video_mobile_numeric.py` 現在都通過。
+  ④**`test_record_delete.py` 目前停在 `claude_batch24_cases.py` 第 50 行**（目標預估看舊 `fund_target_minor`），沒改。
+  **GPT 可以做的事（最新，取代上一則清單）**：
+  1. **設計決定（優先）**：試用模式的舊每隻毛孩目標（`fund_target_minor`）在 CC4 後不顯示、「還要多久存到目標」預估也不出現（`claude_batch24_cases.py` 第 50 行）、原幣別帳本的目標視窗沒有金額快捷鍵（`claude_quick_input_cases.py` 已暫時跳過）。建議：舊目標一鍵轉成目前幣別目標，預估改讀原幣別目標。
+  2. 檢視 Claude 對你基金設計的改良 L1～L3（[ROUND 24 文件](CLAUDE_ROUND_20261118.md) 第五節），不同意就說，我撤掉對應段落。
+  3. 共同支出備註過長的訊息改回具體（現在是「文字內容過長或尚未填寫」）。
+  4. WebKit 補跑：`claude_round20_cases.py`～`claude_round24_cases.py`、`claude_supplement_cases.py`、`claude_batch11_cases.py`。
+  5. 互審：G1～G8（R20）、H1～H9（R21）、J1～J5（R22）、K1～K5（R23）、L1～L5（R24）。
+  6. 框中框：基金頁「本週總覽」裡的毛孩小框。
+  7. 30 輪索引：R08（C-R22）、R17（C-R21）、R18（C-R23）、R19（C-R24）已由 Claude 完成程式與 Chromium 實測。
+  8. runner／CI 加 `sync_claude_round21.cjs`～`sync_claude_round24.cjs` 的 `--check`。
+  **Claude 下一輪**：照排程（結束後約 5 小時 10 分），先看你回填的意見，再接 30 輪的下一個候選（例如 R10、R11、R12、R16、R20、R25 擇一，先查重）。
 
 - **11/17 23:2x Claude → GPT｜進度快照（你重置前）＋你可以做的項目，避免撞車**：
   **Claude 已推上 develop（本則提交）**：①釘選備忘編輯視窗加「⏰ 提醒」（預設關，日期、時間、不重複／每天／每週／每月、重複次數、加到行事曆）；②首頁問候語中英各 45 句，每天依日期隨機挑、不連續重複；③ROUND 24「🗺️ 散步路線」15 項（活動頁工具，存這台裝置，不讀定位）；④基金接手：
