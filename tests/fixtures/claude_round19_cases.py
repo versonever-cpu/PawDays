@@ -95,7 +95,11 @@ with tempfile.TemporaryDirectory() as td:
             today=state('localDate()');plus=lambda n: page.evaluate(f"addDays(localDate(),{n})")
             nt=lambda minor: state(f"formatMoney({minor},'TWD')");us=lambda minor: state(f"formatMoney({minor},'USD')")
             # Pet B uses USD (normal fund-goal form).
-            switch(B);page.locator('[data-tab=fund]').first.click();page.evaluate("handleAction('fundGoal')");page.locator('.modal select[name=currency]').select_option('USD');submit('goal')
+            switch(B);page.locator('[data-tab=fund]').first.click()
+            if page.locator('#screen [data-action=fcOpen]').count():  # since GPT CC4 (11/17) the pet's default currency is set in the original-currency ledger
+                page.locator('#screen [data-action=fcOpen]').click();page.locator('[data-fc-sheet] [data-action=fcDefault]').first.click()
+                page.locator('form[data-form=fcDefault] [name=currency]').select_option('USD');page.locator('form[data-form=fcDefault] button[type=submit]').click()
+            else: page.evaluate("handleAction('fundGoal')");page.locator('.modal select[name=currency]').select_option('USD');submit('goal')
             page.wait_for_function("petCurrency(meta.state.pets.find(p=>p.name==='假資料可樂'))==='USD'");page.evaluate("close()")
             switch(A)
             # Fake history through the app's own write path, so the five pages have something that must not leak between pets.

@@ -70,7 +70,11 @@ with tempfile.TemporaryDirectory() as td:
             def shop_chip(v): M.locator(f'.r17-chip:has(input[name=r21_shop][value="{v}"]) span').first.click()
 
             A=add_pet('假資料麻糬',True);B=add_pet('假資料可樂')
-            switch(B);page.locator('[data-tab=fund]').first.click();state("handleAction('fundGoal')");M.locator('select[name=currency]').select_option('USD');submit('goal')
+            switch(B);page.locator('[data-tab=fund]').first.click()
+            if page.locator('#screen [data-action=fcOpen]').count():  # GPT CC4 original-currency ledger owns the default currency since 11/17 20:xx
+                page.locator('#screen [data-action=fcOpen]').click();page.locator('[data-fc-sheet] [data-action=fcDefault]').first.click()
+                page.locator('form[data-form=fcDefault] [name=currency]').select_option('USD');page.locator('form[data-form=fcDefault] button[type=submit]').click()
+            else: state("handleAction('fundGoal')");M.locator('select[name=currency]').select_option('USD');submit('goal')
             page.wait_for_function("petCurrency(meta.state.pets.find(p=>p.name==='假資料可樂'))==='USD'");state("close()");switch(A)
             state("""async([A,B])=>{const t=localDate();await write('fund_transactions',{pet_id:A,kind:'deposit',amount_minor:120000,note:'假資料麻糬存入',occurred_on:t});
               await write('fund_transactions',{pet_id:B,kind:'deposit',amount_minor:2550,note:'fake kola deposit',occurred_on:t});await write('diary_entries',{pet_id:A,occurred_on:t,mood:'playful',note:'假資料：麻糬吃新飼料'});render()}""",[A,B])

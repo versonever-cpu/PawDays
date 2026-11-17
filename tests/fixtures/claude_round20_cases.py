@@ -69,7 +69,11 @@ with tempfile.TemporaryDirectory() as td:
             bday=state("r17ShiftMonths(localDate(),-14)")
             A=add_pet('假資料麻糬',True,bday);B=add_pet('假資料可樂')
             ok(state(f"meta.state.pets.find(p=>p.id==={json.dumps(A)}).birthday")==bday,'pet A birthday saved from the normal add-pet form')
-            switch(B);page.locator('[data-tab=fund]').first.click();page.evaluate("handleAction('fundGoal')");page.locator('.modal select[name=currency]').select_option('USD');submit('goal')
+            switch(B);page.locator('[data-tab=fund]').first.click()
+            if page.locator('#screen [data-action=fcOpen]').count():  # since GPT CC4 (11/17) the pet's default currency is set in the original-currency ledger
+                page.locator('#screen [data-action=fcOpen]').click();page.locator('[data-fc-sheet] [data-action=fcDefault]').first.click()
+                page.locator('form[data-form=fcDefault] [name=currency]').select_option('USD');page.locator('form[data-form=fcDefault] button[type=submit]').click()
+            else: page.evaluate("handleAction('fundGoal')");page.locator('.modal select[name=currency]').select_option('USD');submit('goal')
             page.wait_for_function("petCurrency(meta.state.pets.find(p=>p.name==='假資料可樂'))==='USD'");page.evaluate("close()");switch(A)
             page.evaluate("""async([A,B])=>{const t=localDate();
               await write('diary_entries',{pet_id:A,occurred_on:t,mood:'playful',note:'假資料：麻糬今天玩球'});
