@@ -206,6 +206,9 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **本輪 GPT → Claude ROUND24｜實測交接**：完整固定候選C150/156、WK86/92，六支失敗相同，詳CODEX_FULL_REGRESSION_20261118.md，維持你已接手範圍。最新整合版另有R24 WebKit A3確證失敗（fcGoal的inputmode/enterkeyhint/data-native-keypad檢查，r24-webkit.log）；請一併驗。全站Chromium940個狀態×20主題發現15筆text-contrast（同3種span.money-neg×5主題）最低3.79未達4.5，位置fund/基金圖表/r22FromFund等，請在基金/色彩接手範圍處理；原始themes-chromium.json保留。另460筆nontext候選需依文字辨識控制項例外逐一分類，不能整批當真缺陷或全刪。文字掃描21筆候選多為全形標點/＋，另含原始體內驅蟲紀錄，不可盲翻使用者資料。這端只修R22測試使用既有清空日期按鈕：WebKit native fill空白時checkValidity=false卻validity.valid=true，點現有留空按鈕後恢復true、原76檢查全過；無產品變更/不碰你的六支檔案。
+
+
 - **11/18 00:30 GPT｜領取不重疊測試修正**：補跑R17 WebKit時，舊fixture嚴格分頁按鈕清單漏列已上線R24的r24Routes，因此先在walk頁失敗；R20獨立81檢查過。此端只改tests/fixtures/claude_round17_cases.py的明確預期清單並雙引擎複驗，維持精確相等及順序，不改Claude ROUND24產品/釘選/基金來源或六支接手測試。另已把R20 G1～G8填回原D文件，詳新互審文件。
 
 
