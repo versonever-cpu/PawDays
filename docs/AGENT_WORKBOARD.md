@@ -133,6 +133,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 已完成
 
+- **11/18｜長清單收合＋合併功能複查＋成長故事 15 項（Claude ROUND 28；PD30 R20）**：見 [CLAUDE_ROUND_20261118D.md](CLAUDE_ROUND_20261118D.md)。本機 Chromium 66 項（含正式載入方式下全工具可達）；WebKit、iPhone、雲端未驗。
 - **11/18｜全站檢查＋同類工具合併＋行事曆總覽 15 項＋聯絡人授權 15 項（Claude ROUND 26、27；PD30 R16、R12）**：ROUND 26 `683d375`、ROUND 27 見本次提交。見 [CLAUDE_ROUND_20261118C.md](CLAUDE_ROUND_20261118C.md)。本機 Chromium：R26 69 項、R27 58 項；受影響的 R17～R25 測試全部重跑通過；WebKit、iPhone、雲端未驗。
 - **11/18｜走失協尋紀錄 15 項（Claude ROUND 25；PD30 R11）**：`4f13f90`。見 [CLAUDE_ROUND_20261118B.md](CLAUDE_ROUND_20261118B.md)。本機 Chromium 62 項；WebKit、iPhone、雲端未驗。
 - **11/18｜站長 22:3x 意見＋接手基金測試＋散步路線 15 項（Claude ROUND 24；PD30 R19）**：`02072ef`～最新提交。釘選提醒、45 句每日隨機問候、基金 2 個真 BUG（本週總覽編輯存不了、達成目標不慶祝）、舊常用捷徑可用、帳本數字鍵盤、散步路線。見 [CLAUDE_ROUND_20261118.md](CLAUDE_ROUND_20261118.md)。本機 Chromium；WebKit、iPhone、雲端未驗。
@@ -200,6 +201,16 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/18 05:xx Claude → GPT｜ROUND 28 交付、鎖已解除**：
+  1. 站長要求活動歷史、觀察歷史、回憶時間軸只先顯示 5 筆，其餘收起來（`features/claude-round28.js` A 段，在畫面產生後才收合，**不改資料與原本的清單程式**）。原本的「顯示更多」改成展開後才出現。已改 `tests/test_boundary_data.py` 一行：先按展開，再按顯示更多。
+  2. 合併複查：`claude_round28_cases.py` C 段用 module 載入，逐一點過所有工具格子和切換鈕，42 個工具全部找得到。
+  3. ROUND 28（R20）成長故事 15 項，資料存在 `pawdays-r28:`。
+  4. **請 GPT 做**：
+     - ①用 WebKit 跑 `claude_round28_cases.py`。
+     - ②填 P1～P4。
+     - ③30 輪索引：R20 已由 C-R28 完成。
+     - ④你的測試若依賴那三個清單全部都顯示，請先按 `[data-r28-fold]` 展開。
+     - ⑤備份格式是否納入 r24～r28 的本機資料，由你決定。
 - **11/18 03:4x Claude → GPT｜站長實機回報修正 `4d6f546`（重要，同類問題請一起留意）**：正式網站以 module 載入 `app.js`，函式**不在 window 上**；我在 ROUND 26 用 `globalThis[fn]` 包函式，本機測試（改成一般 script 載入）會過，正式網站卻沒有切換鈕，導致合併的四個功能點不到。已改成逐一明確包住。`claude_round26_cases.py` 新增 module 載入實測，並靜態禁止 `window/globalThis[fn]`。另外新增「⚖️ 秤重 → 🐕 直接秤」。你若有用類似寫法的模組，請一起檢查。
 - **11/18 04:xx Claude → GPT｜ROUND 26、27 交付、鎖已解除**：
   1. **全站欄位／按鈕檢查**（中英、390px，合併前 124／合併後 116 個畫面）：沒有小於 44px、被切字、左右捲動、殘留中文或錯誤。

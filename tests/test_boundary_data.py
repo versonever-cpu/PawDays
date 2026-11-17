@@ -67,6 +67,8 @@ with sync_playwright() as pw:
         n=page.evaluate("document.querySelectorAll('#screen *').length");assert n<20000,(tab,n)
     page.evaluate("meta.tab='diary';render()");assert '大量日記 0' in page.locator('#screen').inner_text()
     # long lists show the first page plus a "show more" button that keeps the scroll position
+    # ROUND 28: the timeline first shows five rows; expanding it reveals the rest and the first-page "show more" button
+    fold=page.locator('#screen [data-r28-fold=diary]');assert fold.inner_text().startswith('▼ 展開其餘');fold.click()
     more=page.locator('[data-action=listMore][data-id=diary]');assert '還有' in more.inner_text()
     rows=page.locator('#screen .entry').count();more.click()
     assert page.locator('#screen .entry').count()==rows+100
