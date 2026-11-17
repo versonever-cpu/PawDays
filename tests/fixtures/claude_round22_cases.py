@@ -99,6 +99,23 @@ with tempfile.TemporaryDirectory() as td:
             ok(cf('visit_on').input_value()==plus(-5) and cf('amount').input_value()=='3200' and '假資料皮膚科回診' in cf('title').input_value(),'F02 date, amount and title filled from the expense')
             ok(order_ok()==[],'claim form: back left, save right');ok(cf('amount').get_attribute('data-no-quick') is not None,'amount has no quick ±1 keys')
             ok(not cf('remind').is_checked(),'F06 Home reminder is off by default')
+            # Real rendered date controls must stay readable in both browser engines.
+            page.add_script_tag(path=str(ROOT/'tests/fixtures/contrast_audit.js'))
+            appearance=state("localStorage.getItem('pawdays-appearance:'+appearanceScope())")
+            themes=[('light',a,'soft') for a in ['forest','blue','plum','clay','tide']]+[('dark',a,s) for s in ['soft','black','warm'] for a in ['forest','blue','plum','clay','tide']]
+            for mode,accent,surface in themes:
+                state("v=>{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify(v));applyAppearance()}",{'mode':mode,'accent':accent,'surface':surface})
+                issues=state("__audit(document.querySelector('.r22-due-chips')).filter(x=>x.kind==='text')")
+                ok(not issues,f'deadline text meets AA in {mode}/{accent}/{surface}: {issues}')
+                ok(state("(()=>{const b=[...document.querySelectorAll('[data-r22-due]')].map(n=>n.getBoundingClientRect());return b.length===4&&b.every(r=>r.height>=44)&&Math.max(...b.map(r=>r.width))-Math.min(...b.map(r=>r.width))<=1})()"),'four deadline controls have equal widths and 44px targets')
+            state("v=>{const k='pawdays-appearance:'+appearanceScope();if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);applyAppearance()}",appearance)
+            for width in [320,390,430]:
+                page.set_viewport_size({'width':width,'height':844})
+                ok(state("(()=>{const g=document.querySelector('.r22-due-chips');return g.scrollWidth<=g.clientWidth+1&&[...g.children].every(n=>n.scrollWidth<=n.clientWidth+1)})()"),f'deadline labels fit at {width}px')
+                state("()=>{window.__r22Fonts=[...document.querySelectorAll('[data-r22-due]')].map(n=>[n.style.getPropertyValue('font-size'),n.style.getPropertyPriority('font-size')]);document.querySelectorAll('[data-r22-due]').forEach(n=>n.style.setProperty('font-size',parseFloat(getComputedStyle(n).fontSize)*2+'px','important'))}")
+                ok(state("(()=>{const g=document.querySelector('.r22-due-chips');return g.scrollWidth<=g.clientWidth+1&&[...g.children].every(n=>n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1)})()"),f'deadline labels wrap without clipping at 200% text / {width}px')
+                state("()=>{document.querySelectorAll('[data-r22-due]').forEach((n,i)=>{const [v,p]=window.__r22Fonts[i];if(v)n.style.setProperty('font-size',v,p);else n.style.removeProperty('font-size')});delete window.__r22Fonts}")
+            page.set_viewport_size({'width':390,'height':844})
             # wrong inputs
             before=cl()
             for field,val,msg in [('amount','12.5','整數'),('amount','0','1～9,999,999'),('approved','abc','整數'),('title','','請填寫看什麼')]:
