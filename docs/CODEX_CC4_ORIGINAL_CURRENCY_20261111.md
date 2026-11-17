@@ -1,6 +1,6 @@
 # CC4：逐筆原幣別與分開帳本
 
-本輪新增 `features/fund-original-currency.js`、`tests/fixtures/fund_original_currency_cases.py` 與本文件；另依 root 追加的窄範圍授權修改 `features/record-review.js` 的原幣別／未知幣別辨識，由 root 接到 App。沒有修改正式資料庫、啟動 Actions、支付或銀行服務，也沒有提交或推送。原有基金頁、三項基金修正、計算機、合併儲蓄與週總覽十五項操作保留。
+本輪新增 `features/fund-original-currency.js`、`tests/fixtures/fund_original_currency_cases.py`、單一合約來源 `tests/fixtures/fund_original_currency_contract_cases.cjs` 與本文件；另依 root 追加的窄範圍授權修改 `features/record-review.js` 的原幣別／未知幣別辨識，由 root 接到 App。沒有修改正式資料庫、啟動 Actions、支付或銀行服務，也沒有提交或推送。原有基金頁、三項基金修正、計算機、合併儲蓄與週總覽十五項操作保留。
 
 ## 十五項實作
 
@@ -42,6 +42,20 @@
 
 已實測：Node 語法、Python 編譯及十五項獨立純資料合約通過。合約另外驗有效／錯誤數字及日期、全形數字、未知舊帳、原始資料不變、精確重送、改內容拒絕、必要欄位、跨寵來源、不完整換匯拒絕、CSV 公式防護與基金可攜資料隱私。這些是純資料測試，不是瀏覽器證據。
 
-待 root 嵌入後實測：Chromium／WebKit 正常入口的欄位、按鈕、下載 bytes、來源變更阻擋、重新載入、繁中／英文、20 主題、320／390／430px、200% 文字及 44px。Fixture 已備妥，尚未把未執行算成通過。正式雲端與實體 iPhone 尚未驗。
+11/17 最終同版實測：Chromium／WebKit 的完整 CC4 fixture 均通過，兩者實際提供的 App SHA256 都是 `9734e67c5de54269da6d20be4c08cd1e31b305cc65c612c23b28caae34e59f10`。兩引擎都從正常入口建立 Mochi／Biscuit 假毛孩，操作新增／變更欄位與按鈕、有效／錯誤金額和日期、舊帳確認、分幣別目標／分類／週月、範本、更正／撤回換匯及參考換算。實測原多寵群組平均分攤、只記第一隻、未確認與錯幣拒絕、儲存失敗整組回復及重試；來源變更拒寫、重新載入與跨寵編輯都通過。真正點按下載並讀回原幣 CSV、基金 JSON、完整 ZIP 與原有整理報告 CSV，確認原幣別、未知值、最小單位及換匯兩端完整。
 
-既有紀錄整理報告的窄範圍修正已完成：`record_currency` 優先於舊欄位；沒有原幣別不猜目前預設，明細與輸出標未知，基金合計及分類排除未知、已撤回及其他幣別，其他健康活動報告保留。純合約已驗證此來源與排除邊界。root 仍需同步其產生區塊。舊基金情境／帳本對帳／CSV mapping 工具在已有原幣別交易時明示改用新帳本，避免各自默認毛孩目前幣別。
+20 主題逐一檢查 320／390／430px、200% 文字與 44px 目標；繁中／英文、五頁切毛孩、390px 深淺色截圖均通過。原生存入／支出及新表單收支選項的實際顏色符合正負 token，文字對比每組均至少 4.5:1；新原幣別表單沒有會產生無效負數的通用 ±1。原生基金的快捷與計算機保留。
+
+這是 CC4 定向雙引擎驗收，沒有把純資料合約算成瀏覽器結果。全站完整回歸與推送／預覽由 root 接續。正式雲端與實體 iPhone 尚未驗。
+
+既有紀錄整理報告的窄範圍修正已完成：`record_currency` 優先於舊欄位；沒有原幣別不猜目前預設，明細與輸出標未知，基金合計及分類排除未知、已撤回及其他幣別，其他健康活動報告保留。純合約已驗證此來源與排除邊界。root 已同步其產生區塊，原有報告 CSV 的未知值／USD 也已兩引擎實際下載驗證。舊基金情境／帳本對帳／CSV mapping 工具在已有原幣別交易時明示改用新帳本，避免各自默認毛孩目前幣別。
+
+
+## 最後窄修與證據
+
+- `features/fund-original-currency.js` 最終 SHA256：`779d37b718c722a7994db9f171cd4a97d026e283cc3514cc121f57c90121d6f0`。
+- `features/record-review.js` SHA256：`adeee69ef276b2847624745caf736c0d0a72419f4a1b7152d14ae66a6903fb52`。
+- 單一 CJS 合約由 Python helper 讀取；CI WebKit 的瀏覽器 fixture 不需要 Node。root 的 Node 總入口可用 `node -e` 讀取同一合約後傳入 `features/fund-original-currency.js` 執行。沒有複製兩份合約。
+- 截圖：`/tmp/cc4-chromium-9734e67c5de5/` 與 `/tmp/cc4-webkit-9734e67c5de5/`。已抽查 Chromium 淺色基金及 WebKit 深色交易表單：兩個收支按鈕等寬並排、支出紅／存入綠，新表單沒有無效 ±1，文字未水平裁切。
+
+先前失敗分開保留：初次實際載入發現未輸出 `window.PawDaysFundOriginalCurrency`，已補明確輸出；原有通用數字增減器會在新正數金額欄填入無效負數，已用既有 `data-no-quick` 排除；`c769a4a4…` 上兩引擎都查到舊高優先級 outline 規則蓋過支出紅色，forest 淺色對比為 3.436，已限定基金按鈕提高規則優先級並明定背景，最終原斷言通過。另有測試本身的新增／編輯按鈕選擇、標題層級、函式還原寫法及在地化 CSV 欄名誤配，均修正 fixture 後完整重跑，沒有放寬產品斷言。系統預設 WebKit 路徑缺少瀏覽器時未算執行成功，改用既有 Playwright 1.64 與 `/workspace/work/pw-browsers`，未重新下載。

@@ -60,7 +60,7 @@
         "初輪P4-A追蹤可攜v2完成",
         "先定附件關聯、原檔儲存與版本化備份契約"
       ],
-      "status": "planned_not_implemented",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "capability_ids": [
         "CC2-01",
         "CC2-02",
@@ -77,7 +77,8 @@
         "CC2-13",
         "CC2-14",
         "CC2-15"
-      ]
+      ],
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "number": 3,
@@ -93,7 +94,7 @@
         "初輪P4-A的穩定選項ID與版本契約",
         "C2若已加入追蹤附件，保留同筆ID與附件關聯"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "capability_ids": [
         "CC3-01",
         "CC3-02",
@@ -129,7 +130,7 @@
         "先核對基金週總覽3cd7f59及既有正負號／快捷流程",
         "先定guest交易幣別欄位與備份遷移；正式雲端未授權schema不能寫入新欄"
       ],
-      "status": "planned_not_implemented",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "capability_ids": [
         "CC4-01",
         "CC4-02",
@@ -146,7 +147,8 @@
         "CC4-13",
         "CC4-14",
         "CC4-15"
-      ]
+      ],
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "number": 5,
@@ -165,7 +167,7 @@
         "C2提供可靠的紀錄／文件關聯",
         "先定獨立議程資料契約與本機備份，不覆寫現有健康紀錄或照護檔案"
       ],
-      "status": "planned_not_implemented",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "capability_ids": [
         "CC5-01",
         "CC5-02",
@@ -182,7 +184,8 @@
         "CC5-13",
         "CC5-14",
         "CC5-15"
-      ]
+      ],
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "number": 6,
@@ -202,7 +205,7 @@
         "C5若提供聯絡資料元件可重用，但不把重用元件再計為一項新功能",
         "先定計畫／安排／回報資料契約，與真正給藥／照護完成紀錄分開"
       ],
-      "status": "planned_not_implemented",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "capability_ids": [
         "CC6-01",
         "CC6-02",
@@ -219,7 +222,8 @@
         "CC6-13",
         "CC6-14",
         "CC6-15"
-      ]
+      ],
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     }
   ],
   "capabilities": [
@@ -237,7 +241,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-02",
@@ -253,7 +258,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-03",
@@ -269,7 +275,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-04",
@@ -285,7 +292,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-05",
@@ -301,7 +309,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-06",
@@ -317,7 +326,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-07",
@@ -333,7 +343,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-08",
@@ -349,7 +360,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-09",
@@ -365,7 +377,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-10",
@@ -381,7 +394,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-11",
@@ -397,7 +411,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-12",
@@ -413,7 +428,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-13",
@@ -429,7 +445,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-14",
@@ -445,7 +462,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC2-15",
@@ -461,7 +479,8 @@
         "PD-21-04",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
     },
     {
       "id": "CC3-01",
@@ -475,7 +494,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -490,7 +509,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -505,7 +524,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -520,7 +539,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -535,7 +554,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -550,7 +569,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -565,7 +584,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -580,7 +599,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -595,7 +614,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -610,7 +629,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -625,7 +644,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -640,7 +659,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -655,7 +674,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -670,7 +689,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -685,7 +704,7 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "local_targeted_dual_engine_pass",
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
       "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
@@ -702,7 +721,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-02",
@@ -718,7 +738,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-03",
@@ -734,7 +755,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-04",
@@ -750,7 +772,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-05",
@@ -766,7 +789,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-06",
@@ -782,7 +806,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-07",
@@ -798,7 +823,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-08",
@@ -814,7 +840,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-09",
@@ -830,7 +857,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-10",
@@ -846,7 +874,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-11",
@@ -862,7 +891,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-12",
@@ -878,7 +908,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-13",
@@ -894,7 +925,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-14",
@@ -910,7 +942,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC4-15",
@@ -926,7 +959,8 @@
         "PD-15-08",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
     },
     {
       "id": "CC5-01",
@@ -943,7 +977,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-02",
@@ -960,7 +995,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-03",
@@ -977,7 +1013,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-04",
@@ -994,7 +1031,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-05",
@@ -1011,7 +1049,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-06",
@@ -1028,7 +1067,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-07",
@@ -1045,7 +1085,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-08",
@@ -1062,7 +1103,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-09",
@@ -1079,7 +1121,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-10",
@@ -1096,7 +1139,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-11",
@@ -1113,7 +1157,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-12",
@@ -1130,7 +1175,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-13",
@@ -1147,7 +1193,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-14",
@@ -1164,7 +1211,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC5-15",
@@ -1181,7 +1229,8 @@
         "PD-17-04",
         "PD-20-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
     },
     {
       "id": "CC6-01",
@@ -1198,7 +1247,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-02",
@@ -1215,7 +1265,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-03",
@@ -1232,7 +1283,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-04",
@@ -1249,7 +1301,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-05",
@@ -1266,7 +1319,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-06",
@@ -1283,7 +1337,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-07",
@@ -1300,7 +1355,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-08",
@@ -1317,7 +1373,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-09",
@@ -1334,7 +1391,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-10",
@@ -1351,7 +1409,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-11",
@@ -1368,7 +1427,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-12",
@@ -1385,7 +1445,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-13",
@@ -1402,7 +1463,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-14",
@@ -1419,7 +1481,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     },
     {
       "id": "CC6-15",
@@ -1436,7 +1499,8 @@
         "PD-20-05",
         "PD-21-05"
       ],
-      "status": "planned_not_implemented"
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
     }
   ],
   "round_acceptance": [
