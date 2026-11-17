@@ -92,7 +92,8 @@ with tempfile.TemporaryDirectory() as td:
             ok(page.locator('#screen [data-r17-home] [data-action=r17Tools]').count()==1 and page.locator('#screen [data-r17-home] button').count()==1,'home shows exactly one toolbox button')
             for tab,want in PAGES:
                 page.locator(f'[data-tab={tab}]').first.click()
-                ok(page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==want+(['r22Claims'] if tab=='fund' else ['r24Routes'] if tab=='walk' else []),f'{tab} page offers its own tools')
+                additions=['r22Claims'] if tab=='fund' else ['r24Routes'] if tab=='walk' else []
+                ok(page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==want+additions,f'{tab} page offers its own tools')
             for a in TOOLS:
                 tool(a)
                 ok(M.locator('.r17-back').count()==1 and M.locator('.r17-back').get_attribute('data-action')==('r18Leave' if a in PLACE else 'r17Tools'),f'{a} sheet has a way back to where it lives')
