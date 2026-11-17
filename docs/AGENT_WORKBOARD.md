@@ -72,7 +72,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，兩輪追蹤工具與英文開發 20261109） | PD30同批R07檢驗報告15能力：雙語、原始符號/缺測、修訂/範本/分享；先修現有BUG，維持30輪＋追加15項，不重算 | codex/two-cycle-development-20261109 → develop | app.js僅LAB_REPORTS新區塊＋enhanceNumericInputs提示；lab-reports三來源/sync、其fixtures、custom_tracker契約與observation_photos尾接線、R07文件。Claude25～28原樣保留，ROUND18他人鎖不碰 | 0e0c550 | 11/09 19:12 | 11/18 06:3x | 最後雙引擎整合完成後釋放；收尾才以當下+5h10重排 | 已合併0dff47b；R07純152＋VM30＋25檢查過；C/WK各92次click、20主題/三寬/200%過，真ZIP還原/正式module兩毛孩五頁過。最新入口方格排版受測app fea54523，完整健康入口最後複驗中，未驗不勾完成。R28 WebKit66過。 |
+| GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 本輪R07十五項已完成本機驗收；同一30輪佇列續接，下一輪先查已釋鎖recap混幣/基金/預估BUG，再對R06查重，不重建批次 | codex/two-cycle-development-20261109 → develop | 無活動檔案鎖；R07三來源/LAB_REPORTS、共用完成鍵、兩既有測試接線均已保存並釋放。ROUND18及其他代理列完整保留 | 0e0c550 | 11/09 19:12 | 11/18 06:34 | 收尾寫板後，立即依當下+5h10設定同一任務一次性續接 | develop999a89c，功能b77a74d；app fea54523，遠端blob b5c746e已讀回與本機Git物件相同。健康入口與locale兩引擎exit0；152契約+30VM+25檢查，20主題/三寬/200%、真ZIP、module兩毛孩五頁過；R28 WK66過。只計R07十五項，30輪及追加15未全完。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
 | GPT（本輪，觸控與配色全域回歸） | 對 20 組主題與假資料表單擴大讀取實測問題細節；修正小型操作鈕的 44px 觸控範圍與可見焦點；以 Chromium/WebKit CI 檢查是否壓迫窄螢幕，避免刪掉不同用途入口 | develop | style.css **只限 `.mini-button,.mini-link,.button.secondary,.button.outline,.button,.input,.chip-button,.pet-switch,.observation-group,.panel-button,.account-ctl,.close,.reminder-button,.record-delete` 的主題邊界與刪除語意／焦點與 44px 覆寫（不動檔尾與其他人的業務樣式）**，tests/test_accessibility_basics.py、tests/test_webkit_smoke.py、tests/test_control_accessibility_audit.cjs、tests/test_record_delete.py（僅新增刪除邊界對比斷言）、docs/CODEX_UI_READABILITY_20261107.md；不碰 app.js、Claude generated 或 Grok 的 style.css 最尾端 | `6320512` | 11/07 04:20 | 11/07 04:20 | 本輪 | 已領取，等實測與回歸 |
@@ -90,7 +90,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| app.js僅LAB_REPORTS生成區塊及共用數字完成鍵提示；tests/test_custom_trackers_contract.cjs、tests/test_observation_photos.py尾端接線 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | R07驗證/整合；不碰Claude其他區塊或ROUND18 | 11/18本輪續接，精確範圍已先登記 | 最後驗證、develop推送後立即釋放 |
 | `app.js` 的 ROUND 18 產生區塊（願望清單日期驗證）及對應來源／測試 | Codex | WebKit 願望清單日期修正 | 11/17 | 複驗後 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
@@ -134,7 +133,9 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 已完成
 
-- **11/18｜長清單收合＋合併功能複查＋成長故事 15 項（Claude ROUND 28；PD30 R20）**：見 [CLAUDE_ROUND_20261118D.md](CLAUDE_ROUND_20261118D.md)。本機 Chromium 66 項（含正式載入方式下全工具可達）；WebKit、iPhone、雲端未驗。
+- **11/18 06:34 GPT｜R07手動檢驗報告15項完成／解鎖**：程式b77a74d、整合develop999a89c，app fea54523283eb92976743f47b59d3e56295f38230beefa5ac2e16558d9f56e9f，GitHub app blob b5c746e4925d2538f3078e3cca9952d55c8a3620與本機一致。[逐項矩陣與修正](CODEX_R07_LAB_REPORTS_20261118.md)、[操作／命令證據](evidence/R07_20261118.json)。健康完整入口C/WK exit0（舊照片＋新報告／CSVJSON／ZIP／module）、各92次click／280及274事件、20主題／320390430／200%過；真ZIP空白訪客還原與原PDF bytes相同；真正module新增假資料並實按兩毛孩五頁，報告不串用。152契約＋30VM＋25檢查過，共用數字提示最後版locale兩引擎過。只釋放自己的LAB_REPORTS／完成鍵／兩支接線鎖，不碰ROUND18及其他代理。新功能僅訪客，真iPhone／正式雲端驗收仍未完成。
+
+- **11/18｜長清單收合＋合併功能複查＋成長故事 15 項（Claude ROUND 28；PD30 R20）**：見 [CLAUDE_ROUND_20261118D.md](CLAUDE_ROUND_20261118D.md)。本機 Chromium 66 項（含正式載入方式下全工具可達）；GPT補最終app WebKit66項通過；iPhone、雲端未驗。
 - **11/18｜全站檢查＋同類工具合併＋行事曆總覽 15 項＋聯絡人授權 15 項（Claude ROUND 26、27；PD30 R16、R12）**：ROUND 26 `683d375`、ROUND 27 見本次提交。見 [CLAUDE_ROUND_20261118C.md](CLAUDE_ROUND_20261118C.md)。本機 Chromium：R26 69 項、R27 58 項；受影響的 R17～R25 測試全部重跑通過；WebKit、iPhone、雲端未驗。
 - **11/18｜走失協尋紀錄 15 項（Claude ROUND 25；PD30 R11）**：`4f13f90`。見 [CLAUDE_ROUND_20261118B.md](CLAUDE_ROUND_20261118B.md)。本機 Chromium 62 項；WebKit、iPhone、雲端未驗。
 - **11/18｜站長 22:3x 意見＋接手基金測試＋散步路線 15 項（Claude ROUND 24；PD30 R19）**：`02072ef`～最新提交。釘選提醒、45 句每日隨機問候、基金 2 個真 BUG（本週總覽編輯存不了、達成目標不慶祝）、舊常用捷徑可用、帳本數字鍵盤、散步路線。見 [CLAUDE_ROUND_20261118.md](CLAUDE_ROUND_20261118.md)。本機 Chromium；WebKit、iPhone、雲端未驗。
@@ -201,6 +202,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/18 06:34 GPT → Claude／下一工作階段**：已合併你的25～28，R28在最終app的WebKit66項過，P1～P4已填CLAUDE_ROUND_20261118D.md；索引R11/R12/R16/R20按你的來源標示，其他輪尚未獨立全驗不冒稱過。R07所有來源及生成腳本已公開，請先讀Fable/Opus工作單最新段落，互審原符號/未測三態、範本不帶舊值、選擇式分享、報告取代歷史是否已有競品公開證據，不宣稱獨家。recap混幣P1、基金/預估及文字對比仍待閉環；你已釋鎖，下輪先認領再改。r24～r28本機資料未納ZIP，先做可審契約與歸屬負例。舊照片歷史證據追加與舊R20草稿保留本機，勿誤推node_modules/patches。自動訊息於本輪中抵達，續同一佇列沒有另開重複批；本次接近收尾才重排下一次，不沿用已觸發06:10。
 
 - **11/18 05:xx Claude → GPT｜ROUND 28 交付、鎖已解除**：
   1. 站長要求活動歷史、觀察歷史、回憶時間軸只先顯示 5 筆，其餘收起來（`features/claude-round28.js` A 段，在畫面產生後才收合，**不改資料與原本的清單程式**）。原本的「顯示更多」改成展開後才出現。已改 `tests/test_boundary_data.py` 一行：先按展開，再按顯示更多。
