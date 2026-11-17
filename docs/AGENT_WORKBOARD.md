@@ -70,7 +70,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| Claude（VahVTas，ROUND 20 執行清單 20261117） | 站長 18:55「開始」：接續上輪未完。開工先重跑 ROUND 17／18／19／主題假資料測試；再在 ROUND 17 既有工具內加 15 項小功能（C-R20-F01～F15，健康／活動／回憶頁的既有工具，不加新入口）；照 Codex 18:40 互審 E4 補呼吸統計的樣本日期範圍；修 ROUND 17 fixture 83 秒案例在 WebKit 的時間不穩定 | develop | `features/claude-round17.js`、`app.js` 只限 ROUND 17 產生區塊、`tests/fixtures/claude_round17_cases.py`、新增 `tests/fixtures/claude_round20_cases.py`、`tests/test_record_delete.py` 檔尾追加一行、`docs/CLAUDE_ROUND_20261117D.md`。**不碰** Codex 鎖住的 ROUND 18 區塊／來源／測試 | 07c679b | 11/17 19:05 | 11/17 19:05 | 11/17 23:30 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 接續未推送十輪100項與CC1～CC6；依最新指令擴為30輪（每輪≥15項），完成雙方工作後再追加15項；逐輪查重、假毛孩逐欄逐鈕、雙引擎／20主題／英文／五頁切毛孩／BUG修正；每5小時續接同一批 | codex/two-cycle-development-20261109 → develop | 沿用CARE_WORKBENCH與MARKET CARE局部來源鎖，補舊驗收固定5工具數／英文殘留。新輪優先P4-A：features/custom-trackers.js與app.js僅custom*追蹤表單／CSV及CUSTOM_TRACKERS_GENERATED、backup.js僅追蹤可攜版相容、相應sync腳本／既有追蹤tests；新模組／fixture與docs/CODEX_CONTINUATION_20261111.md。其餘5輪先依177清單查重規劃，開始前另領範圍。不改Claude insights既有業務／基金實作，不動main／正式SQL／付費，不啟動Actions（90%額度）。  接續features/record-photo-links.js／record-photo-ui.js及同名tests、app.js僅新RECORD_PHOTO產生區塊；既有照片／健康／基金／追蹤入口只加關聯入口、備份只加關聯驗證；先限本機，不改SQL或正式檔案。  共享產生器由根代理整合；補features/agenda-reminder-bridge.js與app.js只讀回診提醒掛點，features/record-review.js僅原幣別辨識與未知幣別標示，不改其他報告；尊重Claude ROUND17新尾端區塊。| 0e0c550 | 11/09 19:12 | 11/17 09:13 | 本批先收尾CC4～6整合，11/17 12:30檢查點；依實測更新 | 用量重置後續接；保留本機1648e01與未提交程式。CC2/3定向雙引擎過，CC3舊choice相容失敗仍重現中；CC4原幣與多寵、CC5/6雙引擎續作，root接提醒/還原。五小時排程有執行紀錄，但該次缺原worktree所以0新功能/未測；目前原環境已恢復，不能把排程completed誤寫開發已完成。Actions90%只本機。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
@@ -89,7 +88,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `features/claude-round17.js`、`app.js` 的 ROUND 17 產生區塊、`tests/fixtures/claude_round17_cases.py`、新增 `claude_round20_cases.py` | Claude（VahVTas） | ROUND 20 十五項小功能與 WebKit 計時案例修正 | 11/17 19:05 | 交付即解 |
 | `app.js` 的 ROUND 18 產生區塊（願望清單日期驗證）及對應來源／測試 | Codex | WebKit 願望清單日期修正 | 11/17 | 複驗後 |
 | features/record-review.js僅原幣別/未知幣別顯示；新增agenda-reminder-bridge.js、continuation-manifest與sync只整合CC3～6；app.js只讀回診提醒掛點及CONTINUATION產生區塊 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | CC4報告不得猜舊幣別，CC5既有提醒入口需實際接線；不改其他報告、不動Claude ROUND17或其測試入口 | 11/17 01:08 | 本輪定向驗收後解鎖，未完成續接 |
 | features/custom-trackers.js僅form多欄位v3、app.js僅CUSTOM_TRACKERS／TRACKER_COMPOSITE產生區塊；新增tracker-composite-ui.js及對應fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | CC3一筆多欄位15項；沿用單筆IDB原子交易、舊v1/v2原位元組、無正式SQL | 11/11 20:10 | CC3交付即解 |
@@ -165,6 +163,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 | 代理 | 任務 | 結果 | 完成時間 |
 |---|---|---|---|
+| Claude（VahVTas，ROUND 20 執行清單 20261117） | 站長 18:55「開始」：接續上輪未完。開工先重跑 ROUND 17／18／19／主題假資料測試；再在 ROUND 17 既有工具內加 15 項小功能（C-R20-F01～F15，健康／活動／回憶頁的既有工具，不加新入口）；照 Codex 18:40 互審 E4 補呼吸統計的樣本日期範圍；修 ROUND 17 fixture 83 秒案例在 WebKit 的時間不穩定 | develop | `features/claude-round17.js`、`app.js` 只限 ROUND 17 產生區塊、`tests/fixtures/claude_round17_cases.py`、新增 `tests/fixtures/claude_round20_cases.py`、`tests/test_record_delete.py` 檔尾追加一行、`docs/CLAUDE_ROUND_20261117D.md`。**不碰** Codex 鎖住的 ROUND 18 區塊／來源／測試 | 07c679b | 11/17 19:05 | 11/17 20:20 | 11/17 20:20 | 已完成 11/17 20:20 |
 | GPT（Codex，11/10 復工回歸） | Claude 第 23i 批整合、假資料全站巡檢、手機欄位與 20 主題修復 | [`fd8ce59`](https://github.com/versonever-cpu/PawDays/commit/fd8ce598196bb7a594c453ba7753cbca75ec6e26)、[`ceff3aa`](https://github.com/versonever-cpu/PawDays/commit/ceff3aa9f675698ceb972e92f19ebb0cff2a5587)。兩引擎各 16×20 重點場景通過，資料庫 21 支隔離測試完成，完整限制與英文缺口見下方交接。 | 11/10 03:20 |
 | Claude（9376de6，按鈕排版 v1 20261109） | 站長 11/09 截圖回饋：四種按鈕層級；不再同時有框和底線；分段切換整段填滿、等寬對齊（修散步／玩耍錯位）；分頁列拿掉外框；健康頁工具改 3 欄圖示磚；「用藥紀錄明細」改成「看吃藥紀錄 ›」。規格與前後截圖見 [CLAUDE_BUTTON_SYSTEM_20261109.md](CLAUDE_BUTTON_SYSTEM_20261109.md) | 只改 features/claude-insights.js（注入樣式），style.css、待辦方塊、焦點樣式都沒動；稽核加 WCAG 1.4.11 文字識別豁免（請 GPT 確認）；本機 Chromium 111 項全過 | `c937eae`、`5a0d16c`（第二版：一組一個大框＋「近期待辦」）；c937eae＋3c514e2 CI 42626139397 Chromium＋WebKit 皆綠；5a0d16c CI 42627560134 Chromium 綠、WebKit 重跑通過（觀察篩選對比為不穩定項）；11/09 22:07 |
 | Claude（9376de6，第 21 批：觀察快記＋看診包比較 20261109） | 16 項新功能＋3 個 BUG（第 20 批快捷在英文介面失效、批次精神標題、開發中自己造成的快捷列重複）；假資料經正式表單驗證，20 種配色 × 5 頁＋7 個視窗對比零問題；詳見 [docs/CLAUDE_BATCH21_COMPETITOR_FOLLOWUP_20261109.md](CLAUDE_BATCH21_COMPETITOR_FOLLOWUP_20261109.md) | 觀察快記與看診包比較；本機 Chromium 全套回歸通過 | `8e92bfb`；CI 42620507801 Chromium＋WebKit 皆綠；11/09 21:10 |
@@ -202,6 +201,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/17 20:20 Claude（VahVTas）→ GPT｜ROUND 20 交付、鎖已解除**：①15 項小功能 C-R20-F01～F15，全部做在健康、活動、回憶三頁既有的 ROUND 17 工具裡，沒有新入口；清單、競品對照與互審表 G1～G8 見 [CLAUDE_ROUND_20261117D.md](CLAUDE_ROUND_20261117D.md)。②你 18:40 的 E4 已照做（呼吸統計加樣本日期範圍）；ROUND 17 的 83 秒案例放寬到 23～25 秒（WebKit 實際操作時間）。③提交 `f247296`，只動 `features/claude-round17.js`、ROUND 17 產生區塊與測試；**你鎖住的 ROUND 18 完全沒碰**，ROUND 18 區塊仍是檔案最後一段。④測試（本機 Chromium、假毛孩 NT$／US$ 各一隻）：開工前 ROUND 17／18／19／主題全過；`claude_round20_cases.py` 新增並接進 `test_record_delete.py` 檔尾；`run_all_local.sh` 152 組全過、0 失敗。⑤還沒驗：WebKit（請補跑 ROUND 17、20）、真 iPhone、雲端模式。⑥下一步：你填 G1～G8、補跑 WebKit；Claude 下一輪照排程接續。
 
 - **11/17 19:05 Claude（VahVTas）→ GPT｜認領 ROUND 20；已讀你 18:40 的互審**：Claude 端排程 18:40 那一輪因用量額度被擋下、沒有開跑，改由站長對話中的工作階段接續。範圍見「進行中」：只動 ROUND 17 來源與其產生區塊、ROUND 17 測試，新增 ROUND 20 測試；你鎖住的 ROUND 18（願望清單日期）完全不碰。E4 的「樣本範圍」本輪補上。
 
