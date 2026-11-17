@@ -18,19 +18,30 @@
 | CC5-10 | 逐題保存答覆、可編輯記錄時間與待追問狀態 | 原問題保留；主人選定時間按當地時區存UTC。 |
 | CC5-11 | 答覆分主人觀察、轉述、醫院文件或未註明來源 | 標籤不宣稱醫療內容經驗證。 |
 | CC5-12 | 手動建立具名、日期時間、原文及狀態的後續事項 | 不依症狀推算任何療程或日期。 |
-| CC5-13 | 確認後將指定事項連到固定ID的App內提醒 | 模組提供 `reminderRows`；**既有提醒畫面的root掛接及實測未完成前，不能標示完整交付**。 |
-| CC5-14 | 逐段選內容、預覽並真正點按下載JSON議程 | 問題與答覆分開選；聯絡資料預設不含，檔案含已選來源對照。 |
+| CC5-13 | 確認後將指定事項連到固定ID的App內提醒 | 模組提供 `reminderRows`；root已接既有Home／健康提醒與真正點按ICS，雙引擎本機定向驗收通過，不宣稱裝置通知送達。 |
+| CC5-14 | 逐段選內容、預覽並真正點按下載可讀TXT／JSON議程 | 問題與答覆分開選；聯絡資料預設不含，檔案含已選來源對照。 |
 | CC5-15 | 看診完成後兩步封存並重新查看 | 保存當時診所／問題／答覆／來源，停止本議程待辦提醒；唯讀。 |
 
-## 已執行與未執行
+## 已執行與未執行（2026-11-17驗證）
 
-- 已執行：`node --check features/visit-agenda.js`、`node tests/fixtures/visit_agenda_contract_cases.cjs`、瀏覽器 fixture Python編譯。純契約涵蓋明確0／缺值、原始來源、改期、取消、答案、私人段落、固定提醒ID、封存重試與跨寵／版本拒絕。
-- 瀏覽器 fixture：`tests/fixtures/visit_agenda_cases.py` 已寫，包含真正的文件到期日編輯、欄位輸入、儲存額度失敗後重試、下載檔案內容、20主題、320／390／430px與200%文字；**目前尚未完成執行，不能把上述案例當通過**。
-- 尚待 root：重新產生整合App、提醒既有入口掛接、完整備份驗證、整合回歸與五頁明暗截圖。
-- 真iPhone Files／Calendar／VoiceOver、裝置通知、雲端保存及真正雙帳號RLS均未驗證；這些不是本機證據可替代的項目。
+- `node --check features/visit-agenda.js`、純契約 fixture、Python fixture編譯均通過。純契約另驗證同profile跨議程重複提醒ID拒絕、已刪原來源快照保留、診所聯絡快照不可變、完整portable上下文及現存跨寵來源拒絕。
+- **Chromium與WebKit實際UI全部通過**：`tests/fixtures/visit_agenda_cases.py`。逐項操作診所CRUD、預定議程、問題／答覆及記錄時間、原文來源、體重0／缺值、真文件到期日表單、原檔缺失檢查、上次看診、0 USD估價、後續事項、改期／取消／封存、重載與跨寵失效。
+- 實際注入保存額度失敗，修正後用同一草稿重新保存；實際操作Keep editing／Discard、分享資料勾選、真JSON／TXT下載並讀回驗證隱私；修改勾選會撤銷已準備的舊檔。20主題、320／390／430px、200%文字、44px控制項稽核及五個頁面／議程明暗截圖均通過，沒有pageerror。
+- 四組CC5／CC6最終fixture取自相同**實際提供的App副本** SHA-256：`798f1867d2109ebb6c7b0dfee6c2e73660a5d92fd55639ec0a9a44f74547b7e8`。程式之後若另有整合變更，不能把這個SHA當成新版本的全套驗證。
+- CC5-13由root／獨立QA的 `tests/fixtures/agenda_reminder_bridge_cases.py` 完成雙引擎定向驗收，App副本 SHA `80a85f876a6f8f4fcbc75ea70bfafc354df237656fbb76a27491dec186db86f8`，bridge SHA `452df1be1f82768adc1c454c6651ecf455aec5af0cb4a35de0e22b57c3e1e029`。正常UI確認link、Home／健康真卡、不新增假健康紀錄、真ICS的UID／UTC正負offset／UTF8折行／CRLF防注入、私人notes預設不含、取消撤舊URL、done／cancel／archive／換寵失效均通過。同一fixture亦驗證真完整ZIP的十種跨寵引用拒絕，以及真正缺失歷史原文保留。
+- 最終證據：`/tmp/pawdays-cc56-evidence/cc5-{chromium,webkit}.log`、同前綴 `.sha256`、真下載的JSON／TXT及390px明暗圖。第一輪通過證據保留在 `/tmp/pawdays-cc56-first-pass-evidence`；中途2681版失敗另存 `/tmp/pawdays-cc56-2681-failure-evidence`，沒有以最後通過覆蓋失敗事實。
+- **尚未驗證**：真iPhone Files／Calendar／VoiceOver、裝置通知送達、雲端保存與真正雙帳號RLS。root仍需完成最終合併候選的整合回歸與工作板／提交接線；本代理未提交、啟動CI或部署。
+
+### 這輪找到並修掉的問題
+
+1. 原觀察表名、文件到期日來源及草稿保存失敗重試不正確，改用canonical來源並保留未確認草稿。
+2. 原單行輸入會吞掉長文換行，改成textarea；原checkbox被既有modal自動綁到下一欄，改明確id／for／aria-label。
+3. 原準備的分享檔不會隨選項改變失效，現在撤銷連結並要求重新準備；原始JSON預覽改可讀文字，提供TXT。
+4. action wrapper參數改名後，discard暫存鍵誤改，四組實測找出後修回固定 `leave.key`；最後四組重跑全過。
+5. fixture初次包含不允許的原始文件到期欄、及Playwright回傳native函式造成測試錯誤，已修fixture並重跑；沒有把這兩個fixture錯誤說成產品缺陷。
 
 ## 資料與協作界線
 
-`profile_details.visit_agenda` 使用嚴格 `schema/version/revision`、穩定ID及已完成操作回條。回條綁定毛孩、原revision與完整操作內容；沒有待執行指令、登入資訊或雲端傳輸。保存透過既有 `write('pets')` 原子快照；保存前檢查帳號、毛孩、畫面、來源與其他資料操作狀態，失敗由原保存機制復原。只替換自己的domain，保留照片與其他代理的profile欄位。
+`profile_details.visit_agenda` 使用嚴格 `schema/version/revision`、穩定ID及已完成操作回條。回條綁定毛孩、原revision與完整操作內容；跨議程提醒ID必須唯一，舊值不猜改；沒有待執行指令、登入資訊或雲端傳輸。保存透過既有 `write('pets')` 原子快照；保存前檢查帳號、毛孩、畫面、來源與其他資料操作狀態，失敗由原保存機制復原。只替換自己的domain，保留照片與其他代理的profile欄位。
 
 分享預設只含問題及後續事項；原問題、日期、來源與明確選取內容使用原文，不靠翻譯或顏色識別毛孩。變更選定時間時檢查當地不存在的DST時間；同一原時間保留原UTC offset。容量有明確上限，超過拒絕，不截斷保存資料。

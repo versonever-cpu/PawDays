@@ -47,10 +47,61 @@ def run_record_photo_cases(pw,root):
         saved()
         transformed=links()[0]['asset_id'];assert transformed!='rp-c';assert p.evaluate("meta.state.media_assets.some(a=>a.id==='rp-c')")
         p.locator('[data-action=rpUp][data-id=rp-a]').click();saved();assert links()[0]['asset_id']=='rp-a'
+        # CC2-06: three real originals must reconcile with both portable JSON and
+        # spreadsheet-safe CSV, without confusing original time with attachment time.
+        import csv,hashlib,io,zipfile
+        from os import environ
+        p.evaluate("()=>{meta.state.media_assets.find(a=>a.id==='rp-d').created_at='2026-11-01T08:09:10.123Z';saveGuest()}")
+        pick('rp-d');action('rpAttach').click()
+        formula_caption='=SUM(1,2) "OWNER RAW"'
+        p.locator('[data-rp-caption=rp-d]').fill(formula_caption);saved()
+        expected_pack=p.evaluate("""async()=>{const photos=PawDaysRecordPhotos.forRecord(currentPet().profile_details.record_photos,'health_records','rp-health'),out=[];
+          for(const photo of photos){const asset=meta.state.media_assets.find(a=>a.id===photo.asset_id),blob=await idbGet(photo.asset_id);
+            out.push({...photo,original_created_at:asset.created_at,mime_type:blob.type,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))});}return out}""")
+        assert len(expected_pack)==3
         action('rpPack').click()
         with p.expect_download() as task:p.locator('[data-rp-pack]').click()
+        assert task.value.suggested_filename=='record-photos.zip'
         archive=Path(task.value.path()).read_bytes();assert archive[:2]==b'PK';assert b'relationships.json' in archive
-        action('rpCancel').click();pick('rp-b','rp-d');action('rpCompare').click();expect(p.locator('.rp-compare img')).to_have_count(2);action('rpCancel').click()
+        with zipfile.ZipFile(io.BytesIO(archive)) as packed:
+            manifest_bytes=packed.read('relationships.json');manifest=json.loads(manifest_bytes)
+            csv_bytes=packed.read('relationships.csv');assert csv_bytes.startswith(b'\xef\xbb\xbf')
+            csv_text=csv_bytes.decode('utf-8-sig');assert csv_text.endswith('\r\n')
+            assert '\n' not in csv_text.replace('\r\n','')
+            assert all(line.startswith('"') and line.endswith('"') for line in csv_text.split('\r\n') if line)
+            reader=csv.DictReader(io.StringIO(csv_text,newline=''));csv_rows=list(reader)
+            assert reader.fieldnames==['pet_id','table','record_id','asset_id','position','path','caption','original_created_at','added_at']
+            assert len(csv_rows)==len(manifest['photos'])==3
+            assert manifest['pet_id']=='wb-a' and manifest['table']=='health_records' and manifest['record_id']=='rp-health'
+            expected_paths=[]
+            for i,(source,photo,row) in enumerate(zip(expected_pack,manifest['photos'],csv_rows)):
+                suffix={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[source['mime_type']]
+                filename=source['asset_id']+'.'+suffix;expected_paths.append(filename)
+                assert photo['path']==row['path']==filename
+                assert packed.read(filename)==bytes(source['bytes'])
+                assert photo['asset_id']==row['asset_id']==source['asset_id']
+                assert photo['caption']==source['caption'], 'JSON must preserve the owner’s original caption'
+                assert row['caption']==("'"+source['caption'] if source['caption']==formula_caption else source['caption'])
+                assert photo['original_created_at']==row['original_created_at']==source['original_created_at']
+                assert photo['added_at']==row['added_at']==source['added_at']
+                assert row['pet_id']=='wb-a' and row['table']=='health_records' and row['record_id']=='rp-health' and row['position']==str(i+1)
+            assert set(packed.namelist())==set(expected_paths)|{'relationships.json','relationships.csv'}
+            formula_index=next(i for i,m in enumerate(manifest['photos']) if m['asset_id']=='rp-d')
+            assert manifest['photos'][formula_index]['caption']==formula_caption
+            assert csv_rows[formula_index]['caption']=="'"+formula_caption
+            assert manifest['photos'][formula_index]['original_created_at']!=manifest['photos'][formula_index]['added_at']
+            assert '""OWNER RAW""' in csv_text and '"\'=SUM(1,2)' in csv_text
+        evidence=environ.get('PAWDAYS_EVIDENCE_DIR')
+        if evidence:
+            folder=Path(evidence);folder.mkdir(parents=True,exist_ok=True)
+            (folder/'record-photos.zip').write_bytes(archive);(folder/'relationships.csv').write_bytes(csv_bytes);(folder/'relationships.json').write_bytes(manifest_bytes)
+            (folder/'app.sha256').write_text(hashlib.sha256((site/'app.js').read_bytes()).hexdigest()+'\n')
+        print('PASS CC2-06 actual three-original ZIP: BOM/CRLF/quoted CSV, spreadsheet formula guard, raw JSON captions, original/attachment timestamps, stable filenames and identical original bytes. app='+hashlib.sha256((site/'app.js').read_bytes()).hexdigest(),flush=True)
+        action('rpCancel').click()
+        # Restore the prior two-attachment state before the unchanged compare,
+        # detach, full backup/restore, quota and source-race assertions below.
+        p.locator('[data-action=rpDetachAsk][data-id=rp-d]').click();action('rpDetachNow').click();saved();assert len(links())==2
+        pick('rp-b','rp-d');action('rpCompare').click();expect(p.locator('.rp-compare img')).to_have_count(2);action('rpCancel').click()
         p.locator(f'[data-action=rpDetachAsk][data-id="{transformed}"]').click();action('rpCancel').click();assert len(links())==2
         p.locator(f'[data-action=rpDetachAsk][data-id="{transformed}"]').click();action('rpDetachNow').click();saved();assert len(links())==1
         assert p.evaluate('(id)=>meta.state.media_assets.some(a=>a.id===id)',transformed)

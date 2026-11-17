@@ -80,5 +80,6 @@ require("./fixtures/record_photo_contract_cases.cjs");
 require("./fixtures/composite_tracker_contract_cases.cjs");
 require("./fixtures/visit_agenda_contract_cases.cjs");
 require("./fixtures/temporary_care_contract_cases.cjs");
+require("node:child_process").execFileSync(process.execPath,["-e",require("node:fs").readFileSync("tests/fixtures/fund_original_currency_contract_cases.cjs","utf8"),"features/fund-original-currency.js"],{stdio:"inherit"});
 require("node:child_process").execFileSync(process.execPath,["scripts/sync_continuation.cjs","--check"],{stdio:"inherit"});
 require("node:child_process").execFileSync(process.execPath,["scripts/sync_record_photos.cjs","--check"],{stdio:"inherit"});

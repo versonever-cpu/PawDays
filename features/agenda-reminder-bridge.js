@@ -22,9 +22,9 @@
  function current(){const pet=currentPet();if(!pending||pending.epoch!==epoch||pending.scope!==scope()||meta.mode!=='guest'||meta.user)return null;const r=rows(pet).find(x=>x.id===pending.id);return r&&JSON.stringify(r)===pending.fingerprint?r:null;}
  function open(id){const r=rows(currentPet()).find(x=>x.id===id);clear();if(!r)throw Error(cv('這個提醒已變更，請重新查看。','This reminder has changed. Review it again.'));pending={id,scope:scope(),epoch,fingerprint:JSON.stringify(r)};modal(cv('加入行事曆','Add to calendar'),'<p data-no-translate>'+esc(r.label)+'</p><p>'+esc(cv('只準備行事曆檔案。請自行匯入並確認裝置提醒；修改或取消後，舊行事曆事件需另行核對。','Prepare a calendar file, then import it and check device reminders yourself. Review old calendar events separately after edits or cancellation.'))+'</p><label class="field" for="agenda-include-note"><input id="agenda-include-note" type="checkbox" data-agenda-include-note> '+esc(cv('加入私人備註（預設不含）','Include private notes (off by default)'))+'</label><button class="button wide" data-action="agendaReminderPrepare">'+esc(cv('準備檔案','Prepare file'))+'</button><div data-agenda-calendar-file></div>');}
  const priorAction=handleAction;
- handleAction=async function(key,id,...args){
-  if(key==='agendaReminderCalendar'||key==='calendarVisit'&&rows(currentPet()).some(r=>r.id===id))return open(id);
-  if(key==='agendaReminderPrepare'){
+ handleAction=async function(action,id,...args){
+  if(action==='agendaReminderCalendar'||action==='calendarVisit'&&rows(currentPet()).some(r=>r.id===id))return open(id);
+  if(action==='agendaReminderPrepare'){
    const r=current();if(!r){clear();throw Error(cv('來源已變更，請重新開啟提醒。','The source changed. Reopen the reminder.'));}
    const host=document.querySelector('[data-agenda-calendar-file]');if(!host)return;
    if(pending.url)URL.revokeObjectURL(pending.url);
@@ -32,8 +32,8 @@
    pending.url=URL.createObjectURL(new Blob([ics(r,pending.preparedNotes)],{type:'text/calendar;charset=utf-8'}));
    host.innerHTML='<a class="button wide" data-agenda-calendar-download href="'+esc(pending.url)+'" download="pawdays-follow-up.ics">'+esc(cv('點按下載行事曆檔案','Tap to download calendar file'))+'</a>';return;
   }
-  if(['close','backdrop'].includes(key))clear();
-  return priorAction.call(this,key,id,...args);
+  if(['close','backdrop'].includes(action))clear();
+  return priorAction.call(this,action,id,...args);
  };
  document.addEventListener('click',e=>{if(e.target.closest('[data-agenda-calendar-download]')&&(!current()||pending.preparedNotes!==!!document.querySelector('[data-agenda-include-note]')?.checked)){e.preventDefault();e.stopImmediatePropagation();clear();}},true);
  document.addEventListener('change',e=>{if(!e.target.matches('[data-agenda-include-note]')||!pending)return;if(pending.url)URL.revokeObjectURL(pending.url);pending.url=null;delete pending.preparedNotes;const host=document.querySelector('[data-agenda-calendar-file]');if(host)host.textContent=cv('分享內容已變更，請重新準備檔案。','Sharing selection changed. Prepare the file again.');});

@@ -86,3 +86,14 @@ with sync_playwright() as pw:
     run_fund_savings_cases(pw, ROOT)
     run_fund_week_cases(pw, ROOT)
 print('PASS: independent anniversary intent/calendar, tracker visibility/order and exact scoped fund summary')
+
+# Continuation acceptance uses the same two existing browser-engine entries.
+from fixtures.fund_original_currency_cases import run_fund_original_currency_cases
+from fixtures.visit_agenda_cases import run_visit_agenda_cases
+from fixtures.temporary_care_cases import run_temporary_care_cases
+from fixtures.agenda_reminder_bridge_cases import run_agenda_reminder_bridge_cases
+with sync_playwright() as pw:
+    run_fund_original_currency_cases(pw, ROOT)
+    run_visit_agenda_cases(pw, ROOT)
+    run_temporary_care_cases(pw, ROOT)
+    run_agenda_reminder_bridge_cases(pw, ROOT)

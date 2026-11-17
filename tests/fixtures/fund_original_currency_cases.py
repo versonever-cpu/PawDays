@@ -7,6 +7,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import subprocess
 import zipfile
 from pathlib import Path
@@ -15,72 +16,7 @@ from playwright.sync_api import expect
 from fixtures.document_browser_cases import document_test_page
 
 
-CONTRACT = r"""
-const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const context={crypto:require('node:crypto').webcrypto};
-vm.createContext(context);vm.runInContext(fs.readFileSync(process.argv[1],'utf8')+';globalThis.F=PawDaysFundOriginalCurrency;',context);
-const F=context.F,eq=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b)),raises=fn=>assert.throws(fn);
-const now='2026-11-16T04:00:00.000Z',day='2026-11-16';let seq=0;
-let state={pets:[{id:'mochi',name:'Synthetic Mochi',fund_target_minor:99999,profile_details:{currency:'TWD',emergency:{phone:'PRIVATE PHONE'},visit_agendas:{secret:'PRIVATE AGENDA'}}},{id:'biscuit',name:'Synthetic Biscuit',profile_details:{currency:'USD'}}],fund_transactions:[{id:'legacy-split',pet_id:'mochi',kind:'expense',occurred_on:day,amount_minor:125,note:'legacy split cents'},{id:'legacy-unknown',pet_id:'mochi',kind:'deposit',occurred_on:day,amount_minor:555,note:'unknown currency'}]};
-function run(kind,values={},record_id,operation_id='op-'+(++seq)){const before=JSON.stringify(state),result=F.change(state,'mochi',{kind,record_id,values,operation_id},now,day);assert.equal(JSON.stringify(state),before,'pure changes must not mutate source');if(result.next)state=result.next;return result;}
-// CC4-01: create owns its currency; invalid amount/date/currency inputs reject.
-eq(F.amount('１２．３４','USD'),1234);raises(()=>F.amount('1e3','USD'));raises(()=>F.amount('1,200','TWD'));raises(()=>F.amount('1.5','TWD'));raises(()=>F.amount('0','USD'));raises(()=>F.amount('1.234','USD'));
-raises(()=>run('entry',{currency:'JPY',amount_minor:100,kind:'deposit',date:day,note:''}));raises(()=>run('entry',{currency:'USD',amount_minor:100,kind:'deposit',date:'2026-02-30',note:''}));raises(()=>run('entry',{currency:'USD',amount_minor:100,kind:'deposit',date:'2026-11-17',note:''}));
-const first=run('entry',{currency:'USD',amount_minor:100,kind:'deposit',date:day,note:'=SUM(1,2)'}).receipt.record_ids[0];assert.equal(state.fund_transactions.find(r=>r.id===first).record_currency,'USD');
-// CC4-02: future default, never a history rewrite.
-run('default',{currency:'USD'});run('default',{currency:'TWD'});assert.equal(state.fund_transactions.find(r=>r.id===first).record_currency,'USD');assert.equal(state.fund_transactions.find(r=>r.id===first).amount_minor,100);
-// CC4-03: explicitly review a legacy fractional TWD amount, exact units retained.
-raises(()=>run('review',{currency:'TWD',original_minor:126,confirm:true},'legacy-split'));raises(()=>run('review',{currency:'TWD',original_minor:125,confirm:false},'legacy-split'));
-run('review',{currency:'TWD',original_minor:125,confirm:true},'legacy-split');assert.equal(state.fund_transactions.find(r=>r.id==='legacy-split').amount_minor,125);assert.equal(state.fund_transactions.find(r=>r.id==='legacy-unknown').record_currency,undefined);
-// CC4-04: known same-currency balances exclude unknown.
-eq(F.totals(F.known(state.fund_transactions,'mochi','TWD')),{deposit:0,expense:125,net:-125});eq(F.totals(F.known(state.fund_transactions,'mochi','USD')),{deposit:100,expense:0,net:100});
-// CC4-05: currency-pinned goal + achievement survive default changes.
-run('goal',{currency:'USD',amount_minor:100});run('default',{currency:'USD'});const g=F.settings(state.pets[0]).goals[0];assert.equal(g.currency,'USD');assert.equal(g.history.length,1);assert.equal(g.history[0].currency,'USD');
-// CC4-06: correction preserves row ID, changes no amount without explicit input.
-raises(()=>run('edit',{currency:'TWD',amount_minor:200,kind:'deposit',date:day,note:'correction'},first));run('edit',{currency:'TWD',amount_minor:200,kind:'deposit',date:day,note:'correction',confirm_currency_change:true},first);assert.equal(state.fund_transactions.find(r=>r.id===first).amount_minor,200);
-// CC4-07: classifications can be calculated only after explicit currency scope.
-run('entry',{currency:'USD',amount_minor:250,kind:'expense',date:day,note:'分類：Vet\ncheckup'});run('entry',{currency:'TWD',amount_minor:500,kind:'expense',date:day,note:'分類：Vet\ncheckup'});assert.equal(F.totals(F.known(state.fund_transactions,'mochi','USD')).expense,250);
-// CC4-08: period grouping retains each transaction's currency despite pet default.
-const period=F.known(state.fund_transactions,'mochi','TWD').filter(r=>r.occurred_on>=day&&r.occurred_on<=day);assert.equal(F.totals(period).expense,625);
-// CC4-09: scheduled template is pinned to USD; future default doesn't change use.
-run('template',{currency:'USD',amount_minor:125,name:'Pinned food',category:'Food',repeat:'month',start:day,time:'09:30',count:2});const tid=F.settings(state.pets[0]).templates[0].id;run('default',{currency:'TWD'});const templateRow=run('template_use',{date:day},tid).receipt.record_ids[0];assert.equal(state.fund_transactions.find(r=>r.id===templateRow).record_currency,'USD');raises(()=>run('template_use',{date:day},tid));
-// CC4-10: exact household shares, with fractional TWD preserved.
-const splitId=run('split',{currency:'TWD',amount_minor:100,kind:'expense',date:day,note:'shared',names:['A','B','C'],weights:[1,1,1]}).receipt.record_ids[0];eq(state.fund_transactions.find(r=>r.id===splitId).record_household.shares.map(r=>r.amount_minor),[34,33,33]);
-// CC4-11: paired manual exchange is one atomic pure result with shared source.
-const fx={from_currency:'TWD',to_currency:'USD',from_minor:30000,to_minor:1000,date:day,rate:'0.03333333',rate_source:'Synthetic receipt',rate_date:day,rounding:'half-up',note:'manual exchange'};
-const made=run('exchange',fx),fxIds=made.receipt.record_ids,fxGroup=state.fund_transactions.find(r=>r.id===fxIds[0]).record_fx.group_id;assert.equal(fxIds.length,2);eq(state.fund_transactions.filter(r=>fxIds.includes(r.id)).map(r=>r.record_currency),['TWD','USD']);raises(()=>run('edit',{currency:'TWD',amount_minor:100,kind:'expense',date:day,note:''},fxIds[0]));
-// CC4-12: both endpoints corrected under their original stable IDs.
-raises(()=>run('exchange_edit',{...fx,from_minor:31000},fxGroup));run('exchange_edit',{...fx,from_minor:31000,confirm:true},fxGroup);eq(state.fund_transactions.filter(r=>r.record_fx?.group_id===fxGroup).map(r=>r.id),fxIds);assert.equal(state.fund_transactions.find(r=>r.id===fxIds[0]).amount_minor,31000);
-// CC4-13: withdrawal retains both originals but excludes both from active totals.
-raises(()=>run('exchange_withdraw',{confirm:false},fxGroup));run('exchange_withdraw',{confirm:true},fxGroup);assert(state.fund_transactions.filter(r=>fxIds.includes(r.id)).every(r=>r.record_withdrawn_at===now));assert(!F.known(state.fund_transactions,'mochi','USD').some(r=>fxIds.includes(r.id)));
-// CC4-14: deterministic entered-rate conversion is reference only.
-const saved=JSON.stringify(state);assert.equal(F.converted(100,'0.335','half-up'),34);assert.equal(F.converted(100,'0.335','floor'),33);assert.equal(F.converted(100,'0.335','ceil'),34);raises(()=>F.converted(100,'0','floor'));assert.equal(JSON.stringify(state),saved);
-// CC4-15: portable fund projection, safe CSV, exact cents and FX survive validation.
-const fund=F.portable(state,'mochi'),encoded=JSON.stringify(fund);assert(!encoded.includes('PRIVATE PHONE'));assert(!encoded.includes('PRIVATE AGENDA'));eq(F.validatePortable(JSON.parse(encoded)),fund);assert(encoded.includes('legacy-unknown'));assert(encoded.includes('record_fx'));assert(encoded.includes('"amount_minor":125'));
-const exported=F.csv([{...state.fund_transactions.find(r=>r.id===first),note:'=SUM(1,2)'}]);assert(exported.includes("'"+'=SUM(1,2)'));assert(exported.includes('record_currency'));assert(exported.includes('currency_metadata'));
-// P1: same operation ID is accepted only with the exact canonical request.
-const op='fixed-replay',req={currency:'USD'};run('default',req,undefined,op);const replay=run('default',{currency:'USD'},undefined,op);assert(replay.replayed);raises(()=>run('default',{currency:'TWD'},undefined,op));raises(()=>run('goal',{currency:'USD',amount_minor:0},undefined,op));
-// P1: explicit household currency and all required metadata keys, no legacy bypass.
-const bad=JSON.parse(JSON.stringify(state));const sh=bad.fund_transactions.find(r=>r.id===splitId);delete sh.record_household.currency;raises(()=>F.validateRows(bad.fund_transactions,bad.pets));const untagged=JSON.parse(JSON.stringify(state));const u=untagged.fund_transactions.find(r=>r.id==='legacy-unknown');u.record_household={version:1,total_minor:555,shares:[{name:'A',weight:1,amount_minor:555}]};raises(()=>F.validateRows(untagged.fund_transactions,untagged.pets));
-const missing=JSON.parse(JSON.stringify(state));delete missing.fund_transactions.find(r=>r.id===first).record_currency_meta.operation_id;raises(()=>F.validateRows(missing.fund_transactions,missing.pets));const foreign=JSON.parse(JSON.stringify(state));foreign.fund_transactions.find(r=>r.id===first).pet_id='not-in-file';raises(()=>F.validateRows(foreign.fund_transactions,foreign.pets));
-const missingPair=JSON.parse(JSON.stringify(state));missingPair.fund_transactions=missingPair.fund_transactions.filter(r=>r.id!==fxIds[0]);raises(()=>F.validateRows(missingPair.fund_transactions,missingPair.pets));
-const privacy=JSON.parse(encoded);privacy.pet.profile_details={emergency:'leak'};raises(()=>F.validatePortable(privacy));
-// Existing record-review source now honors original currency without BASE guessing.
-const review={meta:{mode:'guest',user:null,busy:false,state},currentPet:()=>state.pets[0],uiCopy:(_z,en)=>en,petCurrency:p=>p.profile_details.currency,localDate:()=>day};
-vm.createContext(review);vm.runInContext(fs.readFileSync(process.argv[2],'utf8')+';globalThis.R=PawDaysRecordReview;',review);
-const snapshot=review.R.snapshot(),unknown=snapshot.rows.find(r=>r.key.includes('legacy-unknown'));
-assert.equal(unknown.currency,'UNKNOWN');assert.equal(review.R.project(unknown,{}).currency,'unknown');
-const reviewed=review.R.fundStats(snapshot.rows),scoped=F.totals(F.known(state.fund_transactions,'mochi',state.pets[0].profile_details.currency));assert.equal(reviewed.deposit,String(scoped.deposit));assert.equal(reviewed.expense,String(scoped.expense));assert.equal(reviewed.unknown,1);
-const originallyUsd=snapshot.rows.find(r=>r.key.includes(templateRow));assert.equal(originallyUsd.currency,'USD');assert.equal(review.R.project(snapshot.rows.find(r=>r.key.includes(fxIds[0])),{}).status,'Withdrawn');
-assert(!review.R.categoryStats(snapshot.rows).some(r=>r.category==='manual exchange'));
-// Native multi-pet shared expenses remain one atomic known-currency batch.
-const gs={pets:[{id:'ga',name:'A',profile_details:{currency:'TWD'}},{id:'gb',name:'B',profile_details:{currency:'TWD'}},{id:'gc',name:'C',profile_details:{currency:'TWD'}}],fund_transactions:[]},gp={currency:'TWD',confirm:true,amount_minor:100,split:'even',date:day,group_name:'Synthetic pets',category:'Food',note:'group test'};
-const untouched=JSON.stringify(gs),gr=F.petGroupChange(gs,['ga','gb','gc'],gp,'group-op',now,day);assert.equal(JSON.stringify(gs),untouched);eq(gr.shares,[34,33,33]);assert.equal(gr.record_ids.length,3);assert(gr.next.fund_transactions.every(r=>r.record_currency==='TWD'));assert.equal(gr.next.fund_transactions.reduce((n,r)=>n+r.amount_minor,0),100);
-raises(()=>F.petGroupChange(gs,['ga','gb'],{...gp,confirm:false},'group-unreviewed',now,day));const mixed=JSON.parse(untouched);mixed.pets[1].profile_details.currency='USD';raises(()=>F.petGroupChange(mixed,['ga','gb'],gp,'group-mixed',now,day));assert.equal(mixed.fund_transactions.length,0);raises(()=>F.petGroupChange(gs,['ga','missing'],gp,'group-foreign',now,day));raises(()=>F.petGroupChange(gs,['ga','ga'],gp,'group-duplicatepet',now,day));raises(()=>F.petGroupChange(gs,['ga','gb'],{...gp,amount_minor:1},'group-tiny',now,day));
-const same=F.petGroupChange(gr.next,['ga','gb','gc'],gp,'group-op',now,day);assert.equal(same.next.fund_transactions.length,3);raises(()=>F.petGroupChange(gr.next,['ga','gb','gc'],{...gp,amount_minor:200},'group-op',now,day));
-const firstOnly=F.petGroupChange(gs,['ga','gb'],{...gp,split:'first'},'group-first',now,day);assert.equal(firstOnly.record_ids.length,1);assert.equal(firstOnly.next.fund_transactions[0].amount_minor,100);
-console.log('CC4 pure contract: 15 capabilities + invalid inputs, exact replay, privacy, strict metadata, scope, paired exchange and existing record-review unknown/original currency PASS; browser NOT RUN by this contract.');
-"""
+CONTRACT = Path(__file__).with_name('fund_original_currency_contract_cases.cjs').read_text()
 
 
 def run_fund_original_currency_contract_cases(root):
@@ -163,6 +99,7 @@ def run_fund_original_currency_cases(pw, root):
         # Invalid fields reject with no state change, followed by valid USD entry.
         click('Entry')
         f = form('Entry')
+        expect(f.locator('[data-quick-for]')).to_have_count(0)
         f.locator('[name=currency]').select_option('USD')
         f.locator('[name=kind]').select_option('deposit')
         for invalid in ['0', '-1', '1e3', '1.234', '1,000']:
@@ -233,7 +170,7 @@ def run_fund_original_currency_cases(pw, root):
         ff.locator('button[type=submit]').click()
         expect(page.locator('[data-fc-sheet]')).to_contain_text('Vet')
         click('Week')
-        expect(form('Filter').locator('[name=from]')).to_have_value('2026-11-16')
+        expect(form('Filter').locator('[name=from]')).to_have_value(page.evaluate("p26WeekStart('2026-11-16')"))
         click('Month')
         expect(form('Filter').locator('[name=from]')).to_have_value('2026-11-01')
         click('Reset')
@@ -260,7 +197,7 @@ def run_fund_original_currency_cases(pw, root):
         form('Default').locator('[name=currency]').select_option('TWD')
         save('Default')
         click('Templates')
-        click('TemplateEdit')
+        page.locator('[data-fc-sheet] [data-action=fcTemplateEdit]:not([data-id=""])').first.click()
         expect(form('Template').locator('[name=currency]')).to_have_value('USD')
         save('Template')
         click('Templates')
@@ -404,7 +341,14 @@ def run_fund_original_currency_cases(pw, root):
         open_book()
         expect(page.locator('[data-fc-sheet]')).not_to_contain_text('Synthetic USD')
         record('USD', '5', kind='deposit', note='Biscuit USD')
+        form('Filter').locator('[name=all_pets]').check()
+        form('Filter').locator('button[type=submit]').click()
+        page.locator('[data-fc-sheet] [data-action=fcPetRecord]').first.click()
+        assert page.evaluate('currentPet().id') == pet_id
+        expect(form('Edit').locator('[name=currency]')).to_have_value('USD')
         page.locator('.modal [data-action=close]').first.click()
+        page.locator('#screen .heading [data-action=pets]').click()
+        page.locator(f'.modal [data-action=choosePet][data-id="{biscuit_id}"]').click()
 
         # Native multi-pet group controls retain even and first-pet allocation.
         page.locator('#screen .heading [data-action=pets]').click()
@@ -459,7 +403,7 @@ def run_fund_original_currency_cases(pw, root):
         group.locator('button:not([type=button])').click()
         expect(group).to_be_visible()
         assert page.evaluate('JSON.stringify(meta.state)') == original
-        page.evaluate('Storage.prototype.setItem=window.__fcSet')
+        page.evaluate('()=>{Storage.prototype.setItem=window.__fcSet}')
         group.locator('button:not([type=button])').click()
         expect(group).to_have_count(0)
         first_rows = page.evaluate("meta.state.fund_transactions.filter(r=>r.note.includes('Native group first'))")
@@ -482,10 +426,25 @@ def run_fund_original_currency_cases(pw, root):
         assert inspected == exported_fund
         page.locator('.modal [data-action=close]').first.click()
 
+        # The existing review report must not relabel old unknown or original USD.
+        page.evaluate("""()=>{meta.state.fund_transactions.push({id:'cc4-report-unknown',pet_id:currentPet().id,kind:'expense',amount_minor:999,occurred_on:'2026-11-16',note:'Unknown report currency'});saveGuest();render()}""")
+        page.locator('.tabbar [data-tab=health]').click()
+        page.locator('[data-record-review-entry]').click()
+        expect(page.locator('[data-record-review-root]')).to_contain_text('幣別未知')
+        page.locator('[data-review-export=csv]').click()
+        expect(page.locator('[data-review-download]')).to_be_visible()
+        with page.expect_download() as task:
+            page.locator('[data-review-download]').click()
+        review_rows = list(csv.DictReader(io.StringIO(Path(task.value.path()).read_text(encoding='utf-8-sig'))))
+        assert any(r['幣別'] == 'unknown' and r['金額最小單位'] == '999' for r in review_rows)
+        assert any(r['幣別'] == 'USD' and r['金額最小單位'] == '500' for r in review_rows)
+        page.locator('.modal [data-action=close]').first.click()
+        page.locator('.tabbar [data-tab=fund]').click()
+
         # English, all 20 themes, narrow screens, 200% text, real target rectangles.
         page.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()")
         open_book()
-        expect(page.locator('.modal h2')).to_contain_text('Original-currency')
+        expect(page.get_by_role('dialog').get_by_role('heading', name='Original-currency ledger', exact=True)).to_be_visible()
         for mode in ['light', 'dark']:
             for accent in page.evaluate('ACCENTS.map(r=>r[0])'):
                 page.evaluate("([mode,accent])=>{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode,accent}));applyAppearance()}", [mode, accent])
@@ -494,8 +453,42 @@ def run_fund_original_currency_cases(pw, root):
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                 failures = page.locator('[data-fc-sheet] button,[data-fc-sheet] input,[data-fc-sheet] select').evaluate_all("els=>els.filter(e=>e.getClientRects().length&&e.type!=='checkbox').map(e=>({tag:e.tagName,h:e.getBoundingClientRect().height})).filter(e=>e.h<43.5)")
                 assert not failures, failures
+                click('Entry')
+                expect(form('Entry').locator('[data-quick-for]')).to_have_count(0)
+                for kind in ['deposit', 'expense']:
+                    form('Entry').locator('[name=kind]').select_option(kind)
+                    colors = page.evaluate(r"""kind=>{
+                      const rgb=s=>{const a=s.match(/[\d.]+/g)?.map(Number)||[0,0,0];return [a[0],a[1],a[2],a[3]??1]};
+                      const over=(fg,bg)=>fg.slice(0,3).map((n,i)=>n*fg[3]+bg[i]*(1-fg[3]));
+                      const luminance=c=>c.map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[0.2126,0.7152,0.0722][i],0);
+                      const sample=(element,token)=>{let bg=[255,255,255];const chain=[];for(let p=element;p;p=p.parentElement)chain.push(p);for(const p of chain.reverse())bg=over(rgb(getComputedStyle(p).backgroundColor),bg);const c=getComputedStyle(element),fg=over(rgb(c.color),bg),a=luminance(fg),b=luminance(bg),probe=document.createElement('span');probe.style.color='var('+token+')';document.body.append(probe);const wanted=getComputedStyle(probe).color;probe.remove();return {color:c.color,wanted,contrast:(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)};};
+                      return {kind:sample(document.querySelector('[data-fc-sheet] [name=kind]'),kind==='expense'?'--money-neg':'--money-pos'),expense:sample(document.querySelector('[data-fund-entry-actions] [data-action=fundExpense]'),'--money-neg'),deposit:sample(document.querySelector('[data-fund-entry-actions] [data-action=fundDeposit]'),'--paper')};
+                    }""", kind)
+                    for key, sampled in colors.items():
+                        assert sampled['color'] == sampled['wanted'], (mode, accent, kind, key, sampled)
+                        assert sampled['contrast'] >= 4.5, (mode, accent, kind, key, sampled)
+                page.locator('.modal [data-action=close]').first.click()
+                open_book()
         page.evaluate("document.documentElement.style.fontSize='200%'")
-        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        for width in [320, 390, 430]:
+            page.set_viewport_size({'width': width, 'height': 844})
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        page.evaluate("document.documentElement.style.fontSize=''")
+        page.set_viewport_size({'width': 390, 'height': 844})
+        shots = Path('/tmp') / ('cc4-' + os.environ.get('PAWDAYS_BROWSER', 'chromium') + '-' + served_sha256[:12])
+        shots.mkdir(exist_ok=True)
+        for mode in ['light', 'dark']:
+            page.evaluate("mode=>{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode,accent:ACCENTS[0][0]}));applyAppearance()}", mode)
+            page.screenshot(path=str(shots / (mode + '-ledger.png')), full_page=True)
+            click('Entry')
+            page.screenshot(path=str(shots / (mode + '-entry.png')), full_page=True)
+            page.locator('.modal [data-action=close]').first.click()
+            for tab in ['home', 'diary', 'health', 'walk', 'fund']:
+                page.locator(f'.tabbar [data-tab={tab}]').click()
+                assert page.evaluate('currentPet().id') == biscuit_id
+                page.screenshot(path=str(shots / (mode + '-' + tab + '.png')), full_page=True)
+            open_book()
         assert not errors, errors
         return {'browser': 'real controls', 'served_app_sha256': served_sha256, 'pet_id': pet_id, 'capabilities': 15,
-                'downloads': ['csv', 'json'], 'themes': 20, 'source_guard': True}
+                'downloads': ['csv', 'json', 'full_zip', 'existing_review_csv'], 'themes': 20, 'source_guard': True,
+                'screenshots': str(shots)}

@@ -2,13 +2,15 @@
   "schema": "pawdays-continuation-plan-v1",
   "date": "2026-11-11",
   "timezone": "Asia/Taipei",
-  "status": "planned_not_implemented",
+  "status": "in_progress_local_evidence_not_release",
   "scope": "Initial P4-A choice round is managed by root. This file proposes the FIVE subsequent rounds only; 5 x 15 = 75 capabilities. It is not evidence that any capability is implemented or verified.",
   "initial_round": {
     "title": "P4-A single-choice custom trackers",
     "target_capabilities": 15,
     "owner": "root and assigned contract/UI agents",
-    "included_in_this_file_count": false
+    "included_in_this_file_count": false,
+    "status": "local_targeted_dual_engine_pass",
+    "evidence": "docs/CODEX_P4_CHOICE_EVIDENCE_20261111.json"
   },
   "planned_cycle_count": 5,
   "planned_capability_count": 75,
@@ -91,7 +93,7 @@
         "初輪P4-A的穩定選項ID與版本契約",
         "C2若已加入追蹤附件，保留同筆ID與附件關聯"
       ],
-      "status": "planned_not_implemented",
+      "status": "local_targeted_dual_engine_pass",
       "capability_ids": [
         "CC3-01",
         "CC3-02",
@@ -108,7 +110,8 @@
         "CC3-13",
         "CC3-14",
         "CC3-15"
-      ]
+      ],
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "number": 4,
@@ -472,7 +475,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-02",
@@ -486,7 +490,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-03",
@@ -500,7 +505,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-04",
@@ -514,7 +520,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-05",
@@ -528,7 +535,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-06",
@@ -542,7 +550,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-07",
@@ -556,7 +565,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-08",
@@ -570,7 +580,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-09",
@@ -584,7 +595,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-10",
@@ -598,7 +610,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-11",
@@ -612,7 +625,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-12",
@@ -626,7 +640,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-13",
@@ -640,7 +655,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-14",
@@ -654,7 +670,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC3-15",
@@ -668,7 +685,8 @@
         "PD-20-05",
         "PD-20-08"
       ],
-      "status": "planned_not_implemented"
+      "status": "local_targeted_dual_engine_pass",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
     },
     {
       "id": "CC4-01",
@@ -1432,5 +1450,11 @@
     "Keep177canonical IDs and statuses unchanged; append evidence/supplement links only after actual delivery.",
     "Report implemented versus merely planned, local versus cloud/device evidence; retain pending iPhone/realAuth/RLS checks."
   ],
-  "planning_decision": "Root adopted the five proposed directions for continuation. They remain planned only; each cycle needs a narrow workboard claim, implementation and actual acceptance before delivery."
+  "planning_decision": "Root adopted the five proposed directions for continuation. They remain planned only; each cycle needs a narrow workboard claim, implementation and actual acceptance before delivery.",
+  "latest_continuation": {
+    "date": "2026-11-17",
+    "batch": "PD30-20261117",
+    "index": "docs/THIRTY_CYCLE_CONTINUATION_20261117.md",
+    "count_rule": "Existing100/CC1 not recounted; CC2-6 continue existing incomplete rounds; full release regression still pending."
+  }
 }

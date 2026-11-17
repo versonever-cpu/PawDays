@@ -48,10 +48,13 @@ def run_visit_agenda_cases(pw,root):
         click('report');expect(pane.locator('[data-va-download]')).to_be_visible()
         with p.expect_download() as task:pane.locator('[data-va-download]').click()
         private_bytes=Path(task.value.path()).read_bytes();shared=json.loads(private_bytes);assert 'clinic' not in shared;assert 'answer' not in shared['questions'][0];assert 'source_refs' not in shared
+        with p.expect_download() as task:pane.locator('[data-va-readable]').click()
+        readable_private=Path(task.value.path()).read_text();assert 'Visit agenda' in readable_private;assert 'What should we discuss?' in readable_private;assert '0123456789' not in readable_private
         for key in ['records','charts','documents','previous_visit','estimate','answers','contacts']:pane.locator(f'[data-va-check="share:{key}"]').check()
         click('report')
         with p.expect_download() as task:pane.locator('[data-va-download]').click()
         full_bytes=Path(task.value.path()).read_bytes();full=json.loads(full_bytes);assert full['clinic']['phone']=='0123456789';assert full['questions'][0]['answer']=='Owner transcribed reply';assert len(full['source_refs'])==2
+        pane.locator('[data-va-check="share:contacts"]').uncheck();expect(pane.locator('[data-va-download]')).to_have_count(0);expect(pane.locator('[data-va-readable]')).to_have_count(0);pane.locator('[data-va-check="share:contacts"]').check();click('report')
         # Every theme and mobile width uses the real editor; record actual copied app bytes.
         p.add_script_tag(content=(root/'tests/fixtures/control_accessibility_audit.js').read_text())
         themes=[('light',a,'soft') for a in ['forest','blue','plum','clay','tide']]+[('dark',a,s) for s in ['soft','black','warm'] for a in ['forest','blue','plum','clay','tide']]
@@ -63,7 +66,7 @@ def run_visit_agenda_cases(pw,root):
         p.set_viewport_size({'width':390,'height':844});p.add_style_tag(content='[data-visit-agenda]{font-size:200%}');assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         evidence=os.environ.get('PAWDAYS_EVIDENCE_DIR');browser=os.environ.get('PAWDAYS_BROWSER','chromium')
         if evidence:
-            out=Path(evidence);out.mkdir(parents=True,exist_ok=True);p.screenshot(path=str(out/f'cc5-{browser}-390-dark.png'),full_page=True);(out/f'cc5-{browser}-app.sha256').write_text(app_hash+'\n');(out/f'cc5-{browser}-private.json').write_bytes(private_bytes);(out/f'cc5-{browser}-full.json').write_bytes(full_bytes)
+            out=Path(evidence);out.mkdir(parents=True,exist_ok=True);p.screenshot(path=str(out/f'cc5-{browser}-390-dark.png'),full_page=True);(out/f'cc5-{browser}-app.sha256').write_text(app_hash+'\n');(out/f'cc5-{browser}-private.json').write_bytes(private_bytes);(out/f'cc5-{browser}-readable-private.txt').write_text(readable_private);(out/f'cc5-{browser}-full.json').write_bytes(full_bytes)
         click('archive-ask');click('cancel');click('archive-ask');click('archive-confirm');saved();assert agenda()['status']=='archived';expect(action('save')).to_have_count(0);click('list');click('edit');expect(pane).to_contain_text('Archived agenda')
         p.evaluate('close()');p.reload(wait_until='domcontentloaded');p.locator('.tabbar [data-tab=health]').click();p.locator('[data-action=visitAgendaOpen]').click();click('edit');expect(pane).to_contain_text('Archived agenda');assert p.evaluate('JSON.stringify([meta.state.health_records,meta.state.health_observations,meta.state.fund_transactions])')==source_before
         if evidence:
