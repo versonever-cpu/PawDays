@@ -16071,6 +16071,18 @@ const r24BaseAction=handleAction,r24BaseRender=render;function r24BaseActionRef(
 handleAction=async function(action,id,...rest){if(Object.hasOwn(R24_ACTIONS,action))return R24_ACTIONS[action](id);return r24BaseAction(action,id,...rest)};
 render=function(...args){const r=r24BaseRender.apply(this,args);try{r24Owner()}catch(e){r17Report(e)}return r};
 
+/* A3d. Bug found while taking over (11/18): with CC4 the guest savings goal lives in the original-currency ledger, and the old
+   goal check was switched off, so reaching a goal never showed the 🎉 celebration or the 「儲蓄目標達成紀錄」 any more.
+   In guest mode with a currency goal, compare the same-currency, tagged balance with that goal and celebrate exactly as before. */
+function r24FcGoal(p){const g=(p?.profile_details?.fund_currency_v1?.goals||[]).find(g=>g.currency===petCurrency(p));return g&&g.target_minor>0?g.target_minor:0}
+function r24FcBalance(p){const cur=petCurrency(p);let n=0;for(const r of meta.state.fund_transactions||[]){if(r.pet_id!==p.id||r.record_currency!==cur||r.record_withdrawn_at||r.record_fx)continue;const a=Math.abs(Number(r.amount_minor)||0);n+=r.kind==='deposit'?a:r.kind==='expense'?-a:0}return n}
+const r24BaseSnapshot=goalSnapshot,r24BaseGoalCheck=goalCheck;
+goalSnapshot=function(){const snap=r24BaseSnapshot();if(!snap||meta.mode!=='guest')return snap;const p=currentPet(),g=r24FcGoal(p);return g?{pet:snap.pet,goal:g,balance:r24FcBalance(p),fc:true}:snap};
+goalCheck=function(before){if(meta.mode!=='guest'||!before?.fc)return r24BaseGoalCheck(before);
+ const p=currentPet(),now=goalSnapshot();if(!p||!now?.fc||before.pet!==now.pet||!(now.goal>0)||now.balance<now.goal)return false;if(before.goal===now.goal&&before.balance>=before.goal)return false;
+ const list=goalHistory(p);if(list.some(x=>x.goal_minor===now.goal))return false;const entry={goal_minor:now.goal,balance_minor:now.balance,achieved_at:new Date().toISOString()};
+ try{b11Write(goalKey(p),[...list,entry].slice(-50))}catch{}goalCelebrate(p,entry);return true};
+
 /* ===== B. ROUND 24 (C-R24-F01..F15): 🗺️ walking routes on the Activity page (PD30 R19, owner-typed, no GPS) =====
    One tile in the Activity tools panel. Stored on this device per account and pet (pawdays-r24:<scope>); nothing reads location. */
 const R24_PREFIX='pawdays-r24:',R24_MAX=30,R24_KINDS=[['公園','Park'],['街道','Streets'],['河堤','Riverside'],['山路','Trail']],R24_TAGS=[['遮蔭','Shade'],['草地','Grass'],['飲水點','Water'],['垃圾桶','Bins'],['狗多','Many dogs'],['車多','Busy traffic'],['階梯','Steps']];
