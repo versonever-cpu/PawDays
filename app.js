@@ -12872,7 +12872,10 @@ function r17BreathSheet(){
   '<form data-form="r17Breath"><label class="field">'+esc(r17T('每分鐘呼吸次數（也可以直接輸入）','Breaths per minute (you can also type it)'))+'</label><input class="input" name="rate" inputmode="numeric" data-no-quick maxlength="3" autocomplete="off">'+
   '<p class="field" id="r17-state-label">'+esc(r17T('量的時候牠在','When measured, your pet was'))+'</p>'+r17Chips('state',[r17T('睡著','Asleep'),r17T('安靜休息','Resting quietly'),r17T('剛活動完','Just active')],r17T('睡著','Asleep'))+
   r17DateField(r17T('日期','Date'))+r17NoteField()+'<button type="submit" class="button wide">'+esc(r17T('儲存到健康紀錄','Save to health records'))+'</button></form>'+
-  r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [p[1]||r.note,r.occurred_on+(p[2]?' · '+p[2]:'')+(p[3]?' · '+p.slice(3).join(' '):'')]},r17T('還沒有呼吸次數紀錄。','No breathing-rate records yet.'))+r17Back())}
+  r17BreathStats(pet)+r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [p[1]||r.note,r.occurred_on+(p[2]?' · '+p[2]:'')+(p[3]?' · '+p.slice(3).join(' '):'')]},r17T('還沒有呼吸次數紀錄。','No breathing-rate records yet.'))+r17Back())}
+/* Round 19: plain arithmetic over the owner's own last ten counts; no range, no judgement. */
+function r17BreathStats(pet){const nums=r17Rows('health_records','🫁',pet).slice(0,10).map(r=>Number((r17Parts(r.note)[1]||'').match(/\d+/)?.[0])).filter(n=>Number.isInteger(n)&&n>0);if(nums.length<2)return '';
+ const avg=Math.round(nums.reduce((a,b)=>a+b,0)/nums.length*10)/10;return '<p class="caption" data-r17-breath-stats>'+esc(r17T('最近 '+nums.length+' 次：最低 '+Math.min(...nums)+'、最高 '+Math.max(...nums)+'、平均 '+avg+' 次／分鐘。這只是把你的紀錄算一算，數值代表什麼請問獸醫。','Last '+nums.length+' counts: lowest '+Math.min(...nums)+', highest '+Math.max(...nums)+', average '+avg+' breaths/min. This only sums up your own records; ask your vet what the numbers mean.'))+'</p>'}
 function r17BreathPaint(){
  const b=r17Live.breath,count=document.querySelector('[data-r17-count]'),hint=document.querySelector('[data-r17-hint]');if(!b||!count||!hint){r17StopTick();return}
  count.textContent=String(b.count);
@@ -12983,7 +12986,11 @@ function r17OnDaySheet(){
  const pet=r17NeedPet(),{groups,first}=r17OnDayGroups(pet);
  return r17Modal(r17T('那年今日','On this day'),'<p class="caption">'+esc(r17T(pet.name+'・今天 '+localDate(),pet.name+' · today is '+localDate()))+'</p>'+
   (groups.length?'<div data-r17-onday>'+groups.map(g=>'<h4 class="r17-h">'+esc(g.label+'（'+g.date+'）')+'</h4><div class="r17-list">'+g.list.slice(0,12).map(e=>'<div class="entry"><div class="entry-emoji">'+e.e+'</div><div class="entry-text"><strong>'+esc([...e.text].slice(0,90).join('')+([...e.text].length>90?'…':''))+'</strong></div></div>').join('')+'</div>').join('')+'</div>'
++'<button type="button" class="button outline wide" data-action="r17OnDayCopy">📋 '+esc(r17T('複製成文字','Copy as text'))+'</button>'
    :'<p class="caption" data-r17-empty>'+esc(first?r17T('一個月前、半年前和往年的今天都沒有紀錄。最早的一筆紀錄是 '+first+'。','Nothing was recorded one month, six months or earlier years ago today. The earliest record is '+first+'.'):r17T('還沒有以前的紀錄。記得越久，這裡越精彩。','No earlier records yet. The longer you keep records, the richer this gets.'))+'</p>')+r17Back())}
+
+async function r17OnDayCopy(){const pet=r17NeedPet(),{groups}=r17OnDayGroups(pet);if(!groups.length)return;const text=r17T(pet.name+' 的那年今日（'+localDate()+'）',pet.name+' on this day ('+localDate()+')')+'\n'+groups.map(g=>g.label+'（'+g.date+'）\n'+g.list.slice(0,12).map(e=>'・'+e.text).join('\n')).join('\n');
+ try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼到訊息或備忘錄','Copied; paste it into a message or note'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製','This browser cannot copy automatically'))}}
 
 /* 7. Period recap. */
 function r17Monday(date){const d=new Date(date+'T00:00:00Z'),w=(d.getUTCDay()+6)%7;return addDays(date,-w)}
@@ -13038,7 +13045,7 @@ function r17ContactsSheet(){
   (list.length?'<div class="r17-list" data-r17-contacts>'+list.map(c=>'<div class="r17-contact" data-r17-contact="'+esc(c.id)+'"><div class="r17-contact-text"><strong>'+(c.star?'⭐ ':'')+esc(c.name)+'</strong><small>'+esc([c.kind,c.h24?r17T('24 小時','24 hours'):'',c.phone].filter(Boolean).join(' · '))+'</small>'+(c.address?'<small>'+esc(c.address)+'</small>':'')+(c.note?'<small>'+esc(c.note)+'</small>':'')+'</div>'+
    '<div class="r17-contact-actions"><a class="button" href="tel:'+esc(c.phone.replace(/[^0-9+#]/g,''))+'" data-r17-call>📞 '+esc(r17T('撥打','Call'))+'</a>'+(c.address?'<button type="button" class="button outline" data-action="r17ContactCopy" data-id="'+esc(c.id)+'">'+esc(r17T('複製地址','Copy address'))+'</button>':'')+'<button type="button" class="button outline" data-action="r17ContactEdit" data-id="'+esc(c.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div></div>').join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有聯絡人。','No contacts yet.'))+'</p>')+
   (clinic&&!known&&list.length<R17_MAX.contacts?'<button type="button" class="button outline wide" data-action="r17ContactFromProfile">'+esc(r17T('從毛孩檔案帶入「'+clinic.name+'」','Add “'+clinic.name+'” from the pet profile'))+'</button>':'')+
-  (list.length<R17_MAX.contacts?'<button type="button" class="button wide" data-action="r17ContactEdit" data-id="">＋ '+esc(r17T('新增聯絡人','Add a contact'))+'</button>':'<p class="smallprint">'+esc(r17T('最多 '+R17_MAX.contacts+' 筆聯絡人。','Up to '+R17_MAX.contacts+' contacts.'))+'</p>')+r17Back())}
+  (list.length?'<button type="button" class="button outline wide" data-action="r17ContactsCopyAll">📋 '+esc(r17T('複製全部聯絡資訊','Copy all contacts'))+'</button>':'')+(list.length<R17_MAX.contacts?'<button type="button" class="button wide" data-action="r17ContactEdit" data-id="">＋ '+esc(r17T('新增聯絡人','Add a contact'))+'</button>':'<p class="smallprint">'+esc(r17T('最多 '+R17_MAX.contacts+' 筆聯絡人。','Up to '+R17_MAX.contacts+' contacts.'))+'</p>')+r17Back())}
 function r17ContactForm(id){
  const d=r17Read(),c=d.contacts.find(x=>x.id===id)||null,kinds=[r17T('動物醫院','Vet clinic'),r17T('24 小時急診','24-hour emergency'),r17T('美容','Groomer'),r17T('寵物旅館','Pet hotel'),r17T('保母','Sitter')],asking=c&&r17Live.confirm==='contact:'+c.id;if(!asking)r17Live.confirm='';
  const custom=c&&c.kind&&!kinds.includes(c.kind);
@@ -13061,6 +13068,8 @@ function r17ContactSave(v){
  if(c)Object.assign(c,next);else d.contacts.push(next);r17Save(d);toast(r17T('已儲存聯絡人','Contact saved'),'success');return r17ContactsSheet()}
 function r17ContactFromProfile(){const pet=r17NeedPet(),clinic=r17ProfileClinic(pet),d=r17Read();if(!clinic)throw Error(r17T('毛孩檔案裡沒有醫院名稱和電話','The pet profile has no clinic name and phone'));if(d.contacts.length>=R17_MAX.contacts)throw Error(r17T('聯絡人已達上限','The contact limit has been reached'));
  if(!d.contacts.some(x=>x.name===clinic.name&&x.phone.replace(/\D/g,'')===clinic.phone.replace(/\D/g,'')))d.contacts.push({id:r17Id(),kind:r17T('動物醫院','Vet clinic'),name:clinic.name,phone:clinic.phone,address:'',note:'',h24:false,star:false});r17Save(d);toast(r17T('已帶入','Added'),'success');return r17ContactsSheet()}
+async function r17ContactsCopyAll(){const list=r17Read().contacts.slice().sort((a,b)=>Number(b.star)-Number(a.star)||a.name.localeCompare(b.name));if(!list.length)return;const text=list.map(c=>(c.star?'⭐ ':'')+c.name+(c.kind?'（'+c.kind+'）':'')+(c.h24?r17T('・24 小時',' · 24 hours'):'')+'\n'+c.phone+(c.address?'\n'+c.address:'')+(c.note?'\n'+c.note:'')).join('\n\n');
+ try{await navigator.clipboard.writeText(text);toast(r17T('已複製全部聯絡資訊，可以貼給家人','All contacts copied; paste them to your family'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製','This browser cannot copy automatically'))}}
 async function r17ContactCopy(id){const c=r17Read().contacts.find(x=>x.id===id);if(!c?.address)return;try{await navigator.clipboard.writeText(c.address);toast(r17T('已複製地址，可以貼到地圖','Address copied; paste it into a map app'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製','This browser cannot copy automatically'))}}
 function r17ContactDelNow(id){const d=r17Read(),c=d.contacts.find(x=>x.id===id);if(!c||r17Live.confirm!=='contact:'+id)return r17ContactsSheet();d.contacts=d.contacts.filter(x=>x.id!==id);r17Live.confirm='';r17Save(d);toast(r17T('已刪除聯絡人','Contact deleted'),'success');return r17ContactsSheet()}
 
@@ -13074,7 +13083,11 @@ function r17TripSheet(){
  return r17Modal(r17T(pet.name+' 的出門清單',pet.name+'’s outing list'),r17Note('出門前點一下打勾；下次出門按「全部取消打勾」就能重用。每隻毛孩各有一份，存在這台裝置。','Tick items before you leave; tap “Untick all” to reuse the list next time. Each pet has its own list, stored on this device.')+
   '<p class="caption" data-r17-trip-count>'+esc(r17T('已準備 '+done+'／'+list.length,done+' of '+list.length+' ready'))+'</p>'+
   '<div class="r17-list" data-r17-trip>'+list.map(x=>'<div class="r17-item"><button type="button" class="r17-tick'+(x.done?' on':'')+'" data-action="r17TripToggle" data-id="'+esc(x.id)+'" aria-pressed="'+x.done+'"><span aria-hidden="true">'+(x.done?'✅':'⬜')+'</span><span>'+esc(x.text)+'</span></button><button type="button" class="mini-button" data-action="r17ItemEdit" data-id="trip:'+esc(x.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>').join('')+'</div>'+
-  (list.length<R17_MAX.trip?r17AddRow('trip',r17T('新增要帶的東西','Add something to bring')):'')+'<button type="button" class="button outline wide" data-action="r17TripReset"'+(done?'':' disabled')+'>'+esc(r17T('全部取消打勾','Untick all'))+'</button>'+r17Back())}
+  (list.length<R17_MAX.trip?r17AddRow('trip',r17T('新增要帶的東西','Add something to bring'))+'<p class="field">'+esc(r17T('一鍵加入常用組合（已有的不會重複）','Add a ready-made set (items you already have are skipped)'))+'</p><div class="r17-seg" role="group" data-r17-trip-presets>'+Object.entries(R17_TRIP_SETS).map(([k,v])=>'<button type="button" data-action="r17TripPreset" data-id="'+k+'">'+v[0]+' '+esc(r17T(v[1],v[2]))+'</button>').join('')+'</div>':'')+'<button type="button" class="button outline wide" data-action="r17TripReset"'+(done?'':' disabled')+'>'+esc(r17T('全部取消打勾','Untick all'))+'</button>'+r17Back())}
+const R17_TRIP_SETS={vet:['🏥','看醫生','Vet visit',[['健康手冊或疫苗本','Health or vaccine booklet'],['外出籠或提袋','Carrier'],['最近的用藥紀錄','Recent medicine notes'],['想問醫生的事','Questions for the vet']]],night:['🌙','過夜','Overnight',[['平常吃的飼料','Usual food'],['碗','Bowls'],['睡墊或小毯子','Bed or blanket'],['便袋或貓砂','Waste bags or litter']]],car:['🚗','搭車','Car ride',[['外出籠或安全帶','Carrier or seat belt'],['尿布墊','Pee pads'],['水和水碗','Water and bowl']]]};
+function r17TripPreset(id){if(!Object.hasOwn(R17_TRIP_SETS,id))return r17TripSheet();const pet=r17NeedPet(),d=r17Read(),list=r17List(r17PetData(d,pet),'trip');let added=0;
+ for(const [zh,en] of R17_TRIP_SETS[id][3]){const text=r17T(zh,en);if(list.length>=R17_MAX.trip)break;if(!list.some(x=>x.text===text)){list.push({id:r17Id(),text,done:false});added++}}
+ if(added)r17Save(d);toast(added?r17T('已加入 '+added+' 項','Added '+added+' items'):r17T('這些都已經在清單裡了','These are all on the list already'),added?'success':'info');return r17TripSheet()}
 function r17TripToggle(id){const pet=r17NeedPet(),d=r17Read(),list=r17List(r17PetData(d,pet),'trip'),x=list.find(i=>i.id===id);if(x){x.done=!x.done;r17Save(d)}return r17TripSheet()}
 function r17TripReset(){const pet=r17NeedPet(),d=r17Read();r17List(r17PetData(d,pet),'trip').forEach(x=>x.done=false);r17Save(d);return r17TripSheet()}
 function r17TricksSheet(){
@@ -13101,6 +13114,7 @@ function r17ItemForm(ref){
  return r17Modal(r17T('編輯項目','Edit item'),'<form data-form="r17Item"><input type="hidden" name="ref" value="'+esc(ref)+'"><label class="field">'+esc(r17T('內容','Text'))+'</label><input class="input" name="text" maxlength="'+cfg.len+'" value="'+esc(x[cfg.key])+'" autocomplete="off">'+
   (kind==='tricks'?'<p class="field">'+esc(r17T('進度','Progress'))+'</p><div class="r17-chips" role="radiogroup"><label class="r17-chip"><input type="radio" name="status" value="learning"'+(x.status==='done'?'':' checked')+'><span>📖 '+esc(r17T('學習中','Learning'))+'</span></label><label class="r17-chip"><input type="radio" name="status" value="done"'+(x.status==='done'?' checked':'')+'><span>🎓 '+esc(r17T('已學會','Learned'))+'</span></label></div><label class="field">'+esc(r17T('練習次數','Sessions'))+'</label><input class="input" name="count" inputmode="numeric" data-no-quick maxlength="5" value="'+x.count+'" autocomplete="off">':'')+
   '<button type="submit" class="button wide">'+esc(r17T('儲存','Save'))+'</button></form>'+
+  (kind==='pins'&&r17List(r17PetView(pet),kind)[0]!==undefined&&r17List(r17PetView(pet),kind)[0].id!==id?'<button type="button" class="button outline wide" data-action="r17PinTop" data-id="'+esc(ref)+'">⬆️ '+esc(r17T('移到最上面','Move to the top'))+'</button>':'')+
   (asking?'<div class="card-note" role="alert" data-r17-confirm>'+esc(r17T('確定刪除「'+x[cfg.key]+'」？刪除後無法復原。','Delete “'+x[cfg.key]+'”? This cannot be undone.'))+'</div><button type="button" class="button danger wide" data-action="r17ItemDelNow" data-id="'+esc(ref)+'">'+esc(r17T('確定刪除','Yes, delete'))+'</button>':'<button type="button" class="button outline wide r17-del" data-action="r17ItemDelAsk" data-id="'+esc(ref)+'">'+esc(r17T('刪除這一項','Delete this item'))+'</button>')+
   '<button type="button" class="button outline wide" data-action="r17ItemBack" data-id="'+esc(kind)+'">← '+esc(r17T('回清單','Back to the list'))+'</button>')}
 function r17ItemSave(v){
@@ -13108,6 +13122,7 @@ function r17ItemSave(v){
  const value=r17Text(v.text,cfg.len,r17T('內容','the text'));if(list.some(i=>i!==x&&i[cfg.key]===value))throw Error(r17T('清單裡已經有「'+value+'」','“'+value+'” is already on the list'));
  if(kind==='tricks'){const count=r17Num(v.count===''?'0':v.count,0,99999,r17T('練習次數','Sessions'));x.status=v.status==='done'?'done':'learning';x.count=count}
  x[cfg.key]=value;r17Save(d);toast(r17T('已儲存','Saved'),'success');return r17ListSheet(kind)}
+function r17PinTop(ref){const [kind,id]=r17ItemRef(ref);if(kind!=='pins')return r17ListSheet(kind);const pet=r17NeedPet(),d=r17Read(),pd=r17PetData(d,pet),i=pd.pins.findIndex(x=>x.id===id);if(i>0){pd.pins.unshift(pd.pins.splice(i,1)[0]);r17Save(d);toast(r17T('已移到最上面','Moved to the top'),'success')}return r17ListSheet(kind)}
 function r17ItemDelNow(ref){const [kind,id]=r17ItemRef(ref);if(r17Live.confirm!==ref)return r17ListSheet(kind);const pet=r17NeedPet(),d=r17Read(),pd=r17PetData(d,pet);r17List(pd,kind);pd[kind]=pd[kind].filter(i=>i.id!==id);r17Live.confirm='';r17Save(d);toast(r17T('已刪除','Deleted'),'success');return r17ListSheet(kind)}
 
 /* 13. Weekly activity goal. */
@@ -13168,7 +13183,7 @@ function r17Styles(){
 const R17_ACTIONS={r17Tools:()=>r17Tools(),r17Breath:()=>r17BreathSheet(),r17BreathTap:()=>r17BreathTap(),r17BreathUndo:()=>r17BreathUndo(),r17BreathReset:()=>r17BreathReset(),r17BreathDur:id=>r17BreathDur(id),
  r17Episode:()=>r17EpisodeSheet(),r17EpToggle:()=>r17EpToggle(),r17Heat:()=>r17HeatSheet(),r17Miles:()=>r17MilesSheet(),r17Hold:()=>r17HoldSheet(),r17OnDay:()=>r17OnDaySheet(),
  r17Recap:id=>r17RecapSheet(id),r17RecapCopy:()=>r17RecapCopy(),r17Moods:id=>r17MoodSheet(id),r17CalDay:id=>r17CalDay(id),
- r17Contacts:()=>{r17Live.confirm='';return r17ContactsSheet()},r17ContactEdit:id=>{r17Live.confirm='';return r17ContactForm(id||'')},r17ContactFromProfile:()=>r17ContactFromProfile(),r17ContactCopy:id=>r17ContactCopy(id),
+ r17Contacts:()=>{r17Live.confirm='';return r17ContactsSheet()},r17ContactEdit:id=>{r17Live.confirm='';return r17ContactForm(id||'')},r17ContactFromProfile:()=>r17ContactFromProfile(),r17ContactCopy:id=>r17ContactCopy(id),r17ContactsCopyAll:()=>r17ContactsCopyAll(),r17OnDayCopy:()=>r17OnDayCopy(),r17TripPreset:id=>r17TripPreset(id),r17PinTop:ref=>r17PinTop(ref),
  r17ContactDelAsk:id=>{r17Live.confirm='contact:'+id;return r17ContactForm(id)},r17ContactDelNow:id=>r17ContactDelNow(id),
  r17Trip:()=>r17TripSheet(),r17TripToggle:id=>r17TripToggle(id),r17TripReset:()=>r17TripReset(),r17Tricks:()=>r17TricksSheet(),r17TrickPractice:id=>r17TrickPractice(id),r17TrickPreset:id=>r17AddItem('tricks',id),r17Pins:()=>r17PinsSheet(),
  r17ItemEdit:ref=>{r17Live.confirm='';return r17ItemForm(ref)},r17ItemDelAsk:ref=>{r17Live.confirm=ref;return r17ItemForm(ref)},r17ItemDelNow:ref=>r17ItemDelNow(ref),r17ItemBack:kind=>{r17Live.confirm='';return r17ListSheet(kind)},
@@ -13208,25 +13223,27 @@ function r18Day(v){const s=String(v||'');return validDate(s)&&s>='1990-01-01'&&s
 function r18Int(v,min,max){return Number.isInteger(v)&&v>=min&&v<=max?v:null}
 function r18Body(v){return typeof v==='string'?[...v.normalize('NFC').replace(/\r\n?/g,'\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,' ').trim()].slice(0,2000).join(''):''}
 const R18_ITEM={
- notes:x=>({title:r17Str(x?.title,40),body:r18Body(x?.body),at:r18Day(x?.at)}),
+ notes:x=>({title:r17Str(x?.title,40),body:r18Body(x?.body),at:r18Day(x?.at),pin:x?.pin===true}),
  wish:x=>({name:r17Str(x?.name,40),price:r18Int(x?.price,100,999999900),shop:r17Str(x?.shop,60),bought:r18Day(x?.bought)}),
- likes:x=>({text:r17Str(x?.text,40),tag:r17Str(x?.tag,20)}),
- sizes:x=>({part:r17Str(x?.part,20),v:typeof x?.v==='number'&&x.v>=0.1&&x.v<=300?Math.round(x.v*10)/10:null,unit:x?.unit==='in'?'in':'cm',on:r18Day(x?.on)}),
+ likes:x=>({text:r17Str(x?.text,40),tag:r17Str(x?.tag,20),star:x?.star===true}),
+ sizes:x=>({part:r17Str(x?.part,20),v:typeof x?.v==='number'&&x.v>=0.1&&x.v<=300?Math.round(x.v*10)/10:null,unit:x?.unit==='in'?'in':'cm',on:r18Day(x?.on),pv:typeof x?.pv==='number'&&x.pv>=0.1&&x.pv<=300?Math.round(x.pv*10)/10:null,pu:x?.pu==='in'?'in':'cm'}),
  places:x=>({item:r17Str(x?.item,40),where:r17Str(x?.where,80)}),
- pals:x=>({name:r17Str(x?.name,40),owner:r17Str(x?.owner,60),note:r17Str(x?.note,120),count:r18Int(x?.count,0,99999)??0,last:r18Day(x?.last)}),
+ pals:x=>({name:r17Str(x?.name,40),owner:r17Str(x?.owner,60),note:r17Str(x?.note,120),count:r18Int(x?.count,0,99999)??0,last:r18Day(x?.last),log:Array.isArray(x?.log)?x.log.map(l=>({on:r18Day(l?.on),note:r17Str(l?.note,80)})).filter(l=>l.on).slice(0,5):[]}),
  exps:x=>({name:r17Str(x?.name,40),on:r18Day(x?.on),feel:r17Str(x?.feel,20)}),
  ideas:x=>({text:r17Str(x?.text,40),count:r18Int(x?.count,0,99999)??0,last:r18Day(x?.last)}),
  costs:x=>({name:r17Str(x?.name,40),price:r18Int(x?.price,100,999999900),days:r18Int(x?.days,1,3650)}),
  timers:x=>({name:r17Str(x?.name,20),min:r18Int(x?.min,1,120)})};
 function r18Valid(kind,x){if(!x[R18_L[kind].key])return false;if(kind==='sizes')return x.v!==null;if(kind==='costs')return x.price!==null&&x.days!==null;if(kind==='timers')return x.min!==null;if(kind==='likes')return !!x.tag;return true}
 function r18CleanPet(p){
- const o={};for(const kind of Object.keys(R18_L))o[kind]=Object.hasOwn(R18_DEFAULTS,kind)?null:[];if(!p||typeof p!=='object'||Array.isArray(p))return o;
+ const o={};for(const kind of Object.keys(R18_L))o[kind]=Object.hasOwn(R18_DEFAULTS,kind)?null:[];o.recent=[];o.tdone={day:null,n:{}};if(!p||typeof p!=='object'||Array.isArray(p))return o;
+ if(Array.isArray(p.recent))o.recent=[...new Set(p.recent.map(x=>r17Str(x,40)).filter(Boolean))].slice(0,5);
+ if(p.tdone&&typeof p.tdone==='object'&&r18Day(p.tdone.day)&&p.tdone.n&&typeof p.tdone.n==='object'&&!Array.isArray(p.tdone.n))o.tdone={day:p.tdone.day,n:Object.fromEntries(Object.entries(p.tdone.n).slice(0,12).map(([k,v])=>[r17Str(k,20),r18Int(v,1,999)]).filter(([k,v])=>k&&v))};
  for(const kind of Object.keys(R18_L))if(Array.isArray(p[kind])){const seen=new Set();o[kind]=p[kind].map(x=>({id:r17Str(x?.id,40)||r17Id(),...R18_ITEM[kind](x)})).filter(x=>{const k=x[R18_L[kind].key];if(!r18Valid(kind,x)||seen.has(k))return false;seen.add(k);return true}).slice(0,R18_L[kind].max)}
  return o}
 function r18Clean(raw){const d={v:1,pets:{}};if(!raw||typeof raw!=='object'||Array.isArray(raw))return d;
  if(raw.pets&&typeof raw.pets==='object'&&!Array.isArray(raw.pets))for(const [k,v] of Object.entries(raw.pets).slice(0,200))if(/^[A-Za-z0-9-]{1,80}$/.test(k))d.pets[k]=r18CleanPet(v);return d}
 function r18Read(){try{return r18Clean(JSON.parse(localStorage.getItem(R18_PREFIX+r17Scope())||'null'))}catch{return r18Clean(null)}}
-function r18PetEmpty(v){return Object.keys(R18_L).every(k=>!v[k]||!v[k].length)}
+function r18PetEmpty(v){return Object.keys(R18_L).every(k=>!v[k]||!v[k].length)&&!v.recent.length&&!v.tdone.day}
 function r18Save(d){
  if((meta.mode==='guest'&&!meta.guestError)||(meta.mode==='cloud'&&meta.cloudStatus==='ready')){const live=new Set(meta.state.pets.map(p=>p.id));for(const k of Object.keys(d.pets))if(!live.has(k))delete d.pets[k]}
  for(const [k,v] of Object.entries(d.pets))if(r18PetEmpty(v))delete d.pets[k];
@@ -13256,6 +13273,7 @@ function r18EditBtn(kind,x){return '<button type="button" class="mini-button" da
 function r18Row(kind,x,main,sub){return '<div class="r17-item" data-r18-row="'+kind+'"><div class="r18-text"><strong>'+esc(main)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+r18EditBtn(kind,x)+'</div>'}
 function r18Card(kind,x,main,sub,action,label,disabled=false){
  return '<div class="r18-card" data-r18-row="'+kind+'"><div class="r18-card-text"><strong>'+esc(main)+'</strong><small>'+esc(sub)+'</small></div><div class="r17-pair"><button type="button" class="button outline" data-action="'+action+'" data-id="'+esc(x.id)+'"'+(disabled?' disabled':'')+'>'+esc(label)+'</button><button type="button" class="button outline" data-action="r18ItemEdit" data-id="'+kind+':'+esc(x.id)+'">'+esc(r18T('編輯','Edit'))+'</button></div></div>'}
+function r18Check(name,on,zh,en){return '<label class="r17-check"><input type="checkbox" name="'+name+'"'+(on?' checked':'')+'><span>'+esc(r18T(zh,en))+'</span></label>'}
 function r18Empty(zh,en){return '<p class="caption" data-r18-empty>'+esc(r18T(zh,en))+'</p>'}
 function r18Ago(day){const n=Math.round((Date.parse(localDate()+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/86400000);return n<=0?r18T('今天','today'):n===1?r18T('昨天','yesterday'):r18T(n+' 天前',n+' days ago')}
 async function r18Copy(text){try{await navigator.clipboard.writeText(text);toast(r18T('已複製，可以貼到訊息或備忘錄','Copied; paste it into a message or note'),'success')}catch{toast(r18T('這個瀏覽器不讓 App 複製，請自己選取文字','This browser blocked copying; select the text yourself'),'warning')}}
@@ -13297,9 +13315,9 @@ function r18MilesSwitch(on){return r18Switch('data-r18-miles-switch',r18T('里�
 
 /* 1. Notebook. */
 function r18NotesSheet(){
- const pet=r17NeedPet(),list=r18PetView(pet).notes;
+ const pet=r17NeedPet(),list=[...r18PetView(pet).notes].sort((a,b)=>Number(b.pin)-Number(a.pin)||String(b.at||'').localeCompare(String(a.at||'')));
  return r18Modal(r18T(pet.name+' 的記事本',pet.name+'’s notebook'),r17Note('想留著慢慢看的長文字放這裡，例如醫生交代的事、飼料資訊、寄養須知。先打標題按＋，再寫內容。'+r18Device(),'Keep longer text here, such as what the vet said, food details or boarding notes. Type a title, tap ＋, then write. '+r18Device())+
-  (list.length?'<div class="r17-list" data-r18-list="notes">'+list.map(x=>r18Row('notes',x,x.title,(x.body?[...x.body.split('\n')[0]].slice(0,36).join(''):r18T('（還沒寫內容）','(no text yet)'))+(x.at?' · '+x.at:''))).join('')+'</div>':r18Empty('還沒有記事。','No notes yet.'))+
+  (list.length?'<div class="r17-list" data-r18-list="notes">'+list.map(x=>r18Row('notes',x,(x.pin?'📌 ':'')+x.title,(x.body?[...x.body.split('\n')[0]].slice(0,36).join(''):r18T('（還沒寫內容）','(no text yet)'))+(x.at?' · '+x.at:''))).join('')+'</div>':r18Empty('還沒有記事。','No notes yet.'))+
   (list.length<R18_L.notes.max?r18AddForm('notes',r18T('新記事的標題','Title of a new note')):'')+r18Back())}
 function r18NoteCopy(id){const {x}=r18Find('notes:'+id);if(!x)return r18NotesSheet();return r18Copy(x.title+(x.body?'\n'+x.body:''))}
 
@@ -13308,8 +13326,10 @@ function r18WishSheet(){
  const pet=r17NeedPet(),cur=petCurrency(pet),list=r18PetView(pet).wish,open=list.filter(x=>!x.bought),total=open.reduce((s,x)=>s+(x.price||0),0),blank=open.filter(x=>x.price===null).length;
  return r18Modal(r18T(pet.name+' 的願望清單',pet.name+'’s wishlist'),r17Note('想買給牠的東西先記在這裡，買到了點一下打勾。價格是你自己估的，幣別跟著這隻毛孩；這裡不會自動記到基金。'+r18Device(),'List things you would like to buy; tick them once bought. Prices are your own estimates in this pet’s currency; nothing is added to the fund automatically. '+r18Device())+
   '<p class="caption" data-r18-wish-sum>'+esc(open.length?r18T('還沒買 '+open.length+' 項，預估合計 '+formatMoney(total,cur)+(blank?'（其中 '+blank+' 項沒填價格）':''),open.length+' still to buy, estimated total '+formatMoney(total,cur)+(blank?' ('+blank+' without a price)':'')):list.length?r18T('清單上的都買到了。','Everything on the list is bought.'):r18T('願望清單還是空的。','The wishlist is empty.'))+'</p>'+
-  '<div class="r17-list" data-r18-list="wish">'+list.map(x=>'<div class="r17-item" data-r18-row="wish"><button type="button" class="r17-tick'+(x.bought?' on':'')+'" data-action="r18WishToggle" data-id="'+esc(x.id)+'" aria-pressed="'+!!x.bought+'"><span aria-hidden="true">'+(x.bought?'✅':'⬜')+'</span><span>'+esc(x.name)+'<small class="r18-sub">'+esc([x.price!==null?formatMoney(x.price,cur):r18T('沒填價格','no price'),x.shop,x.bought?r18T('買到：'+x.bought,'bought '+x.bought):''].filter(Boolean).join(' · '))+'</small></span></button>'+r18EditBtn('wish',x)+'</div>').join('')+'</div>'+
-  (list.length<R18_L.wish.max?r18AddForm('wish',r18T('想買的東西','Something to buy')):'')+r18Back())}
+  (()=>{const row=x=>'<div class="r17-item" data-r18-row="wish"><button type="button" class="r17-tick'+(x.bought?' on':'')+'" data-action="r18WishToggle" data-id="'+esc(x.id)+'" aria-pressed="'+!!x.bought+'"><span aria-hidden="true">'+(x.bought?'✅':'⬜')+'</span><span>'+esc(x.name)+'<small class="r18-sub">'+esc([x.price!==null?formatMoney(x.price,cur):r18T('沒填價格','no price'),x.shop,x.bought?r18T('買到：'+x.bought,'bought '+x.bought):''].filter(Boolean).join(' · '))+'</small></span></button>'+r18EditBtn('wish',x)+'</div>',got=list.filter(x=>x.bought);return '<div class="r17-list" data-r18-list="wish">'+open.map(row).join('')+'</div>'+(got.length?'<details class="r18-fold" data-r18-bought><summary>'+esc(r18T('已買到（'+got.length+'）','Bought ('+got.length+')'))+'</summary><div class="r17-list">'+got.map(row).join('')+'</div></details>':'')})()+
+  (list.length<R18_L.wish.max?r18AddForm('wish',r18T('想買的東西','Something to buy')):'')+
+  '<button type="button" class="button outline wide" data-action="r18WishCopy"'+(open.length?'':' disabled')+'>📋 '+esc(r18T('複製待買清單','Copy the to-buy list'))+'</button>'+r18Back())}
+function r18WishCopy(){const pet=r17NeedPet(),cur=petCurrency(pet),open=r18PetView(pet).wish.filter(x=>!x.bought);if(!open.length)return;return r18Copy(r18T(pet.name+' 的待買清單',pet.name+'’s to-buy list')+'\n'+open.map(x=>'・'+x.name+(x.price!==null?r18T('（','(')+formatMoney(x.price,cur)+r18T('）',')'):'')+(x.shop?' — '+x.shop:'')).join('\n'))}
 function r18WishToggle(id){const {x,d}=r18Find('wish:'+id);if(x){x.bought=x.bought?null:localDate();r18Save(d)}return r18WishSheet()}
 
 /* 3. Likes and dislikes. */
@@ -13318,19 +13338,20 @@ function r18LikeGroups(list){const groups=new Map();for(const x of list){if(!gro
 function r18LikesSheet(){
  const pet=r17NeedPet(),list=r18PetView(pet).likes,groups=r18LikeGroups(list);
  return r18Modal(r18T(pet.name+' 的喜好清單',pet.name+'’s likes & dislikes'),r17Note('記下牠喜歡、不喜歡或害怕的東西，可以一鍵複製給幫忙照顧的人。這是你的觀察紀錄，不是健康判斷。'+r18Device(),'Note what your pet likes, dislikes or is afraid of, and copy it for whoever helps look after them. These are your own observations, not a health judgement. '+r18Device())+
-  (list.length?[...groups].map(([tag,items])=>'<h4 class="r17-h" data-r18-like-group>'+esc(tag)+'（'+items.length+'）</h4><div class="r17-list">'+items.map(x=>r18Row('likes',x,x.text,'')).join('')+'</div>').join(''):r18Empty('還沒有記下任何喜好。','Nothing noted yet.'))+
+  (list.length?[...groups].map(([tag,items])=>'<h4 class="r17-h" data-r18-like-group>'+esc(tag)+'（'+items.length+'）</h4><div class="r17-list">'+[...items].sort((a,b)=>Number(b.star)-Number(a.star)).map(x=>r18Row('likes',x,(x.star?'⭐ ':'')+x.text,'')).join('')+'</div>').join(''):r18Empty('還沒有記下任何喜好。','Nothing noted yet.'))+
   (list.length<R18_L.likes.max?'<h4 class="r17-h">'+esc(r18T('新增一項','Add one'))+'</h4>'+r18AddForm('likes',r18T('例如：雞肉乾、被摸肚子','e.g. chicken jerky, belly rubs'),r18Chips('tag',r18LikeTags(),r18LikeTags()[0])):'')+
   '<button type="button" class="button outline wide" data-action="r18LikesCopy"'+(list.length?'':' disabled')+'>📋 '+esc(r18T('複製給照顧者','Copy for a carer'))+'</button>'+r18Back())}
-function r18LikesCopy(){const pet=r17NeedPet(),groups=r18LikeGroups(r18PetView(pet).likes);return r18Copy(r18T(pet.name+' 的喜好',pet.name+'’s likes & dislikes')+'\n'+[...groups].map(([tag,items])=>tag+r18T('：',': ')+items.map(x=>x.text).join(r18T('、',', '))).join('\n'))}
+function r18LikesCopy(){const pet=r17NeedPet(),list=r18PetView(pet).likes,groups=r18LikeGroups(list),top=list.filter(x=>x.star);return r18Copy(r18T(pet.name+' 的喜好',pet.name+'’s likes & dislikes')+'\n'+(top.length?r18T('⭐ 最重要：','⭐ Most important: ')+top.map(x=>x.text+r18T('（','(')+x.tag+r18T('）',')')).join(r18T('、',', '))+'\n':'')+[...groups].map(([tag,items])=>tag+r18T('：',': ')+items.map(x=>x.text).join(r18T('、',', '))).join('\n'))}
 
 /* 4. Size card. */
 function r18SizeParts(){return [r18T('頸圍','Neck'),r18T('胸圍','Chest'),r18T('背長','Back length'),r18T('腰圍','Waist')]}
 function r18UnitName(u){return u==='in'?r18T('英吋','in'):r18T('公分','cm')}
 function r18SizeLine(x){const other=x.unit==='in'?Math.round(x.v*25.4)/10:Math.round(x.v/2.54*10)/10;return [x.part+' '+x.v+' '+r18UnitName(x.unit),r18T('約 ','about ')+other+' '+r18UnitName(x.unit==='in'?'cm':'in')]}
+function r18SizeDiff(x){if(x.pv===null)return '';const prev=x.pu===x.unit?x.pv:x.unit==='cm'?x.pv*2.54:x.pv/2.54,diff=Math.round((x.v-prev)*10)/10;return diff===0?r18T('和上次一樣','same as last time'):r18T('比上次 ','')+(diff>0?'+':'−')+Math.abs(diff)+' '+r18UnitName(x.unit)+r18T('',' vs last time')}
 function r18SizesSheet(){
  const pet=r17NeedPet(),list=r18PetView(pet).sizes;
  return r18Modal(r18T(pet.name+' 的尺寸小卡',pet.name+'’s size card'),r17Note('買衣服、胸背帶或項圈前量好記在這裡，逛街時一鍵複製。同一個部位再量一次會直接更新。'+r18Device(),'Measure before buying clothes, a harness or a collar and keep the numbers here; copy them when shopping. Measuring the same part again updates it. '+r18Device())+
-  (list.length?'<div class="r17-list" data-r18-list="sizes">'+list.map(x=>{const [main,alt]=r18SizeLine(x);return r18Row('sizes',x,main,alt+(x.on?' · '+r18T('量於 ','measured ')+x.on:''))}).join('')+'</div>':r18Empty('還沒有尺寸。','No sizes yet.'))+
+  (list.length?'<div class="r17-list" data-r18-list="sizes">'+list.map(x=>{const [main,alt]=r18SizeLine(x);return r18Row('sizes',x,main,alt+(x.on?' · '+r18T('量於 ','measured ')+x.on:'')+(r18SizeDiff(x)?' · '+r18SizeDiff(x):''))}).join('')+'</div>':r18Empty('還沒有尺寸。','No sizes yet.'))+
   '<h4 class="r17-h">'+esc(r18T('新增或更新','Add or update'))+'</h4><form data-form="r18Add" data-r18-add="sizes"><input type="hidden" name="kind" value="sizes"><p class="field">'+esc(r18T('量哪裡','Which part'))+'</p>'+r18Chips('part',r18SizeParts(),r18SizeParts()[0])+
   '<p class="field">'+esc(r18T('單位','Unit'))+'</p>'+r18Seg('unit',[['cm',r18T('公分','cm')],['in',r18T('英吋','inch')]],'cm')+
   '<div class="r17-add"><input class="input" name="value" inputmode="decimal" data-no-quick maxlength="5" placeholder="'+esc(r18T('數字，例如 32.5','Number, e.g. 32.5'))+'" aria-label="'+esc(r18T('量到的數字','Measured number'))+'" autocomplete="off"><button type="submit" class="button" aria-label="'+esc(r18T('新增','Add'))+'">＋</button></div></form>'+
@@ -13348,18 +13369,20 @@ function r18PlacesSheet(){
 function r18PalsSheet(){
  const pet=r17NeedPet(),list=r18PetView(pet).pals,today=localDate();
  return r18Modal(r18T(pet.name+' 的玩伴名單',pet.name+'’s playmates'),r17Note('記下牠的朋友和對方飼主怎麼稱呼；每次見面按「今天見面了」。'+r18Device(),'List your pet’s friends and what to call their owners; tap “Met today” after each meet-up. '+r18Device())+
-  (list.length?'<div class="r17-list" data-r18-list="pals">'+list.map(x=>r18Card('pals',x,x.name+(x.owner?r18T('（',' (')+x.owner+r18T('）',')'):''),(x.count?r18T('見面 '+x.count+' 次','Met '+x.count+' times')+(x.last?' · '+r18T('上次 ','last ')+r18Ago(x.last)+r18T('（',' (')+x.last+r18T('）',')'):''):r18T('還沒記過見面','No meet-ups logged yet'))+(x.note?' · '+x.note:''),'r18PalMet',x.last===today?r18T('今天已記 ✓','Logged today ✓'):r18T('今天見面了','Met today'),x.last===today)).join('')+'</div>':r18Empty('還沒有玩伴。','No playmates yet.'))+
+  (list.length?'<div class="r17-list" data-r18-list="pals">'+list.map(x=>r18Card('pals',x,x.name+(x.owner?r18T('（',' (')+x.owner+r18T('）',')'):''),(x.count?r18T('見面 '+x.count+' 次','Met '+x.count+' times')+(x.last?' · '+r18T('上次 ','last ')+r18Ago(x.last)+r18T('（',' (')+x.last+r18T('）',')'):''):r18T('還沒記過見面','No meet-ups logged yet'))+(x.note?' · '+x.note:'')+(x.log[0]?.note?' · '+r18T('上次：','last time: ')+x.log[0].note:''),'r18PalMet',x.last===today?r18T('今天已記 ✓','Logged today ✓'):r18T('今天見面了','Met today'),x.last===today)).join('')+'</div>':r18Empty('還沒有玩伴。','No playmates yet.'))+
   (list.length<R18_L.pals.max?r18AddForm('pals',r18T('玩伴的名字','Playmate’s name')):'')+r18Back())}
-function r18PalMet(id){const {x,d}=r18Find('pals:'+id);if(x&&x.last!==localDate()){x.count=Math.min(99999,x.count+1);x.last=localDate();r18Save(d);toast(r18T('已記下今天和 '+x.name+' 見面','Logged today’s meet-up with '+x.name),'success')}return r18PalsSheet()}
+function r18PalMet(id){const {x,d}=r18Find('pals:'+id);if(x&&x.last!==localDate()){x.count=Math.min(99999,x.count+1);x.last=localDate();x.log=[{on:localDate(),note:''},...x.log].slice(0,5);r18Save(d);toast(r18T('已記下今天和 '+x.name+' 見面','Logged today’s meet-up with '+x.name),'success')}return r18PalsSheet()}
 
 /* 7. New experiences. */
 function r18Feels(){return [r18T('自在','Relaxed'),r18T('普通','Okay'),r18T('緊張','Nervous')]}
 function r18ExpsSheet(){
- const pet=r17NeedPet(),list=r18List(r18PetView(pet),'exps'),done=list.filter(x=>x.on).length;
+ const pet=r17NeedPet(),all=r18List(r18PetView(pet),'exps'),done=all.filter(x=>x.on).length,todo=r18Live.expTodo===true,list=todo?all.filter(x=>!x.on):all;
  return r18Modal(r18T(pet.name+' 的新體驗清單',pet.name+'’s new experiences'),r18MilesSwitch('exps')+r17Note('牠第一次遇到這件事的那天點一下，會記下日期；再點一次可以補上牠當時的反應。清單可以自己增減。這只是紀錄，不是訓練建議。'+r18Device(),'Tap an item on the day your pet first meets it to save the date; tap again to add how they reacted. Edit the list freely. This is only a record, not training advice. '+r18Device())+
-  '<p class="caption" data-r18-exp-count>'+esc(r18T('已經歷 '+done+'／'+list.length,done+' of '+list.length+' experienced'))+'</p>'+
+  '<p class="caption" data-r18-exp-count>'+esc(r18T('已經歷 '+done+'／'+all.length,done+' of '+all.length+' experienced'))+'</p>'+
+  '<div class="r17-seg" role="group" data-r18-exp-filter aria-label="'+esc(r18T('要看哪些','Which to show'))+'">'+[['all',r18T('全部','All'),!todo],['todo',r18T('還沒經歷的','Not yet'),todo]].map(([k,label,on])=>'<button type="button" data-action="r18ExpFilter" data-id="'+k+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+esc(label)+'</button>').join('')+'</div>'+
+  (todo&&!list.length?r18Empty('清單上的都經歷過了。','Everything on the list has been experienced.'):'')+
   '<div class="r17-list" data-r18-list="exps">'+list.map(x=>'<div class="r17-item" data-r18-row="exps"><button type="button" class="r17-tick'+(x.on?' on':'')+'" data-action="r18ExpTick" data-id="'+esc(x.id)+'" aria-pressed="'+!!x.on+'"><span aria-hidden="true">'+(x.on?'✅':'⬜')+'</span><span>'+esc(x.name)+(x.on?'<small class="r18-sub">'+esc(x.on+(x.feel?' · '+x.feel:''))+'</small>':'')+'</span></button>'+r18EditBtn('exps',x)+'</div>').join('')+'</div>'+
-  (list.length<R18_L.exps.max?r18AddForm('exps',r18T('新增一種體驗','Add an experience')):'')+r18Back())}
+  (all.length<R18_L.exps.max?r18AddForm('exps',r18T('新增一種體驗','Add an experience')):'')+r18Back())}
 function r18ExpTick(id){const f=r18Find('exps:'+id);if(!f.x)return r18ExpsSheet();if(f.x.on){r18Live.confirm='';return r18ItemForm('exps:'+id)}f.x.on=localDate();r18Save(f.d);return r18ExpsSheet()}
 
 /* 8. Play picker. */
@@ -13368,9 +13391,11 @@ function r18IdeasSheet(){
  return r18Modal(r18T('今天和 '+pet.name+' 玩什麼','What to play with '+pet.name+' today'),r17Note('不知道玩什麼的時候抽一個。清單是你自己的點子，可以增減。'+r18Device(),'Stuck for ideas? Draw one. The list is your own and you can edit it. '+r18Device())+
   '<button type="button" class="button wide" data-action="r18IdeaPick"'+(list.length?'':' disabled')+'>🎲 '+esc(pick?r18T('再抽一個','Draw another'):r18T('抽一個','Draw one'))+'</button>'+
   (pick?'<div class="r17-result" data-r18-pick role="status">'+esc(r18T('抽到：','Drawn: ')+pick.text)+'</div><button type="button" class="button outline wide" data-action="r18IdeaPlayed"'+(pick.last===today?' disabled':'')+'>'+esc(pick.last===today?r18T('今天已記 ✓','Logged today ✓'):r18T('今天玩了這個','We played this today'))+'</button>':'')+
+  '<button type="button" class="button outline wide" data-action="r18IdeaOldest"'+(list.length?'':' disabled')+'>⏳ '+esc(r18T('挑最久沒玩的','Pick the one not played for longest'))+'</button>'+
   '<h4 class="r17-h">'+esc(r18T('我的點子','My ideas'))+'</h4>'+(list.length?'<div class="r17-list" data-r18-list="ideas">'+list.map(x=>r18Row('ideas',x,x.text,x.count?r18T('玩過 '+x.count+' 次','Played '+x.count+' times')+(x.last?' · '+r18T('上次 ','last ')+x.last:''):r18T('還沒玩過','Not played yet'))).join('')+'</div>':r18Empty('清單是空的，先加一個點子。','The list is empty; add an idea first.'))+
   (list.length<R18_L.ideas.max?r18AddForm('ideas',r18T('新增一個點子','Add an idea')):'')+r18Back())}
 function r18IdeaPick(){const pet=r17NeedPet(),list=r18List(r18PetView(pet),'ideas');if(!list.length)throw Error(r18T('清單是空的，先加一個點子','The list is empty; add an idea first'));const pool=list.length>1?list.filter(x=>x.id!==r18Live.pick):list;r18Live.pick=pool[Math.min(pool.length-1,Math.floor(Math.random()*pool.length))].id;return r18IdeasSheet()}
+function r18IdeaOldest(){const pet=r17NeedPet(),list=r18List(r18PetView(pet),'ideas');if(!list.length)throw Error(r18T('清單是空的，先加一個點子','The list is empty; add an idea first'));const order=list.map((x,i)=>[x,i]).sort((a,b)=>String(a[0].last||'').localeCompare(String(b[0].last||''))||a[1]-b[1]).map(x=>x[0]);r18Live.pick=(order[0].id===r18Live.pick&&order.length>1?order[1]:order[0]).id;return r18IdeasSheet()}
 function r18IdeaPlayed(){const {x,d}=r18Find('ideas:'+r18Live.pick);if(x&&x.last!==localDate()){x.count=Math.min(99999,x.count+1);x.last=localDate();r18Save(d);toast(r18T('已記下今天玩了「'+x.text+'」','Logged: played “'+x.text+'” today'),'success')}return r18IdeasSheet()}
 
 /* Shared add / edit / delete for every list above. */
@@ -13383,13 +13408,13 @@ function r18Add(v){
  const pet=r17NeedPet(),d=r18Read(),list=r18List(r18PetData(d,pet),kind),cfg=R18_L[kind],cur=petCurrency(pet),today=localDate();let item;
  if(kind==='sizes'){
   const part=r17Chip(v,'part',r18T('部位','the part'),20),val=r17Num(v.value,0.1,300,r18T('尺寸','The size'),1),unit=v.unit==='in'?'in':'cm',old=list.find(x=>x.part===part);
-  if(old){Object.assign(old,{v:val,unit,on:today});r18Save(d);toast(r18T('已更新「'+part+'」','“'+part+'” updated'),'success');return r18SizesSheet()}
-  item={part,v:val,unit,on:today}}
+  if(old){Object.assign(old,{pv:old.v,pu:old.unit,v:val,unit,on:today});r18Save(d);toast(r18T('已更新「'+part+'」','“'+part+'” updated'),'success');return r18SizesSheet()}
+  item={part,v:val,unit,on:today,pv:null,pu:'cm'}}
  else{
   const key=r17Text(v.text,cfg.len,r18T(R18_KEY_LABEL[kind][0],'the '+R18_KEY_LABEL[kind][1].toLowerCase()));
   if(list.some(x=>x[cfg.key]===key))throw Error(r18T('清單裡已經有「'+key+'」','“'+key+'” is already on the list'));
-  item=kind==='notes'?{title:key,body:'',at:today}:kind==='wish'?{name:key,price:null,shop:'',bought:null}:kind==='likes'?{text:key,tag:r17Chip(v,'tag',r18T('分類','the group'),20)}:kind==='places'?{item:key,where:''}:
-   kind==='pals'?{name:key,owner:'',note:'',count:0,last:null}:kind==='exps'?{name:key,on:null,feel:''}:kind==='ideas'?{text:key,count:0,last:null}:
+  item=kind==='notes'?{title:key,body:'',at:today,pin:false}:kind==='wish'?{name:key,price:null,shop:'',bought:null}:kind==='likes'?{text:key,tag:r17Chip(v,'tag',r18T('分類','the group'),20),star:false}:kind==='places'?{item:key,where:''}:
+   kind==='pals'?{name:key,owner:'',note:'',count:0,last:null,log:[]}:kind==='exps'?{name:key,on:null,feel:''}:kind==='ideas'?{text:key,count:0,last:null}:
    kind==='costs'?{name:key,price:r18Money(v.price,cur,r18T('價格','The price')),days:r17Num(v.days,1,3650,r18T('用了幾天','Days it lasted'))}:{name:key,min:r17Num(v.min,1,120,r18T('分鐘數','Minutes'))}}
  if(list.length>=cfg.max)throw Error(r18T('已達上限 '+cfg.max+' 項','The limit of '+cfg.max+' items is reached'));
  const id=r17Id();list.push({id,...item});r18Save(d);
@@ -13403,12 +13428,13 @@ function r18ItemForm(ref){
  const num=(name,value,max,decimal=false)=>text(name,value,max,' inputmode="'+(decimal?'decimal':'numeric')+'" data-no-quick');
  const date=(name,value)=>'<input class="input" type="date" name="'+name+'" value="'+esc(value||'')+'" max="'+today+'" min="1990-01-01">';
  let body=field(...R18_KEY_LABEL[kind],text('text',x[cfg.key],cfg.len)),after='';
- if(kind==='notes'){body+=field('內容（最多 2000 字）','Text (up to 2000 characters)','<textarea class="input r18-area" name="body" maxlength="2000" rows="8">'+esc(x.body)+'</textarea>');after='<button type="button" class="button outline wide" data-action="r18NoteCopy" data-id="'+esc(x.id)+'">📋 '+esc(r18T('複製這則記事','Copy this note'))+'</button>'}
+ if(kind==='notes'){body+=field('內容（最多 2000 字）','Text (up to 2000 characters)','<textarea class="input r18-area" name="body" maxlength="2000" rows="8">'+esc(x.body)+'</textarea>')+r18Check('pin',x.pin,'📌 置頂（排在記事本最上面）','📌 Pin to the top of the notebook');after='<button type="button" class="button outline wide" data-action="r18NoteCopy" data-id="'+esc(x.id)+'">📋 '+esc(r18T('複製這則記事','Copy this note'))+'</button>'}
  if(kind==='wish')body+=field('預估價格 '+moneySymbol(cur)+'（可略過）','Estimated price '+moneySymbol(cur)+' (optional)',num('price',r18MoneyInput(x.price,cur),10,cur==='USD'))+field('哪裡買／備註（可略過）','Where to buy / note (optional)',text('shop',x.shop,60))+field('買到的日期（還沒買就留空）','Date bought (leave empty if not yet)',date('bought',x.bought));
- if(kind==='likes')body+='<p class="field">'+esc(r18T('分類','Group'))+'</p>'+r18Chips('tag',r18LikeTags(),x.tag);
+ if(kind==='likes')body+='<p class="field">'+esc(r18T('分類','Group'))+'</p>'+r18Chips('tag',r18LikeTags(),x.tag)+r18Check('star',x.star,'⭐ 很重要（排最前面，複製時也放第一行）','⭐ Very important (listed first, and first when copied)');
  if(kind==='sizes')body+=field('量到的數字','Measured number',num('value',x.v,5,true))+'<p class="field">'+esc(r18T('單位','Unit'))+'</p>'+r18Seg('unit',[['cm',r18T('公分','cm')],['in',r18T('英吋','inch')]],x.unit)+field('量的日期','Date measured',date('on',x.on||today));
  if(kind==='places')body+=field('放在哪裡','Where it is kept',text('where',x.where,80));
- if(kind==='pals')body+=field('對方飼主怎麼稱呼（可略過）','Their owner (optional)',text('owner',x.owner,60))+field('備註（可略過）','Note (optional)',text('note',x.note,120))+field('見面次數','Times met',num('count',x.count,5))+field('上次見面的日期（可留空）','Date last met (optional)',date('last',x.last));
+ if(kind==='pals')body+=field('對方飼主怎麼稱呼（可略過）','Their owner (optional)',text('owner',x.owner,60))+field('備註（可略過）','Note (optional)',text('note',x.note,120))+field('見面次數','Times met',num('count',x.count,5))+field('上次見面的日期（可留空）','Date last met (optional)',date('last',x.last))+(x.log.length?field('最近一次見面（'+x.log[0].on+'）做了什麼（可略過）','What you did at the last meet-up ('+x.log[0].on+') (optional)',text('lognote',x.log[0].note,80)):'');
+ if(kind==='pals'&&x.log.length)after='<h4 class="r17-h">'+esc(r18T('最近 '+x.log.length+' 次見面','Last '+x.log.length+' meet-ups'))+'</h4><div class="r17-list" data-r18-pal-log>'+x.log.map(l=>'<div class="r18-text"><strong>'+esc(l.on)+'</strong>'+(l.note?'<small>'+esc(l.note)+'</small>':'')+'</div>').join('')+'</div>';
  if(kind==='exps')body+=field('第一次經歷的日期（還沒有就留空）','Date first experienced (leave empty if not yet)',date('on',x.on))+'<p class="field">'+esc(r18T('牠當時的反應（可不選）','How your pet reacted (optional)'))+'</p>'+r18Chips('feel',r18Feels(),x.feel);
  if(kind==='ideas')body+=field('玩過幾次','Times played',num('count',x.count,5));
  if(kind==='costs')body+=field('價格 '+moneySymbol(cur),'Price '+moneySymbol(cur),num('price',r18MoneyInput(x.price,cur),10,cur==='USD'))+field('用了幾天','Days it lasted',num('days',x.days,4));
@@ -13420,12 +13446,12 @@ function r18ItemSave(v){
  const {kind,x,list,d,pet}=r18Find(v.ref),cfg=R18_L[kind];if(!x)throw Error(r18T('找不到這一項，可能已經被刪除','This item no longer exists'));
  const cur=petCurrency(pet),key=r17Text(v.text,cfg.len,r18T(R18_KEY_LABEL[kind][0],'the '+R18_KEY_LABEL[kind][1].toLowerCase())),patch={};
  if(list.some(i=>i!==x&&i[cfg.key]===key))throw Error(r18T('清單裡已經有「'+key+'」','“'+key+'” is already on the list'));
- if(kind==='notes'){if([...String(v.body||'')].length>2000)throw Error(r18T('內容最多 2000 個字','The text can be at most 2000 characters'));patch.body=r18Body(String(v.body||''));patch.at=localDate()}
+ if(kind==='notes'){if([...String(v.body||'')].length>2000)throw Error(r18T('內容最多 2000 個字','The text can be at most 2000 characters'));patch.body=r18Body(String(v.body||''));patch.at=localDate();patch.pin=v.pin==='on'}
  if(kind==='wish'){patch.price=String(v.price||'').trim()?r18Money(v.price,cur,r18T('預估價格','The estimated price')):null;patch.shop=r17Text(v.shop,60,r18T('備註','The note'),false);patch.bought=r18OptDate(v.bought,r18T('買到的日期','The date bought'))}
- if(kind==='likes')patch.tag=r17Chip(v,'tag',r18T('分類','the group'),20);
- if(kind==='sizes'){patch.v=r17Num(v.value,0.1,300,r18T('尺寸','The size'),1);patch.unit=v.unit==='in'?'in':'cm';patch.on=r17Date(v.on,r18T('量的日期','The date measured'))}
+ if(kind==='likes'){patch.tag=r17Chip(v,'tag',r18T('分類','the group'),20);patch.star=v.star==='on'}
+ if(kind==='sizes'){patch.v=r17Num(v.value,0.1,300,r18T('尺寸','The size'),1);patch.unit=v.unit==='in'?'in':'cm';if(patch.v!==x.v||patch.unit!==x.unit){patch.pv=x.v;patch.pu=x.unit}patch.on=r17Date(v.on,r18T('量的日期','The date measured'))}
  if(kind==='places')patch.where=r17Text(v.where,80,r18T('位置','The place'),false);
- if(kind==='pals'){patch.owner=r17Text(v.owner,60,r18T('飼主稱呼','The owner'),false);patch.note=r17Text(v.note,120,r18T('備註','The note'),false);patch.count=r18Count(v.count,r18T('見面次數','Times met'));patch.last=r18OptDate(v.last,r18T('上次見面的日期','The date last met'))}
+ if(kind==='pals'){patch.owner=r17Text(v.owner,60,r18T('飼主稱呼','The owner'),false);patch.note=r17Text(v.note,120,r18T('備註','The note'),false);patch.count=r18Count(v.count,r18T('見面次數','Times met'));patch.last=r18OptDate(v.last,r18T('上次見面的日期','The date last met'));if(x.log.length)x.log[0].note=r17Text(v.lognote,80,r18T('見面備註','The meet-up note'),false)}
  if(kind==='exps'){patch.on=r18OptDate(v.on,r18T('第一次經歷的日期','The date first experienced'));patch.feel=String(v.feel||'')?r17Chip(v,'feel',r18T('反應','the reaction'),20):'';if(patch.feel&&!patch.on)throw Error(r18T('請先填第一次經歷的日期，才能記反應','Fill in the date first experienced before noting a reaction'))}
  if(kind==='ideas')patch.count=r18Count(v.count,r18T('玩過幾次','Times played'));
  if(kind==='costs'){patch.price=r18Money(v.price,cur,r18T('價格','The price'));patch.days=r17Num(v.days,1,3650,r18T('用了幾天','Days it lasted'))}
@@ -13449,13 +13475,14 @@ function r18TimerSheet(){
  r18TimerPaint();return sheet}
 function r18TimerPaint(){
  const t=r18Live.timer,clock=document.querySelector('[data-r18-clock]'),go=document.querySelector('[data-r18-timer-go]'),lab=document.querySelector('[data-r18-timer-label]');if(!t||!clock||!go){r18StopTick();return}
- if(t.running){t.left=Math.max(0,Math.ceil((t.end-Date.now())/1000));if(t.left<=0){t.running=false;t.done=true;r18StopTick();try{navigator.vibrate?.([200,100,200])}catch{}toast(r18T('時間到：'+t.label,'Time is up: '+t.label),'success')}}
+ if(t.running){t.left=Math.max(0,Math.ceil((t.end-Date.now())/1000));if(t.left<=0){t.running=false;t.done=true;r18StopTick();try{t.times=r18TimerCount(t.label)}catch(e){r18Report(e)}try{navigator.vibrate?.([200,100,200])}catch{}toast(r18T('時間到：'+t.label,'Time is up: '+t.label),'success')}}
  clock.textContent=r17Clock(t.left);clock.toggleAttribute('data-done',t.done);
- if(lab)lab.textContent=t.done?r18T(t.label+'：完成 ✅',t.label+': done ✅'):r18T(t.label+'：共 '+Math.round(t.total/60)+' 分鐘',t.label+': '+Math.round(t.total/60)+' min in total');
- go.textContent=t.running?'⏸ '+r18T('暫停','Pause'):t.done?'✅ '+r18T('完成','Done'):t.left<t.total?'▶ '+r18T('繼續','Resume'):'▶ '+r18T('開始','Start');go.disabled=t.done}
-function r18TimerToggle(){const t=r18Live.timer;if(!t)return r18TimerSheet();if(t.done)return;r18StopTick();
+ if(lab)lab.textContent=t.done?r18T(t.label+'：完成 ✅'+(t.times?'（今天第 '+t.times+' 次）':''),t.label+': done ✅'+(t.times?' (time '+t.times+' today)':'')):r18T(t.label+'：共 '+Math.round(t.total/60)+' 分鐘',t.label+': '+Math.round(t.total/60)+' min in total');
+ go.textContent=t.running?'⏸ '+r18T('暫停','Pause'):t.done?'🔁 '+r18T('再來一次','Run again'):t.left<t.total?'▶ '+r18T('繼續','Resume'):'▶ '+r18T('開始','Start')}
+function r18TimerCount(label){const pet=r17NeedPet(),d=r18Read(),pd=r18PetData(d,pet),today=localDate();if(pd.tdone.day!==today)pd.tdone={day:today,n:{}};const key=r17Str(label,20);if(!key||(!Object.hasOwn(pd.tdone.n,key)&&Object.keys(pd.tdone.n).length>=12))return 0;pd.tdone.n[key]=Math.min(999,(pd.tdone.n[key]||0)+1);r18Save(d);return pd.tdone.n[key]}
+function r18TimerToggle(){const t=r18Live.timer;if(!t)return r18TimerSheet();r18StopTick();if(t.done)Object.assign(t,{left:t.total,done:false,times:0});
  if(t.running){t.left=Math.max(0,Math.ceil((t.end-Date.now())/1000));t.running=false}else{t.end=Date.now()+t.left*1000;t.running=true;r18Live.tick=setInterval(r18TimerPaint,250)}r18TimerPaint()}
-function r18TimerReset(){const t=r18Live.timer;if(!t)return;r18StopTick();Object.assign(t,{left:t.total,running:false,done:false});r18TimerPaint()}
+function r18TimerReset(){const t=r18Live.timer;if(!t)return;r18StopTick();Object.assign(t,{left:t.total,running:false,done:false,times:0});r18TimerPaint()}
 function r18TimerBusy(){if(r18Live.timer?.running&&document.querySelector('[data-r18-clock]'))throw Error(r18T('正在計時，請先暫停或重設','The timer is running; pause or reset it first'))}
 function r18TimerLoad(label,min,index){const t=r18Live.timer;if(!t)return;r18TimerBusy();
  Object.assign(t,{label,total:min*60,left:min*60,running:false,done:false});document.querySelectorAll('[data-action=r18TimerSet]').forEach(b=>{const on=Number(b.dataset.id)===index;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});r18TimerPaint()}
@@ -13469,11 +13496,13 @@ function r18CostsSheet(){
   '<form data-form="r18Add" data-r18-add="costs"><input type="hidden" name="kind" value="costs"><label class="field">'+esc(r18T('品名','Item'))+'</label><input class="input" name="text" maxlength="40" autocomplete="off">'+
   '<label class="field">'+esc(r18T('價格 ','Price ')+moneySymbol(cur))+'</label><input class="input" name="price" inputmode="'+(cur==='USD'?'decimal':'numeric')+'" data-no-quick maxlength="10" autocomplete="off">'+
   '<label class="field">'+esc(r18T('用了幾天','Days it lasted'))+'</label><input class="input" name="days" inputmode="numeric" data-no-quick maxlength="4" autocomplete="off">'+
+  '<details class="r18-fold" data-r18-cost-dates><summary>'+esc(r18T('不記得幾天？用日期幫你算','Not sure how many days? Work it out from dates'))+'</summary><label class="field">'+esc(r18T('開始用的那天','First day of use'))+'</label><input class="input" type="date" name="from" min="1990-01-01" max="'+localDate()+'"><label class="field">'+esc(r18T('用完的那天','Day it ran out'))+'</label><input class="input" type="date" name="to" min="1990-01-01" max="'+localDate()+'"></details>'+
   '<div class="r17-result" data-r18-cost-out role="status">'+esc(r18T('填好價格和天數，這裡會顯示每天大約多少。','Fill in the price and days to see the cost per day here.'))+'</div>'+
   '<button type="submit" class="button wide"'+(list.length>=R18_L.costs.max?' disabled':'')+'>＋ '+esc(r18T('存起來對照','Save to compare'))+'</button></form>'+
   '<h4 class="r17-h">'+esc(r18T('已存的試算（每天花費由低到高）','Saved sums (lowest cost per day first)'))+'</h4>'+
   (list.length?'<div class="r17-list" data-r18-list="costs">'+list.map(x=>r18Row('costs',x,x.name+r18T('：每天約 ',': about ')+r18PerDay(x.price,x.days,cur)+r18T('',' a day'),formatMoney(x.price,cur)+' ÷ '+r18T(x.days+' 天',x.days+' days')+' · '+r18T('30 天約 ','about ')+formatMoney(Math.round(x.price*30/x.days),cur)+r18T('',' per 30 days'))).join('')+'</div>':r18Empty('還沒有存任何試算。','No saved sums yet.'))+r18Back())}
-function r18CostLive(form){const out=form.querySelector('[data-r18-cost-out]');if(!out)return;const cur=petCurrency(r17NeedPet());
+function r18CostLive(form,target){const out=form.querySelector('[data-r18-cost-out]');if(!out)return;const cur=petCurrency(r17NeedPet());
+ if(target&&(target.name==='from'||target.name==='to')&&form.from.value&&form.to.value){const a=r18Day(form.from.value),b=r18Day(form.to.value);if(!a||!b||b<a||b>localDate()){out.textContent=r18T('日期不對：用完的那天要在開始那天之後，而且不能是未來。','Check the dates: the day it ran out must be on or after the first day and not in the future.');return}form.days.value=String(Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000)+1)}
  if(!form.price.value.trim()||!form.days.value.trim()){out.textContent=r18T('填好價格和天數，這裡會顯示每天大約多少。','Fill in the price and days to see the cost per day here.');return}
  try{const price=r18Money(form.price.value,cur,r18T('價格','The price')),days=r17Num(form.days.value,1,3650,r18T('用了幾天','Days it lasted'));out.textContent=r18T('每天約 '+r18PerDay(price,days,cur)+'，30 天約 '+formatMoney(Math.round(price*30/days),cur),'About '+r18PerDay(price,days,cur)+' a day, '+formatMoney(Math.round(price*30/days),cur)+' per 30 days')}catch(e){out.textContent=e.message}}
 
@@ -13527,7 +13556,10 @@ function r18Shift(v){
 function r18SearchSheet(){
  const pet=r17NeedPet();
  return r18Modal(r18T('搜尋清單','Search the lists'),r17Note('找 '+pet.name+' 存在這台裝置上的清單：記事、願望清單、喜好、物品位置、玩伴、釘選備忘、出門清單、訓練，以及共用的醫院電話。日記和健康紀錄請用回憶頁的「搜尋所有紀錄」。','Find '+pet.name+'’s lists kept on this device: notes, wishlist, likes, item places, playmates, pinned notes, outing list and training, plus the shared vet contacts. For diary and health records use “Search all records” on the Memories page.')+
-  '<form data-form="r18Search"><div class="r17-add"><input class="input" name="q" maxlength="40" placeholder="'+esc(r18T('想找的字','Words to find'))+'" aria-label="'+esc(r18T('想找的字','Words to find'))+'" autocomplete="off"><button type="submit" class="button" aria-label="'+esc(r18T('搜尋','Search'))+'">🔎</button></div></form><div data-r18-results role="status">'+r18Empty('輸入想找的字，結果會顯示在這裡。','Type what you are looking for; results appear here.')+'</div>'+r18Back())}
+  '<form data-form="r18Search"><div class="r17-add"><input class="input" name="q" maxlength="40" placeholder="'+esc(r18T('想找的字','Words to find'))+'" aria-label="'+esc(r18T('想找的字','Words to find'))+'" autocomplete="off"><button type="submit" class="button" aria-label="'+esc(r18T('搜尋','Search'))+'">🔎</button></div></form>'+(()=>{const recent=r18PetView(pet).recent;return recent.length?'<div data-r18-recent><p class="field">'+esc(r18T('最近找過','Recent searches'))+'</p><div class="r18-recent">'+recent.map(q=>'<button type="button" class="button outline" data-action="r18SearchAgain" data-id="'+esc(q)+'">'+esc(q)+'</button>').join('')+'<button type="button" class="button outline" data-action="r18SearchClear">✕ '+esc(r18T('清除','Clear'))+'</button></div></div>':''})()+'<div data-r18-results role="status">'+r18Empty('輸入想找的字，結果會顯示在這裡。','Type what you are looking for; results appear here.')+'</div>'+r18Back())}
+function r18RecentAdd(q){const text=r17Str(String(q||''),40);if(!text)return;const pet=r17NeedPet(),d=r18Read(),pd=r18PetData(d,pet);if(pd.recent[0]===text)return;pd.recent=[text,...pd.recent.filter(x=>x!==text)].slice(0,5);r18Save(d)}
+function r18SearchAgain(q){const input=document.querySelector('form[data-form=r18Search] [name=q]');if(!input)return r18SearchSheet();input.value=String(q||'');r18SearchRun(input.value)}
+function r18SearchClear(){const pet=r17NeedPet(),d=r18Read();r18PetData(d,pet).recent=[];r18Save(d);return r18SearchSheet()}
 function r18SearchRun(q,strict=false){
  const out=document.querySelector('[data-r18-results]');if(!out)return;const pet=r17NeedPet(),needle=String(q||'').normalize('NFKC').trim().toLowerCase();
  if(!needle){out.innerHTML=r18Empty('輸入想找的字，結果會顯示在這裡。','Type what you are looking for; results appear here.');if(strict)throw Error(r18T('請先輸入想找的字','Type something to search for first'));return}
@@ -13538,8 +13570,8 @@ function r18SearchRun(q,strict=false){
  scan('exps',['name','feel'],x=>x.feel);scan('ideas',['text']);scan('costs',['name']);scan('timers',['name']);
  const old=r17PetView(pet);for(const x of old.pins)if(has(x.text))hits.push([x.text,tool('r17Pins'),'','r17Pins','']);for(const x of old.trip||[])if(has(x.text))hits.push([x.text,tool('r17Trip'),'','r17Trip','']);for(const x of old.tricks)if(has(x.name))hits.push([x.name,tool('r17Tricks'),'','r17Tricks','']);
  for(const c of r17Read().contacts)if(has(c.name,c.kind,c.phone,c.address,c.note))hits.push([c.name,tool('r17Contacts'),[c.kind,c.phone].filter(Boolean).join(' · '),'r17Contacts','']);
- out.innerHTML='<p class="caption" data-r18-hit-count>'+esc(hits.length?r18T('找到 '+hits.length+' 筆','Found '+hits.length):r18T('找不到「'+needle+'」。','Nothing matches “'+needle+'”.'))+'</p>'+
-  (hits.length?'<div class="r17-list">'+hits.slice(0,60).map(([main,where,sub,action,id])=>'<div class="r17-item" data-r18-hit><div class="r18-text"><strong>'+esc(main)+'</strong><small>'+esc(where+(sub?' · '+sub:''))+'</small></div><button type="button" class="mini-button" data-action="'+action+'" data-id="'+esc(id)+'">'+esc(r18T('開啟','Open'))+'</button></div>').join('')+'</div>':'')}
+ const html='<p class="caption" data-r18-hit-count>'+esc(hits.length?r18T('找到 '+hits.length+' 筆','Found '+hits.length):r18T('找不到「'+needle+'」。','Nothing matches “'+needle+'”.'))+'</p>'+
+  (hits.length?'<div class="r17-list">'+hits.slice(0,60).map(([main,where,sub,action,id])=>'<div class="r17-item" data-r18-hit><div class="r18-text"><strong>'+esc(main)+'</strong><small>'+esc(where+(sub?' · '+sub:''))+'</small></div><button type="button" class="mini-button" data-action="'+action+'" data-id="'+esc(id)+'">'+esc(r18T('開啟','Open'))+'</button></div>').join('')+'</div>':'');out.innerHTML=html;return hits.length}
 
 /* 15. One export / import for everything kept on this device: the round-17 lists and contacts plus the lists above. */
 function r18PortCount(){
@@ -13599,14 +13631,16 @@ function r18Styles(){
   '.r18-add3{display:grid;grid-template-columns:minmax(0,1fr) 84px 56px;gap:8px;margin:8px 0;align-items:center}.r18-add3 .button{margin:0;min-height:48px;font-size:22px;padding:0}.r18-add3 .input{margin:0;min-width:0}'+
   '.r18-set{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center}.r18-set .button{margin:0;min-height:48px}.r18-set .input{margin:0}'+
   '.r18-area{min-height:180px;resize:vertical;line-height:1.5}'+
+  '.r18-fold{margin:8px 0}.r18-fold>summary{display:flex;align-items:center;min-height:44px;padding:0 4px;font-weight:700;color:var(--green);cursor:pointer}.r18-fold[open]>summary{margin-bottom:4px}'+
+  '.r18-recent{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.r18-recent .button{flex:1 1 calc(33.333% - 6px);min-width:0;margin:0;min-height:44px;padding:6px 8px;overflow-wrap:anywhere}'+
   '.r18-presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.r18-presets button{flex:1 1 calc(33.333% - 6px);min-width:0}.r18-presets[data-cols="2"] button{flex-basis:calc(50% - 6px)}.r18-kinds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}'+
   '.r18-presets button,.r18-kinds button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 2px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper,var(--bg));color:var(--ink);font:inherit;font-weight:700;font-size:13px;cursor:pointer;overflow-wrap:anywhere;text-align:center}.r18-presets small{font-weight:400;color:inherit;opacity:.85}'+
   '.r18-presets button.on,.r18-kinds button.on{background:var(--action-bg,var(--green));border-color:var(--action-bg,var(--green));color:var(--action-ink,#fff)}.r18-presets button:focus-visible,.r18-kinds button:focus-visible{outline:3px solid var(--green);outline-offset:2px}'+
   '[data-r18-clock][data-done]{color:var(--green)}';
  document.head.append(s)}
 
-const R18_ACTIONS={r17Tools:()=>r18Toolbox(),r18Leave:()=>close(),r18Notes:()=>r18NotesSheet(),r18NoteCopy:id=>r18NoteCopy(id),r18Wish:()=>r18WishSheet(),r18WishToggle:id=>r18WishToggle(id),r18Likes:()=>r18LikesSheet(),r18LikesCopy:()=>r18LikesCopy(),
- r18Sizes:()=>r18SizesSheet(),r18SizesCopy:()=>r18SizesCopy(),r18Places:()=>r18PlacesSheet(),r18Pals:()=>r18PalsSheet(),r18PalMet:id=>r18PalMet(id),r18Exps:()=>r18ExpsSheet(),r18ExpTick:id=>r18ExpTick(id),
+const R18_ACTIONS={r17Tools:()=>r18Toolbox(),r18Leave:()=>close(),r18Notes:()=>r18NotesSheet(),r18NoteCopy:id=>r18NoteCopy(id),r18Wish:()=>r18WishSheet(),r18WishToggle:id=>r18WishToggle(id),r18WishCopy:()=>r18WishCopy(),r18IdeaOldest:()=>r18IdeaOldest(),r18ExpFilter:id=>{r18Live.expTodo=id==='todo';return r18ExpsSheet()},r18SearchAgain:q=>r18SearchAgain(q),r18SearchClear:()=>r18SearchClear(),r18Likes:()=>r18LikesSheet(),r18LikesCopy:()=>r18LikesCopy(),
+ r18Sizes:()=>r18SizesSheet(),r18SizesCopy:()=>r18SizesCopy(),r18Places:()=>r18PlacesSheet(),r18Pals:()=>r18PalsSheet(),r18PalMet:id=>r18PalMet(id),r18Exps:()=>{r18Live.expTodo=false;return r18ExpsSheet()},r18ExpTick:id=>r18ExpTick(id),
  r18Ideas:()=>{r18Live.pick='';return r18IdeasSheet()},r18IdeaPick:()=>r18IdeaPick(),r18IdeaPlayed:()=>r18IdeaPlayed(),
  r18Timer:()=>r18TimerSheet(),r18TimerSet:id=>r18TimerSet(id),r18TimerToggle:()=>r18TimerToggle(),r18TimerReset:()=>r18TimerReset(),r18Costs:()=>r18CostsSheet(),
  r18Units:()=>r18UnitsSheet(),r18UnitKind:id=>r18UnitsSheet(id),r18UnitCopy:()=>r18UnitCopy(),r18Days:()=>r18DaysSheet(),r18Search:()=>r18SearchSheet(),
@@ -13615,7 +13649,7 @@ const R18_ACTIONS={r17Tools:()=>r18Toolbox(),r18Leave:()=>close(),r18Notes:()=>r
 /* Calculators and search save nothing, so their input errors are shown in place instead of as a failed save. */
 function r18Soft(fn,sel){try{return fn()}catch(e){if(sel)r18Show(sel,e.message);toast(e.message,'error')}}
 const R18_FORMS={r18Add:v=>r18Add(v),r18Item:v=>r18ItemSave(v),r18TimerCustom:(v,form)=>r18Soft(()=>r18TimerCustom(v,form)),r18Units:(v,form)=>r18Soft(()=>r18UnitLive(form,true)),
- r18Between:v=>r18Soft(()=>r18Between(v),'[data-r18-between-out]'),r18Shift:v=>r18Soft(()=>r18Shift(v),'[data-r18-shift-out]'),r18Search:v=>r18Soft(()=>r18SearchRun(v.q,true))};
+ r18Between:v=>r18Soft(()=>r18Between(v),'[data-r18-between-out]'),r18Shift:v=>r18Soft(()=>r18Shift(v),'[data-r18-shift-out]'),r18Search:v=>r18Soft(()=>{if(r18SearchRun(v.q,true))r18RecentAdd(v.q)})};
 /* An edit form with typed-but-unsaved text is protected like the app's own forms: closing asks first. */
 function r18Dirty(){const sheet=document.querySelector('.modal');return !!sheet?.querySelector('form[data-form=r18Item]')&&sheet._initial!==modalDraftSnapshot(sheet)}
 const r18BaseDirty=sheetHasUnsavedChanges;
@@ -13631,9 +13665,11 @@ document.addEventListener('change',event=>{
  if(t?.matches?.('[data-r18-import]')){const file=t.files?.[0];r18ImportFile(file).catch(e=>{t.value='';toast(e.message||r18T('匯入失敗','Import failed'),'error')})}
  const units=t?.closest?.('form[data-form=r18Units]');if(units)r18UnitLive(units);
 });
+/* Opening a search result remembers the words that found it. */
+document.addEventListener('click',event=>{if(event.target?.closest?.('[data-r18-hit] button')){try{r18RecentAdd(document.querySelector('form[data-form=r18Search] [name=q]')?.value)}catch(e){r18Report(e)}}},true);
 document.addEventListener('input',event=>{
  const t=event.target,cost=t?.closest?.('form[data-r18-add=costs]'),units=t?.closest?.('form[data-form=r18Units]'),search=t?.closest?.('form[data-form=r18Search]');
- try{if(cost)r18CostLive(cost);if(units)r18UnitLive(units);if(search)r18SearchRun(search.q.value)}catch(e){r18Report(e)}
+ try{if(cost)r18CostLive(cost,t);if(units)r18UnitLive(units);if(search)r18SearchRun(search.q.value)}catch(e){r18Report(e)}
 });
 try{r18Styles();r18Decorate()}catch(e){r18Report(e)}
 /* END GENERATED CLAUDE ROUND 18 */
