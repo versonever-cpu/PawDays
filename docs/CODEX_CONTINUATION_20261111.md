@@ -1,5 +1,19 @@
 # 接續工作狀態（2026-11-11，台灣時間）
 
+## 2026-11-17 最新續接（以下早期紀錄保留）
+
+最新指令擴為30輪、每輪至少15項，雙方完成後追加15項；每5小時自動接續同一個批次。排程已啟用且從平台讀回確認，首次台灣時間2026-11-17 05:56:16，細節已推develop的docs/DEVELOPMENT_CADENCE_20261117.md與OWNER_PREFERENCES第13條。尚無首次排程結果；未宣稱30輪完成。先讀遠端工作板，不能重新開一份重複30輪。
+
+- 本機HEAD 1648e01，branch codex/two-cycle-development-20261109，CC2～CC6有未提交檔案。不得遺失、整檔覆蓋或當成已推送。原/workspace/PawDays不動。
+- CC1/P4-A十五項：定向雙引擎、原97+新增152契約、真ZIP及20主題已過；保持原文/false/0/版本語意。
+- CC2照片關聯十五項：UI已完成，真檔案/ZIP還原/20主題/跨毛孩/延遲開窗/關窗上傳/配額回滾/直接相簿刪除等Chromium與WebKit定向通過。主要記錄/workspace/work/record-photos-races-{chromium,webkit}.log及record-photos-final-{chromium,webkit}-restore.log。下方「尚無UI」是歷史紀錄，不是目前狀態。
+- CC3多欄位十五項：新193契約斷言過；R4雙引擎UI/真CSV/JSON/ZIP與空白訪客還原/20主題/三尺寸及200%通過。共同served app SHA256 7940e4a9c2c50d778b56336caff06c1e08f3ffbae879b90f02193ce2c8fd1f36。原追蹤與choice相容性重測仍進行。
+- CC4原幣別十五項：來源+純契約已建，實際瀏覽器待嵌入；record-review原幣別與原多毛孩group保持仍在修。不可把原有多寵共同支出封鎖後宣稱保留。共享來源features/record-review.js僅原幣別辨識範圍已在遠端領取，交cycles_7_8同一既有工作階段收尾。
+- CC5看診議程、CC6臨時照護各十五項：純契約已過，來源已嵌入最新expiry/快照/可攜歸屬檢查，雙引擎正在跑；CC5提醒adapter尚未接既有upcomingVisits/visitCard，完整ZIP還原須用完整ctx驗證兩者portable，不可只驗schema。
+- 根代理下一步：完成features/agenda-reminder-bridge.js（既有提醒可見+明確手動下載ICS，保存原時區/ID、避免失效私密連結）；根據CC4freeze更新continuation-manifest並重生，接線新fixtures到既有雙引擎入口；合併最新develop並保留Claude新尾端區塊；固定版本跑最終全站回歸及英文/按鈕掃描，再推develop讀回。不得用既有定向PASS代替整批全過。
+- 外部Claude（VahVTau）11/17 00:58已領CLAUDE ROUND17，僅app尾新產生區塊、features/claude-round17.js、其sync/fixture、test_record_delete.py尾端一行。保留其新鎖，不假稱GPT子代理為Claude或已收到未實際收到的回覆。
+- GitHub Actions 90%仍只本機；AI重置不代表Actions/Netlify重置。真iPhone Safari/PDF/背景推播、Google OAuth、兩真帳號隔離、每日備份還原仍需真實證據。只假資料，只develop，PR6草稿，main/正式資料/付費不動。
+
 本檔供縮短對話後接續，不代表已驗收交付。僅develop，PR6草稿，main／正式資料／付費不動；Actions已達90%警示，依站長偏好只跑本機。
 
 ## 最新站長指令

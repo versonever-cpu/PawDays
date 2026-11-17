@@ -75,3 +75,10 @@ console.log('PASS custom tracker contract: '+checks+' assertions across the ten 
 // P4 choice uses its own definitions; every legacy assertion above remains intact.
 require("./fixtures/p4_choice_contract_cases.cjs");
 require("node:child_process").execFileSync(process.execPath,["scripts/sync_tracker_choice_ui.cjs","--check"],{stdio:"inherit"});
+
+require("./fixtures/record_photo_contract_cases.cjs");
+require("./fixtures/composite_tracker_contract_cases.cjs");
+require("./fixtures/visit_agenda_contract_cases.cjs");
+require("./fixtures/temporary_care_contract_cases.cjs");
+require("node:child_process").execFileSync(process.execPath,["scripts/sync_continuation.cjs","--check"],{stdio:"inherit"});
+require("node:child_process").execFileSync(process.execPath,["scripts/sync_record_photos.cjs","--check"],{stdio:"inherit"});

@@ -135,3 +135,8 @@ with tempfile.TemporaryDirectory() as td:
     finally:
         srv.shutdown()
 print('PASS observation photos: attach/limit/detach/delete keep album photos, backup links validated, cloud hidden')
+
+# CC2 record relationships use existing private local photo storage.
+from fixtures.record_photo_cases import run_record_photo_cases
+with sync_playwright() as pw:
+    run_record_photo_cases(pw, ROOT)

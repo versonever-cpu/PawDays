@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "sources": [
+    {"path":"features/tracker-composite-ui.js"},
+    {"path":"features/fund-original-currency.js","install":"PawDaysFundOriginalCurrency"},
+    {"path":"features/visit-agenda.js","install":"PawDaysVisitAgenda"},
+    {"path":"features/temporary-care.js","install":"PawDaysTemporaryCare"},
+    {"path":"features/agenda-reminder-bridge.js"}
+  ]
+}

@@ -130,3 +130,7 @@ print('PASS custom tracker mobile UI, version/history recovery, real Web Locks a
 from fixtures.p4_choice_ui_cases import run_p4_choice_ui_cases
 with sync_playwright() as pw:
     run_p4_choice_ui_cases(pw, ROOT)
+
+from fixtures.composite_tracker_ui_cases import run_composite_tracker_ui_cases
+with sync_playwright() as pw:
+    run_composite_tracker_ui_cases(pw, ROOT)
