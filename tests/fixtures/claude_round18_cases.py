@@ -15,8 +15,14 @@ assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n
 assert _app.index('/* END GENERATED CLAUDE ROUND 17 */')<_app.index(_start) and _app.rstrip().endswith(_end),'the round-18 block must follow round 17 and stay at the end of app.js'
 print('PASS claude round-18 block in app.js matches features/claude-round18.js')
 SHOTS=os.environ.get('PAWDAYS_R18_SHOTS')
-TOOLS=['r18Notes','r18Wish','r18Likes','r18Sizes','r18Places','r18Pals','r18Exps','r18Ideas','r18Clean','r18Timer','r18Costs','r18Units','r18Days','r18Search','r18Port']
-KINDS=['notes','wish','likes','sizes','places','pals','exps','ideas','clean','costs']
+TOOLS=['r18Notes','r18Wish','r18Likes','r18Sizes','r18Places','r18Pals','r18Exps','r18Ideas','r18Timer','r18Costs','r18Units','r18Days','r18Search','r18Port']
+# Owner 2026-11-17: tools live on the page they belong to; only the rest stays in the care toolbox. The cleaning log was removed.
+PAGES=[('health',['r17Breath','r17Episode','r17Heat','r17Hold','r17Target','r17Contacts','r18Sizes','r18Likes']),('walk',['r17Goal','r17Tricks','r17Trip','r18Pals','r18Ideas','r18Timer']),('diary',['r17Miles','r17OnDay','r17Recap','r17Moods','r18Notes']),('fund',['r18Wish','r18Costs'])]
+PLACE={a:tab for tab,tools in PAGES for a in tools}
+BOX=['r17Pins','r18Places','r18Units','r18Search','r18Port']
+VIA={'r18Exps':('r17Miles','[data-r18-miles-switch]'),'r18Days':('r18Units','[data-r18-calc-switch]')}
+BACK={a:('r18Leave' if a in PLACE else 'r17Tools') for a in TOOLS};BACK['r18Exps']='r18Leave'
+KINDS=['notes','wish','likes','sizes','places','pals','exps','ideas','costs']
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 passed=0
@@ -48,7 +54,10 @@ with tempfile.TemporaryDirectory() as td:
             ferr=lambda: page.locator('.modal [data-form-error]').last.inner_text()
             act=lambda a,i=None: page.locator(f'.modal [data-action={a}]'+(f'[data-id="{i}"]' if i is not None else '')).first.click()
             def tool(a):
-                page.evaluate("close()");page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r18Book]').click();page.locator(f'.modal .r17-tile[data-action={a}]').click()
+                page.evaluate("close()");first=VIA[a][0] if a in VIA else a
+                if first in PLACE: page.locator(f'[data-tab={PLACE[first]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={first}]').click()
+                else: page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator(f'.modal .r17-tile[data-action={first}]').click()
+                if a in VIA: page.locator(f'.modal {VIA[a][1]} [data-action={a}]').click()
             def add(kind,text=None,**more):
                 f=M.locator(f'form[data-r18-add={kind}]')
                 if text is not None: f.locator('[name=text]').fill(text)
@@ -99,27 +108,34 @@ with tempfile.TemporaryDirectory() as td:
               const s=new Date(Date.now()-3600000),e=new Date(s.getTime()+2700000);
               await write('walk_sessions',{pet_id:A,started_at:s.toISOString(),ended_at:e.toISOString(),duration_seconds:2700});render()}""",[A,B])
 
-            # 0. Home entry and the notebook: two equal buttons, fifteen equal tiles, each opens and returns.
+            # 0. Entry points: one toolbox button on Home, tool panels on the four pages, each tool opens and returns to where it lives.
             page.locator('[data-tab=home]').first.click()
-            ok(page.locator('#screen [data-r17-home] [data-r18-home-row] > button').count()==2,'home shows the toolbox and the notebook side by side')
-            w=page.eval_on_selector_all('#screen [data-r18-home-row] > button','e=>e.map(x=>Math.round(x.getBoundingClientRect().width))')
-            ok(abs(w[0]-w[1])<=1 and sum(w)>=300,'the two home buttons are equal width and fill the row')
-            ok(page.locator('#screen [data-action=r18Book]').inner_text().strip()=='📒 生活手帳' and page.locator('#screen [data-action=r17Tools]').count()==1,'both entry buttons keep their labels')
-            shot('home')
-            page.locator('#screen [data-action=r18Book]').click()
-            ok(M.locator('.r17-tile').count()==15,'notebook has fifteen tiles')
-            widths=page.eval_on_selector_all('.modal .r17-tile','e=>e.map(x=>Math.round(x.getBoundingClientRect().width))')
-            ok(max(widths)-min(widths)<=1 and min(widths)>=100,'tiles are equal width and fill the row')
-            ok('假資料麻糬' in M.inner_text(),'notebook names the current pet')
-            shot('book')
+            ok(page.locator('#screen [data-action=r18Book]').count()==0 and page.locator('#screen [data-r17-home] button').count()==1,'home keeps one toolbox button; the separate notebook entry is gone')
+            page.locator('#screen [data-action=r17Tools]').click()
+            ok(page.eval_on_selector_all('.modal .r17-tile','e=>e.map(x=>x.dataset.action)')==BOX,'the toolbox keeps only the tools that fit no page')
+            tr=page.eval_on_selector_all('.modal .r17-tile','e=>e.map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.left),Math.round(r.right),Math.round(r.top)]})');br=page.eval_on_selector('.modal .r17-tiles','e=>{const r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.right)]}')
+            ok(tr[0][0]<=br[0]+1 and tr[2][1]>=br[1]-1 and tr[4][1]>=br[1]-1 and tr[3][2]==tr[4][2] and abs((tr[3][1]-tr[3][0])-(tr[4][1]-tr[4][0]))<=1,'toolbox tiles fill both rows with no gap on the right')
+            ok('假資料麻糬' in M.inner_text(),'toolbox names the current pet')
+            shot('toolbox');page.evaluate("close()")
+            for tab,want in PAGES:
+                page.locator(f'[data-tab={tab}]').first.click();panel=page.locator('#screen [data-r18-panel]')
+                ok(panel.count()==1 and page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==want,f'{tab} page offers its own tools in one panel')
+                geo=page.eval_on_selector_all('#screen [data-r18-panel] .cl-tile','e=>e.map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.height),Math.round(r.right),Math.round(r.top)]})');pr=page.eval_on_selector('#screen [data-r18-panel] .cl-tools','e=>Math.round(e.getBoundingClientRect().right)')
+                ok(min(g[0] for g in geo)>=44 and geo[-1][1]>=pr-2 and page.evaluate('document.documentElement.scrollWidth<=390'),f'{tab} tool tiles are at least 44px tall, fill the last row and fit 390px')
+                if SHOTS: panel.screenshot(path=str(Path(SHOTS)/f'panel-{tab}.png'))
+            ok(state("!Object.hasOwn(R18_ACTIONS,'r18Clean')&&!Object.hasOwn(R18_L,'clean')") and page.locator('[data-action=r18Clean]').count()==0,'the cleaning log is gone')
             for a in TOOLS:
-                page.locator(f'.modal .r17-tile[data-action={a}]').click()
-                ok(M.locator('[data-action=r18Book]').count()==1,f'{a} sheet has a way back')
+                tool(a)
+                ok(M.locator('.r17-back').count()==1 and M.locator('.r17-back').get_attribute('data-action')==BACK[a],f'{a} sheet has a way back to where it lives')
                 ok(fits(),f'{a} sheet has no sideways scroll')
                 ok(M.locator('[data-r18-sheet][data-no-translate]').count()==1,f'{a} sheet keeps owner text untranslated')
                 low=page.evaluate(CONTRAST);ok(low==[],f'{a}: selected controls are readable in light mode: {low}')
-                act('r18Book')
-
+            tool('r18Wish');M.locator('.r17-back').click();ok(page.locator('.modal').count()==0 and state('meta.tab')=='fund','the back button of a page tool closes the sheet on its own page')
+            tool('r18Units');M.locator('.r17-back').click();ok(M.locator('.r17-tile').count()==len(BOX),'the back button of a toolbox tool returns to the toolbox')
+            tool('r18Days');ok(M.locator('[data-r18-calc-switch] .on').inner_text().strip()=='📅 天數計算' and M.locator('form[data-form=r18Shift]').count()==1,'unit converter and date calculator share one entry with a switch')
+            tool('r18Exps');ok(M.locator('[data-r18-miles-switch] .on').inner_text().strip()=='🌈 新體驗','milestones and new experiences share one entry with a switch')
+            M.locator('[data-r18-miles-switch] [data-action=r17Miles]').click();ok(M.locator('[data-r18-miles-switch] .on').inner_text().strip()=='🏅 里程碑' and M.locator('form[data-form=r17Mile]').count()==1,'the switch goes back to milestones')
+            
             # 1. Notebook.
             tool('r18Notes');ok('還沒有記事' in M.inner_text(),'notes start empty')
             add('notes','');ok('請填寫標題' in ferr(),'a note needs a title')
@@ -157,14 +173,14 @@ with tempfile.TemporaryDirectory() as td:
             act('r18WishToggle',rid('wish','假資料飲水機'));ok(item('wish','假資料飲水機')['bought']==today and '還沒買 1 項' in M.locator('[data-r18-wish-sum]').inner_text() and '買到：'+today in rows('wish').first.inner_text(),'ticking marks the item bought today')
             act('r18WishToggle',rid('wish','假資料飲水機'));ok(item('wish','假資料飲水機')['bought'] is None,'ticking again clears bought')
             page.evaluate("close()");page.locator('[data-tab=fund]').first.click()
-            ok(page.locator('#screen [data-r18-fund]').inner_text().strip()=='🎁 願望清單：2 項還沒買，預估 '+nt(120000),'pet A Fund page shows the wishlist line in NT$')
-            page.locator('#screen [data-r18-fund] button').click();ok(rows('wish').count()==2,'the Fund line opens the wishlist')
+            ok(page.locator('#screen [data-r18-panel=fund] [data-action=r18Wish] .cl-sub').inner_text().strip()=='2 項還沒買','pet A Fund page shows how many wishlist items are still to buy')
+            page.locator('#screen [data-r18-panel=fund] [data-action=r18Wish]').click();ok(rows('wish').count()==2,'the Fund tile opens the wishlist')
             # Pet B: separate list, USD.
             switch(B);tool('r18Wish');ok(rows('wish').count()==0 and '假資料飲水機' not in M.inner_text(),'pet B does not see pet A wishlist')
             add('wish','Fake fountain');edit('wish','Fake fountain');ok('US$' in M.inner_text() and 'NT$' not in M.inner_text(),'pet B price label is US$')
             fill('price','12.555');save();ok('最多 2 位小數' in ferr(),'USD price allows two decimals only')
             fill('price','12.5');save();ok(us(1250) in M.locator('[data-r18-wish-sum]').inner_text() and 'NT$' not in M.inner_text(),'pet B wishlist total uses US$')
-            page.evaluate("close()");page.locator('[data-tab=fund]').first.click();ok(us(1250) in page.locator('#screen [data-r18-fund]').inner_text() and 'NT$' not in page.locator('#screen').inner_text(),'pet B Fund page shows only US$')
+            page.evaluate("close()");page.locator('[data-tab=fund]').first.click();ok(page.locator('#screen [data-r18-panel=fund] [data-action=r18Wish] .cl-sub').inner_text().strip()=='1 項還沒買' and 'NT$' not in page.locator('#screen').inner_text(),'pet B Fund page shows only US$')
             switch(A)
 
             # 3. Likes and dislikes.
@@ -240,29 +256,11 @@ with tempfile.TemporaryDirectory() as td:
             ref=edit('ideas','假資料吹泡泡');fill('count','abc');save();ok('玩過幾次請填數字' in ferr(),'times played must be a number')
             act('r18ItemDelAsk',ref);act('r18ItemDelNow',ref);ok(rows('ideas').count()==6,'idea deleted after two presses')
 
-            # 9. Cleaning log and the off-by-default home reminder.
-            tool('r18Clean');ok(rows('clean').count()==5 and '還沒記過' in rows('clean').first.inner_text(),'five starter cleaning items')
-            act('r18CleanDone','dclean0');ok('上次：今天' in rows('clean').first.inner_text() and M.locator('[data-action=r18CleanDone][data-id=dclean0]').is_disabled(),'cleaned today is logged once')
-            ref='clean:dclean0';act('r18ItemEdit',ref);ok('目前：關閉' in M.locator('[data-r18-home-state]').inner_text(),'home reminder is off by default')
-            act('r18CleanHomeAsk',ref);toast_has('請先填「每幾天清一次」');ok(item('clean','水碗')['home'] is False,'the reminder cannot be turned on without an interval')
-            for bad,msg in [('abc','請填數字'),('0','1～365'),('366','1～365')]:
-                fill('every',bad);save();ok(msg in ferr(),f'cleaning interval {bad} is refused')
-            fill('every','3');fill('last',plus(-4));save()
-            row=rows('clean').first.inner_text();ok('4 天前' in row and '每 3 天，已到你設定的天數' in row,'card shows days since and the passed interval')
-            page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-r18-due]').count()==0,'no home line while the reminder is off')
-            tool('r18Clean');act('r18ItemEdit',ref);act('r18CleanHomeAsk',ref)
-            ok('不會發通知' in M.locator('[data-r18-confirm-home]').inner_text() and item('clean','水碗')['home'] is False,'turning on first explains what it does and does not do')
-            act('r18CleanHomeOn',ref);toast_has('已開啟首頁提醒');ok(item('clean','水碗')['home'] is True and '目前：開啟' in M.locator('[data-r18-home-state]').inner_text(),'second press turns the reminder on')
-            page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-r18-due]').inner_text().strip()=='🧹 該清了：水碗（4 天）','home shows the overdue cleaning line')
-            if SHOTS: page.locator('#screen [data-r17-home]').screenshot(path=str(Path(SHOTS)/'home-row.png'))
-            page.locator('#screen [data-r18-due]').click();ok(rows('clean').count()==5,'the home line opens the cleaning log')
-            switch(B);page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-r18-due]').count()==0 and page.locator('#screen [data-action=r18Book]').count()==1,'pet B home has no pet A cleaning line')
-            switch(A);tool('r18Clean');act('r18CleanDone','dclean0');page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-r18-due]').count()==0,'the home line goes away once cleaned')
-            tool('r18Clean');act('r18ItemEdit',ref);fill('last',plus(-9));save();act('r18ItemEdit',ref);act('r18CleanHomeOff',ref);toast_has('已關閉首頁提醒')
-            page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-r18-due]').count()==0 and item('clean','水碗')['home'] is False,'turning the reminder off removes the home line at once')
-            tool('r18Clean');act('r18ItemEdit',ref);act('r18CleanHomeAsk',ref);act('r18CleanHomeOn',ref);fill('every','');save();ok(item('clean','水碗')['every'] is None and item('clean','水碗')['home'] is False,'clearing the interval also turns the reminder off')
-            add('clean','假資料外出籠墊');ok(rows('clean').count()==6,'own cleaning item is added')
-
+            # 9. The cleaning log was removed (owner 2026-11-17): data left by the earlier version is ignored and dropped on the next save.
+            page.evaluate("(()=>{const k=R18_PREFIX+r17Scope(),d=JSON.parse(localStorage.getItem(k));d.pets[currentPet().id].clean=[{id:'c1',name:'水碗',every:3,last:'2026-11-01',home:true}];localStorage.setItem(k,JSON.stringify(d));render()})()")
+            page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-r18-due]').count()==0 and 'clean' not in state('r18PetView(currentPet())') and '該清了' not in page.locator('#screen').inner_text(),'old cleaning data shows nowhere')
+            tool('r18Ideas');add('ideas','假資料暫存點子');r=edit('ideas','假資料暫存點子');act('r18ItemDelAsk',r);act('r18ItemDelNow',r);ok('clean' not in state("JSON.parse(localStorage.getItem(R18_PREFIX+r17Scope())).pets[currentPet().id]"),'old cleaning data is dropped on the next save')
+            
             # 10. Care timer (fake clock).
             tool('r18Timer');clock=M.locator('[data-r18-clock]');go=M.locator('[data-r18-timer-go]');label=M.locator('[data-r18-timer-label]')
             ok(M.locator('[data-action=r18TimerSet]').count()==3 and clock.inner_text()=='02:00' and label.inner_text()=='刷牙：共 2 分鐘' and go.inner_text()=='▶ 開始','timer starts on the first preset')
@@ -349,7 +347,7 @@ with tempfile.TemporaryDirectory() as td:
             M.locator('form[data-form=r17Add] [name=text]').fill('假資料不能吃雞肉');M.locator('form[data-form=r17Add] button[type=submit]').click()
             tool('r18Search');q=M.locator('form[data-form=r18Search] [name=q]');res=M.locator('[data-r18-results]')
             q.fill('假資料');t1=res.inner_text();n=int(re.search(r'找到 (\d+) 筆',t1).group(1))
-            ok(n>=15 and M.locator('[data-r18-hit]').count()==n and all(x in t1 for x in ['📝 記事本','🎁 願望清單','💗 喜好清單','📏 尺寸小卡','📍 東西放哪','🐾 玩伴名單','🌈 新體驗','🧹 環境清潔','🧮 每日花費','⏲️ 照護計時','📌 釘選備忘']),'search covers every list')
+            ok(n>=14 and M.locator('[data-r18-hit]').count()==n and all(x in t1 for x in ['📝 記事本','🎁 願望清單','💗 喜好清單','📏 尺寸小卡','📍 東西放哪','🐾 玩伴名單','🌈 新體驗','🧮 每日花費','⏲️ 照護計時','📌 釘選備忘']),'search covers every list')
             q.fill('雞肉');ok(M.locator('[data-r18-hit] strong').all_inner_texts()==['假資料雞肉乾','假資料不能吃雞肉'],'search finds notebook and toolbox items')
             q.fill('abc keyword');ok(M.locator('[data-r18-hit]').count()==1 and 'ABC Keyword 放在冰箱門邊' in res.inner_text(),'search ignores letter case and shows the matching text')
             q.fill('找不到的字zzz');ok('找不到「找不到的字zzz」' in res.inner_text(),'no match is stated')
@@ -360,31 +358,35 @@ with tempfile.TemporaryDirectory() as td:
             M.locator('form[data-form=r18Search] [name=q]').fill('fake');ok(M.locator('[data-r18-hit] strong').all_inner_texts()==['Fake fountain','Fake food B'],'pet B search finds its own items')
             switch(A)
 
-            # 15. Export / import.
-            tool('r18Port');ok('2 隻毛孩' in M.locator('[data-r18-port-count]').inner_text(),'export counts both pets')
+            # 15. Export / import: one file for the toolbox lists and these lists (owner 2026-11-17: the two exports are merged).
+            tool('r18Port');pc=M.locator('[data-r18-port-count]').inner_text();ok('聯絡人 0 筆' in pc and '2 隻毛孩' in pc,'export counts contacts and both pets')
             act('r18Export');link=M.locator('[data-r18-download]')
-            ok(link.get_attribute('href').startswith('blob:') and re.fullmatch(r'pawdays-notebook-\d{8}\.json',link.get_attribute('download')),'a real download link is offered')
+            ok(link.get_attribute('href').startswith('blob:') and re.fullmatch(r'pawdays-toolbox-\d{8}\.json',link.get_attribute('download')),'a real download link is offered')
             exported=page.evaluate("async()=>JSON.parse(await (await fetch(document.querySelector('[data-r18-download]').href)).text())")
-            ok(exported['schema']=='pawdays-notebook' and exported['version']==1 and exported['pets'][A]['name']=='假資料麻糬' and exported['pets'][A]['notes'][0]['title']=='假資料：驅蟲藥' and exported['pets'][B]['wish'][0]=={'id':exported['pets'][B]['wish'][0]['id'],'name':'Fake fountain','price':1250,'shop':'','bought':None},'export file holds both pets’ notebook')
+            ok(exported['schema']=='pawdays-toolbox' and exported['version']==2 and exported['notebook'][A]['name']=='假資料麻糬' and exported['notebook'][A]['notes'][0]['title']=='假資料：驅蟲藥' and exported['notebook'][B]['wish'][0]=={'id':exported['notebook'][B]['wish'][0]['id'],'name':'Fake fountain','price':1250,'shop':'','bought':None} and exported['pets'][A]['pins'][0]['text']=='假資料不能吃雞肉' and 'clean' not in exported['notebook'][A],'one export file holds both pets’ lists and the toolbox lists, with no cleaning data')
             bad=t/'bad.json';bad.write_text('not json');M.locator('[data-r18-import]').set_input_files(str(bad));toast_has('讀不懂')
-            wrong=t/'wrong.json';wrong.write_text(json.dumps({'schema':'pawdays-toolbox','version':1,'pets':{}}));M.locator('[data-r18-import]').set_input_files(str(wrong));toast_has('不是 PawDays 生活手帳匯出檔')
-            before=state("JSON.stringify(r18Read())")
-            page.evaluate("localStorage.removeItem(R18_PREFIX+r17Scope());render()")
-            extra=json.loads(json.dumps(exported));extra['pets']['moved-id']=extra['pets'].pop(B);extra['pets']['zz-unknown']={'name':'不存在的毛孩','notes':[{'title':'x'}]}
-            extra['pets'][A]['costs'].append({'id':'bad1','name':'壞資料','price':500,'days':0});extra['pets'][A]['wish'].append({'id':'bad2','name':'','price':100})
-            good=t/'good.json';good.write_text(json.dumps(extra));tool('r18Port');ok('0 隻毛孩' in M.locator('[data-r18-port-count]').inner_text(),'notebook is empty before importing')
+            wrong=t/'wrong.json';wrong.write_text(json.dumps({'schema':'other','version':1,'pets':{}}));M.locator('[data-r18-import]').set_input_files(str(wrong));toast_has('不是 PawDays 清單匯出檔')
+            BOTH="JSON.stringify([r17Read(),r18Read()])";before=state(BOTH)
+            page.evaluate("localStorage.removeItem(R18_PREFIX+r17Scope());localStorage.removeItem(R17_PREFIX+r17Scope());render()")
+            extra=json.loads(json.dumps(exported));extra['notebook']['moved-id']=extra['notebook'].pop(B);extra['notebook']['zz-unknown']={'name':'不存在的毛孩','notes':[{'title':'x'}]}
+            extra['notebook'][A]['costs'].append({'id':'bad1','name':'壞資料','price':500,'days':0});extra['notebook'][A]['wish'].append({'id':'bad2','name':'','price':100});extra['notebook'][A]['clean']=[{'id':'c','name':'水碗'}]
+            good=t/'good.json';good.write_text(json.dumps(extra));tool('r18Port');ok('0 隻毛孩' in M.locator('[data-r18-port-count]').inner_text(),'the device lists are empty before importing')
             M.locator('[data-r18-import]').set_input_files(str(good));page.wait_for_selector('.modal [data-action=r18ImportAsk]')
-            pv=M.locator('[data-r18-import-preview]').inner_text();ok('假資料麻糬' in pv and '假資料可樂' in pv and '略過 1 隻' in pv,'preview names matching pets (by id or by name) and counts the skipped one')
-            ok(state("JSON.stringify(r18Read())")==state("JSON.stringify(r18Clean(null))"),'nothing is imported before confirming')
-            act('r18ImportAsk');ok(M.locator('[data-r18-confirm]').count()==1 and state("localStorage.getItem(R18_PREFIX+r17Scope())") is None,'first import press only asks')
-            act('r18ImportNow');toast_has('已匯入生活手帳資料');ok(state("JSON.stringify(r18Read())")==before,'import restores exactly what was exported and drops invalid rows')
+            pv=M.locator('[data-r18-import-preview]').inner_text();ok('聯絡人 0 筆' in pv and '假資料麻糬' in pv and '假資料可樂' in pv and '略過 1 隻' in pv,'preview names matching pets (by id or by name) and counts the skipped one')
+            ok(state(BOTH)==state("JSON.stringify([r17Clean(null),r18Clean(null)])"),'nothing is imported before confirming')
+            act('r18ImportAsk');ok(M.locator('[data-r18-confirm]').count()==1 and state("localStorage.getItem(R18_PREFIX+r17Scope())") is None and state("localStorage.getItem(R17_PREFIX+r17Scope())") is None,'first import press only asks')
+            act('r18ImportNow');toast_has('已匯入清單資料');ok(state(BOTH)==before,'import restores exactly what was exported (toolbox and notebook lists) and drops invalid rows')
+            # A notebook-only export made before the merge (version 1) still imports, and leaves contacts and toolbox lists alone.
+            page.evaluate("localStorage.removeItem(R18_PREFIX+r17Scope());render()")
+            legacy=t/'legacy.json';legacy.write_text(json.dumps({'schema':'pawdays-notebook','version':1,'pets':exported['notebook']}));tool('r18Port');M.locator('[data-r18-import]').set_input_files(str(legacy));page.wait_for_selector('.modal [data-action=r18ImportAsk]')
+            ok('不含聯絡人' in M.locator('[data-r18-import-preview]').inner_text(),'an old notebook export is recognised as having no contacts');act('r18ImportAsk');act('r18ImportNow');ok(state(BOTH)==before,'an old notebook-only export still imports')
             only=t/'none.json';only.write_text(json.dumps({'schema':'pawdays-notebook','version':1,'pets':{'zz':{'name':'沒有這隻','notes':[{'title':'x'}]}}}));M.locator('[data-r18-import]').set_input_files(str(only));page.wait_for_function("document.querySelector('[data-r18-import-preview]').textContent.includes('略過 1 隻')")
             ok(M.locator('[data-action=r18ImportAsk]').count()==0,'a file with no matching pet offers nothing to import')
 
             # Reload keeps everything; storage key is scoped to this guest profile.
             page.reload();page.wait_for_function("meta.state.pets.length===2")
             page.evaluate("()=>{window.__clip=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__clip.push(t)}}})}")
-            ok(state("JSON.stringify(r18Read())")==before and page.locator('#screen [data-r18-home-row] > button').count()==2,'notebook data and both home buttons are back after a reload')
+            ok(state(BOTH)==before and page.locator('#screen [data-action=r17Tools]').count()==1,'device lists and the toolbox button are back after a reload')
             ok(state("Object.keys(localStorage).filter(k=>k.startsWith('pawdays-r18:')).length")==1 and state("localStorage.getItem('pawdays-r18:'+JSON.stringify(['guest',null]))!==null"),'one scoped storage key')
 
             # Switching pets: the five pages keep each pet's records and currency apart.
@@ -393,14 +395,14 @@ with tempfile.TemporaryDirectory() as td:
             for tab in ['home','diary','health','walk','fund']:
                 page.locator(f'[data-tab={tab}]').first.click();txt=page.locator('#screen').inner_text()
                 ok(not any(m in txt for m in A_MARKS),f'pet B {tab} page shows nothing of pet A')
-            ok('US$' in txt and 'NT$' not in txt and 'fake kola deposit' in txt and us(1250) in page.locator('#screen [data-r18-fund]').inner_text(),'pet B Fund shows only USD, its own deposit and its own wishlist line')
+            ok('US$' in txt and 'NT$' not in txt and 'fake kola deposit' in txt and page.locator('#screen [data-r18-panel=fund] [data-action=r18Wish] .cl-sub').inner_text().strip()=='1 項還沒買','pet B Fund shows only USD, its own deposit and its own wishlist count')
             switch(A)
             seen={}
             for tab in ['home','diary','health','walk','fund']:
                 page.locator(f'[data-tab={tab}]').first.click();seen[tab]=page.locator('#screen').inner_text()
                 ok('fake kola deposit' not in seen[tab] and 'Fake fountain' not in seen[tab],f'pet A {tab} page shows nothing of pet B')
             ok('假資料：麻糬今天玩球' in seen['diary'] and '假資料：麻糬健康備註' in seen['health'] and '假資料麻糬存入' in seen['fund'],'pet A records are still on their own pages')
-            ok('NT$' in seen['fund'] and 'US$' not in seen['fund'] and nt(120000) in page.locator('#screen [data-r18-fund]').inner_text(),'pet A Fund shows only TWD and its own wishlist line')
+            ok('NT$' in seen['fund'] and 'US$' not in seen['fund'] and page.locator('#screen [data-r18-panel=fund] [data-action=r18Wish] .cl-sub').inner_text().strip()=='2 項還沒買','pet A Fund shows only TWD and its own wishlist count')
             ok(state("meta.state.fund_transactions.length")==3 and state("meta.state.health_records.length")==1 and state("meta.state.diary_entries.length")==1,'the notebook wrote no records of its own')
 
             # English interface: a pet with English data shows no Chinese in any sheet.
@@ -409,18 +411,17 @@ with tempfile.TemporaryDirectory() as td:
             page.wait_for_function("isEnglishUI()");page.evaluate("close()")
             # The free preview allows two pets, so pet B is renamed (normal edit form) instead of adding a third.
             page.evaluate(f"handleAction('editPet',{json.dumps(B)})");M.locator('[name=name]').fill('Fake Kola');submit('petEdit');page.wait_for_function("meta.state.pets.some(p=>p.name==='Fake Kola')");switch(B)
-            page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-action=r18Book]').inner_text().strip()=='📒 Life notebook','notebook button is English')
-            page.locator('#screen [data-action=r18Book]').click();ok(not cjk.search(M.inner_text()),'English notebook has no Chinese')
+            page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();ok(not cjk.search(M.inner_text()) and M.locator('.r17-tile').count()==len(BOX),'English toolbox has no Chinese');page.evaluate("close()")
+            for tab,want in PAGES:
+                page.locator(f'[data-tab={tab}]').first.click();ptxt=page.locator('#screen [data-r18-panel]').inner_text();ok(not cjk.search(ptxt),f'English {tab} tool panel has no Chinese: {ptxt[:40]}')
             for a in TOOLS:
-                page.locator(f'.modal .r17-tile[data-action={a}]').click();body=M.inner_text()
+                tool(a);body=M.inner_text()
                 ok(not cjk.search(body),f'English {a} sheet has no Chinese: '+''.join(cjk.findall(body))[:20])
                 ok(fits(),f'English {a} sheet has no sideways scroll')
-                act('r18Book')
             tool('r18Wish');edit('wish','Fake fountain');fill('price','abc');save();ok('must be a number' in ferr() and not cjk.search(M.inner_text()),'English validation message and edit form')
             tool('r18Sizes');pick('unit','in');M.locator('form[data-r18-add=sizes] [name=value]').fill('12');M.locator('form[data-r18-add=sizes] button[type=submit]').click()
             ok('Neck 12 in' in rows('sizes').inner_text() and 'about 30.5 cm' in rows('sizes').inner_text(),'English size card')
             tool('r18Exps');act('r18ExpTick','dexps0');ok(data('exps')[0]['name']=='Vacuum cleaner noise' and '1 of 12 experienced' in M.inner_text(),'English starter list is saved in English')
-            tool('r18Clean');act('r18CleanDone','dclean0');ok('Last: today' in rows('clean').first.inner_text() and 'Cleaned today ✓' in rows('clean').first.inner_text(),'English cleaning log')
             tool('r18Costs');ok('Fake food B: about US$0.85 a day' in rows('costs').inner_text(),'English cost line')
             tool('r18Units');M.locator('form[data-form=r18Units] [name=value]').fill('1');ok(M.locator('[data-r18-unit-out]').inner_text()=='1 kg = 2.2 lb','English converter')
             tool('r18Days');fs=M.locator('form[data-form=r18Shift]');so=M.locator('[data-r18-shift-out]')
@@ -428,7 +429,7 @@ with tempfile.TemporaryDirectory() as td:
             fb=M.locator('form[data-form=r18Between]');fb.locator('[name=from]').fill('2026-01-01');fb.locator('[name=to]').fill('2026-01-02');fb.locator('button[type=submit]').click();ok(M.locator('[data-r18-between-out]').inner_text()=='1 day between 2026-01-01 and 2026-01-02','English singular day')
             tool('r18Timer');ok(M.locator('[data-r18-timer-label]').inner_text()=='Brushing: 2 min in total' and M.locator('[data-r18-timer-go]').inner_text()=='▶ Start','English timer')
             tool('r18Search');M.locator('form[data-form=r18Search] [name=q]').fill('fake');ok('Found 2' in M.locator('[data-r18-results]').inner_text() and '🎁 Wishlist' in M.locator('[data-r18-results]').inner_text(),'English search')
-            page.evaluate("close()");page.locator('[data-tab=fund]').first.click();ok(page.locator('#screen [data-r18-fund]').inner_text().strip()=='🎁 Wishlist: 1 still to buy, about '+us(1250),'English Fund line')
+            page.evaluate("close()");page.locator('[data-tab=fund]').first.click();ok(page.locator('#screen [data-r18-panel=fund] [data-action=r18Wish]').inner_text().split()==['🎁','Wishlist','1','to','buy'] or 'Wishlist' in page.locator('#screen [data-r18-panel=fund] [data-action=r18Wish]').inner_text() and '1 to buy' in page.locator('#screen [data-r18-panel=fund] [data-action=r18Wish]').inner_text(),'English Fund tile')
             shot('english')
             # The owner's Chinese text is never machine-translated in English mode.
             switch(A);tool('r18Likes');ok(M.locator('[data-r18-like-group]').all_inner_texts()==['喜歡（1）','害怕（1）'] and '假資料雞肉乾' in M.inner_text(),'likes keep the owner’s Chinese groups and text in English mode')
@@ -443,15 +444,14 @@ with tempfile.TemporaryDirectory() as td:
                 ok(fits(),f'dark {label} fits 390px')
                 low=page.evaluate(CONTRAST);ok(low==[],f'dark {label}: selected controls are readable: {low}')
                 ok(M.locator('[data-quick-for]').count()==0 and not re.search(r'[−-]1\s*[＋+]1',M.inner_text()),f'dark {label} has no stepper buttons')
-            page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r18Book]').click();shot('dark-book')
+            page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();shot('dark-toolbox');tidy('toolbox')
             for a in TOOLS:
-                page.locator(f'.modal .r17-tile[data-action={a}]').click();tidy(a)
-                if a in('r18Wish','r18Clean','r18Units','r18Exps'): shot('dark-'+a)
-                act('r18Book')
+                tool(a);tidy(a)
+                if a in('r18Wish','r18Units','r18Exps','r18Notes'): shot('dark-'+a)
             for kind in KINDS+['timers']:
                 first=state(f"r18List(r18PetView(currentPet()),'{kind}')[0].id");page.evaluate(f"handleAction('r18ItemEdit','{kind}:{first}')");tidy('edit '+kind)
                 if kind in('wish','clean','exps'): shot('dark-edit-'+kind)
-            page.evaluate("close()");page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator('.modal .r17-tile[data-action=r17Breath]').click()
+            page.evaluate("close()");page.locator('[data-tab=health]').first.click();page.locator('#screen [data-r18-panel] [data-action=r17Breath]').click()
             low=page.evaluate(CONTRAST);ok(low==[] and M.locator('.r17-seg .on').count()==1,f'dark round-17 breath sheet: selected controls are readable: {low}')
             page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok(page.evaluate("document.documentElement.scrollWidth<=390"),'dark home fits 390px');
             if SHOTS: page.locator('#screen [data-r17-home]').screenshot(path=str(Path(SHOTS)/'dark-home-row.png'))

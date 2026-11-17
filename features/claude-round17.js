@@ -56,7 +56,7 @@ function r17PetView(pet){const d=r17Read();return Object.hasOwn(d.pets,pet.id)?d
 /* Small UI helpers. */
 /* User-entered text must stay as typed: the whole sheet opts out of the English DOM catalogue (our own strings already come from uiCopy). */
 function r17Modal(title,html){return modal(title,'<div data-no-translate data-r17-sheet>'+html+'</div>')}
-function r17Back(){return '<button type="button" class="button outline wide r17-back" data-action="r17Tools">← '+esc(r17T('回照護工具箱','Back to the care toolbox'))+'</button>'}
+function r17Back(){return typeof r18BackFor==='function'?r18BackFor():'<button type="button" class="button outline wide r17-back" data-action="r17Tools">← '+esc(r17T('回照護工具箱','Back to the care toolbox'))+'</button>'}
 function r17Note(zh,en){return '<p class="smallprint">'+esc(r17T(zh,en))+'</p>'}
 function r17Chips(name,options,selected,max=20){
  return '<div class="r17-chips" role="radiogroup">'+options.map(o=>'<label class="r17-chip"><input type="radio" name="'+name+'" value="'+esc(o)+'"'+(o===selected?' checked':'')+'><span>'+esc(o)+'</span></label>').join('')+
@@ -78,7 +78,7 @@ const R17_TOOLS=[['r17Breath','🫁','呼吸計數','Breath count'],['r17Episode
  ['r17Miles','🏅','里程碑','Milestones'],['r17Hold','⚖️','抱著秤重','Hold & weigh'],['r17OnDay','📆','那年今日','On this day'],
  ['r17Recap','📊','期間回顧','Recap'],['r17Moods','😊','心情月曆','Mood calendar'],['r17Contacts','☎️','醫院電話','Vet contacts'],
  ['r17Trip','🎒','出門清單','Outing list'],['r17Tricks','🎓','訓練紀錄','Training'],['r17Pins','📌','釘選備忘','Pinned notes'],
- ['r17Goal','🎯','活動目標','Activity goal'],['r17Target','🧭','目標體重','Target weight'],['r17Port','💾','匯出匯入','Export / import']];
+ ['r17Goal','🎯','活動目標','Activity goal'],['r17Target','🧭','目標體重','Target weight']];
 function r17Tools(){
  const pet=r17NeedPet();r17StopTick();r17Live.confirm='';
  return r17Modal(r17T('照護工具箱','Care toolbox'),'<p class="caption" data-r17-tools-for>'+esc(r17T('目前毛孩：'+pet.name+'。這些工具只幫你記錄和整理，不做健康判斷。','Current pet: '+pet.name+'. These tools only record and organise; they never judge health.'))+'</p>'+
@@ -357,28 +357,6 @@ function r17TargetSheet(){
 function r17TargetSave(v){const pet=r17NeedPet(),target=r17Num(v.target,0.1,300,r17T('目標體重','Target weight'),2),d=r17Read();r17PetData(d,pet).targetKg=target;r17Save(d);toast(r17T('已儲存目標體重','Target weight saved'),'success');return r17TargetSheet()}
 function r17TargetClear(){const pet=r17NeedPet(),d=r17Read();r17PetData(d,pet).targetKg=null;r17Save(d);toast(r17T('已取消目標體重','Target weight removed'),'success');return r17TargetSheet()}
 
-/* 15. Export / import of the device lists. */
-function r17PortSheet(){
- const d=r17Read(),pets=meta.state.pets.filter(p=>Object.hasOwn(d.pets,p.id)),imp=r17Live.imported,asking=imp&&r17Live.confirm==='import';
- const sheet=r17Modal(r17T('工具箱資料匯出／匯入','Toolbox export / import'),r17Note('醫院電話、出門清單、訓練紀錄、釘選備忘、活動目標和目標體重存在這台裝置，不在雲端，也不在完整備份 ZIP 裡。換手機或清除瀏覽器資料前，請先在這裡匯出。匯出永遠免費。','Vet contacts, outing lists, training logs, pinned notes, activity goals and target weights live on this device; they are not in the cloud or in the full ZIP backup. Export them here before changing phones or clearing browser data. Export is always free.')+
-  '<p class="caption" data-r17-port-count>'+esc(r17T('目前有：聯絡人 '+d.contacts.length+' 筆、'+pets.length+' 隻毛孩的清單與目標','Currently: '+d.contacts.length+' contacts and lists or goals for '+pets.length+' pets'))+'</p>'+
-  '<button type="button" class="button wide" data-action="r17Export">'+esc(r17T('準備匯出檔','Prepare the export file'))+'</button><div data-r17-export></div>'+
-  '<h4 class="r17-h">'+esc(r17T('從檔案匯入','Import from a file'))+'</h4><label class="field" for="r17-import-file">'+esc(r17T('選擇先前匯出的檔案（.json）','Choose a file you exported earlier (.json)'))+'</label><input class="input" id="r17-import-file" type="file" accept="application/json,.json" data-r17-import>'+
-  '<div data-r17-import-preview>'+(imp?'<div class="card-note" role="status">'+esc(r17T('檔案內容：聯絡人 '+imp.data.contacts.length+' 筆；對得上的毛孩：'+(imp.matched.map(m=>m.name).join('、')||'沒有')+(imp.skipped?'；找不到對應而略過 '+imp.skipped+' 隻':''),'File contents: '+imp.data.contacts.length+' contacts; matching pets: '+(imp.matched.map(m=>m.name).join(', ')||'none')+(imp.skipped?'; '+imp.skipped+' skipped (no matching pet)':'')))+'</div>'+
-   (asking?'<div class="card-note" role="alert" data-r17-confirm>'+esc(r17T('匯入會取代這台裝置上的聯絡人，以及上面對得上的毛孩的清單和目標；其他毛孩不變。確定嗎？','Importing replaces the contacts on this device and the lists and goals of the matching pets above; other pets stay as they are. Continue?'))+'</div><button type="button" class="button danger wide" data-action="r17ImportNow">'+esc(r17T('確定匯入並取代','Yes, import and replace'))+'</button>':'<button type="button" class="button outline wide" data-action="r17ImportAsk">'+esc(r17T('匯入這個檔案','Import this file'))+'</button>'):'')+'</div>'+r17Back());
- return sheet}
-function r17Export(){
- const d=r17Read(),pets={};for(const p of meta.state.pets)if(Object.hasOwn(d.pets,p.id))pets[p.id]={name:p.name,...d.pets[p.id]};
- const body=JSON.stringify({schema:'pawdays-toolbox',version:1,exported_on:localDate(),contacts:d.contacts,pets},null,1),sheet=document.querySelector('.modal'),box=sheet?.querySelector('[data-r17-export]');if(!box)return;
- if(sheet._customExportURL)URL.revokeObjectURL(sheet._customExportURL);const url=URL.createObjectURL(new Blob([body],{type:'application/json'}));sheet._customExportURL=url;
- box.innerHTML='<a class="button wide" data-r17-download download="pawdays-toolbox-'+localDate().replace(/-/g,'')+'.json" href="'+esc(url)+'">⬇️ '+esc(r17T('下載匯出檔','Download the export file'))+'</a><p class="smallprint">'+esc(r17T('檔案裡有聯絡電話和你的備忘，請自己保管好。','The file contains phone numbers and your notes; keep it somewhere safe.'))+'</p>'}
-async function r17ImportFile(file){
- if(!file)return;if(file.size>1048576)throw Error(r17T('檔案太大，這不是工具箱匯出檔','The file is too large to be a toolbox export'));let raw;try{raw=JSON.parse(await file.text())}catch{throw Error(r17T('讀不懂這個檔案，請選擇工具箱匯出的 .json 檔','This file could not be read; choose a toolbox .json export'))}
- if(!raw||raw.schema!=='pawdays-toolbox'||raw.version!==1||!raw.pets||typeof raw.pets!=='object'||Array.isArray(raw.pets))throw Error(r17T('這不是 PawDays 工具箱匯出檔','This is not a PawDays toolbox export'));
- const data=r17Clean(raw),matched=[],used=new Set();let skipped=0;
- for(const [id,v] of Object.entries(data.pets)){if(r17PetEmpty(v))continue;const name=r17Str(raw.pets[id]?.name,60),byId=meta.state.pets.find(p=>p.id===id),byName=meta.state.pets.filter(p=>p.name===name),pet=byId||(byName.length===1?byName[0]:null);if(pet&&!used.has(pet.id)){used.add(pet.id);matched.push({id:pet.id,name:pet.name,data:v})}else skipped++}
- r17Live.imported={data,matched,skipped};r17Live.confirm='';return r17PortSheet()}
-function r17ImportNow(){const imp=r17Live.imported;if(!imp||r17Live.confirm!=='import')return r17PortSheet();const d=r17Read();d.contacts=imp.data.contacts;for(const m of imp.matched)if(meta.state.pets.some(p=>p.id===m.id))d.pets[m.id]=m.data;r17Live.imported=null;r17Live.confirm='';r17Save(d);toast(r17T('已匯入工具箱資料','Toolbox data imported'),'success');return r17PortSheet()}
 
 /* Home, Activity and Health decoration. */
 function r17Decorate(){
@@ -393,8 +371,8 @@ function r17Decorate(){
 function r17Place(screen,box){const first=screen.firstElementChild;if(first)first.after(box);else screen.append(box)}
 function r17Styles(){
  if(document.getElementById('r17-style'))return;const s=document.createElement('style');s.id='r17-style';
- s.textContent='.r17-home{margin:10px 0;display:grid;gap:8px}.r17-home .button{margin:0}.r17-pins{display:grid;gap:4px;padding:10px 12px;border-radius:14px;background:var(--notice-bg,var(--bg));color:var(--notice-ink,var(--ink));border:1px solid var(--notice-line,var(--line));font-weight:700;overflow-wrap:anywhere}'+
-  '.r17-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.r17-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper,var(--bg));color:var(--ink);font:inherit;cursor:pointer}.r17-tile-icon{font-size:26px;line-height:1}.r17-tile-text{font-size:13px;font-weight:700;line-height:1.25;text-align:center;overflow-wrap:anywhere}.r17-tile:focus-visible,.r17-tap:focus-visible,.r17-tick:focus-visible,.r17-cal-day.has:focus-visible{outline:3px solid var(--green);outline-offset:2px}'+
+ s.textContent='.r17-home{margin:10px 0;display:grid;gap:8px}.r17-home .button{margin:0}.r17-pins{display:grid;gap:4px;padding:10px 12px;border-radius:14px;background:var(--paper,var(--bg));color:var(--ink);border:1px solid var(--line);font-weight:600;overflow-wrap:anywhere}'+
+  '.r17-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:10px 0}.r17-tiles .r17-tile{grid-column:span 2}.r17-tiles .r17-tile:last-child:nth-child(3n+2),.r17-tiles .r17-tile:nth-last-child(2):nth-child(3n+1){grid-column:span 3}.r17-tiles .r17-tile:last-child:nth-child(3n+1){grid-column:span 6}.r17-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper,var(--bg));color:var(--ink);font:inherit;cursor:pointer}.r17-tile-icon{font-size:26px;line-height:1}.r17-tile-text{font-size:13px;font-weight:700;line-height:1.25;text-align:center;overflow-wrap:anywhere}.r17-tile:focus-visible,.r17-tap:focus-visible,.r17-tick:focus-visible,.r17-cal-day.has:focus-visible{outline:3px solid var(--green);outline-offset:2px}'+
   '.r17-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:10px 0}.r17-seg button{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper,var(--bg));color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:6px 4px}.r17-seg button.on{background:var(--action-bg,var(--green));border-color:var(--action-bg,var(--green));color:var(--action-ink,#fff)}'+
   '.r17-tap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:150px;margin:8px 0;border-radius:20px;border:2px solid var(--green);background:var(--paper,var(--bg));color:var(--ink);font:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}.r17-tap strong{font-size:52px;line-height:1;font-variant-numeric:tabular-nums}.r17-tap span{font-size:14px;font-weight:700;padding:0 10px;text-align:center}.r17-tap[data-done]{border-style:dashed}'+
   '.r17-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.r17-pair .button{margin:0;min-height:44px}.r17-timer{font-size:48px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:8px 0}'+
@@ -416,8 +394,7 @@ const R17_ACTIONS={r17Tools:()=>r17Tools(),r17Breath:()=>r17BreathSheet(),r17Bre
  r17ContactDelAsk:id=>{r17Live.confirm='contact:'+id;return r17ContactForm(id)},r17ContactDelNow:id=>r17ContactDelNow(id),
  r17Trip:()=>r17TripSheet(),r17TripToggle:id=>r17TripToggle(id),r17TripReset:()=>r17TripReset(),r17Tricks:()=>r17TricksSheet(),r17TrickPractice:id=>r17TrickPractice(id),r17TrickPreset:id=>r17AddItem('tricks',id),r17Pins:()=>r17PinsSheet(),
  r17ItemEdit:ref=>{r17Live.confirm='';return r17ItemForm(ref)},r17ItemDelAsk:ref=>{r17Live.confirm=ref;return r17ItemForm(ref)},r17ItemDelNow:ref=>r17ItemDelNow(ref),r17ItemBack:kind=>{r17Live.confirm='';return r17ListSheet(kind)},
- r17Goal:()=>r17GoalSheet(),r17GoalClear:()=>r17GoalClear(),r17Target:()=>r17TargetSheet(),r17TargetClear:()=>r17TargetClear(),
- r17Port:()=>{r17Live.imported=null;r17Live.confirm='';return r17PortSheet()},r17Export:()=>r17Export(),r17ImportAsk:()=>{r17Live.confirm='import';return r17PortSheet()},r17ImportNow:()=>r17ImportNow()};
+ r17Goal:()=>r17GoalSheet(),r17GoalClear:()=>r17GoalClear(),r17Target:()=>r17TargetSheet(),r17TargetClear:()=>r17TargetClear()};
 const R17_FORMS={r17Breath:v=>r17BreathSave(v),r17Episode:v=>r17EpisodeSave(v),r17Heat:v=>r17HeatSave(v),r17Mile:v=>r17MileSave(v),r17Hold:v=>r17HoldSave(v),r17Contact:v=>r17ContactSave(v),
  r17Add:v=>r17AddItem(String(v.kind||''),v.text),r17Item:v=>r17ItemSave(v),r17Goal:v=>r17GoalSave(v),r17Target:v=>r17TargetSave(v)};
 const r17BaseRender=render,r17BaseAction=handleAction,r17BaseSubmit=handleSubmit;
@@ -427,7 +404,6 @@ handleSubmit=async function(form,submitter=null){const type=form?.dataset?.form;
 document.addEventListener('change',event=>{
  const t=event.target;
  if(t?.matches?.('.r17-chips input[type=radio]')){const custom=t.closest('.r17-chips')?.nextElementSibling;if(custom?.classList.contains('r17-custom')){custom.hidden=t.value!=='__custom';if(!custom.hidden)custom.focus()}}
- if(t?.matches?.('[data-r17-import]')){const file=t.files?.[0];r17ImportFile(file).catch(e=>{t.value='';toast(e.message||r17T('匯入失敗','Import failed'),'error')})}
 });
 document.addEventListener('input',event=>{const form=event.target?.closest?.('form[data-form=r17Hold]');if(form)r17HoldLive(form)});
 try{r17Styles();r17Decorate()}catch(e){r17Report(e)}

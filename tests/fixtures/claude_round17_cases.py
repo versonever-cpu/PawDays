@@ -15,7 +15,10 @@ assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n
 assert _app.rstrip().endswith(_end) or _app[_app.index(_end)+len(_end):].lstrip().startswith('/* BEGIN GENERATED CLAUDE ROUND 18 '),'the round-17 block must stay at the end of app.js (only the round-18 block may follow it)'
 print('PASS claude round-17 block in app.js matches features/claude-round17.js')
 SHOTS=os.environ.get('PAWDAYS_R17_SHOTS')
-TOOLS=['r17Breath','r17Episode','r17Heat','r17Miles','r17Hold','r17OnDay','r17Recap','r17Moods','r17Contacts','r17Trip','r17Tricks','r17Pins','r17Goal','r17Target','r17Port']
+TOOLS=['r17Breath','r17Episode','r17Heat','r17Miles','r17Hold','r17OnDay','r17Recap','r17Moods','r17Contacts','r17Trip','r17Tricks','r17Pins','r17Goal','r17Target']
+# Owner 2026-11-17: tools live on the page they belong to; only the rest stays in the care toolbox.
+PAGES=[('health',['r17Breath','r17Episode','r17Heat','r17Hold','r17Target','r17Contacts','r18Sizes','r18Likes']),('walk',['r17Goal','r17Tricks','r17Trip','r18Pals','r18Ideas','r18Timer']),('diary',['r17Miles','r17OnDay','r17Recap','r17Moods','r18Notes']),('fund',['r18Wish','r18Costs'])]
+PLACE={a:tab for tab,tools in PAGES for a in tools}
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 passed=0
@@ -46,7 +49,10 @@ with tempfile.TemporaryDirectory() as td:
             ferr=lambda: page.locator('.modal [data-form-error]').last.inner_text()
             submit=lambda form: page.locator(f'.modal form[data-form={form}] button[type=submit], .modal form[data-form={form}] button:not([type])').last.click()
             act=lambda a,i=None: page.locator(f'.modal [data-action={a}]'+(f'[data-id="{i}"]' if i is not None else '')).first.click()
-            tool=lambda a: (page.evaluate("close()"),page.locator('[data-tab=home]').first.click(),page.locator('#screen [data-action=r17Tools]').click(),page.locator(f'.modal .r17-tile[data-action={a}]').click())
+            def tool(a):
+                page.evaluate("close()")
+                if a in PLACE: page.locator(f'[data-tab={PLACE[a]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
+                else: page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator(f'.modal .r17-tile[data-action={a}]').click()
             state=lambda expr: page.evaluate(expr)
             pick=lambda name,value=None: (M.locator(f'.r17-chip:has(input[name={name}]'+(f'[value="{value}"]' if value else '')+') span').first.click())
             def shot(name):
@@ -79,17 +85,15 @@ with tempfile.TemporaryDirectory() as td:
 
             # 0. Toolbox: fifteen equal tiles, each opens and returns.
             page.locator('[data-tab=home]').first.click()
-            ok(page.locator('#screen [data-r17-home] [data-action=r17Tools]').count()==1,'home shows one toolbox button')
-            page.locator('#screen [data-action=r17Tools]').click()
-            ok(page.locator('.modal .r17-tile').count()==15,'toolbox has fifteen tiles')
-            widths=page.eval_on_selector_all('.modal .r17-tile','e=>e.map(x=>Math.round(x.getBoundingClientRect().width))')
-            ok(max(widths)-min(widths)<=1 and min(widths)>=100,'tiles are equal width and fill the row')
-            ok('假資料麻糬' in M.inner_text(),'toolbox names the current pet')
+            ok(page.locator('#screen [data-r17-home] [data-action=r17Tools]').count()==1 and page.locator('#screen [data-r17-home] button').count()==1,'home shows exactly one toolbox button')
+            for tab,want in PAGES:
+                page.locator(f'[data-tab={tab}]').first.click()
+                ok(page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==want,f'{tab} page offers its own tools')
             for a in TOOLS:
-                page.locator(f'.modal .r17-tile[data-action={a}]').click()
-                ok(M.locator('[data-action=r17Tools]').count()==1,f'{a} sheet has a way back')
+                tool(a)
+                ok(M.locator('.r17-back').count()==1 and M.locator('.r17-back').get_attribute('data-action')==('r18Leave' if a in PLACE else 'r17Tools'),f'{a} sheet has a way back to where it lives')
                 ok(page.evaluate("(()=>{const m=document.querySelector('.modal');return m.scrollWidth<=m.clientWidth+1})()"),f'{a} sheet has no sideways scroll')
-                act('r17Tools')
+            tool('r17Breath');M.locator('.r17-back').click();ok(page.locator('.modal').count()==0 and state('meta.tab')=='health','the back button of a page tool returns to its page')
             shot('toolbox')
 
             # 1. Breathing-rate counter.
@@ -286,7 +290,7 @@ with tempfile.TemporaryDirectory() as td:
             # Pet switching: nothing of pet A leaks to pet B on the five pages or in the tools.
             switch(B)
             ok(page.locator('#screen [data-r17-home-pins]').count()==0,'pet B Home has no pinned notes')
-            page.locator('[data-tab=diary]').first.click();ok('里程碑' not in page.locator('#screen').inner_text(),'pet B memories have no pet A milestone')
+            page.locator('[data-tab=diary]').first.click();ok('第一次洗澡' not in page.locator('#screen').inner_text() and '第一次坐高鐵' not in page.locator('#screen').inner_text(),'pet B memories have no pet A milestone')
             page.locator('[data-tab=health]').first.click();ok(page.locator('#screen [data-r17-target]').count()==0 and '呼吸次數' not in page.locator('#screen').inner_text(),'pet B Health has no pet A target or records')
             page.locator('[data-tab=walk]').first.click();ok(page.locator('#screen [data-r17-goal]').count()==0,'pet B Activity has no goal')
             page.locator('[data-tab=fund]').first.click();fund=page.locator('#screen').inner_text();ok('US$' in fund and 'NT$' not in fund,'pet B Fund shows only USD')
@@ -299,22 +303,22 @@ with tempfile.TemporaryDirectory() as td:
             switch(A);page.locator('[data-tab=fund]').first.click();fund=page.locator('#screen').inner_text();ok('NT$' in fund and 'US$' not in fund,'pet A Fund shows only TWD')
             page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-r17-home-pins]').count()==1,'pet A pinned notes return after switching back')
 
-            # 15. Export and import.
-            tool('r17Port');ok('聯絡人 2 筆、1 隻毛孩' in M.locator('[data-r17-port-count]').inner_text(),'export sheet counts the data')
-            act('r17Export');link=M.locator('[data-r17-download]')
+            # 15. Export and import: one combined sheet for the toolbox and the notebook lists (more cases in claude_round18_cases.py).
+            tool('r18Port');ok('聯絡人 2 筆' in M.locator('[data-r18-port-count]').inner_text(),'export sheet counts the contacts')
+            act('r18Export');link=M.locator('[data-r18-download]')
             ok(link.get_attribute('href').startswith('blob:') and re.fullmatch(r'pawdays-toolbox-\d{8}\.json',link.get_attribute('download')),'a real download link is offered')
-            exported=page.evaluate("async()=>await (await fetch(document.querySelector('[data-r17-download]').href)).text()")
-            data=json.loads(exported)
-            ok(data['schema']=='pawdays-toolbox' and len(data['contacts'])==2 and data['pets'][A]['name']=='假資料麻糬' and data['pets'][A]['goalMin']==40 and B not in data['pets'],'export file holds contacts and pet A lists only')
+            data=json.loads(page.evaluate("async()=>await (await fetch(document.querySelector('[data-r18-download]').href)).text()"))
+            ok(data['schema']=='pawdays-toolbox' and data['version']==2 and len(data['contacts'])==2 and data['pets'][A]['name']=='假資料麻糬' and data['pets'][A]['goalMin']==40 and B not in data['pets'],'export file holds contacts and pet A lists only')
             before=state("localStorage.getItem(R17_PREFIX+r17Scope())")
-            bad=t/'bad.json';bad.write_text('not json');M.locator('[data-r17-import]').set_input_files(str(bad));page.wait_for_function("document.getElementById('toast').textContent.includes('讀不懂')")
-            wrong=t/'wrong.json';wrong.write_text(json.dumps({'schema':'other','version':1,'pets':{}}));M.locator('[data-r17-import]').set_input_files(str(wrong));page.wait_for_function("document.getElementById('toast').textContent.includes('不是 PawDays 工具箱匯出檔')")
+            bad=t/'bad.json';bad.write_text('not json');M.locator('[data-r18-import]').set_input_files(str(bad));page.wait_for_function("document.getElementById('toast').textContent.includes('讀不懂')")
+            wrong=t/'wrong.json';wrong.write_text(json.dumps({'schema':'other','version':1,'pets':{}}));M.locator('[data-r18-import]').set_input_files(str(wrong));page.wait_for_function("document.getElementById('toast').textContent.includes('不是 PawDays 清單匯出檔')")
             ok(state("localStorage.getItem(R17_PREFIX+r17Scope())")==before,'bad files change nothing')
-            page.evaluate("localStorage.removeItem(R17_PREFIX+r17Scope());render()");ok(page.locator('#screen [data-r17-home-pins]').count()==0,'device data cleared for the import test')
-            extra=json.loads(exported);extra['pets']['unknown-pet-id']={'name':'不存在的毛孩','pins':[{'id':'x','text':'不該匯入'}]};extra['contacts'].append({'id':'bad','name':'<img src=x onerror=alert(1)>','phone':'drop table'})
-            good=t/'good.json';good.write_text(json.dumps(extra));tool('r17Port');M.locator('[data-r17-import]').set_input_files(str(good));page.wait_for_selector('.modal [data-action=r17ImportAsk]')
-            ok('聯絡人 2 筆' in M.locator('[data-r17-import-preview]').inner_text() and '假資料麻糬' in M.locator('[data-r17-import-preview]').inner_text() and '略過 1 隻' in M.locator('[data-r17-import-preview]').inner_text(),'import preview lists matches and skips')
-            ok(state("localStorage.getItem(R17_PREFIX+r17Scope())") is None,'preview does not write');act('r17ImportAsk');ok(M.locator('[data-r17-confirm]').count()==1,'import asks before replacing');act('r17ImportNow')
+            page.evaluate("localStorage.removeItem(R17_PREFIX+r17Scope());render()");page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-r17-home-pins]').count()==0,'device data cleared for the import test')
+            # An export made before the two exports were merged (version 1) must still import.
+            old={'schema':'pawdays-toolbox','version':1,'exported_on':data['exported_on'],'contacts':data['contacts']+[{'id':'bad','name':'<img src=x onerror=alert(1)>','phone':'drop table'}],'pets':{**data['pets'],'unknown-pet-id':{'name':'不存在的毛孩','pins':[{'id':'x','text':'不該匯入'}]}}}
+            good=t/'good.json';good.write_text(json.dumps(old));tool('r18Port');M.locator('[data-r18-import]').set_input_files(str(good));page.wait_for_selector('.modal [data-action=r18ImportAsk]')
+            pv=M.locator('[data-r18-import-preview]').inner_text();ok('聯絡人 2 筆' in pv and '假資料麻糬' in pv and '略過 1 隻' in pv,'import preview counts contacts, matching pets and skipped pets')
+            ok(state("localStorage.getItem(R17_PREFIX+r17Scope())") is None,'preview does not write');act('r18ImportAsk');ok(M.locator('[data-r18-confirm]').count()==1,'import asks before replacing');act('r18ImportNow')
             page.wait_for_function("r17Read().contacts.length===2")
             ok(state("JSON.stringify(r17Read())")==json.dumps(json.loads(before),ensure_ascii=False,separators=(',',':')),'import restores exactly the exported data')
             ok(state("Object.keys(r17Read().pets).length")==1,'unknown pets are not imported')
@@ -334,16 +338,15 @@ with tempfile.TemporaryDirectory() as td:
             cjk=re.compile('[㐀-鿿]')
             page.locator('#screen [data-action=r17Tools]').click();ok(not cjk.search(M.inner_text()),'English toolbox has no Chinese')
             for a in TOOLS:
-                page.locator(f'.modal .r17-tile[data-action={a}]').click()
+                tool(a)
                 body=M.inner_text() if a!='r17Contacts' else M.inner_text().replace('假資料動物醫院','').replace('假資料市測試路 1 號','').replace('假資料二十四小時醫院','').replace('動物醫院','')
                 ok(not cjk.search(body),f'English {a} sheet has no Chinese: '+''.join(cjk.findall(body))[:20])
                 ok(page.evaluate("(()=>{const m=document.querySelector('.modal');return m.scrollWidth<=m.clientWidth+1})()"),f'English {a} sheet has no sideways scroll')
-                act('r17Tools')
-            page.locator('.modal .r17-tile[data-action=r17Breath]').click();M.locator('[name=rate]').fill('30');submit('r17Breath')
+            tool('r17Breath');M.locator('[name=rate]').fill('30');submit('r17Breath')
             page.wait_for_function("meta.state.health_records.some(r=>r.note.startsWith('🫁 Breathing rate'))")
             ok(state("meta.state.health_records.find(r=>r.note.startsWith('🫁 Breathing rate')).note")=='🫁 Breathing rate | 30 breaths/min | Asleep','English record uses English wording')
             ok('30 breaths/min' in M.locator('[data-r17-history]').inner_text(),'English history parses the English record')
-            act('r17Tools');page.locator('.modal .r17-tile[data-action=r17Target]').click();M.locator('[name=target]').fill('0');submit('r17Target');ok('must be between' in ferr(),'English validation message')
+            tool('r17Target');M.locator('[name=target]').fill('0');submit('r17Target');ok('must be between' in ferr(),'English validation message')
             shot('english')
             switch(A);tool('r17Breath');ok('24 次／分鐘' in M.locator('[data-r17-history]').inner_text(),'Chinese records keep their original wording in English mode')
             tool('r17Trip');ok('零食' in M.locator('[data-r17-trip]').inner_text() and 'Treats' not in M.locator('[data-r17-trip]').inner_text(),'the owner’s Chinese list items are not machine-translated in English mode')
@@ -353,13 +356,12 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate("close()");page.evaluate("handleAction('appearance')");M.locator('select[name=appearance_mode]').select_option('dark');submit('appearance');page.evaluate("close()")
             page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();shot('dark-toolbox')
             for a in TOOLS:
-                page.locator(f'.modal .r17-tile[data-action={a}]').click()
+                tool(a)
                 small=page.evaluate("""()=>[...document.querySelectorAll('.modal button:not(.close),.modal a.button,.modal .r17-chip span,.modal input.input')].filter(e=>e.offsetParent&&!e.closest('[hidden]')).map(e=>[e.dataset.action||e.name||e.textContent.trim().slice(0,12),Math.round(e.getBoundingClientRect().height)]).filter(x=>x[1]<44)""")
                 ok(small==[],f'dark {a}: controls under 44px: {small}')
                 ok(M.locator('[data-quick-for]').count()==0,f'{a} has no unexplained −1/+1 stepper')
                 ok(page.evaluate("(()=>{const m=document.querySelector('.modal');return m.scrollWidth<=m.clientWidth+1&&document.documentElement.scrollWidth<=390})()"),f'dark {a} sheet fits 390px')
                 if a in('r17Contacts','r17Moods','r17Trip'): shot('dark-'+a)
-                act('r17Tools')
             ok(errors==[],'no page errors or unexpected dialogs: '+'; '.join(errors)[:300])
             browser.close()
     finally:
