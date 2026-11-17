@@ -9225,7 +9225,10 @@ const SUPP_GUIDE=[
 /* Adds one custom row to the diet batch list (Codex's OBS_BATCH_ROWS); its records are ordinary appetite observations with the supplement as food type. */
 if(typeof OBS_BATCH_ROWS==='object'&&Array.isArray(OBS_BATCH_ROWS.diet)&&!OBS_BATCH_ROWS.diet.some(r=>r.key==='supp')){const i=OBS_BATCH_ROWS.diet.findIndex(r=>r.key==='other');OBS_BATCH_ROWS.diet.splice(i<0?OBS_BATCH_ROWS.diet.length:i,0,{key:'supp',kind:'appetite',label:'🌿 保健品',custom:true})}
 function s28Species(){const s=currentPet()?.species;return s==='cat'||s==='dog'?s:'other'}
-function s28Btn([z,e],value){const n=uiCopy(z,e);return '<button type="button" class="chip-button" data-action="suppPick" data-id="'+esc(n)+'" aria-pressed="'+(value===n)+'">'+esc(n)+'</button>'}
+/* Owner 11/17 21:0x: in the diet sheet supplements are multi-select (tap again to untick); the supplies form keeps one name per item. */
+function s28Names(v){return [...new Set(String(v||'').split(/\s*[、,，]\s*/).map(x=>x.trim()).filter(Boolean))]}
+function s28Join(list){return list.join(uiCopy('、',', '))}
+function s28Btn([z,e],value){const n=uiCopy(z,e);return '<button type="button" class="chip-button" data-action="suppPick" data-id="'+esc(n)+'" aria-pressed="'+s28Names(value).includes(n)+'">'+esc(n)+'</button>'}
 function s28Cat([icon,z,e,needs],value){return '<section class="supp-cat"><h4>'+icon+' '+esc(uiCopy(z,e))+'</h4>'+needs.map(([a,b,items])=>'<div class="supp-need"><p class="supp-need-label">'+esc(uiCopy(a,b))+'</p><div class="supp-need-picks">'+items.map(x=>s28Btn(x,value)).join('')+'</div></div>').join('')+'</section>'}
 /* ⭐ 我的常用: names the owner typed (or picked from the long list) become buttons for this pet after saving; local to this device and account */
 const S28_MINE_MAX=8;
@@ -9237,23 +9240,27 @@ function s28Remember(pid,name){name=String(name||'').trim();if(!pid||!name||name
 function s28MineHtml(pid,value){const list=s28Mine(pid);if(!list.length)return '<div class="supp-mine-wrap" hidden></div>';
  return '<div class="supp-mine-wrap"><p class="supp-box-title">'+esc(uiCopy('⭐ 我的常用（自己填過的）','⭐ My usual (ones you typed)'))+'</p><div class="supp-mine" role="group" aria-label="'+esc(uiCopy('我的常用','My usual'))+'">'+
   list.map(n=>'<div class="supp-mine-item">'+s28Btn([n,n],value)+'<button type="button" class="chip-button supp-mine-del" data-action="suppForget" data-id="'+esc(n)+'" aria-label="'+esc(uiCopy('移除「'+n+'」','Remove “'+n+'”'))+'">×</button></div>').join('')+'</div></div>'}
-function s28Hint(box,v){const h=box?.querySelector('[data-supp-hint]');if(!h)return;const known=[...box.querySelectorAll('[data-action=suppPick]')].some(b=>b.dataset.id===v);
- h.hidden=!v||known;h.textContent=v&&!known?uiCopy('✨ 存檔後「'+v+'」會變成按鈕，下次點一下就好','✨ After saving, “'+v+'” becomes a button for next time'):''}
-function s28Box(cls,value){const sp=s28Species(),own=SUPP_SPECIES[sp],pid=currentPet()?.id||'';
- const title=sp==='cat'?uiCopy('🐱 貓咪常用（點一下填入，再點取消）','🐱 Popular for cats (tap to fill, tap again to clear)'):sp==='dog'?uiCopy('🐶 狗狗常用（點一下填入，再點取消）','🐶 Popular for dogs (tap to fill, tap again to clear)'):uiCopy('常見保健品（點一下填入，再點取消）','Common supplements (tap to fill, tap again to clear)');
+function s28Hint(box,v){const h=box?.querySelector('[data-supp-hint]');if(!h)return;const ids=[...box.querySelectorAll('[data-action=suppPick]')].map(b=>b.dataset.id),multi=!box.classList.contains('sup-supp'),names=multi?s28Names(v):(v?[v]:[]),fresh=names.filter(n=>!ids.includes(n));
+ h.hidden=!fresh.length;h.textContent=fresh.length?uiCopy('✨ 存檔後「'+fresh.join('、')+'」會變成按鈕，下次點一下就好','✨ After saving, “'+fresh.join(', ')+'” becomes a button for next time'):''}
+function s28Box(cls,value){const sp=s28Species(),own=SUPP_SPECIES[sp],pid=currentPet()?.id||'',multi=cls!=='sup-supp';
+ const how=multi?uiCopy('可以複選，再點一下取消','pick several; tap again to untick'):uiCopy('點一下填入，再點取消','tap to fill, tap again to clear');
+ const title=sp==='cat'?uiCopy('🐱 貓咪常用（'+how+'）','🐱 Popular for cats ('+how+')'):sp==='dog'?uiCopy('🐶 狗狗常用（'+how+'）','🐶 Popular for dogs ('+how+')'):uiCopy('常見保健品（'+how+'）','Common supplements ('+how+')');
  return '<div class="supp-box '+cls+'" data-supp-box data-species="'+sp+'" data-pet="'+esc(pid)+'"><p class="caption supp-hint" data-supp-hint aria-live="polite" hidden></p>'+s28MineHtml(pid,value)+'<p class="supp-box-title">'+esc(title)+'</p>'+
   '<div class="supp-picks supp-quick" role="group" aria-label="'+esc(title)+'">'+SUPP_QUICK[sp].map(x=>s28Btn(x,value)).join('')+'</div>'+
   '<details class="supp-guide"><summary>'+esc(uiCopy('依用途找：口腔、腸胃、關節、皮毛、眼睛、免疫、心血管','Browse by purpose: mouth, gut, joints, coat, eyes, immunity, heart'))+'</summary>'+
   '<p class="caption supp-note">'+esc(uiCopy('網友分享整理，只是幫你快速填名稱，不是醫療建議。要不要吃、吃多少，請先問獸醫；有不舒服請先就醫。','Tidied from what other owners share. It only fills in a name and is not medical advice. Ask your vet whether and how much to give, and see a vet first if your pet seems unwell.'))+'</p>'+
   (own?s28Cat(own,value):'')+SUPP_GUIDE.map(c=>s28Cat(c,value)).join('')+'</details></div>'}
-function s28Sync(box,v){box?.querySelectorAll('[data-action=suppPick]').forEach(b=>b.setAttribute('aria-pressed',String(!!v&&b.dataset.id===v)));s28Hint(box,v)}
+function s28Sync(box,v){const multi=!box?.classList.contains('sup-supp'),names=multi?s28Names(v):[v];box?.querySelectorAll('[data-action=suppPick]').forEach(b=>b.setAttribute('aria-pressed',String(!!v&&names.includes(b.dataset.id))));s28Hint(box,v)}
 function s28Paint(){const row=document.querySelector('.modal form[data-form=observationBatch] [data-batch-row=supp]');if(!row||row.querySelector('[data-supp-box]'))return;const inp=row.querySelector('input[name=food_supp]');if(!inp)return;
  inp.placeholder=uiCopy('保健品名稱（可略過），例如 益生菌','Supplement name (optional), e.g. probiotics');inp.setAttribute('aria-label',uiCopy('保健品名稱（可略過）','Supplement name (optional)'));inp.insertAdjacentHTML('afterend',s28Box('batch-supp',inp.value.trim()));
  inp.addEventListener('input',()=>s28Sync(row.querySelector('[data-supp-box]'),inp.value.trim()))}
 const s28BasePaint=b13Paint;b13Paint=function(root){s28BasePaint(root);try{s28Paint()}catch(e){insightReport(e)}};
 const s28BaseAction=handleAction;handleAction=async function(action,id,...rest){
  if(action==='suppPick'){const box=document.querySelector('.modal [data-supp-box]'),n=String(id||'');if(!box||!n)return;const f=box.closest('form'),sup=f?.dataset.form==='supply';
-  const inp=sup?f.elements.name:box.closest('[data-batch-row]')?.querySelector('input[name=food_supp]');if(!inp)return;const on=inp.value.trim()!==n;inp.value=on?n:'';
+  const inp=sup?f.elements.name:box.closest('[data-batch-row]')?.querySelector('input[name=food_supp]');if(!inp)return;let on;
+  if(sup){on=inp.value.trim()!==n;inp.value=on?n:''}
+  else{const list=s28Names(inp.value);on=!list.includes(n);const next=on?[...list,n]:list.filter(x=>x!==n),joined=s28Join(next);
+   if(joined.length>(Number(inp.maxLength)>0?inp.maxLength:80)){toast(uiCopy('保健品名稱太長，最多 80 個字；請先取消一項','Too many names (80 characters max); untick one first'),'warning');return}inp.value=joined}
   if(sup&&on){f.elements.kind.value='supp';f.elements.days.value='30'}s28Sync(box,inp.value.trim());
   /* a pick from the long list folds it back up so the filled field is in view */
   const g=box.querySelector('details.supp-guide');if(on&&g?.open&&g.querySelector('[data-id="'+CSS.escape(n)+'"]')){g.open=false;inp.scrollIntoView?.({block:'nearest'})}return}
@@ -9261,7 +9268,7 @@ const s28BaseAction=handleAction;handleAction=async function(action,id,...rest){
   const f=box.closest('form'),inp=f?.dataset.form==='supply'?f.elements.name:box.closest('[data-batch-row]')?.querySelector('input[name=food_supp]'),v=inp?.value.trim()||'';
   box.querySelector('.supp-mine-wrap').outerHTML=s28MineHtml(pid,v);s28Sync(box,v);toast(uiCopy('已移除「'+n+'」按鈕','Removed “'+n+'”'),'success');return}
  if(action==='observationBatchSave'){const f=document.querySelector('.modal form[data-form=observationBatch]'),inp=f?.elements.food_supp;if(inp&&f.elements.st_supp?.value&&!inp.value.trim())inp.value=uiCopy('保健品','Supplement')
-  const name=inp&&f.elements.st_supp?.value?inp.value.trim():'',pid=currentPet()?.id;const r=await s28BaseAction(action,id,...rest);if(name&&!document.querySelector('.modal form[data-form=observationBatch]'))s28Remember(pid,name);return r}
+  const name=inp&&f.elements.st_supp?.value?inp.value.trim():'',pid=currentPet()?.id;const r=await s28BaseAction(action,id,...rest);if(name&&!document.querySelector('.modal form[data-form=observationBatch]'))for(const n of s28Names(name))s28Remember(pid,n);return r}
  return s28BaseAction(action,id,...rest)};
 const s28BaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){const sup=form?.dataset?.form==='supply'&&form.elements.kind?.value==='supp',name=sup?form.elements.name.value.trim():'',pid=form?.dataset?.pet;
  const r=await s28BaseSubmit(form,submitter);if(name&&!form.isConnected)s28Remember(pid,name);return r};
@@ -14770,17 +14777,17 @@ function r17ItemForm(ref){
  const [kind,id]=r17ItemRef(ref),pet=r17NeedPet(),x=r17List(r17PetView(pet),kind).find(i=>i.id===id),cfg=R17_LISTS[kind];if(!x)return r17ListSheet(kind);const asking=r17Live.confirm===ref;if(!asking)r17Live.confirm='';
  return r17Modal(r17T('編輯項目','Edit item'),'<form data-form="r17Item"><input type="hidden" name="ref" value="'+esc(ref)+'"><label class="field">'+esc(r17T('內容','Text'))+'</label><input class="input" name="text" maxlength="'+cfg.len+'" value="'+esc(x[cfg.key])+'" autocomplete="off">'+
   (kind==='tricks'?'<p class="field">'+esc(r17T('進度','Progress'))+'</p><div class="r17-chips" role="radiogroup"><label class="r17-chip"><input type="radio" name="status" value="learning"'+(x.status==='done'?'':' checked')+'><span>📖 '+esc(r17T('學習中','Learning'))+'</span></label><label class="r17-chip"><input type="radio" name="status" value="done"'+(x.status==='done'?' checked':'')+'><span>🎓 '+esc(r17T('已學會','Learned'))+'</span></label></div><label class="field">'+esc(r17T('練習次數','Sessions'))+'</label><input class="input" name="count" inputmode="numeric" data-no-quick maxlength="5" value="'+x.count+'" autocomplete="off">':'')+
-  '<button type="submit" class="button wide">'+esc(r17T('儲存','Save'))+'</button></form>'+
+  /* Owner 11/17 21:0x: back on the left, save on the right, side by side. */
+  '<div class="r17-pair r17-save-row">'+(r17Live.from==='home'?'<button type="button" class="button outline" data-action="r17ItemBack" data-id="home">← '+esc(r17T('回首頁','Back to Home'))+'</button>':'<button type="button" class="button outline" data-action="r17ItemBack" data-id="'+esc(kind)+'">← '+esc(r17T('回清單','Back to the list'))+'</button>')+'<button type="submit" class="button">'+esc(r17T('儲存','Save'))+'</button></div></form>'+
   (kind==='pins'&&r17List(r17PetView(pet),kind)[0]!==undefined&&r17List(r17PetView(pet),kind)[0].id!==id?'<button type="button" class="button outline wide" data-action="r17PinTop" data-id="'+esc(ref)+'">⬆️ '+esc(r17T('移到最上面','Move to the top'))+'</button>':'')+
-  (asking?'<div class="card-note" role="alert" data-r17-confirm>'+esc(r17T('確定刪除「'+x[cfg.key]+'」？刪除後無法復原。','Delete “'+x[cfg.key]+'”? This cannot be undone.'))+'</div><button type="button" class="button danger wide" data-action="r17ItemDelNow" data-id="'+esc(ref)+'">'+esc(r17T('確定刪除','Yes, delete'))+'</button>':'<button type="button" class="button outline wide r17-del" data-action="r17ItemDelAsk" data-id="'+esc(ref)+'">'+esc(r17T('刪除這一項','Delete this item'))+'</button>')+
-  '<button type="button" class="button outline wide" data-action="r17ItemBack" data-id="'+esc(kind)+'">← '+esc(r17T('回清單','Back to the list'))+'</button>')}
+  (asking?'<div class="card-note" role="alert" data-r17-confirm>'+esc(r17T('確定刪除「'+x[cfg.key]+'」？刪除後無法復原。','Delete “'+x[cfg.key]+'”? This cannot be undone.'))+'</div><button type="button" class="button danger wide" data-action="r17ItemDelNow" data-id="'+esc(ref)+'">'+esc(r17T('確定刪除','Yes, delete'))+'</button>':'<button type="button" class="button outline wide r17-del" data-action="r17ItemDelAsk" data-id="'+esc(ref)+'">'+esc(r17T('刪除這一項','Delete this item'))+'</button>'))}
 function r17ItemSave(v){
  const [kind,id]=r17ItemRef(v.ref),pet=r17NeedPet(),d=r17Read(),list=r17List(r17PetData(d,pet),kind),x=list.find(i=>i.id===id),cfg=R17_LISTS[kind];if(!x)throw Error(r17T('找不到這一項，可能已經被刪除','This item no longer exists'));
  const value=r17Text(v.text,cfg.len,r17T('內容','the text'));if(list.some(i=>i!==x&&i[cfg.key]===value))throw Error(r17T('清單裡已經有「'+value+'」','“'+value+'” is already on the list'));
  if(kind==='tricks'){const count=r17Num(v.count===''?'0':v.count,0,99999,r17T('練習次數','Sessions'));const was=x.status;x.status=v.status==='done'?'done':'learning';x.count=count;x.learned=x.status==='done'?(was==='done'&&x.learned?x.learned:localDate()):null}
- x[cfg.key]=value;r17Save(d);toast(r17T('已儲存','Saved'),'success');return r17ListSheet(kind)}
+ x[cfg.key]=value;r17Save(d);toast(r17T('已儲存','Saved'),'success');if(r17Live.from==='home'){r17Live.from='';return close()}return r17ListSheet(kind)}
 function r17PinTop(ref){const [kind,id]=r17ItemRef(ref);if(kind!=='pins')return r17ListSheet(kind);const pet=r17NeedPet(),d=r17Read(),pd=r17PetData(d,pet),i=pd.pins.findIndex(x=>x.id===id);if(i>0){pd.pins.unshift(pd.pins.splice(i,1)[0]);r17Save(d);toast(r17T('已移到最上面','Moved to the top'),'success')}return r17ListSheet(kind)}
-function r17ItemDelNow(ref){const [kind,id]=r17ItemRef(ref);if(r17Live.confirm!==ref)return r17ListSheet(kind);const pet=r17NeedPet(),d=r17Read(),pd=r17PetData(d,pet);r17List(pd,kind);pd[kind]=pd[kind].filter(i=>i.id!==id);r17Live.confirm='';r17Save(d);toast(r17T('已刪除','Deleted'),'success');return r17ListSheet(kind)}
+function r17ItemDelNow(ref){const [kind,id]=r17ItemRef(ref);if(r17Live.confirm!==ref)return r17ListSheet(kind);const pet=r17NeedPet(),d=r17Read(),pd=r17PetData(d,pet);r17List(pd,kind);pd[kind]=pd[kind].filter(i=>i.id!==id);r17Live.confirm='';r17Save(d);toast(r17T('已刪除','Deleted'),'success');if(r17Live.from==='home'){r17Live.from='';return close()}return r17ListSheet(kind)}
 
 /* 13. Weekly activity goal. */
 function r17WeekMinutes(pet,today=localDate()){const from=r17Monday(today);return Math.round(meta.state.walk_sessions.filter(r=>r.pet_id===pet.id).reduce((n,r)=>{const d=localDate(new Date(r.started_at));return d>=from&&d<=today?n+Number(r.duration_seconds||0):n},0)/60)}
@@ -14813,15 +14820,18 @@ function r17Decorate(){
  const screen=document.getElementById('screen'),pet=currentPet();if(!screen||!pet)return;const pd=r17PetView(pet);
  if(meta.tab==='home'&&!screen.querySelector('[data-r17-home]')){
   const box=document.createElement('div');box.dataset.r17Home='';box.dataset.noTranslate='';box.className='r17-home';
-  box.innerHTML=(pd.pins.length?'<div class="r17-pins" data-r17-home-pins role="note">'+pd.pins.map(x=>'<span>📌 '+esc(x.text)+'</span>').join('')+'</div>':'')+'<button type="button" class="button outline wide" data-action="r17Tools">🧰 '+esc(r17T('照護工具箱','Care toolbox'))+'</button>';
-  const mc=screen.querySelector('[data-mc-home]'),anchor=screen.querySelector('.today-overview');if(mc)mc.after(box);else if(anchor)anchor.before(box);else screen.prepend(box)}
+  box.innerHTML='<button type="button" class="button outline wide" data-action="r17Tools">🧰 '+esc(r17T('照護工具箱','Care toolbox'))+'</button>';
+  const mc=screen.querySelector('[data-mc-home]'),anchor=screen.querySelector('.today-overview');if(mc)mc.after(box);else if(anchor)anchor.before(box);else screen.prepend(box);
+  /* Owner 11/17 21:0x: pinned notes sit at the very top of Home; tapping one opens it to edit, save or delete (two taps). */
+  if(pd.pins.length){const pins=document.createElement('div');pins.className='r17-pins';pins.dataset.r17HomePins='';pins.dataset.noTranslate='';pins.setAttribute('role','group');pins.setAttribute('aria-label',r17T('釘選備忘','Pinned notes'));
+   pins.innerHTML=pd.pins.map(x=>'<button type="button" class="r17-pin-btn" data-action="r17PinHome" data-id="pins:'+esc(x.id)+'"><span class="r17-pin-main">📌 '+esc(x.text)+'</span><span class="r17-pin-edit" aria-hidden="true">'+esc(r17T('編輯 ›','Edit ›'))+'</span></button>').join('');screen.prepend(pins)}}
  if(meta.tab==='walk'&&pd.goalMin&&!isMemorialPet(pet)&&!screen.querySelector('[data-r17-goal]')){const box=document.createElement('div');box.dataset.r17Goal='';box.dataset.noTranslate='';box.innerHTML=r17GoalBar(pet,pd.goalMin);r17Place(screen,box)}
  if(meta.tab==='health'&&pd.targetKg&&!isMemorialPet(pet)&&!screen.querySelector('[data-r17-target]')){const box=document.createElement('div');box.dataset.r17Target='';box.dataset.noTranslate='';box.className='r17-target';box.setAttribute('role','note');box.textContent='🧭 '+r17TargetLine(pet,pd.targetKg);r17Place(screen,box)}
 }
 function r17Place(screen,box){const first=screen.firstElementChild;if(first)first.after(box);else screen.append(box)}
 function r17Styles(){
  if(document.getElementById('r17-style'))return;const s=document.createElement('style');s.id='r17-style';
- s.textContent='.r17-home{margin:10px 0;display:grid;gap:8px}.r17-home .button{margin:0}.r17-pins{display:grid;gap:4px;padding:10px 12px;border-radius:14px;background:var(--paper,var(--bg));color:var(--ink);border:1px solid var(--line);font-weight:600;overflow-wrap:anywhere}'+
+ s.textContent='.r17-home{margin:10px 0;display:grid;gap:8px}.r17-home .button{margin:0}.r17-pins{display:grid;gap:6px;margin:0 0 12px}.r17-pin-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);border-left:6px solid #c0392b;background:var(--paper,var(--bg));color:var(--ink);font:inherit;font-size:17px;font-weight:800;text-align:left;cursor:pointer}.r17-pin-main{flex:1;min-width:0;overflow-wrap:anywhere}.r17-pin-edit{flex:none;font-size:14px;font-weight:700;color:var(--muted,#6b6b6b)}.r17-pin-btn:focus-visible{outline:3px solid var(--green);outline-offset:2px}.r17-save-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}.r17-save-row>.button{margin:0!important;min-height:48px;width:100%;align-self:stretch}:root:root .r17-del{color:var(--danger)!important;border-color:var(--danger)!important}'+
   '.r17-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:10px 0}.r17-tiles .r17-tile{grid-column:span 2}.r17-tiles .r17-tile:last-child:nth-child(3n+2),.r17-tiles .r17-tile:nth-last-child(2):nth-child(3n+1){grid-column:span 3}.r17-tiles .r17-tile:last-child:nth-child(3n+1){grid-column:span 6}.r17-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper,var(--bg));color:var(--ink);font:inherit;cursor:pointer}.r17-tile-icon{font-size:26px;line-height:1}.r17-tile-text{font-size:13px;font-weight:700;line-height:1.25;text-align:center;overflow-wrap:anywhere}.r17-tile:focus-visible,.r17-tap:focus-visible,.r17-tick:focus-visible,.r17-cal-day.has:focus-visible{outline:3px solid var(--green);outline-offset:2px}'+
   '.r17-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:10px 0}.r17-seg button{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper,var(--bg));color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:6px 4px}.r17-seg button.on{background:var(--action-bg,var(--green));border-color:var(--action-bg,var(--green));color:var(--action-ink,#fff)}'+
   '.r17-tap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:150px;margin:8px 0;border-radius:20px;border:2px solid var(--green);background:var(--paper,var(--bg));color:var(--ink);font:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}.r17-tap strong{font-size:52px;line-height:1;font-variant-numeric:tabular-nums}.r17-tap span{font-size:14px;font-weight:700;padding:0 10px;text-align:center}.r17-tap[data-done]{border-style:dashed}'+
@@ -14843,7 +14853,7 @@ const R17_ACTIONS={r17Tools:()=>r17Tools(),r17Breath:()=>r17BreathSheet(),r17Bre
  r17Contacts:()=>{r17Live.confirm='';return r17ContactsSheet()},r17ContactEdit:id=>{r17Live.confirm='';return r17ContactForm(id||'')},r17ContactFromProfile:()=>r17ContactFromProfile(),r17ContactCopy:id=>r17ContactCopy(id),r17ContactsCopyAll:()=>r17ContactsCopyAll(),r17OnDayCopy:()=>r17OnDayCopy(),r17TripPreset:id=>r17TripPreset(id),r17PinTop:ref=>r17PinTop(ref),
  r17ContactDelAsk:id=>{r17Live.confirm='contact:'+id;return r17ContactForm(id)},r17ContactDelNow:id=>r17ContactDelNow(id),
  r17Trip:()=>r17TripSheet(),r17TripToggle:id=>r17TripToggle(id),r17TripReset:()=>r17TripReset(),r17Tricks:()=>r17TricksSheet(),r17TrickPractice:id=>r17TrickPractice(id),r17TrickPreset:id=>r17AddItem('tricks',id),r17Pins:()=>r17PinsSheet(),
- r17ItemEdit:ref=>{r17Live.confirm='';return r17ItemForm(ref)},r17ItemDelAsk:ref=>{r17Live.confirm=ref;return r17ItemForm(ref)},r17ItemDelNow:ref=>r17ItemDelNow(ref),r17ItemBack:kind=>{r17Live.confirm='';return r17ListSheet(kind)},
+ r17ItemEdit:ref=>{r17Live.confirm='';r17Live.from='';return r17ItemForm(ref)},r17PinHome:ref=>{r17Live.confirm='';r17Live.from='home';return r17ItemForm(ref)},r17ItemDelAsk:ref=>{r17Live.confirm=ref;return r17ItemForm(ref)},r17ItemDelNow:ref=>r17ItemDelNow(ref),r17ItemBack:kind=>{r17Live.confirm='';if(kind==='home'){r17Live.from='';return close()}r17Live.from='';return r17ListSheet(kind)},
  r17Goal:()=>r17GoalSheet(),r17GoalClear:()=>r17GoalClear(),r17Target:()=>r17TargetSheet(),r17TargetClear:()=>r17TargetClear()};
 const R17_FORMS={r17Breath:v=>r17BreathSave(v),r17Episode:v=>r17EpisodeSave(v),r17Heat:v=>r17HeatSave(v),r17Mile:v=>r17MileSave(v),r17Hold:v=>r17HoldSave(v),r17Contact:v=>r17ContactSave(v),
  r17Add:v=>r17AddItem(String(v.kind||''),v.text),r17Item:v=>r17ItemSave(v),r17Goal:v=>r17GoalSave(v),r17Target:v=>r17TargetSave(v)};
@@ -15503,9 +15513,10 @@ supRow=function(s){let html=r21BaseRow(s);const o=r21Of(s),p=currentPet(),cur=pe
   lines.push('<p class="caption r21-line r21-open" data-r21-open="'+st+'">'+({expired:'⛔ ',soon:'⚠️ ',ok:'🥫 '}[st])+esc(ol<0?r21T('已超過開封後保存期限 '+(-ol)+' 天（'+until+'）','Past the after-opening date by '+(-ol)+(-ol===1?' day':' days')+' ('+until+')'):r21T('開封後請在 '+until+' 前用完（'+(ol===0?'今天':'還有 '+ol+' 天')+'）','Use within the after-opening period: by '+until+' ('+(ol===0?'today':ol+(ol===1?' day':' days')+' left')+')'))+'</p>')}
  const priced=r21PricedBuys(s),last=o.buys.at(-1);
  if(last){const where=last.shop?r21T('在 ','at '):'';lines.push('<p class="caption r21-line" data-r21-last>🧾 '+esc(r21T('上次購買 '+last.on+'：'+r21Packs(last.qty),'Last bought '+last.on+': '+r21Packs(last.qty)))+(last.price!==null?' · '+esc(formatMoney(last.price,cur)):'')+(last.shop?' · '+esc(where)+'<span data-no-translate>'+esc(last.shop)+'</span>':'')+'</p>')}
- /* C-R21-F14: compare the unit price of the last two priced purchases; neutral colour (a price is not a deposit or a spend). */
+ /* C-R21-F14: compare the unit price of the last two priced purchases. Owner 11/17 21:0x: colour it — dearer means more
+   spending, so ▲ is red (money-neg); cheaper is green (money-pos); the same price keeps the text colour. */
  if(priced.length>=2){const a=r21Unit(priced.at(-2)),b=r21Unit(priced.at(-1)),d=b-a;
-  lines.push('<p class="caption r21-line" data-r21-trend="'+(d>0?'up':d<0?'down':'same')+'">'+esc(d===0?r21T('每包價格和上次一樣（'+formatMoney(b,cur)+'）','Same price per pack as last time ('+formatMoney(b,cur)+')'):d>0?r21T('▲ 每包比上次多 '+formatMoney(d,cur)+'（'+formatMoney(a,cur)+' → '+formatMoney(b,cur)+'）','▲ '+formatMoney(d,cur)+' more per pack than last time ('+formatMoney(a,cur)+' → '+formatMoney(b,cur)+')'):r21T('▼ 每包比上次少 '+formatMoney(-d,cur)+'（'+formatMoney(a,cur)+' → '+formatMoney(b,cur)+'）','▼ '+formatMoney(-d,cur)+' less per pack than last time ('+formatMoney(a,cur)+' → '+formatMoney(b,cur)+')'))+'</p>')}
+  lines.push('<p class="caption r21-line'+(d>0?' money-neg':d<0?' money-pos':'')+'" data-r21-trend="'+(d>0?'up':d<0?'down':'same')+'">'+esc(d===0?r21T('每包價格和上次一樣（'+formatMoney(b,cur)+'）','Same price per pack as last time ('+formatMoney(b,cur)+')'):d>0?r21T('▲ 每包比上次多 '+formatMoney(d,cur)+'（'+formatMoney(a,cur)+' → '+formatMoney(b,cur)+'）','▲ '+formatMoney(d,cur)+' more per pack than last time ('+formatMoney(a,cur)+' → '+formatMoney(b,cur)+')'):r21T('▼ 每包比上次少 '+formatMoney(-d,cur)+'（'+formatMoney(a,cur)+' → '+formatMoney(b,cur)+'）','▼ '+formatMoney(-d,cur)+' less per pack than last time ('+formatMoney(a,cur)+' → '+formatMoney(b,cur)+')'))+'</p>')}
  const y=r21Year(s);
  if(y.count){const days=supLearned(s)||s.days,lastPriced=priced.at(-1),per=lastPriced?r21Unit(lastPriced)/days:null;
   lines.push('<p class="caption r21-line" data-r21-year>📆 '+esc(r21T('過去一年記了 '+y.count+' 次購買、共 '+r21Packs(y.packs),'Past year: '+y.count+(y.count===1?' purchase':' purchases')+', '+r21Packs(y.packs)))+(y.priced?esc(r21T('；有填價格的合計 '+formatMoney(y.total,cur),'; priced ones total '+formatMoney(y.total,cur))):'')+
@@ -15623,6 +15634,26 @@ supplyCopy=async function(){const p=currentPet(),due=supAttention(p).sort((a,b)=
  try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(uiCopy('已複製購物清單','Shopping list copied'),'success')}
  catch{modal(uiCopy('購物清單','Shopping list'),'<p class="caption">'+esc(uiCopy('這個瀏覽器不能自動複製，請長按下方文字複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="8" data-sup-copy>'+esc(text)+'</textarea>');document.querySelector('[data-sup-copy]')?.select()}};
 
+/* Owner 11/17 21:0x, every sheet: the back / cancel button on the left, save on the right.
+   Runs after a sheet is drawn (and when it changes) and only reorders buttons that already sit side by side in one row,
+   so no form's own code or field changes; a stacked full-width save + back pair becomes one row of two. */
+const R21_BACK=/^(?:[←‹<]\s*)?(?:返回|回|取消|上一步|關閉|先不要|back\b|cancel\b|close\b|not now\b)/i;
+function r21IsSave(b){return !!b&&b.tagName==='BUTTON'&&!b.hidden&&(b.type==='submit')&&!!b.closest('form')}
+function r21IsBack(b){return !!b&&b.tagName==='BUTTON'&&b.type!=='submit'&&!b.hidden&&!b.classList.contains('danger')&&!/danger|del/i.test(b.className+' '+(b.dataset.action||''))&&(b.dataset.action==='close'||R21_BACK.test((b.textContent||'').trim()))}
+function r21SaveRight(root){if(!root)return;
+ for(const save of root.querySelectorAll('button[type=submit]')){if(!r21IsSave(save))continue;const row=save.parentElement;if(!row||row.dataset.r21Fixed==='1')continue;
+  const kids=[...row.children].filter(e=>e.tagName==='BUTTON'&&!e.hidden);const backs=kids.filter(r21IsBack);if(!backs.length)continue;
+  const back=backs[backs.length-1];
+  if(save.compareDocumentPosition(back)&Node.DOCUMENT_POSITION_FOLLOWING)back.after(save);
+  /* stacked full-width pair (both .wide, next to each other): show them as one row of two */
+  if(save.previousElementSibling===back&&save.classList.contains('wide')&&back.classList.contains('wide')&&!row.classList.contains('r21-pair')){
+   const pair=document.createElement('div');pair.className='r21-pair';pair.dataset.r21Fixed='1';back.before(pair);pair.append(back,save)}}}
+let r21Queued=false;
+function r21QueueOrder(){if(r21Queued)return;r21Queued=true;queueMicrotask(()=>{r21Queued=false;try{r21SaveRight(document.querySelector('.modal'))}catch(e){r21Report(e)}})}
+const r21BaseModal=modal;
+modal=function(...args){const r=r21BaseModal.apply(this,args);try{r21SaveRight(document.querySelector('.modal'))}catch(e){r21Report(e)}return r};
+try{new MutationObserver(list=>{if(document.querySelector('.modal')&&list.some(m=>m.target.closest?.('.modal')||[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.modal')||n.querySelector?.('.modal')))))r21QueueOrder()}).observe(document.body,{childList:true,subtree:true})}catch(e){r21Report(e)}
+
 const R21_ACTIONS={r21Buy:id=>r21BuySheet(id),r21Undo:(id,btn)=>r21Undo(id,btn),r21SupDel:(id,btn)=>r21Delete(id,btn),r21CopyPack:id=>r21CopyPack(id)};
 const r21BaseAction=handleAction,r21BaseHandleSubmit=handleSubmit;
 handleAction=async function(action,id,...rest){if(Object.hasOwn(R21_ACTIONS,action)){const btn=document.querySelector('.modal [data-action="'+action+'"][data-id="'+CSS.escape(String(id??''))+'"]');return R21_ACTIONS[action](id,btn)}return r21BaseAction(action,id,...rest)};
@@ -15633,6 +15664,7 @@ handleSubmit=async function(form,submitter=null){if(form?.dataset?.form==='r21Bu
  '.sup-pill[data-state=paused]{background:transparent;color:var(--ink);border:1.5px solid var(--line,currentColor)}.sup-item[data-r21-paused]{opacity:.82}.sup-item[data-r21-paused] .sup-bar{display:none}'+
  '.r21-open-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.r21-open-chips>.chip{width:100%;margin:0;justify-content:center;text-align:center;white-space:nowrap;min-height:44px}'+
  '.r21-danger{margin:22px 0 10px}:root:root .r21-danger .r21-del{color:var(--danger)!important;border-color:var(--danger)!important;min-height:44px}:root:root .r21-danger .r21-del[data-confirm]{background:var(--danger)!important;color:#fff!important}'+
+ '.r21-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.r21-pair>.button{width:100%;margin:0!important;min-height:48px;align-self:stretch}'+
  '.r21-hist{display:grid;gap:2px;margin:4px 0 10px}.r21-hist p{margin:0;overflow-wrap:anywhere}[data-r21-sheet] .wide{margin-top:8px}[data-r21-copy]{width:100%;font-size:16px}';
  document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 21 */

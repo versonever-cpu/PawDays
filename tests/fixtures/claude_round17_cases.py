@@ -267,7 +267,7 @@ with tempfile.TemporaryDirectory() as td:
             ok(M.locator('form[data-form=r17Add]').count()==0 and '上限' in M.inner_text(),'fourth pinned note is not offered')
             pid3=state("r17Read().pets[meta.currentPet].pins[2].id");act('r17ItemEdit','pins:'+pid3);act('r17ItemDelAsk');act('r17ItemDelNow');page.wait_for_function("r17Read().pets[meta.currentPet].pins.length===2")
             page.evaluate("close()");page.locator('[data-tab=home]').first.click()
-            ok(page.locator('#screen [data-r17-home-pins]').inner_text().split('\n')==['📌 不能吃雞肉','📌 怕打雷'],'pinned notes show on Home')
+            ok([x.strip() for x in page.locator('#screen [data-r17-home-pins] .r17-pin-main').all_inner_texts()]==['📌 不能吃雞肉','📌 怕打雷'],'pinned notes show on Home')
             shot('home-pins')
 
             # 13. Weekly activity goal.
@@ -354,7 +354,7 @@ with tempfile.TemporaryDirectory() as td:
             shot('english')
             switch(A);tool('r17Breath');ok('24 次／分鐘' in M.locator('[data-r17-history]').inner_text(),'Chinese records keep their original wording in English mode')
             tool('r17Trip');ok('零食' in M.locator('[data-r17-trip]').inner_text() and 'Treats' not in M.locator('[data-r17-trip]').inner_text(),'the owner’s Chinese list items are not machine-translated in English mode')
-            page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-r17-home-pins]').inner_text().split('\n')==['📌 不能吃雞肉','📌 怕打雷'],'pinned notes keep the owner’s wording in English mode')
+            page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok([x.strip() for x in page.locator('#screen [data-r17-home-pins] .r17-pin-main').all_inner_texts()]==['📌 不能吃雞肉','📌 怕打雷'],'pinned notes keep the owner’s wording in English mode')
 
             # Dark appearance: every sheet stays within 390px and every new control is at least 44px tall.
             page.evaluate("close()");page.evaluate("handleAction('appearance')");M.locator('select[name=appearance_mode]').select_option('dark');submit('appearance');page.evaluate("close()")

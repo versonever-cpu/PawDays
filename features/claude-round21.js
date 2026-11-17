@@ -69,9 +69,10 @@ supRow=function(s){let html=r21BaseRow(s);const o=r21Of(s),p=currentPet(),cur=pe
   lines.push('<p class="caption r21-line r21-open" data-r21-open="'+st+'">'+({expired:'⛔ ',soon:'⚠️ ',ok:'🥫 '}[st])+esc(ol<0?r21T('已超過開封後保存期限 '+(-ol)+' 天（'+until+'）','Past the after-opening date by '+(-ol)+(-ol===1?' day':' days')+' ('+until+')'):r21T('開封後請在 '+until+' 前用完（'+(ol===0?'今天':'還有 '+ol+' 天')+'）','Use within the after-opening period: by '+until+' ('+(ol===0?'today':ol+(ol===1?' day':' days')+' left')+')'))+'</p>')}
  const priced=r21PricedBuys(s),last=o.buys.at(-1);
  if(last){const where=last.shop?r21T('在 ','at '):'';lines.push('<p class="caption r21-line" data-r21-last>🧾 '+esc(r21T('上次購買 '+last.on+'：'+r21Packs(last.qty),'Last bought '+last.on+': '+r21Packs(last.qty)))+(last.price!==null?' · '+esc(formatMoney(last.price,cur)):'')+(last.shop?' · '+esc(where)+'<span data-no-translate>'+esc(last.shop)+'</span>':'')+'</p>')}
- /* C-R21-F14: compare the unit price of the last two priced purchases; neutral colour (a price is not a deposit or a spend). */
+ /* C-R21-F14: compare the unit price of the last two priced purchases. Owner 11/17 21:0x: colour it — dearer means more
+   spending, so ▲ is red (money-neg); cheaper is green (money-pos); the same price keeps the text colour. */
  if(priced.length>=2){const a=r21Unit(priced.at(-2)),b=r21Unit(priced.at(-1)),d=b-a;
-  lines.push('<p class="caption r21-line" data-r21-trend="'+(d>0?'up':d<0?'down':'same')+'">'+esc(d===0?r21T('每包價格和上次一樣（'+formatMoney(b,cur)+'）','Same price per pack as last time ('+formatMoney(b,cur)+')'):d>0?r21T('▲ 每包比上次多 '+formatMoney(d,cur)+'（'+formatMoney(a,cur)+' → '+formatMoney(b,cur)+'）','▲ '+formatMoney(d,cur)+' more per pack than last time ('+formatMoney(a,cur)+' → '+formatMoney(b,cur)+')'):r21T('▼ 每包比上次少 '+formatMoney(-d,cur)+'（'+formatMoney(a,cur)+' → '+formatMoney(b,cur)+'）','▼ '+formatMoney(-d,cur)+' less per pack than last time ('+formatMoney(a,cur)+' → '+formatMoney(b,cur)+')'))+'</p>')}
+  lines.push('<p class="caption r21-line'+(d>0?' money-neg':d<0?' money-pos':'')+'" data-r21-trend="'+(d>0?'up':d<0?'down':'same')+'">'+esc(d===0?r21T('每包價格和上次一樣（'+formatMoney(b,cur)+'）','Same price per pack as last time ('+formatMoney(b,cur)+')'):d>0?r21T('▲ 每包比上次多 '+formatMoney(d,cur)+'（'+formatMoney(a,cur)+' → '+formatMoney(b,cur)+'）','▲ '+formatMoney(d,cur)+' more per pack than last time ('+formatMoney(a,cur)+' → '+formatMoney(b,cur)+')'):r21T('▼ 每包比上次少 '+formatMoney(-d,cur)+'（'+formatMoney(a,cur)+' → '+formatMoney(b,cur)+'）','▼ '+formatMoney(-d,cur)+' less per pack than last time ('+formatMoney(a,cur)+' → '+formatMoney(b,cur)+')'))+'</p>')}
  const y=r21Year(s);
  if(y.count){const days=supLearned(s)||s.days,lastPriced=priced.at(-1),per=lastPriced?r21Unit(lastPriced)/days:null;
   lines.push('<p class="caption r21-line" data-r21-year>📆 '+esc(r21T('過去一年記了 '+y.count+' 次購買、共 '+r21Packs(y.packs),'Past year: '+y.count+(y.count===1?' purchase':' purchases')+', '+r21Packs(y.packs)))+(y.priced?esc(r21T('；有填價格的合計 '+formatMoney(y.total,cur),'; priced ones total '+formatMoney(y.total,cur))):'')+
@@ -189,6 +190,26 @@ supplyCopy=async function(){const p=currentPet(),due=supAttention(p).sort((a,b)=
  try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(uiCopy('已複製購物清單','Shopping list copied'),'success')}
  catch{modal(uiCopy('購物清單','Shopping list'),'<p class="caption">'+esc(uiCopy('這個瀏覽器不能自動複製，請長按下方文字複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="8" data-sup-copy>'+esc(text)+'</textarea>');document.querySelector('[data-sup-copy]')?.select()}};
 
+/* Owner 11/17 21:0x, every sheet: the back / cancel button on the left, save on the right.
+   Runs after a sheet is drawn (and when it changes) and only reorders buttons that already sit side by side in one row,
+   so no form's own code or field changes; a stacked full-width save + back pair becomes one row of two. */
+const R21_BACK=/^(?:[←‹<]\s*)?(?:返回|回|取消|上一步|關閉|先不要|back\b|cancel\b|close\b|not now\b)/i;
+function r21IsSave(b){return !!b&&b.tagName==='BUTTON'&&!b.hidden&&(b.type==='submit')&&!!b.closest('form')}
+function r21IsBack(b){return !!b&&b.tagName==='BUTTON'&&b.type!=='submit'&&!b.hidden&&!b.classList.contains('danger')&&!/danger|del/i.test(b.className+' '+(b.dataset.action||''))&&(b.dataset.action==='close'||R21_BACK.test((b.textContent||'').trim()))}
+function r21SaveRight(root){if(!root)return;
+ for(const save of root.querySelectorAll('button[type=submit]')){if(!r21IsSave(save))continue;const row=save.parentElement;if(!row||row.dataset.r21Fixed==='1')continue;
+  const kids=[...row.children].filter(e=>e.tagName==='BUTTON'&&!e.hidden);const backs=kids.filter(r21IsBack);if(!backs.length)continue;
+  const back=backs[backs.length-1];
+  if(save.compareDocumentPosition(back)&Node.DOCUMENT_POSITION_FOLLOWING)back.after(save);
+  /* stacked full-width pair (both .wide, next to each other): show them as one row of two */
+  if(save.previousElementSibling===back&&save.classList.contains('wide')&&back.classList.contains('wide')&&!row.classList.contains('r21-pair')){
+   const pair=document.createElement('div');pair.className='r21-pair';pair.dataset.r21Fixed='1';back.before(pair);pair.append(back,save)}}}
+let r21Queued=false;
+function r21QueueOrder(){if(r21Queued)return;r21Queued=true;queueMicrotask(()=>{r21Queued=false;try{r21SaveRight(document.querySelector('.modal'))}catch(e){r21Report(e)}})}
+const r21BaseModal=modal;
+modal=function(...args){const r=r21BaseModal.apply(this,args);try{r21SaveRight(document.querySelector('.modal'))}catch(e){r21Report(e)}return r};
+try{new MutationObserver(list=>{if(document.querySelector('.modal')&&list.some(m=>m.target.closest?.('.modal')||[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.modal')||n.querySelector?.('.modal')))))r21QueueOrder()}).observe(document.body,{childList:true,subtree:true})}catch(e){r21Report(e)}
+
 const R21_ACTIONS={r21Buy:id=>r21BuySheet(id),r21Undo:(id,btn)=>r21Undo(id,btn),r21SupDel:(id,btn)=>r21Delete(id,btn),r21CopyPack:id=>r21CopyPack(id)};
 const r21BaseAction=handleAction,r21BaseHandleSubmit=handleSubmit;
 handleAction=async function(action,id,...rest){if(Object.hasOwn(R21_ACTIONS,action)){const btn=document.querySelector('.modal [data-action="'+action+'"][data-id="'+CSS.escape(String(id??''))+'"]');return R21_ACTIONS[action](id,btn)}return r21BaseAction(action,id,...rest)};
@@ -199,5 +220,6 @@ handleSubmit=async function(form,submitter=null){if(form?.dataset?.form==='r21Bu
  '.sup-pill[data-state=paused]{background:transparent;color:var(--ink);border:1.5px solid var(--line,currentColor)}.sup-item[data-r21-paused]{opacity:.82}.sup-item[data-r21-paused] .sup-bar{display:none}'+
  '.r21-open-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.r21-open-chips>.chip{width:100%;margin:0;justify-content:center;text-align:center;white-space:nowrap;min-height:44px}'+
  '.r21-danger{margin:22px 0 10px}:root:root .r21-danger .r21-del{color:var(--danger)!important;border-color:var(--danger)!important;min-height:44px}:root:root .r21-danger .r21-del[data-confirm]{background:var(--danger)!important;color:#fff!important}'+
+ '.r21-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.r21-pair>.button{width:100%;margin:0!important;min-height:48px;align-self:stretch}'+
  '.r21-hist{display:grid;gap:2px;margin:4px 0 10px}.r21-hist p{margin:0;overflow-wrap:anywhere}[data-r21-sheet] .wide{margin-top:8px}[data-r21-copy]{width:100%;font-size:16px}';
  document.head.append(s)})();

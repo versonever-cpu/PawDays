@@ -79,10 +79,15 @@ with tempfile.TemporaryDirectory() as td:
             g.locator('[data-action=suppPick]',has_text='柿子萃取').click();assert row.locator('input[name=food_supp]').input_value()=='柿子萃取' and not g.get_attribute('open')
             assert row.locator('[aria-pressed=true]').count()==1
             g.locator('summary').click();g.locator('.supp-need-picks [data-id="益生菌"]').first.click()
-            v=(row.locator('input[name=food_supp]').input_value(),row.locator('[aria-pressed=true]').count(),row.locator('[data-action=suppPick][data-id="益生菌"]').count());assert v[0]=='益生菌' and v[1]==v[2]>=3,v
+            v=(row.locator('input[name=food_supp]').input_value(),row.locator('[aria-pressed=true]').count(),row.locator('[data-action=suppPick][data-id="益生菌"]').count());assert v[0]=='柿子萃取、益生菌' and v[1]==v[2]+1 and v[2]>=3,v
+            # owner 11/17 21:0x: multi-select in the diet sheet; tapping again unticks just that one
+            row.locator('input[name=food_supp]').fill('');assert row.locator('[aria-pressed=true]').count()==0
             # quick picks fill and toggle; typing keeps the pressed state honest
             row.locator('.supp-quick [data-id="化毛膏"]').click();assert row.locator('input[name=food_supp]').input_value()=='化毛膏' and row.locator('.supp-quick [data-id="化毛膏"]').get_attribute('aria-pressed')=='true'
-            row.locator('.supp-quick [data-id="化毛膏"]').click();assert row.locator('input[name=food_supp]').input_value()=='' and row.locator('[aria-pressed=true]').count()==0
+            row.locator('.supp-quick [data-id="益生菌"]').click();assert row.locator('input[name=food_supp]').input_value()=='化毛膏、益生菌' and row.locator('.supp-quick [aria-pressed=true]').count()==2
+            row.locator('.supp-quick [data-id="化毛膏"]').click();assert row.locator('input[name=food_supp]').input_value()=='益生菌' and row.locator('.supp-quick [data-id="化毛膏"]').get_attribute('aria-pressed')=='false'
+            row.locator('.supp-quick [data-id="益生菌"]').click();assert row.locator('input[name=food_supp]').input_value()=='' and row.locator('[aria-pressed=true]').count()==0
+            assert '可以複選' in row.locator('.supp-box-title').last.inner_text()
             row.locator('input[name=food_supp]').fill('貓草／貓薄荷');assert row.locator('.supp-quick [data-id="貓草／貓薄荷"]').get_attribute('aria-pressed')=='true' and not row.locator('[data-supp-hint]').is_visible()
             row.locator('input[name=food_supp]').fill('');assert row.locator('[aria-pressed=true]').count()==0
             row.locator('.supp-quick [data-id="益生菌"]').click();row.locator('label:has(input[name=st_supp][value=finished])').click()

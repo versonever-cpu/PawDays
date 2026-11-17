@@ -142,8 +142,8 @@ with tempfile.TemporaryDirectory() as td:
             ok(line(sid,'data-r21-trend')=='▲ 每包比上次多 NT$50（NT$850 → NT$900）' and row(sid).locator('[data-r21-trend=up]').count()==1,'F14 unit price compared: '+line(sid,'data-r21-trend'))
             ok(line(sid,'data-r21-year').startswith('📆 過去一年記了 2 次購買、共 3 包；有填價格的合計 NT$2,600；以最近價格和約 30 天估算，每天約 NT$30.0'),'F15 year line: '+line(sid,'data-r21-year'))
             ok(M.locator('[data-r21-total]').inner_text().startswith('過去一年你記下的用品花費：NT$2,600（2 筆有填價格'),'F15 list total: '+M.locator('[data-r21-total]').inner_text())
-            color=state(f"getComputedStyle(document.querySelector('[data-sup=\"{sid}\"] [data-r21-trend]')).color")
-            base=state(f"getComputedStyle(document.querySelector('[data-sup=\"{sid}\"] [data-r21-year]')).color");ok(color==base,'F14 price change keeps the neutral text colour')
+            neg=state("getComputedStyle(document.documentElement).getPropertyValue('--money-neg').trim()")
+            ok(row(sid).locator('[data-r21-trend=up].money-neg').count()==1 and state(f"getComputedStyle(document.querySelector('[data-sup=\"{sid}\"] [data-r21-trend]')).color")!=state(f"getComputedStyle(document.querySelector('[data-sup=\"{sid}\"] [data-r21-year]')).color"),'F14 dearer price is red (owner 11/17 21:0x)')
             act('r21Buy',sid);page.wait_for_selector('.modal form[data-form=r21Buy]')
             ok(M.locator('[data-r21-buys] p').all_inner_texts()==[f'🧾 {today} 買 1 包 · NT$900 · 假資料寵物店',f'🧾 {plus(-3)} 買 2 包 · NT$1,700 · 假資料寵物店 · 批號 L2612B'],'F10 purchases newest first: '+str(M.locator('[data-r21-buys] p').all_inner_texts()))
             ok(M.locator('[data-r21-opens] p').all_inner_texts()==[f'📦 {plus(-3)} 開封（前一包用了 7 天）',f'📦 {plus(-10)} 開封'],'F10 openings with days used')
@@ -195,6 +195,29 @@ with tempfile.TemporaryDirectory() as td:
             ok('US$' in sc and 'NT$' not in sc,'pet B Fund page shows only US$')
             switch(A);page.locator('[data-tab=fund]').first.click();sc=page.locator('#screen').inner_text();ok('NT$' in sc and 'US$' not in sc,'pet A Fund page shows only NT$')
             ok(state("meta.state.fund_transactions.length")==2,'supply purchases are not added to the Fund')
+
+            # Owner 11/17 21:0x: save on the right, back on the left, in every pair we touch.
+            def order_ok():
+                return state("""(()=>{const bad=[];document.querySelectorAll('.modal button[type=submit]').forEach(s=>{const row=s.parentElement;[...row.children].filter(b=>b.tagName==='BUTTON'&&b.type!=='submit'&&r21IsBack(b)).forEach(b=>{if(s.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)bad.push(s.textContent+' before '+b.textContent)})});return bad})()""")
+            sheet();row(sid).locator('[data-action=supplyEdit]').click();ok(order_ok()==[],'supply edit: back left, save right')
+            r=state("(()=>{const f=document.querySelector('.modal form[data-form=supply] .form-actions');const k=[...f.children];return [k[0].textContent.trim(),k.at(-1).type]})()");ok(r[0]=='返回清單' and r[1]=='submit','supply edit: 返回清單 then 保存: '+str(r))
+            state("close()");sheet();act('r21Buy',sid);page.wait_for_selector('.modal form[data-form=r21Buy]');ok(order_ok()==[],'record-a-restock: back left, save right')
+            state("close()");sheet();act('supplyAdd');ok(order_ok()==[],'add supply: back left, save right');state("close()")
+            for a in ['fundDeposit','fundExpense','addHealth','addDiary','addMedication','addWeight','addWalk']:
+                try: state(f"handleAction('{a}')")
+                except Exception: continue
+                if M.count(): ok(order_ok()==[],f'{a}: no save button before a back button');state("close()")
+            # Owner 11/17 21:0x: pinned notes at the very top of Home; tap to edit / save / delete.
+            state("close()");page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator('.modal .r17-tile[data-action=r17Pins]').click()
+            M.locator('form[data-form=r17Add] [name=text]').fill('假資料不能吃雞肉');submit('r17Add');page.wait_for_function("r17Read().pets[meta.currentPet]?.pins.length===1")
+            state("close()");page.locator('[data-tab=home]').first.click()
+            ok(state("document.getElementById('screen').firstElementChild?.matches('[data-r17-home-pins]')"),'pins are the first thing on Home')
+            pin=page.locator('#screen [data-r17-home-pins] [data-action=r17PinHome]').first;ok('假資料不能吃雞肉' in pin.inner_text() and pin.bounding_box()['height']>=44,'pin is a tap target of at least 44px')
+            pin.click();page.wait_for_selector('.modal form[data-form=r17Item]');ok(order_ok()==[] and '回首頁' in M.locator('.r17-save-row').inner_text(),'pin edit sheet: ← 回首頁 left, 儲存 right')
+            M.locator('form[data-form=r17Item] [name=text]').fill('假資料不能吃雞肉和牛肉');submit('r17Item');page.wait_for_function("!document.querySelector('.modal')")
+            ok('假資料不能吃雞肉和牛肉' in page.locator('#screen [data-r17-home-pins]').inner_text(),'edited pin saved and back on Home')
+            page.locator('#screen [data-action=r17PinHome]').first.click();act('r17ItemDelAsk');ok(state("r17Read().pets[meta.currentPet].pins.length")==1,'first delete tap only asks')
+            act('r17ItemDelNow');page.wait_for_function("!document.querySelector('.modal')");ok(page.locator('#screen [data-r17-home-pins]').count()==0,'pin deleted from Home after the second tap')
 
             # English interface: our wording in English, the owner's shop and lot kept as typed.
             cjk=re.compile(r'[㐀-鿿]')

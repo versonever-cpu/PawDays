@@ -2549,7 +2549,10 @@ const SUPP_GUIDE=[
 /* Adds one custom row to the diet batch list (Codex's OBS_BATCH_ROWS); its records are ordinary appetite observations with the supplement as food type. */
 if(typeof OBS_BATCH_ROWS==='object'&&Array.isArray(OBS_BATCH_ROWS.diet)&&!OBS_BATCH_ROWS.diet.some(r=>r.key==='supp')){const i=OBS_BATCH_ROWS.diet.findIndex(r=>r.key==='other');OBS_BATCH_ROWS.diet.splice(i<0?OBS_BATCH_ROWS.diet.length:i,0,{key:'supp',kind:'appetite',label:'🌿 保健品',custom:true})}
 function s28Species(){const s=currentPet()?.species;return s==='cat'||s==='dog'?s:'other'}
-function s28Btn([z,e],value){const n=uiCopy(z,e);return '<button type="button" class="chip-button" data-action="suppPick" data-id="'+esc(n)+'" aria-pressed="'+(value===n)+'">'+esc(n)+'</button>'}
+/* Owner 11/17 21:0x: in the diet sheet supplements are multi-select (tap again to untick); the supplies form keeps one name per item. */
+function s28Names(v){return [...new Set(String(v||'').split(/\s*[、,，]\s*/).map(x=>x.trim()).filter(Boolean))]}
+function s28Join(list){return list.join(uiCopy('、',', '))}
+function s28Btn([z,e],value){const n=uiCopy(z,e);return '<button type="button" class="chip-button" data-action="suppPick" data-id="'+esc(n)+'" aria-pressed="'+s28Names(value).includes(n)+'">'+esc(n)+'</button>'}
 function s28Cat([icon,z,e,needs],value){return '<section class="supp-cat"><h4>'+icon+' '+esc(uiCopy(z,e))+'</h4>'+needs.map(([a,b,items])=>'<div class="supp-need"><p class="supp-need-label">'+esc(uiCopy(a,b))+'</p><div class="supp-need-picks">'+items.map(x=>s28Btn(x,value)).join('')+'</div></div>').join('')+'</section>'}
 /* ⭐ 我的常用: names the owner typed (or picked from the long list) become buttons for this pet after saving; local to this device and account */
 const S28_MINE_MAX=8;
@@ -2561,23 +2564,27 @@ function s28Remember(pid,name){name=String(name||'').trim();if(!pid||!name||name
 function s28MineHtml(pid,value){const list=s28Mine(pid);if(!list.length)return '<div class="supp-mine-wrap" hidden></div>';
  return '<div class="supp-mine-wrap"><p class="supp-box-title">'+esc(uiCopy('⭐ 我的常用（自己填過的）','⭐ My usual (ones you typed)'))+'</p><div class="supp-mine" role="group" aria-label="'+esc(uiCopy('我的常用','My usual'))+'">'+
   list.map(n=>'<div class="supp-mine-item">'+s28Btn([n,n],value)+'<button type="button" class="chip-button supp-mine-del" data-action="suppForget" data-id="'+esc(n)+'" aria-label="'+esc(uiCopy('移除「'+n+'」','Remove “'+n+'”'))+'">×</button></div>').join('')+'</div></div>'}
-function s28Hint(box,v){const h=box?.querySelector('[data-supp-hint]');if(!h)return;const known=[...box.querySelectorAll('[data-action=suppPick]')].some(b=>b.dataset.id===v);
- h.hidden=!v||known;h.textContent=v&&!known?uiCopy('✨ 存檔後「'+v+'」會變成按鈕，下次點一下就好','✨ After saving, “'+v+'” becomes a button for next time'):''}
-function s28Box(cls,value){const sp=s28Species(),own=SUPP_SPECIES[sp],pid=currentPet()?.id||'';
- const title=sp==='cat'?uiCopy('🐱 貓咪常用（點一下填入，再點取消）','🐱 Popular for cats (tap to fill, tap again to clear)'):sp==='dog'?uiCopy('🐶 狗狗常用（點一下填入，再點取消）','🐶 Popular for dogs (tap to fill, tap again to clear)'):uiCopy('常見保健品（點一下填入，再點取消）','Common supplements (tap to fill, tap again to clear)');
+function s28Hint(box,v){const h=box?.querySelector('[data-supp-hint]');if(!h)return;const ids=[...box.querySelectorAll('[data-action=suppPick]')].map(b=>b.dataset.id),multi=!box.classList.contains('sup-supp'),names=multi?s28Names(v):(v?[v]:[]),fresh=names.filter(n=>!ids.includes(n));
+ h.hidden=!fresh.length;h.textContent=fresh.length?uiCopy('✨ 存檔後「'+fresh.join('、')+'」會變成按鈕，下次點一下就好','✨ After saving, “'+fresh.join(', ')+'” becomes a button for next time'):''}
+function s28Box(cls,value){const sp=s28Species(),own=SUPP_SPECIES[sp],pid=currentPet()?.id||'',multi=cls!=='sup-supp';
+ const how=multi?uiCopy('可以複選，再點一下取消','pick several; tap again to untick'):uiCopy('點一下填入，再點取消','tap to fill, tap again to clear');
+ const title=sp==='cat'?uiCopy('🐱 貓咪常用（'+how+'）','🐱 Popular for cats ('+how+')'):sp==='dog'?uiCopy('🐶 狗狗常用（'+how+'）','🐶 Popular for dogs ('+how+')'):uiCopy('常見保健品（'+how+'）','Common supplements ('+how+')');
  return '<div class="supp-box '+cls+'" data-supp-box data-species="'+sp+'" data-pet="'+esc(pid)+'"><p class="caption supp-hint" data-supp-hint aria-live="polite" hidden></p>'+s28MineHtml(pid,value)+'<p class="supp-box-title">'+esc(title)+'</p>'+
   '<div class="supp-picks supp-quick" role="group" aria-label="'+esc(title)+'">'+SUPP_QUICK[sp].map(x=>s28Btn(x,value)).join('')+'</div>'+
   '<details class="supp-guide"><summary>'+esc(uiCopy('依用途找：口腔、腸胃、關節、皮毛、眼睛、免疫、心血管','Browse by purpose: mouth, gut, joints, coat, eyes, immunity, heart'))+'</summary>'+
   '<p class="caption supp-note">'+esc(uiCopy('網友分享整理，只是幫你快速填名稱，不是醫療建議。要不要吃、吃多少，請先問獸醫；有不舒服請先就醫。','Tidied from what other owners share. It only fills in a name and is not medical advice. Ask your vet whether and how much to give, and see a vet first if your pet seems unwell.'))+'</p>'+
   (own?s28Cat(own,value):'')+SUPP_GUIDE.map(c=>s28Cat(c,value)).join('')+'</details></div>'}
-function s28Sync(box,v){box?.querySelectorAll('[data-action=suppPick]').forEach(b=>b.setAttribute('aria-pressed',String(!!v&&b.dataset.id===v)));s28Hint(box,v)}
+function s28Sync(box,v){const multi=!box?.classList.contains('sup-supp'),names=multi?s28Names(v):[v];box?.querySelectorAll('[data-action=suppPick]').forEach(b=>b.setAttribute('aria-pressed',String(!!v&&names.includes(b.dataset.id))));s28Hint(box,v)}
 function s28Paint(){const row=document.querySelector('.modal form[data-form=observationBatch] [data-batch-row=supp]');if(!row||row.querySelector('[data-supp-box]'))return;const inp=row.querySelector('input[name=food_supp]');if(!inp)return;
  inp.placeholder=uiCopy('保健品名稱（可略過），例如 益生菌','Supplement name (optional), e.g. probiotics');inp.setAttribute('aria-label',uiCopy('保健品名稱（可略過）','Supplement name (optional)'));inp.insertAdjacentHTML('afterend',s28Box('batch-supp',inp.value.trim()));
  inp.addEventListener('input',()=>s28Sync(row.querySelector('[data-supp-box]'),inp.value.trim()))}
 const s28BasePaint=b13Paint;b13Paint=function(root){s28BasePaint(root);try{s28Paint()}catch(e){insightReport(e)}};
 const s28BaseAction=handleAction;handleAction=async function(action,id,...rest){
  if(action==='suppPick'){const box=document.querySelector('.modal [data-supp-box]'),n=String(id||'');if(!box||!n)return;const f=box.closest('form'),sup=f?.dataset.form==='supply';
-  const inp=sup?f.elements.name:box.closest('[data-batch-row]')?.querySelector('input[name=food_supp]');if(!inp)return;const on=inp.value.trim()!==n;inp.value=on?n:'';
+  const inp=sup?f.elements.name:box.closest('[data-batch-row]')?.querySelector('input[name=food_supp]');if(!inp)return;let on;
+  if(sup){on=inp.value.trim()!==n;inp.value=on?n:''}
+  else{const list=s28Names(inp.value);on=!list.includes(n);const next=on?[...list,n]:list.filter(x=>x!==n),joined=s28Join(next);
+   if(joined.length>(Number(inp.maxLength)>0?inp.maxLength:80)){toast(uiCopy('保健品名稱太長，最多 80 個字；請先取消一項','Too many names (80 characters max); untick one first'),'warning');return}inp.value=joined}
   if(sup&&on){f.elements.kind.value='supp';f.elements.days.value='30'}s28Sync(box,inp.value.trim());
   /* a pick from the long list folds it back up so the filled field is in view */
   const g=box.querySelector('details.supp-guide');if(on&&g?.open&&g.querySelector('[data-id="'+CSS.escape(n)+'"]')){g.open=false;inp.scrollIntoView?.({block:'nearest'})}return}
@@ -2585,7 +2592,7 @@ const s28BaseAction=handleAction;handleAction=async function(action,id,...rest){
   const f=box.closest('form'),inp=f?.dataset.form==='supply'?f.elements.name:box.closest('[data-batch-row]')?.querySelector('input[name=food_supp]'),v=inp?.value.trim()||'';
   box.querySelector('.supp-mine-wrap').outerHTML=s28MineHtml(pid,v);s28Sync(box,v);toast(uiCopy('已移除「'+n+'」按鈕','Removed “'+n+'”'),'success');return}
  if(action==='observationBatchSave'){const f=document.querySelector('.modal form[data-form=observationBatch]'),inp=f?.elements.food_supp;if(inp&&f.elements.st_supp?.value&&!inp.value.trim())inp.value=uiCopy('保健品','Supplement')
-  const name=inp&&f.elements.st_supp?.value?inp.value.trim():'',pid=currentPet()?.id;const r=await s28BaseAction(action,id,...rest);if(name&&!document.querySelector('.modal form[data-form=observationBatch]'))s28Remember(pid,name);return r}
+  const name=inp&&f.elements.st_supp?.value?inp.value.trim():'',pid=currentPet()?.id;const r=await s28BaseAction(action,id,...rest);if(name&&!document.querySelector('.modal form[data-form=observationBatch]'))for(const n of s28Names(name))s28Remember(pid,n);return r}
  return s28BaseAction(action,id,...rest)};
 const s28BaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){const sup=form?.dataset?.form==='supply'&&form.elements.kind?.value==='supp',name=sup?form.elements.name.value.trim():'',pid=form?.dataset?.pet;
  const r=await s28BaseSubmit(form,submitter);if(name&&!form.isConnected)s28Remember(pid,name);return r};

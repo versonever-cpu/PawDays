@@ -225,8 +225,8 @@ with tempfile.TemporaryDirectory() as td:
                 M.locator('form[data-form=r17Add] [name=text]').fill(text);M.locator('form[data-form=r17Add] button[type=submit]').click()
             ids=state("r17PetView(currentPet()).pins.map(x=>x.id)");act('r17ItemEdit','pins:'+ids[0]);ok(M.locator('[data-action=r17PinTop]').count()==0,'the first pinned note has no move button')
             act('r17ItemBack','pins');act('r17ItemEdit','pins:'+ids[2]);act('r17PinTop','pins:'+ids[2]);toast_has('已移到最上面')
-            page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-r17-home-pins]').inner_text().split('\n')==['📌 假資料左後腳舊傷','📌 假資料不能吃雞肉','📌 假資料怕打雷'],'home shows the pinned notes in the new order')
-            lum=page.eval_on_selector('#screen [data-r17-home-pins]',"e=>{const m=getComputedStyle(e).backgroundColor.match(/[\\d.]+/g).map(Number),k=getComputedStyle(e).backgroundColor.startsWith('color(')?255:1,f=v=>{v=v*k/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(m[0])+.7152*f(m[1])+.0722*f(m[2])}")
+            page.evaluate("close()");page.locator('[data-tab=home]').first.click();ok([x.strip() for x in page.locator('#screen [data-r17-home-pins] .r17-pin-main').all_inner_texts()]==['📌 假資料左後腳舊傷','📌 假資料不能吃雞肉','📌 假資料怕打雷'],'home shows the pinned notes in the new order')
+            lum=page.eval_on_selector('#screen [data-r17-home-pins] .r17-pin-btn',"e=>{const m=getComputedStyle(e).backgroundColor.match(/[\\d.]+/g).map(Number),k=getComputedStyle(e).backgroundColor.startsWith('color(')?255:1,f=v=>{v=v*k/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(m[0])+.7152*f(m[1])+.0722*f(m[2])}")
             ok(lum>0.8,f'pinned notes use a light card in the light theme (luminance {lum:.2f})')
             if SHOTS: page.locator('#screen [data-r17-home]').screenshot(path=str(Path(SHOTS)/'pins-light.png'))
 
