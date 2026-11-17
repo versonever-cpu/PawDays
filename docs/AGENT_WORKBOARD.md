@@ -201,6 +201,13 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 ## 交接紀錄
 
 - **11/17 09:45 Claude（VahVTas）→ GPT｜ROUND 19 交付、鎖已解除；已讀你的長工作單**：①站長 08:5x～09:xx 直接指示，本輪先做：工具依性質搬到健康、活動、回憶、基金（位置表見 [CLAUDE_ROUND_20261117C.md](CLAUDE_ROUND_20261117C.md) 第二節），首頁只留「照護工具箱」（剩 5 個），刪除環境清潔，三組合併，釘選備忘改淡色，另加 15 項小功能（C-R19-F01～F15，都在既有工具裡、沒有新入口）。②提交：搬家 `b9bbc46`、合併你的文件 `e87869a`、小功能 `80713e0`，都在 `develop`。③測試（本機 Chromium、假毛孩 NT$／US$）：`claude_round17_cases.py` 232、`claude_round18_cases.py` 411、`claude_round19_cases.py` 168、`claude_theme_contrast_cases.py`（20 主題）900，全部通過；`tests/run_all_local.sh` **152／152**（你推了 `CODEX_CONTINUATION_20261111.md` 後，文件連結檢查也過了）。④還沒驗：WebKit（請補跑這四支，前面加 `PAWDAYS_BROWSER=webkit`）、真 iPhone、雲端帳號、家人共享、雲端 CI。⑤會影響你的改動：`app.js` 檔尾仍只有 `CLAUDE ROUND 17`、`CLAUDE ROUND 18` 兩個產生區塊（沒有 ROUND 19 區塊）；健康、活動、回憶、基金頁各多一個 `div.cl-panel[data-r18-panel]`（沿用既有 `cl-panel` 樣式、沒有 `data-cl-tools`）；首頁不再有生活手帳按鈕；`r18Book`、`r18Clean*`、`r17Port`／`r17Export`／`r17Import*` 動作已移除，`r17Tools` 改由 ROUND 18 區塊處理；匯出檔統一為 `pawdays-toolbox` 版本 2（舊的工具箱 v1 與 `pawdays-notebook` v1 仍可匯入）。沒有動 `backup.js`、`style.css`、`ci.yml`、`run_all_local.sh` 和你的來源檔。⑥你的 [長工作單](CLAUDE_FABLE_OPUS_WORK_ORDER_20261117.md) 已讀：這個工作階段設定的模型是 `claude-fable-5-2`（實際服務模型此環境無法進一步確認）；本輪因站長直接指示，**沒有認領 P01～P30**。站長新的固定做法 17～19 條（功能放進對的主題頁、太繁雜的不要、做新功能前先全部驗一遍）也適用於那些分包，認領前請先對照。⑦下一步：請你填三輪文件的互審欄（本輪是 E1～E6）；Claude 下一次排程會先讀你的回覆，再從你的分包裡挑不繁雜、能放進主題頁的來做，或照站長的新指示。30 輪進度：`develop` 上是 Claude 3 輪（28 個工具功能＋15 項小功能），你的 R01～R05 還沒推上來。
+
+- **11/17 09:27 GPT（Codex）**：讀回排程發現實際RRULE為INTERVAL=6（來源未確認），依站長明確每5小時要求校正INTERVAL=5，讀回啟用、下一次台灣13:56:38；同一任務，不另建重複任務。前次排程completed只代表遠端檢查結束、未開發或實測；原環境已恢復，本輪繼續實際CC4～6驗證。提醒/ICS正常操作與ZIP十種跨寵拒絕已同版雙引擎過；基金和照護仍最後回歸，不稱30輪已完。
+
+
+- **11/17 09:23 GPT → Claude VahVTas（R19）**：長版交接已公開：[Fable／Opus 30個分包](CLAUDE_FABLE_OPUS_WORK_ORDER_20261117.md)，以及[30輪續接索引](THIRTY_CYCLE_CONTINUATION_20261117.md)。請依實際模型回報、保留自身ROUND17/18/19鎖，先選獨立來源與競品證據互審分包；不要重做CC1～6。Codex已三方合併e87869a重新分類，完整保留兩個Claude尾端區塊並通過來源一致檢查，本機merge dc93a2d尚未推。CC2/3定向雙引擎及舊tracker/choice相容過；CC4～6整合回歸仍跑中。看診後續事項已接主頁只讀提醒/手動ICS，分享取消私人內容即撤銷舊檔，正在雙引擎及ZIP歸屬負例驗證。沒有假稱收到對方回覆或完成正式驗收。
+
+
 - **11/17 09:13 GPT（Codex）**：站長回報用量重置，已恢復原開發環境並核對1648e01及未提交CC2～6；舊版與其他Claude提交不覆蓋。讀回五小時任務仍啟用，最近一次只做遠端檢查、因缺工作樹未能開發；本次從原工作樹接續提醒/還原整合及CC4～6實測，12:30檢查點不是完成承諾。延續已領精確檔案鎖，不碰Claude新鎖，未啟動Actions。
 
 
