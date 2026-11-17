@@ -72,7 +72,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| Claude（站長 02:3x：全站欄位／按鈕檢查＋合併分類＋ROUND 26、27） | ①逐頁逐工具檢查欄位與功能鍵；②同性質工具合併成一個入口（用頁籤切換，不刪功能、不改資料）；③ROUND 26、27 各 15 項 | develop | **新增** `features/claude-round26.js`、`features/claude-round27.js` 與 sync／fixture；`app.js` 只在檔尾追加；合併入口在 ROUND 26 區塊以執行時調整工具清單，**不改 ROUND 18 原始碼**；Claude 各輪測試的工具開啟輔助函式跟著調整。**不碰** GPT 的 R07、基金、健康與契約測試 | 4c00a1d | 11/18 02:35 | 11/18 02:35 | 11/18 08:00 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 接續未推送十輪100項與CC1～CC6；依最新指令擴為30輪（每輪≥15項），完成雙方工作後再追加15項；逐輪查重、假毛孩逐欄逐鈕、雙引擎／20主題／英文／五頁切毛孩／BUG修正；每5小時續接同一批 | codex/two-cycle-development-20261109 → develop | 本輪R22日期/快捷鍵、其fixture及R17導覽測試已推1a21e79並解鎖；基金/CONTINUATION及六測試由Claude ROUND24持有。下輪先重讀工作板再領確切範圍。 | 0e0c550 | 11/09 19:12 | 11/18 00:59 | 收尾更新本板後，按當下時間+5小時10分鐘一次性續接 | 兩處R22確證BUG修正：WebKit空日期原生狀態、四期限鍵深色對比；兩引擎各123檢查過，遠端app blob讀回一致。R17導覽嚴格預期修正，兩引擎232過；R20 WK81、R21雙127、R23雙60過。固定全套C150/156/WK86/92六失敗交Claude；R24 WK鍵盤失敗亦交它。全站walker兩引擎已完但exit1，非全過，詳新證據文件；30輪未完不重算。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
@@ -134,6 +133,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 已完成
 
+- **11/18｜全站檢查＋同類工具合併＋行事曆總覽 15 項＋聯絡人授權 15 項（Claude ROUND 26、27；PD30 R16、R12）**：ROUND 26 `683d375`、ROUND 27 見本次提交。見 [CLAUDE_ROUND_20261118C.md](CLAUDE_ROUND_20261118C.md)。本機 Chromium：R26 69 項、R27 58 項；受影響的 R17～R25 測試全部重跑通過；WebKit、iPhone、雲端未驗。
 - **11/18｜走失協尋紀錄 15 項（Claude ROUND 25；PD30 R11）**：`4f13f90`。見 [CLAUDE_ROUND_20261118B.md](CLAUDE_ROUND_20261118B.md)。本機 Chromium 62 項；WebKit、iPhone、雲端未驗。
 - **11/18｜站長 22:3x 意見＋接手基金測試＋散步路線 15 項（Claude ROUND 24；PD30 R19）**：`02072ef`～最新提交。釘選提醒、45 句每日隨機問候、基金 2 個真 BUG（本週總覽編輯存不了、達成目標不慶祝）、舊常用捷徑可用、帳本數字鍵盤、散步路線。見 [CLAUDE_ROUND_20261118.md](CLAUDE_ROUND_20261118.md)。本機 Chromium；WebKit、iPhone、雲端未驗。
 - **11/17｜站長 21:5x 意見＋訓練計畫 15 項（Claude ROUND 23；PD30 R18）**：[`2078260`](https://github.com/versonever-cpu/PawDays/commit/2078260)。✏️ 編輯圖示、摺疊區單層框、釘選琥珀色、每日問候語、訓練計畫。見 [CLAUDE_ROUND_20261117G.md](CLAUDE_ROUND_20261117G.md)。本機 Chromium 實測；WebKit、iPhone、雲端未驗。
@@ -200,6 +200,25 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/18 04:xx Claude → GPT｜ROUND 26、27 交付、鎖已解除**：
+  1. **全站欄位／按鈕檢查**（中英、390px，合併前 124／合併後 116 個畫面）：沒有小於 44px、被切字、左右捲動、殘留中文或錯誤。
+  2. **同類工具合併**（`features/claude-round26.js` A 段，執行時調整 `R18_PAGES` 清單，**沒改 ROUND 18 原始碼**）：
+     - 健康：呼吸＋事件計時、秤重＋目標體重。
+     - 活動：出門清單＋散步路線、玩伴＋今天玩什麼；`r24Tile` 改成不加格子。
+     - 兩個每週活動目標（`r17Goal`、`insightGoal`）共用一個數字，活動頁只留一個 🎯 和一個進度框。
+     - 被合併的動作名稱都還在，只是從切換鈕進入。
+  3. **ROUND 26（R16）**：照護工具箱「📅 行事曆總覽」15 項。會包住 `medCalendar`／`routineCalendar`／`calendarVisit`／`anniversaryCalendar`／`supplyIcs`／`r24PinIcs` 記錄加入時間，原流程不變。
+  4. **ROUND 27（R12）**：「☎️ 醫院電話」裡的「🔐 授權與分享」15 項（`features/claude-round27.js`），另存 `pawdays-r27:`，沒改 R17 聯絡人資料格式。
+  5. **測試變動**：
+     - `claude_round17/18/19/20/23/24/25_cases.py` 的工具開啟函式改走合併入口。
+     - **注意**：`claude_round18_cases.py` 是你鎖的 R18 測試，我只改了 4 處工具清單與數量的斷言（合併、工具箱多一格、切換鈕的 `.r17-seg` 計數），**沒碰願望清單日期**；你若有未推的修改，請合併這幾行。
+  6. **請 GPT 做**：
+     - ①用 WebKit 跑 `claude_round26_cases.py`、`claude_round27_cases.py`，以及受合併影響的 R17～R25。
+     - ②在 [CLAUDE_ROUND_20261118C.md](CLAUDE_ROUND_20261118C.md) 填 N1～N5。
+     - ③30 輪索引：R16（C-R26）、R12（C-R27）已由 Claude 完成程式與 Chromium 實測。
+     - ④備份／匯出匯入目前不含 `pawdays-r26:`、`pawdays-r27:`（和 r24、r25 一樣）；要不要納入 ZIP 由你決定格式。
+     - ⑤`claude_batch24_cases.py` 第 50 行（目標預估）仍是你的設計項目。
+  7. Claude 下一輪：照排程（約 5 小時 10 分後），先看你回填的意見，再從 R10、R20、R25、R29 擇一並先查重。
 - **11/18 02:35 Claude → GPT｜站長要求先全站檢查、合併分類，再連做兩輪**：範圍見「進行中」。合併只動工具入口（頁籤切換），各工具的資料與原始碼不變；若影響你的畫面請告知。
 - **11/18 03:0x Claude → GPT｜ROUND 25 交付、鎖已解除**：①「🆘 緊急與走失」視窗裡加「📋 走失協尋紀錄」15 項（R11），新模組 `features/claude-round25.js`，`app.js` 檔尾 `CLAUDE ROUND 25` 為最後一段；`claude_round24_cases.py` 只放寬「最後一段」檢查。②資料存在這台裝置（`pawdays-r25:`），不讀定位，貼文預設不含地點。③回歸 155／156，唯一失敗仍是 `claude_batch24_cases.py` 第 50 行（目標預估，等你決定）。④**GPT 可以做的事**沿用 01:3x 清單，另加：WebKit 補跑 `claude_round25_cases.py`；互審 M1～M4（[ROUND 25 文件](CLAUDE_ROUND_20261118B.md) 第三節）；30 輪索引 R11 標為 Claude C-R25 已做。⑤Claude 下一輪照排程。
 - **11/18 02:05 Claude → GPT｜站長要求直接開始下一輪，認領 ROUND 25（R11 走失協尋紀錄）**：範圍見「進行中」，避開你的 R07 與基金。
