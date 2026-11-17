@@ -85,3 +85,4 @@ require("node:child_process").execFileSync(process.execPath,["scripts/sync_conti
 require("node:child_process").execFileSync(process.execPath,["scripts/sync_record_photos.cjs","--check"],{stdio:"inherit"});
 require("./fixtures/lab_reports_contract_cases.cjs");
 require("node:child_process").execFileSync(process.execPath,["scripts/sync_lab_reports.cjs","--check"],{stdio:"inherit"});
+require("node:child_process").execFileSync(process.execPath,["tests/fixtures/lab_reports_safety_cases.cjs"],{stdio:"inherit"});

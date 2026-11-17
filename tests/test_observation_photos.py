@@ -140,3 +140,11 @@ print('PASS observation photos: attach/limit/detach/delete keep album photos, ba
 from fixtures.record_photo_cases import run_record_photo_cases
 with sync_playwright() as pw:
     run_record_photo_cases(pw, ROOT)
+
+# R07 owner-transcribed laboratory reports remain in the health flow.
+from fixtures.lab_reports_cases import run_lab_reports_cases
+from fixtures.lab_reports_backup_cases import run_lab_reports_backup_cases, run_lab_reports_module_cases
+with sync_playwright() as pw:
+    run_lab_reports_cases(pw, ROOT)
+    run_lab_reports_backup_cases(pw, ROOT)
+    run_lab_reports_module_cases(pw, ROOT)
