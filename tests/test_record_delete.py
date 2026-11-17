@@ -159,3 +159,7 @@ runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_multipet_audit_cases.py'),run
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_supply_expiry_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_supplement_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_even_rows_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_market_care_cases.py'),run_name='__main__')
+
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round17_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round18_cases.py'),run_name='__main__')

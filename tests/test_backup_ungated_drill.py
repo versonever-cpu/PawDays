@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     a.evaluate("""()=>{const p=currentPet(),now=new Date().toISOString();
       meta.state.health_records.push({id:'h1',pet_id:p.id,kind:'weight',occurred_on:'2026-11-01',note:'',weight_kg:5.05,created_at:now,updated_at:now});
       meta.state.medications.push({id:'m1',pet_id:p.id,name:'演練藥',dose:'',instructions:'',active:true,repeat_kind:'daily',repeat_interval:1,start_on:'2026-10-01',dose_times:['08:00'],alarm_offsets:[0],created_at:now});
-      meta.state.medication_logs.push({id:'l1',pet_id:p.id,medication_id:'m1',dose_on:'2026-11-02',dose_time:'08:00',status:'taken',given_at:'2026-11-02T00:20:00.000Z',note:'拌飯',created_at:now});
+      meta.state.medication_logs.push({id:'l1',pet_id:p.id,medication_id:'m1',dose_on:addDays(localDate(),-2),dose_time:'08:00',status:'taken',given_at:addDays(localDate(),-2)+'T00:20:00.000Z',note:'拌飯',created_at:now});
       meta.state.health_observations.push({id:'o1',pet_id:p.id,kind:'stool',status:'soft',occurred_at:'2026-11-02T01:00:00.000Z',occurred_on:'2026-11-02',utc_offset_minutes:480,amount:null,unit:null,event_count:null,food_type:'',note:'演練觀察',recorded_by:null,revision:1,created_at:now,updated_at:now});
       const src=meta.state.media_assets[0];window.__images.set('obs-photo',window.__images.get(src.id));
       meta.state.media_assets.push({id:'obs-photo',pet_id:p.id,diary_id:null,observation_id:'o1',object_path:'local:obs-photo',mime_type:src.mime_type,size_bytes:src.size_bytes,created_at:now});
