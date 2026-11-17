@@ -1,0 +1,237 @@
+"""Claude round 29 (2026-11-18): ♿ reading & input aids (C-R29-F01..F15; PD30 R29). Everything off by default.
+Guest mode on a local origin, fake pets only. Cloud mode, WebKit (unless PAWDAYS_BROWSER=webkit) and a real iPhone are NOT covered here."""
+from pathlib import Path
+import json, os, re, shutil, tempfile
+cjk=re.compile(r'[\u3400-\u9fff]')
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
+from threading import Thread
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[2]
+_start='/* BEGIN GENERATED CLAUDE ROUND 29 — edit features/claude-round29.js */';_end='/* END GENERATED CLAUDE ROUND 29 */'
+_app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round29.js').read_text().rstrip()
+assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round29.cjs before testing'
+assert __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND (?:[3-9]\d)[\s\S]*/\* END GENERATED CLAUDE ROUND (?:[3-9]\d) \*/\s*$','',_app).rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 28 */')<_app.index(_start),'the round-29 block must come after round 28 and be the last block (later Claude rounds may follow)'
+print('PASS claude round-29 block is in sync and is the last block of app.js')
+assert 'globalThis[' not in _src and 'window[' not in _src,'round 29 must not reach functions through window/globalThis (module mode)'
+assert 'pawdays-r29' not in (ROOT/'backup.js').read_text(),'reading aids are device preferences, not backup data'
+SHOTS=os.environ.get('PAWDAYS_R29_SHOTS')
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+passed=0
+def ok(cond,label):
+    global passed
+    assert cond,'FAIL '+label
+    passed+=1
+with tempfile.TemporaryDirectory() as td:
+    t=Path(td)
+    for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest']: shutil.copy(ROOT/f,t/f)
+    (t/'index.html').write_text((ROOT/'index.html').read_text().replace('<script type="module" src="app.js"></script>','<script src="app.js"></script>'))
+    (t/'module.html').write_text((ROOT/'index.html').read_text())  # the real app loads app.js as a module
+    (t/'icons').mkdir()
+    for f in ['icon-192.png','icon-512.png','apple-touch-icon.png']: shutil.copy(ROOT/'icons'/f,t/'icons'/f)
+    (t/'config.js').write_text('window.PAWDAYS_CONFIG={};\n')
+    srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(t)));Thread(target=srv.serve_forever,daemon=True).start()
+    url=f'http://127.0.0.1:{srv.server_port}/index.html'
+    try:
+        with sync_playwright() as pw:
+            browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome'),args=['--no-sandbox'])
+            page=browser.new_page(viewport={'width':390,'height':844},accept_downloads=True)
+            errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            page.on('dialog',lambda d:(errors.append('unexpected dialog: '+d.message),d.dismiss()))
+            page.goto(url)
+            page.evaluate("()=>{window.__clip=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__clip.push(t)}}})}")
+            M=page.locator('.modal');state=lambda e,*a: page.evaluate(e,*a)
+            plus=lambda n: state(f"addDays(localDate(),{n})");today=state('localDate()')
+            fits=lambda: state("(()=>{const m=document.querySelector('.modal');return m.scrollWidth<=m.clientWidth+1&&document.documentElement.scrollWidth<=390})()")
+            def clip():
+                page.wait_for_function("window.__clip.length>0");return state("window.__clip.splice(0).at(-1)")
+            def toast(part):
+                try: page.wait_for_function("t=>(document.getElementById('toast')?.textContent||'').includes(t)||[...document.querySelectorAll('.modal [data-form-error]')].some(n=>n.textContent.includes(t))",arg=part,timeout=8000)
+                except Exception: ok(False,f'expected message {part!r}; saw '+state("(document.getElementById('toast')?.textContent||'')+' | '+[...document.querySelectorAll('.modal [data-form-error]')].map(n=>n.textContent).join(' / ')"))
+                ok(True,'message: '+part)
+                state("(()=>{const t=document.getElementById('toast');if(t)t.textContent='';document.querySelectorAll('.modal [data-form-error]').forEach(n=>n.remove())})()")
+            submit=lambda form: page.locator(f'.modal form[data-form={form}] button[type=submit], .modal form[data-form={form}] button:not([type])').last.click()
+            def act(a,i=None): M.locator(f'[data-action={a}]'+(f'[data-id="{i}"]' if i is not None else '')).first.click()
+            def add_pet(name,first=False):
+                if first: page.locator('[data-action=addPet]').click()
+                else: state("handleAction('pets')");act('addPet')
+                M.locator('[name=name]').fill(name);submit('pet')
+                page.wait_for_function(f"meta.state.pets.some(p=>p.name==={json.dumps(name)})");return state(f"meta.state.pets.find(p=>p.name==={json.dumps(name)}).id")
+            def switch(pid):
+                state("close()");state("handleAction('pets')");act('choosePet',pid);page.wait_for_function(f"meta.currentPet==={json.dumps(pid)}");state("close()")
+            def sheet():
+                state("close()");page.locator('[data-tab=health]').first.click();page.locator('#screen [data-cl-tools=top] [data-action=supplyOpen].cl-tile').click();page.wait_for_selector('.modal [data-sup-sheet]')
+            sup=lambda: state("(currentPet().profile_details?.supplies)||[]")
+            one=lambda name: [x for x in sup() if x['name']==name][0]
+            row=lambda sid: M.locator(f'.sup-item[data-sup="{sid}"]')
+            line=lambda sid,attr: row(sid).locator(f'[{attr}]').inner_text() if row(sid).locator(f'[{attr}]').count() else ''
+            sf=lambda n: M.locator(f'form[data-form=supply] [name={n}]')
+            bf=lambda n: M.locator(f'form[data-form=r21Buy] [name={n}]')
+            def save_supply(): submit('supply')
+            def save_buy(): submit('r21Buy')
+            def shop_chip(v): M.locator(f'.r17-chip:has(input[name=r21_shop][value="{v}"]) span').first.click()
+
+
+            A=add_pet('假資料麻糬',True);B=add_pet('假資料可樂')
+            switch(B);page.locator('[data-tab=fund]').first.click()
+            page.locator('#screen [data-action=fcOpen]').click();page.locator('[data-fc-sheet] [data-action=fcDefault]').first.click()
+            page.locator('form[data-form=fcDefault] [name=currency]').select_option('USD');page.locator('form[data-form=fcDefault] button[type=submit]').click()
+            page.wait_for_function("petCurrency(meta.state.pets.find(p=>p.name==='假資料可樂'))==='USD'");state("close()");switch(A)
+            def tab(t): state("close()");page.locator(f'[data-tab={t}]').first.click()
+            def tap(loc):
+                # A real tap at the element's on-screen centre. Playwright's own click maths ignores CSS zoom (used by 文字大小),
+                # so this also proves that what the owner taps is what gets hit.
+                xy=loc.first.evaluate("e=>{e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}");page.mouse.click(*xy)
+            submit=lambda form: tap(page.locator(f'.modal form[data-form={form}] button[type=submit]').last)
+            def act(a,i=None): tap(M.locator(f'[data-action={a}]'+(f'[data-id="{i}"]' if i is not None else '')))
+            KEY="'pawdays-r29:'+appearanceScope()"
+            stored=lambda: state(f"JSON.parse(localStorage.getItem({KEY})||'null')")
+            attrs=lambda: state("Object.keys(document.documentElement.dataset).filter(k=>k.startsWith('r29')).sort()")
+            records=lambda: state("JSON.stringify([meta.state.pets,meta.state.diary_entries,meta.state.walk_sessions,meta.state.fund_transactions||null])")
+            before=records()
+            def open_aids():
+                state("close()");state("handleAction('account')");tap(M.locator('[data-action=r29Sheet]'));page.wait_for_selector('.modal form[data-form=r29Prefs]')
+            pf=lambda n: M.locator(f'form[data-form=r29Prefs] [name={n}]')
+            def tog(k,on=True):
+                c=M.locator(f'[data-r29-tog={k}]')
+                if c.is_checked()!=on: tap(c)
+            def radio(n,v): tap(M.locator(f'form[data-form=r29Prefs] input[name={n}][value={v}]'))
+            # ---- A. settings entry, all off by default (F14/F15) ----
+            state("handleAction('account')");btn=M.locator('[data-action=r29Sheet]')
+            ok(btn.count()==1 and (btn.get_attribute('aria-label') or btn.inner_text()).endswith('閱讀與輸入輔助（目前關閉）') and '♿' in btn.inner_text(),'A1 Settings › 顯示與偏好 has 「♿ 閱讀與輸入輔助（目前關閉）」')
+            ok(state("document.querySelector('.modal [data-action=r29Sheet]').previousElementSibling.dataset.action")=='appearance','A2 it sits right after 外觀 in the same group')
+            btn.click();page.wait_for_selector('.modal form[data-form=r29Prefs]')
+            ok(M.locator('[data-r29-tog]:checked').count()==0 and M.locator('[data-r29-tog]').count()==11,'A3 all 11 toggles start off')
+            ok(pf('size').locator('xpath=.').count()>0 and M.locator('input[name=size][value=std]').is_checked() and M.locator('input[name=toast][value=std]').is_checked(),'A4 text size and message time start at 標準／一般')
+            ok('不會改到任何紀錄' in M.inner_text() and '目前全部關閉' in M.locator('[data-r29-state]').inner_text(),'A5 the sheet says it changes no record and shows the state')
+            ok(state("[...document.querySelectorAll('.modal .r17-save-row .button')].map(b=>b.type+':'+(b.dataset.action||''))")==['button:r29Back','submit:'],'A6 返回 on the left, 儲存 on the right')
+            ok(stored() is None and attrs()==[],'A7 nothing stored or applied before saving')
+            # ---- B. text size preview / back / custom validation (F01, F14) ----
+            radio('size','l');ok(attrs()==['r29Size'] and state("document.documentElement.style.getPropertyValue('--r29-zoom')")=='1.12','B1 「大」 previews at once (112 %)')
+            ok('目前開啟 1 項' in M.locator('[data-r29-state]').inner_text(),'B2 state line counts the preview')
+            act('r29Back');ok(attrs()==[] and stored() is None and M.count()==0,'B3 返回 drops the preview and saves nothing')
+            open_aids();radio('size','custom');ok(M.locator('[data-r29-custom=size]').is_visible() and pf('sizePct').get_attribute('data-no-quick')=='','B4 ✏️ 自填 shows a number field (no −1／＋1)')
+            pf('sizePct').fill('200');submit('r29Prefs');toast('90～160');ok(stored() is None,'B5 200 % is refused')
+            pf('sizePct').fill('');submit('r29Prefs');toast('90～160')
+            pf('sizePct').fill('12.5');submit('r29Prefs');toast('90～160')
+            pf('sizePct').fill('130');submit('r29Prefs');toast('已儲存閱讀與輸入輔助')
+            ok(stored()['size']=='custom' and stored()['sizePct']==130 and attrs()==['r29Size'],'B6 130 % saved and applied')
+            state("handleAction('account')");ok('已開啟 1 項' in M.locator('[data-action=r29Sheet]').inner_text(),'B7 the settings button shows 已開啟 1 項')
+            for t in ['home','diary','health','walk','fund']:
+                tab(t);ok(state("document.documentElement.scrollWidth<=390&&document.querySelector('.body-area').scrollWidth<=document.querySelector('.body-area').clientWidth+1"),f'B8 130 % text: {t} page has no sideways scroll')
+            open_aids();ok(fits() and state("document.querySelector('.modal').getBoundingClientRect().bottom<=845"),'B9 130 % text: the settings sheet still fits the phone')
+            state("close()");state("handleAction('addDiary')");ok(fits(),'B10 130 % text: the diary form fits 390px')
+            # ---- C. reading aids (F02–F06) ----
+            open_aids()
+            for k in ['bold','spacing','motion','underline','bigtap']: tog(k)
+            ok(attrs()==sorted(['r29Size','r29Bold','r29Spacing','r29Motion','r29Underline','r29Bigtap']),'C1 five reading aids preview at once')
+            ok(int(state("getComputedStyle(document.querySelector('.modal .caption')).fontWeight"))>=600,'C2 粗體文字: captions turn bold')
+            ok(float(state("parseFloat(getComputedStyle(document.querySelector('.modal .caption')).lineHeight)/parseFloat(getComputedStyle(document.querySelector('.modal .caption')).fontSize)"))>=1.9,'C3 行距加大: line spacing ×2')
+            ok(state("getComputedStyle(document.getElementById('toast')).transitionDuration")=='0s','C4 減少動態: no fade on messages')
+            ok('underline' in state("getComputedStyle(document.querySelector('[data-r29-demo]')).textDecorationLine"),'C5 可點的字加底線 (sample link)')
+            ok(state("Math.round(document.querySelector('.modal .r17-save-row .button').getBoundingClientRect().height)")>=52,'C6 按鈕加大: buttons ≥ 52 px')
+            submit('r29Prefs');toast('已儲存');ok(stored()['bold'] and stored()['bigtap'] and stored()['sizePct']==130,'C7 saved with the custom size kept')
+            tab('walk');ok(state("[...document.querySelectorAll('#screen .button')].filter(b=>b.offsetParent).every(b=>b.getBoundingClientRect().height>=52*1.0)"),'C8 Activity page buttons are ≥ 52 px')
+            # ---- D. input aids (F07–F13) ----
+            open_aids()
+            for k in ['dates','now','selectnum','enternext','required','counter']: tog(k)
+            submit('r29Prefs');toast('已儲存');state("handleAction('account')")
+            ok('已開啟 12 項' in M.locator('[data-action=r29Sheet]').inner_text(),'D0 settings button: 已開啟 12 項')
+            state("close()");state("handleAction('addDiary')");page.wait_for_timeout(100)
+            dq=M.locator('[data-r29-quick=date]').first
+            ok(dq.count()==1 and dq.locator('button').all_inner_texts()==['今天','昨天','前天'],'D1 diary date field gets 今天／昨天／前天')
+            dinp=state("document.querySelector('.modal [data-r29-quick=date]')._r29For.name")
+            tap(dq.locator('button',has_text='前天'));ok(M.locator(f'input[name={dinp}]').input_value()==plus(-2),'D2 前天 fills the date two days ago')
+            tap(dq.locator('button',has_text='昨天'));ok(M.locator(f'input[name={dinp}]').input_value()==plus(-1),'D3 昨天 fills yesterday')
+            ok(state("sheetHasUnsavedChanges(document.querySelector('.modal'))"),'D4 a shortcut counts as an edit (unsaved-change warning still works)')
+            ok(state("(()=>{const m=document.querySelector('.modal');return [...m.querySelectorAll('.r29-quick button')].every(b=>b.getBoundingClientRect().height>=44)&&new Set([...m.querySelectorAll('[data-r29-quick=date] button')].map(b=>Math.round(b.getBoundingClientRect().width))).size===1})()"),'D5 shortcut buttons are equal width and ≥ 44 px')
+            state("(()=>{const f=document.querySelector('.modal form');const i=document.createElement('input');i.type='date';i.name='r29probe';i.min=localDate();i.className='input';f.prepend(i);const t=document.createElement('input');t.type='time';t.name='r29time';t.className='input';f.prepend(t);const a=document.createElement('textarea');a.name='r29ta';a.maxLength=200;f.prepend(a);const n=document.createElement('input');n.type='number';n.name='r29num';n.value='125';n.className='input';f.prepend(n)})()")
+            page.wait_for_timeout(100)
+            ok(state("(()=>{const r=[...document.querySelectorAll('.modal [data-r29-quick=date]')].find(r=>r._r29For?.name==='r29probe');return [...r.querySelectorAll('button')].map(b=>b.disabled)})()")==[False,True,True],'D6 a date that must be today or later disables 昨天／前天')
+            state("window.__r29t=[...document.querySelectorAll('.modal [data-r29-quick=time]')].find(r=>r._r29For?.name==='r29time');window.__r29t.dataset.probe=''");tap(M.locator('[data-r29-quick=time][data-probe] button'))
+            ok(M.locator('input[name=r29time]').input_value()==state("r29Hm()"),'D7 「🕒 現在」 fills the current time')
+            ok(state("document.querySelector('.modal textarea[name=r29ta]')._r29Counter.textContent")=='0／200','D8 a text field with a 200 limit shows 0／200');M.locator('textarea[name=r29ta]').fill('假資料五字');ok(state("document.querySelector('.modal textarea[name=r29ta]')._r29Counter.textContent")=='5／200','D9 the count follows typing')
+            tap(M.locator('input[name=r29num]'));page.keyboard.type('7');ok(M.locator('input[name=r29num]').input_value()=='7','D10 tapping a number field selects it, so 7 replaces 125')
+            state("close()");state("handleAction('addPet')");page.wait_for_timeout(100)
+            ok('＊必填' in M.locator('label[for="'+state("document.querySelector('.modal form[data-form=pet] [name=name]').id")+'"]').inner_text(),'D11 the required pet name is marked ＊必填')
+            hints=state("[...document.querySelectorAll('.modal form[data-form=pet] input[enterkeyhint]')].map(i=>i.getAttribute('enterkeyhint'))")
+            ok(len(hints)>=2 and hints[-1]=='done' and set(hints[:-1])=={'next'},f'D12 keyboards show 下一項 and the last one 完成 {hints}')
+            n0=state("meta.state.pets.length");M.locator('form[data-form=pet] [name=name]').fill('假資料測試');M.locator('form[data-form=pet] [name=name]').press('Enter')
+            ok(state("document.activeElement.name")!='name' and state("meta.state.pets.length")==n0 and M.count()==1,'D13 Enter in the name field moves on instead of saving')
+            M.locator('form[data-form=pet] [name=name]').focus();state("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true,cancelable:true}))")
+            ok(state("document.activeElement.name")=='name','D14 Enter while choosing Chinese characters (IME) does nothing')
+            state("close()")
+            # ---- E. messages stay longer, tap to close (F11) ----
+            open_aids();radio('toast','custom');pf('toastSec').fill('2');submit('r29Prefs');toast('3～15')
+            pf('toastSec').fill('20');submit('r29Prefs');toast('3～15')
+            radio('toast','long');submit('r29Prefs');toast('已儲存');ok(stored()['toastSec']==6,'E1 較久 = 6 s saved')
+            state("toast('假資料提示')");page.wait_for_timeout(4200);ok(state("document.getElementById('toast').classList.contains('show')"),'E2 the message is still there after 4 s')
+            page.locator('#toast').click(force=True);ok(not state("document.getElementById('toast').classList.contains('show')"),'E3 one tap closes it')
+            # ---- F. pets, pages, records untouched ----
+            for pid,cur in [(A,'TWD'),(B,'USD'),(A,'TWD')]:
+                switch(pid)
+                for t in ['home','diary','health','walk','fund']:
+                    tab(t);ok(state("document.documentElement.scrollWidth<=390"),f'F1 {cur} pet {t} page fits with all aids on')
+                ok(state("petCurrency(currentPet())")==cur,f'F2 {cur} pet keeps its currency')
+            ok(records()==before,'F3 aids never change pets, diary, activities or fund data')
+            # ---- G. reload keeps the choice ----
+            page.reload();page.wait_for_function("meta.state.pets.length>=2");ok('r29Bold' in attrs() and 'r29Size' in attrs(),'G1 after reload the aids are still applied')
+            # ---- H. English ----
+            state("close()");state("handleAction('language')");state("document.querySelector('.modal input[name=locale_id][value=en]').click()");submit('locale');page.wait_for_function("isEnglishUI()");state("close()")
+            state("handleAction('account')");ok('Reading & input aids' in M.locator('[data-action=r29Sheet]').inner_text() and '13' in M.locator('[data-action=r29Sheet]').inner_text(),'H1 English settings button')
+            tap(M.locator('[data-action=r29Sheet]'));ok(not cjk.search(M.inner_text()),'H2 the whole sheet is English: '+''.join(cjk.findall(M.inner_text()))[:40])
+            state("close()");state("handleAction('addDiary')");page.wait_for_timeout(100);ok(M.locator('[data-r29-quick=date] button').all_inner_texts()==['Today','Yesterday','2 days ago'],'H3 English date shortcuts')
+            state("close()");state("handleAction('addPet')");page.wait_for_timeout(100);ok('* Required' in M.inner_text(),'H4 English required tag')
+            state("close()");state("handleAction('language')");state("document.querySelector('.modal input[name=locale_id][value=zh-TW]').click()");submit('locale');page.wait_for_function("!isEnglishUI()");state("close()")
+            # ---- I. dark + 390 ----
+            state("handleAction('appearance')");M.locator('select[name=appearance_mode]').select_option('dark');submit('appearance');state("close()")
+            open_aids();SMALL="()=>[...document.querySelectorAll('.modal [data-action],.modal button[type=submit],.modal .r29-tog,.modal .r29-quick button')].filter(e=>e.offsetParent&&!e.classList.contains('mini-link')).map(e=>[e.dataset.action||e.className,Math.round(e.getBoundingClientRect().height)]).filter(x=>x[1]<44)"
+            ok(fits() and state(SMALL)==[],f'I1 dark settings sheet fits, ≥44px {state(SMALL)}')
+            bg=state("getComputedStyle(document.querySelector('.modal .r29-sample')).backgroundColor");ink=state("getComputedStyle(document.querySelector('.modal .r29-sample')).color");ok(bg!=ink,f'I2 dark sample box keeps contrast {bg} / {ink}')
+            if SHOTS: page.screenshot(path=str(Path(SHOTS)/'r29-dark-sheet.png'),full_page=True)
+            state("close()");state("handleAction('addDiary')");ok(fits(),'I3 dark diary form with shortcuts fits')
+            if SHOTS: page.screenshot(path=str(Path(SHOTS)/'r29-dark-diary.png'))
+            # ---- J. restore defaults ----
+            open_aids();act('r29Reset');ok(M.locator('[data-r29-tog]:checked').count()==0 and M.locator('input[name=size][value=std]').is_checked() and attrs()==[],'J1 ↺ 恢復預設 unticks everything and clears the preview')
+            ok(stored()['bold'],'J2 nothing is saved until 儲存');submit('r29Prefs');toast('已儲存')
+            s=stored();ok(not any(s[k] for k in ['bold','spacing','motion','underline','bigtap','dates','now','selectnum','enternext','required','counter']) and s['size']=='std' and s['toast']=='std','J3 saved all off')
+            state("close()");state("handleAction('addDiary')");page.wait_for_timeout(100);ok(M.locator('.r29-quick,.r29-req,.r29-counter').count()==0,'J4 forms are back to normal')
+            state("close()");state("toast('假資料')");page.wait_for_timeout(3600);ok(not state("document.getElementById('toast').classList.contains('show')"),'J5 messages hide at the normal time again')
+            # ---- K. module mode (the real app) ----
+            p2=browser.new_page(viewport={'width':390,'height':844});e2=[];p2.on('pageerror',lambda e:e2.append(str(e)));p2.on('dialog',lambda d:(e2.append('dialog '+d.message),d.dismiss()))
+            p2.goto(url.replace('index.html','module.html'));p2.locator('[data-action=addPet]').click();p2.locator('.modal [name=name]').fill('假資料大狗');p2.locator('.modal form[data-form=pet] button[type=submit]').last.click();p2.wait_for_selector('.tabbar [data-tab=health]')
+            p2.locator('[data-action=account]').first.click();p2.locator('.modal [data-action=r29Sheet]').click();p2.locator('.modal [data-r29-tog=bold]').click();p2.locator('.modal [data-r29-tog=dates]').click()
+            p2.locator('.modal form[data-form=r29Prefs] button[type=submit]').click();p2.wait_for_timeout(200)
+            ok(p2.evaluate("'r29Bold' in document.documentElement.dataset"),'K1 module mode: open from Settings, tick, save, applied')
+            ok(e2==[],'K2 module mode: no page errors '+'; '.join(e2)[:300]);p2.close()
+            # ---- L. module mode, every aid ON at 125 % (特大): open every tool sheet on all five pages ----
+            p3=browser.new_page(viewport={'width':390,'height':844});e3=[];p3.on('pageerror',lambda e:e3.append(str(e)));p3.on('dialog',lambda d:(e3.append('dialog '+d.message),d.dismiss()))
+            p3.goto(url.replace('index.html','module.html'));p3.locator('[data-action=addPet]').click();p3.locator('.modal [name=name]').fill('假資料大狗');p3.locator('.modal form[data-form=pet] button[type=submit]').last.click();p3.wait_for_selector('.tabbar [data-tab=health]')
+            p3.evaluate("""()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('pawdays-appearance:'))||'';const scope=k?k.slice('pawdays-appearance:'.length):JSON.stringify(['guest',null]);
+             localStorage.setItem('pawdays-r29:'+scope,JSON.stringify({size:'xl',toast:'long',toastSec:6,bold:true,spacing:true,motion:true,underline:true,bigtap:true,dates:true,now:true,selectnum:true,enternext:true,required:true,counter:true}))}""")
+            p3.reload();p3.wait_for_selector('.tabbar [data-tab=health]')
+            ok(p3.evaluate("'r29Size' in document.documentElement.dataset&&document.documentElement.style.getPropertyValue('--r29-zoom')==='1.25'"),'L1 module mode: 特大 (125 %) and every aid applied after reload')
+            def shut3(): p3.evaluate("()=>{for(let i=0;i<5&&document.querySelector('.modal');i++)document.querySelector('.modal [data-action=close]')?.click()}");p3.wait_for_timeout(40)
+            wide=[];sheets=0;dates=0;shortcut=0
+            for tb in ['home','health','walk','diary','fund']:
+                shut3();p3.locator(f'.tabbar [data-tab={tb}]').click();p3.wait_for_timeout(80)
+                ok(p3.evaluate("document.documentElement.scrollWidth<=390&&document.querySelector('.body-area').scrollWidth<=document.querySelector('.body-area').clientWidth+1"),f'L2 125 %: {tb} page has no sideways scroll')
+                acts=p3.eval_on_selector_all('#screen [data-cl-tile][data-action],#screen [data-r18-panel] [data-action]','e=>[...new Set(e.map(x=>x.dataset.action))]')
+                for a in acts:
+                    shut3();p3.locator(f'.tabbar [data-tab={tb}]').click()
+                    if not p3.evaluate(f"!!document.querySelector('#screen [data-action=\"{a}\"]')?.offsetParent"): continue
+                    p3.evaluate(f"document.querySelector('#screen [data-action=\"{a}\"]').click()");p3.wait_for_timeout(120)
+                    if p3.locator('.modal').count():
+                        sheets+=1;r=p3.evaluate("(()=>{const m=document.querySelector('.modal');return [m.scrollWidth-m.clientWidth,document.documentElement.scrollWidth,m.querySelectorAll('input[type=date]').length,m.querySelectorAll('[data-r29-quick=date]').length]})()")
+                        if r[0]>1 or r[1]>390: wide.append(f'{tb}/{a}:{r[0]}')
+                        dates+=r[2];shortcut+=r[3]
+            ok(sheets>=25,f'L3 125 %: {sheets} tool sheets opened from the five pages')
+            ok(wide==[],'L4 125 %: no tool sheet scrolls sideways '+str(wide))
+            ok(shortcut==dates,f'L5 every date field in those sheets got shortcuts ({shortcut}/{dates})')
+            ok(e3==[],'L6 module mode with every aid on: no page errors '+'; '.join(e3)[:300]);p3.close()
+            ok(errors==[],'no page errors or dialogs: '+'; '.join(errors)[:300])
+            browser.close()
+    finally:
+        srv.shutdown()
+print(f'PASS claude round-29 reading & input aids: {passed} checks (guest mode, fake pets, Chromium unless PAWDAYS_BROWSER=webkit)')

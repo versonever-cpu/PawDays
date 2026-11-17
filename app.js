@@ -16950,3 +16950,164 @@ document.addEventListener('input',e=>{const t=e.target;if(t?.matches?.('.modal f
  document.head.append(s)})();
 try{r28Fold()}catch(e){}
 /* END GENERATED CLAUDE ROUND 28 */
+/* BEGIN GENERATED CLAUDE ROUND 29 — edit features/claude-round29.js */
+/* Claude round 29 (2026-11-18): PD30 R29 — personal reading and input aids (♿ 閱讀與輸入輔助).
+   Settings → 顯示與偏好 → 「♿ 閱讀與輸入輔助」. Every aid is OFF by default; nothing changes a record, nothing is sent to
+   the cloud or written into a backup. Saved per device and per account scope (same scope as 外觀). Duplicate check:
+   high contrast (batch 20), unsaved-change warning, display preferences (batch 23) already exist and are not redone.
+   Appended after CLAUDE ROUND 28 (node scripts/sync_claude_round29.cjs); no existing app.js line changes.
+   See docs/CLAUDE_ROUND_20261118E.md. */
+const R29_PREFIX='pawdays-r29:';
+const R29_SIZES=[['std','標準','Standard',100],['l','大','Large',112],['xl','特大','Extra large',125]];
+const R29_TOASTS=[['std','一般','Normal',0],['long','較久（6 秒）','Longer (6 s)',6]];
+/* [key, zh, en, zh help, en help] — reading aids, then input aids. */
+const R29_READ=[['bold','粗體文字','Bold text','說明和小字也用粗體，比較好認。','Captions and small print turn bold.'],
+ ['spacing','行距加大','More line spacing','段落行距加大，長說明比較不擠。','Longer line spacing for paragraphs.'],
+ ['motion','減少動態','Reduce motion','關掉淡入、滑動等動畫。','Turns off fades and sliding animations.'],
+ ['underline','可點的字加底線','Underline tappable text','不靠顏色也看得出哪些字可以點。','Links show an underline, not just a colour.'],
+ ['bigtap','按鈕與焦點框加大','Bigger buttons & focus ring','按鈕至少 52 px 高，鍵盤焦點框加粗。','Buttons at least 52 px tall; a thicker focus ring.']];
+const R29_INPUT=[['dates','日期快捷：今天／昨天／前天','Date shortcuts: today / yesterday / 2 days ago','日期欄位下方多三顆按鈕，點一下就填好。','Three buttons under each date field fill it in one tap.'],
+ ['now','時間快捷：「現在」','Time shortcut: “Now”','時間欄位下方多一顆「現在」。','A “Now” button under each time field.'],
+ ['selectnum','數字欄位點一下全選','Select number on tap','點進數字欄位就全選，直接打新數字取代。','Tapping a number field selects it so typing replaces it.'],
+ ['enternext','鍵盤 Enter 跳到下一欄','Enter moves to the next field','單行欄位按 Enter 先跳下一欄，最後一欄才送出。','Enter moves to the next single-line field; the last one submits.'],
+ ['required','標出必填欄位','Mark required fields','必填欄位的標題旁加「＊必填」。','Required fields get a “* Required” tag.'],
+ ['counter','長文字顯示字數','Show character count','有字數上限的文字欄位顯示「已打／上限」。','Text fields with a limit show “typed / limit”.']];
+const R29_KEYS=[...R29_READ,...R29_INPUT].map(r=>r[0]);
+const r29Live={draft:null};
+function r29T(z,e){return uiCopy(z,e)}
+function r29Key(){return R29_PREFIX+appearanceScope()}
+function r29Default(){const o={size:'std',sizePct:100,toast:'std',toastSec:0};for(const k of R29_KEYS)o[k]=false;return o}
+function r29Clean(v){const o=r29Default();if(!v||typeof v!=='object')return o;
+ if(v.size==='custom'&&Number.isInteger(v.sizePct)&&v.sizePct>=90&&v.sizePct<=160){o.size='custom';o.sizePct=v.sizePct}
+ else{const s=R29_SIZES.find(r=>r[0]===v.size);if(s){o.size=s[0];o.sizePct=s[3]}}
+ if(v.toast==='custom'&&Number.isInteger(v.toastSec)&&v.toastSec>=3&&v.toastSec<=15){o.toast='custom';o.toastSec=v.toastSec}
+ else if(v.toast==='long'){o.toast='long';o.toastSec=6}
+ for(const k of R29_KEYS)o[k]=v[k]===true;return o}
+function r29Read(){try{return r29Clean(JSON.parse(localStorage.getItem(r29Key())||'null'))}catch(e){return r29Default()}}
+function r29Write(v){localStorage.setItem(r29Key(),JSON.stringify(r29Clean(v)))}
+function r29Count(v){return R29_KEYS.filter(k=>v[k]).length+(v.size!=='std'?1:0)+(v.toast!=='std'?1:0)}
+function r29Now(){return r29Live.draft||r29Read()}
+
+/* ---------- Apply (F01–F06 reading aids, applied to the whole app) ---------- */
+function r29Apply(v=r29Now()){const de=document.documentElement;
+ if(v.sizePct!==100){de.dataset.r29Size='';de.style.setProperty('--r29-zoom',String(v.sizePct/100))}else{delete de.dataset.r29Size;de.style.removeProperty('--r29-zoom')}
+ for(const [k] of R29_READ){const a='r29'+k[0].toUpperCase()+k.slice(1);if(v[k])de.dataset[a]='';else delete de.dataset[a]}}
+
+/* ---------- Settings sheet (F14 live preview + restore defaults, F15 per scope) ---------- */
+function r29Sheet(){const v=r29Now(),esc2=s=>esc(s);
+ const radio=(n,val,l,on)=>'<label><input type="radio" name="'+n+'" value="'+val+'"'+(on?' checked':'')+'>'+esc2(l)+'</label>';
+ const tog=([k,z,e,hz,he])=>'<label class="r29-tog"><input type="checkbox" name="'+k+'" data-r29-tog="'+k+'"'+(v[k]?' checked':'')+'><span><b>'+esc2(r29T(z,e))+'</b><small>'+esc2(r29T(hz,he))+'</small></span></label>';
+ return modal(r29T('閱讀與輸入輔助','Reading & input aids'),'<form data-form="r29Prefs" data-scope="'+esc(appearanceScope())+'" novalidate>'+
+  '<p class="caption">'+esc2(r29T('全部預設關閉。只存在這台裝置、這個帳號；不會改到任何紀錄，也不會上傳或放進備份。勾選後下面的範例會立刻變，按「儲存」才保留。','Everything starts off. Saved on this device for this account only; no record changes, nothing is uploaded or put into backups. The sample below changes as you tick; tap Save to keep it.'))+'</p>'+
+  '<h4 class="r29-h">'+esc2(r29T('閱讀','Reading'))+'</h4>'+
+  '<fieldset class="appearance-accents"><legend>'+esc2(r29T('文字大小','Text size'))+'</legend>'+R29_SIZES.map(([k,z,e,p])=>radio('size',k,r29T(z,e)+' '+p+'%',v.size===k)).join('')+radio('size','custom','✏️ '+r29T('自填','Custom'),v.size==='custom')+
+  '<div class="r29-custom" data-r29-custom="size"'+(v.size==='custom'?'':' hidden')+'><label class="field" for="r29-size-pct">'+esc2(r29T('自填大小（90～160 %）','Custom size (90–160 %)'))+'</label><input class="input" id="r29-size-pct" name="sizePct" type="number" inputmode="numeric" min="90" max="160" step="1" data-no-quick value="'+(v.size==='custom'?v.sizePct:'')+'"></div></fieldset>'+
+  R29_READ.map(tog).join('')+
+  '<div class="r29-sample" data-r29-sample aria-live="polite"><strong>'+esc2(r29T('範例：今天散步 25 分鐘','Sample: 25-minute walk today'))+'</strong><p>'+esc2(r29T('這段字會跟著你的選擇變大、變粗或行距變寬。','This text grows, turns bold or spreads out as you choose.'))+'</p><a href="#" data-r29-demo>'+esc2(r29T('可以點的字','Tappable text'))+'</a></div>'+
+  '<h4 class="r29-h">'+esc2(r29T('輸入輔助','Input aids'))+'</h4>'+R29_INPUT.map(tog).join('')+
+  '<fieldset class="appearance-accents"><legend>'+esc2(r29T('提示訊息停留','Messages stay for'))+'</legend>'+R29_TOASTS.map(([k,z,e])=>radio('toast',k,r29T(z,e),v.toast===k)).join('')+radio('toast','custom','✏️ '+r29T('自填','Custom'),v.toast==='custom')+
+  '<div class="r29-custom" data-r29-custom="toast"'+(v.toast==='custom'?'':' hidden')+'><label class="field" for="r29-toast-sec">'+esc2(r29T('自填秒數（3～15 秒）','Custom seconds (3–15)'))+'</label><input class="input" id="r29-toast-sec" name="toastSec" type="number" inputmode="numeric" min="3" max="15" step="1" data-no-quick value="'+(v.toast==='custom'?v.toastSec:'')+'"></div>'+
+  '<p class="caption">'+esc2(r29T('停留時也可以點一下提示訊息把它關掉。','You can tap a message to close it early.'))+'</p></fieldset>'+
+  '<button type="button" class="button outline wide" data-action="r29Reset">↺ '+esc2(r29T('恢復預設（全部關閉）','Restore defaults (all off)'))+'</button>'+
+  '<p class="caption" data-r29-state>'+esc2(r29StateText(v))+'</p>'+
+  '<div class="r17-save-row"><button type="button" class="button outline" data-action="r29Back">← '+esc2(r29T('返回','Back'))+'</button><button type="submit" class="button">'+esc2(r29T('儲存','Save'))+'</button></div></form>')}
+function r29StateText(v){const n=r29Count(v);return n?r29T('目前開啟 '+n+' 項。','On: '+n+'.'):r29T('目前全部關閉。','All off.')}
+function r29FormValue(form){const f=new FormData(form),o={size:String(f.get('size')||'std'),toast:String(f.get('toast')||'std')};
+ const sp=String(f.get('sizePct')||'').trim(),ts=String(f.get('toastSec')||'').trim();
+ if(o.size==='custom'){const n=Number(sp);if(!sp||!Number.isInteger(n)||n<90||n>160)throw Error(r29T('自填大小請輸入 90～160 的整數','Custom size must be a whole number from 90 to 160'));o.sizePct=n}
+ if(o.toast==='custom'){const n=Number(ts);if(!ts||!Number.isInteger(n)||n<3||n>15)throw Error(r29T('自填秒數請輸入 3～15 的整數','Custom seconds must be a whole number from 3 to 15'));o.toastSec=n}
+ for(const k of R29_KEYS)o[k]=!!form.querySelector('[name="'+k+'"]')?.checked;return r29Clean(o)}
+function r29Preview(form){let v;try{v=r29FormValue(form)}catch(e){return}r29Live.draft=v;r29Apply(v);const s=form.querySelector('[data-r29-state]');if(s)s.textContent=r29StateText(v)}
+function r29Save(form){if(form.dataset.scope!==appearanceScope())throw Error(r29T('帳號已切換，請重新打開設定','The account changed; open the settings again'));
+ const v=r29FormValue(form);r29Write(v);r29Live.draft=null;r29Apply(v);r29PaintAll();form.closest('.modal')&&(form.closest('.modal')._initial=modalDraftSnapshot(form.closest('.modal')));close();
+ toast(r29T('已儲存閱讀與輸入輔助','Reading & input aids saved'),'success')}
+function r29Back(){r29Live.draft=null;r29Apply();close()}
+function r29Reset(){const form=document.querySelector('.modal form[data-form=r29Prefs]');if(!form)return;
+ form.querySelectorAll('[data-r29-tog]').forEach(i=>{i.checked=false});form.querySelector('[name=size][value=std]').checked=true;form.querySelector('[name=toast][value=std]').checked=true;
+ form.querySelectorAll('[data-r29-custom]').forEach(d=>{d.hidden=true;d.querySelector('input').value=''});r29Preview(form);toast(r29T('已改回預設，按「儲存」才保留','Back to defaults; tap Save to keep'))}
+
+/* Larger text uses CSS zoom on the page and sheet contents. Chrome then under-scrolls scrollIntoView (it stops short by
+   the zoom factor), so the app's own "jump to this field" calls would stop half way. Only while 文字大小 is not 100 %,
+   finish the scroll on the nearest page or sheet container. */
+const r29NativeScroll=Element.prototype.scrollIntoView;
+Element.prototype.scrollIntoView=function(arg){const r=r29NativeScroll.apply(this,arguments);
+ try{if(document.documentElement.dataset.r29Size===undefined)return r;const sc=this.closest('.modal,.body-area');if(!sc||sc===this)return r;
+  const block=(arg&&typeof arg==='object'&&arg.block)||(arg===false?'end':'start'),a=sc.getBoundingClientRect(),b=this.getBoundingClientRect();let want;
+  if(block==='center')want=a.top+(a.height-b.height)/2;else if(block==='end')want=a.bottom-b.height;
+  else if(block==='nearest'){if(b.top>=a.top&&b.bottom<=a.bottom)return r;want=b.top<a.top?a.top:a.bottom-b.height}else want=a.top;
+  if(Math.abs(b.top-want)>1)sc.scrollTop+=b.top-want}catch(e){}return r};
+
+/* ---------- F11 messages stay longer; tap to close ---------- */
+const r29BaseToast=toast;
+toast=function(message,tone){const r=r29BaseToast.apply(this,arguments);const sec=r29Read().toastSec;
+ /* the original reads its timer from the current `toast` binding (this wrapper), so clear that one */
+ if(sec>0){clearTimeout(toast.t);clearTimeout(r29BaseToast.t);toast.t=r29BaseToast.t=setTimeout(()=>$('toast')?.classList.remove('show'),sec*1000)}return r};
+document.addEventListener('click',e=>{const n=e.target.closest?.('#toast.show');if(n&&r29Read().toastSec>0){clearTimeout(toast.t);n.classList.remove('show')}});
+
+/* ---------- F07–F13 input aids inside open sheets ---------- */
+function r29Fire(el){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
+function r29Hm(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function r29After(el){const p=el.parentElement;return p&&p.tagName==='LABEL'&&!p.classList.contains('field')?p:el}
+function r29Fields(form){return [...form.querySelectorAll('input,select,textarea')].filter(e=>!e.disabled&&!e.readOnly&&e.type!=='hidden'&&!e.closest('[hidden]')&&!['checkbox','radio','submit','button','file','reset','range','color'].includes(e.type)&&e.offsetParent!==null)}
+function r29Enhance(sheet){if(!sheet||sheet.querySelector('form[data-form=r29Prefs]'))return;const v=r29Read();
+ if(v.dates)sheet.querySelectorAll('input[type=date]:not([data-r29-date])').forEach(inp=>{inp.dataset.r29Date='';if(inp.disabled||inp.readOnly||inp.type==='hidden')return;
+  const row=document.createElement('div');row.className='r29-quick';row.dataset.r29Quick='date';row.setAttribute('role','group');row.setAttribute('aria-label',r29T('日期快捷','Date shortcuts'));
+  [[0,'今天','Today'],[-1,'昨天','Yesterday'],[-2,'前天','2 days ago']].forEach(([n,z,e])=>{const d=addDays(localDate(),n),b=document.createElement('button');b.type='button';b.dataset.r29Day=String(n);b.textContent=r29T(z,e);
+   if((inp.min&&d<inp.min)||(inp.max&&d>inp.max)){b.disabled=true;b.title=r29T('超出這個欄位可填的範圍','Outside this field’s range')}row.append(b)});row._r29For=inp;r29After(inp).after(row)});
+ if(v.now)sheet.querySelectorAll('input[type=time]:not([data-r29-now]),input[type=datetime-local]:not([data-r29-now])').forEach(inp=>{inp.dataset.r29Now='';if(inp.disabled||inp.readOnly)return;
+  const row=document.createElement('div');row.className='r29-quick';row.dataset.r29Quick='time';const b=document.createElement('button');b.type='button';b.dataset.r29NowBtn='';b.textContent='🕒 '+r29T('現在','Now');row.append(b);row._r29For=inp;r29After(inp).after(row)});
+ if(v.required)sheet.querySelectorAll('form [required]:not([data-r29-req])').forEach(inp=>{inp.dataset.r29Req='';if(inp.type==='hidden'||inp.type==='radio'||inp.type==='checkbox')return;
+  const lab=inp.id&&sheet.querySelector('label[for="'+CSS.escape(inp.id)+'"]');if(!lab||lab.querySelector('.r29-req'))return;const s=document.createElement('span');s.className='r29-req';s.textContent=r29T('＊必填','* Required');lab.append(' ',s)});
+ if(v.counter)sheet.querySelectorAll('textarea[maxlength]:not([data-r29-count]),input[type=text][maxlength]:not([data-r29-count])').forEach(inp=>{inp.dataset.r29Count='';const max=Number(inp.maxLength);
+  if(!(max>=60)||inp.closest('form')?.querySelector('[data-r28-count]'))return;const c=document.createElement('small');c.className='r29-counter';c.dataset.r29Counter='';c.setAttribute('aria-live','polite');c.textContent=inp.value.length+'／'+max;inp._r29Counter=c;r29After(inp).after(c)});
+ if(v.enternext)sheet.querySelectorAll('form').forEach(form=>{const list=r29Fields(form).filter(e=>e.tagName!=='TEXTAREA');list.forEach((e,i)=>e.setAttribute('enterkeyhint',i<list.length-1?'next':'done'))})}
+function r29PaintAll(){const s=document.querySelector('#overlay .modal');if(s)r29Enhance(s);r29SettingsLink()}
+function r29SettingsLink(){const anchor=document.querySelector('.modal [data-settings-group] ~ [data-action=appearance]');if(!anchor)return;
+ if(anchor.parentElement.querySelector(':scope > [data-action=r29Sheet]'))return;const b=document.createElement('button');b.type='button';b.className='button outline wide';b.dataset.action='r29Sheet';
+ const n=r29Count(r29Read());b.textContent='♿ '+r29T('閱讀與輸入輔助','Reading & input aids')+(n?r29T('（已開啟 '+n+' 項）',' (on: '+n+')'):r29T('（目前關閉）',' (off)'));anchor.after(b)}
+new MutationObserver(()=>{try{r29PaintAll()}catch(e){r17Report(e)}}).observe(document.getElementById('overlay')||document.body,{childList:true,subtree:true});
+document.addEventListener('click',e=>{const b=e.target.closest?.('.modal [data-r29-day],.modal [data-r29-now-btn]');if(!b||b.disabled)return;e.preventDefault();
+ const inp=b.closest('[data-r29-quick]')?._r29For;if(!inp?.isConnected)return;
+ if(b.dataset.r29Day!==undefined)inp.value=addDays(localDate(),Number(b.dataset.r29Day));else inp.value=inp.type==='time'?r29Hm():localDate()+'T'+r29Hm();r29Fire(inp)});
+document.addEventListener('focusin',e=>{const t=e.target;if(!t?.matches?.('.modal input[type=number],.modal input[inputmode=decimal],.modal input[inputmode=numeric]')||!r29Read().selectnum)return;t._r29Sel=true;t._r29Fresh=true;setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(err){}},0)});
+/* A tap ends with mouseup/pointerup, which would drop the selection again; select once more right after it. */
+for(const ev of ['mouseup','touchend'])document.addEventListener(ev,e=>{const t=e.target;if(!t?._r29Sel)return;t._r29Sel=false;if(ev==='mouseup')e.preventDefault();setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(err){}},0)},true);
+/* Other number helpers may move the caret after focus (and iOS often drops a focus selection), so the promise
+   "typing replaces the number" is kept directly: the first typed character or delete after focusing clears the old value. */
+document.addEventListener('beforeinput',e=>{const t=e.target;if(!t?._r29Fresh)return;t._r29Fresh=false;if(!r29Read().selectnum||!/^(insert|delete)/.test(e.inputType||''))return;
+ if(t.value&&!(t.selectionStart===0&&t.selectionEnd===t.value.length)){if(/^delete/.test(e.inputType)){e.preventDefault();t.value='';r29Fire(t)}else t.value=''}},true);
+document.addEventListener('focusout',e=>{if(e.target)e.target._r29Fresh=false},true);
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(!t?.matches?.('.modal form input')||['checkbox','radio','submit','button','file'].includes(t.type)||!r29Read().enternext)return;
+ const list=r29Fields(t.form).filter(x=>x.tagName!=='TEXTAREA'),i=list.indexOf(t);if(i<0||i>=list.length-1)return;e.preventDefault();list[i+1].focus()},true);
+document.addEventListener('input',e=>{const t=e.target;if(t?.dataset?.r29Count===undefined)return;const c=t._r29Counter;if(c?.isConnected)c.textContent=t.value.length+'／'+t.maxLength});
+document.addEventListener('change',e=>{const t=e.target,form=t?.closest?.('form[data-form=r29Prefs]');if(!form)return;
+ if(t.name==='size'||t.name==='toast'){const box=form.querySelector('[data-r29-custom="'+t.name+'"]');if(box){box.hidden=t.value!=='custom';if(t.value==='custom')box.querySelector('input').focus()}}r29Preview(form)});
+document.addEventListener('input',e=>{const form=e.target?.closest?.('form[data-form=r29Prefs]');if(form&&['sizePct','toastSec'].includes(e.target.name))r29Preview(form)});
+document.addEventListener('click',e=>{if(e.target.closest?.('[data-r29-demo]'))e.preventDefault()});
+
+/* ---------- Wiring ---------- */
+const R29_ACTIONS={r29Sheet:()=>{r29Live.draft=null;return r29Sheet()},r29Back:()=>r29Back(),r29Reset:()=>r29Reset()};
+const r29BaseAction=handleAction,r29BaseSubmit=handleSubmit,r29BaseRender=render;
+handleAction=async function(action,id,...rest){if(Object.hasOwn(R29_ACTIONS,action))return R29_ACTIONS[action](id);
+ const r=await r29BaseAction(action,id,...rest);
+ if(r29Live.draft&&!document.querySelector('.modal form[data-form=r29Prefs]')){r29Live.draft=null;r29Apply()}return r};
+handleSubmit=async function(form,submitter=null){if(form?.dataset?.form==='r29Prefs')return r29Save(form);return r29BaseSubmit(form,submitter)};
+render=function(...args){const r=r29BaseRender.apply(this,args);try{if(!r29Live.draft)r29Apply()}catch(e){r17Report(e)}return r};
+/* the first screen may already be drawn before this block runs (guest data loads synchronously): apply once now too */
+try{r29Apply()}catch(e){r17Report(e)}
+(function(){if(document.getElementById('r29-css'))return;const s=document.createElement('style');s.id='r29-css';s.textContent=
+ 'html[data-r29-size] .body-area>*,html[data-r29-size] .modal>:not(.modal-top),html[data-r29-size] .modal>.modal-top>*{zoom:var(--r29-zoom,1)}'+
+ 'html[data-r29-bold] .body-area,html[data-r29-bold] .modal{font-weight:600}html[data-r29-bold] .caption,html[data-r29-bold] small,html[data-r29-bold] .desc,html[data-r29-bold] .smallprint,html[data-r29-bold] p{font-weight:650}'+
+ 'html[data-r29-spacing] .body-area p,html[data-r29-spacing] .modal p,html[data-r29-spacing] .caption,html[data-r29-spacing] small,html[data-r29-spacing] .card-note{line-height:2!important}'+
+ 'html[data-r29-motion] *,html[data-r29-motion] *::before,html[data-r29-motion] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}'+
+ 'html[data-r29-underline] a,html[data-r29-underline] .mini-link,html[data-r29-underline] [data-r29-demo]{text-decoration:underline!important;text-underline-offset:3px}'+
+ 'html[data-r29-bigtap] .button,html[data-r29-bigtap] .mini-button,html[data-r29-bigtap] .chip-button,html[data-r29-bigtap] .r17-seg button,html[data-r29-bigtap] .r29-quick button{min-height:52px}html[data-r29-bigtap] :focus-visible{outline:4px solid var(--action-bg,var(--green))!important;outline-offset:2px}'+
+ '.r29-h{font-size:17px;font-weight:800;margin:18px 0 4px}'+
+ '.r29-tog{display:flex;gap:12px;align-items:flex-start;min-height:52px;padding:10px 2px;border-bottom:1px solid var(--line)}.r29-tog input{width:22px;height:22px;margin-top:2px;flex-shrink:0;accent-color:var(--green)}.r29-tog span{display:flex;flex-direction:column;gap:3px;min-width:0}.r29-tog small{color:var(--muted);font-size:12px;line-height:1.5}'+
+ '.r29-custom{padding:0 0 10px}.r29-sample{margin:14px 0;padding:14px;border-radius:14px;background:var(--green2);color:var(--ink)}.r29-sample p{margin:6px 0;font-size:12px;line-height:1.6}.r29-sample a{font-size:13px;font-weight:700}'+
+ '.r29-quick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:6px 0 4px}.r29-quick button{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper,var(--bg));color:var(--ink);font:inherit;font-size:13px;font-weight:700}.r29-quick button:disabled{opacity:.45}'+
+ '.r29-req{color:var(--danger,#9a503f);font-size:11px;font-weight:800;white-space:nowrap}.r29-counter{display:block;text-align:right;color:var(--muted);font-size:11px;margin-top:3px}'+
+ '';
+ document.head.append(s)})();
+/* END GENERATED CLAUDE ROUND 29 */
