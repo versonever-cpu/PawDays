@@ -31,19 +31,19 @@ with sync_playwright() as pw:
     page.locator('[data-action=addPet]').click()
     page.locator('[name=name]').fill('小橘')
     page.locator('[name=species]').select_option('cat')
-    page.locator('form[data-form=pet] button').click()
+    page.locator('form[data-form=pet] button:not([type=button])').click()
     page.wait_for_timeout(80)
     assert page.get_by_text('小橘').count()>0
     page.locator('.tabbar [data-tab=diary]').click()
     page.locator('[data-action=addDiary]').click()
     page.locator('[name=note]').fill('今天的第一篇日記。')
-    page.locator('form[data-form=diary] button').click()
+    page.locator('form[data-form=diary] button:not([type=button])').click()
     page.wait_for_timeout(80)
     assert page.get_by_text('今天的第一篇日記。').count()==1
     page.locator('.tabbar [data-tab=health]').click()
     page.locator('[data-action=addHealth]').click()
     page.locator('[name=note]').fill('健康檢查正常')
-    page.locator('form[data-form=health] button').click()
+    page.locator('form[data-form=health] button:not([type=button])').click()
     page.wait_for_timeout(80)
     assert page.get_by_text('就醫 · 健康檢查正常').count()==1
     page.locator('[data-action=addMedication]').click()

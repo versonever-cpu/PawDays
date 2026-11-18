@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     for tz,now,expect in [('Asia/Taipei','2026-11-03T00:05:00+08:00','2026-11-03'),('America/Los_Angeles','2026-11-02T23:55:00-08:00','2026-11-02'),('Pacific/Kiritimati','2026-11-03T00:10:00+14:00','2026-11-03')]:
         page,errors=boot(browser,tz,now)
         assert page.evaluate('localDate()')==expect,(tz,page.evaluate('localDate()'))
-        page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('時區');page.locator('form[data-form=pet] button').click()
+        page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('時區');page.locator('form[data-form=pet] button:not([type=button])').click()
         page.wait_for_function('meta.state.pets.length===1')
         assert page.evaluate('meta.state.pets[0].joined_on')==expect,tz
         page.evaluate("handleAction('addDiary')")
@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     page,errors=boot(browser,'Asia/Taipei','2026-11-03T12:00:00+08:00')
     page.locator('[data-action=addPet]').click()
     # maximum lengths: the input itself stops at maxlength, a forged longer value is refused on save
-    page.locator('[name=name]').fill('名'*40);page.locator('form[data-form=pet] button').click()
+    page.locator('[name=name]').fill('名'*40);page.locator('form[data-form=pet] button:not([type=button])').click()
     page.wait_for_function('meta.state.pets.length===1')
     nm=page.evaluate('meta.state.pets[0].name')
     assert 0<len(nm)<=40,nm

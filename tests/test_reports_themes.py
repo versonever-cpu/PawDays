@@ -17,7 +17,7 @@ with sync_playwright() as pw:
  p.set_content((ROOT/'index.html').read_text());p.add_style_tag(content=(ROOT/'style.css').read_text())
  p.evaluate("""()=>{window.__store={};window.PAWDAYS_CONFIG={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}})}""")
  p.add_script_tag(content=(ROOT/'app.js').read_text());ev=p.evaluate
- p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('統計狗');p.locator('form[data-form=pet] button').click()
+ p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('統計狗');p.locator('form[data-form=pet] button:not([type=button])').click()
  ev("""()=>{const id=currentPet().id;meta.state.fund_transactions=[{id:'deposit',pet_id:id,occurred_on:localDate(),kind:'deposit',amount_minor:100000,note:'存入'},{id:'med',pet_id:id,occurred_on:localDate(),kind:'expense',amount_minor:20000,note:'分類：醫療'},{id:'old',pet_id:id,occurred_on:localDate(),kind:'expense',amount_minor:10000,note:'舊紀錄'},{id:'foreign',pet_id:'other',occurred_on:localDate(),kind:'expense',amount_minor:999999,note:'別人的'}];fundPeriodSummary()}""")
  data=ev('fundCategoryData(localDate(),localDate())');assert data['total']==30000 and data['rows']==2 and len(data['groups'])==2
  assert {g['label'] for g in data['groups']}=={'醫療','未分類'}

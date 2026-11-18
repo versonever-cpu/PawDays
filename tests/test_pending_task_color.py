@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     p.set_content((ROOT/'index.html').read_text()); p.add_style_tag(content=(ROOT/'style.css').read_text())
     p.evaluate("""()=>{window.__store={};window.PAWDAYS_CONFIG={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}})}""")
     p.add_script_tag(content=(ROOT/'app.js').read_text())
-    p.locator('[data-action=addPet]').click(); p.locator('[name=name]').fill('顏色測試貓'); p.locator('form[data-form=pet] button').click()
+    p.locator('[data-action=addPet]').click(); p.locator('[name=name]').fill('顏色測試貓'); p.locator('form[data-form=pet] button:not([type=button])').click()
     p.evaluate("""()=>{
       const id=currentPet().id;
       localStorage.setItem(dailyReminderKey(), JSON.stringify({enabled:true,time:'20:00',kinds:['appetite']}));

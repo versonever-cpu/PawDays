@@ -10,7 +10,7 @@ with sync_playwright() as pw:
  p.set_content((ROOT/'index.html').read_text());p.add_style_tag(content=(ROOT/'style.css').read_text())
  p.evaluate("""()=>{window.__store={};window.PAWDAYS_CONFIG={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}})}""")
  p.add_script_tag(content=(ROOT/'app.js').read_text());ev=p.evaluate
- p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('梳毛貓');p.locator('form[data-form=pet] button').click()
+ p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('梳毛貓');p.locator('form[data-form=pet] button:not([type=button])').click()
  ev("handleAction('addRoutine')");f=p.locator('form[data-form=routine]')
  p.locator('[data-action=routinePreset][data-id=brush]').click()
  assert f.locator('[name=title]').input_value()=='梳毛' and f.locator('[name=repeat_unit]').input_value()=='day'

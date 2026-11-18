@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
-    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('照護狗');page.locator('form[data-form=pet] button').click()
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('照護狗');page.locator('form[data-form=pet] button:not([type=button])').click()
     ev=page.evaluate
     # pure date math
     assert ev("addMonthsClamped('2026-01-31',1)")=='2026-02-28' and ev("addMonthsClamped('2024-01-31',1)")=='2024-02-29' and ev("addMonthsClamped('2026-11-30',3)")=='2027-02-28'
@@ -38,14 +38,14 @@ with sync_playwright() as pw:
     # mark fixed routine done late: next stays on fixed cadence → 11/25
     hw=[x for x in ev('meta.state.care_routines') if x['kind']=='heartworm'][0]['id']
     page.locator('.today-overview [data-action=editRoutine][data-id="'+hw+'"]').click();page.locator('[data-action=routineBackfill]').click()
-    page.locator('form[data-form=routineDone] [name=note]').fill('口服錠');page.locator('form[data-form=routineDone] button').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
+    page.locator('form[data-form=routineDone] [name=note]').fill('口服錠');page.locator('form[data-form=routineDone] button:not([type=button])').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
     h=[x for x in ev('meta.state.care_routines') if x['id']==hw][0];assert h['next_due_on']=='2026-11-25' and h['last_done_on']=='2026-10-28',h
     rec=ev('meta.state.health_records');assert rec[-1]['note']=='例行照護｜心絲蟲預防｜口服錠' and rec[-1]['kind']=='other'
     # undo completion restores the schedule and removes the history row
     page.locator('[data-action=routineUndo]').first.click();page.wait_for_timeout(150)
     h=[x for x in ev('meta.state.care_routines') if x['id']==hw][0];assert h['next_due_on']=='2026-10-25' and h['last_done_on'] is None,h
     assert len(ev('meta.state.health_records'))==0
-    ev("handleAction('routineBackfill','"+hw+"')");page.locator('form[data-form=routineDone] [name=note]').fill('口服錠');page.locator('form[data-form=routineDone] button').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
+    ev("handleAction('routineBackfill','"+hw+"')");page.locator('form[data-form=routineDone] [name=note]').fill('口服錠');page.locator('form[data-form=routineDone] button:not([type=button])').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
     # save-with-calendar path opens the calendar confirmation for routines
     ev("window.calendarRouteReady=async()=>true;window.prepareCalendarDraft=async p=>{window.__cal=p;return '11111111-1111-4111-8111-111111111111'};window.launchCalendarDraft=()=>{window.__launched=true}")
     page.locator('.tabbar [data-tab=health]').click();page.locator('.care-routines [data-action=addRoutine]').first.click();page.locator('[data-action=routinePreset][data-id=rabies]').click()
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     ev("handleAction('editRoutine','"+rab+"')");page.locator('[data-action=routineDelete]').click();page.locator('[data-action=routineDelete]').click();page.wait_for_timeout(150);ev("meta.tab='home';render()")
     # after_done routine: bath done today → +2 weeks from done date
     bath=[x for x in ev('meta.state.care_routines') if x['kind']=='bath'][0]['id']
-    ev("handleAction('routineBackfill','"+bath+"')");page.locator('form[data-form=routineDone] button').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
+    ev("handleAction('routineBackfill','"+bath+"')");page.locator('form[data-form=routineDone] button:not([type=button])').click();page.locator('form[data-form=routineDone]').wait_for(state='detached')
     assert [x for x in ev('meta.state.care_routines') if x['id']==bath][0]['next_due_on']=='2026-11-11'
     # end date stops the series; once ends after one completion
     ev("""(()=>{const r=meta.state.care_routines.find(x=>x.kind==='bath');return routineNextAfterDone({...r,end_on:'2026-11-20'},'2026-11-11')})()""")

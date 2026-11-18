@@ -27,7 +27,7 @@ window.__testOversizedExport=async()=>{
         browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
         c1=browser.new_context(accept_downloads=True,timezone_id='Asia/Taipei');p1=c1.new_page()
         url=f'http://127.0.0.1:{server.server_port}/index.html';p1.goto(url)
-        p1.locator('[data-action=addPet]').click();p1.locator('[name=name]').fill('備份測試狗');p1.locator('form[data-form=pet] button').click()
+        p1.locator('[data-action=addPet]').click();p1.locator('[name=name]').fill('備份測試狗');p1.locator('form[data-form=pet] button:not([type=button])').click()
         for kind,status in [('appetite','refused'),('water','unobserved'),('stool','none'),('urine','unknown'),('vomit','happened'),('energy','usual')]:
             open_observation(p1,kind);p1.locator('[name=status][value='+status+']').check()
             if kind=='vomit':p1.locator('[name=event_count]').fill('2')

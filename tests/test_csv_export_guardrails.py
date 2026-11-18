@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     page.add_script_tag(content=(ROOT / "app.js").read_text())
     page.locator("[data-action=addPet]").click()
     page.locator("[name=name]").fill("CSV 邊界測試")
-    page.locator("form[data-form=pet] button").click()
+    page.locator("form[data-form=pet] button:not([type=button])").click()
 
     # Preserve raw notes while exposing category/brand as independent, portable columns.
     # Other pets must not leak into either CSV table; derived formula text stays inert.

@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click()
     page.locator('[name=name]').fill('分類貓')
-    page.locator('form[data-form=pet] button').click()
+    page.locator('form[data-form=pet] button:not([type=button])').click()
     page.locator('.tabbar [data-tab=fund]').click()
     page.locator('#screen [data-action=fundCategoryManage]').click()
     frm=page.locator('form[data-form=fundCategoryAdd]')

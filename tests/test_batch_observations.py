@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
-    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('一次記錄貓');page.locator('form[data-form=pet] button').click()
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('一次記錄貓');page.locator('form[data-form=pet] button:not([type=button])').click()
     rows=lambda: page.evaluate('meta.state.health_observations')
     page.locator('[data-action=observationGroup][data-id=diet]').click()
     form=page.locator('form[data-form=observationBatch]')

@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
-    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button').click()
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button:not([type=button])').click()
     page.evaluate("currentPet().birthday='2020-02-29';saveGuest();render()")
     page.locator('.tabbar [data-tab=diary]').click()
     page.locator('[data-action=anniversarySettings][data-id=birthday]').click()

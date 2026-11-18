@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text()+(ROOT/'backup.js').read_text())
-    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('藥狗');page.locator('form[data-form=pet] button').click()
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('藥狗');page.locator('form[data-form=pet] button:not([type=button])').click()
     page.evaluate("""()=>{const p=currentPet();meta.state.medications.push({id:'daily',pet_id:p.id,name:'每天藥',dose:'',instructions:'',active:true,repeat_kind:'daily',repeat_interval:1,start_on:'2026-10-01',dose_times:['08:00','20:00'],alarm_offsets:[0],created_at:new Date().toISOString()});saveGuest();meta.tab='health';render()}""")
     def submit_detail(slot,status,time=None,day='same',note=None):
         page.locator(f'[data-action=doseDetail][data-slot="{slot}"]').click()

@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as td:
    assert page.evaluate('window.__pwaBuildMarker')=='second'
    page.locator('[data-action=addPet]').click()
    page.locator('[name=name]').fill('離線仍在')
-   page.locator('form[data-form=pet] button').click()
+   page.locator('form[data-form=pet] button:not([type=button])').click()
    assert page.locator('.hero h2').inner_text()=='離線仍在'
    # Simulate an incomplete first install. An owner-tapped diagnostic repairs only
    # the missing public file; it must never overwrite IndexedDB or pet records.
@@ -113,7 +113,7 @@ with tempfile.TemporaryDirectory() as td:
    page.locator('[data-action=addDiary]').click()
    page.locator('[name=note]').fill('手機離線測試')
    page.locator('[name=photo]').set_input_files({'name':'offline.png','mimeType':'image/png','buffer':base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO6+0x8AAAAASUVORK5CYII=')})
-   page.locator('form[data-form=diary] button').click()
+   page.locator('form[data-form=diary] button:not([type=button])').click()
    page.locator('.modal').wait_for(state='detached',timeout=15000)
    assert page.get_by_text('手機離線測試').count()>=1
    page.locator('.tabbar [data-tab=diary]').click()

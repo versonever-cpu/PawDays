@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     p.set_content((ROOT/'index.html').read_text()); p.add_style_tag(content=(ROOT/'style.css').read_text())
     p.evaluate("""()=>{window.__store={};window.PAWDAYS_CONFIG={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>{if(window.failSave)throw Error('quota');__store[k]=v}}})}""")
     p.add_script_tag(content=(ROOT/'app.js').read_text()); ev=p.evaluate
-    p.locator('[data-action=addPet]').click(); p.locator('[name=name]').fill('手機操作貓'); p.locator('form[data-form=pet] button').click()
+    p.locator('[data-action=addPet]').click(); p.locator('[name=name]').fill('手機操作貓'); p.locator('form[data-form=pet] button:not([type=button])').click()
     assert p.locator('[data-action=todayTasks]').count()==0
     assert p.locator('.today-overview [data-action=addMedication]').is_visible()
     # The real add flow immediately previews the new routine without a list sheet.

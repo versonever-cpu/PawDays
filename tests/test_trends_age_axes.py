@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  p.add_script_tag(content=(ROOT/'app.js').read_text());ev=p.evaluate
  p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('約齡貓')
  p.get_by_text('不知道生日？填約略年齡（可略過）',exact=True).click();p.locator('[name=estimated_years]').fill('2')
- p.locator('form[data-form=pet] button').click()
+ p.locator('form[data-form=pet] button:not([type=button])').click()
  assert ev('currentPet().birthday') is None and ev('petAgeText(currentPet())')=='約 2 歲'
  assert '生日 null' not in ev('profileLines(currentPet()).join(" / ")')
  ev('loadGuest();render()');assert ev('currentPet().profile_details.age_estimate.precision')=='year'

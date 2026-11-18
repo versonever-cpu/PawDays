@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  page=browser.new_page(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
  page.set_content(HTML);page.add_style_tag(content=CSS);page.evaluate(BOOT);page.evaluate(JS+"\nwindow.__currentName=()=>meta.state.pets[0]?.name;")
  page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('保護測試')
- page.locator('form[data-form=pet] button').click()
+ page.locator('form[data-form=pet] button:not([type=button])').click()
  original=page.evaluate('JSON.parse(window.__store["pawdays-v2-guest"]).state.pets[0].name')
  assert original=='保護測試'
  page.evaluate("window.__failWrites=true")

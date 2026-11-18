@@ -16,7 +16,7 @@ with sync_playwright() as pw:
      getItem:k=>window.__store[k]??null,setItem:(k,v)=>window.__store[k]=v,removeItem:k=>delete window.__store[k]}})}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('飲食測試貓')
-    page.locator('form[data-form=pet] button').click()
+    page.locator('form[data-form=pet] button:not([type=button])').click()
     page.evaluate("observationForm('appetite','','乾糧')")
     form=page.locator('form[data-form=observation]')
     assert form.locator('[name=food_type]').input_value()=='乾糧'

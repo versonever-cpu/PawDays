@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click()
     page.locator('[name=name]').fill('測試觀察貓')
-    page.locator('form[data-form=pet] button').click()
+    page.locator('form[data-form=pet] button:not([type=button])').click()
     page.evaluate("""() => {
       const a=currentPet();
       meta.state.pets.push({...a,id:'observer-other-pet',name:'不相關毛孩'});

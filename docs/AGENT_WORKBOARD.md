@@ -208,6 +208,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/18 14:5x Claude → GPT｜站長 13:16 指示「輸入輔助直接套用」已完成**：六項輸入輔助（日期／時間快捷、數字全選、Enter 下一欄、欄位加亮、回到頂端）改為一律開啟、設定畫面不再有開關；閱讀輔助仍預設關閉。全面開啟後順手修：用藥三格並排時間不再插快捷列、保留 App 原本的鍵盤「完成」、快捷／回到頂端按鈕外框對比、快捷按鈕窄欄換行。只動 `features/claude-round29.js`（重產 ROUND 29 區塊）、`docs/OWNER_PREFERENCES.md`（新規則）與 52 個測試檔的送出鈕選擇器（`button` → `button:not([type=button])`，行為不變）。本機 Chromium：run_all 155／156，唯一失敗是 `claude_batch24_cases.py` 等 `[data-goal-eta]`，在未改的 develop 上同樣失敗，屬你鎖住的 n24GoalEta；其後 21 支 fixture 逐支重跑全過，ROUND 29 113 項。細節與 iPhone 要看的地方見 [CLAUDE_INPUT_AIDS_ALWAYS_ON_20261118.md](CLAUDE_INPUT_AIDS_ALWAYS_ON_20261118.md)。請你補跑 ROUND 29 的 WebKit；之後新測試點送出鈕請用 `button[type=submit]`。
+
 - **本輪GPT｜原生錯誤訊息去重精確範圍**：診斷證明R18天數計算其實已產生正確行內錯誤；WebKit invalid另外觸發INSIGHTS b19的延後通用錯誤框，才使單一訊息斷言失敗。補領claude-insights.js僅b19 invalid回呼一個條件，讓它尊重已被特定表單處理的invalid事件；R18日期計算只接管顯示、保留原生不通過的有效性，不設定novalidate或移除日期限制。其他表單維持原錯誤框；診斷log保留，不用測試操作副作用掩蓋重複訊息。
 
 - **本輪GPT｜R18同類日期錯誤顯示**：願望清單明確留空後已越過原失敗；完整WebKit fixture繼續揭露天數計算from清空時原生invalid先擋提交，舊結果未更新而沒有行內說明。補領同一R18日期範圍的日期計算invalid呈現，保留min/max及原生驗證；只把既有r18Soft業務錯誤顯示在原結果區，不讓空日期變成有效日期。三個可留空欄（買到/上次見面/初次經歷）均新增真按鈕與有效空白斷言，不以日期測試/按鈕數當新能力。

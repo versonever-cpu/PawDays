@@ -23,7 +23,7 @@ with sync_playwright() as pw:
  assert '本機資料無法正常讀取' in page.locator('#mode-banner').inner_text()
  page.locator('[data-action=addPet]').click()
  page.locator('form[data-form=pet] [name=name]').fill('Must never overwrite')
- page.locator('form[data-form=pet] button').click()
+ page.locator('form[data-form=pet] button:not([type=button])').click()
  assert page.evaluate('window.__writes')==0
  assert page.evaluate("window.__store['pawdays-v2-guest']")==RAW
  page.locator('.modal .close').click()

@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     page.add_script_tag(content=(ROOT / "app.js").read_text())
     page.locator("[data-action=addPet]").click()
     page.locator("form[data-form=pet] [name=name]").fill("金額測試貓")
-    page.locator("form[data-form=pet] button").last.click()
+    page.locator("form[data-form=pet] button:not([type=button])").last.click()
     page.locator(".tabbar [data-tab=fund]").click()
 
     def verify_native(form_name, amount_name="amount"):
@@ -46,11 +46,11 @@ with sync_playwright() as pw:
     page.locator("#screen [data-action=fundExpense]").click()
     amount = verify_native("fund")
     amount.fill("1e3")
-    page.locator("form[data-form=fund] button").last.click()
+    page.locator("form[data-form=fund] button:not([type=button])").last.click()
     expect(page.locator("form[data-form=fund] [data-form-error]")).to_contain_text("整數")
     assert page.evaluate("meta.state.fund_transactions.length") == 0
     amount.fill("369")
-    page.locator("form[data-form=fund] button").last.click()
+    page.locator("form[data-form=fund] button:not([type=button])").last.click()
     page.locator("form[data-form=fund]").wait_for(state="detached")
     rows = page.evaluate("meta.state.fund_transactions")
     assert len(rows) == 1 and rows[0]["amount_minor"] == 36900, rows
@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     page.locator("#screen [data-action=fundDeposit]").click()
     amount = verify_native("fund")
     amount.fill("1000")
-    page.locator("form[data-form=fund] button").last.click()
+    page.locator("form[data-form=fund] button:not([type=button])").last.click()
     page.locator("form[data-form=fund]").wait_for(state="detached")
     rows = page.evaluate("meta.state.fund_transactions")
     assert len(rows) == 2
@@ -86,7 +86,7 @@ with sync_playwright() as pw:
     else:
         amount = verify_native("goal","goal")
         amount.fill("20000")
-        page.locator("form[data-form=goal] button").last.click()
+        page.locator("form[data-form=goal] button:not([type=button])").last.click()
         page.locator("form[data-form=goal]").wait_for(state="detached")
         assert page.evaluate("currentPet().fund_target_minor") == 2000000
 

@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
-    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button').click()
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button:not([type=button])').click()
     assert page.locator('.observation-grid button').count()==4
     expect(page.locator('[data-action=observationGroup][data-id=diet] strong')).to_contain_text('飼糧｜補給')
     expect(page.locator('[data-action=observationGroup][data-id=elimination] strong')).to_contain_text('黃金｜泉水')

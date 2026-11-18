@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
-    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('小白');page.locator('form[data-form=pet] button').click()
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('小白');page.locator('form[data-form=pet] button:not([type=button])').click()
     page.wait_for_function('meta.state.pets.length===1')
     page.evaluate("""()=>{const p=currentPet();p.joined_on='2016-01-01';
       meta.state.diary_entries.push({id:'d1',pet_id:p.id,occurred_on:'2026-01-01',mood:'happy',note:'最愛的散步路線',created_at:'2026-01-01T00:00:00Z'});

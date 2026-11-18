@@ -41,7 +41,7 @@ with sync_playwright() as pw:
  p.locator('[name=locale_id][value=en]').check();p.locator('form[data-form=locale] button[type=submit]').click()
  expect(p.locator('.tabbar [data-tab=home] small')).to_have_text('Home')
  assert ev('document.documentElement.lang')=='en' and ev('document.documentElement.dataset.locale')=='en'
- p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('豆豆');p.locator('form[data-form=pet] button').click()
+ p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('豆豆');p.locator('form[data-form=pet] button:not([type=button])').click()
  before=ev('JSON.stringify(meta.state)')
  ev("handleAction('language')");p.locator('[name=locale_id][value=ja]').check();p.locator('form[data-form=locale] button[type=submit]').click()
  assert ev('JSON.stringify(meta.state)')==before and p.locator('.hero h2').inner_text()=='豆豆'

@@ -10,7 +10,7 @@ with sync_playwright() as pw:
  p.set_content((ROOT/'index.html').read_text());p.add_style_tag(content=(ROOT/'style.css').read_text())
  p.evaluate("""()=>{window.__store={};window.PAWDAYS_CONFIG={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}})}""")
  p.add_script_tag(content=(ROOT/'app.js').read_text());ev=p.evaluate
- p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('提醒狗');p.locator('form[data-form=pet] button').click()
+ p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('提醒狗');p.locator('form[data-form=pet] button:not([type=button])').click()
  ev("handleAction('dailyReminder')");f=p.locator('form[data-form=dailyReminder]')
  assert f.locator('.reminder-kinds input:checked').count()==6
  f.locator('[name=enabled]').check()
@@ -43,14 +43,14 @@ with sync_playwright() as pw:
  assert '24 次' in p.locator('.activity-period-total').inner_text() and '32.5 分' in p.locator('.activity-period-total').inner_text()
  assert p.locator('[data-activity-report-rows] .entry').count()==20
  p.locator('[data-action=activityPeriodMore]').click();assert p.locator('[data-activity-report-rows] .entry').count()==24
- form=p.locator('form[data-form=activityPeriod]');form.locator('[name=activity_type]').select_option('play');form.locator('button').click()
+ form=p.locator('form[data-form=activityPeriod]');form.locator('[name=activity_type]').select_option('play');form.locator('button:not([type=button])').click()
  assert '1 次' in p.locator('.activity-period-total').inner_text() and '20 分' in p.locator('.activity-period-total').inner_text()
  p.locator('[data-action=activityPeriodRange][data-id="30"]').click();assert p.locator('[name=activity_type]').input_value()=='play'
  ev('close()');ev("handleAction('vetSummary')")
  assert '【活動統計】' in p.locator('#care-handoff-text').input_value() and '32.5 分' in p.locator('#care-handoff-text').input_value()
  ev('close()');ev("handleAction('activityPeriod')")
  # Invalid ranges retain the previous result and show a persistent actionable error.
- p.locator('[name=period_from]').fill('2026-10-30');form.locator('button').click();assert form.locator('[data-form-error]').is_visible()
+ p.locator('[name=period_from]').fill('2026-10-30');form.locator('button:not([type=button])').click();assert form.locator('[data-form-error]').is_visible()
  ev('close()')
  for width in (320,390,430):
   p.set_viewport_size({'width':width,'height':844})

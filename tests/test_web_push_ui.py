@@ -159,7 +159,7 @@ with sync_playwright() as pw:
     assert ev("window.__sub") is None
     print('ok   disable and logout remove this device before signing out')
     # guest daily reminder toast is honest
-    ev("handleAction('addPet')");page.locator('[name=name]').fill('本機狗');page.locator('form[data-form=pet] button').click();page.wait_for_function('meta.state.pets.length===1')
+    ev("handleAction('addPet')");page.locator('[name=name]').fill('本機狗');page.locator('form[data-form=pet] button:not([type=button])').click();page.wait_for_function('meta.state.pets.length===1')
     ev("handleAction('dailyReminder')");page.wait_for_selector('form[data-form=dailyReminder]')
     ev("handleSubmit(document.querySelector('form[data-form=dailyReminder]'))");page.wait_for_timeout(100)
     t=ev("document.getElementById('toast').textContent");assert '需登入雲端帳號' in t,t

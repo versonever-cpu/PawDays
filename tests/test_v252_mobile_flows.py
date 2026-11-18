@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as tmp:
             page.wait_for_function('navigator.serviceWorker.controller')
             page.locator('[data-action=addPet]').click()
             page.locator('form[data-form=pet] [name=name]').fill('裁切測試狗')
-            page.locator('form[data-form=pet] button').click()
+            page.locator('form[data-form=pet] button:not([type=button])').click()
             page.locator('.hero h2').wait_for()
             state = lambda: page.evaluate('JSON.parse(localStorage.getItem("pawdays-v2-guest")).state')
             assert page.locator('#screen .section-row h3').all_text_contents() == ['今天的摘要', '日常觀察', '快速記錄']

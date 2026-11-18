@@ -10,7 +10,7 @@ with sync_playwright() as pw:
  p.set_content((ROOT/'index.html').read_text());p.add_style_tag(content=(ROOT/'style.css').read_text())
  p.evaluate("""()=>{window.__store={};window.PAWDAYS_CONFIG={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>{if(window.failSave)throw Error('quota');__store[k]=v},removeItem:k=>delete __store[k]}})}""")
  p.add_script_tag(content=(ROOT/'app.js').read_text());ev=p.evaluate
- p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('週期貓');p.locator('form[data-form=pet] button').click()
+ p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('週期貓');p.locator('form[data-form=pet] button:not([type=button])').click()
  p.locator('[data-action=addRoutine]').click();p.locator('[data-action=routinePreset][data-id=brush]').click()
  f=p.locator('form[data-form=routine]');f.locator('[name=repeat_times]').fill('2');f.locator('button[type=submit]:has-text("只儲存")').click();f.wait_for(state='detached')
  rid=ev('meta.state.care_routines[0].id')

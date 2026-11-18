@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
-    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button').click()
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button:not([type=button])').click()
     page.evaluate("""()=>{const pet=currentPet(),day=localDate();meta.state.pets.push({...pet,id:'second',name:'另一隻'});meta.state.diary_entries.push(...Array.from({length:25},(_,i)=>({id:'diary-'+i,pet_id:pet.id,occurred_on:day,note:'搜尋 <img src=x onerror=alert(1)> '+i,mood:'happy'})),{id:'private-other',pet_id:'second',occurred_on:day,note:'另一隻秘密'});meta.state.health_records.push({id:'visit-search',pet_id:pet.id,occurred_on:day,kind:'visit',note:'今天檢查',clinic_name:'搜尋動物醫院',next_visit_at:day+'T15:00:00+08:00'});render()}""")
     page.locator('.tabbar [data-tab=diary]').click();page.locator('[data-action=recordSearch]').click()
     page.locator('[name=query]').fill('搜尋');page.locator('form[data-form=recordSearch] button[type=submit]').click()

@@ -38,12 +38,12 @@ with tempfile.TemporaryDirectory() as td:
    p1.goto(url)
    p1.locator('[data-action=addPet]').click()
    p1.locator('[name=name]').fill('麻糬')
-   p1.locator('form[data-form=pet] button').click()
+   p1.locator('form[data-form=pet] button:not([type=button])').click()
    p1.locator('.tabbar [data-tab=diary]').click()
    p1.locator('[data-action=addDiary]').click()
    p1.locator('[name=note]').fill('IndexedDB 真實相片')
    p1.locator('[name=photo]').set_input_files({'name':'tiny.png','mimeType':'image/png','buffer':IMAGE})
-   p1.locator('form[data-form=diary] button').click()
+   p1.locator('form[data-form=diary] button:not([type=button])').click()
    try:
     p1.locator('.modal').wait_for(state='detached',timeout=12000)
    except Exception as exc:

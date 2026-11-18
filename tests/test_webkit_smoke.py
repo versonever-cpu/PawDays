@@ -19,15 +19,15 @@ with sync_playwright() as pw:
  page.set_content(HTML);page.add_style_tag(content=CSS);page.evaluate(BOOT);page.evaluate(BACKUP);page.evaluate(JS)
  page.locator('[data-action=addPet]').click()
  page.locator('form[data-form=pet] [name=name]').fill('Safari 測試')
- page.locator('form[data-form=pet] button').click()
+ page.locator('form[data-form=pet] button:not([type=button])').click()
  assert page.locator('.hero h2').inner_text()=='Safari 測試'
  page.locator('.tabbar [data-tab=diary]').click()
  page.locator('[data-action=addDiary]').click()
  page.locator('form[data-form=diary] [name=note]').fill('WebKit 日記')
- page.locator('form[data-form=diary] button').click()
+ page.locator('form[data-form=diary] button:not([type=button])').click()
  page.locator('[data-action=editDiary]').click()
  page.locator('form[data-form=diaryEdit] [name=note]').fill('WebKit 日記更新')
- page.locator('form[data-form=diaryEdit] button').click()
+ page.locator('form[data-form=diaryEdit] button:not([type=button])').click()
  assert page.get_by_text('WebKit 日記更新',exact=True).count()==1
  page.locator('.tabbar [data-tab=fund]').click()
  page.locator('[data-action=fundDeposit]').click()

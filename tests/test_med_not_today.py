@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
-    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('藥狗');page.locator('form[data-form=pet] button').click()
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('藥狗');page.locator('form[data-form=pet] button:not([type=button])').click()
     page.evaluate("""()=>{const p=currentPet(),b={pet_id:p.id,dose:'',instructions:'',active:true,repeat_interval:1,alarm_offsets:[0],created_at:new Date().toISOString()};
      meta.state.medications.push({...b,id:'once',name:'一次藥',repeat_kind:'once',start_on:'2026-10-28',dose_times:['20:05']});
      meta.state.medications.push({...b,id:'wk',name:'週藥',repeat_kind:'weekly',weekdays:[6],start_on:'2026-10-01',dose_times:['08:00']});

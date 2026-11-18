@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     for tab in ['home','diary','gallery','calendar','health','walk']:
         page.evaluate(f"meta.tab='{tab}';render()")
         assert page.locator('#screen [data-action=addPet]').count()>=1,tab
-    page.locator('[data-action=addPet]').first.click();page.locator('[name=name]').fill('空白測試');page.locator('form[data-form=pet] button').click()
+    page.locator('[data-action=addPet]').first.click();page.locator('[name=name]').fill('空白測試');page.locator('form[data-form=pet] button:not([type=button])').click()
     page.wait_for_function('meta.state.pets.length===1')
     expected={'diary':'addDiary','gallery':'addDiary','calendar':'addDiary','health':'addHealth','walk':'addActivity'}
     for tab,act in expected.items():
@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     assert page.locator('#screen .empty [data-action=emptyAdd][data-id=addMedication]').count()==1
     # first record replaces the empty state with usable content
     page.evaluate("meta.tab='health';render()");page.locator('#screen .empty [data-action=emptyAdd][data-id=addHealth]').click()
-    page.locator('form[data-form=health] [name=note]').fill('年度健檢');page.locator('form[data-form=health] button', has_text='保存健康紀錄').click()
+    page.locator('form[data-form=health] [name=note]').fill('年度健檢');page.locator('form[data-form=health] button:not([type=button])', has_text='保存健康紀錄').click()
     page.wait_for_function('meta.state.health_records.length===1')
     assert '年度健檢' in page.locator('#screen').inner_text() and page.locator('#screen .empty [data-action=emptyAdd][data-id=addHealth]').count()==0
     page.evaluate("meta.tab='diary';render()");page.locator('#screen .empty [data-action=emptyAdd][data-id=addDiary]').click()

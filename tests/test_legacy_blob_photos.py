@@ -27,11 +27,11 @@ with tempfile.TemporaryDirectory() as td:
    page.goto(f'http://127.0.0.1:{server.server_port}/index.html')
    page.locator('[data-action=addPet]').click()
    page.locator('[name=name]').fill('舊照片')
-   page.locator('form[data-form=pet] button').click()
+   page.locator('form[data-form=pet] button:not([type=button])').click()
    page.locator('.tabbar [data-tab=diary]').click()
    page.locator('[data-action=addDiary]').click()
    page.locator('[name=note]').fill('舊版檔案')
-   page.locator('form[data-form=diary] button').click()
+   page.locator('form[data-form=diary] button:not([type=button])').click()
    page.evaluate("""async () => {
     const key='pawdays-v2-guest',saved=JSON.parse(localStorage.getItem(key));
     const pet=saved.state.pets[0],diary=saved.state.diary_entries[0],id='legacy-image-1';

@@ -11,7 +11,7 @@ def boot(page,blocked=False):
     else:
         page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
-    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('記帳貓');page.locator('form[data-form=pet] button').click()
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('記帳貓');page.locator('form[data-form=pet] button:not([type=button])').click()
     page.evaluate("""()=>{const p=currentPet();const add=(id,amt,cat,date='2026-10-10')=>meta.state.fund_transactions.push({id,pet_id:p.id,kind:'expense',amount_minor:amt,note:'分類：'+cat,occurred_on:date,created_at:'2026-10-10T00:00:00Z'});
       add('a',3000,'醫療');add('b',1000,'飼料零食');add('c',1000,'用品');saveGuest();meta.tab='fund';render()}""")
 with sync_playwright() as pw:

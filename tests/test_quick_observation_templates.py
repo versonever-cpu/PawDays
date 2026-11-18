@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     }""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('範本貓')
-    page.locator('form[data-form=pet] button').click()
+    page.locator('form[data-form=pet] button:not([type=button])').click()
     page.evaluate("""() => {
       const p=currentPet();meta.state.pets.push({...p,id:'second-template-pet',name:'隔離毛孩'});
       meta.state.health_observations.push({

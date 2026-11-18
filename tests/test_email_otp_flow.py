@@ -58,7 +58,7 @@ with sync_playwright() as pw:
  assert page.locator('form[data-form=verifyEmailOtp]').count()==1
  assert page.locator('[data-action=verifyMagicHelp]').count()==0,'Magic link should not be primary when code mode active'
  page.locator('form[data-form=login] input[name=email]').fill('demo@example.invalid')
- page.locator('form[data-form=login] button[type=submit],form[data-form=login] button').click()
+ page.locator('form[data-form=login] button[type=submit],form[data-form=login] button:not([type=button])').click()
  page.get_by_text('請輸入六位數驗證碼',exact=True).wait_for()
  assert page.get_by_text('無須點擊任何登入連結').count()==1
  form=page.locator('form[data-form=verifyEmailOtp]')

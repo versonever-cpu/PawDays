@@ -112,7 +112,7 @@ with sync_playwright() as pw:
     print('ok   auto-run once a day, only for owned enabled pets')
     # guest keeps the local plan
     ev("returnToGuest()");page.wait_for_function("meta.mode==='guest'")
-    ev("handleAction('addPet')");page.locator('[name=name]').fill('本機狗');page.locator('form[data-form=pet] button').click();page.wait_for_function('meta.state.pets.length===1')
+    ev("handleAction('addPet')");page.locator('[name=name]').fill('本機狗');page.locator('form[data-form=pet] button:not([type=button])').click();page.wait_for_function('meta.state.pets.length===1')
     ev("handleAction('retentionSettings')");assert page.locator('form[data-form=retention]').count()==1 and '尚未開通' in sheet()
     assert not errors,errors
     browser.close()

@@ -108,7 +108,7 @@ with tempfile.TemporaryDirectory() as td:
             assert page.locator('[name=breed]').get_attribute('list') is None
             page.locator('form[data-form=pet] [name=species]').select_option('dog')
             page.locator('form[data-form=pet] [name=name]').fill('小黑')
-            page.locator('form[data-form=pet] button').click()
+            page.locator('form[data-form=pet] button:not([type=button])').click()
             page.wait_for_function("document.getElementById('toast').classList.contains('show')&&getComputedStyle(document.getElementById('toast')).visibility==='visible'")
             geo = page.evaluate("""() => {const t=document.getElementById('toast'),s=getComputedStyle(t),tab=document.querySelector('.tabbar').getBoundingClientRect(),r=t.getBoundingClientRect();
               return {cls:t.className,pos:s.position,vis:s.visibility,bg:s.backgroundColor,bottom:r.bottom,tabTop:tab.top,inside:r.left>=0&&r.right<=innerWidth}}""")
@@ -353,7 +353,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('.modal [data-action=addPet]').click()
             page.locator('form[data-form=pet] [name=name]').fill('咪咪')
             page.locator('form[data-form=pet] [name=species]').select_option('cat')
-            page.locator('form[data-form=pet] button').click()
+            page.locator('form[data-form=pet] button:not([type=button])').click()
             page.locator('.tabbar [data-tab=walk]').click()
             assert page.locator('.segmented .on').inner_text().strip().endswith('玩耍')
             page.locator('.tabbar [data-tab=home]').click()

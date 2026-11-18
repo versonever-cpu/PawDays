@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     page.add_script_tag(content=(ROOT / 'app.js').read_text())
     page.locator('[data-action=addPet]').click()
     page.locator('[name=name]').fill(PET_NAME)
-    page.locator('form[data-form=pet] button').click()
+    page.locator('form[data-form=pet] button:not([type=button])').click()
     ev = page.evaluate
     pet_id = ev('currentPet().id')
     ev("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()")

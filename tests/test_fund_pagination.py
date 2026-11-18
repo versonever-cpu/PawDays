@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click()
     page.locator('[name=name]').fill('基金主帳')
-    page.locator('form[data-form=pet] button').click()
+    page.locator('form[data-form=pet] button:not([type=button])').click()
     page.evaluate("""() => {
       const a=currentPet();
       meta.state.pets.push({...a,id:'fund-other-pet',name:'第二隻',fund_target_minor:0});

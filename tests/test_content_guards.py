@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
-    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('守門');page.locator('form[data-form=pet] button').click()
+    page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('守門');page.locator('form[data-form=pet] button:not([type=button])').click()
     page.wait_for_function('meta.state.pets.length===1')
     page.evaluate("""()=>{let n=0;const p=currentPet(),now=new Date().toISOString(),u=()=>'0000000'+(++n)+'-0000-4000-8000-000000000000';
       meta.state.diary_entries.push({id:u(),pet_id:p.id,occurred_on:'2026-11-01',note:'散步很開心',mood:null,created_at:now,updated_at:now});
