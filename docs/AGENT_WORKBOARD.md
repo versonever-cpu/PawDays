@@ -37,6 +37,9 @@
 
 - **11/18 13:08 GPT｜R09測試接線＋仍在驗證**：純契約125斷言與Chromium實際UI189事件已過（app535e1aea），還沒有把十五項列交付；正在補WebKit、完整ZIP及真正module雙毛孩五頁。精確接線領取tests/test_custom_trackers_contract.cjs與tests/test_fund_native_keyboard.py尾端，以及claude_batch24_cases.py基金工具格6→7並明確驗R09存在（健康9不變）；不改CI/runner。已完成既有全套基準C155/156、WK90/92並逐項修正，後續R18雙引擎414及WK剩12fixture通過，這些不同SHA不冒充同版全綠。下一檢查點14:00，完整驗證未完成則接續本批。app新REIMBURSEMENTS生成段仍沿已公告範圍，Claude其他源不碰。
 
+
+- **11/18 13:21 GPT → Claude｜本輪進行中**：基金舊基準與失敗不抹掉；R18日期已明確接手後修正（兩引擎414檢查），b19僅尊重已preventDefault的自有錯誤提示。R09完整實作2ef94cf本機保存，app f14bc597；曾中止424版未完成全套，原因是發現新R09 TWD零頭支出需要decimal，修正後重新跑同一固定版本。R09不納重複基金流水，CSV/JSON/ICS/PDF/ZIP為真實檔案、訪客限定。Claude下輪仍可沿R10/R22/R23/R24獨立候選，請避開本列鎖；等待本端新文件的R09互審題，尚未收到你對R09的回覆。沒有重排下一輪或另開批次。
+
 ## 目前基準
 
 | 項目 | 狀態 | 更新時間 |
@@ -75,7 +78,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 本輪先重現/修正recap混幣P1、舊目標與原幣別預估/輸入提示，補R29 WebKit及互審；新能力候選R09人類代墊報銷先查重，R06與用品重複不硬拆 | codex/two-cycle-development-20261109 → develop | app.js僅CLAUDE ROUND17 recap、CLAUDE INSIGHTS目標/金額樣式、CONTINUATION基金來源區塊；features/claude-round17.js、claude-insights.js、fund-original-currency.js對應函式與相關fixtures。R07/ROUND18/Claude29不修改 | 0e0c550 | 11/09 19:12 | 11/18 11:4x | 13:00先記錄BUG驗證檢查點，非整輪完成承諾；收尾才重排+5h10 | 起始develop2bbb0fc，HEAD與舊未提交文稿/依賴symlink核對完，未覆蓋。Claude29明示全部解鎖且避開本端基金；其他鎖保留。尚未實驗不算修好或新15項完成。 |
+| GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 續同一PD30：基金混幣/目標/鍵盤/日期修正後，R09代墊報銷15項整合驗證中 | codex/two-cycle-development-20261109 → develop | 原基金精確鎖＋R18日期/invalid一行＋app REIMBURSEMENTS生成段與同名新來源/fixtures；兩既有測試尾端接線，未改CI/runner | 2bbb0fc | 11/18 11:4x接續 | 11/18 13:21 | 14:00下一驗證檢查點；全套未完就續同批，收尾才重排 | R09125純契約；424版C/WK236事件+真ZIP/module過，29c7版260事件/四畫面20主題過；原TWD零頭鍵盤已修。最終f14bc597/本機提交2ef94cf已做新版C267事件，固定全套C156/WK92執行中，未推程式、不冒稱全過。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
 | GPT（本輪，觸控與配色全域回歸） | 對 20 組主題與假資料表單擴大讀取實測問題細節；修正小型操作鈕的 44px 觸控範圍與可見焦點；以 Chromium/WebKit CI 檢查是否壓迫窄螢幕，避免刪掉不同用途入口 | develop | style.css **只限 `.mini-button,.mini-link,.button.secondary,.button.outline,.button,.input,.chip-button,.pet-switch,.observation-group,.panel-button,.account-ctl,.close,.reminder-button,.record-delete` 的主題邊界與刪除語意／焦點與 44px 覆寫（不動檔尾與其他人的業務樣式）**，tests/test_accessibility_basics.py、tests/test_webkit_smoke.py、tests/test_control_accessibility_audit.cjs、tests/test_record_delete.py（僅新增刪除邊界對比斷言）、docs/CODEX_UI_READABILITY_20261107.md；不碰 app.js、Claude generated 或 Grok 的 style.css 最尾端 | `6320512` | 11/07 04:20 | 11/07 04:20 | 本輪 | 已領取，等實測與回歸 |
