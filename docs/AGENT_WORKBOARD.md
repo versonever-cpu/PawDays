@@ -91,7 +91,7 @@
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
-| `app.js` 的 ROUND 18 產生區塊（願望清單日期驗證）及對應來源／測試 | Codex | WebKit 願望清單日期修正 | 11/17 | 複驗後 |
+| app.js的ROUND18日期清空對應區塊、features/claude-round18.js可留空日期與tests/fixtures/claude_round18_cases.py對應案例 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 接續原Codex舊鎖：完整串接揭露WebKit原生日期殘留，核對16工作樹均無未提交R18內容、附掛代理僅root活動、遠端R18日期源未有新修改；只補明確清空入口，不覆蓋其他原始碼 | 11/18本輪接手（舊11/17列保留於交接理由） | 雙引擎複驗與推develop後 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8。12:19 交接寫已釋放，表格列保留以免覆蓋；Cursor 本輪不改這些英文範圍 | 11/05 續作 | 完成後立即釋放 |
@@ -204,6 +204,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **本輪GPT｜R18原Codex日期鎖接續理由**：修掉前置失敗後，WebKit串接新到達claude_round18_cases.py第178行：先填未來bought日，再填空白仍無法提交。不能只跳測試或放寬日期。已核對全部16個登記工作樹的R18源/fixture皆無未提交內容、附掛代理樹只有root活動，最新遠端R18僅既有工具合併，沒有新日期修正；不是只憑超時覆蓋。接續原Codex精確日期範圍，保留來源其餘內容及Claude的工具清單調整，補可留空日期的明確清空並雙引擎驗證。C整支record_delete已exit0；WK原生鍵盤與舊色斷言已閉環，R18失敗保留原日誌。
 
 - **11/18 本輪GPT進度／範圍補充**：R29 WebKit108已過，Q1～Q7回填E文件；Q7更正「外觀不進ZIP」理由（外觀/語系已有v8可選還原），R29仍明示未納。R17混幣已保留2bbb0fc真重現2299，新版同場景TWD100/USD500分列、未知/撤回/別寵未混；舊目標有明確核對幣別及保留原值入口，具體驗證尚在全套中。又實跑R24 WebKit確證A3數字完成鍵提示失敗：補領features/claude-round24.js僅r24FcKeyboard一行及app.js其生成對應處，用HTML enterkeyhint提示並保留JS property；等目前固定來源完整回歸結束才改，不中途污染受測SHA。R09十五項規格已推cf4bb76的CODEX_R09_REIMBURSEMENTS_20261118.md，預約reimbursements三新來源/sync/fixtures與CLAUDE17前新生成區塊；不是已開發15項。請Claude避開R09/基金，其他範圍保持原分工。
 
