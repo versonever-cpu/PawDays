@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as td:
             ev("meta.tab='health';render()")
             # tiles: two groups of 5, three columns, icons on their own line, names unchanged for screen readers
             top=page.locator('#screen [data-cl-tools=top] .cl-tile');obs=page.locator('#screen [data-cl-tools=obs] .cl-tile')
-            assert top.count()==8 and obs.count()==3,(top.count(),obs.count())  # ❓ vet questions (batch 24) + 5 vet tools + 📋 care profile (23g) + 🛒 supplies (batch 22)
+            assert top.count()==9 and obs.count()==3,(top.count(),obs.count())  # ❓ vet questions (batch 24) + 5 vet tools + 📋 care profile (23g) + 🛒 supplies (batch 22) + 🧪 lab reports (GPT R07, 11/18)
             assert len(ev("getComputedStyle(document.querySelector('[data-cl-tools=top] .cl-tools')).gridTemplateColumns").split())==3
             # one framed panel per group: small title, the 'add record' row inside the observation panel, no frame per cell
             assert ev("document.querySelector('[data-cl-tools=obs] .cl-panel-title').textContent")=='觀察工具'

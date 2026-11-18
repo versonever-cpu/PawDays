@@ -13,12 +13,12 @@ const R29_READ=[['bold','粗體文字','Bold text','說明和小字也用粗體�
  ['motion','減少動態','Reduce motion','關掉淡入、滑動等動畫。','Turns off fades and sliding animations.'],
  ['underline','可點的字加底線','Underline tappable text','不靠顏色也看得出哪些字可以點。','Links show an underline, not just a colour.'],
  ['bigtap','按鈕與焦點框加大','Bigger buttons & focus ring','按鈕至少 52 px 高，鍵盤焦點框加粗。','Buttons at least 52 px tall; a thicker focus ring.']];
-const R29_INPUT=[['dates','日期快捷：今天／昨天／前天','Date shortcuts: today / yesterday / 2 days ago','日期欄位下方多三顆按鈕，點一下就填好。','Three buttons under each date field fill it in one tap.'],
- ['now','時間快捷：「現在」','Time shortcut: “Now”','時間欄位下方多一顆「現在」。','A “Now” button under each time field.'],
+const R29_INPUT=[['dates','日期快捷：今天／昨天／前天','Date shortcuts: today / yesterday / 2 days ago','原本沒有快捷的日期欄位（例如生日、開始／結束日期），下方多三顆按鈕，點一下就填好。','Date fields that had no shortcuts (birthday, start / end dates…) get three one-tap buttons.'],
+ ['now','時間快捷：現在／15 分鐘前／1 小時前','Time shortcuts: now / 15 min ago / 1 h ago','時間欄位下方多三顆按鈕，補記剛剛發生的事比較快。','Three buttons under each time field for things that just happened.'],
  ['selectnum','數字欄位點一下全選','Select number on tap','點進數字欄位就全選，直接打新數字取代。','Tapping a number field selects it so typing replaces it.'],
  ['enternext','鍵盤 Enter 跳到下一欄','Enter moves to the next field','單行欄位按 Enter 先跳下一欄，最後一欄才送出。','Enter moves to the next single-line field; the last one submits.'],
- ['required','標出必填欄位','Mark required fields','必填欄位的標題旁加「＊必填」。','Required fields get a “* Required” tag.'],
- ['counter','長文字顯示字數','Show character count','有字數上限的文字欄位顯示「已打／上限」。','Text fields with a limit show “typed / limit”.']];
+ ['focusfield','正在輸入的欄位加亮','Highlight the field you are typing in','目前輸入的欄位加粗外框和淡色底，比較不會填錯格。','The field you are typing in gets a thick border and a tint.'],
+ ['totop','長頁面「⬆ 回到頂端」','“⬆ Back to top” on long pages','頁面往下捲很長時，右下角出現回到頂端的按鈕。','A back-to-top button appears once a page is scrolled far down.']];
 const R29_KEYS=[...R29_READ,...R29_INPUT].map(r=>r[0]);
 const r29Live={draft:null};
 function r29T(z,e){return uiCopy(z,e)}
@@ -38,7 +38,7 @@ function r29Now(){return r29Live.draft||r29Read()}
 /* ---------- Apply (F01–F06 reading aids, applied to the whole app) ---------- */
 function r29Apply(v=r29Now()){const de=document.documentElement;
  if(v.sizePct!==100){de.dataset.r29Size='';de.style.setProperty('--r29-zoom',String(v.sizePct/100))}else{delete de.dataset.r29Size;de.style.removeProperty('--r29-zoom')}
- for(const [k] of R29_READ){const a='r29'+k[0].toUpperCase()+k.slice(1);if(v[k])de.dataset[a]='';else delete de.dataset[a]}}
+ for(const k of [...R29_READ.map(r=>r[0]),'focusfield']){const a='r29'+k[0].toUpperCase()+k.slice(1);if(v[k])de.dataset[a]='';else delete de.dataset[a]}}
 
 /* ---------- Settings sheet (F14 live preview + restore defaults, F15 per scope) ---------- */
 function r29Sheet(){const v=r29Now(),esc2=s=>esc(s);
@@ -93,29 +93,34 @@ document.addEventListener('click',e=>{const n=e.target.closest?.('#toast.show');
 
 /* ---------- F07–F13 input aids inside open sheets ---------- */
 function r29Fire(el){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
-function r29Hm(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function r29Hm(d=new Date()){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function r29After(el){const p=el.parentElement;return p&&p.tagName==='LABEL'&&!p.classList.contains('field')?p:el}
 function r29Fields(form){return [...form.querySelectorAll('input,select,textarea')].filter(e=>!e.disabled&&!e.readOnly&&e.type!=='hidden'&&!e.closest('[hidden]')&&!['checkbox','radio','submit','button','file','reset','range','color'].includes(e.type)&&e.offsetParent!==null)}
 function r29Enhance(sheet){if(!sheet||sheet.querySelector('form[data-form=r29Prefs]'))return;const v=r29Read();
- if(v.dates)sheet.querySelectorAll('input[type=date]:not([data-r29-date])').forEach(inp=>{inp.dataset.r29Date='';if(inp.disabled||inp.readOnly||inp.type==='hidden')return;
+ /* the app may add its own 今天／昨天 chips a moment later; then ours step aside */
+ sheet.querySelectorAll('[data-r29-quick=date]').forEach(r=>{if(r._r29For?.nextElementSibling?.matches?.('[data-insight-dates]'))r.remove()});
+ if(v.dates)sheet.querySelectorAll('input[type=date]:not([data-r29-date])').forEach(inp=>{inp.dataset.r29Date='';if(inp.disabled||inp.readOnly||inp.type==='hidden'||inp.nextElementSibling?.matches?.('[data-insight-dates]'))return; /* the app's own 今天／昨天 chips already serve this field */
   const row=document.createElement('div');row.className='r29-quick';row.dataset.r29Quick='date';row.setAttribute('role','group');row.setAttribute('aria-label',r29T('日期快捷','Date shortcuts'));
   [[0,'今天','Today'],[-1,'昨天','Yesterday'],[-2,'前天','2 days ago']].forEach(([n,z,e])=>{const d=addDays(localDate(),n),b=document.createElement('button');b.type='button';b.dataset.r29Day=String(n);b.textContent=r29T(z,e);
    if((inp.min&&d<inp.min)||(inp.max&&d>inp.max)){b.disabled=true;b.title=r29T('超出這個欄位可填的範圍','Outside this field’s range')}row.append(b)});row._r29For=inp;r29After(inp).after(row)});
  if(v.now)sheet.querySelectorAll('input[type=time]:not([data-r29-now]),input[type=datetime-local]:not([data-r29-now])').forEach(inp=>{inp.dataset.r29Now='';if(inp.disabled||inp.readOnly)return;
-  const row=document.createElement('div');row.className='r29-quick';row.dataset.r29Quick='time';const b=document.createElement('button');b.type='button';b.dataset.r29NowBtn='';b.textContent='🕒 '+r29T('現在','Now');row.append(b);row._r29For=inp;r29After(inp).after(row)});
- if(v.required)sheet.querySelectorAll('form [required]:not([data-r29-req])').forEach(inp=>{inp.dataset.r29Req='';if(inp.type==='hidden'||inp.type==='radio'||inp.type==='checkbox')return;
-  const lab=inp.id&&sheet.querySelector('label[for="'+CSS.escape(inp.id)+'"]');if(!lab||lab.querySelector('.r29-req'))return;const s=document.createElement('span');s.className='r29-req';s.textContent=r29T('＊必填','* Required');lab.append(' ',s)});
- if(v.counter)sheet.querySelectorAll('textarea[maxlength]:not([data-r29-count]),input[type=text][maxlength]:not([data-r29-count])').forEach(inp=>{inp.dataset.r29Count='';const max=Number(inp.maxLength);
-  if(!(max>=60)||inp.closest('form')?.querySelector('[data-r28-count]'))return;const c=document.createElement('small');c.className='r29-counter';c.dataset.r29Counter='';c.setAttribute('aria-live','polite');c.textContent=inp.value.length+'／'+max;inp._r29Counter=c;r29After(inp).after(c)});
- if(v.enternext)sheet.querySelectorAll('form').forEach(form=>{const list=r29Fields(form).filter(e=>e.tagName!=='TEXTAREA');list.forEach((e,i)=>e.setAttribute('enterkeyhint',i<list.length-1?'next':'done'))})}
+  const row=document.createElement('div');row.className='r29-quick';row.dataset.r29Quick='time';row.setAttribute('role','group');row.setAttribute('aria-label',r29T('時間快捷','Time shortcuts'));
+  [[0,'🕒 現在','🕒 Now'],[15,'15 分鐘前','15 min ago'],[60,'1 小時前','1 h ago']].forEach(([m,z,e])=>{const b=document.createElement('button');b.type='button';b.dataset.r29Ago=String(m);b.textContent=r29T(z,e);row.append(b)});row._r29For=inp;r29After(inp).after(row)});
+ if(v.enternext)sheet.querySelectorAll('form').forEach(r29Hints)}
+function r29Hints(form){const list=r29Fields(form).filter(e=>e.tagName!=='TEXTAREA');
+ form.querySelectorAll('[data-r29-hint]').forEach(e=>{if(!list.includes(e)){const o=e.dataset.r29Hint;if(o)e.setAttribute('enterkeyhint',o);else e.removeAttribute('enterkeyhint');delete e.dataset.r29Hint}});
+ list.forEach((e,i)=>{if(e.dataset.r29Hint===undefined)e.dataset.r29Hint=e.getAttribute('enterkeyhint')||'';e.setAttribute('enterkeyhint',i<list.length-1?'next':'done')})}
+/* fields can appear or hide while the sheet is open, so refresh the keyboard hint when a field is focused */
+document.addEventListener('focusin',e=>{const f=e.target?.closest?.('.modal form');if(f&&!f.matches('[data-form=r29Prefs]')&&r29Read().enternext)r29Hints(f)});
 function r29PaintAll(){const s=document.querySelector('#overlay .modal');if(s)r29Enhance(s);r29SettingsLink()}
 function r29SettingsLink(){const anchor=document.querySelector('.modal [data-settings-group] ~ [data-action=appearance]');if(!anchor)return;
  if(anchor.parentElement.querySelector(':scope > [data-action=r29Sheet]'))return;const b=document.createElement('button');b.type='button';b.className='button outline wide';b.dataset.action='r29Sheet';
  const n=r29Count(r29Read());b.textContent='♿ '+r29T('閱讀與輸入輔助','Reading & input aids')+(n?r29T('（已開啟 '+n+' 項）',' (on: '+n+')'):r29T('（目前關閉）',' (off)'));anchor.after(b)}
 new MutationObserver(()=>{try{r29PaintAll()}catch(e){r17Report(e)}}).observe(document.getElementById('overlay')||document.body,{childList:true,subtree:true});
-document.addEventListener('click',e=>{const b=e.target.closest?.('.modal [data-r29-day],.modal [data-r29-now-btn]');if(!b||b.disabled)return;e.preventDefault();
+document.addEventListener('click',e=>{const b=e.target.closest?.('.modal [data-r29-day],.modal [data-r29-ago]');if(!b||b.disabled)return;e.preventDefault();
  const inp=b.closest('[data-r29-quick]')?._r29For;if(!inp?.isConnected)return;
- if(b.dataset.r29Day!==undefined)inp.value=addDays(localDate(),Number(b.dataset.r29Day));else inp.value=inp.type==='time'?r29Hm():localDate()+'T'+r29Hm();r29Fire(inp)});
+ if(b.dataset.r29Day!==undefined)inp.value=addDays(localDate(),Number(b.dataset.r29Day));
+ else{const d=new Date(Date.now()-Number(b.dataset.r29Ago)*60000),hm=r29Hm(d);inp.value=inp.type==='time'?hm:localDate(d)+'T'+hm}r29Fire(inp)});
 document.addEventListener('focusin',e=>{const t=e.target;if(!t?.matches?.('.modal input[type=number],.modal input[inputmode=decimal],.modal input[inputmode=numeric]')||!r29Read().selectnum)return;t._r29Sel=true;t._r29Fresh=true;setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(err){}},0)});
 /* A tap ends with mouseup/pointerup, which would drop the selection again; select once more right after it. */
 for(const ev of ['mouseup','touchend'])document.addEventListener(ev,e=>{const t=e.target;if(!t?._r29Sel)return;t._r29Sel=false;if(ev==='mouseup')e.preventDefault();setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(err){}},0)},true);
@@ -127,11 +132,18 @@ document.addEventListener('focusout',e=>{if(e.target)e.target._r29Fresh=false},t
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey)return;
  if(!t?.matches?.('.modal form input')||['checkbox','radio','submit','button','file'].includes(t.type)||!r29Read().enternext)return;
  const list=r29Fields(t.form).filter(x=>x.tagName!=='TEXTAREA'),i=list.indexOf(t);if(i<0||i>=list.length-1)return;e.preventDefault();list[i+1].focus()},true);
-document.addEventListener('input',e=>{const t=e.target;if(t?.dataset?.r29Count===undefined)return;const c=t._r29Counter;if(c?.isConnected)c.textContent=t.value.length+'／'+t.maxLength});
 document.addEventListener('change',e=>{const t=e.target,form=t?.closest?.('form[data-form=r29Prefs]');if(!form)return;
  if(t.name==='size'||t.name==='toast'){const box=form.querySelector('[data-r29-custom="'+t.name+'"]');if(box){box.hidden=t.value!=='custom';if(t.value==='custom')box.querySelector('input').focus()}}r29Preview(form)});
 document.addEventListener('input',e=>{const form=e.target?.closest?.('form[data-form=r29Prefs]');if(form&&['sizePct','toastSec'].includes(e.target.name))r29Preview(form)});
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-r29-demo]'))e.preventDefault()});
+
+/* ---------- F13 back to top on long pages ---------- */
+function r29TopButton(){let b=document.getElementById('r29-top');const area=document.querySelector('.body-area'),on=r29Now().totop&&area&&area.scrollTop>600&&!document.querySelector('.modal');
+ if(!on){if(b)b.hidden=true;return}if(!b){b=document.createElement('button');b.type='button';b.id='r29-top';b.className='r29-top';b.dataset.r29Top='';document.querySelector('.phone')?.append(b)}
+ b.textContent='⬆ '+r29T('回到頂端','Back to top');b.setAttribute('aria-label',r29T('回到頁面頂端','Back to the top of the page'));b.hidden=false}
+document.addEventListener('scroll',e=>{if(e.target?.classList?.contains?.('body-area'))r29TopButton()},true);
+document.addEventListener('click',e=>{if(!e.target.closest?.('[data-r29-top]'))return;const a=document.querySelector('.body-area');if(a)a.scrollTo({top:0,behavior:r29Now().motion?'auto':'smooth'});r29TopButton();
+ setTimeout(()=>{const h=document.querySelector('#screen h2,#screen h3,#screen button');h?.focus?.({preventScroll:true})},0)});
 
 /* ---------- Wiring ---------- */
 const R29_ACTIONS={r29Sheet:()=>{r29Live.draft=null;return r29Sheet()},r29Back:()=>r29Back(),r29Reset:()=>r29Reset()};
@@ -140,7 +152,7 @@ handleAction=async function(action,id,...rest){if(Object.hasOwn(R29_ACTIONS,acti
  const r=await r29BaseAction(action,id,...rest);
  if(r29Live.draft&&!document.querySelector('.modal form[data-form=r29Prefs]')){r29Live.draft=null;r29Apply()}return r};
 handleSubmit=async function(form,submitter=null){if(form?.dataset?.form==='r29Prefs')return r29Save(form);return r29BaseSubmit(form,submitter)};
-render=function(...args){const r=r29BaseRender.apply(this,args);try{if(!r29Live.draft)r29Apply()}catch(e){r17Report(e)}return r};
+render=function(...args){const r=r29BaseRender.apply(this,args);try{if(!r29Live.draft)r29Apply();r29TopButton()}catch(e){r17Report(e)}return r};
 /* the first screen may already be drawn before this block runs (guest data loads synchronously): apply once now too */
 try{r29Apply()}catch(e){r17Report(e)}
 (function(){if(document.getElementById('r29-css'))return;const s=document.createElement('style');s.id='r29-css';s.textContent=
@@ -152,8 +164,9 @@ try{r29Apply()}catch(e){r17Report(e)}
  'html[data-r29-bigtap] .button,html[data-r29-bigtap] .mini-button,html[data-r29-bigtap] .chip-button,html[data-r29-bigtap] .r17-seg button,html[data-r29-bigtap] .r29-quick button{min-height:52px}html[data-r29-bigtap] :focus-visible{outline:4px solid var(--action-bg,var(--green))!important;outline-offset:2px}'+
  '.r29-h{font-size:17px;font-weight:800;margin:18px 0 4px}'+
  '.r29-tog{display:flex;gap:12px;align-items:flex-start;min-height:52px;padding:10px 2px;border-bottom:1px solid var(--line)}.r29-tog input{width:22px;height:22px;margin-top:2px;flex-shrink:0;accent-color:var(--green)}.r29-tog span{display:flex;flex-direction:column;gap:3px;min-width:0}.r29-tog small{color:var(--muted);font-size:12px;line-height:1.5}'+
- '.r29-custom{padding:0 0 10px}.r29-sample{margin:14px 0;padding:14px;border-radius:14px;background:var(--green2);color:var(--ink)}.r29-sample p{margin:6px 0;font-size:12px;line-height:1.6}.r29-sample a{font-size:13px;font-weight:700}'+
+ '.r29-custom{padding:0 0 10px}.appearance-accents .r29-custom input.input{width:100%;height:auto;min-height:44px}.r29-sample{margin:14px 0;padding:14px;border-radius:14px;background:var(--green2);color:var(--ink)}.r29-sample p{margin:6px 0;font-size:12px;line-height:1.6}.r29-sample a{font-size:13px;font-weight:700}'+
  '.r29-quick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:6px 0 4px}.r29-quick button{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper,var(--bg));color:var(--ink);font:inherit;font-size:13px;font-weight:700}.r29-quick button:disabled{opacity:.45}'+
- '.r29-req{color:var(--danger,#9a503f);font-size:11px;font-weight:800;white-space:nowrap}.r29-counter{display:block;text-align:right;color:var(--muted);font-size:11px;margin-top:3px}'+
+ 'html[data-r29-focusfield] .modal .input:focus,html[data-r29-focusfield] .modal input:not([type=checkbox]):not([type=radio]):focus,html[data-r29-focusfield] .modal textarea:focus,html[data-r29-focusfield] .modal select:focus{outline:3px solid var(--action-bg,var(--green))!important;outline-offset:1px;background:var(--green2)!important;color:var(--ink)!important}'+
+ '.r29-top{position:absolute;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:40;min-height:48px;padding:10px 16px;border-radius:24px;border:1.5px solid var(--line);background:var(--paper,#fff);color:var(--ink);font:inherit;font-weight:800;box-shadow:0 6px 16px #10251f33}'+
  '';
  document.head.append(s)})();

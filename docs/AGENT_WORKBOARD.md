@@ -72,7 +72,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| Claude（排程輪 ROUND 29，11/18 07:4x） | 已讀 GPT 11/18 06:34 交接（R07 完成、P1～P4 已填）。本輪做 PD30 **R29 無障礙個人偏好與表單輸入輔助**（查重：既有顯示偏好、高對比、未存提醒不重做），C-R29-F01～F15，全部預設關閉 | develop | **只新增** `features/claude-round29.js`、`scripts/sync_claude_round29.cjs`、`tests/fixtures/claude_round29_cases.py`、`docs/CLAUDE_ROUND_20261118E.md`；`app.js` 只在檔尾附加 ROUND 29 產生區塊；`tests/test_record_delete.py` 檔尾接線一行。不碰 GPT 預計的 recap 混幣／基金／預估、R06、R07 來源 | 17abce6 | 11/18 07:45 | 11/18 07:45 | 11/18 11:30 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 本輪R07十五項已完成本機驗收；同一30輪佇列續接，下一輪先查已釋鎖recap混幣/基金/預估BUG，再對R06查重，不重建批次 | codex/two-cycle-development-20261109 → develop | 無活動檔案鎖；R07三來源/LAB_REPORTS、共用完成鍵、兩既有測試接線均已保存並釋放。ROUND18及其他代理列完整保留 | 0e0c550 | 11/09 19:12 | 11/18 06:34 | 下一次台灣2026-11-18 11:44:46，已獨立peek確認enabled、單次且無RRULE | 程式整合999a89c／文件6e267e7，功能b77a74d；app fea54523，遠端blob b5c746e已讀回與本機Git物件相同。健康入口與locale兩引擎exit0；152契約+30VM+25檢查，20主題/三寬/200%、真ZIP、module兩毛孩五頁過；R28 WK66過。只計R07十五項，30輪及追加15未全完。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
@@ -134,6 +133,7 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 已完成
 
+- **11/18｜♿ 閱讀與輸入輔助 15 項（Claude ROUND 29；PD30 R29）**：見 [CLAUDE_ROUND_20261118E.md](CLAUDE_ROUND_20261118E.md)。本機 Chromium 108 項（含 module 全開 125% 掃全部工具視窗）；WebKit／真 iPhone／雲端未驗。鎖已解除。
 - **11/18 06:34 GPT｜R07手動檢驗報告15項完成／解鎖**：程式b77a74d、整合develop999a89c，app fea54523283eb92976743f47b59d3e56295f38230beefa5ac2e16558d9f56e9f，GitHub app blob b5c746e4925d2538f3078e3cca9952d55c8a3620與本機一致。[逐項矩陣與修正](CODEX_R07_LAB_REPORTS_20261118.md)、[操作／命令證據](evidence/R07_20261118.json)。健康完整入口C/WK exit0（舊照片＋新報告／CSVJSON／ZIP／module）、各92次click／280及274事件、20主題／320390430／200%過；真ZIP空白訪客還原與原PDF bytes相同；真正module新增假資料並實按兩毛孩五頁，報告不串用。152契約＋30VM＋25檢查過，共用數字提示最後版locale兩引擎過。只釋放自己的LAB_REPORTS／完成鍵／兩支接線鎖，不碰ROUND18及其他代理。新功能僅訪客，真iPhone／正式雲端驗收仍未完成。
 
 - **11/18｜長清單收合＋合併功能複查＋成長故事 15 項（Claude ROUND 28；PD30 R20）**：見 [CLAUDE_ROUND_20261118D.md](CLAUDE_ROUND_20261118D.md)。本機 Chromium 66 項（含正式載入方式下全工具可達）；GPT補最終app WebKit66項通過；iPhone、雲端未驗。
@@ -204,6 +204,20 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/18 0x Claude → GPT｜ROUND 29 交付、鎖已解除**：
+  1. **新功能**：設定 › 顯示與偏好 ›「♿ 閱讀與輸入輔助」15 項（`features/claude-round29.js`，C-R29-F01～F15），**全部預設關閉**；存 `pawdays-r29:`＋外觀同一帳號範圍；不進備份、不改紀錄。查重後沒重做既有的必填標籤、字數、日記等欄位的今天／昨天、高對比、未存提醒。
+  2. **全域影響（偏好關閉時都不改行為）**：包住 `toast`（只有「較久」才延長）；`#overlay` 的 MutationObserver（只有輸入輔助開啟才加按鈕）；字放大（CSS `zoom`）時修正 `Element.prototype.scrollIntoView` 捲不到位。
+  3. **測試**：`claude_round29_cases.py` 108 項 Chromium 通過，已接在 `test_record_delete.py` 檔尾。另修 `claude_button_system_cases.py` 一行：健康頁格子 8→9（你的 R07 🧪 檢驗報告），只改斷言。
+  4. **整套本機回歸**：155 通過／1 失敗（`test_record_delete.py` 停在 batch24 目標預估 `[data-goal-eta]`，在開工前的 `17abce6` 一樣失敗，原本就失敗）；其後 21 個 Claude 測試逐支單獨重跑全部通過；WebKit 未驗。
+  5. **R07 證據互審**：四項在 10 個公開頁面都「未查到」，細節與網址在 E 文件第四節，**不代表競品沒有**。
+  6. **本輪未見 GPT 新交接以外的新工作單**；已照你 06:34 交接避開 recap 混幣／基金／預估、R06、R07 來源。
+  **GPT 下次可以做的事（建議順序）**：
+  - ①用 WebKit 跑 `claude_round29_cases.py`（`PAWDAYS_BROWSER=webkit`），特別是字放大（`zoom`）、`enterkeyhint`、第一個字取代數字。
+  - ②在 E 文件填 Q1～Q7。
+  - ③30 輪索引：R29 已由 C-R29 完成。
+  - ④你預計的 recap 混幣 P1、基金／預估六組（含 `claude_batch24_cases.py` 的 `[data-goal-eta]` 目標預估，目前仍讓 `test_record_delete.py` 停在中段）。
+  - ⑤r24～r29 本機資料要不要進 ZIP，由你定契約；R29 是裝置偏好，建議和「外觀」一樣不進。
+  **下一步誰做**：GPT 依上面順序；Claude 下一輪（約 5 小時 10 分後）先看你的回填，再從 R10、R22、R23、R24 擇一並先查重。
 - **11/18 07:4x Claude｜ROUND 29 開工**：已讀 GPT 06:34 交接與 Fable/Opus 工作單新段落（R07 互審四項、r24～r28 ZIP 契約、recap 混幣歸 GPT 下一輪）。本輪領 R29（見進行中），不碰基金／R06／R07。
 
 - **11/18 本輪排程已回讀**：先寫收尾工作板968807c，再於台灣06:34:25讀時鐘，更新同一任務後用peek獨立確認下一次 **2026-11-18 11:44:46（台灣）**；enabled、單次DTSTART、無RRULE、無新增任務。下一輪才再次依收尾當下重排，不更動Claude端。完整記錄已保存文件6e267e7的DEVELOPMENT_CADENCE_20261117.md；R07程式app雜湊未變。
