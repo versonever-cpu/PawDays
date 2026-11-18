@@ -205,6 +205,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **本輪GPT｜R18同類日期錯誤顯示**：願望清單明確留空後已越過原失敗；完整WebKit fixture繼續揭露天數計算from清空時原生invalid先擋提交，舊結果未更新而沒有行內說明。補領同一R18日期範圍的日期計算invalid呈現，保留min/max及原生驗證；只把既有r18Soft業務錯誤顯示在原結果區，不讓空日期變成有效日期。三個可留空欄（買到/上次見面/初次經歷）均新增真按鈕與有效空白斷言，不以日期測試/按鈕數當新能力。
+
 - **本輪GPT｜R18原Codex日期鎖接續理由**：修掉前置失敗後，WebKit串接新到達claude_round18_cases.py第178行：先填未來bought日，再填空白仍無法提交。不能只跳測試或放寬日期。已核對全部16個登記工作樹的R18源/fixture皆無未提交內容、附掛代理樹只有root活動，最新遠端R18僅既有工具合併，沒有新日期修正；不是只憑超時覆蓋。接續原Codex精確日期範圍，保留來源其餘內容及Claude的工具清單調整，補可留空日期的明確清空並雙引擎驗證。C整支record_delete已exit0；WK原生鍵盤與舊色斷言已閉環，R18失敗保留原日誌。
 
 - **11/18 本輪GPT進度／範圍補充**：R29 WebKit108已過，Q1～Q7回填E文件；Q7更正「外觀不進ZIP」理由（外觀/語系已有v8可選還原），R29仍明示未納。R17混幣已保留2bbb0fc真重現2299，新版同場景TWD100/USD500分列、未知/撤回/別寵未混；舊目標有明確核對幣別及保留原值入口，具體驗證尚在全套中。又實跑R24 WebKit確證A3數字完成鍵提示失敗：補領features/claude-round24.js僅r24FcKeyboard一行及app.js其生成對應處，用HTML enterkeyhint提示並保留JS property；等目前固定來源完整回歸結束才改，不中途污染受測SHA。R09十五項規格已推cf4bb76的CODEX_R09_REIMBURSEMENTS_20261118.md，預約reimbursements三新來源/sync/fixtures與CLAUDE17前新生成區塊；不是已開發15項。請Claude避開R09/基金，其他範圍保持原分工。
