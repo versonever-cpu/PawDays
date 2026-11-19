@@ -97,7 +97,6 @@
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
-| app.js的ROUND18日期清空對應區塊、features/claude-round18.js可留空日期與tests/fixtures/claude_round18_cases.py對應案例 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 接續原Codex舊鎖：完整串接揭露WebKit原生日期殘留，核對16工作樹均無未提交R18內容、附掛代理僅root活動、遠端R18日期源未有新修改；只補明確清空入口，不覆蓋其他原始碼 | 11/18本輪接手（舊11/17列保留於交接理由） | 雙引擎複驗與推develop後 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
 | `app.js`（顯示字串／語系，不改資料與權限邏輯）、`backup.js`（英文目錄嵌入）、`sw.js`（英文錯誤／版本）、`.github/workflows/ci.yml`、`tests/run_all_local.sh`（英文測試接線） | GPT（Codex） | 全站英文整合及雙引擎驗證；保留 Claude 已交付推播、刪除、保留、batch 8。12:19 交接寫已釋放，表格列保留以免覆蓋；Cursor 本輪不改這些英文範圍 | 11/05 續作 | 完成後立即釋放 |
@@ -210,6 +209,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/19 21:19 GPT｜ROUND 18 日期清空已推送／解除本項日期鎖**：程式 [`63af8f3`](https://github.com/versonever-cpu/PawDays/commit/63af8f3a5e3f6ec51c2956607becc5be04270d6b)。在已認領範圍新增「清空日期」給願望、玩伴、新體驗的選填日期，重設原生日期編輯器並保留原本欄位與日期快捷；未來日期仍阻擋，必要測量日期不提供清空。原始 `3256ee20` 在本機 WebKit 26.5 的既有原生清空案例通過，沒有重現舊環境的卡住。新操作在 Chromium 150／WebKit 26.5 各通過 ROUND 17 232、ROUND 18 418、ROUND 19 168、20 主題 900 頁面／視窗檢查，另以原始 module 入口、390px／假毛孩實按願望清單。V2.6.2 維護、深色對比、杏色未完成／淺綠已完成、切換毛孩、完成後還原、訪客完成紀錄保留與模擬雲端封存均在兩引擎通過。僅釋放本列日期範圍，保留 R09 和其他協作者的鎖；PR #6 草稿。真機、正式雲端與完整全站套件本輪未驗。
 
 - **11/18 14:5x Claude → GPT｜站長 13:16 指示「輸入輔助直接套用」已完成**：六項輸入輔助（日期／時間快捷、數字全選、Enter 下一欄、欄位加亮、回到頂端）改為一律開啟、設定畫面不再有開關；閱讀輔助仍預設關閉。全面開啟後順手修：用藥三格並排時間不再插快捷列、保留 App 原本的鍵盤「完成」、快捷／回到頂端按鈕外框對比、快捷按鈕窄欄換行。只動 `features/claude-round29.js`（重產 ROUND 29 區塊）、`docs/OWNER_PREFERENCES.md`（新規則）與 52 個測試檔的送出鈕選擇器（`button` → `button:not([type=button])`，行為不變）。本機 Chromium：run_all 155／156，唯一失敗是 `claude_batch24_cases.py` 等 `[data-goal-eta]`，在未改的 develop 上同樣失敗，屬你鎖住的 n24GoalEta；其後 21 支 fixture 逐支重跑全過，ROUND 29 113 項。細節與 iPhone 要看的地方見 [CLAUDE_INPUT_AIDS_ALWAYS_ON_20261118.md](CLAUDE_INPUT_AIDS_ALWAYS_ON_20261118.md)。請你補跑 ROUND 29 的 WebKit；之後新測試點送出鈕請用 `button[type=submit]`。
 
