@@ -1,6 +1,6 @@
 """Claude round 18 (2026-11-17, scheduled run): the fifteen life-notebook tools, exercised with fake pets only.
 Guest mode on a local origin with real localStorage; every new button and field is operated through the page.
-Cloud mode, WebKit and a real iPhone are NOT covered here."""
+Set PAWDAYS_BROWSER=webkit to run in WebKit. Cloud mode and real iPhones are outside this fixture."""
 from pathlib import Path
 import json, os, re, shutil, tempfile
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -175,11 +175,23 @@ with tempfile.TemporaryDirectory() as td:
             for bad,msg in [('abc','整數'),('12.5','整數'),('0','1～9,999,999')]:
                 fill('price',bad);save();ok(msg in ferr(),f'wishlist price {bad} is refused')
             fill('price','1,200');fill('shop','假資料寵物店');fill('bought',plus(1));save();ok(blocked('bought') and item('wish','假資料飲水機')['price'] is None,'a future bought date is blocked by the date field and nothing is saved')
-            fill('bought','');save();toast_has('已儲存')
+            M.locator('button[data-r18-clear-date]').click()
+            ok(M.locator('[name=bought]').evaluate("e=>e.value===''&&e.validity.valid") and M.locator('[name=shop]').input_value()=='假資料寵物店','clear date resets validation and preserves the unsaved note')
+            quick_today=M.locator('[name=bought] + [data-r29-quick=date] [data-r29-day="0"]')
+            if quick_today.count():
+                quick_today.click()
+                ok(M.locator('[name=bought]').input_value()==today,'today shortcut still reaches the date field after clearing it')
+                M.locator('button[data-r18-clear-date]').click()
+            save();toast_has('已儲存')
+            ok(item('wish','假資料飲水機')['bought'] is None and item('wish','假資料飲水機')['shop']=='假資料寵物店','wishlist saves an empty purchase date and the edited note')
             ok('還沒買 1 項，預估合計 '+nt(120000) in M.locator('[data-r18-wish-sum]').inner_text(),'wishlist total uses NT$')
             add('wish','假資料新項圈');s=M.locator('[data-r18-wish-sum]').inner_text();ok('還沒買 2 項' in s and '其中 1 項沒填價格' in s,'unpriced items are counted separately')
             act('r18WishToggle',rid('wish','假資料飲水機'));ok(item('wish','假資料飲水機')['bought']==today and '還沒買 1 項' in M.locator('[data-r18-wish-sum]').inner_text() and M.locator('[data-r18-bought] summary').inner_text().strip()=='已買到（1）' and rows('wish').count()==2,'ticking marks the item bought today and folds it under Bought')
             M.locator('[data-r18-bought] summary').click();ok('買到：'+today in M.locator('[data-r18-bought] [data-r18-row=wish]').inner_text(),'the folded list shows the bought date')
+            edit('wish','假資料飲水機');M.locator('button[data-r18-clear-date]').click();save();toast_has('已儲存')
+            ok(item('wish','假資料飲水機')['bought'] is None,'clearing a previously saved purchase date moves the item back to the wishlist')
+            act('r18WishToggle',rid('wish','假資料飲水機'))
+            M.locator('[data-r18-bought] summary').click()
             act('r18WishToggle',rid('wish','假資料飲水機'));ok(item('wish','假資料飲水機')['bought'] is None,'ticking again clears bought')
             page.evaluate("close()");page.locator('[data-tab=fund]').first.click()
             ok(page.locator('#screen [data-r18-panel=fund] [data-action=r18Wish] .cl-sub').inner_text().strip()=='2 項還沒買','pet A Fund page shows how many wishlist items are still to buy')
@@ -223,6 +235,7 @@ with tempfile.TemporaryDirectory() as td:
             ok('胸圍 20 英吋' in rows('sizes').nth(1).inner_text() and '約 50.8 公分' in rows('sizes').nth(1).inner_text(),'inch entry converts to cm')
             pick('part','__custom');M.locator('form[data-r18-add=sizes] [name=part_custom]').fill('假資料腳長');M.locator('form[data-r18-add=sizes] [name=value]').fill('8');M.locator('form[data-r18-add=sizes] button[type=submit]').click();ok(rows('sizes').count()==3,'custom part is added')
             edit('sizes','假資料腳長');fill('on',plus(1));save();ok(blocked('on'),'future measuring date is blocked by the date field')
+            ok(M.locator('button[data-r18-clear-date]').count()==0,'required measuring date has no clear shortcut')
             fill('on',plus(-3));fill('value','8.5');save();ok(item('sizes','假資料腳長')=={'id':rid('sizes','假資料腳長'),'part':'假資料腳長','v':8.5,'unit':'cm','on':plus(-3),'pv':8,'pu':'cm'},'size edit saves value, date and the previous value')
             act('r18SizesCopy');c=clip();ok(c.startswith('假資料麻糬 的尺寸：頸圍 33 公分（約 13 英吋）') and '胸圍 20 英吋（約 50.8 公分）' in c,'size copy text')
             shot('sizes')
@@ -238,6 +251,9 @@ with tempfile.TemporaryDirectory() as td:
             ok(M.locator(f'[data-action=r18PalMet][data-id="{p}"]').is_disabled() and '今天已記 ✓' in rows('pals').inner_text(),'met-today button is disabled for the rest of the day')
             edit('pals','假資料布丁');fill('count','abc');save();ok('見面次數請填數字' in ferr(),'times met must be a number')
             fill('count','3');fill('owner','假資料王小姐');fill('last',plus(1));save();ok(blocked('last') and item('pals','假資料布丁')['count']==1,'future meet date is blocked by the date field')
+            M.locator('button[data-r18-clear-date]').click();save();toast_has('已儲存')
+            ok(item('pals','假資料布丁')['last'] is None and item('pals','假資料布丁')['count']==3,'optional meet date clears without losing the count')
+            edit('pals','假資料布丁')
             fill('last',plus(-1));save();row=rows('pals').inner_text();ok('假資料布丁（假資料王小姐）' in row and '見面 3 次' in row and '昨天' in row,'playmate card shows owner, count and last meet')
             act('r18PalMet',p);ok(item('pals','假資料布丁')['count']==4,'met today adds one after an earlier day')
 
@@ -249,6 +265,9 @@ with tempfile.TemporaryDirectory() as td:
             pick('feel','緊張');save();ok(today+' · 緊張' in rows('exps').first.inner_text(),'reaction is shown with the date')
             act('r18ItemEdit','exps:dexps2');pick('feel','自在');save();ok('請先填第一次經歷的日期' in ferr(),'a reaction needs a date')
             fill('on',plus(-10));save();ok('已經歷 3／12' in M.locator('[data-r18-exp-count]').inner_text(),'date can be filled in by hand')
+            act('r18ItemEdit','exps:dexps2');M.locator('button[data-r18-clear-date]').click();save()
+            ok('請先填第一次經歷的日期' in ferr() and data('exps')[2]['on']==plus(-10),'clearing the date still requires removing a reaction before saving')
+            fill('on',plus(-10));save()
             act('r18ItemEdit','exps:dexps1');pick('feel','__custom');fill('feel_custom','先躲起來後來好奇');save();ok('先躲起來後來好奇' in rows('exps').nth(1).inner_text(),'custom reaction is saved')
             add('exps','假資料搭高鐵');ok(rows('exps').count()==13,'own experience is added')
             shot('exps')

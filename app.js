@@ -15343,6 +15343,17 @@ function r18IdeaPlayed(){const {x,d}=r18Find('ideas:'+r18Live.pick);if(x&&x.last
 /* Shared add / edit / delete for every list above. */
 const R18_KEY_LABEL={notes:['標題','Title'],wish:['品名','Item'],likes:['內容','Text'],sizes:['部位','Part'],places:['物品','Item'],pals:['名字','Name'],exps:['體驗','Experience'],ideas:['點子','Idea'],costs:['品名','Item'],timers:['名稱','Name']};
 function r18OptDate(v,label){const s=String(v||'').trim();if(!s)return null;return r17Date(s,label)}
+function r18ClearDate(button){
+ const form=button.closest('.modal')?.querySelector('form[data-form=r18Item]');
+ const input=form?.elements.namedItem(button.dataset.r18ClearDate);
+ if(!input?.matches('input[type=date]'))return;
+ // Reset WebKit's native date editor without detaching the input from its shortcuts.
+ input.type='text';
+ input.value='';
+ input.type='date';
+ input.dispatchEvent(new Event('input',{bubbles:true}));
+ input.dispatchEvent(new Event('change',{bubbles:true}));
+}
 function r18Count(v,label){const s=String(v??'').trim();return r17Num(s===''?'0':s,0,99999,label)}
 function r18Add(v){
  const kind=String(v.kind||'');if(!Object.hasOwn(R18_L,kind))throw Error(r18T('清單種類不正確','Unknown list'));
@@ -15368,16 +15379,16 @@ function r18ItemForm(ref){
  const field=(zh,en,html)=>'<label class="field">'+esc(r18T(zh,en))+'</label>'+html;
  const text=(name,value,max,more='')=>'<input class="input" name="'+name+'" maxlength="'+max+'" value="'+esc(value??'')+'" autocomplete="off"'+more+'>';
  const num=(name,value,max,decimal=false)=>text(name,value,max,' inputmode="'+(decimal?'decimal':'numeric')+'" data-no-quick');
- const date=(name,value)=>'<input class="input" type="date" name="'+name+'" value="'+esc(value||'')+'" max="'+today+'" min="1990-01-01">';
+ const date=(name,value,optional=false)=>'<input class="input" type="date" name="'+name+'" value="'+esc(value||'')+'" max="'+today+'" min="1990-01-01">'+(optional?'<button type="button" class="button outline wide" data-r18-clear-date="'+name+'">'+esc(r18T('清空日期','Clear date'))+'</button>':'');
  let body=field(...R18_KEY_LABEL[kind],text('text',x[cfg.key],cfg.len)),after='';
  if(kind==='notes'){body+=field('內容（最多 2000 字）','Text (up to 2000 characters)','<textarea class="input r18-area" name="body" maxlength="2000" rows="8">'+esc(x.body)+'</textarea>')+r18Check('pin',x.pin,'📌 置頂（排在記事本最上面）','📌 Pin to the top of the notebook');after='<button type="button" class="button outline wide" data-action="r18NoteCopy" data-id="'+esc(x.id)+'">📋 '+esc(r18T('複製這則記事','Copy this note'))+'</button>'}
- if(kind==='wish')body+=field('預估價格 '+moneySymbol(cur)+'（可略過）','Estimated price '+moneySymbol(cur)+' (optional)',num('price',r18MoneyInput(x.price,cur),10,cur==='USD'))+field('哪裡買／備註（可略過）','Where to buy / note (optional)',text('shop',x.shop,60))+field('買到的日期（還沒買就留空）','Date bought (leave empty if not yet)',date('bought',x.bought));
+ if(kind==='wish')body+=field('預估價格 '+moneySymbol(cur)+'（可略過）','Estimated price '+moneySymbol(cur)+' (optional)',num('price',r18MoneyInput(x.price,cur),10,cur==='USD'))+field('哪裡買／備註（可略過）','Where to buy / note (optional)',text('shop',x.shop,60))+field('買到的日期（還沒買就留空）','Date bought (leave empty if not yet)',date('bought',x.bought,true));
  if(kind==='likes')body+='<p class="field">'+esc(r18T('分類','Group'))+'</p>'+r18Chips('tag',r18LikeTags(),x.tag)+r18Check('star',x.star,'⭐ 很重要（排最前面，複製時也放第一行）','⭐ Very important (listed first, and first when copied)');
  if(kind==='sizes')body+=field('量到的數字','Measured number',num('value',x.v,5,true))+'<p class="field">'+esc(r18T('單位','Unit'))+'</p>'+r18Seg('unit',[['cm',r18T('公分','cm')],['in',r18T('英吋','inch')]],x.unit)+field('量的日期','Date measured',date('on',x.on||today));
  if(kind==='places')body+=field('放在哪裡','Where it is kept',text('where',x.where,80));
- if(kind==='pals')body+=field('對方飼主怎麼稱呼（可略過）','Their owner (optional)',text('owner',x.owner,60))+field('備註（可略過）','Note (optional)',text('note',x.note,120))+field('見面次數','Times met',num('count',x.count,5))+field('上次見面的日期（可留空）','Date last met (optional)',date('last',x.last))+(x.log.length?field('最近一次見面（'+x.log[0].on+'）做了什麼（可略過）','What you did at the last meet-up ('+x.log[0].on+') (optional)',text('lognote',x.log[0].note,80)):'');
+ if(kind==='pals')body+=field('對方飼主怎麼稱呼（可略過）','Their owner (optional)',text('owner',x.owner,60))+field('備註（可略過）','Note (optional)',text('note',x.note,120))+field('見面次數','Times met',num('count',x.count,5))+field('上次見面的日期（可留空）','Date last met (optional)',date('last',x.last,true))+(x.log.length?field('最近一次見面（'+x.log[0].on+'）做了什麼（可略過）','What you did at the last meet-up ('+x.log[0].on+') (optional)',text('lognote',x.log[0].note,80)):'');
  if(kind==='pals'&&x.log.length)after='<h4 class="r17-h">'+esc(r18T('最近 '+x.log.length+' 次見面','Last '+x.log.length+' meet-ups'))+'</h4><div class="r17-list" data-r18-pal-log>'+x.log.map(l=>'<div class="r18-text"><strong>'+esc(l.on)+'</strong>'+(l.note?'<small>'+esc(l.note)+'</small>':'')+'</div>').join('')+'</div>';
- if(kind==='exps')body+=field('第一次經歷的日期（還沒有就留空）','Date first experienced (leave empty if not yet)',date('on',x.on))+'<p class="field">'+esc(r18T('牠當時的反應（可不選）','How your pet reacted (optional)'))+'</p>'+r18Chips('feel',r18Feels(),x.feel);
+ if(kind==='exps')body+=field('第一次經歷的日期（還沒有就留空）','Date first experienced (leave empty if not yet)',date('on',x.on,true))+'<p class="field">'+esc(r18T('牠當時的反應（可不選）','How your pet reacted (optional)'))+'</p>'+r18Chips('feel',r18Feels(),x.feel);
  if(kind==='ideas')body+=field('玩過幾次','Times played',num('count',x.count,5));
  if(kind==='costs')body+=field('價格 '+moneySymbol(cur),'Price '+moneySymbol(cur),num('price',r18MoneyInput(x.price,cur),10,cur==='USD'))+field('用了幾天','Days it lasted',num('days',x.days,4));
  if(kind==='timers')body+=field('分鐘數（1～120）','Minutes (1–120)',num('min',x.min,3));
@@ -15606,6 +15617,10 @@ document.addEventListener('change',event=>{
  const t=event.target;
  if(t?.matches?.('[data-r18-import]')){const file=t.files?.[0];r18ImportFile(file).catch(e=>{t.value='';toast(e.message||r18T('匯入失敗','Import failed'),'error')})}
  const units=t?.closest?.('form[data-form=r18Units]');if(units)r18UnitLive(units);
+});
+document.addEventListener('click',event=>{
+ const button=event.target?.closest?.('[data-r18-clear-date]');
+ if(button)r18ClearDate(button);
 });
 /* Opening a search result remembers the words that found it. */
 document.addEventListener('click',event=>{if(event.target?.closest?.('[data-r18-hit] button')){try{r18RecentAdd(document.querySelector('form[data-form=r18Search] [name=q]')?.value)}catch(e){r18Report(e)}}},true);
