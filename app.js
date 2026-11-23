@@ -438,7 +438,7 @@ function loadGuest(){
  }
 }
 function saveGuest(){if(meta.mode!=='guest')return;if(meta.guestError)throw Error(meta.guestError);try{localStorage.setItem(STORE_KEY,JSON.stringify({state:meta.state,currentPet:meta.currentPet}))}catch(e){throw Error('本機儲存空間不足，這次修改未成功保存；請先備份後清出空間')}}
-function toast(message,tone='info'){const n=$('toast');n.dataset.tone=['info','success','warning','error'].includes(tone)?tone:'info';n.textContent=message;n.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),Math.min(3300,1800+String(message).length*40))}
+function toast(message,tone='info'){const n=$('toast');n.dataset.tone=['info','success','warning','error'].includes(tone)?tone:'info';n.textContent=message;n.classList.add('show');n.dataset.fresh='1';queueMicrotask(()=>{delete n.dataset.fresh});clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),Math.min(3300,1800+String(message).length*40))}
 function owned(table){const p=currentPet();return p?meta.state[table].filter(row=>row.pet_id===p.id):[]}
 function currentPet(){return meta.state.pets.find(p=>p.id===meta.currentPet)||meta.state.pets[0]||null}
 function changePet(id){if(id!==meta.currentPet&&(meta.activeWalk||meta.walkSeconds>0)){toast('請先完成或取消目前的活動計時，再切換毛孩');return}meta.currentPet=id;meta.activityType=null;if(meta.mode==='guest')saveGuest();if(meta.tab!=='fund')meta.tab='home';meta.photoReadSeq++;render()}
@@ -4332,7 +4332,8 @@ let modalReturnFocus=null;
 function modal(title,content){meta.customViewSeq=(meta.customViewSeq||0)+1;const customURL=document.querySelector('.modal')?._customExportURL;if(customURL)URL.revokeObjectURL(customURL);
  clearCareDocument();
  if(title==='帳號與資料安全')content='<h3 class="settings-group" data-settings-group>顯示與偏好</h3><button type="button" class="button outline wide" data-action="language">'+esc(t('nav.language'))+'</button><button type="button" class="button outline wide" data-action="appearance">'+esc(t('nav.appearance'))+'</button><button type="button" class="button outline wide" data-action="retentionSettings">完成紀錄保留設定（目前關閉）</button>'+content;
- clearTimeout(toast.t);$('toast')?.classList.remove('show');
+ /* A sheet reopened in the same step that raised a message (save, then show the updated sheet) keeps that message visible. */
+ if(!$('toast')?.dataset.fresh){clearTimeout(toast.t);$('toast')?.classList.remove('show')}
  if(!meta.modal)modalReturnFocus=document.activeElement;
  if(title!=='調整大頭照')discardAvatarCrop();
  if(title!=='加入 iPhone 行事曆')discardCalendarDraft();
@@ -4786,6 +4787,40 @@ async function afterWrite(success='已保存',taskSheet=null,scope=null,successT
  const finish=(message,tone=successTone)=>{if(scope&&JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;if(taskSheetIsCurrent(taskSheet))refreshTodayTasksModal();else if(!taskSheet)close();toast(message,tone)};
  if(meta.mode==='cloud'){try{await loadCloud()}catch(e){finish('已寫入雲端，但畫面重新讀取失敗；請勿重複新增，稍後重新同步','warning');return}}else render();finish(success);
 }
+/* Remove where a JPEG was taken before it is stored: wipe the EXIF GPS block in place (same length, so orientation and the
+   picture itself are untouched) and drop XMP / Photoshop-IPTC segments, which can repeat the location. Returns null when the
+   file is not a JPEG it can read, so the caller can keep the original bytes. */
+function stripJpegLocation(src){
+ const b=src instanceof Uint8Array?src:new Uint8Array(src);if(b.length<4||b[0]!==0xFF||b[1]!==0xD8)return null;
+ const out=[b.subarray(0,2)];let i=2,changed=false;
+ const ascii=(o,s)=>{for(let k=0;k<s.length;k++)if(b[o+k]!==s.charCodeAt(k))return false;return true};
+ while(i+4<=b.length){
+  if(b[i]!==0xFF)return null;const m=b[i+1];
+  if(m===0xFF){i++;continue}
+  if(m===0xDA||m===0xD9){out.push(b.subarray(i));i=b.length;break}
+  if(m>=0xD0&&m<=0xD7||m===0x01){out.push(b.subarray(i,i+2));i+=2;continue}
+  const len=(b[i+2]<<8)|b[i+3],end=i+2+len;if(len<2||end>b.length)return null;
+  const body=i+4;
+  if(m===0xE1&&ascii(body,'Exif\0\0')){const seg=b.slice(i,end);if(wipeGps(seg,10))changed=true;out.push(seg)}
+  else if(m===0xE1&&(ascii(body,'http://ns.adobe.com/xap/1.0/\0')||ascii(body,'http://ns.adobe.com/xmp/extension/\0'))){changed=true}
+  else if(m===0xED){changed=true}
+  else out.push(b.subarray(i,end));
+  i=end}
+ if(i<b.length)return null;
+ if(!changed)return b;
+ const total=out.reduce((n,p)=>n+p.length,0),r=new Uint8Array(total);let o=0;for(const p of out){r.set(p,o);o+=p.length}return r}
+function wipeGps(seg,t){
+ const n=seg.length;if(t+8>n)return false;const le=seg[t]===0x49&&seg[t+1]===0x49;if(!le&&!(seg[t]===0x4D&&seg[t+1]===0x4D))return false;
+ const u16=o=>o+2<=n?(le?seg[o]|seg[o+1]<<8:seg[o]<<8|seg[o+1]):-1,u32=o=>o+4<=n?(le?(seg[o]|seg[o+1]<<8|seg[o+2]<<16|seg[o+3]<<24)>>>0:((seg[o]<<24)|seg[o+1]<<16|seg[o+2]<<8|seg[o+3])>>>0):-1;
+ const ifd0=t+u32(t+4),cnt=u16(ifd0);if(cnt<0)return false;let gps=-1;
+ for(let k=0;k<cnt;k++){const e=ifd0+2+k*12;if(e+12>n)return false;if(u16(e)===0x8825){gps=t+u32(e+8)}}
+ if(gps<0||gps+2>n)return false;const m=u16(gps);if(m<0||gps+2+m*12+4>n)return false;
+ const size=[0,1,1,2,4,8,1,1,2,4,8,4,8];
+ for(let k=0;k<m;k++){const e=gps+2+k*12,type=u16(e+2),count=u32(e+4),bytes=(size[type]||1)*count;if(bytes>4){const off=t+u32(e+8);if(off>=t&&off+bytes<=n)seg.fill(0,off,off+bytes)}}
+ seg.fill(0,gps,gps+2+m*12+4);return true}
+async function stripPhotoLocation(file){if(file?.type!=='image/jpeg')return file;
+ try{const bytes=new Uint8Array(await file.arrayBuffer()),clean=stripJpegLocation(bytes);if(!clean||clean===bytes)return file;
+  return new File([clean],file.name||'photo.jpg',{type:'image/jpeg',lastModified:file.lastModified||Date.now()})}catch{return file}}
 async function verifyImageHeader(file){
  const data=new Uint8Array(await file.slice(0,12).arrayBuffer());
  const png=data.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v);
@@ -4817,6 +4852,7 @@ async function savePhoto(file,diaryId,petId,link=null){
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('請選擇 JPG、PNG 或 WebP，且檔案不超過 5 MB');
  const originMode=meta.mode,originUser=meta.user?.id||null;
  await verifyImageHeader(file);
+ file=await stripPhotoLocation(file);
  if(meta.mode!==originMode||(meta.user?.id||null)!==originUser)throw Error('照片驗證期間登入狀態已改變，未執行上傳');
  const id=uuid();
  if(originMode==='guest'){
@@ -15219,6 +15255,23 @@ function r18Check(name,on,zh,en){return '<label class="r17-check"><input type="c
 function r18Empty(zh,en){return '<p class="caption" data-r18-empty>'+esc(r18T(zh,en))+'</p>'}
 function r18Ago(day){const n=Math.round((Date.parse(localDate()+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/86400000);return n<=0?r18T('今天','today'):n===1?r18T('昨天','yesterday'):r18T(n+' 天前',n+' days ago')}
 async function r18Copy(text){try{await navigator.clipboard.writeText(text);toast(r18T('已複製，可以貼到訊息或備忘錄','Copied; paste it into a message or note'),'success')}catch{toast(r18T('這個瀏覽器不讓 App 複製，請自己選取文字','This browser blocked copying; select the text yourself'),'warning')}}
+/* Owner 2026-11-21: copy a record or share it to another app, after a preview the owner can still edit. The text is built from
+   the record's visible fields only (never an internal id). Native sharing is offered only where the browser supports it. */
+const r18ShareLive={text:'',title:'',back:''};
+function r18ShareSheet(title,text,back){Object.assign(r18ShareLive,{text,title,back:back||''});const can=typeof navigator.share==='function';
+ return modal(r18T('複製／分享','Copy / share'),'<div data-no-translate data-r18-sheet data-r18-share><p class="caption">'+esc(r18T('先看一下要送出的內容，可以直接修改；不會帶出 App 內部編號。','Check the text first; you can edit it. App-internal IDs are never included.'))+'</p>'+
+  '<label class="field" for="r18-share-text">'+esc(r18T('要送出的內容','Text to send'))+'</label><textarea id="r18-share-text" class="input" rows="8" maxlength="2000" data-r18-share-text>'+esc(text)+'</textarea>'+
+  '<div class="two-buttons"><button type="button" class="button" data-action="r18ShareCopy">📋 '+esc(r18T('複製','Copy'))+'</button>'+(can?'<button type="button" class="button outline" data-action="r18ShareSend">📤 '+esc(r18T('分享到其他 App','Share to an app'))+'</button>':'')+'</div>'+
+  (can?'':'<p class="caption" data-r18-share-none>'+esc(r18T('這個瀏覽器不支援直接分享到其他 App，請按「複製」再貼上。','This browser cannot share to other apps directly; tap Copy and paste instead.'))+'</p>')+
+  (r18ShareLive.back?'<button type="button" class="button outline wide" data-action="'+esc(r18ShareLive.back)+'">'+esc(r18T('← 返回','← Back'))+'</button>':'')+'</div>')}
+function r18ShareText(){const t=document.querySelector('.modal [data-r18-share-text]');return String(t?t.value:r18ShareLive.text).trim()}
+async function r18ShareCopy(){const text=r18ShareText();if(!text)return toast(r18T('內容是空的，沒有東西可以複製','The text is empty; nothing to copy'),'warning');return r18Copy(text)}
+async function r18ShareSend(){const text=r18ShareText();if(!text)return toast(r18T('內容是空的，沒有東西可以分享','The text is empty; nothing to share'),'warning');
+ try{await navigator.share({title:r18ShareLive.title,text})}catch(e){if(e?.name==='AbortError')return;return r18Copy(text)}}
+function r18WishText(pet,x){const cur=petCurrency(pet);return [r18T(pet.name+' 的願望清單：'+x.name,pet.name+'’s wishlist: '+x.name),
+ r18T('預估價格：','Estimated price: ')+(x.price!==null?formatMoney(x.price,cur):r18T('沒填','not set')),x.shop?r18T('哪裡買／備註：','Where / note: ')+x.shop:'',
+ r18T('狀態：','Status: ')+(x.bought?r18T('已買到（'+x.bought+'）','bought ('+x.bought+')'):r18T('還沒買','still to buy'))].filter(Boolean).join('\n')}
+function r18WishShare(id){const pet=r17NeedPet(),{x}=r18Find('wish:'+id);if(!x)return r18WishSheet();return r18ShareSheet(r18T(pet.name+' 的願望清單',pet.name+'’s wishlist'),r18WishText(pet,x),'r18Wish')}
 function r18Money(v,cur,label){
  const s=String(v??'').normalize('NFKC').replace(/[,\s]/g,'');
  if(cur==='USD'){if(!/^\d+(?:\.\d{1,2})?$/.test(s))throw Error(r18T(label+'請填數字（最多 2 位小數）',label+' must be a number (up to 2 decimals)'))}
@@ -15268,7 +15321,7 @@ function r18WishSheet(){
  const pet=r17NeedPet(),cur=petCurrency(pet),list=r18PetView(pet).wish,open=list.filter(x=>!x.bought),total=open.reduce((s,x)=>s+(x.price||0),0),blank=open.filter(x=>x.price===null).length;
  return r18Modal(r18T(pet.name+' 的願望清單',pet.name+'’s wishlist'),r17Note('想買給牠的東西先記在這裡，買到了點一下打勾。價格是你自己估的，幣別跟著這隻毛孩；這裡不會自動記到基金。'+r18Device(),'List things you would like to buy; tick them once bought. Prices are your own estimates in this pet’s currency; nothing is added to the fund automatically. '+r18Device())+
   '<p class="caption" data-r18-wish-sum>'+esc(open.length?r18T('還沒買 '+open.length+' 項，預估合計 '+formatMoney(total,cur)+(blank?'（其中 '+blank+' 項沒填價格）':''),open.length+' still to buy, estimated total '+formatMoney(total,cur)+(blank?' ('+blank+' without a price)':'')):list.length?r18T('清單上的都買到了。','Everything on the list is bought.'):r18T('願望清單還是空的。','The wishlist is empty.'))+'</p>'+
-  (()=>{const row=x=>'<div class="r17-item" data-r18-row="wish"><button type="button" class="r17-tick'+(x.bought?' on':'')+'" data-action="r18WishToggle" data-id="'+esc(x.id)+'" aria-pressed="'+!!x.bought+'"><span aria-hidden="true">'+(x.bought?'✅':'⬜')+'</span><span>'+esc(x.name)+'<small class="r18-sub">'+esc([x.price!==null?formatMoney(x.price,cur):r18T('沒填價格','no price'),x.shop,x.bought?r18T('買到：'+x.bought,'bought '+x.bought):''].filter(Boolean).join(' · '))+'</small></span></button>'+r18EditBtn('wish',x)+'</div>',got=list.filter(x=>x.bought);return '<div class="r17-list" data-r18-list="wish">'+open.map(row).join('')+'</div>'+(got.length?'<details class="r18-fold" data-r18-bought><summary>'+esc(r18T('已買到（'+got.length+'）','Bought ('+got.length+')'))+'</summary><div class="r17-list">'+got.map(row).join('')+'</div></details>':'')})()+
+  (()=>{const row=x=>'<div class="r17-item" data-r18-row="wish"><button type="button" class="r17-tick'+(x.bought?' on':'')+'" data-action="r18WishToggle" data-id="'+esc(x.id)+'" aria-pressed="'+!!x.bought+'"><span aria-hidden="true">'+(x.bought?'✅':'⬜')+'</span><span>'+esc(x.name)+'<small class="r18-sub">'+esc([x.price!==null?formatMoney(x.price,cur):r18T('沒填價格','no price'),x.shop,x.bought?r18T('買到：'+x.bought,'bought '+x.bought):''].filter(Boolean).join(' · '))+'</small></span></button><button type="button" class="mini-button r18-share-mini" data-action="r18WishShare" data-id="'+esc(x.id)+'" aria-label="'+esc(r18T('複製或分享「'+x.name+'」','Copy or share “'+x.name+'”'))+'">📤</button>'+r18EditBtn('wish',x)+'</div>',got=list.filter(x=>x.bought);return '<div class="r17-list" data-r18-list="wish">'+open.map(row).join('')+'</div>'+(got.length?'<details class="r18-fold" data-r18-bought><summary>'+esc(r18T('已買到（'+got.length+'）','Bought ('+got.length+')'))+'</summary><div class="r17-list">'+got.map(row).join('')+'</div></details>':'')})()+
   (list.length<R18_L.wish.max?r18AddForm('wish',r18T('想買的東西','Something to buy')):'')+
   '<button type="button" class="button outline wide" data-action="r18WishCopy"'+(open.length?'':' disabled')+'>📋 '+esc(r18T('複製待買清單','Copy the to-buy list'))+'</button>'+r18Back())}
 function r18WishCopy(){const pet=r17NeedPet(),cur=petCurrency(pet),open=r18PetView(pet).wish.filter(x=>!x.bought);if(!open.length)return;return r18Copy(r18T(pet.name+' 的待買清單',pet.name+'’s to-buy list')+'\n'+open.map(x=>'・'+x.name+(x.price!==null?r18T('（','(')+formatMoney(x.price,cur)+r18T('）',')'):'')+(x.shop?' — '+x.shop:'')).join('\n'))}
@@ -15578,7 +15631,7 @@ function r18Decorate(){
 }
 function r18Styles(){
  if(document.getElementById('r18-style'))return;const s=document.createElement('style');s.id='r18-style';
- s.textContent='.r18-text{flex:1;min-width:0;display:grid;gap:2px;padding:8px 12px;border-radius:12px;background:var(--bg);overflow-wrap:anywhere}.r18-text small,.r18-card-text small{color:var(--muted);overflow-wrap:anywhere}.r18-sub{display:block;font-weight:400;color:var(--muted);font-size:13px}'+
+ s.textContent='.r18-text{flex:1;min-width:0;display:grid;gap:2px;padding:8px 12px;border-radius:12px;background:var(--bg);overflow-wrap:anywhere}.r18-text small,.r18-card-text small{color:var(--muted);overflow-wrap:anywhere}.r18-sub{display:block;font-weight:400;color:var(--muted);font-size:13px}.r17-item .mini-button.r18-share-mini{min-width:44px;font-size:18px}[data-r18-share] textarea{width:100%;min-height:150px;font-size:16px}'+
   '.r18-card{display:grid;gap:8px;padding:10px 12px;border-radius:14px;background:var(--bg)}.r18-card-text{display:grid;gap:2px;overflow-wrap:anywhere}.r18-card .r17-pair{margin:0}.r18-card .button{padding-left:6px;padding-right:6px}'+
   '.r18-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:6px 0}'+
   '.r18-add3{display:grid;grid-template-columns:minmax(0,1fr) 84px 56px;gap:8px;margin:8px 0;align-items:center}.r18-add3 .button{margin:0;min-height:48px;font-size:22px;padding:0}.r18-add3 .input{margin:0;min-width:0}'+
@@ -15592,7 +15645,7 @@ function r18Styles(){
   '[data-r18-clock][data-done]{color:var(--green)}';
  document.head.append(s)}
 
-const R18_ACTIONS={r17Tools:()=>r18Toolbox(),r18Leave:()=>close(),r18Notes:()=>r18NotesSheet(),r18NoteCopy:id=>r18NoteCopy(id),r18Wish:()=>r18WishSheet(),r18WishToggle:id=>r18WishToggle(id),r18WishCopy:()=>r18WishCopy(),r18IdeaOldest:()=>r18IdeaOldest(),r18ExpFilter:id=>{r18Live.expTodo=id==='todo';return r18ExpsSheet()},r18SearchAgain:q=>r18SearchAgain(q),r18SearchClear:()=>r18SearchClear(),r18Likes:()=>r18LikesSheet(),r18LikesCopy:()=>r18LikesCopy(),
+const R18_ACTIONS={r17Tools:()=>r18Toolbox(),r18Leave:()=>close(),r18Notes:()=>r18NotesSheet(),r18NoteCopy:id=>r18NoteCopy(id),r18Wish:()=>r18WishSheet(),r18WishToggle:id=>r18WishToggle(id),r18WishShare:id=>r18WishShare(id),r18ShareCopy:()=>r18ShareCopy(),r18ShareSend:()=>r18ShareSend(),r18WishCopy:()=>r18WishCopy(),r18IdeaOldest:()=>r18IdeaOldest(),r18ExpFilter:id=>{r18Live.expTodo=id==='todo';return r18ExpsSheet()},r18SearchAgain:q=>r18SearchAgain(q),r18SearchClear:()=>r18SearchClear(),r18Likes:()=>r18LikesSheet(),r18LikesCopy:()=>r18LikesCopy(),
  r18Sizes:()=>r18SizesSheet(),r18SizesCopy:()=>r18SizesCopy(),r18Places:()=>r18PlacesSheet(),r18Pals:()=>r18PalsSheet(),r18PalMet:id=>r18PalMet(id),r18Exps:()=>{r18Live.expTodo=false;return r18ExpsSheet()},r18ExpTick:id=>r18ExpTick(id),
  r18Ideas:()=>{r18Live.pick='';return r18IdeasSheet()},r18IdeaPick:()=>r18IdeaPick(),r18IdeaPlayed:()=>r18IdeaPlayed(),
  r18Timer:()=>r18TimerSheet(),r18TimerSet:id=>r18TimerSet(id),r18TimerToggle:()=>r18TimerToggle(),r18TimerReset:()=>r18TimerReset(),r18Costs:()=>r18CostsSheet(),
@@ -15898,7 +15951,7 @@ function r22Card(c,cur){const st=r22St(c.status),need=r22Need(c),due=r22DueLeft(
  if(c.approved!==null||c.paid!==null){const pct=c.approved!==null&&c.amount?Math.round(c.approved/c.amount*100):null;
   lines.push('<p class="caption" data-r22-money>'+(c.approved!==null?esc(r22T('核准 ','Approved '))+'<span class="money-pos">'+esc(formatMoney(c.approved,cur))+'</span>'+(pct!==null?esc(r22T('（申請金額的 '+pct+'%）',' ('+pct+'% of the claim)')):''):'')+(c.paid!==null?(c.approved!==null?' · ':'')+esc(r22T('已入帳 ','Paid '))+'<span class="money-pos">'+esc(formatMoney(c.paid,cur))+'</span>':'')+'</p>')}
  return '<li class="r22-item" data-r22="'+esc(c.id)+'" data-status="'+c.status+'"><div class="r22-head"><span class="r22-title" data-no-translate>'+esc(c.title)+'</span><span class="r22-pill" data-status="'+c.status+'">'+st[1]+' '+esc(r22T(st[2],st[3]))+'</span></div>'+lines.join('')+
-  '<button type="button" class="button outline wide" data-action="r22Edit" data-id="'+esc(c.id)+'">'+esc(r22T('更新進度／編輯','Update / edit'))+'</button></li>'}
+  '<div class="two-buttons r22-card-actions"><button type="button" class="button outline" data-action="r22Edit" data-id="'+esc(c.id)+'">'+esc(r22T('更新進度／編輯','Update / edit'))+'</button><button type="button" class="button outline" data-action="r22Share" data-id="'+esc(c.id)+'">📤 '+esc(r22T('複製／分享','Copy / share'))+'</button></div></li>'}
 function r22Open(){const p=currentPet();if(!p)return;const cur=petCurrency(p),all=r22List(p).sort((a,b)=>b.visit_on.localeCompare(a.visit_on)),pick={open:c=>R22_OPEN.includes(c.status),done:c=>!R22_OPEN.includes(c.status),all:()=>true};
  if(!pick[r22Live.filter])r22Live.filter='open';const list=all.filter(pick[r22Live.filter]);r22Live.confirm='';
  const seg=all.length?'<div class="segmented r22-filter" role="group" aria-label="'+esc(r22T('篩選','Filter'))+'">'+[['open','進行中','Open'],['done','已結案','Closed'],['all','全部','All']].map(([k,z,e])=>'<button type="button" data-action="r22Filter" data-id="'+k+'" aria-pressed="'+(r22Live.filter===k)+'">'+esc(r22T(z,e))+' '+all.filter(pick[k]).length+'</button>').join('')+'</div>':'';
@@ -15973,11 +16026,15 @@ async function r22Delete(id){const p=currentPet(),c=r22List(p).find(x=>x.id===id
  if(r22Live.confirm!=='del:'+id){r22Live.confirm='del:'+id;return r22Form(id)}r22Live.confirm='';
  if(await r22Save(p.id,r22List(p).filter(x=>x.id!==id),r22T('已刪除理賠「'+c.title+'」','Deleted claim “'+c.title+'”')))r22Open()}
 /* C-R22-F13 plain-text summary for the insurer's hotline or a family member. */
-async function r22Copy(id){const p=currentPet(),c=r22List(p).find(x=>x.id===id);if(!p||!c)return;const cur=petCurrency(p),st=r22St(c.status),miss=R22_DOCS.filter(([k])=>!c.docs[k]).map(([,z,e])=>r22T(z,e));
- const text=[r22T(p.name+' 保險理賠：'+c.title,p.name+' insurance claim: '+c.title),r22T('看診日期：','Visit: ')+c.visit_on,r22T('金額：','Amount: ')+formatMoney(c.amount,cur),c.insurer?r22T('保險公司：','Insurer: ')+c.insurer:'',c.claim_no?r22T('案件編號：','Claim number: ')+c.claim_no:'',
-  r22T('進度：','Progress: ')+r22T(st[2],st[3]),miss.length&&R22_OPEN.includes(c.status)?r22T('還缺文件：','Still missing: ')+miss.join(r22T('、',', ')):'',c.approved!==null?r22T('核准：','Approved: ')+formatMoney(c.approved,cur):'',c.paid!==null?r22T('已入帳：','Received: ')+formatMoney(c.paid,cur):'',c.note?r22T('備註：','Note: ')+c.note:''].filter(Boolean).join('\n');
+function r22Text(p,c){const cur=petCurrency(p),st=r22St(c.status),miss=R22_DOCS.filter(([k])=>!c.docs[k]).map(([,z,e])=>r22T(z,e));
+ return [r22T(p.name+' 保險理賠：'+c.title,p.name+' insurance claim: '+c.title),r22T('看診日期：','Visit: ')+c.visit_on,r22T('金額：','Amount: ')+formatMoney(c.amount,cur),c.insurer?r22T('保險公司：','Insurer: ')+c.insurer:'',c.claim_no?r22T('案件編號：','Claim number: ')+c.claim_no:'',
+  r22T('進度：','Progress: ')+r22T(st[2],st[3]),miss.length&&R22_OPEN.includes(c.status)?r22T('還缺文件：','Still missing: ')+miss.join(r22T('、',', ')):'',c.approved!==null?r22T('核准：','Approved: ')+formatMoney(c.approved,cur):'',c.paid!==null?r22T('已入帳：','Received: ')+formatMoney(c.paid,cur):'',c.note?r22T('備註：','Note: ')+c.note:''].filter(Boolean).join('\n')}
+async function r22Copy(id){const p=currentPet(),c=r22List(p).find(x=>x.id===id);if(!p||!c)return;const text=r22Text(p,c);
  try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(r22T('已複製理賠摘要','Claim summary copied'),'success')}
  catch{modal(r22T('理賠摘要','Claim summary'),'<p class="caption">'+esc(r22T('這個瀏覽器不能自動複製，請長按下方文字複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="8" data-r22-copy data-no-translate>'+esc(text)+'</textarea>')}}
+/* Owner 2026-11-21: copy or share one claim from its card, with an editable preview (shared sheet from round 18). */
+function r22Share(id){const p=currentPet(),c=r22List(p).find(x=>x.id===id);if(!p||!c){toast(r22T('找不到這件理賠，可能已刪除','That claim no longer exists'),'warning');return r22Open()}
+ return r18ShareSheet(r22T(p.name+' 保險理賠',p.name+': insurance claim'),r22Text(p,c),'r22Back')}
 /* C-R22-F08: opens the normal Fund deposit form with the payout filled in; nothing is saved until the owner taps Save there. */
 async function r22Deposit(id){const p=currentPet(),c=r22List(p).find(x=>x.id===id);if(!p||!c?.paid)return;const cur=petCurrency(p);await handleAction('fundDeposit');
  const f=document.querySelector('.modal form[data-form=fund]');if(!f)return;if(f.elements.amount){f.elements.amount.value=r22MoneyIn(c.paid,cur);f.elements.amount.dispatchEvent(new Event('input',{bubbles:true}))}
@@ -15995,7 +16052,7 @@ function r22Paint(){const s=document.getElementById('screen'),p=currentPet();if(
   const html='<div class="card-note r22-home" data-r22-home data-key="'+esc(key)+'" data-no-translate><p><strong>'+esc(r22T('🧾 保險理賠送件期限','🧾 Claim filing deadlines'))+'</strong></p>'+due.slice(0,3).map(c=>{const l=r22DueLeft(c);return '<p>'+(l<0?'⛔ ':'⚠️ ')+esc(c.title+'：'+(l<0?r22T('已過期 '+(-l)+' 天','past by '+(-l)+(-l===1?' day':' days')):l===0?r22T('今天','today'):r22T('還有 '+l+' 天',l+(l===1?' day':' days')+' left')))+'</p>'}).join('')+'<button type="button" class="button outline wide" data-action="r22Claims">'+esc(r22T('查看理賠','View claims'))+'</button></div>';
   const at=s.querySelector('section.pet-overview');if(at)at.insertAdjacentHTML('afterend',html);else s.insertAdjacentHTML('beforeend',html)}}
 const R22_ACTIONS={r22Claims:()=>{r22Live.filter='open';return r22Open()},r22Back:()=>r22Open(),r22Filter:id=>{r22Live.filter=['open','done','all'].includes(id)?id:'open';return r22Open()},r22New:()=>{r22Live.draft=null;r22Live.confirm='';return r22Form('')},
- r22Edit:id=>{r22Live.confirm='';return r22Form(id)},r22FromFund:()=>r22FromFund(),r22UseFund:id=>r22UseFund(id),r22Del:id=>r22Delete(id),r22Copy:id=>r22Copy(id),r22Deposit:id=>r22Deposit(id)};
+ r22Edit:id=>{r22Live.confirm='';return r22Form(id)},r22FromFund:()=>r22FromFund(),r22UseFund:id=>r22UseFund(id),r22Del:id=>r22Delete(id),r22Copy:id=>r22Copy(id),r22Share:id=>r22Share(id),r22Deposit:id=>r22Deposit(id)};
 const r22BaseAction=handleAction,r22BaseSubmit=handleSubmit,r22BaseRender=render;
 handleAction=async function(action,id,...rest){if(Object.hasOwn(R22_ACTIONS,action))return R22_ACTIONS[action](id);return r22BaseAction(action,id,...rest)};
 handleSubmit=async function(form,submitter=null){if(form?.dataset?.form==='r22Claim')return r22Submit(form);return r22BaseSubmit(form,submitter)};

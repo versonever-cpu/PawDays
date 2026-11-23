@@ -159,7 +159,9 @@ with tempfile.TemporaryDirectory() as td:
             ok(M.locator(f'[data-r17-trick="{spin}"] [data-r23-gap]').inner_text()=='已經 9 天沒練','F08 days since last practice')
             act('r23Sort','recent');ok(state("[...document.querySelectorAll('.modal [data-r17-trick]')].map(r=>r.dataset.r17Trick)")==[sit,spin],'F13 recent first')
             act('r23Sort','most');ok(state("[...document.querySelectorAll('.modal [data-r17-trick]')].map(r=>r.dataset.r17Trick)")[0]==sit,'F13 most practised first')
-            wk=M.locator('[data-r23-week]').inner_text();ok(wk.startswith('本週練習') and '1 個指令' in wk,'F15 week summary counts this week: '+wk)
+            import datetime as _dt;_t=_dt.date.fromisoformat(state('localDate()'));_mon=(_t-_dt.timedelta(days=_t.weekday())).isoformat()
+            _n=sum(1 for l in state(f"r17Read().pets[meta.currentPet].tricks.find(x=>x.id==='{sit}').plan.log") if l['on']>=_mon)  # today's session was deleted above, so on a Monday the week can be empty
+            wk=M.locator('[data-r23-week]').inner_text();ok(wk==f'本週練習 {_n} 次、{1 if _n else 0} 個指令','F15 week summary counts only this week (Mon–today): '+wk)
             # reload, pet switch, five pages and currency
             page.reload();page.wait_for_function("meta.state.pets.length===2");ok(len(state(f"r17Read().pets[meta.currentPet].tricks.find(x=>x.id==='{sit}').plan.log"))==5,'plan survives reload')
             switch(B);tool('r17Tricks');ok(M.locator('[data-r17-trick]').count()==0 and '本週練習 0 次' in M.locator('[data-r23-week]').inner_text(),'pet B has none of pet A’s cues')

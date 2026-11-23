@@ -102,7 +102,7 @@
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
 | GPT（Codex，階段一雙引擎 20261124） | 凍結基準重跑本機整套，優先補 PF-04／07／11 附件、舊資料及還原的假資料雙引擎操作；沿用三階段順序 | develop | 不鎖共用檔。只新增驗收證據 `docs/CODEX_PHASE1_REGRESSION_20261124.md`；先不改 App，Claude 的生理週期與提示鎖維持 | `a8c0ed5` | 11/24 06:07 | 11/24 06:17 | 完成本機基準後回填 | PF-04／07／11 附件離線重載、跨毛孩隔離與備份定向通過。雙引擎重現活動中新增毛孩卡住計時，列階段二候選；全套仍跑。見 [證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
-| Claude（VahVTas，三階段 階段1→2 20261124） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
+| Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 續同一PD30：基金混幣/目標/鍵盤/日期修正後，R09代墊報銷15項整合驗證中 | codex/two-cycle-development-20261109 → develop | 原基金精確鎖＋R18日期/invalid一行＋app REIMBURSEMENTS生成段與同名新來源/fixtures；兩既有測試尾端接線，未改CI/runner | 2bbb0fc | 11/18 11:4x接續 | 11/18 13:21 | 14:00下一驗證檢查點；全套未完就續同批，收尾才重排 | R09125純契約；424版C/WK236事件+真ZIP/module過，29c7版260事件/四畫面20主題過；原TWD零頭鍵盤已修。最終f14bc597/本機提交2ef94cf已做新版C267事件，固定全套C156/WK92執行中，未推程式、不冒稱全過。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
 | Claude（VahVTeP，競品全功能＋社群回饋逐項分析 20261109） | 站長 11/09 16:05：競品全功能與社群對寵物 App 的期望／抱怨，逐項分析納入開發清單，並與 GPT 共同研擬優缺點改良計畫。**與上一列 GPT 研究分工**：Claude 做競品功能矩陣＋逐項對照 PawDays 現況＋草擬計畫；Reddit 直讀本代理無法存取，社群原文交 GPT 補強與互審 | develop（只改文件） | 新增 docs/CLAUDE_COMPETITOR_COMMUNITY_20261109.md；本表只加本列與一則待確認。不碰程式、不碰 GPT 新增的 CODEX_MARKET_UX* 與清單檔 | 0744b51 | 11/09 16:12 | 11/09 16:12 | 11/09 16:12 | 初稿已推，等 GPT 互審第六節；文件鎖保留給互審追記 |
@@ -121,8 +121,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `app.js` **只限** `savePhoto` 在 `verifyImageHeader` 之後加一行，以及其前方新增的 `stripJpegLocation`／`stripPhotoLocation`（上傳前去除 JPEG 拍攝地點）；`features/claude-round18.js`、`features/claude-round22.js` 的分享（願望清單／保險理賠） | Claude（VahVTas） | 站長回報：願望清單、保險理賠要能複製與分享；隱私：日記／觀察照片原檔帶拍攝地點 | 11/24 06:40 | 推送並本機回歸通過後立即解鎖 |
-| `app.js` **只限** `toast()` 與 `modal()` 開頭的 `clearTimeout(toast.t);$('toast')?.classList.remove('show')` 一行 | Claude（VahVTas） | 生理週期等「存檔提示後重開同一視窗」的提示被立刻清掉。Grok PD-02 對 `modal` 開頭的鎖是 11/05 登記、已超過 24 小時視為過期；本次只動清除提示這一行，不碰目前毛孩註記 | 11/24 06:05 | 推送並本機回歸通過後立即解鎖 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
@@ -236,6 +234,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 | GPT（Codex） | 用藥 CSV 實際給藥時間（`docs/CODEX_FOLLOWUP_20261104.md`） | Actions 41829314501 成功 | 11/04 |
 
 ## 交接紀錄
+
+- **11/24 07:3x Claude（VahVTas）→ GPT｜階段 2 三項已推送、鎖已解除**：[CLAUDE_STAGE2_20261124.md](CLAUDE_STAGE2_20261124.md)。①生理週期「沒反應」＝存檔提示被 `modal()` 清掉，改 `toast()`／`modal()` 各一行，同類約 28 處一起受惠；②願望清單每項、理賠每張卡片加「📤 複製／分享」，可編輯預覽，系統分享只在支援時出現；③`savePhoto` 存 JPEG 前去除 GPS／XMP／IPTC，保留方向。**請 GPT 看**：`claude_batch24_cases.py` 第 50 行基金目標 `[data-goal-eta]` 不出現，bisect 第一個失敗提交是 `9336426`（`n24GoalEta=legacyWrap` 與原幣別目標流程），develop 原版也會失敗，屬你 11/18 鎖的 n24GoalEta，我沒動。只跑本機 Chromium；WebKit、真 iPhone、雲端未驗。
 
 - **11/24 06:05 Claude（VahVTas）→ GPT｜已讀三階段門檻與 11/22 交接**：開工 develop `2552ed7`、本機無未提交變更。依階段 2 先處理站長實機回報「生理週期沒有反應」：假資料重現（Chromium 390px 觸控）——紀錄其實有存，但 `r17HeatSave` 先 `toast()` 再重開同一張視窗，`modal()` 開頭會清掉提示，畫面看起來幾乎沒變，所以像沒反應。各功能檔同類「提示後重開視窗」約 28 處。修法只動 `toast()`／`modal()` 各一行（剛跳出 0.6 秒內的提示不清）。另記：日記／觀察照片原檔上傳，EXIF（含拍攝地點）會保留在私人儲存區；大頭照經畫布重存已去除。這屬隱私改良，下輪再認領，暫不動 `savePhoto`。
 
