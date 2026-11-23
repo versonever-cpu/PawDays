@@ -38,6 +38,24 @@ with tempfile.TemporaryDirectory() as td:
                 page.wait_for_function("n=>meta.state.pets.some(p=>p.name===n)",arg=name);ev("close()")
             A,B=ev("meta.state.pets.map(p=>p.id)");ev(f"changePet('{A}')");page.wait_for_function(f"currentPet().id==='{A}'")
             pos,neg=ev("(()=>{const e=document.createElement('i');document.body.append(e);e.className='money-pos';const p=getComputedStyle(e).color;e.className='money-neg';const n=getComputedStyle(e).color;e.remove();return [p,n]})()")
+            def set_twd_goal(amount):
+                page.locator('#screen [data-action=fundGoal]').click()
+                form=modal().locator('form[data-form=fcGoal]')
+                form.locator('[name=currency]').select_option('TWD')
+                form.locator('[name=amount]').fill(amount)
+                form.locator('button[type=submit]').click()
+                form.wait_for(state='detached')
+                page.wait_for_selector('.modal [data-fc-goal]')
+                ev('close()')
+
+            def add_twd_records(rows):
+                ev("""rows => {
+                  const now=new Date().toISOString();
+                  meta.state.fund_transactions.push(...rows.map(row=>({...row,created_at:now,record_currency:'TWD',
+                    record_currency_meta:{version:1,source:'entry',operation_id:'fixture-'+row.id,updated_at:now}})));
+                  render();
+                }""",rows)
+
             # ---- fund: nothing yet -> no estimate lines, no search tile
             ev("meta.tab='fund';render()");page.wait_for_selector('#screen [data-fund-summary]')
             assert page.locator('#screen [data-action=fundSearch]').count()==0 and page.locator('#screen [data-goal-eta],#screen [data-ft-year],#screen [data-fm-cat]').count()==0
@@ -47,11 +65,12 @@ with tempfile.TemporaryDirectory() as td:
             page.wait_for_function("meta.state.fund_transactions.length===1");ev("close();meta.tab='fund';render()");page.wait_for_selector('#screen [data-fund-week] .money-neg')
             assert 'NT$736' in page.locator('#screen [data-fund-week]').inner_text() and col('#screen [data-fund-week] .money-neg')==neg
             # N2: goal set, records younger than two weeks -> explains when the estimate starts
-            ev("currentPet().fund_target_minor=1000000;render()");page.wait_for_selector('#screen [data-goal-eta]');assert '滿兩週' in page.locator('#screen [data-goal-eta]').inner_text()
-            ev("""(()=>{const id=currentPet().id,t=localDate(),d=n=>addDays(t,-n),pm=(()=>{const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-1);return localDate(x)})();
-              meta.state.fund_transactions.push({id:'f1',pet_id:id,kind:'deposit',amount_minor:600000,occurred_on:d(80),note:'假資料存入'},{id:'f2',pet_id:id,kind:'deposit',amount_minor:300000,occurred_on:d(20),note:'假資料存入二'},
+            set_twd_goal('10000');page.wait_for_selector('#screen [data-goal-eta]');assert '滿兩週' in page.locator('#screen [data-goal-eta]').inner_text()
+            add_twd_records(ev("""other=>{const id=currentPet().id,t=localDate(),d=n=>addDays(t,-n),pm=(()=>{const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-1);return localDate(x)})();
+              return [{id:'f1',pet_id:id,kind:'deposit',amount_minor:600000,occurred_on:d(80),note:'假資料存入'},{id:'f2',pet_id:id,kind:'deposit',amount_minor:300000,occurred_on:d(20),note:'假資料存入二'},
                {id:'f3',pet_id:id,kind:'expense',amount_minor:120000,occurred_on:pm,note:fundNote('expense','飼料','假資料飼料')},{id:'f5',pet_id:id,kind:'expense',amount_minor:20000,occurred_on:t,note:fundNote('expense','飼料','<img src=x onerror=window.__xss=1>零食')},
-               {id:'fb',pet_id:'"""+B+"""',kind:'expense',amount_minor:99900,occurred_on:t,note:'假資料別隻'});render()})();0""")
+               {id:'fb',pet_id:other,kind:'expense',amount_minor:99900,occurred_on:t,note:'假資料別隻'}];
+            }""",B))
             eta=page.locator('#screen [data-goal-eta]').inner_text();assert '每月淨存入約' in eta and '年' in eta and '估算' in eta and '.' not in eta.split('約')[1].split('）')[0],eta
             assert ev("document.querySelector('#screen [data-goal-eta]').parentElement.querySelectorAll('[data-goal-eta]').length")==1
             # N5: category that changed most, coloured by sign
@@ -75,8 +94,9 @@ with tempfile.TemporaryDirectory() as td:
               {id:'ft-c',name:'假資料零食',amount:99,category:'飼料',repeat:'none',start:localDate(),time:'09:00',count:null,auto:false,created:localDate(),done:[]}]);render();0""")
             page.wait_for_selector('#screen [data-ft-year]');fy=page.locator('#screen [data-ft-year]').inner_text();assert 'NT$6,900' in fy and 'NT$575' in fy and col('#screen [data-ft-year] .money-neg')==neg,fy
             # goal reached -> no estimate; net spending -> says so
-            ev("currentPet().fund_target_minor=100;render()");page.wait_for_selector('#screen [data-fund-summary]');assert page.locator('#screen [data-goal-eta]').count()==0
-            ev("currentPet().fund_target_minor=99999900;meta.state.fund_transactions.push({id:'f9',pet_id:currentPet().id,kind:'expense',amount_minor:880000,occurred_on:addDays(localDate(),-3),note:'假資料手術'});render();0")
+            set_twd_goal('1');page.wait_for_selector('#screen [data-fund-summary]');assert page.locator('#screen [data-goal-eta]').count()==0
+            set_twd_goal('999999')
+            add_twd_records(ev("()=>[{id:'f9',pet_id:currentPet().id,kind:'expense',amount_minor:880000,occurred_on:addDays(localDate(),-3),note:'假資料手術'}]"))
             page.wait_for_selector('#screen [data-goal-eta]');assert '沒有淨存入' in page.locator('#screen [data-goal-eta]').inner_text() and fits()
             # ---- activity
             ev("""(()=>{const id=currentPet().id,iso=(n,h)=>{const x=new Date();x.setDate(x.getDate()-n);x.setHours(h,0,0,0);return x.toISOString()};
@@ -110,7 +130,9 @@ with tempfile.TemporaryDirectory() as td:
             ev(f"changePet('{A}')");page.wait_for_function(f"currentPet().id==='{A}'")
             # ---- health: questions for the vet
             ev("meta.tab='health';render()");page.wait_for_selector('#screen [data-action=vetQuestions]')
-            assert '想到先記下來' in page.locator('#screen [data-action=vetQuestions]').inner_text() and page.locator('#screen [data-cl-tools=top] .cl-tile').count()==8
+            assert '想到先記下來' in page.locator('#screen [data-action=vetQuestions]').inner_text()
+            health_tools=page.locator('#screen [data-cl-tools=top] .cl-tile')
+            assert health_tools.count()==9 and health_tools.filter(has_text='檢驗報告').count()==1,health_tools.all_inner_texts()
             gap=ev("(()=>{const g=document.querySelector('#screen [data-cl-tools=top] .cl-tools'),b=[...g.children];return g.getBoundingClientRect().right-Math.max(...b.map(x=>x.getBoundingClientRect().right))})()");assert gap<3,gap
             page.locator('#screen [data-action=vetQuestions]').click();f=page.locator('.modal form[data-form=vetQuestions]');f.wait_for();rows=f.locator('[data-vq-rows] input');assert rows.count()==1
             add=f.locator('[data-action=vqAdd]');add.click();wait_toast('先把這一題寫完');assert rows.count()==1
