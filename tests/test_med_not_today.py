@@ -34,11 +34,11 @@ with sync_playwright() as pw:
     page.locator('[data-action=dose][data-id=daily]').click();page.wait_for_timeout(150)
     assert not page.locator('[data-action=dose][data-id=daily]').is_visible()
     page.locator('[data-collapse-key="med:daily"] summary').click()
-    assert page.locator('[data-action=dose][data-id=daily]').inner_text().strip()=='08:00 已吃藥 ✅'
+    assert page.locator('[data-action=dose][data-id=daily]').inner_text().strip()=='08:00 已吃藥'
     # end date label in the form, and date inputs fit the sheet at 390px
     page.locator('[data-action=editMedication]').first.click()
     assert '結束日期（可留白＝長期使用）' in page.locator('.modal').inner_text()
     assert page.evaluate("[...document.querySelectorAll('.modal input')].every(i=>i.getBoundingClientRect().right<=document.querySelector('.modal').getBoundingClientRect().right+1)")
     assert not errors,errors
     browser.close()
-print('PASS: not-due meds offer next-date adjust, backfill within 14 days, finish course; labels 待吃藥 / 已吃藥 ✅')
+print('PASS: not-due meds offer next-date adjust, backfill within 14 days, finish course; labels 待吃藥 / 已吃藥')

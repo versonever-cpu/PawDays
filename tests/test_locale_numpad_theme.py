@@ -100,7 +100,7 @@ with sync_playwright() as pw:
  p.emulate_media(color_scheme='light');expect(p.locator('html')).to_have_attribute('data-theme','light')
  done=p.locator('.dose-check.done,.routine-check.done')
  if done.count():
-  assert all(v=={'bg':'rgb(208, 245, 172)','fg':'rgb(36, 79, 46)'} for v in done.evaluate_all('ns=>ns.map(n=>({bg:getComputedStyle(n).backgroundColor,fg:getComputedStyle(n).color}))'))
+  assert all(v=={'bg':'rgb(226, 242, 213)','fg':'rgb(35, 74, 43)'} for v in done.evaluate_all('ns=>ns.map(n=>({bg:getComputedStyle(n).backgroundColor,fg:getComputedStyle(n).color}))'))
  assert not errors,errors
  b.close()
 print('PASS locale drafts, yue-Hant, native gram input, black and warm surfaces, contrast')

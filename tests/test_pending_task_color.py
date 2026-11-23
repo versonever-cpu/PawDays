@@ -1,4 +1,4 @@
-"""Open task boxes stay apricot and distinct from the fixed lime completed state.
+"""Open task boxes stay warm apricot and distinct from the soft green completed state (Claude 11/24: lighter fills, 1px edge, no ✅ emoji).
 
 Fake guest records only. Clicks toggle the same dose and care buttons between
 pending and done, including dark mode, without cloud writes.
@@ -8,9 +8,9 @@ import os, re, shutil
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-LIGHT = {'bg':'rgb(255, 200, 122)','fg':'rgb(74, 44, 12)','border':'rgb(168, 86, 9)','width':'2px'}
-DARK = {'bg':'rgb(224, 168, 106)','fg':'rgb(58, 36, 16)','border':'rgb(141, 79, 18)','width':'2px'}
-DONE = {'bg':'rgb(208, 245, 172)','fg':'rgb(36, 79, 46)','border':'rgb(53, 107, 63)','width':'2px'}
+LIGHT = {'bg':'rgb(255, 230, 196)','fg':'rgb(92, 52, 9)','border':'rgb(184, 105, 31)','width':'1px'}
+DARK = {'bg':'rgb(224, 168, 106)','fg':'rgb(58, 36, 16)','border':'rgb(141, 79, 18)','width':'1px'}
+DONE = {'bg':'rgb(226, 242, 213)','fg':'rgb(35, 74, 43)','border':'rgb(79, 138, 85)','width':'1px'}
 PAINT = """n=>({bg:getComputedStyle(n).backgroundColor,fg:getComputedStyle(n).color,border:getComputedStyle(n).borderTopColor,width:getComputedStyle(n).borderTopWidth})"""
 
 def channels(rgb):
@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     p.locator('.today-overview [data-action=dose][data-slot="20:00"]').click()
     reveal_done()
     evening=p.locator('.today-overview [data-action=dose][data-slot="20:00"]')
-    assert evening.inner_text()=='已吃藥 ✅'
+    assert evening.inner_text()=='已吃藥'
     expect_done(evening, 'after taking')
     evening.click()
     evening=p.locator('.today-overview [data-action=dose][data-slot="20:00"]')
@@ -103,7 +103,7 @@ with sync_playwright() as pw:
     p.locator('.today-overview [data-action=routineDone]').click()
     reveal_done()
     care=p.locator('.today-overview [data-action=routineDone]')
-    assert care.inner_text()=='已梳毛 ✅'
+    assert care.inner_text()=='已梳毛'
     expect_done(care, 'after care')
     care.click()
     care=p.locator('.today-overview [data-action=routineDone]')

@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     assert page.locator('[data-action=dose].done').count()==1
     assert not page.locator('[data-action=dose].done').is_visible()
     page.locator('[data-collapse-key^="med:"] summary').click()
-    assert '已吃藥 ✅' in page.locator('[data-action=dose].done').inner_text()
+    assert '已吃藥' in page.locator('[data-action=dose].done').inner_text()
     page.locator('.tabbar [data-tab=fund]').click()
     page.locator('[data-action=fundDeposit]').click()
     page.locator('[name=amount]').fill('500')

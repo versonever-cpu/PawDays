@@ -55,8 +55,12 @@ with sync_playwright() as pw:
     # back online but not re-read yet: still unknown
     page.evaluate("window.__online=true;dispatchEvent(new Event('online'))")
     assert '未同步' in page.locator('#screen [data-action=dose][data-id=m1]').first.inner_text()
-    # loading state also unknown
+    # a re-read in progress is still not "pending": it says 確認中… (Claude 11/24: no 未同步 flash after every save)
     page.evaluate("meta.cloudStale=false;meta.cloudStatus='loading';render()")
+    lab=page.locator('#screen [data-action=dose][data-id=m1]').first.inner_text()
+    assert '確認中' in lab and '待吃藥' not in lab,lab
+    # a failed read is unknown again
+    page.evaluate("meta.cloudStatus='error';render()")
     assert '未同步' in page.locator('#screen [data-action=dose][data-id=m1]').first.inner_text()
     # after a successful re-read: real state again
     page.evaluate("meta.cloudStatus='ready';meta.cloudStale=false;render()")

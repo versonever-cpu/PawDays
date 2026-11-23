@@ -1569,23 +1569,23 @@ b13Paint=function(root){clBasePaint(root);try{clPaint()}catch(e){insightReport(e
  s.textContent=
   ':root{--btn-edge:var(--green);--btn-tint:color-mix(in srgb,var(--green) 9%,var(--paper))}'+
   /* tinted + outlined: one 1.5px accent frame, no extra inset ring */
-  ':root:root :is(.button.outline,.button.secondary,.button.reminder-button,.mini-button,.mini-link.reminder-button):not(.danger):not(.record-delete):not(.dose-check):not(.routine-check):not(.task-state):not(.cl-tile):not(.cl-row){border:1.5px solid '+E+'!important;box-shadow:none!important}'+
+  ':root:root :is(.button.outline,.button.secondary,.button.reminder-button,.mini-button,.mini-link.reminder-button):not(.danger):not(.record-delete):not(.dose-check):not(.routine-check):not(.task-state):not(.cl-tile):not(.cl-row){border:1px solid '+E+'!important;box-shadow:0 1px 2px #10251f0f!important;font-weight:600}'+
   ':root:root .button.outline:not(.danger):not(.record-delete):not(.cl-tile):not(.cl-row){background:'+T+';color:var(--green)}'+
   ':root:root .mini-link.reminder-button{text-decoration:none;padding:8px 12px;border-radius:12px}'+
   /* text links: underline only, no frame */
   ':root:root .mini-link:not(.reminder-button):not(.record-delete){border:0!important;background:none!important;box-shadow:none!important;color:var(--green);font-weight:700;padding:10px 4px;border-radius:8px}'+
   /* segmented switches: one track, equal columns, the chosen segment fully filled */
-  '.segmented.segmented{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:14px;background:'+T+';border:1.5px solid '+E+';align-items:stretch}'+
+  '.segmented.segmented{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:14px;background:'+T+';border:1px solid '+E+';align-items:stretch}'+
   ':root:root .segmented button{border:0!important;box-shadow:none!important;background:transparent;color:var(--green);border-radius:10px;min-height:44px;margin:0;padding:8px 6px;line-height:1.25}'+
   ':root:root .segmented button.on,:root:root .segmented button[aria-checked=true],:root:root .segmented button[aria-pressed=true]{background:var(--action-bg,var(--green))!important;color:var(--action-ink,#fff)!important;box-shadow:none!important}'+
   /* tab bar: no frames, tinted pill for the current tab */
   ':root:root .tabbar button{border:0!important;box-shadow:none!important;background:none;border-radius:16px}'+
   ':root:root .tabbar button.selected{background-image:linear-gradient('+T+','+T+');color:var(--green)}'+
   /* disclosure rows: accent frame (>=3:1), not a black box */
-  ':root:root summary{border:1.5px solid '+E+'!important;background:'+T+';border-radius:12px}'+
+  ':root:root summary{border:1px solid '+E+'!important;background:'+T+';border-radius:12px;min-height:48px;padding-block:10px}'+
   /* tool panels: one accent frame per group, small title, cells split by thin lines, no frame per cell */
   ':root{--cl-div:color-mix(in srgb,var(--green) 24%,var(--paper))}'+
-  '.cl-panel.cl-panel{margin:12px 0 16px;border:1.5px solid '+E+';border-radius:16px;overflow:hidden;background:var(--paper)}'+
+  '.cl-panel.cl-panel{margin:12px 0 16px;border:1px solid '+E+';border-radius:16px;overflow:hidden;background:var(--paper)}'+
   '.cl-panel-title{padding:10px 14px 8px;font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--muted)}'+
   ':root:root:root .cl-panel .button.cl-row{display:block;width:calc(100% - 24px);margin:0 12px 12px;min-height:46px;border:0!important;box-shadow:none!important;background:var(--action-bg,var(--green));color:var(--action-ink,#fff);border-radius:12px;font-size:15px}'+
   '.cl-panel .cl-tools.cl-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:0;background:var(--cl-div);border-top:1px solid var(--cl-div)}'+

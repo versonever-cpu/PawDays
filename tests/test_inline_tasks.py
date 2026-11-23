@@ -31,9 +31,9 @@ with sync_playwright() as pw:
     retry_id=ev('Array.from(routineQuickAttempts.values())[0].context.recordId')
     ev('window.failSave=false'); task.get_by_role('button',name='梳毛：重試原本的完成紀錄').click()
     p.wait_for_function('meta.state.health_records.length===1')
-    assert p.locator('.modal').count()==0 and not task.get_by_text('已梳毛 ✅',exact=True).is_visible()
+    assert p.locator('.modal').count()==0 and not task.get_by_text('已梳毛',exact=True).is_visible()
     p.locator('[data-completed] summary').click()
-    assert task.get_by_text('已梳毛 ✅',exact=True).is_visible()
+    assert task.get_by_text('已梳毛',exact=True).is_visible()
     assert ev('meta.state.health_records[0].id')==retry_id and ev('meta.state.care_routines[0].next_due_on')=='2026-10-30'
     ev('(id)=>Promise.all([handleAction("routineDone",id),handleAction("routineDone",id)])',rid)
     assert ev('meta.state.health_records.length')==0  # A green tap reopens; concurrent taps do not duplicate the reversal.
@@ -63,9 +63,9 @@ with sync_playwright() as pw:
     assert p.locator('.task-preview [data-action=dose][data-slot="08:00"]').count()==0
     if p.locator('[data-completed]').get_attribute('open') is None:p.locator('[data-completed] summary').click()
     taken=p.locator('.today-overview [data-action=dose][data-slot="08:00"]')
-    assert taken.inner_text()=='已吃藥 ✅' and taken.get_attribute('aria-pressed')=='true'
+    assert taken.inner_text()=='已吃藥' and taken.get_attribute('aria-pressed')=='true'
     colors=taken.evaluate('(b)=>({bg:getComputedStyle(b).backgroundColor,fg:getComputedStyle(b).color})')
-    assert colors=={'bg':'rgb(208, 245, 172)','fg':'rgb(36, 79, 46)'},colors
+    assert colors=={'bg':'rgb(226, 242, 213)','fg':'rgb(35, 74, 43)'},colors
     taken.click(); assert ev('meta.state.medication_logs.length')==0
     ev("meta.state.medications[0].dose_times.push('18:00');saveGuest();render()")
     assert p.locator('.task-preview [data-task-id]').count()==3 and p.locator('[data-action=todayTasks]').count()==1
@@ -75,9 +75,9 @@ with sync_playwright() as pw:
     p.locator('.modal [data-action=dose][data-slot="18:00"]').click()
     assert p.locator('.modal').get_attribute('aria-label')=='今日待辦'
     p.locator('.modal [data-completed] summary').click()
-    assert p.locator('.modal [data-action=dose][data-slot="18:00"]').inner_text()=='已吃藥 ✅'
+    assert p.locator('.modal [data-action=dose][data-slot="18:00"]').inner_text()=='已吃藥'
     p.locator('.modal [data-action=routineDone]').click()
-    assert p.locator('.modal').get_attribute('aria-label')=='今日待辦' and '已剪指甲 ✅' in p.locator('.modal').inner_text()
+    assert p.locator('.modal').get_attribute('aria-label')=='今日待辦' and '已剪指甲' in p.locator('.modal').inner_text()
     assert p.locator('form[data-form=routineDone]').count()==0
     ev('close()')
     # Form backfill and unsaved changes remain available only through the edit path.
@@ -120,9 +120,9 @@ with sync_playwright() as pw:
     ev('(id)=>{window.pending=Promise.all([handleAction("routineDone",id),handleAction("routineDone",id)]);}',rid)
     p.wait_for_function('!!window.releaseRefresh')
     assert ev('rpcCalls.length')==2 and ev('rpcCalls[0]===rpcCalls[1]')
-    assert task.get_by_text('已梳毛 ✅',exact=True).count()==1 and ev('meta.state.health_records.length')==1
+    assert task.get_by_text('已梳毛',exact=True).count()==1 and ev('meta.state.health_records.length')==1
     if p.locator('[data-completed]').get_attribute('open') is None:p.locator('[data-completed] summary').click()
-    assert task.get_by_text('已梳毛 ✅',exact=True).is_visible()
+    assert task.get_by_text('已梳毛',exact=True).is_visible()
     ev('releaseRefresh();'); ev('window.pending')
     ev('(id)=>{window.releaseRefresh=null;window.cloudUndo=handleAction("routineDone",id)}',rid)
     p.wait_for_function('!!window.releaseRefresh')

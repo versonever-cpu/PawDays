@@ -254,8 +254,8 @@ button{overflow-wrap:anywhere}
 .all-tasks .entry{padding:12px}
 .all-tasks .dose-check{margin-top:0}
 .all-tasks+.card-note{margin-bottom:8px}
-:root{--success-bg:#d0f5ac;--success-ink:#244f2e;--success-line:#80bf59;--reminder-bg:#fff0d3;--reminder-ink:#76521c;--reminder-line:#dcbb80;--pending-line:#5f866c;--overdue-line:#bd7146;--numpad-bg:#e7efe4;--numpad-ink:#1e3026;--numpad-line:#7e9a84}
-.dose-check.done,.routine-check.done,.task-state.done{background:var(--success-bg);color:var(--success-ink);border:2px solid var(--success-line)}
+:root{--success-bg:#e2f2d5;--success-ink:#234a2b;--success-line:#4f8a55;--reminder-bg:#fff0d3;--reminder-ink:#76521c;--reminder-line:#dcbb80;--pending-line:#5f866c;--overdue-line:#bd7146;--numpad-bg:#e7efe4;--numpad-ink:#1e3026;--numpad-line:#7e9a84}
+.dose-check.done,.routine-check.done,.task-state.done{background:var(--success-bg);color:var(--success-ink);border:1px solid var(--success-line)}
 .button.reminder-button,.mini-button.reminder-button,.mini-link.reminder-button{background:var(--reminder-bg);color:var(--reminder-ink);border:1px solid var(--reminder-line);border-radius:12px}
 .completed-tasks{margin:12px 0;border:1px solid var(--line);border-radius:14px;padding:0 10px}
 .completed-tasks>summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:700;color:var(--green)}
@@ -296,7 +296,7 @@ button{overflow-wrap:anywhere}
 .button.secondary{background:var(--green2);color:var(--green)}.button.outline{background:var(--paper);color:var(--green)}
 .button.danger{background:#f8e8e1;color:var(--danger)}.chip-button.on{background:var(--action-bg);color:var(--action-ink);border-color:var(--action-bg)}
 /* PR #17: keep the apricot control border separate from the task-row boundary. */
-.dose-check:not(.done),.routine-check:not(.done),.task-state:not(.done){background:var(--pending-bg);color:var(--pending-ink);border:2px solid var(--pending-control-line)}
+.dose-check:not(.done),.routine-check:not(.done),.task-state:not(.done){background:var(--pending-bg);color:var(--pending-ink);border:1px solid var(--pending-control-line)}
 .appearance-accents{border:1px solid var(--line);border-radius:14px;margin:18px 0;padding:6px 12px}
 .appearance-accents legend{font-size:14px;font-weight:700}.appearance-accents label{display:flex;align-items:center;gap:10px;min-height:50px}
 .appearance-accents input{width:20px;height:20px;accent-color:var(--green)}.accent-swatch{width:22px;height:22px;border-radius:50%;flex-shrink:0}
@@ -431,7 +431,7 @@ html[data-theme] button.record-delete.record-delete:focus-visible{outline-color:
 .numpad-done{grid-column:3;grid-row:1/3;font-size:14px;padding:8px}
 
 /* Quiet surfaces, visible selection and feedback that does not depend on hue alone. */
-:root{--hero-start:#deeddf;--hero-end:#f7ebdb;--hero-muted:#506858;--notice-bg:#25392d;--notice-ink:#fff;--notice-line:#9db5a4;--error-bg:#fff0e7;--error-ink:#813f29;--error-line:#a85d40;--pending-bg:#ffc87a;--pending-ink:#4a2c0c;--pending-control-line:#a85609}
+:root{--hero-start:#deeddf;--hero-end:#f7ebdb;--hero-muted:#506858;--notice-bg:#25392d;--notice-ink:#fff;--notice-line:#9db5a4;--error-bg:#fff0e7;--error-ink:#813f29;--error-line:#a85d40;--pending-bg:#ffe6c4;--pending-ink:#5c3409;--pending-control-line:#b8691f}
 [data-accent=blue]{--hero-start:#e3edf8;--hero-end:#eef1f6;--hero-muted:#405d74}
 [data-accent=plum]{--hero-start:#eee5f2;--hero-end:#f5ece8;--hero-muted:#68526e}
 [data-accent=clay]{--hero-start:#f4e3d8;--hero-end:#f4eddf;--hero-muted:#77533f}
@@ -613,7 +613,7 @@ fieldset{min-width:0;max-width:100%}
 [data-care-workbench]{overflow-wrap:anywhere}
 :root summary{min-height:44px;padding:10px;border-radius:8px}
 :root #memory-month.input{min-height:44px}
-:root :is(.routine-check,.dose-check,.task-state).done{border-color:#356b3f!important}
+:root :is(.routine-check,.dose-check,.task-state).done{border-color:var(--success-line)!important}
 :root .modal input:is([type="checkbox"],[type="radio"]){
  appearance:none;-webkit-appearance:none;
  width:22px;height:22px;min-width:22px;min-height:22px;flex-shrink:0;
@@ -666,3 +666,8 @@ fieldset{min-width:0;max-width:100%}
 .fw-group summary .fw-metrics{margin-bottom:0}
 .fw-metric-label{display:block}
 .fund-week .fw-metrics strong{font-size:inherit}
+
+/* Claude 11/24 (owner: "buttons look like a cheap app"): one calm control system. Task states become soft pills with a
+   1px edge and a drawn check instead of an emoji; every state keeps >=4.5:1 text and >=3:1 edge contrast. */
+:root:root:root :is(.dose-check,.routine-check,.task-state){display:inline-flex;align-items:center;justify-content:center;gap:0;border-radius:999px;font-weight:700;letter-spacing:.01em;padding-inline:14px;box-shadow:none!important}
+:root :is(.dose-check,.routine-check,.task-state).done::before{content:"";display:inline-block;width:.42em;height:.78em;margin:0 .5em .14em 0;border:solid currentColor;border-width:0 .16em .16em 0;transform:rotate(45deg);vertical-align:middle}

@@ -61,7 +61,7 @@ with sync_playwright() as pw:
    color=ev("(()=>{const n=document.createElement('div');n.style.background='var(--bg)';document.body.append(n);const c=getComputedStyle(n).backgroundColor;n.remove();return c})()")
    assert contrast(colors[0],color)>=4.5,(mode,accent,colors,color)
    status=p.locator('.dose-check.done,.routine-check.done').evaluate_all("ns=>ns.map(n=>({bg:getComputedStyle(n).backgroundColor,fg:getComputedStyle(n).color}))")
-   assert len(status)==2 and all(v=={'bg':'rgb(208, 245, 172)','fg':'rgb(36, 79, 46)'} for v in status)
+   assert len(status)==2 and all(v=={'bg':'rgb(226, 242, 213)','fg':'rgb(35, 74, 43)'} for v in status)
    assert p.locator('.entry.routine.inactive').evaluate('(n)=>getComputedStyle(n).opacity')=='1'
    assert p.locator('[data-action=medCalendar]').evaluate('(n)=>getComputedStyle(n).backgroundColor')=='rgb(255, 240, 211)'
 

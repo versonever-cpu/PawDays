@@ -52,7 +52,7 @@ def task_theme_roundtrip(p):
    p.locator('.task-entry [data-action=dose]').first.click();assert p.evaluate("todayTasks().filter(t=>t.state==='done').length")==1
    closed=p.locator('#screen [data-completed]');assert closed.get_attribute('open') is None
    closed.locator('summary').click();green=closed.locator('[data-action=dose]');assert green.get_attribute('aria-pressed')=='true'
-   assert green.evaluate('(n)=>getComputedStyle(n).backgroundColor')=='rgb(208, 245, 172)'
+   assert green.evaluate('(n)=>getComputedStyle(n).backgroundColor')=='rgb(226, 242, 213)'
    green.click();assert p.evaluate("todayTasks().filter(t=>t.state!=='done').length")==3
    p.locator('.task-entry [data-action=routineDone]').click();assert p.evaluate('meta.state.health_records.length')==1
    closed=p.locator('#screen [data-completed]');closed.locator('summary').click();closed.locator('[data-action=routineDone]').click()
