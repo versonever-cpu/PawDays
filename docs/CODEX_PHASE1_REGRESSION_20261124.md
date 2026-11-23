@@ -11,7 +11,7 @@
 | 以公用 App 入口在空白設定檔建立兩隻假毛孩，在健康頁各新增疫苗、保單測試附件 | 通過 | 通過 |
 | 重開 App 後切換毛孩，確認各自文件可見、另一隻文件不出現；開啟實際圖片、確認圖片解碼且內容與原始 bytes 相同 | 通過，Playwright 模擬離線 | 關閉來源伺服器重載通過；Playwright 1.64.1（CI 版本）模擬離線重載也通過。1.62 的模擬離線重載曾回報引擎內部錯誤 |
 | Cache Storage 未出現文件 Blob／測試原檔或 Storage 路徑 | 通過 | 通過 |
-| 原有完整附件、舊 Blob 相容、舊紀錄與真 IndexedDB 還原、免費備份測試 | 整套執行中 | 已通過 `test_pet_documents`、`test_legacy_blob_photos`、`test_legacy_lossless`、`test_real_indexeddb_restore`、`test_backup_ungated_drill` |
+| 原有完整附件、舊 Blob 相容、舊紀錄與真 IndexedDB 還原、免費備份測試 | 已通過對應整套測試 | 已通過 `test_pet_documents`、`test_legacy_blob_photos`、`test_legacy_lossless`、`test_real_indexeddb_restore`、`test_backup_ungated_drill` |
 
 執行範圍為本機測試資料。實體手機 Files、Android／iPhone 跨裝置、正式帳號附件與過期權限，以及完整全站欄位驗收仍待實證。既有三階段門檻維持。
 
@@ -24,4 +24,13 @@ Chromium 與 CI 版本的 WebKit 都以正常介面重現。先替假資料橘�
 ## 雙引擎紀錄
 
 - 釘選 Playwright 1.64.1 的 WebKit 複驗 `test_offline_pwa_shell`、`test_real_indexeddb_restore`、`test_pet_documents` 與 `test_legacy_lossless` 全部通過。
-- WebKit 既有按鈕巡檢操作 963 個控制項並通過，屬測試涵蓋的可達畫面。一般附件及離線重載已定向驗證，兩份整套仍未完。
+- WebKit 既有按鈕巡檢操作 963 個控制項並通過，屬測試涵蓋的可達畫面。一般附件及離線重載已定向驗證。
+
+- 兩隻假毛孩的離線附件複驗另移除其中一份測試檔的 IndexedDB bytes。兩引擎均顯示「原檔讀不到」並可返回原文件清單，未提供失效下載。
+- 以原 App 入口和真實主題設定，兩引擎各重測 20 主題 × 320／390／430px × 五主要頁，共 600 組，皆無水平溢出。
+- 凍結基準 Chromium runner 155 項通過，唯一失敗為 `test_record_delete.py` 串接的舊版 batch24。最新整合回歸另跑。Chromium 英文／主題巡檢操作 695 個可達控制項與 439 次欄位輸入，0 頁面錯誤、0 欄位操作失敗。20 主題共 17,900 組畫面掃描。22 筆可能的中英混排候選包含沿用標點，需逐筆確認。對比與重複操作標記仍要人工核對。
+- 同批活動複驗也確認在第一秒內暫停時，原暫存仍記為計時中。將同一測試時鐘推進一分鐘再恢復，Chromium 與 WebKit 都顯示 00:01:00。列為階段二候選。另確認健康的醫院／聯絡人表單四個可見欄位缺少與可見標籤的名稱關聯，先列入既有功能無障礙改善。
+
+## Claude 交辦｜batch24 基金目標
+
+`60d13b8` 只更新既有測試。原測試在有已核對交易後直接覆寫舊的 `fund_target_minor`，而現行原幣別帳本要求儲存逐幣別目標，舊目標不換標。以正常 TWD 目標表單驗證「滿兩週」、推估、已達成及沒有淨存入，並保留跨毛孩搜尋與金額保護的斷言。健康工具列依現行檢驗報告入口一併核對。Chromium 和 CI 版本 WebKit 的 batch24 單支完整通過。正式帳號及真 iPhone 未驗。

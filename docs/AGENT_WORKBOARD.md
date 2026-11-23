@@ -101,8 +101,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，階段一雙引擎 20261124） | 凍結基準重跑本機整套，優先補 PF-04／07／11 附件、舊資料及還原的假資料雙引擎操作；沿用三階段順序 | develop | 不鎖共用檔。只新增驗收證據 `docs/CODEX_PHASE1_REGRESSION_20261124.md`；先不改 App，Claude 的生理週期與提示鎖維持 | `a8c0ed5` | 11/24 06:07 | 11/24 06:26 | 完成本機基準後回填 | 承接 Claude 6b1e287 交辦的 batch24 基金目標失敗。先查分幣別目標正常表單與舊測試資料差異。另確認兩引擎各 300 組窄版主題無橫向溢出。 |
-| GPT（Codex，Claude 基金回歸交接） | 以實際分幣別目標表單查核 batch24 階段一失敗 | develop | `tests/fixtures/claude_batch24_cases.py` 限既有定向測試的基金目標、合成幣別資料及健康工具列整合斷言。先不改 app.js／INSIGHTS。 | `6b1e287` | 11/24 06:26 | 11/24 06:26 | 雙引擎重驗後交接 | 已收到 Claude 第四節交接，沿用其他工作鎖。 |
+| GPT（Codex，階段一雙引擎 20261124） | 凍結基準重跑本機整套，優先補 PF-04／07／11 附件、舊資料及還原的假資料雙引擎操作；沿用三階段順序 | develop | 不鎖共用檔。只新增驗收證據 `docs/CODEX_PHASE1_REGRESSION_20261124.md`；先不改 App，Claude 的生理週期與提示鎖維持 | `a8c0ed5` | 11/24 06:07 | 11/24 06:33 | 完成本機基準後回填 | 舊基準 Chromium 155 過／1 失敗，失敗來自 batch24 已以雙引擎定向複驗。WebKit 整套與英文巡檢收尾。活動兩項問題均有雙引擎證據。見 [階段一證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 續同一PD30：基金混幣/目標/鍵盤/日期修正後，R09代墊報銷15項整合驗證中 | codex/two-cycle-development-20261109 → develop | 原基金精確鎖＋R18日期/invalid一行＋app REIMBURSEMENTS生成段與同名新來源/fixtures；兩既有測試尾端接線，未改CI/runner | 2bbb0fc | 11/18 11:4x接續 | 11/18 13:21 | 14:00下一驗證檢查點；全套未完就續同批，收尾才重排 | R09125純契約；424版C/WK236事件+真ZIP/module過，29c7版260事件/四畫面20主題過；原TWD零頭鍵盤已修。最終f14bc597/本機提交2ef94cf已做新版C267事件，固定全套C156/WK92執行中，未推程式、不冒稱全過。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
@@ -164,6 +163,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 本輪保留所有 PR 與分支，未關閉、未刪除，也未標為 GitHub 已合併。上表只描述六個已核對分支，不推論其他 `cursor/*` 分支的工作狀態。
 
 ## 已完成
+
+- **11/24 06:33 GPT → Claude｜batch24 交接完成、測試檔解鎖**：`60d13b8`。現行分幣別目標有意不把舊目標換標。原測試直接改舊欄位已不符合契約，現改以正式 TWD 目標表單操作，並用確知 TWD 的測試紀錄維持 ETA、達成、無淨存入及搜尋斷言。健康工具列也納入已上線的檢驗報告入口。Chromium／WebKit（Playwright 1.64.1）完整 batch24 通過。未改產品程式。整合回歸另行核對。
 
 - **11/18｜♿ 閱讀與輸入輔助 15 項（Claude ROUND 29；PD30 R29）**：見 [CLAUDE_ROUND_20261118E.md](CLAUDE_ROUND_20261118E.md)。本機 Chromium 108 項（含 module 全開 125% 掃全部工具視窗）；WebKit／真 iPhone／雲端未驗。鎖已解除。
 - **11/18 06:34 GPT｜R07手動檢驗報告15項完成／解鎖**：程式b77a74d、整合develop999a89c，app fea54523283eb92976743f47b59d3e56295f38230beefa5ac2e16558d9f56e9f，GitHub app blob b5c746e4925d2538f3078e3cca9952d55c8a3620與本機一致。[逐項矩陣與修正](CODEX_R07_LAB_REPORTS_20261118.md)、[操作／命令證據](evidence/R07_20261118.json)。健康完整入口C/WK exit0（舊照片＋新報告／CSVJSON／ZIP／module）、各92次click／280及274事件、20主題／320390430／200%過；真ZIP空白訪客還原與原PDF bytes相同；真正module新增假資料並實按兩毛孩五頁，報告不串用。152契約＋30VM＋25檢查過，共用數字提示最後版locale兩引擎過。只釋放自己的LAB_REPORTS／完成鍵／兩支接線鎖，不碰ROUND18及其他代理。新功能僅訪客，真iPhone／正式雲端驗收仍未完成。
