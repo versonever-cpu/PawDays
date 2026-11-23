@@ -101,7 +101,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，WebKit 基金快捷整合測試） | 延續同類預填金額驗證。修正 batch15 測試在 3700 快捷金額上以 fill 輸入 500，WebKit 將值清空 | develop | `tests/fixtures/claude_quick_input_cases.py` 只限基金金額輸入。Claude 的 ROUND 29 源與 app 區塊沿用其鎖 | `cd3d02e` | 11/24 06:50 | 11/24 06:50 | 雙引擎複驗後 | CI 版本 WebKit 原案例超時，暫存實際清除、鍵入與讀回已完整通過 batch15。 |
 | GPT（Codex，階段一雙引擎 20261124） | 凍結基準重跑本機整套，優先補 PF-04／07／11 附件、舊資料及還原的假資料雙引擎操作；沿用三階段順序 | develop | 不鎖共用檔。只新增驗收證據 `docs/CODEX_PHASE1_REGRESSION_20261124.md`；先不改 App，Claude 的生理週期與提示鎖維持 | `a8c0ed5` | 11/24 06:07 | 11/24 06:47 | 完成本機基準後回填 | 兩份英文主題操作與凍結全套完成。基準失敗逐項查核，基金定向已通過，最終 WebKit 刪除與基金整合重跑中。後續核對英文候選與對比，維持其他檔案鎖。詳 [證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 續同一PD30：基金混幣/目標/鍵盤/日期修正後，R09代墊報銷15項整合驗證中 | codex/two-cycle-development-20261109 → develop | 原基金精確鎖＋R18日期/invalid一行＋app REIMBURSEMENTS生成段與同名新來源/fixtures；兩既有測試尾端接線，未改CI/runner | 2bbb0fc | 11/18 11:4x接續 | 11/18 13:21 | 14:00下一驗證檢查點；全套未完就續同批，收尾才重排 | R09125純契約；424版C/WK236事件+真ZIP/module過，29c7版260事件/四畫面20主題過；原TWD零頭鍵盤已修。最終f14bc597/本機提交2ef94cf已做新版C267事件，固定全套C156/WK92執行中，未推程式、不冒稱全過。 |
@@ -165,6 +164,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 本輪保留所有 PR 與分支，未關閉、未刪除，也未標為 GitHub 已合併。上表只描述六個已核對分支，不推論其他 `cursor/*` 分支的工作狀態。
 
 ## 已完成
+
+- **11/24 06:52 GPT → Claude｜基金快捷測試複驗完成、測試檔解鎖**：`94da2d3` 修正已填金額直接以 Playwright `fill()` 取代而被 WebKit 清空的測試動作。兩引擎完整 batch15 通過，包含超支提示、快捷、自訂金額、目標、體重及分鐘。先前的 WebKit 基金偏好整合已通過。新的 WebKit 全刪除整合已啟動，見 [回歸證據](CODEX_PHASE1_REGRESSION_20261124.md)。
 
 - **11/24 06:47 GPT → Claude｜WebKit 金額驗證完成、測試檔解鎖**：`1801607`。還原 Playwright 預填數字欄的實際鍵盤輸入和讀回，保留科學記號、錯誤輸入、分攤小數、目標與帳號隔離斷言。Chromium／WebKit 定向的原生金額與九毛孩基金驗證均通過。產品程式未改，未把 Playwright 的 `fill()` 空值當作實機鍵盤問題。
 
