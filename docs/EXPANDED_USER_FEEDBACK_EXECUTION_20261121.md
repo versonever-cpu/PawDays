@@ -72,3 +72,51 @@
 
 ## 調研限制
 本輪搜尋涵蓋 Reddit、App Store、Google Play；未取得足以直接引用的 Dcard/PTT 新原文，故不宣稱完成這兩站的全面查核。部分 Reddit 文章為開發者描述/徵詢，不是飼主直接回饋。所有功能候選不代表競品獨家或 PawDays 尚未具備，須程式對照後才能確認缺口。
+
+## 2026-11-24｜競品公開畫面與 PawDays 版面設計
+
+本輪核對專案四份既有競品文件能直接定位的 27 個 App Store／Google Play 刊登頁，逐組檢視 178 張公開畫面。DogLog 與 11pets 各列兩個平台。商店畫面包含廠商挑選的操作截圖與宣傳圖。登入後流程、實際點按步驟、離線、通知及付費分支仍需實機操作。PetnotePlus 的歷史 iPhone 操作證據另參考既有 [錄影逐點核對](REFERENCE_PRODUCT_REVIEW.md)。競品總覽中僅列名稱、未定位到本輪商店頁的產品（如 Muzzly、Pawza、PokiPaw、Remewdy 與部分餵食工具）留在後續查核範圍。
+
+### 優先落地的頁面節奏
+
+| 頁面 | 首屏應看得到 | 點按後的行為 |
+|---|---|---|
+| 首頁 | 毛孩名稱、日期、最近的三個待辦。次要資訊用小字和留白分段 | 直接完成這一筆。儲存中維持待確認語意，確認完成後更新狀態並提供撤銷 |
+| 回憶 | 日期分段與飼主原照。日記內容保留自然閱讀寬度 | 縮圖進原照，返回保留原日期和捲動位置 |
+| 健康 | 今日用藥、近期看診與原始文件各有清楚區別 | 預設帶入目前毛孩。附件列顯示日期、類型及可讀狀態，遺失或未下載時提供明確提示 |
+| 活動 | 活動類型、計時和所屬毛孩 | 開始／暫停／恢復有明確文字。另保留補記入口，同一段活動不需要在多處重填 |
+| 基金 | 目前毛孩與幣別、餘額、等寬的存入與支出 | 保留原幣別及正負號。交易列清楚可編輯，週／月分析在流水帳之後 |
+
+用字級、留白和細分隔線表達資訊層級，每個區塊留一層容器。毛孩照片、真實紀錄與可辨識的情境文案提供個性。日常操作以暖中性色作底，強調色留給目前動作或真實狀態。少用整頁滿版彩色卡片、裝飾徽章、疊加陰影和通用插畫。各頁可用同一套字級與按鈕語意，依任務各自編排。
+
+驗收用同一組兩隻假毛孩，於 320／390／430px 分別檢查淺深色與繁中／英文。逐一操作新增、返回、儲存、取消、錯誤更正及切換毛孩，確認按鈕觸控區至少 44px、重要文字與狀態不靠顏色辨識、沒有橫向溢出。先請 Claude 用首頁與基金頁提供前後對照。合併候選由站長依任務目的、資料範圍、步數及是否需要保留快捷決定。
+
+### 本輪逐組畫面索引
+
+- **Pet Care Tracker: Dog & Cat（Android）**（14 張）。毛孩、體重、照片、疫苗、飲食、開支與備份有不同構圖。避免把所有入口都做成等量彩色磚。 [公開商店頁](https://play.google.com/store/apps/details?id=com.invictus.pettracker&hl=en_US)
+- **Pet Care & Medication Tracker**（6 張）。用藥、健康、家人、餵食與就診用日期與清單分層。照護列先顯示時間與狀態。 [公開商店頁](https://apps.apple.com/us/app/pet-care-medication-tracker/id6760020801)
+- **PetMed**（6 張）。下一次用藥卡、毛孩檔案、照護分享、疫苗與藥品列表各有焦點。 [公開商店頁](https://apps.apple.com/us/app/petmed-medication-tracker/id6761286407)
+- **Pet Health & Vaccine Tracker**（5 張）。疫苗摘要、掃描後欄位、每日待辦與提醒預覽。證明與輸入保留清楚脈絡。 [公開商店頁](https://apps.apple.com/tw/app/pet-health-vaccine-tracker/id6737129774)
+- **PawRoutine**（5 張）。同日待辦、到期與接下來分段，另有月曆與歷史。用段落分出時間優先順序。 [公開商店頁](https://play.google.com/store/apps/details?id=com.aleet.pawroutine&hl=en_US)
+- **PawTrack**（4 張）。待辦、例行照護、提醒與多寵畫面重複使用同一類狀態列。維持跨頁一致性。 [公開商店頁](https://play.google.com/store/apps/details?id=com.zeppelinapps.pawtrack&hl=en_US)
+- **PawLife**（5 張）。深色個人畫面、餵食摘要和聊天分區。只參考摘要與明細的層級。 [公開商店頁](https://apps.apple.com/by/app/pet-care-tracker-dog-cat/id6760197595)
+- **Pet Day Tracker**（6 張）。深淺首頁、用藥、文件、趨勢與月曆分開。深色沿用資訊層級。 [公開商店頁](https://play.google.com/store/apps/details?id=com.petdaytracker.app&hl=en_US)
+- **PetKeep**（8 張）。顯示用藥、看診摘要、時間軸、快速入口和分類表單。表單依紀錄種類呈現。 [公開商店頁](https://play.google.com/store/apps/details?id=com.petkeep.app&hl=en_US)
+- **寵寵欲動**（6 張）。今日照護列、重複動作提示、月曆與照護履歷同時可見。已做與待做用文字分辨。 [公開商店頁](https://apps.apple.com/tw/app/id6833570274)
+- **DogLog（Android）**（7 張）。同一日的事件按時間列，常用動作在獨立的紀錄選擇頁。 [公開商店頁](https://play.google.com/store/apps/details?id=com.mobikode.dog&hl=en_US)
+- **PetPal 寵物日記**（6 張）。用米白與暖色強調今日、健康趨勢、照護與費用。首頁只讓一個區塊主導。 [公開商店頁](https://apps.apple.com/tw/app/id6835049340)
+- **PetDocs**（6 張）。以安靜留白排照護、就診、文件、體重與日常紀錄。圖表旁保留原始量測。 [公開商店頁](https://apps.apple.com/tw/app/id6757140711)
+- **PetnotePlus**（8 張）。相片日記、日期、支出與月曆依內容改變編排。日期親近內容，照片保留尺寸。 [公開商店頁](https://play.google.com/store/apps/details?id=com.lancerdog.petnote_plus&hl=en_US)
+- **11pets（iOS）**（6 張）。新增項目分類、毛孩切換、邀請與清單預覽。選擇視窗只做一件事。 [公開商店頁](https://apps.apple.com/us/app/11pets-pet-care/id1232470530)
+- **PetDesk**（4 張）。預約、待辦與診所紀錄各有入口。醫療原始資料適合保留來源。 [公開商店頁](https://apps.apple.com/us/app/petdesk/id631377773)
+- **PetView**（7 張）。地圖與社群屬獨立探索流程。地圖仍依既定順序暫緩。 [公開商店頁](https://play.google.com/store/apps/details?id=com.aetherasio.petview&hl=en_US)
+- **Momo Fam**（6 張）。地圖搭配篩選與可拉起的結果列。保留日後研究，地圖暫緩。 [公開商店頁](https://apps.apple.com/tw/app/id6799287971)
+- **AllTails Care**（14 張）。用藥、自訂提醒、症狀類別、照片、家庭角色和多寵。插畫集中在需要辨識的區域。 [公開商店頁](https://play.google.com/store/apps/details?id=com.valykhan.alltailscare&hl=en_US)
+- **PetNoter**（6 張）。個人檔案、用藥、費用、文件以分頁列表呈現。文件列應呈現類型及日期。 [公開商店頁](https://apps.apple.com/us/app/dog-cat-tracker-pet-care/id1580581463)
+- **11pets（Android）**（10 張）。和 iOS 同樣展示寵物、待辦與記錄，另有體重圖及備份宣傳畫面。 [公開商店頁](https://play.google.com/store/apps/details?id=com.m11pets.elevenpets&hl=en_US)
+- **DogCat 寵物記錄**（6 張）。補記、提醒、體重與相簿各具節奏。相簿優先保留照片而非多重框線。 [公開商店頁](https://apps.apple.com/us/app/%E5%AE%A0%E7%89%A9%E8%AE%B0%E5%BD%95-%E5%AE%A0%E7%89%A9%E5%85%BD%E5%8C%BB-%E5%AE%A0%E7%89%A9%E5%81%A5%E5%BA%B7-dog-cat-%E7%AC%94%E8%AE%B0-app/id1551003273)
+- **寵物公園**（6 張）。商城與會員首頁著重活動、點數和促銷。研究範圍內將它列為不同的任務場景。 [公開商店頁](https://apps.apple.com/tw/app/%E5%AF%B5%E7%89%A9%E5%85%AC%E5%9C%92/id6448940325)
+- **ペットノート（日區）**（4 張）。日區四張橫幅示範快速輸入、圖表、圖文日記與分類支出。 [公開商店頁](https://apps.apple.com/jp/app/id1502371877)
+- **GreatPetCare**（5 張）。能看到毛孩清單、醫療紀錄、提醒與原始文件預覽。文件與摘要可分開閱讀。 [公開商店頁](https://apps.apple.com/ca/app/great-pet-care/id934948619)
+- **Pet Pill Reminder & Tracker**（6 張）。排程、已給藥阻擋、完成者歷史與報表。重複動作提示要清楚交代狀態。 [公開商店頁](https://apps.apple.com/ca/app/pet-pill-reminder-tracker/id6755349743)
+- **DogLog（iOS）**（6 張）。與 Android 同樣呈現新增事件、時間軸、提醒和趨勢。以日期分段降低掃讀成本。 [公開商店頁](https://apps.apple.com/us/app/doglog-track-your-dogs-life/id1229529595)
