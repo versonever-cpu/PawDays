@@ -9,8 +9,19 @@
 | 操作 | Chromium | WebKit |
 |---|---|---|
 | 以公用 App 入口在空白設定檔建立兩隻假毛孩，在健康頁各新增疫苗、保單測試附件 | 通過 | 通過 |
-| 重開 App 後切換毛孩，確認各自文件可見、另一隻文件不出現；開啟實際圖片、確認圖片解碼且內容與原始 bytes 相同 | 通過，Playwright 模擬離線 | 來源伺服器關閉重載通過。Playwright 1.62 的模擬離線重載曾回報引擎內部錯誤，待以 CI 版本比對 |
+| 重開 App 後切換毛孩，確認各自文件可見、另一隻文件不出現；開啟實際圖片、確認圖片解碼且內容與原始 bytes 相同 | 通過，Playwright 模擬離線 | 關閉來源伺服器重載通過；Playwright 1.64.1（CI 版本）模擬離線重載也通過。1.62 的模擬離線重載曾回報引擎內部錯誤 |
 | Cache Storage 未出現文件 Blob／測試原檔或 Storage 路徑 | 通過 | 通過 |
 | 原有完整附件、舊 Blob 相容、舊紀錄與真 IndexedDB 還原、免費備份測試 | 整套執行中 | 已通過 `test_pet_documents`、`test_legacy_blob_photos`、`test_legacy_lossless`、`test_real_indexeddb_restore`、`test_backup_ungated_drill` |
 
 執行範圍為本機測試資料。實體手機 Files、Android／iPhone 跨裝置、正式帳號附件與過期權限，以及完整全站欄位驗收仍待實證。既有三階段門檻維持。
+
+## 階段二候選｜活動計時中建立第二隻毛孩
+
+Chromium 與 CI 版本的 WebKit 都以正常介面重現。先替假資料橘貓開始活動，等待計時超過 1 秒。回首頁從管理毛孩建立花狗，App 直接切換目前毛孩。此時計時仍指向橘貓，按完成顯示「活動所屬毛孩或帳號已切換」，切回橘貓也被既有計時限制擋住。按取消後才可切回，橘貓仍顯示原暫存可恢復。本案例沒有觀察到紀錄誤存給花狗，但飼主會卡在錯誤毛孩頁，且取消與實際暫存狀態不一致。
+
+階段二先在有效活動計時期間保留目前毛孩，保護表單送出及入口；複驗完成或取消後可新增、既有暫存復原、失敗重試、兩隻毛孩活動隔離。相關實作尚未修改，避免重疊其他代理 app.js 鎖。
+
+## 雙引擎紀錄
+
+- 釘選 Playwright 1.64.1 的 WebKit 複驗 `test_offline_pwa_shell`、`test_real_indexeddb_restore`、`test_pet_documents` 與 `test_legacy_lossless` 全部通過。
+- WebKit 既有按鈕巡檢操作 963 個控制項並通過，屬測試涵蓋的可達畫面。一般附件及離線重載已定向驗證，兩份整套仍未完。
