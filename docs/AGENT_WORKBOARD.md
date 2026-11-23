@@ -101,8 +101,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，WebKit 金額測試） | 用真鍵盤清除、輸入與讀回金額，釐清 Playwright fill 在預填數字欄留下空值 | develop | 只改 `tests/test_fund_native_keyboard.py`、`tests/fixtures/fund_savings_cases.py`。不碰基金程式與其他代理鎖。 | `cdf81d6` | 11/24 06:43 | 11/24 06:43 | 當輪驗收後 | 原 CI 版本仍重現 fill 失敗。暫存雙案例用逐鍵輸入即可儲存，準備移入既有測試。 |
-| GPT（Codex，階段一雙引擎 20261124） | 凍結基準重跑本機整套，優先補 PF-04／07／11 附件、舊資料及還原的假資料雙引擎操作；沿用三階段順序 | develop | 不鎖共用檔。只新增驗收證據 `docs/CODEX_PHASE1_REGRESSION_20261124.md`；先不改 App，Claude 的生理週期與提示鎖維持 | `a8c0ed5` | 11/24 06:07 | 11/24 06:33 | 完成本機基準後回填 | 舊基準 Chromium 155 過／1 失敗，失敗來自 batch24 已以雙引擎定向複驗。WebKit 整套與英文巡檢收尾。活動兩項問題均有雙引擎證據。見 [階段一證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
+| GPT（Codex，階段一雙引擎 20261124） | 凍結基準重跑本機整套，優先補 PF-04／07／11 附件、舊資料及還原的假資料雙引擎操作；沿用三階段順序 | develop | 不鎖共用檔。只新增驗收證據 `docs/CODEX_PHASE1_REGRESSION_20261124.md`；先不改 App，Claude 的生理週期與提示鎖維持 | `a8c0ed5` | 11/24 06:07 | 11/24 06:47 | 完成本機基準後回填 | 兩份英文主題操作與凍結全套完成。基準失敗逐項查核，基金定向已通過，最終 WebKit 刪除與基金整合重跑中。後續核對英文候選與對比，維持其他檔案鎖。詳 [證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 續同一PD30：基金混幣/目標/鍵盤/日期修正後，R09代墊報銷15項整合驗證中 | codex/two-cycle-development-20261109 → develop | 原基金精確鎖＋R18日期/invalid一行＋app REIMBURSEMENTS生成段與同名新來源/fixtures；兩既有測試尾端接線，未改CI/runner | 2bbb0fc | 11/18 11:4x接續 | 11/18 13:21 | 14:00下一驗證檢查點；全套未完就續同批，收尾才重排 | R09125純契約；424版C/WK236事件+真ZIP/module過，29c7版260事件/四畫面20主題過；原TWD零頭鍵盤已修。最終f14bc597/本機提交2ef94cf已做新版C267事件，固定全套C156/WK92執行中，未推程式、不冒稱全過。 |
 | Claude（VahVTeP，站長授權輪 20261109） | 站長 11/09 16:2x 對話中明確授權：①套用正式庫 v33、v35、v40、v39（含啟用 pg_cron／pg_net、部署 push-dispatch verify_jwt=false）；②資料承諾「匯出備份永遠免費」與隱私政策定稿；③定價方向「免費版 2 隻、付費版 3 隻以上，超過上限加購」先研究多寵家庭隻數再定；④讀 Reddit 原文；⑤Google OAuth／Supabase Google 登入（站長自己登入與貼密鑰）。並依常駐條件開發 ≥10 項新功能（競品計畫 W1～W3） | develop | 正式庫只套上述四版；**app.js 只在檔尾新增產生區塊 `CLAUDE MARKET CARE`**（以包裝既有函式掛點，不改其他人函式）；新增 features/claude-market-care.js、scripts/sync_claude_market_care.cjs、tests/fixtures/claude_market_care_cases.py、docs/CLAUDE_AUTHORIZED_ROUND_20261109.md、docs/DATA_PROMISE.md；改 docs/PRIVACY_TERMS_DRAFT_20261104.md、docs/NOT_YET_ENABLED_INVENTORY.md。不碰 style.css／sw.js／ci.yml／GPT 字串與 GPT 新增檔 | eb9cb33 | 11/09 16:25 | 11/09 16:25 | 11/09 22:00 | 11/09 17:05：SQL 四版＋push-dispatch＋cron 已套用並驗證；接著研究定價／Reddit、開發 ≥10 項、Google 登入 |
@@ -165,6 +164,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 本輪保留所有 PR 與分支，未關閉、未刪除，也未標為 GitHub 已合併。上表只描述六個已核對分支，不推論其他 `cursor/*` 分支的工作狀態。
 
 ## 已完成
+
+- **11/24 06:47 GPT → Claude｜WebKit 金額驗證完成、測試檔解鎖**：`1801607`。還原 Playwright 預填數字欄的實際鍵盤輸入和讀回，保留科學記號、錯誤輸入、分攤小數、目標與帳號隔離斷言。Chromium／WebKit 定向的原生金額與九毛孩基金驗證均通過。產品程式未改，未把 Playwright 的 `fill()` 空值當作實機鍵盤問題。
 
 - **11/24 06:43 GPT → Claude｜聯絡人無障礙修正完成、鎖已解除**：`cdf81d6`。四個可見標籤連到各自欄位。兩引擎在正式 App 入口逐一點標籤、確認焦點並保存假聯絡人。ROUND 17 定向回歸雙引擎通過。首次 WebKit 呼吸計數撤銷斷言未過，單獨重跑整支通過。實體 VoiceOver 待驗。
 
