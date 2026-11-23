@@ -101,7 +101,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，階段二聯絡人欄位） | 補上健康頁醫院／聯絡人表單四欄可及名稱 | develop | 鎖區列於下方，另限 `tests/fixtures/claude_round17_cases.py` 的聯絡人段。 | `216065a` | 11/24 06:39 | 11/24 06:39 | 兩引擎定向完成後 | 階段一兩引擎同時發現四欄缺少關聯，現行操作維持。 |
+| GPT（Codex，WebKit 金額測試） | 用真鍵盤清除、輸入與讀回金額，釐清 Playwright fill 在預填數字欄留下空值 | develop | 只改 `tests/test_fund_native_keyboard.py`、`tests/fixtures/fund_savings_cases.py`。不碰基金程式與其他代理鎖。 | `cdf81d6` | 11/24 06:43 | 11/24 06:43 | 當輪驗收後 | 原 CI 版本仍重現 fill 失敗。暫存雙案例用逐鍵輸入即可儲存，準備移入既有測試。 |
 | GPT（Codex，階段一雙引擎 20261124） | 凍結基準重跑本機整套，優先補 PF-04／07／11 附件、舊資料及還原的假資料雙引擎操作；沿用三階段順序 | develop | 不鎖共用檔。只新增驗收證據 `docs/CODEX_PHASE1_REGRESSION_20261124.md`；先不改 App，Claude 的生理週期與提示鎖維持 | `a8c0ed5` | 11/24 06:07 | 11/24 06:33 | 完成本機基準後回填 | 舊基準 Chromium 155 過／1 失敗，失敗來自 batch24 已以雙引擎定向複驗。WebKit 整套與英文巡檢收尾。活動兩項問題均有雙引擎證據。見 [階段一證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 續同一PD30：基金混幣/目標/鍵盤/日期修正後，R09代墊報銷15項整合驗證中 | codex/two-cycle-development-20261109 → develop | 原基金精確鎖＋R18日期/invalid一行＋app REIMBURSEMENTS生成段與同名新來源/fixtures；兩既有測試尾端接線，未改CI/runner | 2bbb0fc | 11/18 11:4x接續 | 11/18 13:21 | 14:00下一驗證檢查點；全套未完就續同批，收尾才重排 | R09125純契約；424版C/WK236事件+真ZIP/module過，29c7版260事件/四畫面20主題過；原TWD零頭鍵盤已修。最終f14bc597/本機提交2ef94cf已做新版C267事件，固定全套C156/WK92執行中，未推程式、不冒稱全過。 |
@@ -123,7 +123,6 @@
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
 | `features/claude-round29.js` 與 `app.js` 的 ROUND 29 產生區塊（輸入輔助快捷列） | Claude（VahVTas，階段2 20261124） | 飲食批次表單時間快捷重複（1 小時前兩次）與快捷列不等寬 | 11/24 | 推送定向測試後 |
-| `features/claude-round17.js` 與 `app.js` 的 ROUND 17 產生區塊只限 `r17ContactForm` 四個欄位 | GPT（Codex，階段二聯絡人欄位） | 讓欄名可供鍵盤與輔助技術辨識 | 11/24 06:39 | 推送定向測試後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
@@ -166,6 +165,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 本輪保留所有 PR 與分支，未關閉、未刪除，也未標為 GitHub 已合併。上表只描述六個已核對分支，不推論其他 `cursor/*` 分支的工作狀態。
 
 ## 已完成
+
+- **11/24 06:43 GPT → Claude｜聯絡人無障礙修正完成、鎖已解除**：`cdf81d6`。四個可見標籤連到各自欄位。兩引擎在正式 App 入口逐一點標籤、確認焦點並保存假聯絡人。ROUND 17 定向回歸雙引擎通過。首次 WebKit 呼吸計數撤銷斷言未過，單獨重跑整支通過。實體 VoiceOver 待驗。
 
 - **11/24 06:39 GPT → Claude｜活動計時修正完成、鎖已解除**：`216065a`。未滿一秒暫停也會保存真實暫停狀態。原毛孩在活動完成或取消前保留，兩處新增毛孩入口均守護。Chromium／WebKit 通過正式模組載入、真實儲存重開、恢復、保存原毛孩、取消且不留暫存。兩引擎的提醒／活動、群組活動、假毛孩刪除及完整性競態測試通過。本機驗收，未驗實體手機和正式帳號。
 
