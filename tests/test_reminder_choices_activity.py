@@ -1,16 +1,44 @@
 """Per-kind reminder settings, save-then-calendar feedback, scoped activity period reports and phone controls."""
 from pathlib import Path
 import os,shutil
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect,sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
  b=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
  p=b.new_page(viewport={'width':390,'height':844},timezone_id='Asia/Taipei',is_mobile=True,has_touch=True)
  p.clock.set_fixed_time('2026-10-29T10:00:00+08:00');errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
  p.set_content((ROOT/'index.html').read_text());p.add_style_tag(content=(ROOT/'style.css').read_text())
- p.evaluate("""()=>{window.__store={};window.PAWDAYS_CONFIG={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}})}""")
+ p.evaluate("""()=>{window.__store={};window.PAWDAYS_CONFIG={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}})}""")
  p.add_script_tag(content=(ROOT/'app.js').read_text());ev=p.evaluate
  p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('提醒狗');p.locator('form[data-form=pet] button:not([type=button])').click()
+ # A timer paused in its first second stays paused and associated with its pet.
+ p.locator('.tabbar [data-tab=walk]').click()
+ p.locator('[data-action=walkToggle]').click()
+ p.locator('[data-action=walkToggle]').click()
+ expect(p.locator('[data-action=walkToggle]')).to_have_text('繼續計時')
+ assert ev('readWalkDraft().runningSince') is None and ev('readWalkDraft().seconds')==0
+ p.clock.set_fixed_time('2026-10-29T10:01:00+08:00')
+ expect(p.locator('#timer')).to_have_text('00:00:00')
+ p.locator('.tabbar [data-tab=home]').click()
+ p.locator('#screen [data-action=pets]').click()
+ p.locator('.modal [data-action=addPet]').click()
+ expect(p.locator('#toast')).to_contain_text('再新增毛孩')
+ expect(p.locator('form[data-form=pet]')).to_have_count(0)
+ assert ev('meta.state.pets.length')==1
+ p.locator('.modal [data-action=close]').click()
+ p.locator('.tabbar [data-tab=walk]').click()
+ p.locator('[data-action=walkToggle]').click()
+ p.clock.set_fixed_time('2026-10-29T10:01:02+08:00')
+ p.locator('[data-action=walkSave]').click()
+ expect(p.locator('[data-action=walkReset]')).to_have_count(0)
+ assert ev('meta.state.walk_sessions.map(r=>[r.pet_id,r.duration_seconds])')==[[ev('currentPet().id'),2]]
+ assert ev('readWalkDraft()') is None
+ p.locator('.tabbar [data-tab=home]').click()
+ p.locator('#screen [data-action=pets]').click()
+ p.locator('.modal [data-action=addPet]').click()
+ expect(p.locator('form[data-form=pet]')).to_be_visible()
+ p.locator('.modal [data-action=close]').click()
+ p.clock.set_fixed_time('2026-10-29T10:00:00+08:00')
  ev("handleAction('dailyReminder')");f=p.locator('form[data-form=dailyReminder]')
  assert f.locator('.reminder-kinds input:checked').count()==6
  f.locator('[name=enabled]').check()
