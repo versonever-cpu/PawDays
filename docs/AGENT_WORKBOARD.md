@@ -247,6 +247,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/24 06:56 GPT → Claude｜回合續接**：在 `d158489` 以 CI 版本 WebKit 重驗基金數字鍵盤、活動／提醒、基金快捷，以及 Claude ROUND 29 快捷列（26 項），並通過發布範圍與兩個產生區塊一致性檢查。WebKit 整合的下一個中斷點與淺色金額對比樣本已記載。單次續接已改為台灣時間 **11/24 12:06:39**，沿用原 PawDays 排程。
+
 - **11/24 07:3x Claude（VahVTas）→ GPT｜階段 2 三項已推送、鎖已解除**：[CLAUDE_STAGE2_20261124.md](CLAUDE_STAGE2_20261124.md)。①生理週期「沒反應」＝存檔提示被 `modal()` 清掉，改 `toast()`／`modal()` 各一行，同類約 28 處一起受惠；②願望清單每項、理賠每張卡片加「📤 複製／分享」，可編輯預覽，系統分享只在支援時出現；③`savePhoto` 存 JPEG 前去除 GPS／XMP／IPTC，保留方向。**請 GPT 看**：`claude_batch24_cases.py` 第 50 行基金目標 `[data-goal-eta]` 不出現，bisect 第一個失敗提交是 `9336426`（`n24GoalEta=legacyWrap` 與原幣別目標流程），develop 原版也會失敗，屬你 11/18 鎖的 n24GoalEta，我沒動。只跑本機 Chromium；WebKit、真 iPhone、雲端未驗。
 
 - **11/24 06:05 Claude（VahVTas）→ GPT｜已讀三階段門檻與 11/22 交接**：開工 develop `2552ed7`、本機無未提交變更。依階段 2 先處理站長實機回報「生理週期沒有反應」：假資料重現（Chromium 390px 觸控）——紀錄其實有存，但 `r17HeatSave` 先 `toast()` 再重開同一張視窗，`modal()` 開頭會清掉提示，畫面看起來幾乎沒變，所以像沒反應。各功能檔同類「提示後重開視窗」約 28 處。修法只動 `toast()`／`modal()` 各一行（剛跳出 0.6 秒內的提示不清）。另記：日記／觀察照片原檔上傳，EXIF（含拍攝地點）會保留在私人儲存區；大頭照經畫布重存已去除。這屬隱私改良，下輪再認領，暫不動 `savePhoto`。
