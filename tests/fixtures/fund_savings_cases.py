@@ -55,7 +55,12 @@ def run_fund_savings_cases(pw, root):
                 page.locator('form[data-form=fcGoal] button[type=submit]').click();page.wait_for_timeout(300);page.evaluate('close()')
                 return
             form = page.locator(f'form[data-form={form_type}]')
-            form.locator('[name=goal]').fill(amount)
+            goal = form.locator('[name=goal]')
+            goal.focus()
+            goal.press('Control+A')
+            goal.press('Backspace')
+            goal.press_sequentially(amount)
+            expect(goal).to_have_value(amount)
             form.locator('button:not([type=button])').click()
             expect(form).to_have_count(0)
 

@@ -30,6 +30,14 @@ with sync_playwright() as pw:
     page.locator("form[data-form=pet] button:not([type=button])").last.click()
     page.locator(".tabbar [data-tab=fund]").click()
 
+    def type_amount(field,value):
+        # WebKit can clear a prefilled number when Playwright replaces it with fill().
+        field.focus()
+        field.press("Control+A")
+        field.press("Backspace")
+        field.press_sequentially(value)
+        expect(field).to_have_value(value)
+
     def verify_native(form_name, amount_name="amount"):
         sheet = page.locator(".modal")
         amount = page.locator(f"form[data-form={form_name}] [name={amount_name}]")
@@ -45,11 +53,11 @@ with sync_playwright() as pw:
 
     page.locator("#screen [data-action=fundExpense]").click()
     amount = verify_native("fund")
-    amount.fill("1e3")
+    type_amount(amount,"1e3")
     page.locator("form[data-form=fund] button:not([type=button])").last.click()
     expect(page.locator("form[data-form=fund] [data-form-error]")).to_contain_text("整數")
     assert page.evaluate("meta.state.fund_transactions.length") == 0
-    amount.fill("369")
+    type_amount(amount,"369")
     page.locator("form[data-form=fund] button:not([type=button])").last.click()
     page.locator("form[data-form=fund]").wait_for(state="detached")
     rows = page.evaluate("meta.state.fund_transactions")
@@ -57,7 +65,7 @@ with sync_playwright() as pw:
 
     page.locator("#screen [data-action=fundDeposit]").click()
     amount = verify_native("fund")
-    amount.fill("1000")
+    type_amount(amount,"1000")
     page.locator("form[data-form=fund] button:not([type=button])").last.click()
     page.locator("form[data-form=fund]").wait_for(state="detached")
     rows = page.evaluate("meta.state.fund_transactions")
@@ -68,7 +76,7 @@ with sync_playwright() as pw:
     page.locator(f'[data-action=editFund][data-id="{expense_id}"]').click()
     amount = verify_native("fundEdit")
     assert amount.input_value() == "-369"
-    amount.fill("370")
+    type_amount(amount,"370")
     page.locator("form[data-form=fundEdit] button[type=submit]").click()
     page.locator("form[data-form=fundEdit]").wait_for(state="detached")
     assert page.evaluate("(rid)=>meta.state.fund_transactions.find(r=>r.id===rid).amount_minor", expense_id)==37000
@@ -80,12 +88,12 @@ with sync_playwright() as pw:
         assert amount.get_attribute("inputmode") == "numeric" and amount.get_attribute("data-native-keypad") == "1" and amount.get_attribute("enterkeyhint") == "done"
         assert page.locator(".modal .numpad").count() == 0
         amount.tap();assert amount.evaluate("(el) => document.activeElement===el")
-        amount.fill("20000");page.locator("form[data-form=fcGoal] button[type=submit]").click();page.wait_for_timeout(400)
+        type_amount(amount,"20000");page.locator("form[data-form=fcGoal] button[type=submit]").click();page.wait_for_timeout(400)
         assert [g["target_minor"] for g in page.evaluate("currentPet().profile_details.fund_currency_v1.goals") if g["currency"]=="TWD"]==[2000000]
         page.evaluate("close()")
     else:
         amount = verify_native("goal","goal")
-        amount.fill("20000")
+        type_amount(amount,"20000")
         page.locator("form[data-form=goal] button:not([type=button])").last.click()
         page.locator("form[data-form=goal]").wait_for(state="detached")
         assert page.evaluate("currentPet().fund_target_minor") == 2000000
@@ -117,11 +125,11 @@ with sync_playwright() as pw:
     # Decimal edits use integer cents, including values prone to float rounding.
     page.locator('[data-action=editFund][data-id="split-subunit"]').click()
     f = page.locator('form[data-form=fundEdit]')
-    f.locator('[name=amount]').fill('1e3')
+    type_amount(f.locator('[name=amount]'),'1e3')
     f.locator('button[type=submit]').click()
     expect(f.locator('[data-form-error]')).to_contain_text('科學記號')
     assert page.evaluate("meta.state.fund_transactions.find(r=>r.id==='split-subunit').amount_minor")==33
-    f.locator('[name=amount]').fill('1.15')
+    type_amount(f.locator('[name=amount]'),'1.15')
     f.locator('button[type=submit]').click()
     f.wait_for(state='detached')
     assert page.evaluate("meta.state.fund_transactions.find(r=>r.id==='split-subunit').amount_minor")==115
