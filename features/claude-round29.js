@@ -104,14 +104,19 @@ function r29Fields(form){return [...form.querySelectorAll('input,select,textarea
 function r29Skip(inp,type){const box=r29After(inp).parentElement;if(box&&box.querySelectorAll('input[type='+type+']').length>1){const cs=getComputedStyle(box);
  if((cs.display.includes('grid')&&cs.gridTemplateColumns.trim().split(/\s+/).length>1)||(cs.display.includes('flex')&&!cs.flexDirection.startsWith('column')))return true}
  return type==='time'&&/cycle_time|rem_|remind|alarm|schedule|^ft-time$/i.test((inp.name||'')+' '+(inp.id||''))}
+/* Some forms (diet/observation batches, manual activity) already offer 剛剛／30 分鐘前／1 小時前 chips; a second time row there
+   would repeat 1 小時前 and leave an uneven row, so ours steps aside (站長 11/24: no duplicate shortcuts). */
+function r29OwnAgo(inp){const f=inp?.closest?.('form');if(!f)return false;
+ return [...f.querySelectorAll('button,.insight-chip')].some(b=>!b.closest('[data-r29-quick]')&&/^(剛剛|現在|Just now|Now|\d+\s*(分鐘|小時)前|\d+\s*(min|hr|h) ago)$/i.test((b.textContent||'').replace(/^🕒\s*/,'').trim()))}
 function r29Enhance(sheet){if(!sheet||sheet.querySelector('form[data-form=r29Prefs]'))return;const v=r29Read();
  /* the app may add its own 今天／昨天 chips a moment later; then ours step aside */
  sheet.querySelectorAll('[data-r29-quick=date]').forEach(r=>{if(r._r29For?.nextElementSibling?.matches?.('[data-insight-dates]'))r.remove()});
+ sheet.querySelectorAll('[data-r29-quick=time]').forEach(r=>{if(r29OwnAgo(r._r29For))r.remove()});
  if(v.dates)sheet.querySelectorAll('input[type=date]:not([data-r29-date])').forEach(inp=>{inp.dataset.r29Date='';if(inp.disabled||inp.readOnly||inp.type==='hidden'||inp.nextElementSibling?.matches?.('[data-insight-dates]')||r29Skip(inp,'date'))return; /* the app's own 今天／昨天 chips already serve this field */
   const row=document.createElement('div');row.className='r29-quick';row.dataset.r29Quick='date';row.setAttribute('role','group');row.setAttribute('aria-label',r29T('日期快捷','Date shortcuts'));
   [[0,'今天','Today'],[-1,'昨天','Yesterday'],[-2,'前天','2 days ago']].forEach(([n,z,e])=>{const d=addDays(localDate(),n),b=document.createElement('button');b.type='button';b.dataset.r29Day=String(n);b.textContent=r29T(z,e);
    if((inp.min&&d<inp.min)||(inp.max&&d>inp.max)){b.disabled=true;b.title=r29T('超出這個欄位可填的範圍','Outside this field’s range')}row.append(b)});row._r29For=inp;r29After(inp).after(row)});
- if(v.now)sheet.querySelectorAll('input[type=time]:not([data-r29-now]),input[type=datetime-local]:not([data-r29-now])').forEach(inp=>{inp.dataset.r29Now='';if(inp.disabled||inp.readOnly||r29Skip(inp,inp.type))return;
+ if(v.now)sheet.querySelectorAll('input[type=time]:not([data-r29-now]),input[type=datetime-local]:not([data-r29-now])').forEach(inp=>{inp.dataset.r29Now='';if(inp.disabled||inp.readOnly||r29Skip(inp,inp.type)||r29OwnAgo(inp))return;
   const row=document.createElement('div');row.className='r29-quick';row.dataset.r29Quick='time';row.setAttribute('role','group');row.setAttribute('aria-label',r29T('時間快捷','Time shortcuts'));
   [[0,'🕒 現在','🕒 Now'],[15,'15 分鐘前','15 min ago'],[60,'1 小時前','1 h ago']].forEach(([m,z,e])=>{const b=document.createElement('button');b.type='button';b.dataset.r29Ago=String(m);b.textContent=r29T(z,e);row.append(b)});row._r29For=inp;r29After(inp).after(row)});
  if(v.enternext)sheet.querySelectorAll('form').forEach(r29Hints)}
@@ -175,7 +180,7 @@ try{r29Apply()}catch(e){r17Report(e)}
  '.r29-always{margin:0 0 12px;padding-left:22px;line-height:1.7}.r29-always li{margin:2px 0}'+
  '.r29-tog{display:flex;gap:12px;align-items:flex-start;min-height:52px;padding:10px 2px;border-bottom:1px solid var(--line)}.r29-tog input{width:22px;height:22px;margin-top:2px;flex-shrink:0;accent-color:var(--green)}.r29-tog span{display:flex;flex-direction:column;gap:3px;min-width:0}.r29-tog small{color:var(--muted);font-size:12px;line-height:1.5}'+
  '.r29-custom{padding:0 0 10px}.appearance-accents .r29-custom input.input{width:100%;height:auto;min-height:44px}.r29-sample{margin:14px 0;padding:14px;border-radius:14px;background:var(--green2);color:var(--ink)}.r29-sample p{margin:6px 0;font-size:12px;line-height:1.6}.r29-sample a{font-size:13px;font-weight:700}'+
- '.r29-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin:6px 0 4px}.r29-quick button{min-height:44px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--ink) 60%,var(--paper,var(--bg)));background:var(--paper,var(--bg));color:var(--ink);font:inherit;font-size:13px;font-weight:700}.r29-quick button:disabled{opacity:.45}'+
+ '.r29-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 4px}.r29-quick button{min-height:44px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--ink) 60%,var(--paper,var(--bg)));background:var(--paper,var(--bg));color:var(--ink);font:inherit;font-size:13px;font-weight:700;line-height:1.15;padding:2px 4px;white-space:normal;overflow-wrap:anywhere}.r29-quick button:disabled{opacity:.45}'+
  'html[data-r29-focusfield] .modal .input:focus,html[data-r29-focusfield] .modal input:not([type=checkbox]):not([type=radio]):focus,html[data-r29-focusfield] .modal textarea:focus,html[data-r29-focusfield] .modal select:focus{outline:3px solid var(--action-bg,var(--green))!important;outline-offset:1px;background:var(--green2)!important;color:var(--ink)!important}'+
  '.r29-top{position:absolute;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:40;min-height:48px;padding:10px 16px;border-radius:24px;border:1.5px solid color-mix(in srgb,var(--ink) 60%,var(--paper,#fff));background:var(--paper,#fff);color:var(--ink);font:inherit;font-weight:800;box-shadow:0 6px 16px #10251f33}'+
  '';

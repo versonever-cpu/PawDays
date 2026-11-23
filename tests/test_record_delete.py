@@ -178,3 +178,4 @@ runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round29_cases.py'),run_name='
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_toast_reopen_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_share_records_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_photo_location_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_r29_quick_rows_cases.py'),run_name='__main__')
