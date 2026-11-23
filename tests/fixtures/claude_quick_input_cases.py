@@ -37,6 +37,14 @@ with tempfile.TemporaryDirectory() as td:
             def chip(f,label): return f.locator('[data-quick-for] .insight-chip',has_text=label).first
             def amount_of(f): return f.locator('[name=amount]').input_value()
 
+            def type_amount(form, value):
+                field = form.locator('[name=amount]')
+                field.focus()
+                field.press('Control+A')
+                field.press('Backspace')
+                field.press_sequentially(value)
+                expect(field).to_have_value(value)
+
             # ② Deposit shortcuts add only; clear and custom remain available at 320 px.
             page.evaluate("handleAction('fundDeposit')");f=modal().locator('form[data-form=fund]');page.wait_for_timeout(50)
             labels=f.locator('[data-quick-for=amount] .insight-chip').all_inner_texts()
@@ -54,7 +62,7 @@ with tempfile.TemporaryDirectory() as td:
             f.locator('[data-insight-amount="1200"]').click();f.locator('[data-insight-amount="2500"]').click()
             assert amount_of(f)=='3700',amount_of(f)
             assert f.locator('[data-quick-for=amount]').count()==1
-            f.locator('[name=amount]').fill('500');f.locator('button:not([type=button])').last.click()
+            type_amount(f,'500');f.locator('button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===1")
 
             # ① Overspend reminder: saving is never blocked; crossing below zero adds a warning to the saved message.
@@ -72,13 +80,13 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('#fund-notice [data-fund-notice-close]').click();assert page.locator('#fund-notice').count()==0
             # Already below zero: no repeated warning (owners who only log expenses are not nagged).
             page.evaluate("handleAction('fundExpense')");f=modal().locator('form[data-form=fund]')
-            f.locator('[name=amount]').fill('50');f.locator('button:not([type=button])').last.click()
+            type_amount(f,'50');f.locator('button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===3")
             assert notice()=='',notice()
             # A deposit brings it back above zero; an expense within the balance does not warn.
-            page.evaluate("handleAction('fundDeposit')");f=modal().locator('form[data-form=fund]');f.locator('[name=amount]').fill('1000');f.locator('button:not([type=button])').last.click()
+            page.evaluate("handleAction('fundDeposit')");f=modal().locator('form[data-form=fund]');type_amount(f,'1000');f.locator('button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===4")
-            page.evaluate("handleAction('fundExpense')");f=modal().locator('form[data-form=fund]');f.locator('[name=amount]').fill('100');f.locator('button:not([type=button])').last.click()
+            page.evaluate("handleAction('fundExpense')");f=modal().locator('form[data-form=fund]');type_amount(f,'100');f.locator('button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===5")
             assert notice()=='' and page.evaluate("moneyBalance()")==55000
             # Editing an expense upward past the balance also reminds (and saves).
@@ -89,7 +97,7 @@ with tempfile.TemporaryDirectory() as td:
             assert amount_of(f)=='800' and f.locator('[data-insight-amount="500"]').count()==1
             f.locator('[name=kind]').select_option('expense')
             assert amount_of(f)=='-800' and f.locator('[data-insight-amount="-500"]').count()==1
-            f.locator('[name=amount]').fill('1500');f.locator('button[type=submit]').click()
+            type_amount(f,'1500');f.locator('button[type=submit]').click()
             page.wait_for_function(f"meta.state.fund_transactions.find(r=>r.id==='{big}').amount_minor===150000")
             assert '-⁠NT$150' in notice(),notice()
             # Left alone it closes itself after about 3 seconds.
