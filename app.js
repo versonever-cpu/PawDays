@@ -3376,9 +3376,12 @@ function fundWeekResults(c){
 function fundWeekOverview(c=fundWeekContext()){
  if(!c.history.length)return '';
  const title=c.start===c.thisWeek?uiCopy('本週總覽','This week at a glance'):uiCopy('每週總覽','Weekly overview');
- const todayCount=c.week.filter(r=>r.occurred_on===c.today).length;
+ const pet=c.byPet.get(c.view.pet)||(c.byPet.size===1?c.current:null);
+ const petScope=pet?uiCopy('只看 '+pet.name,'Only '+pet.name):uiCopy('同幣別毛孩','Pets in this currency');
+ const todayCount=c.week.filter(r=>r.occurred_on===c.today&&(!pet||r.pet_id===pet.id)).length;
  return '<section class="panel fund-week" data-fund-week data-fw-scope="'+esc(c.view.scope)+'" aria-labelledby="fund-week-title">'+
   '<h3 id="fund-week-title">'+esc(title)+'</h3><p class="caption" data-fw-range>'+c.start+' – '+c.end+' · '+esc(c.cur)+
+  ' · <span data-fw-pet-scope>'+esc(petScope)+'</span>'+
   (todayCount?' · '+esc(uiCopy('今天 '+todayCount+' 筆',todayCount+(todayCount===1?' transaction today':' transactions today'))):'')+'</p>'+
   fundWeekFilters(c)+'<div data-fw-results>'+fundWeekResults(c)+'</div></section>';
 }
@@ -8634,7 +8637,7 @@ function fsSummary(){const p=currentPet();if(!p)return '';const savings=fundSavi
  const per=pets.map(x=>[x,totals.get(x.id)||0]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),perTotal=per.reduce((sum,[,v])=>sum+v,0);
  return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月統計','Monthly statistics'))+'</h3><p class="caption">'+esc(savings.combined?uiCopy('合併本月支出','Combined spending this month'):uiCopy(p.name+' 本月支出',p.name+'’s spending this month'))+'</p><div class="fs-total"><strong class="fund-month-total">'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(!prev?'none':diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
   (now?'':'<p class="caption">'+esc(uiCopy('本月還沒有支出','No spending yet this month'))+'</p>')+
-  (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('各毛孩本月支出','Monthly spending by pet'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(x.name)+(isMemorialPet(x)?' <small>'+esc(uiCopy('（紀念）','(In memory)'))+'</small>':'')+'</span><span>'+esc(formatMoney(v,cur))+'</span><span class="fs-track" aria-hidden="true"><i style="width:'+Math.round(v/perTotal*100)+'%"></i></span></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.some(x=>petCurrency(x)!==cur)?'<p class="caption">'+esc(uiCopy('只比較相同幣別的支出','Only spending in the same currency is compared'))+'</p>':''):'')+fundMonthChart(rows,month,now)+'</div>'}
+  (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('各毛孩本月支出（同幣別）','Monthly spending by pet (same currency)'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(x.name)+(isMemorialPet(x)?' <small>'+esc(uiCopy('（紀念）','(In memory)'))+'</small>':'')+'</span><span>'+esc(formatMoney(v,cur))+'</span><span class="fs-track" aria-hidden="true"><i style="width:'+Math.round(v/perTotal*100)+'%"></i></span></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.some(x=>petCurrency(x)!==cur)?'<p class="caption">'+esc(uiCopy('只比較相同幣別的支出','Only spending in the same currency is compared'))+'</p>':''):'')+fundMonthChart(rows,month,now)+'</div>'}
 (function(){if(document.getElementById('fs-css'))return;const s=document.createElement('style');s.id='fs-css';s.textContent=
  '.fs-total{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.fs-total strong{font-size:26px}.fs-total small{font-weight:700;color:var(--muted)}'+
  '.fs-cats{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.fs-cats li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:14px}'+

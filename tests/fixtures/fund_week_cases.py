@@ -65,6 +65,7 @@ def run_fund_week_cases(pw, root):
           return after(entry,w)&&after(w,ledger)&&after(ledger,m)&&!!more&&!m.querySelector('[data-ft]')&&m.querySelectorAll('.fs-total [data-fs-vs]').length===1&&m.querySelectorAll('[data-fm-cat]').length===1;
         }""")
         expect(week.locator('[data-fw-range]')).to_contain_text('今天 2 筆')
+        expect(week.locator('[data-fw-pet-scope]')).to_have_text('同幣別毛孩')
         expect(week.locator('[data-fw-group]')).to_have_count(3)
         expect(week.locator('[data-fw-group="week-mem"] summary')).to_contain_text('紀念')
         for excluded in ('future', 'foreign', 'today-usd'):
@@ -114,6 +115,8 @@ def run_fund_week_cases(pw, root):
         assert set(ids()) == {'today-b', 'today-mem'}
         control('pet').select_option(b)
         assert ids() == ['today-b']
+        expect(week.locator('[data-fw-pet-scope]')).to_have_text('只看 假狗小松')
+        expect(week.locator('[data-fw-range]')).to_contain_text('今天 1 筆')
         control('kind').select_option('deposit')
         expect(week.locator('[data-fw-empty]')).to_contain_text('沒有符合')
         control('kind').select_option('expense')
@@ -215,6 +218,7 @@ def run_fund_week_cases(pw, root):
         page.locator('#screen .heading [data-action=pets]').click()
         page.locator('.modal [data-action=choosePet][data-id=week-usd]').click()
         expect(week.locator('[data-fw-range]')).to_contain_text('USD')
+        expect(week.locator('[data-fw-pet-scope]')).to_have_text('只看 假美元長名字毛孩')
         metrics('+US$123.45','US$0.00','+US$123.45')
         assert ids() == ['today-usd']
         page.locator('#screen .heading [data-action=pets]').click()
@@ -225,6 +229,7 @@ def run_fund_week_cases(pw, root):
         }""")
         expect(week.locator('h3')).to_have_text('This week at a glance')
         expect(week.locator('[data-fw-range]')).to_contain_text('2026-11-02')
+        expect(week.locator('[data-fw-pet-scope]')).to_have_text('Pets in this currency')
         expect(main_month.locator('h3')).to_contain_text('Monthly statistics')
         assert 'sunday' not in ids()
         open_filters()
