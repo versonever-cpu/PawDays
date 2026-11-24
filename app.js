@@ -7056,8 +7056,11 @@ function fundQuickChoices(form){
  const label=document.createElement('span');label.className='field';label.id='fund-quick-label';label.textContent=uiCopy('常用與最近','Saved and recent');
  const group=document.createElement('div');group.className='insight-chips fund-quick-choices';group.dataset.fundQuickChoices='';group.setAttribute('role','group');group.setAttribute('aria-labelledby',label.id);
  for(const {kind,id,minor,label:caption} of items){
-  const title=(kind==='recent'?uiCopy('最近：','Recent: '):'')+caption+' · '+formatMoney(minor);
-  const button=document.createElement('button');button.className='mini-button insight-chip';button.type='button';button.dataset.fundQuickKind=kind;button.dataset.id=id;button.textContent=title;button.title=title;
+  const name=(kind==='recent'?uiCopy('最近：','Recent: '):'')+caption;
+  const button=document.createElement('button');button.className='mini-button insight-chip';button.type='button';button.dataset.fundQuickKind=kind;button.dataset.id=id;
+  const title=document.createElement('span');title.className='fund-quick-title';title.textContent=name;
+  const amount=document.createElement('span');amount.textContent=formatMoney(minor);
+  button.title=name+' · '+amount.textContent;button.setAttribute('aria-label',button.title);button.append(title,amount);
   group.append(button);
  }
  form.prepend(label,group);
@@ -7253,7 +7256,8 @@ document.addEventListener('click',event=>{
 function insightStyles(){
  if(document.getElementById('insight-styles'))return;const s=document.createElement('style');s.id='insight-styles';
  s.textContent='.insight-panel{margin-top:12px}.insight-title{margin:0 0 8px;font-size:1rem}.insight-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.insight-actions .button{flex:1 1 140px;min-height:44px}'+
-  '.fund-quick-choices.insight-chips{flex-wrap:nowrap;max-width:100%;overflow-x:auto;padding:3px}.fund-quick-choices .insight-chip{display:block;flex:0 0 auto;max-width:min(16em,100%);min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+  '.fund-quick-choices.insight-chips{flex-wrap:nowrap;max-width:100%;overflow-x:auto;padding:3px}.fund-quick-choices .insight-chip{display:flex;align-items:center;gap:6px;flex:0 0 auto;max-width:min(17em,100%);min-height:44px}'+
+  '.fund-quick-choices .insight-chip>span{display:block;white-space:nowrap;overflow-wrap:normal}.fund-quick-choices .insight-chip>.fund-quick-title{min-width:0;overflow:hidden;text-overflow:ellipsis}.fund-quick-choices .insight-chip>span:last-child{flex:none}'+
   '.insight-since{list-style:none;padding:0;margin:0;display:grid;gap:6px}.insight-since small{opacity:.7}.insight-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.insight-chip{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:44px;cursor:pointer;user-select:none}.insight-chip:focus-visible{outline:3px solid #416b54;outline-offset:2px}.insight-fill-last{min-height:32px;margin-bottom:6px}'+
   '.insight-count{display:block;text-align:right;font-size:.8rem;opacity:.7;margin-top:2px}.insight-count.near{opacity:1;font-weight:700;color:#9a503f}'+
   '.insight-bars{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}.insight-bars li{display:grid;grid-template-columns:minmax(4.5em,auto) 1fr auto;gap:8px;align-items:center}.insight-bars .progress{margin:0}.insight-bar-label small{display:block;opacity:.65;font-size:.75rem}.insight-bar-value{font-variant-numeric:tabular-nums;font-size:.85rem;white-space:nowrap}'+

@@ -38,11 +38,17 @@ window.__testOversizedExport=async()=>{
         with p1.expect_download() as download:p1.locator('.backup-save-link').click()
         path=temp/'observations.zip';download.value.save_as(str(path))
         with zipfile.ZipFile(path) as z:manifest=json.loads(z.read('records.json'))
-        assert manifest['version']==3 and manifest['tables']['care_routines']==[] and manifest['tables']['health_observations']==snapshot
+        assert manifest['version']==8 and manifest['tables']['care_routines']==[] and manifest['tables']['health_observations']==snapshot
+        assert manifest['preferences']['app']['home_layout']['show']['quick'] is True
         c2=browser.new_context(timezone_id='America/New_York');p2=c2.new_page();p2.goto(url)
         p2.locator('#account-btn').click();p2.locator('[data-action=restoreGuest]').click()
         form=p2.locator('form[data-form=restoreGuest]');form.locator('[name=archive]').set_input_files(str(path));form.locator('[name=accept]').check();form.locator('button[type=submit]').click()
+        form.locator('[data-restore-review]').wait_for()
+        preference_choice=form.locator('[name=restore_preferences]')
+        assert not preference_choice.is_checked()
+        preference_choice.check();form.locator('button[type=submit]').click()
         p2.locator('.hero h2').wait_for()
+        assert p2.locator('#screen > .daily-observations').is_visible()
         assert p2.evaluate('JSON.parse(localStorage.getItem("pawdays-v2-guest")).state.health_observations')==snapshot
         p2.reload();assert p2.evaluate('JSON.parse(localStorage.getItem("pawdays-v2-guest")).state.health_observations')==snapshot
         p2.locator('.tabbar [data-tab=health]').click()
@@ -50,7 +56,7 @@ window.__testOversizedExport=async()=>{
         # Legacy backups predate this table: accepted without inferring normal events.
         checks=p2.evaluate("""(m)=>{
          const inspect=x=>window.__testInspect(new Map([['records.json',new TextEncoder().encode(JSON.stringify(x))]]));
-         const original=structuredClone(m),legacy=structuredClone(m);legacy.version=1;delete legacy.tables.health_observations;
+         const original=structuredClone(m),legacy=structuredClone(m);legacy.version=1;delete legacy.preferences;delete legacy.tables.health_observations;
          const old=inspect(legacy);const rejected=[];
          for(const mutate of [
           m=>delete m.tables.health_observations,
@@ -70,4 +76,4 @@ window.__testOversizedExport=async()=>{
         oversized=p2.evaluate('window.__testOversizedExport()');assert oversized['rejected'] and not oversized['prepared'],oversized
         browser.close()
     finally:server.shutdown();server.server_close()
-print('PASS: observation ZIP v2 download/picker/reload across zones, v1 compatibility and adversarial restore')
+print('PASS: observation ZIP v8 download/picker/reload across zones, portable home preferences, v1 compatibility and malformed archive rejection')

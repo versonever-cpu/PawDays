@@ -1,12 +1,15 @@
 from observation_ui import open_observation
 """PD-04/05: daily observations through mobile UI, failures, history and date semantics."""
 from pathlib import Path
+from datetime import datetime, timezone
 import os, shutil
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
+    # This test compares same-day calendar rows across multiple edits.
+    page.clock.set_fixed_time(datetime(2026,11,24,4,tzinfo=timezone.utc))
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}});window.PAWDAYS_CONFIG={}}""")
@@ -65,6 +68,7 @@ with sync_playwright() as pw:
     page.locator('[data-observation-filter]').select_option('stool')
     assert page.locator('.observation-history .entry').count()==2
     page.locator('[data-observation-filter]').select_option('')
+    page.locator('[data-r28-fold="obs"][aria-expanded=false]').click()
     record=rows()[-1]
     page.locator('[data-action=editObservation][data-id="'+record['id']+'"]').click()
     page.locator('[name=note]').fill('編輯成功');save()

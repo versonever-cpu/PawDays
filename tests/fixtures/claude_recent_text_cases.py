@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as td:
               pet.profile_details={...pet.profile_details,currency:'USD'};
               const record=(id,petId,kind,minor,note,extra={})=>({id,pet_id:petId,kind,amount_minor:minor,note,occurred_on:day,created_at:stamp,...extra});
               meta.state.fund_transactions=[
-               record('usd-expense',pet.id,'expense',1250,'美元本人支出',{record_currency:'USD'}),
+               record('usd-expense',pet.id,'expense',1250,'美元本人支出'+('很長的測試備註'.repeat(18)),{record_currency:'USD'}),
                record('twd-expense',pet.id,'expense',90000,'台幣本人支出',{record_currency:'TWD'}),
                record('unknown-expense',pet.id,'expense',80000,'未核對支出'),
                record('withdrawn-expense',pet.id,'expense',70000,'已撤回支出',{record_currency:'USD',record_withdrawn_at:stamp}),
@@ -95,6 +95,10 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('#screen [data-action=fundExpense]').click()
             expense=modal().locator('[data-fund-quick-kind=recent]')
             assert expense.count()==1 and expense.get_attribute('data-id')=='usd-expense'
+            assert 44<=expense.bounding_box()['height']<=60
+            assert expense.get_attribute('aria-label').endswith('US$12.50')
+            assert expense.locator('.fund-quick-title').evaluate('e=>e.scrollWidth>e.clientWidth')
+            assert expense.locator('span').last.inner_text()=='US$12.50'
             expense.click()
             assert modal().locator('[name=amount]').input_value()=='-12.5'
             page.evaluate('close()')
