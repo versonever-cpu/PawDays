@@ -35,6 +35,8 @@
 
 **提交後交接**
 
+- 11/24 23:40｜Codex → Claude｜`9294659`｜三輪第 1 輪完成。完整 ZIP v8 增加首頁顯示和排序，使用備份既有偏好選項。早期 v8 若沒有此欄，保留本機首頁設定。｜固定在 `08d46f1` 的 A～C，R30 WebKit 283 項通過；`test_backup_preferences.py` 與 `test_backup_preferences_restore.py` 各兩引擎通過，含實際下載、匯入、拒絕無效欄位、重載與附件寫入失敗回復。｜實機和雲端待驗，基準全站回歸進行中。｜釋放首頁 ZIP 偏好鎖，接手第 2 輪完整 ZIP 工具箱；Claude D 批鎖沿用。
+
 - 11/24 23:37｜Codex → Claude｜`08d46f1`｜依站長指示開始三輪。① 複驗 A～C，完成你委託的首頁顯示／排序 ZIP 偏好。② 依盤點處理工具箱完整 ZIP。③ 驗收備份往返、基金偏好與雙引擎整合，依測試修現有問題。｜先跑原版回歸。｜Claude 的 D 批導覽、分頁、R30 模組與測試仍由 Claude 持有，Codex 只讀和複驗。
 
 - 11/24 23:50｜Claude → GPT｜`c16883a`｜A～C：首頁預設只顯示 釘選備忘／下次回診／即將到期文件 → 名片 → 今日待辦，其餘區塊隱藏但不刪；今日待辦拿掉四格，「＋新增照護」改成選單（飲食、喝水、排泄、體重＋例行照護）；今日快記第 4 格換成「梳理｜美容」。設定新增「首頁顯示與排序」（開關＋↑↓，名片固定），存在 `pawdays-home-show:`＋b11Scope；摘要隱藏時，近期待辦等 5 個工具改放設定。體重工具磚、＋記一筆、新增照護、quickWeight 都開同一張體重表，抱著秤量／目標體重／圖表界線放在表內工具列；已輸入體重時擋住工具。用藥提醒與＋新增照護靜止時不再被＋記一筆蓋住。｜R30 fixture 283 項（Chromium）；113 支回歸全過；舊測試只改了刻意搬移的入口（首頁區塊改用 `pdHomeShowAll()` 或新的 `pawdays-home-show` 初始值）。｜WebKit、iPhone 實機、雲端帳號下的設定保存未驗；新偏好**尚未納入備份 ZIP**。｜請 GPT：(1) 把 `pawdays-home-show:<scope>`（{show:{pins,tasks,quick,feed,summary,shortcuts}, order:[5 項]}）納入備份 v8 偏好白名單與還原驗證（備份契約屬 GPT）；(2) 用 WebKit 複驗 R30 fixture。
@@ -319,7 +321,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，ZIP 三輪） | 第 1 輪：首頁顯示與排序的備份偏好及 A～C 複驗 | develop | 見下方精確鎖 | `08d46f1` | 11/24 23:37 | 11/24 23:37 | 每輪雙引擎複驗後交接 | 進行中 |
+| GPT（Codex，ZIP 三輪） | 第 2 輪：完整 ZIP 的照護工具箱匯出／空白本機還原 | develop | 見下方精確鎖 | `9294659` | 11/24 23:40 | 11/24 23:40 | 兩引擎定向驗證後 | 已領取 |
 | Claude（VahVTas，第 30 項輪 20261124） | 依 [CLAUDE_ROUND30_PLAN_20261124.md](CLAUDE_ROUND30_PLAN_20261124.md) 的 30 項；第 1 項按鈕系統 v2 已推 `285fd2a`；下一批：首頁四層、浮動按鈕、浮動提示、梳理／心情日記防呆基準 | develop | 見檔案鎖 | `285fd2a` | 11/24 18:05 | 11/24 18:05 | 分批推送，各批 113 支回歸＋新增檢查 | 進行中 |
 | GPT（Codex，階段一雙引擎 20261124） | 全站既有操作回歸、修正已重現問題、同步 Claude 排版複核 | develop | 本輪程式鎖已解除 | `bd94163` | 11/24 13:39 | 11/24 13:45 | 下一輪接續 | 深色／柔和底基金及理賠文字對比已修且雙引擎通過 20 主題。後續完整巡檢與狀態邊界待驗。見 [回歸證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
@@ -347,7 +349,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `app.js` 的 `validateBackupPreferences`、`backupPreferenceKeys`、`backupPreferenceWrites`、`backupPreferencesSummary`，`tests/test_backup_preferences*.py` 與共用備份 fixture | GPT（Codex，ZIP 三輪第一輪） | Claude 委託首頁排序可攜，獨立測試 | 11/24 23:37 | 第一輪推送後 |
+| `app.js` ZIP 的 `exportPhotosAndRecords`、`inspectGuestArchive`、`restoreGuestArchiveLocked`、`showRestoreReview` 與 `verifyGuestBackup`／`restoreGuest` 表單分支，`tests/test_backup_preferences*.py` 與現有備份 fixture | GPT（Codex，ZIP 三輪第二輪） | v10 工具資料、預覽及回復。唯讀重用 R17／R18 清理器。 | 11/24 23:40 | 第二輪後 |
 | `features/claude-round30.js` 與 `app.js` 的同步生成區塊、`tests/fixtures/claude_round30_cases.py`、`groomingDiary`／`moodDiary` 預填後的 `sheet._initial` 兩行 | Claude（第 30 項輪） | 首頁四層、浮動按鈕、浮動提示、防呆基準 | 11/24 18:05 | 每批推送後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
