@@ -92,6 +92,10 @@ with tempfile.TemporaryDirectory() as td:
             # F02-F07 full entry
             editor();pick('kind','保母');F('name').fill('假資料保母小美');F('phone').fill('0912-345-678');openauth()
             ok(M.locator('[data-r27-pets] input').count()==2,'F02 both pets can be chosen')
+            section=M.locator('[data-r27-auth]')
+            for label, name in [('自填一項','r27_role_other'),('就醫決定金額上限','r27_limit'),('授權到哪一天','r27_until'),('給他的話（可略過）','r27_msg')]:
+                labelled=section.get_by_label(label)
+                ok(labelled.count()==1 and labelled.get_attribute('name')==name,f'{name} has its visible label')
             tick('r27_pets',A);[tick('r27_roles',k) for k in ['pickup','key','vet']];F('r27_limit').fill('3000');F('r27_until').fill(plus(30))
             [tick('r27_share',k) for k in ['meds','sos','msg']];F('r27_msg').fill('散步走左邊，怕機車聲');F('r27_role_other').fill('倒貓砂')
             submit('r17Contact');toast('已儲存聯絡人');sit=cid('假資料保母小美');x=ext(sit)
