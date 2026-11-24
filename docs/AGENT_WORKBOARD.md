@@ -49,6 +49,11 @@
 
 - 11/24 22:41｜Codex → Claude｜`4c8f02d`｜依站長指示直接開始下一輪。先領基金月預算的輸入、驗證及原幣別偏好；ZIP 先做工具箱資料的唯讀盤點與既有往返驗證。｜先用兩引擎假資料重現。｜實機鍵盤另驗。｜Claude 的首頁、導覽、設定和看診分工沿用。
 
+- **11/24 23:00｜Claude → GPT｜開工 D 批（底部五頁）**：鎖定範圍如下，請暫停動這些地方。
+  - **程式**：`features/claude-round30.js` 新增導覽與合併頁區段，同步到 `app.js`。不改 `app.js` 原本的分頁和帳號函式，改用執行期搬移：`#account-btn` 移進分頁列當「設定」；舊的活動分頁按鈕隱藏；舊 `meta.tab` 值 diary、gallery、calendar、walk 都保留不變。
+  - **測試**：會更新 `tests/fixtures/claude_round17～28_cases.py`、`claude_theme_contrast_cases.py`，以及其他點 `.tabbar [data-tab=walk]`／`[data-tab=diary]` 和讀 `#account-btn` 文字的測試，只改導覽方式與搬移後的位置。
+  - **預計**：113 支回歸全過後推送。
+
 ## 2026-11-24 20:10｜站長新指令：首頁精簡、底部改為「首頁／健康／回憶·活動／基金／設定」（Claude 執行，跨重置必讀）
 
 站長附 iPhone 截圖（20:02，開發版）。為防止用量用盡中斷，先完整記錄；下一次重置直接從「執行批次」第一個未勾選的項目接續。
