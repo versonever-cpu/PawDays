@@ -1348,11 +1348,13 @@ function observationBatchForm(group){
   '<label class="field">備註</label><input class="input" name="note_'+r.key+'" maxlength="500"></details></fieldset>'};
  modal(spec.label,'<form class="observation-form batch-form '+group+'" data-form="observationBatch">'+
   '<p class="smallprint">'+esc(pet.name)+' · 每一項點一個狀態，可一次記好幾項，最後按一次儲存。沒點的項目不會記錄。</p>'+
+  /* owner 11/24: helpers sit at the top, never between the last choice and 儲存 */
+  '<div class="batch-helpers"><button type="button" class="button secondary" data-action="observationBatchRepeat">帶入上次狀態</button>'+
+  '<p class="smallprint batch-detail-links">需要「未觀察／不確定」或單項詳細欄位：'+[...new Set(rows.map(r=>r.kind))].map(k=>'<button type="button" class="mini-button" data-action="observation" data-id="'+k+'">'+OBSERVATIONS[k].emoji+' '+OBSERVATIONS[k].label+'</button>').join(' ')+'</p></div>'+
   '<div class="time-row two"><div>'+field('日期','occurred_on','date','required value="'+localDate(now)+'"')+'</div><div>'+field('時間','event_time','time','required value="'+time+'"')+'</div></div>'+
   rows.map(rowHtml).join('')+
-  '<button type="button" class="button secondary wide" data-action="observationBatchRepeat">帶入上次狀態</button>'+
   '<p class="smallprint observation-feedback" data-observation-feedback role="status" aria-live="polite"></p>'+
-  '<p class="smallprint batch-detail-links">需要「未觀察／不確定」或單項詳細欄位：'+[...new Set(rows.map(r=>r.kind))].map(k=>'<button type="button" class="mini-button" data-action="observation" data-id="'+k+'">'+OBSERVATIONS[k].emoji+' '+OBSERVATIONS[k].label+'</button>').join(' ')+'</p><div class="sheet-savebar batch-savebar"><button type="button" class="button wide" data-batch-submit data-action="observationBatchSave">儲存（尚未選擇）</button></div></form>');
+  '<div class="sheet-savebar batch-savebar"><button type="button" class="button wide" data-batch-submit data-action="observationBatchSave">儲存（尚未選擇）</button></div></form>');
  const form=document.querySelector('form[data-form=observationBatch]');
  form._batch={mode:meta.mode,owner:meta.user?.id||null,petId:pet.id,group,ids:Object.fromEntries(rows.map(r=>[r.key,uuid()])),saved:{},chips:{}};
  syncObservationBatch(form);
@@ -3496,6 +3498,8 @@ async function saveCurrentWalk(){
  meta.walkSeconds=0;meta.activeWalk=null;clearWalkDraft();await afterWrite(ACTIVITY[values.activity_type][1]+'紀錄已保存',null,c.scope);
  }finally{meta.walkSaving=false;if(alive()&&meta.tab==='walk')render()}
 }
+/* owner 11/24: a history row reads like a person would say it — 不到 1 分 / 20 分 / 7 小時 3 分 (totals keep activityMinutesText) */
+function activityDurationLabel(seconds){const s=Math.max(0,Number(seconds)||0);if(s<60)return s>0?uiCopy('不到 1 分','Under 1 min'):uiCopy('0 分','0 min');const m=Math.round(s/60),h=Math.floor(m/60),r=m%60;return h?uiCopy(h+' 小時'+(r?' '+r+' 分':''),h+' h'+(r?' '+r+' min':'')):uiCopy(m+' 分',m+' min')}
 function activityMinutesText(seconds){return seconds>0&&seconds<6?'少於 0.1 分':Number((seconds/60).toFixed(1)).toLocaleString('zh-TW')+' 分'}
 function activityReportData(from,to,type='',bounded=true){
  if(!validRecordDate(from)||!validRecordDate(to)||from>to||bounded&&dayNumber(to)-dayNumber(from)>365)throw Error('請選擇今天以前、最多 366 天的有效日期範圍');
@@ -3524,7 +3528,7 @@ return heading('活動紀錄','散步、玩耍，陪牠動一動。')+walkDraftB
 (pendingDraft?'':isMemorialPet(pet)&&!running?`<div class="walk-circle memorial-walk" data-memorial-walk><div class="walk-face">${petFace(pet)}</div><p class="eyeline">🌈 ${esc(pet.name)} 在紀念模式中，不再開始新的計時。</p><p class="caption">一起走過的每一段路都保留在下方。想補記以前的散步，可以用「補登一筆」。</p></div>`:`<div class="walk-circle"><div class="walk-face">${petFace(pet)}</div><p class="eyeline">${type==='play'?'來一起玩一下吧！':type==='walk'?'今天要不要一起出去走走？':'今天一起動一動吧！'}</p><div class="timer" id="timer">${timerString(walkElapsed())}</div><div class="two-buttons"><button class="button" data-action="walkToggle"${meta.walkSaving?' disabled':''}>${meta.activeWalk?'暫停計時':running?'繼續計時':'開始計時'}</button><button class="button secondary" data-action="walkSave"${meta.walkSaving?' disabled aria-busy="true"':!meta.activeWalk&&walkElapsed()<1?' disabled':''}>${meta.walkSaving?'儲存中…':'完成'+label}</button></div>${running?`<button class="button outline wide" style="margin-top:10px" data-action="walkReset"${meta.walkSaving?' disabled':''}>取消本次計時</button>`:''}</div>`)+
 (v25Ready()?`<button class="button outline wide" data-action="addActivity">＋ 補登一筆（忘了計時也沒關係）</button>`:cloudUpgradeNote())+
 `<div class="grid2" style="margin-top:12px"><div class="panel"><span class="emoji">📆</span><strong>${week.length} 次</strong><span class="desc">最近 7 天${byType?'・'+esc(byType):''}</span></div><div class="panel"><span class="emoji">⏱</span><strong>${minutes(week)}</strong><span class="desc">最近 7 天活動時間</span></div></div>${section('活動歷史','activityPeriod','期間統計')}`+
-(all.length?all.map(x=>{const [e,l]=ACTIVITY[activityOf(x)];return row(e,l+(x.entry_mode==='manual'?'（補登）':''),new Date(x.started_at).toLocaleString('zh-TW',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+(x.note?' · '+x.note:''),activityMinutesText(Number(x.duration_seconds))+recordDeleteButton('walk_sessions',x.id))}).join(''):empty('還沒有活動紀錄。<br>用上方計時開始散步或遊戲，或補記一筆已完成的活動。'+(v25Ready()?'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addActivity">＋ 補記活動</button>':'')))+`<p class="caption">計時會暫存在這台裝置；回到 App 可核對後恢復。清除網站資料會移除暫存。</p>`}
+(all.length?all.map(x=>{const [e,l]=ACTIVITY[activityOf(x)];return row(e,l+(x.entry_mode==='manual'?'（補登）':''),new Date(x.started_at).toLocaleString('zh-TW',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+(x.note?' · '+x.note:''),activityDurationLabel(Number(x.duration_seconds))+recordDeleteButton('walk_sessions',x.id))}).join(''):empty('還沒有活動紀錄。<br>用上方計時開始散步或遊戲，或補記一筆已完成的活動。'+(v25Ready()?'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addActivity">＋ 補記活動</button>':'')))+`<p class="caption">計時會暫存在這台裝置；回到 App 可核對後恢復。清除網站資料會移除暫存。</p>`}
 function gallery(){if(!currentPet())return home();const all=galleryAssets(),imgs=all.slice(0,listLimit('gallery')),moreCount=all.length-imgs.length;return heading('回憶相簿','把牠的模樣，好好收藏。')+memoryNavigation('gallery')+`<button class="button wide" data-action="addDiary">＋ 日記與照片</button><div class="card-note">${meta.mode==='cloud'?'☁️ 已上傳的圖片儲存在私人儲存桶，以限時連結檢視。':'📱 本機試用照片存於此瀏覽器的 IndexedDB，可能因清除網站資料而遺失；完整 ZIP 備份可包含照片，請妥善保存。'}</div>${section('照片回憶')}<div class="gallery">${imgs.map(x=>`<button class="gallery-item" data-action="viewPhoto" data-id="${x.id}"><div class="thumb">${meta.photoUrls[x.id]?`<img src="${esc(meta.photoUrls[x.id])}" alt="毛孩照片" loading="lazy">`:'📷'}</div><div class="date">${new Date(x.created_at).toLocaleDateString('zh-TW')}${observationForPhoto(x)?' · 🩺 觀察':''}</div></button>`).join('')}</div>${moreCount>0?'<button type="button" class="button outline wide list-more" data-action="listMore" data-id="gallery">'+esc(uiCopy('顯示更多照片（還有 '+moreCount+' 張）','Show more photos ('+moreCount+' more)'))+'</button>':''}${imgs.some(x=>!meta.photoUrls[x.id])?'<button type="button" class="button outline wide" data-action="photoReload">重新載入照片</button><p class="smallprint">還沒顯示的照片不代表遺失；可重新載入，或稍後再開相簿。</p>':''}${!imgs.length?empty('還沒有照片。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addDiary">📷 寫日記並加入第一張照片</button>'):''}`}
 function updateConnectionUI(){
  const banner=$('connection-banner');
@@ -17256,7 +17260,7 @@ const PD_IC={
  folder:'M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z',
  lungs:'M12 4v8M12 12c-1.5 0-2.5-2-4.5-2C5 10 4 13 4 16c0 2.2 1.3 4 3.5 4 2.8 0 4.5-2.2 4.5-5M12 12c1.5 0 2.5-2 4.5-2 2.5 0 3.5 3 3.5 6 0 2.2-1.3 4-3.5 4-2.8 0-4.5-2.2-4.5-5',
  book:'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2ZM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z',
- yarn:'M10.5 18.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15ZM4.6 8.2c3.2.6 6.6 3.4 8.4 9.6M8 3.6c.7 3.6 4 7.4 9.9 7.9M3.1 12.6c2.6.2 5.2 1.8 6.4 5.6M16.2 16.4c1.4 1.6 2.9 3.4 5 3.6',
+ yarn:'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM5.3 6.9c2.9 2.3 2.9 7.9 0 10.2M18.7 6.9c-2.9 2.3-2.9 7.9 0 10.2',
  help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01',
  cart:'M8 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM19 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM2 2h3l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6',
  tube:'M9 2v17a3 3 0 0 0 6 0V2M8 2h8M9 12h6',
@@ -17309,10 +17313,19 @@ const PD_IC={
  device:'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2',
  cloud:'M17.5 19H8a6 6 0 1 1 5.7-7.9A4.5 4.5 0 1 1 17.5 19Z',
  tooth:'M7 3c-2 0-4 2-4 5 0 4 2 5 2 9 0 2 1 4 2.5 4S9 19 9.5 16c.3-1.5 1-2 2.5-2s2.2.5 2.5 2c.5 3 1 5 2.5 5S19 19 19 17c0-4 2-5 2-9 0-3-2-5-4-5-2.5 0-3 1.5-5 1.5S9.5 3 7 3Z'};
-const PD_EMOJI={'✏️':'edit','✏':'edit','✎':'edit','📊':'chart','📈':'chart','📋':'clipboard','⏰':'alarm','⚖️':'scale','⚖':'scale','📷':'camera','📸':'camera','🧾':'receipt','⚙️':'gear','⚙':'gear','✂️':'scissors','✂':'scissors','🥣':'bowl','💧':'drop','⚠️':'warn','⚠':'warn','🧳':'bag','📅':'calendar','📆':'calendar','🗓':'calendar','🗓️':'calendar','🩺':'steth','🐾':'paw','💉':'syringe','🕒':'clock','⏲️':'clock','⏱':'clock','⏱️':'clock','⏲':'clock','🗂️':'folder','🗂':'folder','📁':'folder','🫁':'lungs','📖':'book','📔':'book','🧶':'yarn','❓':'help','🛒':'cart','🧪':'tube','🔬':'tube','🌸':'flower','☎️':'phone','☎':'phone','📞':'phone','📏':'ruler','💗':'heart','❤️':'heart','🗒️':'note','🗒':'note','📝':'note','📄':'note','📜':'note','🏅':'medal','🎯':'target','🆘':'buoy','🎈':'balloon','↕️':'sort','↕':'sort','🎙️':'mic','🎙':'mic','🧰':'toolbox','🧮':'calc','🔁':'repeat','🔎':'search','🔍':'search','🎁':'gift','⚡':'bolt','🌳':'tree','🎲':'dice','🎒':'backpack','🎂':'cake','🏡':'home','🏠':'home','🎓':'cap','🔥':'flame','🍽️':'fork','🍽':'fork','💊':'pill','🛡️':'shield','🛡':'shield','📤':'share','📌':'pin','📍':'pin','🖼️':'image','🖼':'image','💾':'save','✨':'sparkle','🌙':'moon','☀️':'sun','📣':'megaphone','🪪':'id','🏃':'run','🚗':'car','🧭':'compass','🗺️':'map','🗺':'map','↩':'back','↩️':'back','▶':'play','▶️':'play','🏥':'hospital','🛁':'bath','🦷':'tooth','💩':'drop','⌕':'search','😊':'smile','📱':'device','☁️':'cloud','☁':'cloud'};
+const PD_EMOJI={'✏️':'edit','✏':'edit','✎':'edit','📊':'chart','📈':'chart','📋':'clipboard','⏰':'alarm','⚖️':'scale','⚖':'scale','📷':'camera','📸':'camera','🧾':'receipt','⚙️':'gear','⚙':'gear','✂️':'scissors','✂':'scissors','🥣':'bowl','💧':'drop','⚠️':'warn','⚠':'warn','🧳':'bag','📅':'calendar','📆':'calendar','🗓':'calendar','🗓️':'calendar','🩺':'steth','🐾':'paw','💉':'syringe','🕒':'clock','⏲️':'clock','⏱':'clock','⏱️':'clock','⏲':'clock','🗂️':'folder','🗂':'folder','📁':'folder','🫁':'lungs','📖':'book','📔':'book','🧶':'yarn','❓':'help','🛒':'cart','🧪':'tube','🔬':'tube','🌸':'flower','☎️':'phone','☎':'phone','📞':'phone','📏':'ruler','💗':'heart','❤️':'heart','🗒️':'note','🗒':'note','📝':'note','📄':'note','📜':'note','🏅':'medal','🎯':'target','🆘':'buoy','🎈':'balloon','↕️':'sort','↕':'sort','🎙️':'mic','🎙':'mic','🧰':'toolbox','🧮':'calc','🔁':'repeat','🔎':'search','🔍':'search','🎁':'gift','⚡':'bolt','🌳':'tree','🎲':'dice','🎒':'backpack','🎂':'cake','🏡':'home','🏠':'home','🎓':'cap','🔥':'flame','🍽️':'fork','🍽':'fork','💊':'pill','🛡️':'shield','🛡':'shield','📤':'share','📌':'pin','📍':'pin','🖼️':'image','🖼':'image','💾':'save','✨':'sparkle','🌙':'moon','☀️':'sun','📣':'megaphone','🪪':'id','🏃':'run','🚗':'car','🧭':'compass','🗺️':'map','🗺':'map','↩':'back','↩️':'back','▶':'play','▶️':'play','🏥':'hospital','🛁':'bath','🦷':'tooth','💩':'drop','🥫':'bowl','🍪':'cake','🌿':'flower','🐱':'paw','🐶':'paw','🍖':'bowl','🦴':'bowl','🥩':'bowl','⌕':'search','😊':'smile','📱':'device','☁️':'cloud','☁':'cloud'};
 const PD_EMO_RE=/^(\s*)((?:\p{Extended_Pictographic}|[↕↩▶⌕])️?(?:‍\p{Extended_Pictographic}️?)*)/u;
 const PD_SCOPE='button,[role=button],summary,h2,h3,h4,legend,.cl-ic,.panel-title,.cl-panel-title,.mini-link,.dose-title,.section-title,.task-more,.entry-title';
 function pdMask(name){return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http:'+'//www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+PD_IC[name]+'"/></svg>')+'")'}
+/* Owner 11/24 (2nd): "line icons made it dull". Tool tiles get a soft tinted badge per meaning, so a page reads by colour
+   at a glance without going back to rainbow emoji: health rose, money/food amber, time sky, memories lavender, care sage,
+   emergency red. Tints are mixed into the theme's own paper colour, so they follow light/dark and every palette. */
+const PD_TONE=(()=>{const g={rose:'steph pill syringe heart hospital tooth lungs tube',amber:'receipt bag cart calc bowl gift medal fork target',
+ sky:'calendar clock alarm repeat chart sort search folder id device cloud',lav:'book camera image note mic sparkle moon smile cake balloon flower share',
+ red:'warn buoy megaphone shield phone'},o={};for(const [k,v] of Object.entries(g))for(const n of v.split(' '))o[n]=k;return o})();
+function pdTile(el){return el.matches?.('.cl-tile,.pd-tile')||!!el.closest?.('.pd-grid,.cl-tiles,[data-r17-home],.mc-shortcuts')}
+function pdChip(ic,host){if(!host||!pdTile(host)||ic.parentElement.classList.contains('pd-chip'))return;
+ const c=document.createElement('span');c.className='pd-chip';c.dataset.tone=PD_TONE[ic.dataset.ic]||'sage';c.setAttribute('aria-hidden','true');ic.before(c);c.append(ic)}
 function pdIconize(root){
  for(const el of root.querySelectorAll(PD_SCOPE)){
   if(el.closest('#toast,.pd-ic,[contenteditable],textarea,select,option'))continue;
@@ -17329,7 +17342,9 @@ function pdIconize(root){
  for(const el of root.querySelectorAll('#screen *,.modal *')){if(el.childElementCount||el.closest('#toast,.pd-ic,button.pd-edit,textarea,select,option')||el.matches('.pd-ic,.pd-ic-extra'))continue;
   const t=(el.textContent||'').trim(),name=PD_EMOJI[t];if(!name)continue;
   if(el.matches('button,[role=button]')){if(name==='edit'&&!el.classList.contains('pd-edit')){el.classList.add('pd-edit');if(!el.getAttribute('aria-label')&&!el.title)el.setAttribute('aria-label',uiCopy('編輯','Edit'))}continue}
-  const s=document.createElement('span');s.className='pd-ic pd-ic-solo';s.dataset.ic=name;s.setAttribute('aria-hidden','true');s.textContent=el.textContent;el.textContent='';el.append(s)}}
+  const s=document.createElement('span');s.className='pd-ic pd-ic-solo';s.dataset.ic=name;s.setAttribute('aria-hidden','true');s.textContent=el.textContent;el.textContent='';el.append(s)}
+ /* tinted badges for tile icons, after the emoji extras are tucked away */
+ for(const ic of root.querySelectorAll('.pd-ic:not(.pd-chip>.pd-ic)'))pdChip(ic,ic.closest('button,[role=button]'))}
 (function(){if(document.getElementById('pd-polish'))return;const s=document.createElement('style');s.id='pd-polish';
  s.textContent=Object.keys(PD_IC).map(k=>'.pd-ic[data-ic='+k+']{-webkit-mask-image:'+pdMask(k)+';mask-image:'+pdMask(k)+'}').join('')+
   '.pd-ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin-inline-end:.3em;background:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;overflow:hidden;text-indent:2em;white-space:nowrap;color:inherit;flex-shrink:0}'+
@@ -17339,7 +17354,35 @@ function pdIconize(root){
   /* one thin ring for the sheet close, no inner double ring */
   ':root:root .modal .close{box-shadow:none!important;background:transparent!important;font-size:18px;font-weight:400;line-height:1}'+
   /* required marker: quiet text, not a red pill */
-  ':root:root label[data-b20-req]::after{border:0!important;padding:0!important;margin-left:6px;font-size:12px;font-weight:600;color:var(--muted)!important;letter-spacing:.02em;vertical-align:0}';
+  ':root:root label[data-b20-req]::after{border:0!important;padding:0!important;margin-left:6px;font-size:12px;font-weight:600;color:var(--muted)!important;letter-spacing:.02em;vertical-align:0}'+
+  /* tinted icon badges (tiles only) */
+  '.pd-chip{--tone:#4f8a63;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:13px;flex-shrink:0;background:color-mix(in srgb,var(--tone) 15%,var(--paper,#fffdf8));color:color-mix(in srgb,var(--tone) 82%,var(--ink,#1f2a22));margin:0 auto 6px;transition:transform .15s}'+
+  '.pd-chip[data-tone=rose]{--tone:#c2566b}.pd-chip[data-tone=amber]{--tone:#c4862a}.pd-chip[data-tone=sky]{--tone:#3f7cb8}.pd-chip[data-tone=lav]{--tone:#7d6bb3}.pd-chip[data-tone=red]{--tone:#c0392b}'+
+  '.pd-chip>.pd-ic{margin:0!important;width:21px!important;height:21px!important;vertical-align:0}'+
+  ':is(.cl-tile,.pd-tile):active .pd-chip{transform:scale(.92)}'+
+  ':root:root:root button:has(.pd-chip),:root:root:root [role=button]:has(.pd-chip){min-height:88px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;line-height:1.3!important;padding-block:12px!important;height:auto!important}'+
+  ':root:root :is(button,[role=button]) .pd-chip{margin:0}'+
+  ':is(.cl-ic,.mc-ic):has(>.pd-chip){display:contents!important}'+
+  /* emergency / lost: a warm red that reads as "important", never as decoration */
+  ':root:root:root [data-action=emergencySheet]{color:var(--danger,#b3261e)!important;border-color:color-mix(in srgb,var(--danger,#b3261e) 70%,var(--paper,#fff))!important;background:color-mix(in srgb,var(--danger,#b3261e) 7%,var(--paper,#fff))!important;font-weight:700}'+
+  /* hero photo: the camera badge sits on the ring at 45°, a clean small circle outside the face */
+  ':root .hero .avatar-edit{right:calc(14.6% - 3.5px - 16px)!important;bottom:calc(14.6% - 3.5px - 16px)!important;width:32px;height:32px;box-shadow:0 0 0 3px var(--paper,#fffdf8),0 2px 6px #10251f26;border:0}'+
+  /* 最近： quick fills — two even columns, label on its own line, odd last one spans the row */
+  '.recent-chips.recent-chips{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;justify-items:stretch}'+
+  '.recent-chips .recent-label{grid-column:1/-1;text-align:start;justify-self:start;opacity:1;color:var(--muted);font-size:.8rem;font-weight:600}'+
+  '.recent-chips.recent-chips .insight-chip{width:100%;max-width:none;margin:0;text-align:center}'+
+  '.recent-chips>.insight-chip:last-child:nth-child(even){grid-column:1/-1}'+
+  /* history rows: amount/duration and the edit circle sit side by side, centred on the row */
+  ':root .entry>.entry-end{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:10px;flex-shrink:0;text-align:end}'+
+  ':root .entry>.entry-end>:not(button){white-space:nowrap;font-variant-numeric:tabular-nums}'+
+  '@media (max-width:359px){:root .entry>.entry-end{flex-direction:column;align-items:flex-end;gap:4px}}'+
+  /* one back-to-top button: the older green one steps aside when the settings one is on, and matches it otherwise */
+  'html[data-r29-totop] .b19-top{display:none!important}'+
+  ':root .b19-top.b19-top{left:auto;right:14px;width:44px;height:44px;background:var(--paper,#fff);color:var(--ink,#1f2a22);border:1px solid color-mix(in srgb,var(--ink,#1f2a22) 60%,var(--paper,#fff));box-shadow:0 4px 12px #10251f26;font-size:1.1rem}'+
+  /* diet batch: helpers sit at the top as one calm strip */
+  '.batch-helpers{display:grid;gap:8px;margin:4px 0 12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--green,#416b54) 6%,var(--paper,#fff))}'+
+  '.batch-helpers>.button{min-height:44px;width:100%}.batch-helpers .batch-detail-links{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center;font-size:.8rem;color:var(--muted)}'+
+  ':root:root:root .batch-helpers .batch-detail-links>button{width:100%;min-height:44px;margin:0}.batch-helpers .batch-detail-links>button:last-child:nth-child(odd){grid-column:1/-1}';
  document.head.append(s)})();
 {let pdQueued=false;const run=()=>{pdQueued=false;try{pdIconize(document.body)}catch(e){/* decorative only; never block the app */}};
  new MutationObserver(()=>{if(!pdQueued){pdQueued=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true,characterData:true});run()}
@@ -17356,6 +17399,10 @@ function pdGroup(screen,key,title,nodes){
  let i=0;for(const per of pdRows(btns.length))for(let k=0;k<per;k++){const b=btns[i++];b.style.gridColumn='span '+(6/per);b.classList.add('pd-tile','cl-tile')}}
 function pdLayout(){const s=document.querySelector('#screen');if(!s)return;
  if(meta.tab==='home'){const sum=[...s.querySelectorAll(':scope>.section-row')].find(r=>/今天的摘要|Today/.test(r.textContent));
+  /* memorial mode (owner 11/24): the page itself says daily shortcuts are gone, so 近期待辦／今天做了什麼／所有毛孩 step aside
+     and the care toolbox follows the profile card instead of sitting above the heading */
+  if(s.querySelector(':scope>.memorial-home')){const mc=s.querySelector(':scope>[data-mc-home]'),r17=s.querySelector(':scope>[data-r17-home]'),hero=s.querySelector(':scope>.pet-overview');
+   if(mc)mc.style.display='none';if(r17&&hero&&hero.nextElementSibling!==r17)hero.after(r17)}
   /* only where the app itself shows 今天的摘要 (memorial mode hides it) */
   if(sum)pdGroup(s,'home-today',uiCopy('今天的摘要','Today'),[s.querySelector(':scope>[data-mc-home]'),s.querySelector(':scope>[data-r17-home]'),s.querySelector(':scope>.tc-grid')]);
   if(s.querySelector('[data-pd-group=home-today]')&&sum)sum.style.display='none'}
