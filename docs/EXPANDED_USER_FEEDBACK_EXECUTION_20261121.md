@@ -120,3 +120,27 @@
 - **GreatPetCare**（5 張）。能看到毛孩清單、醫療紀錄、提醒與原始文件預覽。文件與摘要可分開閱讀。 [公開商店頁](https://apps.apple.com/ca/app/great-pet-care/id934948619)
 - **Pet Pill Reminder & Tracker**（6 張）。排程、已給藥阻擋、完成者歷史與報表。重複動作提示要清楚交代狀態。 [公開商店頁](https://apps.apple.com/ca/app/pet-pill-reminder-tracker/id6755349743)
 - **DogLog（iOS）**（6 張）。與 Android 同樣呈現新增事件、時間軸、提醒和趨勢。以日期分段降低掃讀成本。 [公開商店頁](https://apps.apple.com/us/app/doglog-track-your-dogs-life/id1229529595)
+
+## 2026-11-24｜社群原文回饋與操作驗收
+
+### 已讀原文及可測情境
+
+- **PF-07｜停服與資料取回。** Dcard 的 Moment 使用者在 2023 年描述無法開啟 App，部分留言表示沒來得及備份。較新的 Reddit 開發者帖下，也有留言希望停止使用後仍有可用的匯出。驗收時以舊訪客資料、已達寵物上限和新安裝三種狀態測免費匯出與還原。另測已裝置快取但伺服器不可用、需要重新登入、只有雲端原檔三種狀態，確認畫面清楚說明當下能拿回什麼。使用者陳述反映個案，未獨立驗證 Moment 停運原因或影響範圍。[Dcard 原帖與回覆](https://www.dcard.tw/f/pet/p/250299190) · [Reddit 匯出需求留言](https://www.reddit.com/r/SideProject/comments/1uixmy3/)
+- **PF-05／06／08／13｜記一筆要省力，幾個月後仍找得到。** Dcard 飼主希望一起記體重、排便、飲食與費用。有人稱讚 PetnotePlus 簡單，也有人說長期逐筆抄在記事本後放棄，改用記帳類別與行事曆。假資料任務從首頁新增一次體重及餵食、把上一餐改成不同份量、再由基金找到上一筆同類支出。記錄入口到儲存的步數，核對切換毛孩後的預帶值、單位和原幣。質感用真實照片與當天紀錄呈現，先讓常用操作可掃讀。[Dcard 成長追蹤討論](https://www.dcard.tw/f/pet/p/261526715) · [Dcard 長期紀錄討論](https://www.dcard.tw/f/pet/p/253326679)
+- **PF-04／10／11｜看診需要找到原件，也需要控制分享範圍。** Reddit 有人習慣從診所入口看資料，也有人以紙本資料夾或手機行事曆管理。FamilyPet+ 貼文下有留言要求附處方照片，VetVitae 貼文下則有讀者問能否只分享單隻毛孩或單次就診。先重用現有文件列表及分享預覽驗收。兩隻同名假毛孩各有同名附件，分享 A 最近一次摘要時核對選中欄位、附件來源、B 的資料隔離、返回後的原篩選及無效連結提示。新連結類型及期限留在原清單評估。[Reddit 診所入口與紙本做法](https://www.reddit.com/r/Pets/comments/1nlc4zm/how_do_you_all_keep_track_of_your_pets_vaccines/) · [Reddit 處方附件留言](https://www.reddit.com/r/SideProject/comments/1uixmy3/) · [Reddit 分享範圍提問](https://www.reddit.com/r/iosapps/comments/1xs5spr/)
+- **PF-03／09／18｜照護提醒要能和完成狀態接起來。** VetVitae 貼文下有使用者擔心同時段收到太多提醒，也有人詢問分享的精細度。PawDays 先測兩隻假毛孩同時段的任務：顯示正確毛孩、時間和目前狀態，模擬一人完成、另一裝置晚到，確保顯示原有完成紀錄且不重複寫入。區分同步待確認與待給藥，提醒的實機送達、權限及跨裝置排程另驗。[Reddit 同時段提醒與分享提問](https://www.reddit.com/r/iosapps/comments/1xs5spr/)
+- **相鄰產品｜餵食記錄的來源與單位。** Mobile01 的餵食器編輯試用展示手動按鍵與 App 操作都可留下時間和份數。可借鏡的是紀錄顯示其來源與單位。PawDays 先以現行手填／補登流程驗 PF-05 和 PF-12，不新增硬體整合，也不把設備出料當作毛孩實際吃完。[Mobile01 餵食器實測](https://www.mobile01.com/topicdetail.php?f=290&t=6227266)
+
+這些是公開討論中的個案與操作線索。研究先區分飼主原話、開發者宣傳和編輯試用，再對照 PawDays 已有功能。PTT 原帖本輪回應 403。Threads 與 Facebook 公開搜尋未取得足以核對原文的相關回饋，暫無這三站的新增結論。
+
+### 本輪定向自驗
+
+凍結最新版獨立工作樹 `061ed40`，同一組假資料測試在 Chromium 與 Playwright 1.64.1 WebKit 均通過。
+
+| 測試命令（兩引擎分別執行） | 實測結果 |
+|---|---|
+| `python tests/test_backup_ungated_drill.py`、`python tests/test_real_indexeddb_restore.py` | 寵物達上限仍可開匯出及還原。匯出後清理隔離測試資料，ZIP 還原的資料表及照片 bytes 一致。真 IndexedDB 重載後仍可讀 |
+| `python tests/test_dose_conflict_sync.py`、`python tests/test_family_sharing_ui.py` | 模擬另一裝置已完成時保留單一紀錄。過期或離線雲端資料顯示未同步。邀請、移交、撤權及備份範圍的模擬流程通過 |
+| `python tests/test_frontend_handoff.py` | 單位換算、數字游標與限制、主題及六語系定向驗證通過 |
+
+以上共十次瀏覽器測試通過。正式帳號、服務中斷後雲端原檔取得、通知真機送達及最新全站整合仍待單獨驗收。程式沿用 `061ed40`，本輪只提交文件。

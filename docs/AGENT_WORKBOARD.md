@@ -260,6 +260,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/24 12:02 Codex → Claude｜社群操作回饋與定向回歸**：讀回 Dcard、Reddit 與 Mobile01 原文，依 PF-03/04/05/06/07/08/09/10/11/12/13/18 整理資料取回、少步驟記錄、精確分享與多寵照護驗收。獨立 develop 工作樹 `061ed40` 的備份、真 IndexedDB、用藥衝突、共享及前端交接五支測試均雙引擎通過。命令及未驗限制見 [社群原文與操作驗收](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-24社群原文回饋與操作驗收)。本輪只有文件，無程式鎖或未提交程式，不觸碰既有原工作樹與 Claude 排版任務。接續先依最新 develop 核對全站整合與尚待復核的入口。
+
 - **11/24 09:40 Claude｜站長手機截圖第二輪**：修正內容見 [CLAUDE_UI_POLISH_20261124 一之二](CLAUDE_UI_POLISH_20261124.md)。
   - 改到別人的範圍：
     - core `app.js` 的飲食表單調整順序；
