@@ -71,6 +71,39 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate("handleAction('close')")
             page.evaluate("handleAction('fundDeposit')");page.wait_for_timeout(80)
             assert modal().locator('[data-recent-for=note]').count()==0
+            page.evaluate("""()=>{close();
+              const pet=currentPet(),stamp=new Date().toISOString(),day=localDate();
+              const other={...pet,id:'other-fund-pet',name:'隔離驗收犬'};meta.state.pets.push(other);
+              pet.profile_details={...pet.profile_details,currency:'USD'};
+              const record=(id,petId,kind,minor,note,extra={})=>({id,pet_id:petId,kind,amount_minor:minor,note,occurred_on:day,created_at:stamp,...extra});
+              meta.state.fund_transactions=[
+               record('usd-expense',pet.id,'expense',1250,'美元本人支出',{record_currency:'USD'}),
+               record('twd-expense',pet.id,'expense',90000,'台幣本人支出',{record_currency:'TWD'}),
+               record('unknown-expense',pet.id,'expense',80000,'未核對支出'),
+               record('withdrawn-expense',pet.id,'expense',70000,'已撤回支出',{record_currency:'USD',record_withdrawn_at:stamp}),
+               record('exchange-expense',pet.id,'expense',60000,'換匯支出',{record_currency:'USD',record_fx:{side:'from'}}),
+               record('other-expense',other.id,'expense',30000,'另一隻毛孩支出',{record_currency:'USD'}),
+               record('usd-deposit',pet.id,'deposit',4250,'美元本人存入',{record_currency:'USD'}),
+               record('twd-deposit',pet.id,'deposit',81100,'台幣本人存入',{record_currency:'TWD'}),
+               record('other-deposit',other.id,'deposit',82200,'另一隻毛孩存入',{record_currency:'USD'}),
+              ];render();
+            }""")
+            page.locator('#screen [data-action=fundDeposit]').click()
+            deposit=modal().locator('form[data-form=fund]')
+            assert deposit.locator('[data-recent-for=note] [data-recent-value]').all_inner_texts()==['美元本人存入']
+            page.evaluate('close()')
+            page.locator('#screen [data-action=fundExpense]').click()
+            expense=modal().locator('[data-fund-quick-kind=recent]')
+            assert expense.count()==1 and expense.get_attribute('data-id')=='usd-expense'
+            expense.click()
+            assert modal().locator('[name=amount]').input_value()=='-12.5'
+            page.evaluate('close()')
+            page.locator('#screen [data-action=insightFundTop]').click()
+            ranked=modal().locator('[data-insight-top] .entry')
+            assert ranked.count()==1 and '美元本人支出' in ranked.inner_text()
+            page.evaluate('close()')
+            page.locator('#screen [data-action=insightFundYear]').click()
+            assert 'US$12.50' in modal().locator('[data-insight-total]').inner_text()
             assert not page.evaluate("document.documentElement.scrollWidth>innerWidth+1")
             assert not errors,errors
             browser.close()

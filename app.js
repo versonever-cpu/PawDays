@@ -6965,7 +6965,14 @@ function saveInsightPrefs(patch){
 }
 function insightDaysAgo(date){const n=dayNumber(localDate())-dayNumber(date);return n<=0?uiCopy('今天','today'):n===1?uiCopy('昨天','yesterday'):uiCopy(n+' 天前',n+' days ago')}
 function insightMonthKey(date){return String(date).slice(0,7)}
-function insightExpenses(){return owned('fund_transactions').filter(r=>r.kind==='expense'&&validDate(String(r.occurred_on)))}
+function fundInsightTransactions(kind){
+ const currency=petCurrency(),rows=meta.state.fund_transactions;
+ const requiresReview=meta.mode==='guest'&&rows.some(row=>Object.hasOwn(row,'record_currency'));
+ return owned('fund_transactions').filter(row=>
+  (!kind||row.kind===kind)&&!row.record_withdrawn_at&&!row.record_fx&&
+  (row.record_currency?row.record_currency===currency:!requiresReview));
+}
+function insightExpenses(){return fundInsightTransactions('expense').filter(r=>validDate(r.occurred_on))}
 function insightMinutes(sec){return Math.round(Number(sec||0)/60)}
 function insightSessions(){return owned('walk_sessions').filter(x=>x.started_at&&Number.isFinite(Date.parse(x.started_at))).map(x=>({...x,day:localDate(new Date(x.started_at)),hour:new Date(x.started_at).getHours()}))}
 function insightBar(pct,label){pct=Math.max(0,Math.min(100,pct));return '<div class="progress" role="img" aria-label="'+esc(label)+'"><span style="width:'+pct.toFixed(1)+'%"></span></div>'}
@@ -7026,9 +7033,7 @@ function insightFundTop(){
 }
 /* Saved expenses and distinct recent expenses share the same form control. */
 function fundQuickExpenses(){
- const rows=insightExpenses(),reviewed=meta.mode==='guest'&&meta.state.fund_transactions.some(row=>Object.hasOwn(row,'record_currency'));
- return rows.filter(row=>!row.record_withdrawn_at&&!row.record_fx&&(!reviewed||row.record_currency===petCurrency()))
-  .sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||b16Stamp(b).localeCompare(b16Stamp(a)));
+ return insightExpenses().sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||b16Stamp(b).localeCompare(b16Stamp(a)));
 }
 function fundQuickChoices(form){
  const items=[],seen=new Set();
@@ -7854,7 +7859,7 @@ function b16Stamp(r){return String(r?.updated_at||r?.created_at||r?.occurred_on|
 function b16Values(field,form){
  const out=[],seen=new Set(),rows=[];
  if(field==='name'&&B16_NAME_FORMS.has(form.dataset.form))for(const r of meta.state.medications||[])rows.push([b16Stamp(r),r.name]);
- else if(field==='note'&&(form.dataset.form==='fund'||form.dataset.form==='fundEdit')){const kind=form.elements.kind?.value;if(form.dataset.form==='fund'&&kind==='expense')return out;for(const r of meta.state.fund_transactions||[])if(!kind||r.kind===kind)rows.push([b16Stamp(r),fundParts(r).note])}
+ else if(field==='note'&&(form.dataset.form==='fund'||form.dataset.form==='fundEdit')){const kind=form.elements.kind?.value;if(form.dataset.form==='fund'&&kind==='expense')return out;for(const r of fundInsightTransactions(kind))rows.push([b16Stamp(r),fundParts(r).note])}
  else if(B16_COLS[field])for(const [k,list] of Object.entries(meta.state||{})){if(!Array.isArray(list)||k==='pets'&&field!=='breed')continue;for(const r of list)for(const c of B16_COLS[field])if(r&&typeof r[c]==='string')rows.push([b16Stamp(r),r[c]])}
  else return out;
  rows.sort((a,b)=>b[0].localeCompare(a[0]));
