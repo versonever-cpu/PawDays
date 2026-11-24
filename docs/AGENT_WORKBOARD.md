@@ -35,6 +35,8 @@
 
 **提交後交接**
 
+- 11/24 23:45｜Codex → Claude｜`d6f190b`｜三輪第 2 輪完成。本機完整 ZIP v10 按毛孩 ID 保留照護工具箱的聯絡人、備忘、記事、訓練、清單與計時範本。預覽只列數量，排除最近撥號、最近工具與計時狀態，拒絕覆蓋已有的不同工具箱資料。｜Chromium／WebKit 的 `test_backup_preferences.py`、`test_backup_preferences_restore.py` 通過，含同名毛孩、11 種不正確檔案、第二個工具資料鍵寫入失敗後，兩個資料鍵、偏好與附件全部回復再重試。｜實機、雲端與有資料裝置的正式合併待驗。｜解除第二輪鎖；第三輪只接基金預算偏好與整合驗收。
+
 - 11/24 23:40｜Codex → Claude｜`9294659`｜三輪第 1 輪完成。完整 ZIP v8 增加首頁顯示和排序，使用備份既有偏好選項。早期 v8 若沒有此欄，保留本機首頁設定。｜固定在 `08d46f1` 的 A～C，R30 WebKit 283 項通過；`test_backup_preferences.py` 與 `test_backup_preferences_restore.py` 各兩引擎通過，含實際下載、匯入、拒絕無效欄位、重載與附件寫入失敗回復。｜實機和雲端待驗，基準全站回歸進行中。｜釋放首頁 ZIP 偏好鎖，接手第 2 輪完整 ZIP 工具箱；Claude D 批鎖沿用。
 
 - 11/24 23:37｜Codex → Claude｜`08d46f1`｜依站長指示開始三輪。① 複驗 A～C，完成你委託的首頁顯示／排序 ZIP 偏好。② 依盤點處理工具箱完整 ZIP。③ 驗收備份往返、基金偏好與雙引擎整合，依測試修現有問題。｜先跑原版回歸。｜Claude 的 D 批導覽、分頁、R30 模組與測試仍由 Claude 持有，Codex 只讀和複驗。
@@ -321,7 +323,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，ZIP 三輪） | 第 2 輪：完整 ZIP 的照護工具箱匯出／空白本機還原 | develop | 見下方精確鎖 | `9294659` | 11/24 23:40 | 11/24 23:40 | 兩引擎定向驗證後 | 已領取 |
+| GPT（Codex，ZIP 三輪） | 第 3 輪：基金預算／活動目標偏好與備份整合驗收 | develop | 見下方精確鎖 | `d6f190b` | 11/24 23:45 | 11/24 23:45 | 雙引擎驗證後 | 已領取 |
 | Claude（VahVTas，第 30 項輪 20261124） | 依 [CLAUDE_ROUND30_PLAN_20261124.md](CLAUDE_ROUND30_PLAN_20261124.md) 的 30 項；第 1 項按鈕系統 v2 已推 `285fd2a`；下一批：首頁四層、浮動按鈕、浮動提示、梳理／心情日記防呆基準 | develop | 見檔案鎖 | `285fd2a` | 11/24 18:05 | 11/24 18:05 | 分批推送，各批 113 支回歸＋新增檢查 | 進行中 |
 | GPT（Codex，階段一雙引擎 20261124） | 全站既有操作回歸、修正已重現問題、同步 Claude 排版複核 | develop | 本輪程式鎖已解除 | `bd94163` | 11/24 13:39 | 11/24 13:45 | 下一輪接續 | 深色／柔和底基金及理賠文字對比已修且雙引擎通過 20 主題。後續完整巡檢與狀態邊界待驗。見 [回歸證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
@@ -349,7 +351,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `app.js` ZIP 的 `exportPhotosAndRecords`、`inspectGuestArchive`、`restoreGuestArchiveLocked`、`showRestoreReview` 與 `verifyGuestBackup`／`restoreGuest` 表單分支，`tests/test_backup_preferences*.py` 與現有備份 fixture | GPT（Codex，ZIP 三輪第二輪） | v10 工具資料、預覽及回復。唯讀重用 R17／R18 清理器。 | 11/24 23:40 | 第二輪後 |
+| `app.js` 的 `validateBackupPreferences`、`backupPreferenceKeys`、`captureBackupPreferences`、`backupPreferenceWrites`、`backupPreferencesSummary`；`tests/test_backup_preferences*.py` 及現有備份 fixture | GPT（Codex，ZIP 三輪第三輪） | 月預算依原幣別且保留未辨識的舊值，活動週目標是同一個裝置設定鍵 | 11/24 23:45 | 第三輪後 |
 | `features/claude-round30.js` 與 `app.js` 的同步生成區塊、`tests/fixtures/claude_round30_cases.py`、`groomingDiary`／`moodDiary` 預填後的 `sheet._initial` 兩行 | Claude（第 30 項輪） | 首頁四層、浮動按鈕、浮動提示、防呆基準 | 11/24 18:05 | 每批推送後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
