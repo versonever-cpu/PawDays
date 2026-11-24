@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory() as td:
             modal=lambda: page.locator('.modal')
             page.evaluate("handleAction('addPet')");modal().locator('[name=name]').fill('假資料阿福');modal().locator('form[data-form=pet] button[type=submit]').click()
             page.wait_for_function("meta.state.pets.length===1")
+            page.evaluate('pdHomeShowAll()')  # 11/24 20:10: 今天的摘要 is off on home by default; switch it on as settings would
             order="(()=>{const k=[...document.getElementById('screen').children];return k.map(e=>e.matches('[data-insight-panel]')?'P':e.className)})()"
             top=lambda sel: page.evaluate(f"document.querySelector('#screen {sel}')?.getBoundingClientRect().top??-1")
             # Each tab's main job comes before the insight panel, and the panel is still there exactly once.

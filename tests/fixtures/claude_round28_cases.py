@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as td:
             page=browser.new_page(viewport={'width':390,'height':844},accept_downloads=True)
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('dialog',lambda d:(errors.append('unexpected dialog: '+d.message),d.dismiss()))
-            page.add_init_script("try{localStorage.setItem('pawdays-pd-home-more','open')}catch(e){}");page.goto(url)  # 11/24 home layers: tools live in 更多; keep it open for these tool flows
+            page.add_init_script("try{localStorage.setItem('pawdays-home-show:'+JSON.stringify(['guest','guest']),JSON.stringify({show:{pins:true,tasks:true,quick:true,feed:true,summary:true,shortcuts:true}}))}catch(e){}");page.goto(url)  # 11/24 20:10: home shows three sections by default; switch every block on for these tool flows
             page.evaluate("()=>{window.__clip=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__clip.push(t)}}})}")
             M=page.locator('.modal');state=lambda e,*a: page.evaluate(e,*a)
             plus=lambda n: state(f"addDays(localDate(),{n})");today=state('localDate()')
@@ -158,11 +158,11 @@ with tempfile.TemporaryDirectory() as td:
             if SHOTS: page.screenshot(path=str(Path(SHOTS)/'r28-dark-walk.png'),full_page=True)
             # ---- C. module mode (the real app): every tool of every page is still reachable after the merges ----
             p2=browser.new_page(viewport={'width':390,'height':844});e2=[];p2.on('pageerror',lambda e:e2.append(str(e)));p2.on('dialog',lambda d:(e2.append('dialog '+d.message),d.dismiss()))
-            p2.add_init_script("try{localStorage.setItem('pawdays-pd-home-more','open')}catch(e){}");p2.goto(url.replace('index.html','module.html'));p2.locator('[data-action=addPet]').click();p2.locator('.modal [name=name]').fill('假資料大狗');p2.locator('.modal form[data-form=pet] button[type=submit]').last.click();p2.wait_for_selector('.tabbar [data-tab=health]')
+            p2.add_init_script("try{localStorage.setItem('pawdays-home-show:'+JSON.stringify(['guest','guest']),JSON.stringify({show:{pins:true,tasks:true,quick:true,feed:true,summary:true,shortcuts:true}}))}catch(e){}");p2.goto(url.replace('index.html','module.html'));p2.locator('[data-action=addPet]').click();p2.locator('.modal [name=name]').fill('假資料大狗');p2.locator('.modal form[data-form=pet] button[type=submit]').last.click();p2.wait_for_selector('.tabbar [data-tab=health]')
             def shut():
                 while p2.locator('.modal [data-action=close]').count(): p2.locator('.modal [data-action=close]').first.click();p2.wait_for_timeout(50)
             reached=set();opened=0;dead=[]
-            SW=".modal [data-r26-switch] [data-action],.modal [data-r18-miles-switch] [data-action],.modal [data-r18-calc-switch] [data-action],.modal [data-r26-week][data-action]"
+            SW=".modal [data-r26-switch] [data-action],.modal [data-r18-miles-switch] [data-action],.modal [data-r18-calc-switch] [data-action],.modal [data-r26-week][data-action],.modal [data-pd-wtools] [data-action^=r17]"  # 11/24 20:10: the weight sheet's tools row leads to 抱著秤量, whose switch leads to 目標
             for tb in ['home','health','walk','diary','fund']:
                 shut();p2.locator(f'.tabbar [data-tab={tb}]').click();acts=p2.eval_on_selector_all('#screen [data-cl-tile][data-action],#screen [data-r18-panel] [data-action]','e=>[...new Set(e.map(x=>x.dataset.action))]')
                 for a in acts:

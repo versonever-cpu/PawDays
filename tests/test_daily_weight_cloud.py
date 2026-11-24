@@ -28,6 +28,7 @@ with sync_playwright() as pw:
       }});
       loadCloud=async()=>{if(failRefresh)throw Error('refresh');meta.state.health_records=structuredClone(cloudRows);render()};
     }""")
+    page.evaluate('pdHomeShowAll()')  # 11/24 20:10: home shows three sections by default; this test uses 快速記錄
     def enter(value='4.25'):
         page.locator('[data-action=quickWeight]').first.click();page.locator('[name=weight_value]').fill(value)
     enter();page.evaluate('window.pauseSave=true')

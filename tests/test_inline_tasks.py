@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     assert p.locator('[data-action=todayTasks]').count()==0
     assert p.locator('.today-overview [data-action=addMedication]').is_visible()
     # The real add flow immediately previews the new routine without a list sheet.
-    p.locator('.today-overview [data-action=addRoutine]').click()
+    p.locator('.today-overview [data-pd-act=careAdd]').click();p.locator('.modal [data-action=addRoutine]').click()  # 11/24 20:10: 新增照護 opens a chooser first
     p.locator('[data-action=routinePreset][data-id=brush]').click()
     p.locator('form[data-form=routine] button[type=submit]:has-text("只儲存")').click()
     p.locator('form[data-form=routine]').wait_for(state='detached')

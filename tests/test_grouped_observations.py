@@ -12,7 +12,8 @@ with sync_playwright() as pw:
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button:not([type=button])').click()
-    assert page.locator('.daily-observations>.observation-grid>button').count()==4  # 11/24 今日快記 2×2: 3 observation groups + 體重; 梳理 moved to 更多／＋記一筆
+    page.evaluate('pdHomeShowAll()')  # 11/24 20:10: 今日快記 is off by default; switch it on as settings would
+    assert page.locator('.daily-observations>.observation-grid>button').count()==4  # 11/24 20:10 今日快記 2×2: 3 observation groups + 梳理｜美容 (體重 joined the weight sheet)
     expect(page.locator('[data-action=observationGroup][data-id=diet] strong')).to_contain_text('飼糧｜補給')
     expect(page.locator('[data-action=observationGroup][data-id=elimination] strong')).to_contain_text('黃金｜泉水')
     expect(page.locator('.observation-grid [data-action=groomingMenu] strong')).to_contain_text('梳理｜美容')
@@ -53,7 +54,7 @@ with sync_playwright() as pw:
     assert '最新：' not in summary and '飯後（2 筆）' in summary
     assert page.evaluate("Object.keys(observationAttributes({kind:'vomit',note:'下午吐黃水'}).attrs).length")==0
     page.locator('.tabbar [data-tab=health]').click();page.locator('[data-action=vetSummary]').click();pack=page.locator('#care-handoff-text').input_value();assert '吐黃水 1' in pack and '吐毛球／毛髮 1' in pack and '共 4 次' in pack and '（乾糧 吃完）35.5 g' in pack, pack;assert '未填報日期' not in pack and len(pack.splitlines())<45, len(pack.splitlines())
-    page.evaluate('close();meta.tab="home";render()');page.locator('#screen>.pd-more>summary').click();page.locator('.observation-grid [data-action=groomingMenu]').click();page.locator('[data-action=groomingDiary][data-id=刷牙]').click()
+    page.evaluate('close();meta.tab="home";render()');page.evaluate('pdHomeShowAll()');page.locator('.observation-grid [data-action=groomingMenu]').click();page.locator('[data-action=groomingDiary][data-id=刷牙]').click()
     assert page.locator('form[data-form=diary] [name=note]').input_value().startswith('美容／護理｜刷牙')
     assert len(page.evaluate('meta.state.diary_entries'))==0
     assert not errors,errors

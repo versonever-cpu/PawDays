@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as td:
             page=ctx.new_page();page.clock.install()
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('dialog',lambda d:(errors.append('unexpected dialog: '+d.message),d.dismiss()))
-            page.add_init_script("try{localStorage.setItem('pawdays-pd-home-more','open')}catch(e){}");page.goto(url)  # 11/24 home layers: tools live in 更多; keep it open for these tool flows
+            page.add_init_script("try{localStorage.setItem('pawdays-home-show:'+JSON.stringify(['guest','guest']),JSON.stringify({show:{pins:true,tasks:true,quick:true,feed:true,summary:true,shortcuts:true}}))}catch(e){}");page.goto(url)  # 11/24 20:10: home shows three sections by default; switch every block on for these tool flows
             page.evaluate("()=>{window.__clip=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__clip.push(t)}}})}")
             M=page.locator('.modal')
             toast=lambda: page.locator('#toast').text_content()
@@ -55,7 +55,9 @@ with tempfile.TemporaryDirectory() as td:
                 if a in R26_VIA:
                     lead,tab=R26_VIA[a];page.evaluate("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
                 page.evaluate("close()")
-                if a in PLACE: page.locator(f'[data-tab={PLACE[a]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
+                if a in PLACE:
+                    page.locator(f'[data-tab={PLACE[a]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
+                    if a=='r17Hold': page.locator('.modal .pd-wtools [data-action=r17Hold]').click()  # 11/24 20:10: the 體重工具 tile opens the weight sheet; 抱著秤量 sits in its tools row
                 else: page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator(f'.modal .r17-tile[data-action={a}]').click()
             state=lambda expr: page.evaluate(expr)
             pick=lambda name,value=None: (M.locator(f'.r17-chip:has(input[name={name}]'+(f'[value="{value}"]' if value else '')+') span').first.click())

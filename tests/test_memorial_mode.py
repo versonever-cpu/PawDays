@@ -19,7 +19,7 @@ with sync_playwright() as pw:
       meta.state.diary_entries.push({id:'d1',pet_id:p.id,occurred_on:'2026-01-01',mood:'happy',note:'最愛的散步路線',created_at:'2026-01-01T00:00:00Z'});
       meta.state.medications.push({id:'m1',pet_id:p.id,name:'假保健品',instructions:'',reminder_time:'08:00',active:true,created_at:'2026-01-01T00:00:00Z'});
       saveGuest();meta.tab='home';render()}""")
-    page.locator('#screen>.pd-more>summary').click();page.wait_for_timeout(100)  # 11/24 home layers: 快速記錄 lives in 更多; it stays open, so the memorial check below still sees everything
+    page.evaluate('pdHomeShowAll()');page.wait_for_timeout(100)  # 11/24 20:10: 快速記錄 is off by default; switch every block on so the memorial check below still sees everything
     normal=page.locator('#screen').inner_text()
     assert '快速記錄' in normal and '紀念模式' not in normal
     before=page.evaluate("JSON.stringify({d:meta.state.diary_entries,m:meta.state.medications})")

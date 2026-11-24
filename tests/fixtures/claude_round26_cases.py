@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory() as td:
             page=browser.new_page(viewport={'width':390,'height':844},accept_downloads=True)
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('dialog',lambda d:(errors.append('unexpected dialog: '+d.message),d.dismiss()))
-            page.add_init_script("try{localStorage.setItem('pawdays-pd-home-more','open')}catch(e){}");page.goto(url)  # 11/24 home layers: tools live in 更多; keep it open for these tool flows
+            page.add_init_script("try{localStorage.setItem('pawdays-home-show:'+JSON.stringify(['guest','guest']),JSON.stringify({show:{pins:true,tasks:true,quick:true,feed:true,summary:true,shortcuts:true}}))}catch(e){}");page.goto(url)  # 11/24 20:10: home shows three sections by default; switch every block on for these tool flows
             page.evaluate("()=>{window.__clip=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__clip.push(t)}}})}")
             M=page.locator('.modal');state=lambda e,*a: page.evaluate(e,*a)
             plus=lambda n: state(f"addDays(localDate(),{n})");today=state('localDate()')
@@ -79,13 +79,13 @@ with tempfile.TemporaryDirectory() as td:
             # ---- A. merged tools ----
             tab('health');ok(tiles()==['r17Breath','r17Heat','r17Hold','r17Contacts','r18Sizes','r18Likes'],'A1 health tools: 8 tiles became 6 '+str(tiles()))
             t=page.locator('#screen [data-r18-panel] [data-action=r17Hold]').inner_text();ok('體重工具' in t and '秤重和目標體重' in t,'A1 weight tile is named for both tools: '+t)
-            page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click();ok(sw()==['r17Hold:true','r17Target:false'],'A2 weight tools open on 抱著秤重 with a switch '+str(sw()))
+            page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click();page.locator('.modal .pd-wtools [data-action=r17Hold]').click();ok(sw()==['r17Hold:true','r17Target:false'],'A2 weight tools open on 抱著秤重 with a switch '+str(sw()))
             act('r17Target');ok(sw()==['r17Hold:false','r17Target:true'] and M.locator('form[data-form=r17Target]').count()==1,'A2 switch opens 目標體重 in the same place')
             ok(M.locator('[data-r26-switch]').count()==1,'A2 only one switch on the sheet')
             M.locator('[name=target]').fill('4.2');submit('r17Target');page.wait_for_function("r17PetView(currentPet()).targetKg===4.2");ok(sw()==['r17Hold:false','r17Target:true'],'A2 switch stays after saving')
             ok(state("(()=>{const b=[...document.querySelectorAll('.modal [data-action=r18Leave],.modal .r17-back')].at(-1),f=document.querySelector('.modal form[data-form=r17Target] button[type=submit]');return !!b&&!!f})()"),'A2 back and save buttons present')
             # owner 03:3x: weigh directly (big dogs cannot be held)
-            tab('health');page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click()
+            tab('health');page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click();page.locator('.modal .pd-wtools [data-action=r17Hold]').click()
             ok(M.locator('.modal-top h3').inner_text()=='秤重' and sw()[0]=='r17Hold:true' and M.locator('[data-r26-switch] [data-action=r17Hold]').inner_text()=='⚖️ 秤重','W1 the sheet is 「秤重」 now')
             ok(M.locator('[data-r26-weigh] [data-r26-mode=hold]').get_attribute('aria-pressed')=='true' and M.locator('[name=total]').is_visible() and not M.locator('[name=r26_kg]').is_visible(),'W1 holding stays the first-time default')
             M.locator('[data-r26-mode=direct]').click();ok(M.locator('[name=r26_kg]').is_visible() and not M.locator('[name=total]').is_visible() and not M.locator('[data-r17-hold]').is_visible() and M.locator('form[data-form=r17Hold] button[type=submit]').inner_text()=='＋ 新增體重紀錄','W2 直接秤: one weight field and a 新增 button')
@@ -94,7 +94,7 @@ with tempfile.TemporaryDirectory() as td:
                 M.locator('[name=r26_kg]').fill(bad);submit('r17Hold');ok(state("meta.state.health_records.filter(r=>r.kind==='weight'&&r.pet_id===currentPet().id).length")==0,f'W3 weight {bad} refused')
             M.locator('[name=r26_kg]').fill('32.5');submit('r17Hold');toast('已新增體重紀錄：32.50 公斤')
             ok(state("meta.state.health_records.filter(r=>r.kind==='weight'&&r.pet_id===currentPet().id).map(r=>r.weight_kg)")==[32.5],'W4 direct weight saved as a weight record')
-            tab('health');page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click();ok(M.locator('[data-r26-mode=direct]').get_attribute('aria-pressed')=='true','W5 the last way of weighing is remembered')
+            tab('health');page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click();page.locator('.modal .pd-wtools [data-action=r17Hold]').click();ok(M.locator('[data-r26-mode=direct]').get_attribute('aria-pressed')=='true','W5 the last way of weighing is remembered')
             M.locator('[data-r26-mode=hold]').click();ok(M.locator('[name=total]').is_visible() and M.locator('form[data-form=r17Hold] button[type=submit]').inner_text()=='存成體重紀錄','W5 switching back to holding')
             state("meta.state.health_records=meta.state.health_records.filter(r=>!(r.kind==='weight'&&r.pet_id===currentPet().id));localStorage.removeItem('pawdays-r26-weigh')")
             tab('health');page.locator('#screen [data-r18-panel] [data-action=r17Breath]').click();ok(sw()==['r17Breath:true','r17Episode:false'],'A3 breathing + episode timer merged')
@@ -188,7 +188,7 @@ with tempfile.TemporaryDirectory() as td:
             state("close()");state("handleAction('language')");M.locator('input[name=locale_id][value=en]').check(force=True);submit('locale');page.wait_for_function("isEnglishUI()");state("close()")
             cal();t=M.locator('[data-r26-cal]').inner_text();bad=[x for x in t.split('\n') if cjk.search(re.sub(r'假資料\S*|1 顆','',x))];ok(bad==[],f'English overview: {bad}')
             tab('health');t=page.locator('#screen [data-r18-panel] [data-action=r17Hold]').inner_text();ok('Weight tools' in t,'English merged tile: '+t)
-            page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click();ok(not cjk.search(M.locator('[data-r26-switch]').inner_text()),'English switch')
+            page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click();page.locator('.modal .pd-wtools [data-action=r17Hold]').click();ok(not cjk.search(M.locator('[data-r26-switch]').inner_text()),'English switch')
             state("close()");state("handleAction('language')");M.locator('input[name=locale_id][value=zh-TW]').check(force=True);submit('locale');page.wait_for_function("!isEnglishUI()");state("close()")
             # Dark 390px
             state("close()");state("handleAction('appearance')");M.locator('select[name=appearance_mode]').select_option('dark');submit('appearance');state("close()")
@@ -201,14 +201,15 @@ with tempfile.TemporaryDirectory() as td:
             if SHOTS: page.screenshot(path=str(Path(SHOTS)/'r26-dark-walk.png'),full_page=True)
             # The real app loads app.js as a module (functions are not on window): click through every merged tile there.
             p2=browser.new_page(viewport={'width':390,'height':844});e2=[];p2.on('pageerror',lambda e:e2.append(str(e)));p2.on('dialog',lambda d:(e2.append('dialog '+d.message),d.dismiss()))
-            p2.add_init_script("try{localStorage.setItem('pawdays-pd-home-more','open')}catch(e){}");p2.goto(url.replace('index.html','module.html'));p2.locator('[data-action=addPet]').click();p2.locator('.modal [name=name]').fill('假資料大狗');p2.locator('.modal form[data-form=pet] button[type=submit]').last.click()
+            p2.add_init_script("try{localStorage.setItem('pawdays-home-show:'+JSON.stringify(['guest','guest']),JSON.stringify({show:{pins:true,tasks:true,quick:true,feed:true,summary:true,shortcuts:true}}))}catch(e){}");p2.goto(url.replace('index.html','module.html'));p2.locator('[data-action=addPet]').click();p2.locator('.modal [name=name]').fill('假資料大狗');p2.locator('.modal form[data-form=pet] button[type=submit]').last.click()
             p2.wait_for_selector('.tabbar [data-tab=health]')
             for tb,lead,member,mark in [('health','r17Hold','r17Target','form[data-form=r17Target]'),('health','r17Breath','r17Episode','form[data-form=r17Episode]'),('walk','r17Trip','r24Routes','[data-r24-sheet]'),('walk','r18Pals','r18Ideas','[data-r18-sheet]')]:
                 if p2.locator('.modal').count(): p2.locator('.modal [data-action=close]').first.click()
                 p2.locator(f'.tabbar [data-tab={tb}]').click();p2.locator(f'#screen [data-r18-panel] [data-action={lead}]').click()
+                if lead=='r17Hold': p2.locator('.modal .pd-wtools [data-action=r17Hold]').click()  # 11/24 20:10: the 體重工具 tile opens the weight sheet first
                 ok(p2.locator('.modal [data-r26-switch]').count()==1,f'module mode: {lead} shows the switch')
                 p2.locator(f'.modal [data-r26-switch] [data-action={member}]').click();p2.wait_for_selector('.modal '+mark);ok(True,f'module mode: {member} reachable from the switch')
-            p2.locator('.modal [data-action=close]').first.click();p2.locator('.tabbar [data-tab=health]').click();p2.locator('#screen [data-r18-panel] [data-action=r17Hold]').click()
+            p2.locator('.modal [data-action=close]').first.click();p2.locator('.tabbar [data-tab=health]').click();p2.locator('#screen [data-r18-panel] [data-action=r17Hold]').click();p2.locator('.modal .pd-wtools [data-action=r17Hold]').click()
             p2.locator('.modal [data-r26-mode=direct]').click();p2.locator('.modal [name=r26_kg]').fill('31.2');p2.locator('.modal form[data-form=r17Hold] button[type=submit]').click()
             p2.wait_for_function("(document.getElementById('toast')?.textContent||'').includes('31.20')");ok(True,'module mode: direct weight saved')
             p2.locator('.tabbar [data-tab=home]').click();p2.locator('#screen [data-action=r17Tools]').click();p2.locator('.modal .r17-tile[data-action=r26Cal]').click();ok(p2.locator('.modal [data-r26-cal]').count()==1,'module mode: calendar overview opens')

@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory() as td:
             hs=page.evaluate("[...document.querySelectorAll('.modal .insight-chip')].map(b=>b.getBoundingClientRect().height)")
             assert hs and min(hs)>=44,hs
             close();page.evaluate("handleAction('homeLayout')")
-            hs=page.evaluate("[...document.querySelectorAll('.modal [data-action=homeOrderMove]')].map(b=>b.getBoundingClientRect().height)")
+            hs=page.evaluate("[...document.querySelectorAll('.modal [data-pd-act=homeMove]')].map(b=>b.getBoundingClientRect().height)")
             assert hs and min(hs)>=44,hs
             close()
 

@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as td:
             browser=pw.webkit.launch() if WEBKIT else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
             page=browser.new_page(viewport={'width':390,'height':844},accept_downloads=True)
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-            page.add_init_script("try{localStorage.setItem('pawdays-pd-home-more','open')}catch(e){}");page.goto(url);ev=page.evaluate;modal=lambda: page.locator('.modal')  # 11/24 home layers: tools live in 更多; keep it open for these tool flows
+            page.add_init_script("try{localStorage.setItem('pawdays-home-show:'+JSON.stringify(['guest','guest']),JSON.stringify({show:{pins:true,tasks:true,quick:true,feed:true,summary:true,shortcuts:true}}))}catch(e){}");page.goto(url);ev=page.evaluate;modal=lambda: page.locator('.modal')  # 11/24 20:10: home shows three sections by default; switch every block on for these tool flows
             ev("handleAction('addPet')");modal().locator('[name=name]').fill('假資料小麥');modal().locator('form[data-form=pet] button[type=submit]').click()
             page.wait_for_function("meta.state.pets.length===1")
             ev("close()")

@@ -55,7 +55,9 @@ with tempfile.TemporaryDirectory() as td:
                 if a in R26_VIA:
                     lead,tab=R26_VIA[a];page.evaluate("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
                 page.evaluate("close()")
-                if a in PAGES: page.locator(f'[data-tab={PAGES[a]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
+                if a in PAGES:
+                    page.locator(f'[data-tab={PAGES[a]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
+                    if a=='r17Hold': page.locator('.modal .pd-wtools [data-action=r17Hold]').click()  # 11/24 20:10: the 體重工具 tile opens the weight sheet; 抱著秤量 sits in its tools row
                 else: page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator(f'.modal .r17-tile[data-action={a}]').click()
             def clip():
                 page.wait_for_function("window.__clip.length>0");return page.evaluate("window.__clip.splice(0).at(-1)")
@@ -66,6 +68,7 @@ with tempfile.TemporaryDirectory() as td:
                 page.locator('.modal [name=name]').fill(name)
                 if birthday: page.locator('.modal [name=birthday]').fill(birthday)
                 page.locator('.modal form[data-form=pet] button[type=submit]').click()
+                page.evaluate('pdHomeShowAll()')  # 11/24 20:10: home shows three sections by default; this test uses the other blocks
                 page.wait_for_function(f"meta.state.pets.some(p=>p.name==={json.dumps(name)})")
                 return page.evaluate(f"meta.state.pets.find(p=>p.name==={json.dumps(name)}).id")
             def switch(pid):

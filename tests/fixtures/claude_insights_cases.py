@@ -223,7 +223,7 @@ with tempfile.TemporaryDirectory() as td:
 
             # 13. Home overview counts.
             page.locator('.tabbar [data-tab=home]').click()
-            page.locator('#screen>.pd-more>summary').click()  # 11/24 home layers: 今天的摘要 tiles live in 更多
+            page.evaluate('pdHomeShowAll()')  # 11/24 20:10: 今天的摘要 is off by default; switch it on
             page.locator('[data-action=insightOverview]').click()
             ov=modal().locator('[data-insight-overview]').inner_text()
             assert '健康紀錄' in ov and '6 筆' in ov and '5 筆' in ov and '4 筆' in ov and f'第一筆紀錄 {int(year)-1}-06-01' in ov,ov

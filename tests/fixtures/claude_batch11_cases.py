@@ -98,12 +98,12 @@ with tempfile.TemporaryDirectory() as td:
 
             # ③ Home order: move 快速記錄 to the top, then reset. Open-app prompt: routines due today + start walk.
             page.evaluate("meta.tab='home';render()")
-            page.locator('#screen>.pd-more>summary').click();page.wait_for_timeout(100)  # 11/24 home layers: both blocks live in 更多, which keeps their order and stays open
+            page.evaluate('pdHomeShowAll()');page.wait_for_timeout(100)  # 11/24 20:10: both blocks are off by default; switch them on
             page.evaluate("handleAction('account')");modal().locator('[data-action=homeLayout]').click()  # owner 11/24: 首頁排序 lives in settings
-            for _ in range(3): modal().locator('[data-action=homeOrderMove][data-id="quick|up"]').click()
+            modal().locator('[data-pd-act=homeMove][data-pd-id="shortcuts|up"]').click()  # 11/24 20:10: 首頁顯示與排序 replaces the old order list
             scr=page.locator('#screen').inner_text();assert scr.index('快速記錄')<scr.index('今天的摘要'),scr[:300]
             reload();scr=page.locator('#screen').inner_text();assert scr.index('快速記錄')<scr.index('今天的摘要'),'order must persist'
-            page.evaluate("handleAction('account')");modal().locator('[data-action=homeLayout]').click();modal().locator('[data-action=homeOrderReset]').click()
+            page.evaluate("handleAction('account')");modal().locator('[data-action=homeLayout]').click();modal().locator('[data-pd-act=homeReset]').click();page.evaluate('pdHomeShowAll()')
             scr=page.locator('#screen').inner_text();assert scr.index('今天的摘要')<scr.index('快速記錄')
             modal().locator('form[data-form=homeLaunch] [name=routines]').check();modal().locator('form[data-form=homeLaunch] [name=walk]').check()
             modal().locator('form[data-form=homeLaunch] button[type=submit]').click()

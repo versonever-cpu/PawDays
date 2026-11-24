@@ -12,6 +12,7 @@ with sync_playwright() as pw:
  page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>{if(window.failSave)throw Error('quota');__store[k]=v}}});window.PAWDAYS_CONFIG={}}""")
  page.add_script_tag(content=(ROOT/'app.js').read_text());ev=page.evaluate
  page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('待辦貓');page.locator('form[data-form=pet] button:not([type=button])').click()
+ page.evaluate('pdHomeShowAll()')  # 11/24 20:10: home shows three sections by default; this test uses the other blocks
  assert '0 / 0' in page.locator('.today-overview').inner_text()
  ev("""()=>{const p=currentPet();meta.state.medications.push({id:'med1',pet_id:p.id,name:'測試藥',active:true,reminder_time:'08:00',dose_times:['08:00','12:00','18:00'],repeat_kind:'daily'});meta.state.care_routines.push({id:'r1',pet_id:p.id,kind:'bath',title:'洗澡',repeat_unit:'week',repeat_every:2,anchor:'after_done',next_due_on:'2026-10-28',last_done_on:null,reminder_time:'09:00',paused:false,note:''},{id:'r2',pet_id:p.id,kind:'nail',title:'明天剪指甲',repeat_unit:'week',repeat_every:2,anchor:'after_done',next_due_on:'2026-10-30',last_done_on:null,reminder_time:'09:00',paused:false,note:''});saveGuest();render()}""")
  tasks=ev('todayTasks()');assert len(tasks)==4 and len([t for t in tasks if t['state']=='overdue'])==2,tasks

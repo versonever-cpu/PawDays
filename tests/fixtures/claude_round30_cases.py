@@ -46,7 +46,7 @@ with sync_playwright() as pw:
             ok(p.evaluate('document.documentElement.scrollWidth')<=W,f'{W} {tab}: no sideways scroll')
             ic=p.evaluate("""()=>{const a=[...document.querySelectorAll('#screen .pd-ic')];return {n:a.length,hidden:a.every(i=>i.getAttribute('aria-hidden')==='true'),kept:a.every(i=>i.textContent.trim().length>0)}}""")
             ok(ic['n']>0 and ic['hidden'] and ic['kept'],f'{W} {tab}: line icons drawn, decorative, original text kept {ic}')
-            if tab=='home':p.evaluate("document.querySelector('#screen>.pd-more').open=true")  # batch 2: 今天的摘要 now lives in 更多
+            if tab=='home':p.evaluate("pdHomeShowAll()");p.wait_for_timeout(300)  # 11/24 20:10: 今天的摘要 is off by default; switch every block on as settings would
             if tab in want:
                 gs=p.evaluate(GRID);g=[x for x in gs if x['key']==want[tab]]
                 ok(len(g)==1 and g[0]['n']>=2,f'{W} {tab}: merged group {want[tab]} present {gs}')
@@ -94,7 +94,7 @@ with sync_playwright() as pw:
         ok(mem['memorial'] and not mem['mcShown'] and mem['afterHero'] and 'heading' in mem['first'],f'{W}: memorial mode opens with the heading, no daily shortcuts, toolbox after the profile {mem}')
         p.evaluate("(()=>{const pet=currentPet();delete pet.profile_details.stopped_on;render()})()")
         # ---- owner 11/24 (3rd round) checklist ----
-        p.evaluate("meta.tab='home';render()");p.wait_for_timeout(400)
+        p.evaluate("meta.tab='home';pdHomeShowAll()");p.wait_for_timeout(400)
         hm=p.evaluate("""(()=>{const s=document.getElementById('screen'),vis=a=>[...s.querySelectorAll('[data-action='+a+']')].some(b=>b.offsetParent);
           const g=s.querySelector('[data-pd-group=home-today]');return {layout:vis('homeLayout'),voice:vis('voiceManage'),tc:vis('temporaryCareOpen'),tracker:vis('trackerSettings'),
           overviewInGroup:!!g?.querySelector('[data-action=insightOverview]')?.offsetParent,rec:!!s.querySelector('.daily-shortcuts>[data-action=recordRecommendations]')?.offsetParent,
@@ -204,31 +204,34 @@ with sync_playwright() as pw:
         ok(ac['rows']==3 and all(j<=0 for j in ac['joins']) and ac['chev'],f'{W}: backup actions read as one grouped list with › {ac}')
         p.evaluate('close()')
         # ---- batch 2 (11/24 round 1): home in four layers, 「＋記一筆」, floating save notice, dirty guard after prefill
-        p.evaluate("try{localStorage.removeItem('pawdays-pd-home-more');localStorage.removeItem('pawdays-pd-home-feed')}catch(e){};meta.tab='home';render()");p.wait_for_timeout(400)
+        p.evaluate("try{localStorage.removeItem('pawdays-pd-home-feed')}catch(e){};meta.tab='home';pdHomeShowAll()");p.wait_for_timeout(400)
         L=p.evaluate("""(()=>{const s=document.getElementById('screen'),kids=[...s.children],ix=sel=>kids.findIndex(c=>c.matches(sel));
           const v=e=>!!e&&(e.checkVisibility?e.checkVisibility():e.getClientRects().length>0);const tb=document.querySelector('.tabbar').getBoundingClientRect();
           const hero=document.querySelector('.pd-compact .hero'),em=document.querySelector('.pd-compact [data-action=emergencySheet]');
           const st=[...document.querySelectorAll('[data-pd-status] .pd-stat')];const grid=document.querySelector('.daily-observations>.observation-grid');
           const cards=[...grid.children].filter(v).map(c=>c.getBoundingClientRect());
-          return {order:[ix('.pet-overview.pd-compact'),ix('.today-tasks,.pd-today-card'),ix('.daily-observations'),ix('.pd-feed'),ix('.pd-more')],last:kids.at(-1).matches('.pd-note,.pd-snack'),
+          return {order:[ix('.pet-overview.pd-compact'),ix('.today-tasks,.pd-today-card'),ix('.daily-observations'),ix('.pd-feed')],last:kids.filter(v).at(-1).matches('.pd-note,.pd-snack'),
            heroH:Math.round(hero.getBoundingClientRect().height),emergency:v(em)&&em.getBoundingClientRect().bottom<tb.top,emH:Math.round(em.getBoundingClientRect().height),
            stat:st.map(b=>b.querySelector('.pd-stat-k').lastChild.textContent.trim()),statMin:Math.min(...st.map(b=>b.getBoundingClientRect().height)),statLabels:st.every(b=>b.getAttribute('aria-label')),
-           cards:cards.length,cols:new Set(cards.map(r=>Math.round(r.left))).size,rows:new Set(cards.map(r=>Math.round(r.top))).size,weight4:grid.lastElementChild.matches('[data-pd-weight-tile]'),
-           groomInGrid:!!grid.querySelector('[data-action=groomingMenu]'),moreClosed:!document.querySelector('#screen>.pd-more').open,
+           cards:cards.length,cols:new Set(cards.map(r=>Math.round(r.left))).size,rows:new Set(cards.map(r=>Math.round(r.top))).size,groom4:grid.lastElementChild.matches('[data-action=groomingMenu]'),statOnPage:!!s.querySelector('[data-pd-status]'),
            hiddenHeads:[...document.querySelectorAll('#screen .section-row')].filter(v).map(r=>r.textContent.trim().slice(0,6)),
            actions:[...new Set([...s.querySelectorAll('[data-action]')].map(b=>b.dataset.action))]}})()""")
-        ok(L['order']==sorted(L['order']) and min(L['order'])>=0 and L['last'],f'{W}: home reads pet card → 今日照護 → 今日快記 → 近期動態 → 更多, note last {L["order"]}')
+        ok(L['order']==sorted(L['order']) and min(L['order'])>=0 and L['last'],f'{W}: home reads pet card → 今日待辦 → 今日快記 → 近期動態 when all are switched on, note last {L["order"]}')
         ok(L['heroH']<=(150 if W>=380 else 190) and L['emergency'] and L['emH']>=44,f'{W}: compact pet card, 緊急／走失 visible on the first screen and at least 44px {L["heroH"]} {L["emergency"]}')
-        ok(L['stat']==['飲食','喝水','排泄','體重'] and L['statMin']>=44 and L['statLabels'],f'{W}: four status cells with spoken labels {L["stat"]} {L["statMin"]}')
-        ok(L['cards']==4 and L['cols']==2 and L['rows']==2 and L['weight4'] and not L['groomInGrid'],f'{W}: 今日快記 is a 2×2 with 體重 fourth; 梳理 moved out {L}')
-        ok(L['moreClosed'] and not L['hiddenHeads'],f'{W}: the rest waits in a closed 更多; no loose section headings on the page {L["hiddenHeads"]}')
-        need={'avatarMenu','petProfile','emergencySheet','observationGroup','dailyReminder','groomingMenu','quickWeight','addDiary','addActivity','fundExpense','recordRecommendations','addRoutine'}
+        ok(not L['statOnPage'],f'{W}: 今日待辦 no longer carries the 飲食／喝水／排泄／體重 row')
+        p.locator('#screen .today-tasks [data-pd-act=careAdd],#screen .pd-today-card [data-pd-act=careAdd]').first.click();p.wait_for_timeout(300)
+        st=p.evaluate("(()=>{const st=[...document.querySelectorAll('.modal [data-pd-status] .pd-stat')];return {k:st.map(b=>b.querySelector('.pd-stat-k').lastChild.textContent.trim()),min:Math.min(...st.map(b=>b.getBoundingClientRect().height)),labels:st.every(b=>b.getAttribute('aria-label')),routine:!!document.querySelector('.modal [data-action=addRoutine]')}})()")
+        ok(st['k']==['飲食','喝水','排泄','體重'] and st['min']>=44 and st['labels'] and st['routine'],f'{W}: 新增照護 offers the four quick records with spoken labels, then 例行照護 {st}')
+        p.evaluate('close()');p.wait_for_timeout(150)
+        ok(L['cards']==4 and L['cols']==2 and L['rows']==2 and L['groom4'],f'{W}: 今日快記 is a 2×2 with 梳理｜美容 fourth {L}')
+        ok(L['hiddenHeads']==['快速記錄'],f'{W}: only the 快速記錄 heading shows; 今日快記／今天的摘要 headings stay tidy {L["hiddenHeads"]}')
+        need={'avatarMenu','petProfile','emergencySheet','observationGroup','dailyReminder','groomingMenu','quickWeight','addDiary','addActivity','fundExpense','recordRecommendations'}  # 新增照護 (addRoutine) now opens from the chooser above
         ok(need<=set(L['actions']),f'{W}: every home entry still on the page {sorted(need-set(L["actions"]))}')
-        p.locator('#screen>.pd-more>summary').click();p.wait_for_timeout(200)
-        ok(p.locator('.daily-shortcuts [data-action=quickWeight]').is_visible() and p.locator('.pd-more [data-action=groomingMenu]').is_visible(),f'{W}: 更多 opens to 快速記錄 and 梳理')
+        ok(p.locator('.daily-shortcuts [data-action=quickWeight]').is_visible() and p.locator('.daily-observations [data-action=groomingMenu]').is_visible(),f'{W}: switched-on blocks show 快速記錄 and 梳理')
+        
         p.evaluate('render()');p.wait_for_timeout(300)
-        ok(p.evaluate("document.querySelector('#screen>.pd-more').open"),f'{W}: 更多 stays open after a re-render')
-        p.locator('#screen>.pd-more>summary').click();p.wait_for_timeout(150)
+        ok(p.locator('#screen>.pd-feed').is_visible() and p.locator('#screen>.daily-shortcuts').is_visible(),f'{W}: switched-on blocks stay after a re-render')
+        
         p.locator('.pd-feed [data-pd-feed=memory]').click();p.wait_for_timeout(150)
         fd=p.evaluate("[...document.querySelectorAll('.pd-feed [data-pd-feed]')].map(b=>b.getAttribute('aria-pressed')).join()+'|'+document.querySelector('.pd-feed-body').dataset.view")
         ok(fd=='false,true|memory',f'{W}: 近期動態 switches to 回憶 {fd}')
@@ -298,7 +301,7 @@ with sync_playwright() as pw:
             p.evaluate(f"meta.tab='{tab}';render()");p.wait_for_timeout(350)
             m=p.evaluate(LAST)
             ok(not m['hidden'] and not m['tucked'] and not m['hit'],f'{W}: {tab} scrolled to the end keeps every control clear of 「＋記一筆」 {m}')
-        p.evaluate("meta.tab='health';render()");p.wait_for_timeout(700)  # a tab's own scroll restore in the first 0.6 s is ignored
+        p.evaluate("meta.tab='health';render()");p.wait_for_timeout(1500)  # a tab's own scroll restore in the first 0.6 s is ignored; a late re-render (seen at 320 under load) settles first
         tk=[]
         for y in (0,420,260):
             p.evaluate(f"document.getElementById('screen').scrollTop={y}");p.wait_for_timeout(160)
@@ -338,6 +341,68 @@ with sync_playwright() as pw:
         p.locator('.modal [data-action=copyCareHandoff]').click();p.wait_for_timeout(300)
         ok(p.locator('.modal #care-handoff-text').count()==1 and not errs,f'{W}: 複製文字 without a clipboard keeps the sheet and the text {errs}')
         p.evaluate('close()');p.wait_for_timeout(200)
+        # ---- round 1 batch 4 (owner 11/24 20:10) — A: three-section home; B: 首頁顯示與排序; C: one weight sheet
+        p.evaluate("""(()=>{close();localStorage.removeItem('pawdays-home-show:'+b11Scope());const pet=currentPet(),d=r17Read();r17PetData(d,pet).pins=[{id:'r30pin',text:'假備忘：對雞肉過敏'}];r17Save(d);
+          meta.state.health_records.push({id:'r30v0000-0000-4000-8000-000000000001',pet_id:pet.id,kind:'vet',occurred_on:localDate(),next_visit_at:new Date(Date.now()+3*86400000).toISOString(),value:null,note:'假回診',created_at:new Date().toISOString()});saveGuest();
+          meta.tab='home';render();document.getElementById('screen').scrollTop=0})()""");p.wait_for_timeout(500)
+        HOME="""(()=>{const s=document.getElementById('screen'),v=e=>!!e&&(e.checkVisibility?e.checkVisibility():e.getClientRects().length>0),kids=[...s.children].filter(v);
+          const name=c=>c.matches('.heading')?'heading':c.matches('[data-r17-home-pins]')?'pins':c.matches('.visit-card')?'visit':c.matches('.pet-overview')?'pet':c.matches('.today-tasks,.pd-today-card')?'tasks':c.matches('.daily-observations')?'quick':c.matches('.pd-feed')?'feed':c.matches('.daily-shortcuts')?'shortcuts':c.matches('[data-pd-group=home-today]')?'summary':c.matches('.pd-note')?'note':c.matches('.section-row')?'row':'other:'+c.className;
+          const f=document.getElementById('pd-fab').getBoundingClientRect(),hit=[...s.querySelectorAll('.task-more,[data-action=medReminders],[data-pd-act=careAdd]')].filter(v).filter(b=>{const r=b.getBoundingClientRect();return r.width&&r.right>f.left&&r.left<f.right&&r.bottom>f.top&&r.top<f.bottom}).map(b=>b.textContent.trim().slice(0,8));
+          return {order:kids.map(name),status:!!s.querySelector('.today-tasks [data-pd-status],.pd-today-card [data-pd-status]'),hit,care:!!s.querySelector('[data-pd-act=careAdd]')}})()"""
+        H=p.evaluate(HOME)
+        ok(H['order'][:5]==['pins','visit','heading','pet','tasks'] and set(H['order'][5:])<={'note','other:pd-home-off'},f'{W}: home by default: 釘選備忘＋下次回診 (top, as since 11/17) → 名片 → 今日待辦, nothing else {H["order"]}')
+        ok(not H['status'] and H['care'],f'{W}: 今日待辦 has no status row; 「＋新增照護」 is there {H}')
+        ok(not H['hit'],f'{W}: at rest 用藥提醒 and ＋新增照護 are not under 「＋記一筆」 {H["hit"]}')
+        ok(p.evaluate("!!document.querySelector('#screen .pd-home-off .daily-observations') && !!document.querySelector('#screen .pd-home-off [data-pd-group=home-today]')"),f'{W}: hidden blocks are kept, only not shown')
+        p.locator('#screen [data-pd-act=careAdd]').first.click();p.wait_for_timeout(300)
+        p.locator('.modal [data-pd-stat=weight]').click();p.wait_for_timeout(300)
+        ok(p.locator('.modal form[data-form=quickWeight]').count()==1 and p.locator('.modal .pd-wtools [data-action]').count()==3,f'{W}: 新增照護 → 體重 opens the one weight sheet with its tools')
+        p.evaluate('close()');p.locator('#screen [data-pd-act=careAdd]').first.click();p.wait_for_timeout(300)
+        p.locator('.modal [data-action=addRoutine]').click();p.wait_for_timeout(300)
+        ok(p.locator('.modal form[data-form=routine]').count()==1,f'{W}: 新增照護 → 例行照護 opens the routine form')
+        p.evaluate('close()');p.wait_for_timeout(150)
+        if p.locator('.modal [data-action=discardDraft]').count():p.locator('.modal [data-action=discardDraft]').click()
+        # B: settings
+        p.evaluate("handleAction('account')");p.wait_for_timeout(300)
+        ok(p.evaluate("(()=>{const t=document.querySelector('.modal [data-pd-acct-tools]');return !!t&&['mcNext','mcTodayLog','mcAllPets','r17Tools','insightOverview'].every(a=>t.querySelector('[data-action='+a+']'))})()"),f'{W}: with 今天的摘要 hidden its tools sit in 設定')
+        p.locator('.modal [data-pd-home-layout]').click();p.wait_for_timeout(300)
+        S=p.evaluate("""(()=>{const li=[...document.querySelectorAll('.modal .pd-home-order>li')];return {rows:li.map(l=>l.dataset.pdHs||'lock'),on:li.filter(l=>l.querySelector('input:checked')).map(l=>l.dataset.pdHs),
+          sw:li.every(l=>!l.dataset.pdHs||l.querySelector('input[type=checkbox][role=switch]')),min:Math.min(...[...document.querySelectorAll('.modal .pd-home-order button,.modal .pd-home-order label')].map(b=>b.getBoundingClientRect().height)),
+          old:!!document.querySelector('.modal [data-home-order]'),launch:!!document.querySelector('.modal form[data-form=homeLaunch]'),fits:document.querySelector('.modal').scrollWidth<=document.querySelector('.modal').clientWidth+1}})()""")
+        ok(S['rows']==['pins','lock','tasks','quick','feed','summary','shortcuts'] and S['on']==['pins','tasks'] and S['sw'],f'{W}: 首頁顯示項目與排序: pinned strip, locked pet card, five blocks; defaults on are pins and 今日待辦 {S}')
+        ok(S['min']>=44 and not S['old'] and S['launch'] and S['fits'],f'{W}: switches and ↑↓ are at least 44px; the open-app prompt stays {S}')
+        p.locator('.modal [data-pd-home-show=quick]').click();p.wait_for_timeout(300)
+        p.locator('.modal [data-pd-id="quick|up"]').click();p.wait_for_timeout(300)
+        ok(str(p.evaluate("document.activeElement?.dataset.pdId")).startswith('quick|'),f'{W}: focus stays on the moved row')
+        p.locator('.modal [data-pd-home-show=pins]').click();p.wait_for_timeout(300)
+        H=p.evaluate(HOME)
+        ok(H['order'][:4]==['heading','pet','quick','tasks'],f'{W}: 今日快記 switched on and moved above 今日待辦; pins switched off {H["order"]}')
+        p.evaluate('close()');p.reload();p.wait_for_timeout(900)
+        H=p.evaluate(HOME)
+        ok(H['order'][:4]==['heading','pet','quick','tasks'],f'{W}: the home settings survive a reload {H["order"]}')
+        ok(p.evaluate("(()=>{const v=JSON.parse(localStorage.getItem('pawdays-home-show:'+b11Scope()));return v.show.quick===true&&v.show.pins===false&&v.order[0]==='quick'})()"),f'{W}: saved per account scope in pawdays-home-show')
+        p.evaluate("handleAction('homeLayout')");p.wait_for_timeout(300);p.locator('.modal [data-pd-act=homeReset]').click();p.wait_for_timeout(300)
+        H=p.evaluate(HOME)
+        ok(H['order'][:5]==['pins','visit','heading','pet','tasks'] and 'quick' not in H['order'],f'{W}: reset brings back the three sections {H["order"]}')
+        ok(p.locator('.modal [data-pd-home-show=quick]').is_checked()==False and p.locator('.modal').count()==1,f'{W}: the settings sheet stays open and shows the reset')
+        p.evaluate('close()')
+        # C: every weight entry opens the same sheet
+        p.locator('#pd-fab').click();p.wait_for_timeout(300);p.locator('.modal [data-pd-act=quickWeight]').click();p.wait_for_timeout(300)
+        ok(p.locator('.modal form[data-form=quickWeight]').count()==1 and p.locator('.modal .pd-wtools [data-action]').count()==3,f'{W}: 記一筆 → 體重 has the weight tools row')
+        p.evaluate("close();meta.tab='health';render()");p.wait_for_timeout(400)
+        p.locator('#screen [data-action=r17Hold]').first.click();p.wait_for_timeout(300)
+        wt=p.evaluate("[...document.querySelectorAll('.modal .pd-wtools [data-action]')].map(b=>b.dataset.action)")
+        ok(p.locator('.modal form[data-form=quickWeight]').count()==1 and wt==['r17Hold','r17Target','weightAxis'],f'{W}: health 體重工具 opens the same weight sheet; tools 抱著秤量／目標／圖表界線 {wt}')
+        ok(p.evaluate("(()=>{const r=[...document.querySelectorAll('.modal .pd-wtools .button')].map(b=>b.getBoundingClientRect());return r.every(x=>x.height>=44)&&document.querySelector('.modal').scrollWidth<=document.querySelector('.modal').clientWidth+1})()"),f'{W}: tool buttons are 44px and fit')
+        p.locator('.modal [name=weight_value]').fill('4.4');p.locator('.modal .pd-wtools [data-action=r17Target]').click();p.wait_for_timeout(300)
+        ok(p.locator('.modal [name=weight_value]').input_value()=='4.4',f'{W}: a typed weight is never dropped by opening a tool')
+        p.locator('.modal [name=weight_value]').fill('');p.locator('.modal .pd-wtools [data-action=r17Target]').click();p.wait_for_timeout(300)
+        ok(p.locator('.modal form[data-form=quickWeight]').count()==0 and p.locator('.modal').count()==1,f'{W}: 目標體重 opens from the weight sheet')
+        p.evaluate("close();handleAction('quickWeight')");p.wait_for_timeout(300);p.locator('.modal .pd-wtools [data-action=r17Hold]').click();p.wait_for_timeout(300)
+        ok(p.locator('.modal form[data-form=quickWeight]').count()==0 and p.locator('.modal [data-r17-sheet]').count()==1,f'{W}: 抱著秤量 opens from the weight sheet')
+        p.evaluate("close();handleAction('quickWeight')");p.wait_for_timeout(300);p.locator('.modal .pd-wtools [data-action=weightAxis]').click();p.wait_for_timeout(300)
+        ok(p.locator('.modal form[data-form=quickWeight]').count()==0 and p.locator('.modal').count()==1,f'{W}: 圖表界線 opens from the weight sheet')
+        p.evaluate("close();meta.tab='home';render()");p.wait_for_timeout(300)
         ok(not errs,f'{W}: no page errors {errs}')
         ctx.close()
     b.close()
