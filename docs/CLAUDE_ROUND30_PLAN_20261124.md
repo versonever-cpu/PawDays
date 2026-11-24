@@ -1,0 +1,139 @@
+# Claude 本輪 30 項與首頁重排規格（2026-11-24；每批開工前先在 AGENT_WORKBOARD 登記精確鎖）
+
+## A. 排版改良修正（8）
+1. 統一按鈕系統：高度、圓角、主要／次要／文字連結三層（背景進行中）
+2. 首頁四層：縮小毛孩卡、今日照護面板、今日快記 2×2、近期動態
+3. 「＋記一筆」浮動按鈕與底部選單；有表單開著時隱藏
+4. 儲存提示改成浮在分頁列上方、5 秒可復原；移除首頁佔位的復原橫幅
+5. 頁首與卡片標題列：標題靠左、動作靠右、垂直置中
+6. 卡片內距與段落間距統一用 8／12／16
+7. 320px 窄螢幕：中文標籤不斷成一字一行、按鈕不溢出
+8. 深色模式加 20 種配色下的對比與邊框一致
+
+## B. 既有按鈕、欄位、開關審核（8）
+9. 全站可點元素至少 44px，列出不合格清單並修正
+10. 每個表單或底部選單只有一個主要按鈕，儲存鍵固定在最下方
+11. 防呆只在欄位真的被改過時才問「放棄修改」
+12. 小工具分層：各頁只露出 2～3 個高頻工具，其餘收進「更多工具」（原第 12 項的活動取消防誤觸已由 Codex 完成 `4dc7a7b`）
+13. 必填與選填的標示一致；錯誤訊息出現在欄位旁邊
+14. 數字欄位（體重、金額）一律叫出數字鍵盤；快捷鍵只作輔助
+15. 開關與核取方塊：標籤可點、狀態文字清楚、螢幕閱讀器讀得到
+16. 系統提示文案改口語（晶片未填、超過餘額、本機儲存）
+
+## C. 新功能（7）
+17. 看診摘要：7／30 天，複製文字、下載 PNG、分享；附「不提供醫療判斷」聲明
+18. 異常快記：時間戳＋症狀標籤＋照片／備註（放進＋記一筆）
+19. 「帶入上次」：例行照護、用藥、基金表單
+20. 基金「最近」和「常用」合成同一排快選
+21. 照護交接卡：複製文字與分享
+22. 活動完成時可順手勾排便／尿尿，寫進日常觀察
+23. 本機備份還原延伸：現有 `restoreGuestArchive` 只能還原到空環境，要改成可合併到已有資料（先預覽、先自動備份、只合併不刪除、50 MB 上限）
+
+## D. 全功能驗證（7）
+24. 113 個回歸測試加新增檢查，每次推送前都全部通過
+25. 5 個分頁加主要表單，在 390 與 320 寬做前後截圖比對
+26. 可點元素逐一點擊巡檢：不能有錯誤、不能有開了關不掉的視窗
+27. 切換多隻毛孩後，各頁狀態有正確重置
+28. 備份匯出→還原往返測試：筆數與照片數量一致
+29. 鍵盤與螢幕閱讀器基本檢查（標籤、焦點順序、狀態公告）
+30. 用新版重錄全功能示範影片，加場景時間軸與未驗證清單
+
+> 每項：假資料實測、本機回歸、只推 develop、交接寫進留言板。雲端兩帳號權限、iPhone 實機與 Safari、正式站部署都不在本輪的驗證範圍。
+
+---
+
+## 首頁重排與看診摘要規格（站長 11/24 17:2x 已拍板：底部維持 5 頁、合併今日快記＋「＋記一筆」浮動按鈕、下一個功能做看診摘要）
+
+整合 Perplexity 首頁藍圖與其他 AI 建議，並依 PawDays 現有功能和安全原則調整。站長已決定：
+- 底部維持 5 個分頁。
+- 首頁合併成「今日快記」，並加「＋記一筆」浮動按鈕。
+- 下一個大功能做「看診摘要一鍵匯出」。
+
+## 一、首頁四層結構（390×844 首屏完成大部分每日操作）
+
+| 層 | 內容 | 對應現有功能 |
+|---|---|---|
+| 頂部列（不固定，52px） | 左：問候語「慢慢記，慢慢愛」。右：毛孩切換膠囊（頭像＋名字＋▼，開啟管理毛孩）、設定齒輪 | 切換毛孩、帳號與資料安全 |
+| 1 緊湊毛孩卡（約 110px） | 64px 頭像。名字＋性別／結紮。品種・年齡。「相伴 N 天」小膠囊。右側：「緊急／走失」紅色小膠囊、編輯鉛筆 | 現有毛孩卡（縮小，資訊不刪） |
+| 2 今日照護面板（約 130px） | 上：待辦橫滑卡（藥、例行照護，右側一鍵完成；全部完成時顯示「今天的照護都完成了」）。下：4 格今日狀態：飲食／喝水／排泄／體重，未記錄時顯示灰字「＋記錄」 | 今日待辦＋今天的摘要＋日常觀察的最後一筆 |
+| 3 今日快記 2×2 | 飲食補給、排泄、精神與異常、體重。每格顯示最後一筆時間，右上「＋」開啟原本的表單 | 日常觀察 4 卡＋快速記錄體重（梳理、日記、支出、玩耍移到浮動按鈕） |
+| 4 近期動態 | 分段切換「本週健康｜回憶」。健康：7 天體重小折線＋下次例行照護日期。回憶：最近一則日記卡 | 體重趨勢、例行照護、日記 |
+
+其他首頁區塊（所有毛孩、照護工具箱、紀錄總覽、常用推薦）收進第 4 層下方的「更多」摺疊區；資料與入口都不刪。
+
+## 二、全域互動
+
+- **＋記一筆浮動按鈕**：56px 綠色圓鈕，位於分頁列上方 16px、靠右，取代回頂端箭頭（回頂端改為點目前的分頁）。點開是底部選單，不用扇形：拍照／異常快記、體重、日記、支出、開始玩耍計時、梳理、用藥打卡。有開啟的表單時，浮動按鈕會隱藏。
+- **儲存提示**：改成分頁列上方的浮動提示「✓ 喝水已記錄・復原」，不推擠版面；顯示 5 秒（給復原按鈕足夠時間），螢幕閱讀器會讀出；同時移除首頁那條佔位的復原橫幅。
+- **防呆提示**：例行照護等表單只有在欄位真的被改過時，關閉才問「放棄修改」；沒改就直接關閉。
+- **活動計時**：計時超過 1 分鐘後按「取消本次計時」需要再確認一次。
+
+## 三、看診摘要一鍵匯出（純本機，不做診斷）
+
+- **入口**：健康頁「看診準備包」頂部的「產生看診摘要」。
+- **期間**：7 天／30 天。
+- **內容**：基本資料、晶片號碼、過敏與注意事項、期間內體重變化、日常觀察異常（嘔吐、排泄、精神）的次數與時間、用藥打卡紀錄、疫苗／回診、站長自填的「想問獸醫的事」。
+- **輸出**：複製文字、下載 PNG 圖片，以及支援的裝置上可用系統分享。只顯示使用者自己輸入的紀錄，固定附註「本摘要僅整理飼主紀錄，不提供醫療判斷」。
+
+## 四、不採用或延後（原因）
+
+- 人齡換算、品種理想體重區間：沒有統一的醫學標準，容易被當成健康判斷，所以不做。
+- 震動回饋：iPhone Safari 不支援網頁震動，所以不做。
+- 長按頭像開啟走失卡：只當作額外捷徑，可見的「緊急／走失」按鈕保留（無障礙需要）。
+- 家庭共享、推播：需要雲端兩帳號權限實測與站長核准，延後。
+- 備份匯入還原：列為下一個資料安全項目，要先定好覆蓋／合併規則。
+- 處方單拍照辨識：不做（醫療資料辨識有誤判風險）。
+
+## 五、整合版建議的增補（第二份回饋）
+
+已涵蓋在上面的：今日快記、浮動提示、防呆條件、看診摘要、異常快記（放進＋記一筆）、首頁與待辦共用打卡狀態。
+
+**新增的小修整（第 4 步）**
+- 基金：超過餘額時其實已經記帳成功（餘額會變負數），只把提示文案改清楚，例如「已記下這筆支出，基金餘額為 −NT$350」，旁邊放「＋存入」。
+- 基金：「最近」和「常用」合成同一排快選，點一下就帶入分類、金額與備註。
+- 例行照護、用藥、基金表單：頂部加「帶入上次」。
+- 體重只有 1 筆時，圖表改成提示「再記 1 筆就能看到變化」。
+- 晶片等緊急欄位沒填時，提示改口語，並附「前往補填」直接跳到編輯毛孩檔案的對應欄位。
+- 照護交接卡：加「複製文字」與「分享」。
+- 活動完成時可順手勾「有排便／尿尿」（寫進日常觀察）。
+- 匯出入口集中到「資料與備份」，分成「分享用（文字／CSV）」與「完整備份（ZIP）」。
+- 檢查切換毛孩時，各頁篩選與暫存狀態都有正確重置。
+
+**備份匯入還原（第 5 步，資料安全）**
+- 只在本機試用模式還原，不會自動寫進雲端帳號。
+- 還原前顯示預覽（每類幾筆、照片幾張），並先自動下載一份目前資料的備份。
+- 預設「合併」：同一筆紀錄保留較新的，不刪除現有資料。
+- 會檢查檔案格式與大小上限（50 MB），格式不對就拒絕，不會改到任何資料。
+
+## 六、執行順序
+
+1. 按鈕與排版系統更新（進行中）。
+2. 首頁四層、浮動按鈕、浮動提示、防呆只在有變更時出現、計時取消確認。
+3. 看診摘要匯出。
+4. 小修整（上面清單）。
+5. 備份匯入還原（本機、預覽、先自動備份、只合併不刪除）。
+6. 每一步都要通過全部回歸測試和新增檢查才推 develop；全部完成後重錄示範影片給站長。
+
+---
+
+## 唯讀稽核結果（develop `3381c49`，假資料，訪客模式）
+
+- #11 Dirty-guard false positives (closing untouched asks 放棄修改): groomingDiary, moodDiary, fund insightRepeatExpense (11 occurrences). Cause: sheet._initial snapshot taken in openModal before prefill. Fix: re-snapshot `sheet._initial=modalDraftSnapshot(sheet)` after prefill. addRoutine untouched = clean.
+- #12 walkReset 「取消本次計時」 wipes immediately with no confirm or undo. Fix: if walkElapsed()>=60, show a toast with 5s 復原 that restores {walkSeconds, activeWalk, draft}.
+- #14 fund.amount and insightBudget.budget are type=number (accepts e, changes on wheel) → change to text+inputmode. Money inputmode is mixed (numeric: fund.amount, r18Add.price, fcGoal.amount; decimal: ftAdd.amount, r22Claim.*) → unify.
+- #16 Copy rewrites (use as given):
+  - 晶片: 還沒填晶片號碼、常去的醫院或緊急聯絡人；補齊後，走失或急診時更快派上用場。［前往補填］
+  - Over balance: 已記下這筆支出，基金目前是 −NT$X。［＋存入］
+  - Local mode: 📱 資料只存在這支手機；清除瀏覽器資料會一起不見，記得定期備份
+  - Photo/IndexedDB: 照片只存在這支手機的瀏覽器裡，清除網站資料會一起不見；做「完整備份（ZIP）」就能連照片一起存下來。
+  - Old template currency: 舊的固定支出沒有記錄幣別，所以先暫停自動記帳；原本的設定都還在。重新建立一筆並選好幣別就能恢復。
+  - Reconciled-only: 這頁只算已確認幣別、跟目前顯示幣別相同的紀錄；還沒確認的舊帳不算在內，可到「原幣別帳本」逐筆確認。
+  - Restore blocked: 這支手機已經有 PawDays 資料，為了不覆蓋，只能還原到全新環境；請先備份目前資料，不要清除。
+  - v42 approval: 雲端帳號暫時還不能存這個欄位，這次沒有保存；本機試用可以正常使用。
+  - Copy fallback (5 variants): 這個瀏覽器無法自動複製，請長按文字自行複製。
+  - Supabase config dev msg: 雲端登入暫時無法使用，可以先用本機試用
+- #20 Fund: sheet has 帶入上一筆支出 + insightAmount chips + 最近 notes row; 常用 templates (ftManage) only on screen; screen tile insightRepeatExpense duplicates 帶入上一筆. Fix: single 快選 row in sheet (templates first, then recent notes); remove the duplicate tile or fix its baseline.
+- #22 walkSave → saveCurrentWalk() saves silently. After save, offer 順手記錄排便／尿尿 chips → handleAction('observationGroup','elimination') with the walk's ended_at. Never auto-create.
+- #26 sweep_all_buttons PASS (909 controls); 192 sheets opened; 0 errors, 0 stuck modals.
+- #27 changePet blocked while timer runs (safe). weightRange and fold state are not per pet (fold key is tab+title). Fund 本週總覽／本月統計 after switching to 阿黃 still shows 小白 rows: check whether this is the 合併儲蓄 per-pet breakdown (likely by design).
+- #28 Restore already exists: restoreGuestArchive/inspectGuestArchive restore guest mode into an empty local environment only. Manifest records.json {schema:'pawdays-v2-full-backup', version 1–9}, plus archive v5, groups v6, documents v7, preferences v8, custom_trackers v9; photos/*, documents/*. Limits: records ≤2 MB, photo ≤5 MB, document ≤10 MB, total ≤52 MB. Encrypted variant: AES-256-GCM, PBKDF2 600k. Gap: r17/r18 tool data (醫院電話、釘選備忘、出門清單、目標體重、願望清單、尺寸、每日花費…) is not in the ZIP. → Round item #23 = merge into a non-empty local environment + include r17/r18 data. AGENTS.md "no import capability" is outdated (fix in a docs PR, owner-visible).
