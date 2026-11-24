@@ -85,12 +85,19 @@ with tempfile.TemporaryDirectory() as td:
                 if a in R26_VIA:
                     lead,tab=R26_VIA[a];state("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
                 state("close()");page.locator('[data-tab=walk]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
-            # A1 edit buttons become pencil icons (activity list, supplies list), same accessible name
-            page.locator('[data-tab=walk]').first.click();ic=page.locator('#screen [data-r23-icon]')
-            ok(ic.count()>=1 and ic.first.inner_text().strip()=='✏️' and ic.first.get_attribute('aria-label')=='編輯','A1 activity “編輯” is a pencil icon: '+str(ic.count()))
+            # A1 edit buttons retain their names and show the current line icon.
+            page.locator('[data-tab=walk]').first.click()
+            ic=page.locator('#screen [data-r23-icon].pd-edit').first
+            ic.wait_for()
+            has_mask=ic.evaluate("""button=>{
+              const icon=getComputedStyle(button,'::before');
+              return [icon.maskImage,icon.webkitMaskImage].some(value=>value&&value!=='none');
+            }""")
+            ok(has_mask and ic.get_attribute('aria-label')=='編輯','A1 activity “編輯” shows the line pencil and keeps its accessible name')
             ok(state("[...document.querySelectorAll('#screen button')].filter(b=>b.offsetParent&&b.textContent.trim()==='編輯').length")==0,'A1 no plain “編輯” text buttons left on Activity')
-            ok(ic.first.bounding_box()['height']>=44 and ic.first.bounding_box()['width']>=44,'A1 icon button is at least 44×44')
-            ic.first.click();page.wait_for_selector('.modal form');ok(M.count()==1,'A1 the icon still opens the editor');state("close()")
+            box=ic.bounding_box()
+            ok(box['height']>=44 and box['width']>=44,'A1 icon button is at least 44×44')
+            ic.click();page.wait_for_selector('.modal form');ok(M.count()==1,'A1 the icon still opens the editor');state("close()")
             state("handleAction('supplyAdd')");M.locator('form[data-form=supply] [name=name]').fill('假資料飼料');submit('supply');page.wait_for_selector('.modal .sup-item')
             ok(M.locator('.sup-item [data-action=supplyEdit][data-r23-icon]').count()==1,'A1 supplies “編輯” link is an icon too');state("close()")
             # A2 one frame: a details whose summary draws its own frame loses the outer frame
