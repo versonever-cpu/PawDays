@@ -40,14 +40,18 @@ with sync_playwright() as pw:
     # Cloud account: nothing from guest groups is visible or usable.
     ev("()=>{meta.mode='cloud';meta.user={id:'u1',email:'a@example.invalid'};meta.cloudStatus='ready';render()}")
     assert p.locator('.home-groups').count()==0 and ev("()=>readGroupWalk('g1')") is None
-    for a in ['petGroupRecord','petGroupEdit','petGroupDelete','petGroupWalk','groupWalkSave','groupWalkCancel','groupObsKind']:
+    for a in ['petGroupRecord','petGroupEdit','petGroupDelete','petGroupWalk','groupWalkSave','groupWalkCancel','confirmGroupWalkCancel','groupObsKind']:
         assert '尚未開通' in act(a,'g1','stool'),a
     assert ev("()=>__store[PET_GROUP_KEY]")  # guest groups untouched, not migrated
     assert not any(k.startswith('pawdays-group-activity:["cloud"') for k in ev("()=>Object.keys(__store)"))
     print('ok   cloud account sees no guest group/timer, every group action refused, nothing copied to the account')
     ev("()=>{meta.mode='guest';meta.user=null;render()}")
     assert p.locator('.home-groups [data-group-timer=g1]').count()==1
-    act('groupWalkCancel')
+    p.locator('.home-groups [data-action=petGroupWalk]').click()
+    p.locator('.modal [data-action=groupWalkCancel]').click()
+    assert p.locator('.home-groups [data-group-timer=g1]').count()==1
+    p.locator('.modal [data-action=confirmGroupWalkCancel]').click()
+    assert p.locator('.home-groups [data-group-timer=g1]').count()==0
     print('ok   back in guest mode the same groups and timer return')
     # Real pet deletion flow drops the pet from the group; group stays but cannot record.
     ev("()=>{close();openModal('editPet','p2')}");p.locator('[data-action=deletePetStart]').click()

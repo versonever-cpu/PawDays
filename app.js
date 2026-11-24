@@ -3480,9 +3480,23 @@ function walkDraftBanner(){
  if(d.invalid||d.needsReview)return '<div class="card-note" role="status">'+(d.invalid?'裝置計時暫存無法讀取。':'活動計時需要核對。')+'請使用補登確認時長。<button type="button" class="mini-button" data-action="addActivity">補登活動</button><button type="button" class="mini-button" data-action="discardWalkDraft">移除計時暫存</button></div>';
  return '<div class="card-note" role="status">'+esc(currentPet().name)+' 有未結束的'+ACTIVITY[d.type][1]+'：'+timerString(d.elapsed)+(d.runningSince?'（包含離開 App 的時間）':'（上次已暫停）')+'<div class="two-buttons"><button type="button" class="button" data-action="resumeWalkDraft">恢復這次活動</button><button type="button" class="button outline" data-action="discardWalkDraft">取消這次活動</button></div></div>';
 }
-function clearWalkDraft(){
- try{localStorage.removeItem(walkDraftKey(meta.walkScope?.scope))}catch{}
+function clearWalkDraft(requireRemoval=false){
+ try{localStorage.removeItem(walkDraftKey(meta.walkScope?.scope))}catch{if(requireRemoval)throw Error(uiCopy('無法移除裝置上的計時暫存，已保留計時。','Could not remove the timer draft. The timer was kept.'))}
  meta.walkScope=null;meta.walkSaveAttempt=null;meta.walkDraftError=false;
+}
+function reviewWalkCancellation(confirmation, snapshot, keepLabel, groupId=''){
+ modal(uiCopy('要取消這次計時嗎？','Cancel this timer?'),
+  '<p class="caption">'+esc(uiCopy('取消後，這次時間不會存成活動紀錄。','This time will not be saved as an activity.'))+'</p><div class="two-buttons">'+
+  '<button type="button" class="button outline" data-keep-walk data-action="'+(groupId?'petGroupWalk':'close')+'" data-id="'+esc(groupId)+'">'+esc(keepLabel)+'</button>'+
+  '<button type="button" class="button danger" data-action="'+confirmation+'" data-id="'+esc(groupId)+'">'+esc(uiCopy('取消這次計時','Cancel timer'))+'</button></div>');
+ const sheet=document.querySelector('.modal');
+ sheet._walkCancellation={confirmation,snapshot,groupId};
+ sheet.querySelector('[data-keep-walk]').focus({preventScroll:true});
+}
+function checkWalkCancellation(confirmation,snapshot,groupId=''){
+ const review=document.querySelector('.modal')?._walkCancellation;
+ if(review?.confirmation!==confirmation||review.snapshot!==snapshot||review.groupId!==groupId)
+  throw Error(uiCopy('計時狀態已變更，請重新確認。','The timer changed. Review it again.'));
 }
 function restoreWalkDraft(){const d=readWalkDraft();if(!d||d.invalid||d.needsReview)throw Error('計時暫存需要核對，請使用補登');meta.activityType=d.type;meta.walkScope={scope:d.scope,id:d.id,startedAt:d.startedAt,tried:Boolean(d.tried||d.attempt)};meta.walkSaveAttempt=d.attempt||null;meta.walkSeconds=d.elapsed;meta.activeWalk=d.runningSince&&!d.attempt?Date.now():null;checkpointWalk();render()}
 async function saveCurrentWalk(){
@@ -6381,9 +6395,10 @@ if(action==='petGroupEdit'){
   '<label class="field">成員（2～10 隻）</label><div class="batch-chips">'+meta.state.pets.map(x=>'<label><input type="checkbox" name="member" value="'+esc(x.id)+'"'+(chosen.has(x.id)?' checked':'')+'><span>'+esc(x.name)+'</span></label>').join('')+'</div>'+
   '<button type="submit" class="button wide">儲存群組</button>'+(g?'<button type="button" class="button danger wide" data-action="petGroupDelete" data-id="'+esc(g.id)+'">刪除群組（紀錄會保留）</button>':'')+'</form>')}
 if(action==='groupObsKind'){if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');if(!Object.hasOwn(OBSERVATIONS,slot))throw Error('觀察類型不正確');meta.groupObsKind=slot;return handleAction('petGroupObs',id)}
-if(['groupWalkStart','groupWalkPause','groupWalkResume','groupWalkCancel','groupWalkSave'].includes(action)){
+if(['groupWalkStart','groupWalkPause','groupWalkResume','groupWalkCancel','confirmGroupWalkCancel','groupWalkSave'].includes(action)){
  if(meta.mode!=='guest')throw Error('雲端帳號的寵物群組尚未開通');
- const g=petGroup(id);if(!g&&action!=='groupWalkCancel')throw Error('找不到這個群組');
+ const cancel=action==='groupWalkCancel'||action==='confirmGroupWalkCancel';
+ const g=petGroup(id);if(!g&&!cancel)throw Error('找不到這個群組');
  const d=readGroupWalk(id),now=Date.now();
  if(action==='groupWalkStart'){
   if(d)throw Error('這個群組已經在計時中');const ps=groupPets(g);if(ps.length<2)throw Error('群組至少要有兩隻毛孩');
@@ -6393,7 +6408,17 @@ if(['groupWalkStart','groupWalkPause','groupWalkResume','groupWalkCancel','group
   writeGroupWalk(id,{v:1,group_id:id,members:[...g.members],row_ids:g.members.map(()=>uuid()),type,started_at:now,run_since:now,accum:0,clock:'device'});
   return handleAction('petGroupWalk',id)}
  if(!d)throw Error('沒有進行中的群組計時');
- if(action==='groupWalkCancel'){writeGroupWalk(id,null);close();toast('已取消這次群組計時，沒有保存任何紀錄');return}
+ if(cancel){
+  const key=groupWalkKey(id),snapshot=JSON.stringify([key,localStorage.getItem(key)]);
+  if(action==='groupWalkCancel')return reviewWalkCancellation('confirmGroupWalkCancel',snapshot,uiCopy('保留計時','Keep timer'),id);
+  checkWalkCancellation(action,snapshot,id);
+  writeGroupWalk(id,null);close();
+  if(meta.tab==='home'){
+   render();
+   document.querySelector('#screen [data-action=petGroupWalk][data-id="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});
+  }
+  toast('已取消這次群組計時，沒有保存任何紀錄');return;
+ }
  if(d.invalid)throw Error('計時暫存無法讀取，請取消後重新開始');
  if(action==='groupWalkPause'){if(d.run_since!=null)writeGroupWalk(id,{...d,accum:groupWalkSeconds(d,now),run_since:null});return handleAction('petGroupWalk',id)}
  if(action==='groupWalkResume'){if(d.run_since==null)writeGroupWalk(id,{...d,run_since:now});return handleAction('petGroupWalk',id)}
@@ -6576,10 +6601,34 @@ if(action==='dose'||action==='doseOn'){
  }finally{doseActions.delete(actionKey);previous.forEach(([b,disabled,label])=>{if(b.isConnected){b.disabled=disabled;b.removeAttribute('aria-busy');b.textContent=label}});if(JSON.stringify(scope)===JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id])){render();if(taskSheetIsCurrent(taskSheet))refreshTodayTasksModal()}}
 }
 if(action==='resumeWalkDraft')return restoreWalkDraft();
-if(action==='discardWalkDraft'){if(walkSessionOpen())throw Error('請先取消目前計時');clearWalkDraft();render();return}
+if(['walkReset','discardWalkDraft','confirmWalkReset','confirmDiscardWalkDraft'].includes(action)){
+ const active=action==='walkReset'||action==='confirmWalkReset';
+ const draft=active?null:readWalkDraft();
+ if(meta.walkSaving||meta.walkSaveAttempt||draft?.attempt)throw Error(uiCopy('上一筆保存結果尚待確認，請回到活動頁重試保存。','The last save is still unconfirmed. Return to Activity and retry saving.'));
+ const changed=uiCopy('計時狀態已變更，請重新確認。','The timer changed. Review it again.');
+ if(active!==walkSessionOpen()||(!active&&!draft))throw Error(changed);
+ const key=walkDraftKey(),stored=localStorage.getItem(key);
+ // Checkpoint updates savedAt while the timer is running. Compare the session and timer state instead.
+ let timer=null;
+ if(active&&stored){
+  try{timer=JSON.parse(stored)}catch{throw Error(changed)}
+  if(timer?.id!==meta.walkScope?.id)throw Error(changed);
+ }
+ const snapshot=JSON.stringify([key,meta.walkScope?.id,timer?[timer.id,timer.runningSince,timer.seconds]:stored]);
+ if(action==='walkReset'||action==='discardWalkDraft'){
+  const confirmation=active?'confirmWalkReset':'confirmDiscardWalkDraft';
+  const keepLabel=meta.activeWalk?uiCopy('繼續計時','Keep counting'):uiCopy('保留計時','Keep timer');
+  return reviewWalkCancellation(confirmation,snapshot,keepLabel);
+ }
+ checkWalkCancellation(action,snapshot);
+ clearWalkDraft(true);meta.activeWalk=null;meta.walkSeconds=0;
+ close();render();
+ if(meta.tab==='walk')document.querySelector('#screen [data-action=walkToggle]')?.focus({preventScroll:true});
+ toast(uiCopy('已取消未儲存的活動計時','Unsaved activity timer canceled'));
+ return;
+}
 if(action==='walkToggle'&&!meta.activeWalk&&isMemorialPet(currentPet()))throw Error('紀念模式中不開始新的計時；過去的活動可以用「補記活動」加入');
 if(action==='walkToggle'){if(!walkSessionOpen()&&meta.mode==='guest'&&currentPet()){const gw=petInRunningGroupWalk(currentPet().id);if(gw)throw Error('「'+currentPet().name+'」正在群組「'+gw.name+'」的共同活動計時中，請先在群組結束或取消')}if(!walkSessionOpen()&&readWalkDraft())throw Error('請先恢復或取消未結束的活動，原計時已保留');if(meta.walkSaveAttempt)throw Error('上一筆保存結果尚待確認，請先重試保存');if(meta.activeWalk){meta.walkSeconds=walkElapsed();meta.activeWalk=null}else meta.activeWalk=Date.now();checkpointWalk();render();return}
-if(action==='walkReset'){if(!walkSessionOpen()&&readWalkDraft())throw Error('請先恢復活動，或使用上方取消這次活動');if(meta.walkSaveAttempt)throw Error('上一筆保存結果尚待確認，請先重試保存');meta.activeWalk=null;meta.walkSeconds=0;clearWalkDraft();render();toast('已取消未儲存的活動計時');return}
 if(action==='walkSave')return saveCurrentWalk();
 if(action==='viewPhoto'){const ownerId=meta.user?.id,petId=currentPet()?.id;if(meta.mode==='cloud'&&(Date.now()>=meta.photoLinksExpiresAt||!meta.photoUrls[id])){await refreshGalleryPhotos();if(meta.mode!=='cloud'||meta.user?.id!==ownerId||currentPet()?.id!==petId||meta.tab!=='gallery')return;if(Date.now()>=meta.photoLinksExpiresAt)return toast('照片連結更新失敗，請稍後重試')}const media=meta.state.media_assets.find(x=>x.id===id),url=meta.photoUrls[id];if(!media||!url)return toast('照片尚未載入，請重新開啟相簿');return modal('照片回憶',`<img style="width:100%;max-height:60dvh;object-fit:contain;border-radius:13px" alt="毛孩照片" src="${esc(url)}"><p class="smallprint">${esc(new Date(media.created_at).toLocaleString('zh-TW'))} · 私人照片${media.diary_id?' · 附在日記中':''}${observationForPhoto(media)?' · 附在健康觀察：'+esc(observationPhotoCaption(observationForPhoto(media))):''}</p><a class="button wide" style="text-decoration:none;display:block;text-align:center" href="${esc(url)}" download="pawdays-photo">查看／儲存照片</a>${meta.mode==='guest'?(meta.state.pets.some(x=>x.avatar_media_id===media.id)?'<p class="smallprint">這張是大頭照；要刪除請先更換大頭照或改回貓狗圖示。</p>':`<button type="button" class="button danger wide" data-action="photoDelete" data-id="${esc(media.id)}">刪除這張照片…</button><p class="smallprint">刪除後無法復原，建議先做完整備份。附在日記的文字會保留。</p>`):'<p class="smallprint">雲端照片刪除尚未開通，需先完成安全刪除升級。</p>'}`)}
 if(action==='sharePreparedBackup'){

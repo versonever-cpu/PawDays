@@ -17,7 +17,7 @@ def mount(page,store=None):
     page.evaluate(JS)
 
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome') or None,args=['--no-sandbox'])
+    browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome') or None,args=['--no-sandbox'])
     context=browser.new_context(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
     page=context.new_page()
     errors=[]
@@ -65,15 +65,47 @@ with sync_playwright() as pw:
     page.wait_for_timeout(80)
     assert 'NT$500' in page.locator('.figure').inner_text()
     page.locator('.tabbar [data-tab=walk]').click()
-    page.locator('[data-action=walkToggle]').click()
+    toggle=page.locator('[data-action=walkToggle]')
+    reset=page.locator('[data-action=walkReset]')
+    confirm=page.locator('[data-action=confirmWalkReset]')
+    draft_key=page.evaluate("()=>Object.keys(__store).find(k=>k.startsWith('pawdays-activity-draft:'))")
+    assert draft_key is None
+    toggle.click()
     page.wait_for_timeout(1100)
-    assert page.locator('[data-action=walkReset]').count()==1
-    page.locator('[data-action=walkReset]').click()
-    assert page.locator('[data-action=walkReset]').count()==0
+    reset.click()
+    keep=page.locator('[data-keep-walk]')
+    assert keep.inner_text()=='繼續計時' and keep.evaluate('(e)=>document.activeElement===e')
+    keep.click()
+    assert reset.evaluate('(e)=>document.activeElement===e') and '暫停' in toggle.inner_text()
+    toggle.click()
+    elapsed=page.locator('#timer').inner_text()
+    reset.click()
+    assert keep.inner_text()=='保留計時'
+    page.locator('.modal .close').click()
+    assert page.locator('#timer').inner_text()==elapsed and '繼續' in toggle.inner_text()
+    draft_key=page.evaluate("()=>Object.keys(__store).find(k=>k.startsWith('pawdays-activity-draft:'))")
+    paused_store=page.evaluate('window.__store')
+    toggle.click()
+    reset.click()
+    page.evaluate('window.dispatchEvent(new Event("pagehide"))')  # checkpoint may occur during confirmation
+    confirm.click()
+    assert reset.count()==0 and page.locator('#timer').inner_text()=='00:00:00'
+    assert page.evaluate('(k)=>__store[k]||null',draft_key) is None
+    assert '還沒有活動紀錄' in page.locator('#screen').inner_text()
     store=page.evaluate('window.__store')
     page2=context.new_page()
     page2.on('pageerror',lambda err:errors.append(str(err)))
-    mount(page2,store)
+    mount(page2,paused_store)
+    page2.locator('.tabbar [data-tab=walk]').click()
+    discard=page2.locator('[data-action=discardWalkDraft]')
+    discard.click()
+    page2.locator('[data-keep-walk]').click()
+    assert page2.locator('[data-action=resumeWalkDraft]').count()==1
+    assert page2.evaluate('(k)=>__store[k]',draft_key)==paused_store[draft_key]
+    discard.click()
+    page2.locator('[data-action=confirmDiscardWalkDraft]').click()
+    assert discard.count()==0 and page2.evaluate('(k)=>__store[k]||null',draft_key) is None
+    print('PASS: running and paused timer confirmation, focus return, checkpoint and recovered draft')
     page2.locator('.tabbar [data-tab=diary]').click()
     assert page2.get_by_text('今天的第一篇日記。').count()==1
     page2.locator('.tabbar [data-tab=health]').click()

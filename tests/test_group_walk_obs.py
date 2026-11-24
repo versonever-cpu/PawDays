@@ -6,7 +6,7 @@ Observation: one validated row per member, no amounts invented, none=0 count, un
 future time refused, membership change and batch replay refused, medication never offered."""
 from pathlib import Path
 import os,shutil,json
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect,sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 HTML=(ROOT/'index.html').read_text();CSS=(ROOT/'style.css').read_text();JS=(ROOT/'app.js').read_text()
 with sync_playwright() as pw:
@@ -78,10 +78,25 @@ with sync_playwright() as pw:
     act('groupWalkSave');assert ev("()=>meta.state.walk_sessions.length")==2
     print('ok   replaying the same timer never creates duplicate sessions')
     ev("()=>{__store[groupWalkKey('g1')]='{broken'}");act('petGroupWalk');assert '無法讀取' in modal()
-    assert act('groupWalkSave')!='' and act('groupWalkCancel')=='' and draft() is None
+    cancel=p.locator('.modal [data-action=groupWalkCancel]')
+    confirm=p.locator('.modal [data-action=confirmGroupWalkCancel]')
+    assert act('groupWalkSave')!=''
+    cancel.click()
+    assert draft()=={'invalid':True}
+    p.locator('.modal [data-keep-walk]').click()
+    assert '無法讀取' in modal() and draft()=={'invalid':True}
+    cancel.click();confirm.click();assert draft() is None
     ev("(d)=>{d.accum=90000;d.run_since=null;d.row_ids=['x1','x2'];__store[groupWalkKey('g1')]=JSON.stringify(d)}",d)
-    assert '24 小時' in act('groupWalkSave');act('groupWalkCancel')
+    assert '24 小時' in act('groupWalkSave');act('petGroupWalk');cancel.click()
+    assert draft()['row_ids']==['x1','x2']
+    ev("(d)=>{d.row_ids=['y1','y2'];__store[groupWalkKey('g1')]=JSON.stringify(d)}",draft())
+    confirm.click()
+    expect(p.locator('#toast')).to_contain_text('計時狀態已變更')
+    assert draft()['row_ids']==['y1','y2']
+    p.locator('.modal [data-keep-walk]').click();cancel.click();confirm.click()
+    assert draft() is None and ev("()=>meta.state.walk_sessions.length")==2
     print('ok   unreadable draft can only be cancelled; over 24 hours refused')
+    print('ok   cancel confirmation keeps drafts and refuses to discard a timer replaced after opening')
     # --- observations ---
     def obs(kind,status,count='',time=None,note='一起觀察'):
         ev("()=>close()");act('groupObsKind','g1',kind)
