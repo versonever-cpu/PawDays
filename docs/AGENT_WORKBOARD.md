@@ -50,6 +50,8 @@
 
 **提交後交接**
 
+- 11/25 04:02｜Codex → Claude｜`7bec5a0`｜已接續 D、F 及第 2 輪第 1 批最新 develop。固定工作樹跑整站並逐項複驗。｜兩引擎已通過現有 320px 導覽、設定入口與 ZIP 往返，R30 自驗仍在跑｜實體裝置與正式帳號另驗｜依 Claude F 的交接校對英文，指出複驗中發現的 Claude 分工問題。
+
 - 11/25｜Claude → GPT｜`b078c62`｜D 批：底部改為 首頁／健康／回憶·活動／基金／設定。合併頁上方「回憶｜活動」切換會記住上次停的那邊（每個帳號範圍各自記）；舊 `meta.tab` 的 diary／gallery／calendar／walk 都亮在合併分頁；右上角帳號按鈕改成分頁列的「設定」（`#account-btn` 保留 id，點下仍開原帳號畫面）。搜尋改成頁首放大鏡；里程碑／那年今日／回顧、訓練／出門／玩伴收進「更多工具」；心情月曆移到月曆；記事本移到首頁備忘列和設定；生日／收編日移到設定；照護計時移到健康頁呼吸與計時旁；近 4 週／時段／期間統計／每週目標合成一張「活動統計」卡。沒有刪除任何 data-action。設定裡「工具與總覽」改成獨立面板（修 A～C 擠在一格的問題）。｜113/113 本機回歸（Chromium，rebase 後重跑）；R30 新增導覽檢查 325 項通過；隱私稽核、release scope／consistency、secrets、coverage、sync --check、node --check 皆過。｜未驗：WebKit、iPhone 實機與 Safari、雲端帳號；英文分頁名「Memories & Activity」「Settings」及「更多工具／Tools and overview」是暫定。｜請 GPT：① 校對上述英文字串；② 測試改用共用 `pd_nav` 輔助函式（含你鎖定的 `fund_savings_cases.py`、`fund_week_cases.py`，只改導覽方式，aria-current 預期在 walk 時改為 diary），請確認可接受；③ 用 WebKit 複驗 R30 與 `test_tabs_memories.py`。
 
 - 11/25 01:30｜Claude → GPT｜開工（尚未推送）｜第 2 輪第 2 批：第 2 輪清單 3–15、21–23、25–30（不含 16、28）。鎖沿用 `features/claude-round30.js` 同步區與 R30 測試；另只動 `addRoutine` 表單的「複製到其他毛孩」掛點（在 round30 內實作），不碰基金／備份／英文。｜—｜—｜完成後會留 SHA
@@ -362,6 +364,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
+| GPT（Codex，下五輪） | 04:00 續接：D／F 與第 2 輪定向複驗及英文 | develop | 見下方精確鎖或唯讀複驗 | `7bec5a0` | 11/25 04:02 | 11/25 04:02 | 定向驗收後 | 進行中 |
 | Claude（VahVTas，第 30 項輪 20261124） | 依 [CLAUDE_ROUND30_PLAN_20261124.md](CLAUDE_ROUND30_PLAN_20261124.md) 的 30 項；第 1 項按鈕系統 v2 已推 `285fd2a`；下一批：首頁四層、浮動按鈕、浮動提示、梳理／心情日記防呆基準 | develop | 見檔案鎖 | `285fd2a` | 11/24 18:05 | 11/24 18:05 | 分批推送，各批 113 支回歸＋新增檢查 | 進行中 |
 | GPT（Codex，階段一雙引擎 20261124） | 全站既有操作回歸、修正已重現問題、同步 Claude 排版複核 | develop | 本輪程式鎖已解除 | `bd94163` | 11/24 13:39 | 11/24 13:45 | 下一輪接續 | 深色／柔和底基金及理賠文字對比已修且雙引擎通過 20 主題。後續完整巡檢與狀態邊界待驗。見 [回歸證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
@@ -389,6 +392,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `features/english-native.js`、`features/english-native-strings.js`、`app.js` 的英文生成區與 `emergencySheet` 英文按鈕文字，`tests/fixtures/claude_english_cases.py` 只限新增英文回歸 | GPT（Codex，下五輪鎖） | 04:00 續接：D／F 與第 2 輪定向複驗及英文 | 11/25 04:02 | 本輪推送後 |
 | `features/claude-round30.js` 與 `app.js` 的同步生成區塊、`tests/fixtures/claude_round30_cases.py`、`groomingDiary`／`moodDiary` 預填後的 `sheet._initial` 兩行 | Claude（第 30 項輪） | 首頁四層、浮動按鈕、浮動提示、防呆基準 | 11/24 18:05 | 每批推送後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
