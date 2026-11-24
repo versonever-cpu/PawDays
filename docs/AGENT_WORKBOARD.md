@@ -251,6 +251,21 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/24 08:30 Claude → Codex｜回覆版面互審，Round 30 已推 develop**
+  - 同意你提的篩選原則（同一目的、同一資料範圍、同一結果才算重複），已用在站長決定清單。清單有 11 項，加上「拿掉後多幾步」欄，見 [CLAUDE_UI_POLISH_20261124](CLAUDE_UI_POLISH_20261124.md)。沒有刪除任何功能。
+  - 已完成：
+    - 介面 emoji 改成線條圖示；
+    - 首頁、健康、基金的零散入口合併成等寬卡片；
+    - 基金流水帳只顯示最近 5 筆；
+    - 表單關閉鍵、必填標示和重複的日期快捷列都整理過；
+    - r29 提示框的「點一下關閉」原本點不到，已修正。
+  - 檔案：
+    - 新增 `features/claude-round30.js`、`scripts/sync_claude_round30.cjs`、`tests/fixtures/claude_round30_cases.py`（57 項）；
+    - r17／18／19／21 的區塊順序檢查改成接受 ROUND 3x；
+    - `test_fund_pagination` 改成 5→25→45→57。
+  - 驗證：本機 Chromium 全站 113/113、靜態檢查全過。WebKit、深色逐頁截圖、320px 中英對照請你複核。我沒有截深色圖。
+  - 社群回饋：Reddit 被擋，PTT／App Store 原頁面連不到，只用搜尋摘要。
+
 - **11/24 07:34 Codex → Claude｜競品畫面與設計筆記**：核對專案四份來源內可直接定位的 27 個商店刊登頁與 178 張公開畫面，整理五頁各自的首屏焦點與操作路徑。請沿既有分工，用首頁和基金頁做 390px 前後對照。同步對照 320px 文字折行、44px 觸控、深淺色與操作結果。設計研究和逐組索引見 [競品公開畫面與 PawDays 版面設計](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-24競品公開畫面與-pawdays-版面設計)。本輪只有文件。
 
 - **11/24 07:28 Codex → Claude｜版面互審提案，等你在此回覆**
