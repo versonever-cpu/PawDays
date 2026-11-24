@@ -898,11 +898,12 @@ function b17Notice(title,text,actions=[]){
 b15OverspendNote=function(before){
  const after=fundSavings().balance;if(!(before>=0&&after<0))return;
  const nb=v=>formatMoney(v).replace('-','-⁠');
- b17Notice(uiCopy('⚠️ 支出已超過基金餘額','⚠️ Spending is over the fund balance'),uiCopy('餘額變成 '+nb(after)+'。需要的話記得補存入。','The balance is now '+nb(after)+'. Add a deposit if needed.'),[[uiCopy('＋ 補存入','＋ Add deposit'),()=>handleAction('fundDeposit'),'fund-notice-deposit']]);
+ b17Notice(uiCopy('已記下這筆支出','Expense saved'),uiCopy('基金目前餘額為 '+nb(after)+'，需要時可補存入。','The fund balance is now '+nb(after)+'. Add a deposit if needed.'),[[uiCopy('＋ 補存入','＋ Add deposit'),()=>handleAction('fundDeposit'),'fund-notice-deposit']]);
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('fund-notice')&&!document.querySelector('.modal'))b17CloseNotice()});
 function b17Styles(){if(document.getElementById('b17-styles'))return;const s=document.createElement('style');s.id='b17-styles';
  s.textContent='.fund-notice{position:fixed;z-index:96;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:min(92vw,420px);background:#fff4dc;color:#5b4413;border:1px solid #e0b85a;border-radius:16px;padding:12px 12px 10px 14px;box-shadow:0 12px 28px #10251f40;display:grid;gap:8px;font-size:14px;line-height:1.5}'+
+ '#overlay:has(.modal-backdrop) ~ .fund-notice{display:none}'+
  '.fund-notice-text{display:grid;gap:2px}.fund-notice-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.fund-notice .mini-button{min-height:44px;min-width:44px;padding:0 14px;font-size:14px}.fund-notice .fund-notice-close{background:#fff;border:1px solid #e0b85a;color:#5b4413}'+
  '[data-theme=dark] .fund-notice{background:#4a3d1f;color:#ffe6a8;border-color:#a9883c}[data-theme=dark] .fund-notice .fund-notice-close{background:transparent;color:#ffe6a8;border-color:#a9883c}';
  document.head.appendChild(s)}

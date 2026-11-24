@@ -73,8 +73,14 @@ with tempfile.TemporaryDirectory() as td:
             f.locator('button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===2")
             assert page.evaluate("moneyBalance()")==-30000
-            assert '支出已超過基金餘額' in notice() and '-⁠NT$300' in notice(),notice()
+            assert '已記下這筆支出' in notice() and '-⁠NT$300' in notice(),notice()
             expect(page.locator('#toast')).to_contain_text('已記錄支出')
+            # If the owner opens another sheet immediately, the previous expense must not cover its fields.
+            display=page.evaluate("async()=>{await handleAction('fundExpense');return getComputedStyle(document.querySelector('#fund-notice')).display}")
+            expect(modal().locator('form[data-form=fund]')).to_be_visible()
+            assert display=='none',display
+            assert page.evaluate("meta.state.fund_transactions.length")==2
+            page.evaluate("handleAction('close');b15OverspendNote(0)")
             # Popup: "✕ 關閉" closes it; the close button is a 44 px target.
             assert page.evaluate("document.querySelector('#fund-notice [data-fund-notice-close]').getBoundingClientRect().height")>=44
             page.locator('#fund-notice [data-fund-notice-close]').click();assert page.locator('#fund-notice').count()==0
