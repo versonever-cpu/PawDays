@@ -83,4 +83,5 @@ Chromium 與 CI 版本的 WebKit 都以正常介面重現。先替假資料橘�
 - 本機逐支執行 `.github/workflows/ci.yml` 的 WebKit 手機工作，`d878425` 有 56 支通過。`python tests/test_preferences_and_fund.py` 首次碰到 180 秒上限，使用 `d81b5e3` 放寬本機執行時間後整支通過。
 - Chromium `python tests/test_record_delete.py` 在 `a3a332e` 自頭至尾通過。最新版 `app.js` SHA-256 `9c22ba6fc1b775bd7c0c1d03710be531a345503a758367124d313d24f730c8b9`。語法、R18／R27 產生區、開發發布範圍及版本一致性檢查通過。
 - Chromium `bash tests/run_all_local.sh` 的凍結基準通過 146 支，整體 25 分鐘上限碰到按鈕巡檢。最新版補跑其餘 9 支及上列整合，合計 156 支均通過。獨立的 `python tests/sweep_all_buttons.py` 操作了 962 個控制項。
-- 階段一仍進行中。下一輪先在同一最新版跑完整 WebKit 刪除整合及完成 20 主題掃描，再複驗手帳與理賠的支出色彩、逐項處理邊界對比候選。實體 iPhone／Android、正式帳號與部署待驗。Claude 繼續負責欄位、按鈕與排版取捨，本輪無程式鎖或未推送程式。
+- WebKit 在 `b478337`（與 Chromium 完整整合相同的程式及測試內容）從頭執行 `python tests/test_record_delete.py`，退出碼 0。R18、R23、R27、R30 及最後的雲端照護撤銷模擬均通過。
+- 階段一仍進行中。下一輪完成 20 主題掃描，再複驗手帳與理賠的支出色彩、逐項處理邊界對比候選。實體 iPhone／Android、正式帳號與部署待驗。Claude 繼續負責欄位、按鈕與排版取捨，本輪無程式鎖或未推送程式。
