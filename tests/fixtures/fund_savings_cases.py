@@ -212,7 +212,8 @@ def run_fund_savings_cases(pw, root):
                 expect(calc).not_to_have_attribute('open','')
                 assert page.evaluate('meta.state.fund_transactions.length') == count
                 page.evaluate('close()')
-            page.locator(f'#screen .ft-chips [data-action=ftUse][data-id=saved-{i}] .money-neg').click()
+            page.locator('#screen [data-action=fundExpense]').click()
+            form.locator(f'[data-fund-quick-kind=saved][data-id=saved-{i}]').click()
             expect(form.locator('[name=amount]')).to_have_value(str(-amount_minor/100).removesuffix('.0'))
             expect(form.locator('[name=note]')).to_have_value(f'常用支出 {i}')
             expect(form.locator('[name=category]:checked')).to_have_value('舊分類驗收')
@@ -224,13 +225,12 @@ def run_fund_savings_cases(pw, root):
             after_saved = balance-amount_minor
             assert page.evaluate('fundSavings().balance') == after_saved
             expect(savings.locator('.figure')).to_have_text(page.evaluate('amount=>formatMoney(amount)', after_saved))
-            page.locator('#screen [data-action=insightRepeatExpense]').click()
+            page.locator('#screen [data-action=fundExpense]').click()
+            group=form.locator('[data-fund-quick-choices]')
+            expect(group.get_by_role('button',name=f'常用支出 {i}',exact=False)).to_have_count(1)
+            group.locator(f'[data-fund-quick-kind=saved][data-id=saved-{i}]').click()
             expect(form.locator('[name=amount]')).to_have_value(str(-amount_minor/100).removesuffix('.0'))
             expect(form.locator('[name=note]')).to_have_value(f'常用支出 {i}')
-            page.evaluate('close()')
-            page.locator('#screen [data-action=fundExpense]').click()
-            form.locator('button[data-insight-fill-last]').click()
-            expect(form.locator('[name=amount]')).to_have_value(str(-amount_minor/100).removesuffix('.0'))
             page.evaluate('close()')
             page.locator('#screen .ft-due [data-action=ftUse]').click()
             expect(form.locator('[name=amount]')).to_have_value('-30')

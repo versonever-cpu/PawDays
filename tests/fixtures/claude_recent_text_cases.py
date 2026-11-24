@@ -66,7 +66,8 @@ with tempfile.TemporaryDirectory() as td:
             f.locator('[name=amount]').fill('120');f.locator('[name=note]').fill('假資料回診');f.locator('button:not([type=button])').last.click()
             page.wait_for_function("meta.state.fund_transactions.length===1")
             page.evaluate("handleAction('fundExpense')");page.wait_for_timeout(80);f=modal().locator('form[data-form=fund]')
-            assert f.locator('[data-recent-for=note] [data-recent-value]').all_inner_texts()==['假資料回診']
+            assert '假資料回診' in f.locator('[data-fund-quick-kind=recent]').inner_text()
+            assert f.locator('[data-recent-for=note]').count()==0
             page.evaluate("handleAction('close')")
             page.evaluate("handleAction('fundDeposit')");page.wait_for_timeout(80)
             assert modal().locator('[data-recent-for=note]').count()==0

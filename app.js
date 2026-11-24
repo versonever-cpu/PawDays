@@ -6981,10 +6981,8 @@ function insightBudgetLine(){
  return '<div data-insight-budget'+(used>b?' data-over="1"':'')+'><div class="stat"><small>'+esc(uiCopy('本月預算 ','Monthly budget ')+formatMoney(b))+'</small><small>'+esc(formatMoney(used))+'</small></div>'+insightBar(pct,text)+'<p class="caption"'+(used>b?' role="status"':'')+'>'+(used>b?'⚠️ ':'')+esc(text)+'</p></div>';
 }
 function insightFundPanel(){
- const last=insightExpenses().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
  return '<div class="panel insight-panel" data-insight-panel="fund"><h3 class="insight-title">📊 '+esc(uiCopy('花費洞察','Spending insights'))+'</h3>'+insightBudgetLine()+
-  '<div class="insight-actions"><button type="button" class="button outline" data-action="insightFundYear">'+esc(uiCopy('年度花費','Yearly spending'))+'</button><button type="button" class="button outline" data-action="insightFundTop">'+esc(uiCopy('最大筆支出','Largest expenses'))+'</button><button type="button" class="button outline" data-action="insightBudget">'+esc(insightPrefs().budget_minor?uiCopy('調整月預算','Edit budget'):uiCopy('設定月預算','Set budget'))+'</button>'+
-  (last?'<button type="button" class="button outline" data-action="insightRepeatExpense">'+esc(uiCopy('再記一筆同上次','Repeat last expense'))+'</button>':'')+'</div></div>';
+  '<div class="insight-actions"><button type="button" class="button outline" data-action="insightFundYear">'+esc(uiCopy('年度花費','Yearly spending'))+'</button><button type="button" class="button outline" data-action="insightFundTop">'+esc(uiCopy('最大筆支出','Largest expenses'))+'</button><button type="button" class="button outline" data-action="insightBudget">'+esc(insightPrefs().budget_minor?uiCopy('調整月預算','Edit budget'):uiCopy('設定月預算','Set budget'))+'</button></div></div>';
 }
 function insightBudgetSheet(){
  const prefs=insightPrefs(),legacy=!prefs.budget_minor&&prefs.legacy_budget_minor,value=(prefs.budget_minor||legacy)/100;
@@ -7026,24 +7024,46 @@ function insightFundTop(){
  const year=localDate().slice(0,4),rows=insightExpenses().filter(r=>r.occurred_on.startsWith(year+'-')).sort((a,b)=>Number(b.amount_minor)-Number(a.amount_minor)||String(b.occurred_on).localeCompare(String(a.occurred_on))).slice(0,5);
  return modal(uiCopy('今年最大筆支出','Largest expenses this year'),'<div data-insight-top>'+(rows.length?rows.map((r,i)=>row(['🥇','🥈','🥉','4️⃣','5️⃣'][i],fundText(r),r.occurred_on,'<span class="fund-amount expense">−'+esc(formatMoney(r.amount_minor))+'</span>'+editButton('editFund',r.id))).join(''):empty(esc(uiCopy('今年還沒有支出紀錄','No expenses this year'))))+'</div>');
 }
-/* 4. Repeat the last expense: opens the normal expense sheet with amount/category/note filled in, date today. */
-async function insightRepeatExpense(){
- const last=insightExpenses().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
- if(!last)throw Error(uiCopy('還沒有可參考的支出','No earlier expense to copy'));
- const scope=fundEntryScope(),previousSheet=document.querySelector('.modal');
- await handleAction('fundExpense');
- const sheet=document.querySelector('.modal'),form=sheet?.querySelector('form[data-form=fund]');
- if(!form||sheet===previousSheet||form.dataset.fundScope!==scope||form.elements.kind.value!=='expense'||fundEntryScope()!==scope)return;
- insightFillExpense(last);
- // Opening this shortcut preloads defaults. A later click on “fill from last” is an edit.
- sheet._initial=modalDraftSnapshot(sheet);
+/* Saved expenses and distinct recent expenses share the same form control. */
+function fundQuickExpenses(){
+ const rows=insightExpenses(),reviewed=meta.mode==='guest'&&meta.state.fund_transactions.some(row=>Object.hasOwn(row,'record_currency'));
+ return rows.filter(row=>!row.record_withdrawn_at&&!row.record_fx&&(!reviewed||row.record_currency===petCurrency()))
+  .sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||b16Stamp(b).localeCompare(b16Stamp(a)));
 }
-function insightFillExpense(last){
- const form=document.querySelector('.modal form[data-form=fund]');if(!form)return;
- const f=fundParts(last);
- fillFundExpense(form,Number(last.amount_minor),f.cat,f.note);
- form.querySelector('[data-insight-repeat-note]')?.remove();
- const note=document.createElement('p');note.className='caption';note.dataset.insightRepeatNote='';note.textContent=uiCopy('已帶入上一筆（'+last.occurred_on+'），日期為今天，請確認後保存。','Filled from the last expense ('+last.occurred_on+'); the date is today. Check, then save.');form.prepend(note);
+function fundQuickChoices(form){
+ const items=[],seen=new Set();
+ const add=(kind,id,minor,category,note,label)=>{
+  const key=JSON.stringify([minor,category||'',note||'']);
+  if(!Number.isSafeInteger(minor)||minor<=0||seen.has(key))return false;
+  seen.add(key);items.push({kind,id,minor,label});return true;
+ };
+ for(const t of ftList())add('saved',t.id,ftMinor(t),t.category,t.name,t.name);
+ let recent=0;
+ for(const row of fundQuickExpenses()){
+  const {cat,note}=fundParts(row),caption=note||cat||uiCopy('支出','Expense');
+  if(add('recent',row.id,Number(row.amount_minor),cat,note,caption)&&++recent===4)break;
+ }
+ if(!items.length)return;
+ const label=document.createElement('span');label.className='field';label.id='fund-quick-label';label.textContent=uiCopy('常用與最近','Saved and recent');
+ const group=document.createElement('div');group.className='insight-chips fund-quick-choices';group.dataset.fundQuickChoices='';group.setAttribute('role','group');group.setAttribute('aria-labelledby',label.id);
+ for(const {kind,id,minor,label:caption} of items){
+  const title=(kind==='recent'?uiCopy('最近：','Recent: '):'')+caption+' · '+formatMoney(minor);
+  const button=document.createElement('button');button.className='mini-button insight-chip';button.type='button';button.dataset.fundQuickKind=kind;button.dataset.id=id;button.textContent=title;button.title=title;
+  group.append(button);
+ }
+ form.prepend(label,group);
+}
+function applyFundQuickChoice(button){
+ const form=button.closest('form'),id=button.dataset.id,saved=button.dataset.fundQuickKind==='saved';
+ try{
+  if(saved){
+   const t=ftList().find(item=>item.id===id);
+   if(t)fillFundExpense(form,ftMinor(t),t.category,t.name,localDate());
+  }else{
+   const row=fundQuickExpenses().find(item=>item.id===id);
+   if(row){const {cat,note}=fundParts(row);fillFundExpense(form,Number(row.amount_minor),cat,note,localDate())}
+  }
+ }catch(error){toast(error.message,'error')}
 }
 function fillFundExpense(form,minor,category,note,date){
  if(!form||form.dataset.fundScope!==fundEntryScope())throw Error(uiCopy('請重新開啟這隻毛孩的支出表單。','Reopen the expense form for this pet.'));
@@ -7162,7 +7182,7 @@ function insightHomeButton(){return '<button type="button" class="button outline
 /* 14–16. Field shortcuts inside sheets: today/yesterday chips, amount chips, live character counts. */
 /* In-form shortcuts are role=button spans, not <button>: forms keep exactly their own buttons (submit
    detection, draft checks and existing "form X button" selectors stay unchanged). Enter/Space activate them. */
-function insightChip(text,label,key,value){const native=['insightAmount','quickCustom','insightFillLast'].includes(key),b=document.createElement(native?'button':'span');b.className='mini-button insight-chip';if(native)b.type='button';else{b.setAttribute('role','button');b.tabIndex=0;}b.dataset[key]=value;b.textContent=text;if(label)b.setAttribute('aria-label',label);return b}
+function insightChip(text,label,key,value){const native=['insightAmount','quickCustom'].includes(key),b=document.createElement(native?'button':'span');b.className='mini-button insight-chip';if(native)b.type='button';else{b.setAttribute('role','button');b.tabIndex=0;}b.dataset[key]=value;b.textContent=text;if(label)b.setAttribute('aria-label',label);return b}
 document.addEventListener('keydown',event=>{const t=event.target;if(t?.classList?.contains('insight-chip')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();t.click()}});
 function insightEnhanceSheet(sheet){
  if(!sheet||sheet.dataset.insightEnhanced)return;sheet.dataset.insightEnhanced='1';
@@ -7188,13 +7208,13 @@ function insightEnhanceSheet(sheet){
  const edit=sheet.querySelector('form[data-form=healthEdit] input[name=recordId]');
  if(edit&&!sheet.querySelector('[data-action=insightHealthCopy]')){const b=document.createElement('button');b.type='button';b.className='button outline wide';b.dataset.action='insightHealthCopy';b.dataset.id=edit.value;b.textContent=uiCopy('📋 以這筆為範本新增','📋 New record from this one');sheet.querySelector('form[data-form=healthEdit]').after(b)}
  const expense=sheet.querySelector('form[data-form=fund] input[name=kind][value=expense]');
- if(expense&&insightExpenses().length&&!sheet.querySelector('[data-insight-fill-last]')){const b=insightChip(uiCopy('↺ 帶入上一筆支出','↺ Fill from last expense'),'','insightFillLast','');b.className='mini-link insight-fill-last';expense.form.prepend(b)}
+ if(expense)fundQuickChoices(expense.form);
 }
 function insightCount(area){const out=area.nextElementSibling;if(!out?.matches?.('[data-insight-count]'))return;const max=Number(area.getAttribute('maxlength')),n=area.value.length;out.textContent=n+' / '+max;out.classList.toggle('near',n>=max*0.9)}
 document.addEventListener('input',event=>{const t=event.target;if(t?.matches?.('textarea[maxlength]'))insightCount(t)});
 document.addEventListener('click',event=>{
- const t=event.target?.closest?.('[data-insight-date],[data-insight-amount],[data-insight-goal-preset],[data-insight-fill-last]');if(!t)return;
- if(t.dataset.insightFillLast!==undefined){const last=insightExpenses().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];if(last)insightFillExpense(last);return}
+ const t=event.target?.closest?.('[data-insight-date],[data-insight-amount],[data-insight-goal-preset],[data-fund-quick-kind]');if(!t)return;
+ if(t.dataset.fundQuickKind)return applyFundQuickChoice(t);
  const form=t.closest('form');if(!form)return;let input;
  if(t.dataset.insightDate!==undefined){input=t.parentElement.previousElementSibling;if(!input?.matches('input[type=date]'))return;input.value=addDays(localDate(),Number(t.dataset.insightDate))}
  else if(t.dataset.insightAmount!==undefined){
@@ -7224,6 +7244,7 @@ document.addEventListener('click',event=>{
 function insightStyles(){
  if(document.getElementById('insight-styles'))return;const s=document.createElement('style');s.id='insight-styles';
  s.textContent='.insight-panel{margin-top:12px}.insight-title{margin:0 0 8px;font-size:1rem}.insight-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.insight-actions .button{flex:1 1 140px;min-height:44px}'+
+  '.fund-quick-choices.insight-chips{flex-wrap:nowrap;max-width:100%;overflow-x:auto;padding:3px}.fund-quick-choices .insight-chip{display:block;flex:0 0 auto;max-width:min(16em,100%);min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
   '.insight-since{list-style:none;padding:0;margin:0;display:grid;gap:6px}.insight-since small{opacity:.7}.insight-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.insight-chip{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:44px;cursor:pointer;user-select:none}.insight-chip:focus-visible{outline:3px solid #416b54;outline-offset:2px}.insight-fill-last{min-height:32px;margin-bottom:6px}'+
   '.insight-count{display:block;text-align:right;font-size:.8rem;opacity:.7;margin-top:2px}.insight-count.near{opacity:1;font-weight:700;color:#9a503f}'+
   '.insight-bars{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}.insight-bars li{display:grid;grid-template-columns:minmax(4.5em,auto) 1fr auto;gap:8px;align-items:center}.insight-bars .progress{margin:0}.insight-bar-label small{display:block;opacity:.65;font-size:.75rem}.insight-bar-value{font-variant-numeric:tabular-nums;font-size:.85rem;white-space:nowrap}'+
@@ -7238,7 +7259,7 @@ function insightDecorate(){
  if(html)(meta.tab==='fund'?screen.querySelector('[data-fund-entry-actions]')||head:head).insertAdjacentHTML('afterend',html);
 }
 const insightBaseRender=render,insightBaseAction=handleAction,insightBaseSubmit=handleSubmit;
-const INSIGHT_ACTIONS={insightFundYear:insightFundYear,insightFundTop:insightFundTop,insightBudget:insightBudgetSheet,insightRepeatExpense:insightRepeatExpense,insightHealthKind:insightHealthKind,insightWeight:insightWeight,insightHealthCopy:insightHealthCopy,insightGoal:insightGoalSheet,insightActivityWeeks:insightActivityWeeks,insightActivityHours:insightActivityHours,insightOverview:insightOverview};
+const INSIGHT_ACTIONS={insightFundYear:insightFundYear,insightFundTop:insightFundTop,insightBudget:insightBudgetSheet,insightHealthKind:insightHealthKind,insightWeight:insightWeight,insightHealthCopy:insightHealthCopy,insightGoal:insightGoalSheet,insightActivityWeeks:insightActivityWeeks,insightActivityHours:insightActivityHours,insightOverview:insightOverview};
 /* An insight decoration failure must never break the page; rethrow outside so it still shows in dev tools/tests (no console call: see tests/audit_frontend_privacy.cjs). */
 function insightReport(e){setTimeout(()=>{throw e},0)}
 render=function(...args){const r=insightBaseRender.apply(this,args);try{insightStyles();insightDecorate()}catch(e){insightReport(e)}return r};
@@ -7833,7 +7854,7 @@ function b16Stamp(r){return String(r?.updated_at||r?.created_at||r?.occurred_on|
 function b16Values(field,form){
  const out=[],seen=new Set(),rows=[];
  if(field==='name'&&B16_NAME_FORMS.has(form.dataset.form))for(const r of meta.state.medications||[])rows.push([b16Stamp(r),r.name]);
- else if(field==='note'&&(form.dataset.form==='fund'||form.dataset.form==='fundEdit')){const kind=form.elements.kind?.value;for(const r of meta.state.fund_transactions||[])if(!kind||r.kind===kind)rows.push([b16Stamp(r),fundParts(r).note])}
+ else if(field==='note'&&(form.dataset.form==='fund'||form.dataset.form==='fundEdit')){const kind=form.elements.kind?.value;if(form.dataset.form==='fund'&&kind==='expense')return out;for(const r of meta.state.fund_transactions||[])if(!kind||r.kind===kind)rows.push([b16Stamp(r),fundParts(r).note])}
  else if(B16_COLS[field])for(const [k,list] of Object.entries(meta.state||{})){if(!Array.isArray(list)||k==='pets'&&field!=='breed')continue;for(const r of list)for(const c of B16_COLS[field])if(r&&typeof r[c]==='string')rows.push([b16Stamp(r),r[c]])}
  else return out;
  rows.sort((a,b)=>b[0].localeCompare(a[0]));
@@ -8939,8 +8960,10 @@ async function ftUse(id){
  const [tid,occ]=String(id||'').split('|'),scope=fundEntryScope(),t=ftList().find(x=>x.id===tid);
  if(!t)throw Error(uiCopy('找不到目前毛孩的支出捷徑，請重新整理基金頁。','This pet’s expense shortcut could not be found. Refresh the fund page.'));
  await handleAction('fundExpense');
- if(scope!==fundEntryScope())throw Error(uiCopy('目前毛孩或幣別已變更，請重新開啟。','The pet or currency changed. Reopen the expense form.'));
- fillFundExpense(document.querySelector('.modal form[data-form=fund]'),ftMinor(t),t.category,t.name,occ);
+ const sheet=document.querySelector('.modal'),form=sheet?.querySelector('form[data-form=fund]');
+ if(scope!==fundEntryScope()||form?.elements.kind.value!=='expense')throw Error(uiCopy('目前毛孩或幣別已變更，請重新開啟。','The pet or currency changed. Reopen the expense form.'));
+ fillFundExpense(form,ftMinor(t),t.category,t.name,occ);
+ sheet._initial=modalDraftSnapshot(sheet);
  toast(uiCopy('已帶入「'+t.name+'」，確認後按保存','Filled in “'+t.name+'”; check it and press Save'),'info')}
 function ftCats(){return [...new Set([...FUND_CATS.map(([c])=>c),...insightExpenses().map(r=>fundParts(r).cat).filter(Boolean)])].slice(0,16)}
 function ftSheet(editId){const p=currentPet();if(!p)return;const list=ftList(),e=list.find(x=>x.id===editId)||null,rep=e?.repeat||'none',cats=ftCats(),cat=e?.category||'';
@@ -8996,7 +9019,7 @@ async function ftAutoRun(){if(ftAutoBusy||Date.now()<ftAutoBlockedUntil||!meta.s
  if(saved.length){toast(uiCopy('已自動記帳 '+saved.length+' 筆：','Auto-recorded '+saved.length+': ')+saved.slice(0,3).join('、')+(saved.length>3?'…':''),'success');render()}}
 function ftPaint(){const box=document.querySelector('#screen [data-fund-savings]');if(!box||box.nextElementSibling?.matches('[data-ft]'))return;const list=ftList(),due=ftDue();
  const el=document.createElement('section');el.className='panel fund-recurring';el.dataset.ft='';el.innerHTML=(due.length?'<div class="ft-due" role="status">'+due.map(({t,pend})=>{const [d]=pend.at(-1);return '<div class="ft-due-row"><p>📅 '+esc(uiCopy('「'+t.name+'」'+d.slice(5).replace('-','/')+' 到期還沒記'+(pend.length>1?'（共 '+pend.length+' 次）':''),'“'+t.name+'” due '+d.slice(5).replace('-','/')+', not recorded'+(pend.length>1?' ('+pend.length+' times)':'')))+'</p><div class="ft-due-actions"><button type="button" class="button" data-action="ftUse" data-id="'+esc(t.id+'|'+d)+'">'+esc(uiCopy('記這筆','Record it'))+'</button><button type="button" class="button outline" data-action="ftSkip" data-id="'+esc(t.id+'|'+d)+'">'+esc(uiCopy('這次略過','Skip this one'))+'</button></div></div>'}).join('')+'</div>':'')+
-  '<h4 class="fs-sub">'+esc(uiCopy('常用與固定支出','Saved and recurring'))+'</h4><div class="ft-chips">'+list.map(t=>'<button type="button" class="button outline ft-chip" data-action="ftUse" data-id="'+esc(t.id)+'">'+(t.repeat!=='none'?(t.auto?'⚡ ':'🔁 '):'')+esc(t.name)+' <span class="money-neg">'+esc(formatMoney(ftMinor(t)))+'</span></button>').join('')+'</div><button type="button" class="button outline wide ft-manage" data-action="ftManage">'+esc(list.length?uiCopy('⚙️ 管理常用與固定支出','⚙️ Manage saved and recurring'):uiCopy('＋ 新增常用或固定支出','＋ Add a saved or recurring expense'))+'</button>';box.after(el)}
+  '<h4 class="fs-sub">'+esc(uiCopy('常用與固定支出','Saved and recurring'))+'</h4><button type="button" class="button outline wide ft-manage" data-action="ftManage">'+esc(list.length?uiCopy('⚙️ 管理常用與固定支出','⚙️ Manage saved and recurring'):uiCopy('＋ 新增常用或固定支出','＋ Add a saved or recurring expense'))+'</button>';box.after(el)}
 const ftBaseAction=handleAction;handleAction=async function(action,id,...rest){
  if(action==='ftManage')return ftSheet();if(action==='ftEdit')return ftSheet(id);if(action==='ftUse')return ftUse(id);
  if(action==='ftSkip'){const [tid,occ]=String(id||'').split('|'),list=ftList(),t=list.find(x=>x.id===tid);if(!t||!validDate(occ))return;t.done=[...t.done,occ].slice(-240);ftSave(list);toast(uiCopy('已略過「'+t.name+'」'+occ+' 這次','Skipped “'+t.name+'” on '+occ),'success');return render()}
@@ -9011,7 +9034,7 @@ document.addEventListener('change',e=>{const f=e.target?.closest?.('form[data-fo
 document.addEventListener('input',e=>{const f=e.target?.closest?.('form[data-form=ftAdd]');if(f&&['start','time'].includes(e.target.name))ftFormSync(f)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){ftAutoRun.last=Date.now();ftAutoSoon()}});
 (function(){if(document.getElementById('ft-css'))return;const s=document.createElement('style');s.id='ft-css';s.textContent=
- '.ft-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.ft-chips .ft-chip{min-height:44px;margin:0;border-radius:999px;padding:8px 14px;font-size:14px}.ft-grid{display:grid!important;grid-template-columns:1fr 1fr 1fr}.ft-grid .cp-opt:first-child{grid-column:1/-1}.ft-grid .cp-opt span{width:100%;justify-content:center}.ft-manage{margin-top:10px}'+
+ '.ft-grid{display:grid!important;grid-template-columns:1fr 1fr 1fr}.ft-grid .cp-opt:first-child{grid-column:1/-1}.ft-grid .cp-opt span{width:100%;justify-content:center}.ft-manage{margin-top:10px}'+
  '.ft-due{border:1.5px solid #8a5300;border-radius:14px;padding:10px 12px;margin-top:10px;display:grid;gap:10px}.ft-due p{margin:0;font-weight:700;line-height:1.5}.ft-due-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.ft-due-actions .button{min-height:44px;margin:0}'+
  '.ft-help p{margin:2px 0}.ft-list{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}.ft-item{border:1.5px solid var(--line);border-radius:14px;padding:12px;background:var(--paper)}.ft-item-top{display:flex;justify-content:space-between;gap:8px;font-size:16px}.ft-item-sub{margin:6px 0 10px;color:var(--muted);font-size:13px;line-height:1.6}.ft-late{color:#a8321e}[data-theme=dark] .ft-late{color:#ffb4a3}'+
  '.ft-item-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.modal .ft-item-actions .button{margin:0;min-height:44px;flex:1 1 72px}.ft-del{color:var(--danger)!important}'+
@@ -9149,14 +9172,14 @@ const aeBasePaint=b13Paint;b13Paint=function(root){aeBasePaint(root);try{mcTileP
    花費洞察 buttons become equal tiles (icon above the label) in the same framed grid as 看診與整理, with no empty space on the right;
    money colours follow one rule everywhere: expense / negative / decrease red, deposit / positive / increase or surplus green, zero unchanged. */
 /* The walk 活動節奏 and health 距離上次 panels get the same tiles so every insight panel reads alike. */
-const FI_SETS={fund:[['insightFundYear','📅'],['insightFundTop','🏅'],['insightBudget','🎯'],['insightRepeatExpense','🔁'],['quickAmounts','⚡']],walk:[['insightActivityWeeks','📆'],['insightActivityHours','🕒'],['insightGoal','🎯']],health:[['insightHealthKind','🗂️'],['insightWeight','⚖️']],home:[['insightOverview','📋'],['homeLayout','↕️'],['voiceManage','🎙️']]};
+const FI_SETS={fund:[['insightFundYear','📅'],['insightFundTop','🏅'],['insightBudget','🎯'],['quickAmounts','⚡']],walk:[['insightActivityWeeks','📆'],['insightActivityHours','🕒'],['insightGoal','🎯']],health:[['insightHealthKind','🗂️'],['insightWeight','⚖️']],home:[['insightOverview','📋'],['homeLayout','↕️'],['voiceManage','🎙️']]};
 function fiPaint(){for(const [key,set] of Object.entries(FI_SETS))fiTiles(key,set)}
 function fiTiles(key,set){const panel=document.querySelector('#screen [data-insight-panel='+key+']');if(!panel||panel.querySelector('[data-cl-tools='+key+']'))return;
  const btns=set.map(([a,ic])=>{const b=panel.querySelector('[data-action="'+a+'"]');return b&&!b.dataset.clTile?[b,ic]:null}).filter(Boolean);if(btns.length<2)return;
  const box=document.createElement('div');box.className='cl-panel fi-panel';box.dataset.clTools=key;box.setAttribute('role','group');box.setAttribute('aria-label',panel.querySelector('.insight-title')?.textContent.replace(/^\S+\s/u,'')||'');
  const grid=document.createElement('div');grid.className='cl-tools';grid.dataset.n=String(btns.length);box.append(grid);const host=btns[0][0].closest('.insight-actions');if(host===panel)panel.prepend(box);else(host||btns[0][0]).before(box);
  for(const [b,ic] of btns){const from=b.parentElement,label=b.textContent.replace(/^\s*[^\p{L}\p{N}]+\s*/u,'').trim(),i=document.createElement('span');i.className='cl-ic';i.setAttribute('aria-hidden','true');i.textContent=ic;
-  if(b.dataset.action==='insightRepeatExpense'){const sub=document.createElement('span');sub.className='cl-sub';sub.textContent=uiCopy('跟上次一樣','Same as last');b.replaceChildren(i,uiCopy('再記一筆','Repeat'),sub);b.setAttribute('aria-label',label)}else if(b.dataset.action==='homeLayout'){const sub=document.createElement('span');sub.className='cl-sub';sub.textContent=uiCopy('和開啟提示','and opening prompt');b.replaceChildren(i,uiCopy('首頁排序','Home order'),sub);b.setAttribute('aria-label',label)}else if(b.dataset.action==='insightGoal'){b.replaceChildren(i,label.replace(/^(設定|調整)/,''));b.setAttribute('aria-label',label)}else b.replaceChildren(i,label);b.dataset.clTile='';b.classList.add('cl-tile');b.classList.remove('wide');grid.append(b);if(from&&from!==panel&&from.matches('.insight-actions')&&!from.children.length)from.remove()}}
+  if(b.dataset.action==='homeLayout'){const sub=document.createElement('span');sub.className='cl-sub';sub.textContent=uiCopy('和開啟提示','and opening prompt');b.replaceChildren(i,uiCopy('首頁排序','Home order'),sub);b.setAttribute('aria-label',label)}else if(b.dataset.action==='insightGoal'){b.replaceChildren(i,label.replace(/^(設定|調整)/,''));b.setAttribute('aria-label',label)}else b.replaceChildren(i,label);b.dataset.clTile='';b.classList.add('cl-tile');b.classList.remove('wide');grid.append(b);if(from&&from!==panel&&from.matches('.insight-actions')&&!from.children.length)from.remove()}}
 const MZ_RE=/^([+−-])\s?(?:NT|US)?\$\s?\d/;
 function mzPaint(){const nz=el=>/[1-9]/.test(el.textContent)?-1:0;
  document.querySelectorAll('#screen [data-fund-summary] .fs-total>strong,#screen [data-fs-pets] li>span:nth-child(2),.modal [data-insight-year] .grid2 strong,.modal [data-insight-year] .insight-bar-value,.modal [data-insight-year] .entry-end,.modal [data-insight-year] .entry-end *,#screen .fund-bar-value,#screen .fund-pie-legend small').forEach(el=>b13Mark(el,nz(el)));
@@ -9213,8 +9236,8 @@ function n24GoalEta(){const p=currentPet(),{goal,balance:bal,cur,rows:transactio
 function n24FundPaint(s){const p=currentPet();if(!p)return;const cur=petCurrency(p),today=localDate(),month=insightMonthKey(today),exps=fsExpenses();
  const gb=s.querySelector('[data-action=fundGoal]');if(gb&&!gb.parentElement.querySelector('[data-goal-eta]')){const t=n24GoalEta();if(t){const el=document.createElement('p');el.className='caption';el.dataset.goalEta='';el.textContent=t;gb.before(el)}}
  /* N4 */
- const chips=s.querySelector('[data-ft] .ft-chips');if(chips&&!s.querySelector('[data-ft-year]')){const year=ftList().filter(t=>t.repeat!=='none').reduce((sum,t)=>{const per=t.repeat==='week'?52:t.repeat==='month'?12:1;return sum+ftMinor(t)*(Number(t.count)>0?Math.min(per,Number(t.count)):per)},0);
-  if(year>0)chips.insertAdjacentHTML('afterend','<p class="caption" data-ft-year>'+esc(uiCopy('固定支出一年大約 ','Recurring expenses come to about '))+n24Neg(year,cur)+esc(uiCopy('（平均每月 ',' a year (about '))+n24Neg(Math.round(year/12),cur)+esc(uiCopy('），依目前的設定估算。',' a month), estimated from the current settings.'))+'</p>')}
+ const header=s.querySelector('[data-ft] h4');if(header&&!s.querySelector('[data-ft-year]')){const year=ftList().filter(t=>t.repeat!=='none').reduce((sum,t)=>{const per=t.repeat==='week'?52:t.repeat==='month'?12:1;return sum+ftMinor(t)*(Number(t.count)>0?Math.min(per,Number(t.count)):per)},0);
+  if(year>0)header.insertAdjacentHTML('afterend','<p class="caption" data-ft-year>'+esc(uiCopy('固定支出一年大約 ','Recurring expenses come to about '))+n24Neg(year,cur)+esc(uiCopy('（平均每月 ',' a year (about '))+n24Neg(Math.round(year/12),cur)+esc(uiCopy('），依目前的設定估算。',' a month), estimated from the current settings.'))+'</p>')}
  /* N5 */
  const diff=s.querySelector('[data-fund-summary] [data-fs-vs]');if(diff&&!s.querySelector('[data-fm-cat]')){const prevKey=fsPrevMonth(month),by=key=>{const m={};exps.filter(r=>insightMonthKey(r.occurred_on)===key).forEach(r=>{const c=fundParts(r).cat||uiCopy('未分類','Uncategorised');m[c]=(m[c]||0)+Number(r.amount_minor||0)});return m},a=by(month),b=by(prevKey);
   if(Object.keys(b).length){const top=[...new Set([...Object.keys(a),...Object.keys(b)])].map(c=>[c,(a[c]||0)-(b[c]||0)]).filter(([,d])=>d).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]))[0];

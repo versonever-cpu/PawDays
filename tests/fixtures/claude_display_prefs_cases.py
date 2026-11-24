@@ -100,7 +100,10 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('#screen .ft-due [data-action=ftUse]').click();f=page.locator('.modal form[data-form=fund]')
             assert f.locator('[name=amount]').input_value()=='-500' and f.locator('[name=note]').input_value()=='假資料保險' and f.locator('[name=occurred_on]').input_value()==first;assert ev("meta.state.fund_transactions.length")==n2
             f.evaluate('f=>f.requestSubmit()');page.wait_for_function(f"meta.state.fund_transactions.length==={n2+1}")
-            ev("close();meta.tab='fund';render()");assert page.locator('#screen .ft-due').count()==0 and page.locator('#screen .ft-chips .ft-chip').count()==1
+            ev("close();meta.tab='fund';render()");assert page.locator('#screen .ft-due').count()==0
+            page.locator('#screen [data-action=fundExpense]').click()
+            assert page.locator('.modal [data-fund-quick-kind=saved]').count()==1
+            ev('close()')
             # edit keeps the schedule history; skip clears a reminder without recording
             ft_open();page.locator('.modal [data-action=ftEdit]').click();f=page.locator('.modal form[data-form=ftAdd][data-edit]');assert f.locator('[name=name]').input_value()=='假資料保險'
             f.locator('[name=amount]').fill('600');f.evaluate('f=>f.requestSubmit()');page.wait_for_selector('.modal .ft-list li');assert 'NT$600' in page.locator('.modal .ft-list li').first.inner_text()
@@ -193,6 +196,7 @@ with tempfile.TemporaryDirectory() as td:
             tiles=f.locator('label.ae-type>span');assert tiles.count()>=3 and min(tiles.nth(i).bounding_box()['height'] for i in range(tiles.count()))>=64
             ws=[round(tiles.nth(i).bounding_box()['width']) for i in range(tiles.count())];assert max(ws)-min(ws)<=1,ws
             f.locator('label.ae-type',has_text='玩耍').click();page.locator('.modal [data-action=pickMinutes][data-id="45"]').click();assert f.locator('[name=minutes]').input_value()=='45'
+            f.locator('[name=occurred_on]').fill(ev('addDays(localDate(),-1)'))
             f.locator('[name=start_time]').fill('00:05');f.locator('[name=note]').fill('假資料逗貓棒');f.evaluate('f=>f.requestSubmit()')
             page.wait_for_function("meta.state.walk_sessions[0].duration_seconds===2700")
             w=ev("meta.state.walk_sessions[0]");assert w['activity_type']=='play' and w['note']=='假資料逗貓棒' and ev("new Date(meta.state.walk_sessions[0].started_at).getMinutes()")==5,w

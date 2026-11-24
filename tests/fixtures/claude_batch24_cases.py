@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory() as td:
             # N5: category that changed most, coloured by sign
             fc=page.locator('#screen [data-fm-cat]');assert fc.count()==1 and '飼料' in fc.inner_text() and '−NT$1,000' in fc.inner_text() and fc.get_attribute('data-fs-vs')=='down' and col('#screen [data-fm-cat]')==neg,fc.inner_text()
             # N1: search across all records
-            tiles=page.locator('#screen [data-cl-tools=fund] .cl-tile');assert tiles.count()==6 and page.locator('#screen [data-cl-tools=fund] [data-action=fundSearch] .cl-ic').count()==1
+            tiles=page.locator('#screen [data-cl-tools=fund] .cl-tile');assert tiles.count()==5 and page.locator('#screen [data-cl-tools=fund] [data-action=fundSearch] .cl-ic').count()==1
             page.locator('#screen [data-action=fundSearch]').click();page.wait_for_selector('.modal [data-fund-search]')
             cnt=lambda:page.locator('.modal [data-fq-count]').inner_text()
             assert '符合 5 筆' in cnt() and '−NT$2,136' in cnt() and '+NT$9,000' in cnt() and '999' not in modal().inner_text(),cnt()

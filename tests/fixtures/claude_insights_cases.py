@@ -114,29 +114,30 @@ with tempfile.TemporaryDirectory() as td:
             top=modal().locator('[data-insight-top] .entry')
             assert top.count()==2 and '900' in top.first.inner_text() and '假回診' in top.first.inner_text(),modal().inner_text()
             page.evaluate("handleAction('close')")
-            # 4. Repeat last expense, plus amount chips and date chips (14, 15).
-            page.locator('[data-action=insightRepeatExpense]').click()
+            # Expense shortcuts share the primary form, which opens untouched.
+            assert page.locator('[data-action=insightRepeatExpense]').count()==0
+            page.locator('[data-action=fundExpense]').click()
             form=modal().locator('form[data-form=fund]')
-            assert form.locator('[name=amount]').input_value() in ('-900','-300'),form.locator('[name=amount]').input_value()
-            assert form.locator('[data-insight-repeat-note]').count()==1
+            expect(form.locator('[name=amount]')).to_have_value('')
             modal().locator('.close').click()
             expect(form).to_have_count(0)
-            assert page.evaluate('meta.state.fund_transactions.length')==4
 
-            page.locator('[data-action=insightRepeatExpense]').click()
+            page.locator('[data-action=fundExpense]').click()
+            form.locator('[data-fund-quick-kind=recent]').first.click()
+            assert form.locator('[name=amount]').input_value() in ('-900','-300')
             note=form.locator('[name=note]')
-            initial_note=note.input_value()
             note.fill('這次才新增的備註')
             modal().locator('.close').click()
             expect(modal().locator('[data-draft-warning]')).to_be_visible()
             modal().locator('[data-action=keepDraft]').click()
             expect(note).to_have_value('這次才新增的備註')
-            note.fill(initial_note)
             modal().locator('.close').click()
+            modal().locator('[data-action=discardDraft]').click()
             expect(form).to_have_count(0)
             assert page.evaluate('meta.state.fund_transactions.length')==4
 
-            page.locator('[data-action=insightRepeatExpense]').click()
+            page.locator('[data-action=fundExpense]').click()
+            form.locator('[data-fund-quick-kind=recent]').first.click()
             form.locator('[data-insight-amount="0"]').click();assert form.locator('[name=amount]').input_value()==''
             form.locator('[data-insight-amount="-500"]').click();form.locator('[data-insight-amount="-100"]').click()
             assert form.locator('[name=amount]').input_value()=='-600'
@@ -147,7 +148,7 @@ with tempfile.TemporaryDirectory() as td:
             assert page.evaluate("meta.state.fund_transactions.at(-1).amount_minor")==60000
             # Plain expense sheet offers "fill from last expense".
             page.locator('[data-action=fundExpense]').click()
-            modal().locator('[data-insight-fill-last]').click()
+            modal().locator('[data-fund-quick-kind=recent]').first.click()
             v=modal().locator('[name=amount]').input_value();assert v=='-600',v
             modal().locator('.close').click()
             expect(modal().locator('[data-draft-warning]')).to_be_visible()
