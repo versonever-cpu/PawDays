@@ -152,6 +152,17 @@ with sync_playwright() as pw:
             print(f'{engine} {W}px {mode}: category glyph contrast minimum {min(icon["ratio"] for icon in colors):.2f}:1')
         ok(backgrounds['light']!=backgrounds['dark'],f'{W}: category badges adopt the actual dark surface')
         p.evaluate('close()')
+        # ---- owner 11/24 (4th, iPhone): tile names only; observation cards tidy ----
+        p.evaluate("meta.tab='health';render()");p.wait_for_timeout(400)
+        sub=p.evaluate("[...document.querySelectorAll('#screen [data-r18-panel] .cl-sub')].map(e=>Math.round(e.getBoundingClientRect().height))")
+        ok(len(sub)>=1 and max(sub)<=1 and p.evaluate("document.querySelector('#screen [data-r18-panel] .cl-sub').textContent.length")>0,f'{W}: tool tiles show the name only; the description stays for screen readers {sub}')
+        p.evaluate("(()=>{const pt=currentPet(),t=localDate(),now=new Date().toISOString();meta.state.health_observations.push({id:'r30-ob1',pet_id:pt.id,kind:'energy',status:'active',occurred_at:new Date(t+'T08:40:00').toISOString(),occurred_on:t,utc_offset_minutes:-new Date().getTimezoneOffset(),amount:null,unit:null,event_count:null,food_type:'',note:'',recorded_by:null,revision:1,created_at:now,updated_at:now});meta.tab='home';render()})()");p.wait_for_timeout(400)
+        oc=p.evaluate("""(()=>{const cs=[...document.querySelectorAll('#screen .observation-grid .observation-group')];const tops=cs.map(c=>Math.round(c.querySelector('strong').getBoundingClientRect().top-c.getBoundingClientRect().top));
+          const title=cs.every(c=>[...c.querySelectorAll('strong .pd-ob-w')].every(w=>{const r=document.createRange();r.selectNodeContents(w);return r.getClientRects().length===1}));
+          const d=document.querySelector('#screen .observation-grid .vomit .desc');const tm=d?.querySelector('.pd-ob-t'),dot=d?.querySelector('.pd-ob-dot');
+          const lineStart=tm&&Math.abs(tm.getBoundingClientRect().left-d.getBoundingClientRect().left)<2;
+          return {tops,title,text:d?.textContent,time:!!tm,dotLast:!lineStart||!dot||dot.getBoundingClientRect().width<1}})()""")
+        ok(len(set(oc['tops']))==1 and oc['title'] and oc['time'] and oc['dotLast'] and '·' in (oc['text'] or ''),f'{W}: observation cards start at the same height, titles break at 「｜」 only, the time keeps its own unit {oc}')
         ok(not errs,f'{W}: no page errors {errs}')
         ctx.close()
     b.close()

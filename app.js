@@ -17490,8 +17490,17 @@ function pdFoldAll(){const s=document.getElementById('screen');if(!s)return;
   const rows=[],extra=[];let n=head.nextElementSibling,last=null;
   while(n&&!n.matches('.section-row,section,[data-r18-panel],.cl-panel,.panel')){if(n.matches('.entry')){rows.push(n);last=n}else if(n.matches('.list-more'))extra.push(n);n=n.nextElementSibling}
   if(last)r28FoldList('pd:'+meta.tab+':'+title,rows,last,extra)}}
+/* Owner 11/24 (4th, iPhone): observation cards read top-down with even spacing; the time never sits alone after a
+   dangling「·」. The text stays the same for screen readers and tests: the separator is only drawn smaller. */
+function pdObsCards(){for(const d of document.querySelectorAll('#screen .observation-grid .observation-group .desc:not([data-pd-ob])')){
+ const m=d.textContent.match(/^(.*\S)(\s*[·・]\s*)(\d{1,2}:\d{2})$/);d.dataset.pdOb='';if(!m)continue;
+ const a=document.createElement('span'),dot=document.createElement('span'),t=document.createElement('span');a.className='pd-ob-s';a.textContent=m[1];dot.className='pd-ob-dot';dot.textContent=m[2];t.className='pd-ob-t';t.textContent=m[3];a.append(dot);d.replaceChildren(a,t)}
+ /* narrow screens: a title breaks at its「｜」, never inside a word (補｜給) */
+ for(const h of document.querySelectorAll('#screen .observation-grid .observation-group>strong:not([data-pd-ob])')){h.dataset.pdOb='';
+  for(const n of [...h.childNodes]){if(n.nodeType!==3||!/｜/.test(n.data))continue;const parts=n.data.split(/(?<=｜)/);const f=document.createDocumentFragment();
+   for(const x of parts){const sp=document.createElement('span');sp.className='pd-ob-w';sp.textContent=x;f.append(sp)}n.replaceWith(f)}}}
 /* microtasks, not requestAnimationFrame: work lands before paint and never consumes a frame callback other code is waiting for */
-{let q=false;const run=()=>{q=false;try{pdLayout()}catch(e){/* decorative only; never block the app */}try{pdSheets()}catch(e){/* decorative only */}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+{let q=false;const run=()=>{q=false;try{pdLayout()}catch(e){/* decorative only; never block the app */}try{pdSheets()}catch(e){/* decorative only */}try{pdObsCards()}catch(e){/* decorative only */}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 (function(){const s=document.getElementById('pd-polish');if(!s||s.dataset.layout)return;s.dataset.layout='1';
  s.textContent+='.pd-group .pd-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--cl-div,var(--line));border-top:1px solid var(--cl-div,var(--line))}'+
   '.pd-group .pd-merged,.pd-group .pd-merged :is(.mc-shortcuts,.fi-panel,.cl-tools){display:contents!important}'+
@@ -17499,6 +17508,16 @@ function pdFoldAll(){const s=document.getElementById('screen');if(!s)return;
   ':root:root .pd-group .pd-grid button.pd-tile:active{background:var(--btn-tint,var(--green2))!important}'+
   '.pd-group .pd-tile .pd-ic,.pd-group .pd-tile .mc-ic{margin:0;width:22px;height:22px;font-size:20px}'+
   '.pd-group .pd-merged>.cl-panel-title{display:none}'+
+  /* tool tiles show the name only (owner 11/24): the short description stays for screen readers */
+  ':is(.cl-tile,.pd-tile) :is(.cl-sub,.sup-tile-sub){position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;margin:0!important;padding:0!important}'+
+  /* observation cards: content from the top, title row with the ＋ on its right, even line spacing, no ragged gaps */
+  ':root:root:root .observation-grid .observation-group{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:left;padding:14px 14px 14px 16px;min-height:0}'+
+  ':root:root .observation-grid .observation-group>strong{position:relative;display:block;width:100%;padding-right:28px;line-height:1.35}'+
+  ':root:root .observation-grid .observation-group .record-plus{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0;line-height:1}'+
+  ':root:root .observation-grid .observation-group .desc{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.5em;margin-top:6px;line-height:1.45;font-variant-numeric:tabular-nums}'+
+  '.observation-grid .pd-ob-s{min-width:0}.observation-grid .pd-ob-dot{white-space:pre;font-size:0}.observation-grid .pd-ob-t{white-space:nowrap;opacity:.85}.observation-grid .pd-ob-w{white-space:nowrap}'+
+  ':root:root .observation-grid .observation-group .observation-last{margin-top:8px;line-height:1.5}'+
+  '@media (max-width:359px){:root:root:root .observation-grid .observation-group{padding:12px 10px 12px 12px}:root:root .observation-grid .observation-group>strong{padding-right:20px;letter-spacing:-.01em}:root:root .observation-grid .observation-group .record-plus{font-size:18px}}'+
   '.daily-shortcuts>.pd-rec{grid-column:1/-1}'+
   '.weight-trend>.section-row .pd-row-links{display:inline-flex;align-items:center;gap:14px;margin-inline-start:auto}.pd-axis.pd-axis{font-weight:600;color:var(--muted)}'+
   '.pd-cycle{margin-top:8px}.pd-cycle .insight-chip.on{background:var(--green);color:var(--paper,#fff);border-color:var(--green)}'+
