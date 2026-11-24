@@ -88,6 +88,7 @@ with sync_playwright() as pw:
     page.locator('#screen [data-action=addRoutine]').filter(visible=True).first.click()
     routine = page.locator('form[data-form=routine]')
     title = routine.locator('[name=title]')
+    assert title.input_value()=='Deworming', 'new routine starts with a localized default title'
     presets = {
         'deworm': 'Deworming', 'heartworm': 'Heartworm prevention', 'flea': 'Flea & tick prevention',
         'vaccine': 'Combo vaccine', 'rabies': 'Rabies vaccine', 'checkup': 'Checkup',

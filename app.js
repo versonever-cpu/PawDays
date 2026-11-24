@@ -1430,6 +1430,9 @@ const ROUTINE_KINDS={
  vaccine:['💉','綜合疫苗',1,'year'],rabies:['💉','狂犬病疫苗',1,'year'],checkup:['🩺','健康檢查',1,'year'],
  dental:['🦷','刷牙／口腔清潔',1,'day'],bath:['🛁','洗澡',2,'week'],brush:['🪮','梳毛',1,'day'],nail:['✂️','剪指甲',2,'week'],custom:['📌','自訂項目',1,'month']
 };
+function routinePresetTitle(label){
+ return isEnglishUI()&&typeof PawDaysEnglishNative==='object'?PawDaysEnglishNative.translate(label):label;
+}
 /* PD-07-07: species/age only change the ORDER of the common presets and mark a few as commonly used.
    Nothing is created, scheduled or dated automatically, and no vaccine course or dose is suggested. */
 function petAgeMonths(p,today=localDate()){if(!p?.birthday||!validDate(p.birthday))return null;const [by,bm,bd]=p.birthday.split('-').map(Number),[y,m,d]=today.split('-').map(Number);let n=(y-by)*12+(m-bm);if(d<bd)n--;return n<0?null:n}
@@ -1518,9 +1521,10 @@ function routineForm(r=null){
  if(!routinesReady())throw Error('雲端例行照護尚待資料庫升級開通');
  const pet=currentPet();if(!pet)throw Error('請先建立毛孩');
  const kind=r?.kind||'deworm',[,label,every,unit]=ROUTINE_KINDS[kind];
+ const title=r?(r.title||label):routinePresetTitle(label);
  modal(r?'編輯例行照護':'新增例行照護','<form novalidate data-form="routine"'+(r?' data-id="'+esc(r.id)+'"':'')+'>'+
   (r?'':routinePresetChips(kind))+
-  (r?'<label class="field">照護項目（可更換）</label><select class="input" name="kind" data-routine-kind>'+editOptions(Object.entries(ROUTINE_KINDS).map(([k,[em,l]])=>[k,em+' '+l]),kind)+'</select>':'<input type="hidden" name="kind" value="'+esc(kind)+'">')+field('名稱','title','text','required maxlength="40" value="'+esc(r?.title||label)+'"')+
+  (r?'<label class="field">照護項目（可更換）</label><select class="input" name="kind" data-routine-kind>'+editOptions(Object.entries(ROUTINE_KINDS).map(([k,[em,l]])=>[k,em+' '+l]),kind)+'</select>':'<input type="hidden" name="kind" value="'+esc(kind)+'">')+field('名稱','title','text','required maxlength="40" value="'+esc(title)+'"')+
   '<label class="field">多久一個週期</label><div class="time-row two"><div><input class="input" type="number" name="repeat_every" inputmode="numeric" min="1" max="90" step="1" required value="'+esc(r?.repeat_every||every)+'" aria-label="間隔數字"></div><div><select class="input" name="repeat_unit" aria-label="間隔單位">'+editOptions(Object.entries(ROUTINE_UNITS).map(([k,l])=>[k,l]),r?.repeat_unit||unit)+'</select></div></div>'+field('每個週期完成幾次','repeat_times','number','min="1" max="12" step="1" inputmode="numeric" required value="'+Number(r?.repeat_times||1)+'"')+'<p class="caption">例如每 1 天 2 次、每 3 天 4 次。每次分開勾選，全部完成後才排下期；時間由你安排。</p>'+
   field(r?'下次日期':'第一次（下次）日期','next_due_on','date','required value="'+esc(r?.next_due_on||localDate())+'"')+
   '<label class="field">下次日期怎麼算</label><select class="input" name="anchor">'+editOptions([['after_done','從完成那天往後算（晚做就順延）'],['fixed','固定日期（例如每月 1 號）']],r?.anchor||'after_done')+'</select>'+
@@ -6488,8 +6492,7 @@ if(action==='editRoutine'){const r=routineRows().find(x=>x.id===id);if(!r)throw 
 if(action==='routinePreset'){
  const form=document.querySelector('form[data-form=routine]'),preset=ROUTINE_KINDS[id];if(!form||!preset)return;
  resumeDraftEditing(form);form.elements.kind.value=id;
- const title=preset[1];
- form.elements.title.value=isEnglishUI()&&typeof PawDaysEnglishNative==='object'?PawDaysEnglishNative.translate(title):title;
+ form.elements.title.value=routinePresetTitle(preset[1]);
  form.elements.repeat_every.value=preset[2];form.elements.repeat_unit.value=preset[3];
  form.querySelectorAll('[data-action=routinePreset]').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
  if(id==='custom'){form.elements.title.value='';form.elements.title.focus()}
