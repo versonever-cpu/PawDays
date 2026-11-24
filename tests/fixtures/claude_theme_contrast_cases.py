@@ -33,12 +33,13 @@ AUDIT="""(scopeSel)=>{
  return out}"""
 HEAVY="""(scopeSel)=>{const out=[];for(const root of document.querySelectorAll(scopeSel))for(const e of [root,...root.querySelectorAll('*')]){if(!e.offsetParent)continue;const s=getComputedStyle(e),m=s.backgroundColor.match(/[\\d.]+(?:e-?\\d+)?/g).map(Number),k=s.backgroundColor.startsWith('color(')?255:1;if((m.length>3?m[3]:1)<.5)continue;const f=v=>{v=v*k/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4},l=.2126*f(m[0])+.7152*f(m[1])+.0722*f(m[2]),r=e.getBoundingClientRect();if(l<.3&&r.width>=120&&r.height>=30&&!e.matches('.button:not(.outline),.on,.r17-chip input:checked+span'))out.push([(e.className&&String(e.className))||e.tagName,e.textContent.trim().slice(0,12),Math.round(r.width)+'x'+Math.round(r.height)])}return out}"""
 SCOPE='[data-r17-sheet],[data-r18-sheet],[data-r18-panel],[data-r17-home],[data-r17-goal],[data-r17-target]'
-issues={};heavy=set();checked=0
+issues={};heavy=set();checked=0;expense_checked=0
 with sync_playwright() as pw:
     b=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome'),args=['--no-sandbox'])
     page=b.new_context(viewport={'width':390,'height':844}).new_page()
     errs=[];page.on('pageerror',lambda e:errs.append(str(e)))
     page.goto(f'http://127.0.0.1:{srv.server_port}/index.html')
+    page.add_script_tag(path=str(ROOT/'tests/fixtures/control_accessibility_audit.js'))
     page.locator('[data-action=addPet]').click();page.locator('.modal [name=name]').fill('假資料麻糬');page.locator('.modal form[data-form=pet] button[type=submit]').click()
     page.wait_for_function("meta.state.pets.length===1")
     page.evaluate("""async()=>{const P=meta.state.pets[0],A=P.id,t=localDate();
@@ -70,6 +71,20 @@ with sync_playwright() as pw:
         for tab in ['home','health','walk','diary','fund']:
             page.evaluate("close()");page.locator(f'[data-tab={tab}]').first.click()
             page.evaluate("([m,s,a])=>{const d=document.documentElement;d.dataset.theme=m;d.dataset.accent=a;if(s)d.dataset.surface=s;d.style.colorScheme=m}",[mode,surface,accent]);rec('page:'+tab)
+        # Check the shared expense color against both ledger and claim picker backgrounds.
+        def rec_expenses(where,scope):
+            global expense_checked
+            page.locator(scope).locator('span.money-neg').filter(visible=True).first.wait_for()
+            flags=page.evaluate("""selector=>PawDaysControlAudit.inspect({scope:document.querySelector(selector)}).issues
+                .filter(issue=>issue.kind==='text-contrast'&&issue.element.includes('money-neg'))""",scope)
+            for flag in flags:
+                issues.setdefault((where,flag['element'],flag['text']),[]).append((name,flag['ratio']))
+            expense_checked+=1
+        rec_expenses('fund:expense','#screen')
+        page.locator('#screen [data-action=r22Claims]').filter(visible=True).first.click()
+        page.locator('.modal [data-action=r22FromFund]').click()
+        rec_expenses('claims:import','.modal')
+        page.evaluate('close()')
         for a in tools:
             page.evaluate(f"handleAction('{a}')");page.wait_for_timeout(20)
             page.evaluate("([m,s,a])=>{const d=document.documentElement;d.dataset.theme=m;d.dataset.accent=a;if(s)d.dataset.surface=s;d.style.colorScheme=m}",[mode,surface,accent]);rec(a)
@@ -80,7 +95,9 @@ with sync_playwright() as pw:
 srv.shutdown()
 assert not errs,'page errors: '+'; '.join(errs)[:300]
 assert len(themes)==20
+assert expense_checked==40
 bad=[f"{where} | {cls} | {txt} | {len(v)} themes, worst {min(r for _,r in v)} e.g. {v[0][0]}" for (where,cls,txt),v in sorted(issues.items())]
 assert not bad,'low-contrast text:\n'+'\n'.join(bad[:40])
 assert not heavy,'heavy dark blocks in the light theme:\n'+'\n'.join(map(str,sorted(heavy)))
 print(f'PASS claude theme contrast: {checked} page/sheet checks across 20 themes, no low-contrast text, no heavy dark blocks in light theme')
+print(f'PASS expense text contrast: {expense_checked} ledger and claim picker checks across 20 themes')

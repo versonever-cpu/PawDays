@@ -7396,6 +7396,7 @@ b12Styles();
 /* ---- Batch 13: money colours — negative/expense red, positive/deposit green. Signs (+ − -) stay as the non-colour cue. ---- */
 function b13Styles(){if(document.getElementById('b13-styles'))return;const s=document.createElement('style');s.id='b13-styles';
  s.textContent=':root{--money-pos:#1d7a3a;--money-neg:#c0392b}[data-theme=dark]{--money-pos:#8fe0a6;--money-neg:#ff9e94}'+
+ '[data-theme=dark][data-surface=soft]{--money-neg:#ffc0b9}'+
  '.fund-amount.deposit.deposit,.money-pos.money-pos{color:var(--money-pos)}.fund-amount.expense.expense,.money-neg.money-neg{color:var(--money-neg)}';
  document.head.appendChild(s)}
 function b13Sign(text){const t=String(text||'').replace(/\s+/g,' ').trim();
