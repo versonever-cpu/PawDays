@@ -5161,6 +5161,100 @@ function backupPreferenceWrites(preferences,pets){
  return writes;
 }
 function customBackupSummary(value){if(!value)return '';const definitions=value.pets.reduce((n,p)=>n+p.definitions.length,0),records=value.pets.reduce((n,p)=>n+p.records.length,0);return '<p class="card-note" data-backup-custom-trackers>自訂追蹤：'+definitions+' 個項目、'+records+' 筆紀錄（含已撤回）；保留定義版本、單位與原事件時區。</p>'}
+function backupToolboxKeys(){const guest=JSON.stringify(['guest',null]);return [R17_PREFIX+guest,R18_PREFIX+guest]}
+function readBackupToolbox(key,raw=localStorage.getItem(key)){
+ if(raw===null)return {pets:{}};
+ let value;try{value=JSON.parse(raw)}catch{}
+ if(!value||value.v!==1||!value.pets||typeof value.pets!=='object'||Array.isArray(value.pets))throw Error(uiCopy('照護工具箱資料無法讀取，原資料仍保留','Could not read the care toolbox. The original data is still on this device.'));
+ return value;
+}
+function portableToolboxContacts(contacts){
+ return r17Clean({contacts}).contacts.map(({called,...contact})=>contact);
+}
+function portableToolboxCare(care){
+ const value=r17CleanPet(care);
+ for(const pin of value.pins)if(pin.rem===null)delete pin.rem;
+ return value;
+}
+function portableToolboxNotebook(notebook){
+ const cleaned=r18CleanPet(notebook);
+ return Object.fromEntries(Object.keys(R18_L).map(kind=>[kind,cleaned[kind]]));
+}
+function toolboxNotebookHasData(notebook){
+ return Object.keys(R18_L).some(kind=>notebook[kind]?.length||Object.hasOwn(R18_DEFAULTS,kind)&&Array.isArray(notebook[kind]));
+}
+function sameToolboxValue(a,b){
+ if(a===b)return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ const keys=Object.keys(a);
+ return keys.length===Object.keys(b).length&&keys.every(key=>Object.hasOwn(b,key)&&sameToolboxValue(a[key],b[key]));
+}
+function validateBackupToolbox(toolbox,petIds){
+ const invalid=()=>Error(uiCopy('備份的照護工具箱欄位、數值或毛孩歸屬不正確','The backup has invalid care toolbox fields, values or pet references.'));
+ const stableIds=rows=>new Set(rows.map(row=>row.id)).size===rows.length;
+ backupPrefObject(toolbox,['version','contacts','pets'],['version','contacts','pets']);
+ if(toolbox.version!==1||!Array.isArray(toolbox.contacts)||toolbox.contacts.length>R17_MAX.contacts||!Array.isArray(toolbox.pets)||toolbox.pets.length>petIds.size||!toolbox.contacts.length&&!toolbox.pets.length)throw invalid();
+ if(!sameToolboxValue(toolbox.contacts,portableToolboxContacts(toolbox.contacts))||!stableIds(toolbox.contacts))throw invalid();
+ const seen=new Set();
+ for(const row of toolbox.pets){
+  backupPrefObject(row,['pet_id','care','notebook'],['pet_id']);
+  if(typeof row.pet_id!=='string'||!/^[A-Za-z0-9-]{1,80}$/.test(row.pet_id)||!petIds.has(row.pet_id)||seen.has(row.pet_id)||row.care===undefined&&row.notebook===undefined)throw invalid();
+  seen.add(row.pet_id);
+  if(row.care!==undefined){
+   const care=portableToolboxCare(row.care);
+   if(!sameToolboxValue(row.care,care)||r17PetEmpty(care)||![care.pins,care.trip||[],care.tricks].every(stableIds))throw invalid();
+  }
+  if(row.notebook!==undefined){
+   const notebook=portableToolboxNotebook(row.notebook);
+   if(!sameToolboxValue(row.notebook,notebook)||!toolboxNotebookHasData(notebook)||!Object.values(notebook).every(list=>list===null||stableIds(list)))throw invalid();
+  }
+ }
+ return toolbox;
+}
+function captureBackupToolbox(pets){
+ const [careKey,notebookKey]=backupToolboxKeys(),care=readBackupToolbox(careKey),notebook=readBackupToolbox(notebookKey);
+ const toolbox={version:1,contacts:portableToolboxContacts(care.contacts),pets:[]};
+ for(const {id} of pets){
+  const row={pet_id:id};
+  if(Object.hasOwn(care.pets,id)){
+   const value=portableToolboxCare(care.pets[id]);if(!r17PetEmpty(value))row.care=value;
+  }
+  if(Object.hasOwn(notebook.pets,id)){
+   const value=portableToolboxNotebook(notebook.pets[id]);if(toolboxNotebookHasData(value))row.notebook=value;
+  }
+  if(row.care||row.notebook)toolbox.pets.push(row);
+ }
+ return toolbox.contacts.length||toolbox.pets.length?validateBackupToolbox(toolbox,new Set(pets.map(p=>p.id))):null;
+}
+function backupToolboxWrites(toolbox){
+ const rows=field=>Object.fromEntries(toolbox.pets.filter(row=>row[field]).map(row=>[row.pet_id,row[field]]));
+ const careRows=rows('care'),notebookRows=rows('notebook'),[careKey,notebookKey]=backupToolboxKeys(),writes=new Map();
+ if(toolbox.contacts.length||Object.keys(careRows).length)writes.set(careKey,JSON.stringify({v:1,contacts:toolbox.contacts,pets:careRows}));
+ if(Object.keys(notebookRows).length)writes.set(notebookKey,JSON.stringify({v:1,pets:notebookRows}));
+ return writes;
+}
+function reserveBackupToolbox(writes,before){
+ for(const [key,raw]of writes){
+  const current=readBackupToolbox(key,before.get(key)),next=JSON.parse(raw),isCare=key.startsWith(R17_PREFIX);
+  const contacts=isCare?portableToolboxContacts(current.contacts):[];
+  const currentPets=Object.fromEntries(Object.entries(current.pets).map(([id,pet])=>[id,isCare?portableToolboxCare(pet):portableToolboxNotebook(pet)]).filter(([,pet])=>isCare?!r17PetEmpty(pet):toolboxNotebookHasData(pet)));
+  if(!contacts.length&&!Object.keys(currentPets).length)continue;
+  if(sameToolboxValue(currentPets,next.pets)&&sameToolboxValue(contacts,next.contacts||[])){writes.set(key,before.get(key));continue}
+  throw Error(uiCopy('這台裝置已有照護工具箱資料。請保留原資料，改用空白的本機環境還原。','This device already has care toolbox data. Keep it and restore on a fresh on-device trial instead.'));
+ }
+}
+function backupToolboxSummary(toolbox,pets){
+ if(!toolbox)return '';
+ const count=toolbox.contacts.length;
+ const rows=toolbox.pets.map(({pet_id,care,notebook})=>{
+  const careCount=care?care.pins.length+(care.trip?.length||0)+care.tricks.length+Number(care.goalMin!==null)+Number(care.targetKg!==null):0;
+  const notebookCount=notebook?Object.values(notebook).reduce((acc,list)=>acc+(list?.length||0),0):0;
+  const name=pets.find(pet=>pet.id===pet_id)?.name||uiCopy('毛孩','Pet');
+  return '<li>'+esc(name)+' · '+esc(uiCopy((careCount+notebookCount)+' 項','Items: '+(careCount+notebookCount)))+'</li>';
+ }).join('');
+ return '<div class="card-note" data-backup-toolbox><strong>'+esc(uiCopy('照護工具箱','Care toolbox'))+'</strong> · '+esc(uiCopy(count+' 位私人聯絡人','Private contacts: '+count))+
+  (rows?'<ul>'+rows+'</ul>':'')+'<p class="smallprint">'+esc(uiCopy('聯絡電話與備忘留在備份檔，請妥善保管。','The file contains private contact details and notes. Keep it in a safe place.'))+'</p></div>';
+}
 function backupRecordCount(data,custom=null){return TABLES.filter(t=>!['pets','media_assets'].includes(t)).reduce((n,t)=>n+data[t].length,0)+(custom?.pets.reduce((n,p)=>n+p.records.length,0)||0)}
 function backupPreferencesSummary(p,pets){
  if(!p)return '<p class="smallprint" data-backup-preferences>這份備份沒有本機偏好區塊，還原不會變更目前裝置設定。</p>';
@@ -5176,10 +5270,13 @@ function resetRestoreReview(form){
  const button=form.querySelector('button[type=submit]');if(button)button.textContent='驗證並還原本機資料';
 }
 function showRestoreReview(form,file,checked,customRaw=null,customEpoch=0){
- const preferences=checked.preferences,keys=[STORE_KEY,PET_GROUP_KEY,DOC_KEY,...(preferences?backupPreferenceWrites(preferences,checked.data.pets).keys():[])];
+ const {preferences,toolbox}=checked,keys=[STORE_KEY,PET_GROUP_KEY,DOC_KEY,...(preferences?backupPreferenceWrites(preferences,checked.data.pets).keys():[]),...(toolbox?backupToolboxWrites(toolbox).keys():[])];
  const review=document.createElement('section');review.dataset.restoreReview='';review.setAttribute('aria-live','polite');
  const count=backupRecordCount(checked.data,checked.customTrackers);
- review.innerHTML='<h4>先確認這次還原內容</h4><p>'+checked.data.pets.length+' 隻毛孩、'+count+' 筆紀錄、'+checked.restorePhotos.length+' 張照片、'+checked.restoreDocs.length+' 份文件、'+checked.groups.length+' 個群組。</p>'+customBackupSummary(checked.customTrackers)+backupPreferencesSummary(preferences,checked.data.pets)+(preferences?'<label class="restore-preference-choice"><input type="checkbox" name="restore_preferences" value="yes"> 一併還原上述本機偏好</label><p class="smallprint">勾選後，以備份中的設定取代這些毛孩及本機的相關偏好；未設定的項目恢復預設。未勾選會保留目前裝置偏好，仍可還原紀錄與附件。系統行事曆及通知不會自動建立。</p>':'<p class="smallprint">自訂追蹤項目與歷史是紀錄的一部分，確認後會一起還原。這份備份沒有本機偏好。</p>');
+ const choice=preferences?'<label class="restore-preference-choice"><input type="checkbox" name="restore_preferences" value="yes"> 一併還原上述本機偏好</label><p class="smallprint">勾選後，以備份中的設定取代這些毛孩及本機的相關偏好；未設定的項目恢復預設。未勾選會保留目前裝置偏好，仍可還原紀錄與附件。系統行事曆及通知不會自動建立。</p>':
+  checked.customTrackers?'<p class="smallprint">自訂追蹤項目與歷史是紀錄的一部分，確認後會一起還原。這份備份沒有本機偏好。</p>':'';
+ const toolNote=toolbox?'<p class="smallprint">'+esc(uiCopy('確認後會還原照護工具箱和毛孩紀錄。','Confirm to restore the care toolbox and pet records.'))+'</p>':'';
+ review.innerHTML='<h4>先確認這次還原內容</h4><p>'+checked.data.pets.length+' 隻毛孩、'+count+' 筆紀錄、'+checked.restorePhotos.length+' 張照片、'+checked.restoreDocs.length+' 份文件、'+checked.groups.length+' 個群組。</p>'+customBackupSummary(checked.customTrackers)+backupToolboxSummary(toolbox,checked.data.pets)+toolNote+backupPreferencesSummary(preferences,checked.data.pets)+choice;
  form.querySelector('[data-restore-review]')?.remove();form.querySelector('button[type=submit]').before(review);
  form._restoreReview={file,customRaw,customEpoch,scope:JSON.stringify([meta.mode,meta.user?.id||null]),storage:backupStorageSnapshot(keys)};
  form.querySelector('button[type=submit]').textContent='還原已確認的資料';review.scrollIntoView({block:'nearest'});
@@ -5204,7 +5301,9 @@ async function exportPhotosAndRecords(){
   const stillOriginal=()=>meta.mode===sourceMode&&(meta.user?.id||null)===ownerId;
   const docSnapshot=sourceMode==='guest'?readDocs().filter(d=>snapshot.pets.some(x=>x.id===d.pet_id)).map(d=>({...d})):[];
   const groupSnapshot=sourceMode==='guest'?readPetGroups().groups.filter(g=>g.members.length>=2).map(g=>({id:g.id,name:g.name,members:[...g.members]})):[];
-  const guestPreferences=sourceMode==='guest'?captureBackupPreferences(sourceMode,ownerId,snapshot.pets):null;let customTrackers=null;
+  const guestPreferences=sourceMode==='guest'?captureBackupPreferences(sourceMode,ownerId,snapshot.pets):null;
+  const toolbox=sourceMode==='guest'?captureBackupToolbox(snapshot.pets):null;
+  let customTrackers=null;
   if(sourceMode==='guest'){
    await withCustomTrackerLock(async()=>{const canonical=await customStoredState();if(canonical.deleted.some(id=>snapshot.pets.some(p=>p.id===id)))throw Error('毛孩資料已在其他分頁刪除，請重新載入後再備份');try{customCache(CUSTOM_GUEST_KEY,canonical.raw,canonical.epoch)}catch{throw Error('本機自訂追蹤無法讀取，請先到「自訂追蹤」下載原始資料救援；原資料未更動')}});
    if(!stillOriginal())throw Error('帳號在讀取追蹤資料時已切換，已停止備份');customTrackers=captureCustomTrackers(sourceMode,ownerId,snapshot.pets);
@@ -5265,9 +5364,10 @@ async function exportPhotosAndRecords(){
   if(!stillOriginal())throw Error('帳號已切換，已停止備份');
   const baseVersion=snapshot.medications.some(m=>m.dose_pattern)||snapshot.care_routines.some(r=>r.completion_log||Number(r.repeat_times||1)>1)?4:3;
   // 有封存紀錄才升到 v5：舊版 App 會拒絕 v5，而不是靜默丟掉封存資料。
-  const manifest={schema:'pawdays-v2-full-backup',version:customTrackers?9:preferences?8:docSnapshot.length?7:groupSnapshot.length?6:archived?.rows.length?5:baseVersion,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
+  const manifest={schema:'pawdays-v2-full-backup',version:toolbox?10:customTrackers?9:preferences?8:docSnapshot.length?7:groupSnapshot.length?6:archived?.rows.length?5:baseVersion,created_at:new Date().toISOString(),mode:sourceMode,notes:'私人資料與照片請安全保管。本機 ZIP 僅能還原至空白本機；雲端 ZIP 目前不支援匯入。',tables:snapshot,photos:photoFiles};
   if(preferences)manifest.preferences=preferences;
   if(customTrackers)manifest.custom_trackers=customTrackers;
+  if(toolbox)manifest.toolbox=toolbox;
   if(archived)manifest.archive={status:archived.status,rows:archived.rows};
   if(groupSnapshot.length){if(archived?.rows.length)throw Error('封存區與群組無法放在同一份備份');manifest.groups=groupSnapshot}
   // v7＝含文件（群組可有可無）；舊版 App 只認到 v6，會拒絕而不是默默丟掉文件。
@@ -5287,7 +5387,7 @@ async function exportPhotosAndRecords(){
   const size=(archive.size/1024/1024).toFixed(2);
   modal('完整備份已準備好',
    '<div class="card-note">✅ 毛孩紀錄與 '+photoFiles.length+' 張照片已打包完成（'+size+' MB）。請點下方按鈕，將檔案存到手機。</div>'+
-   customBackupSummary(customTrackers)+
+   customBackupSummary(customTrackers)+backupToolboxSummary(toolbox,snapshot.pets)+
    (preferences?backupPreferencesSummary(preferences,snapshot.pets):'<p class="smallprint" data-backup-preferences>尚未自訂本機偏好；紀錄與附件已包含。</p>')+
    (archived?'<p class="smallprint" data-archive-backup="'+archived.status+'">'+(archived.status==='included'?'封存區：已包含 '+archived.rows.length+' 筆封存紀錄。':'封存區：此帳號的雲端尚未啟用封存功能，沒有封存紀錄可備份。')+'</p>':'')+
    (shareable?'<button class="button wide" data-action="sharePreparedBackup">📱 用 iPhone 分享功能儲存到「檔案」</button>':'')+
@@ -5303,7 +5403,7 @@ function inspectGuestArchive(files){
  if(!bytes)throw Error('備份缺少 records.json');
  let manifest;
  try{manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw Error('無法讀取備份紀錄 JSON')}
- if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2,3,4,5,6,7,8,9].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
+ if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2,3,4,5,6,7,8,9,10].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
  if(manifest.archive!==undefined){
   const a=manifest.archive;
   if(!a||typeof a!=='object'||!['included','not_installed'].includes(a.status)||!Array.isArray(a.rows)||a.rows.length>10000||a.status==='not_installed'&&a.rows.length)throw Error('備份的封存區格式不正確');
@@ -5314,7 +5414,8 @@ function inspectGuestArchive(files){
  if(manifest.groups!==undefined&&manifest.version<6||manifest.version===6&&manifest.groups===undefined)throw Error('備份版本與寵物群組內容不一致');
  if(manifest.version===7&&manifest.documents===undefined||manifest.documents!==undefined&&manifest.version<7)throw Error('備份版本與文件內容不一致');
  if(manifest.version===8&&manifest.preferences===undefined||manifest.preferences!==undefined&&manifest.version<8)throw Error('備份版本與本機偏好內容不一致');
- if((manifest.version===9)!==(manifest.custom_trackers!==undefined))throw Error('備份版本與自訂追蹤內容不一致');
+ if(manifest.version===9&&manifest.custom_trackers===undefined||manifest.version<9&&manifest.custom_trackers!==undefined)throw Error('備份版本與自訂追蹤內容不一致');
+ if((manifest.version===10)!==(manifest.toolbox!==undefined))throw Error(uiCopy('備份版本與照護工具箱內容不一致','The backup version does not match its care toolbox data.'));
  if(!manifest.tables||typeof manifest.tables!=='object'||!Array.isArray(manifest.photos))throw Error('備份內容結構不正確');
  const data=fresh(),ids=new Set();
  let total=0;
@@ -5414,7 +5515,8 @@ function inspectGuestArchive(files){
  const preferences=manifest.preferences===undefined?null:validateBackupPreferences(manifest.preferences,data.pets);
  const customTrackers=manifest.custom_trackers===undefined?null:CT.toPortable(CT.fromPortable(manifest.custom_trackers,data.pets.map(p=>p.id)),data.pets.map(p=>p.id));
  if(customTrackers&&!customTrackers.pets.length)throw Error('自訂追蹤備份區塊沒有項目或紀錄');
- return {data,restorePhotos,groups,restoreDocs,preferences,customTrackers};
+ const toolbox=manifest.toolbox===undefined?null:validateBackupToolbox(manifest.toolbox,petIds);
+ return {data,restorePhotos,groups,restoreDocs,preferences,customTrackers,toolbox};
 
 }
 
@@ -5529,14 +5631,18 @@ async function restoreGuestArchiveLocked(file,options={}){
   if(previous){let old;try{old=JSON.parse(previous)}catch{throw Error('本機已經有其他資料，拒絕覆蓋')}
    if(!old||!old.state||TABLES.some(t=>['health_observations','care_routines'].includes(t)&&old.state[t]===undefined?false:!Array.isArray(old.state[t])||old.state[t].length))throw Error('已有本機資料，拒絕覆蓋');
   }
-  const {data,restorePhotos,groups,restoreDocs,preferences,customTrackers}=await readGuestBackupFile(file),customAfter=customTrackers?JSON.stringify(CT.fromPortable(customTrackers,data.pets.map(p=>p.id))):null;
+  const {data,restorePhotos,groups,restoreDocs,preferences,customTrackers,toolbox}=await readGuestBackupFile(file),customAfter=customTrackers?JSON.stringify(CT.fromPortable(customTrackers,data.pets.map(p=>p.id))):null;
   const guardsAfter=customState.deleted.filter(id=>!data.pets.some(p=>p.id===id));
   const content=JSON.stringify({state:data,currentPet:data.pets[0]?.id||null});if(content.length>2*1024*1024)throw Error('紀錄過大，無法安全還原');
   const writes=new Map([[STORE_KEY,content],[PET_GROUP_KEY,groups.length?JSON.stringify({version:1,groups,batches:[]}):null],[DOC_KEY,restoreDocs.length?JSON.stringify({version:1,docs:restoreDocs.map(d=>d.meta)}):null]]);
   if(options.applyPreferences){if(!preferences)throw Error('這份備份沒有可套用的本機偏好');for(const [key,value]of backupPreferenceWrites(preferences,data.pets))writes.set(key,value)}
+  const toolboxWrites=toolbox?backupToolboxWrites(toolbox):new Map();
+  for(const [key,value]of toolboxWrites)writes.set(key,value);
   const before=backupStorageSnapshot(writes.keys()),scopeAlive=()=>meta.mode==='guest'&&!meta.user&&empty();
   if(!scopeAlive()||!backupStorageMatches(initial)||await customStoredRaw()!==customBefore)throw Error('本機資料或帳號已變更，為避免覆蓋而停止匯入');
   if(options.review){const review=options.review;if(review.file!==file||review.scope!==JSON.stringify([meta.mode,meta.user?.id||null])||review.customRaw!==customBefore||review.customEpoch!==customState.epoch||[...before].some(([key,value])=>!review.storage.has(key)||review.storage.get(key)!==value))throw Error('預覽後本機資料或偏好已變更，請重新檢查備份')}
+  reserveBackupToolbox(toolboxWrites,before);
+  for(const [key,value]of toolboxWrites)writes.set(key,value);
   let photosSaved=false,docsSaved=false,customSaved=false;const applied=new Map();
   const store=(key,value)=>{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)};
   const assertUnchanged=async()=>{if(!scopeAlive()||!backupStorageMatches(before)||await customStoredRaw()!==customBefore)throw Error('還原期間本機資料、偏好或帳號已改變，已停止匯入');if(!scopeAlive()||!backupStorageMatches(before))throw Error('還原期間帳號或本機資料已改變')};
@@ -5560,7 +5666,7 @@ async function restoreGuestArchiveLocked(file,options={}){
    throw Error(message+'；整份備份未還原');
   }
   meta.state=data;meta.currentPet=data.pets[0]?.id||null;meta.tab='home';close();render();loadLocalAvatars();
-  toast('本機紀錄和 '+restorePhotos.length+' 張照片'+(restoreDocs.length?'、'+restoreDocs.length+' 份文件':'')+(groups.length?'、'+groups.length+' 個寵物群組':'')+(customTrackers?'、自訂追蹤項目與歷史':'')+'已還原'+(preferences?(options.applyPreferences?'，本機偏好已套用':'；已保留目前裝置偏好'):''));
+  toast('本機紀錄和 '+restorePhotos.length+' 張照片'+(restoreDocs.length?'、'+restoreDocs.length+' 份文件':'')+(groups.length?'、'+groups.length+' 個寵物群組':'')+(customTrackers?'、自訂追蹤項目與歷史':'')+(toolbox?uiCopy('、照護工具箱',', care toolbox'):'')+'已還原'+(preferences?(options.applyPreferences?'，本機偏好已套用':'；已保留目前裝置偏好'):''));
  }finally{meta.restoring=false}
 }
 
@@ -5774,7 +5880,7 @@ if(type==='familyJoin')return familyJoin(form,v);
 if(type==='verifyBackup'){
   if(meta.mode!=='guest'||meta.user)throw Error('僅限本機試用模式檢查這類備份');
   if(v.archive_password)backupPasswords.set(v.archive,String(v.archive_password));
-  const {data,restorePhotos,groups,restoreDocs,preferences,customTrackers}=await readGuestBackupFile(v.archive);
+  const {data,restorePhotos,groups,restoreDocs,preferences,customTrackers,toolbox}=await readGuestBackupFile(v.archive);
   if(meta.mode!=='guest'||meta.user)throw Error('帳號已切換，請重新檢查備份');
   const count=backupRecordCount(data,customTrackers);
   modal('備份檔案檢查通過',
@@ -5784,7 +5890,7 @@ if(type==='verifyBackup'){
    '<div class="entry"><strong>照片：'+restorePhotos.length+' 張</strong></div>'+
    (restoreDocs.length?'<div class="entry"><strong>文件：'+restoreDocs.length+' 份</strong></div>':'')+
    (groups.length?'<div class="entry"><strong>寵物群組：'+groups.length+' 個</strong></div>':'')+
-   customBackupSummary(customTrackers)+backupPreferencesSummary(preferences,data.pets)+
+   customBackupSummary(customTrackers)+backupToolboxSummary(toolbox,data.pets)+backupPreferencesSummary(preferences,data.pets)+
    '<p class="smallprint">檢查通過不等於已經成功還原，也無法保證檔案永久安全保存。請保留原始 ZIP，實際還原必須在沒有任何紀錄的本機試用環境進行。</p>');
   return;
  }
@@ -5795,7 +5901,7 @@ if(type==='restoreGuest'){
  if(!form._restoreReview){
   const checked=await readGuestBackupFile(file);
   if(meta.mode!=='guest'||meta.user||!form.isConnected||form.elements.archive.files[0]!==file||!backupStorageMatches(initial)||await customStoredRaw()!==customInitial)throw Error('選取的備份、帳號或本機資料已改變，請重新確認');
-  if(checked.preferences||checked.customTrackers){showRestoreReview(form,file,checked,customInitial,customInitialState.epoch);return}
+  if(checked.preferences||checked.customTrackers||checked.toolbox){showRestoreReview(form,file,checked,customInitial,customInitialState.epoch);return}
  }
  try{await restoreGuestArchive(file,{applyPreferences:v.restore_preferences==='yes',review:form._restoreReview,initial,customInitial,customInitialEpoch:customInitialState.epoch})}
  catch(error){resetRestoreReview(form);throw error}

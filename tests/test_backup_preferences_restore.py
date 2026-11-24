@@ -196,6 +196,56 @@ with TemporaryDirectory() as temp:
         assert p.evaluate('JSON.stringify(Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])))')==baseline;assert_files(p,False,False)
         assert p.evaluate('meta.mode')=='cloud' and not p.evaluate('meta.restoring')
         ctx.close();print('PASS switching to another synthetic account during restore never writes guest records/preferences or leaves new attachment bytes',flush=True)
+
+        source.evaluate('()=>__seedBackupToolbox()')
+        source.evaluate('()=>exportPhotosAndRecords()')
+        with source.expect_download() as download:source.locator('.backup-save-link').click()
+        toolbox_path=root/'full-v10.zip';download.value.save_as(str(toolbox_path))
+        with zipfile.ZipFile(toolbox_path) as archive:
+            v10=json.loads(archive.read('records.json'))
+            assert v10['version']==10 and len(v10['toolbox']['pets'])==2 and len(v10['toolbox']['contacts'])==1
+        tool_summary='[data-backup-toolbox]'
+        ctx,p=setup_target();form=review(p,toolbox_path)
+        expect(form.locator(tool_summary)).to_be_visible()
+        assert form.locator(tool_summary+' li').count()==2
+        assert '000-123-456' not in form.locator(tool_summary).inner_text()
+        assert p.evaluate('()=>backupToolboxKeys().every(key=>localStorage.getItem(key)===null)')
+        assert_files(p,False,False)
+        form.locator('button[type=submit]').click();form.wait_for(state='detached')
+        assert p.evaluate('pdHomePrefs().order[0]')=='shortcuts'
+        assert_files(p);p.reload()
+        recovered=p.evaluate("""()=>meta.state.pets.map(pet=>[pet.name,r17PetView(pet).pins[0].text,r18PetView(pet).notes[0].title])""")
+        assert recovered==[['同名的假毛孩','甲的備忘','甲的記事'],['同名的假毛孩','乙的備忘','乙的記事']]
+        assert p.evaluate('r17Read().contacts[0].called') is None
+        assert p.evaluate('r18Read().pets["prefs-p2"].timers[0].min')==10
+        assert p.evaluate('r18Read().pets["prefs-p1"].recent')==[]
+        assert p.evaluate('r18Read().pets["prefs-p1"].tdone.day') is None
+        ctx.close();print('PASS v10 preview and download, independent of preference opt-in; restores same-name pets by ID and never resumes runtime state',flush=True)
+
+        ctx,p=setup_target();form=review(p,toolbox_path);form.locator('[name=restore_preferences]').check()
+        p.evaluate("""()=>{window.__restoreSet=Storage.prototype.setItem;
+         Storage.prototype.setItem=function(key,value){if(key===backupToolboxKeys()[1])throw new DOMException('Synthetic notebook quota','QuotaExceededError');return __restoreSet.call(this,key,value)}}""")
+        form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_be_visible()
+        assert p.evaluate('()=>backupToolboxKeys().every(key=>localStorage.getItem(key)===null)')
+        assert p.evaluate('pdHomePrefs().order[0]')=='shortcuts';assert_empty(p);assert_files(p,False,False)
+        p.evaluate('()=>{Storage.prototype.setItem=__restoreSet}')
+        form.locator('button[type=submit]').click();expect(form.locator(tool_summary)).to_be_visible()
+        form.locator('button[type=submit]').click();form.wait_for(state='detached')
+        assert p.evaluate('r17Read().contacts.length')==1;assert_files(p);ctx.close()
+        print('PASS failure of the second toolbox key rolls back the first, preferences, metadata and both real attachment stores; retry succeeds',flush=True)
+
+        ctx,p=setup_target()
+        existing=p.evaluate("""()=>{
+          const raw=JSON.stringify({v:1,contacts:[{id:'different',name:'裝置已有聯絡人',phone:'000-111-222'}],pets:{}});
+          localStorage.setItem(backupToolboxKeys()[0],raw);return raw;
+        }""")
+        form=review(p,toolbox_path);form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_be_visible()
+        assert p.evaluate('localStorage.getItem(backupToolboxKeys()[0])')==existing;assert_empty(p);assert_files(p,False,False)
+        form.locator('[name=archive]').set_input_files(path)
+        form.locator('button[type=submit]').click();expect(form.locator('[data-restore-review]')).to_be_visible()
+        form.locator('button[type=submit]').click();form.wait_for(state='detached')
+        assert p.evaluate('localStorage.getItem(backupToolboxKeys()[0])')==existing;assert_files(p);ctx.close()
+        print('PASS v10 refuses to replace a different existing toolbox, and an older ZIP leaves it intact',flush=True)
         assert not errors,errors
         source_ctx.close();browser.close()
     server.shutdown()

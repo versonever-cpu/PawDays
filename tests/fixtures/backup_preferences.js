@@ -31,6 +31,22 @@ window.__seedPreferenceData=()=>{
  render();return preferences;
 };
 window.__preferenceZip=(manifest,extras=[])=>new File([PawDaysBackup.zip([{name:'records.json',data:new TextEncoder().encode(JSON.stringify(manifest))},...extras])],'preference-test.zip',{type:'application/zip'});
+window.__seedBackupToolbox=()=>{
+ const [care,notebook]=backupToolboxKeys();
+ const pin=(text)=>({id:'same-pin-id',text,rem:{on:'2026-12-01',at:'08:00',every:'week',times:3}});
+ const contact={id:'contact-id',kind:'醫院',name:'假資料聯絡人',phone:'000-123-456',address:'合成地址',note:'合成備註',h24:false,star:true,called:'2026-11-20'};
+ localStorage.setItem(care,JSON.stringify({v:1,contacts:[contact],pets:{
+  'prefs-p1':{pins:[pin('甲的備忘')],targetKg:4.23,tricks:[{id:'cue-1',name:'坐下',status:'done',count:3,last:'2026-11-21',learned:'2026-11-20',plan:{word:'坐',days:[1,3],log:[{on:'2026-11-21',tries:3,ok:2,note:'假資料'}]}}]},
+  'prefs-p2':{pins:[pin('乙的備忘')],goalMin:120,trip:[{id:'trip-1',text:'帶水',done:true}]},
+  'stale-pet':{pins:[pin('EXCLUDE-STALE-PET')]}
+ }}));
+ localStorage.setItem(notebook,JSON.stringify({v:1,pets:{
+  'prefs-p1':{notes:[{id:'memo',title:'甲的記事',body:'第一行\n第二行',at:'2026-11-20',pin:true}],wish:[{id:'wish-1',name:'外出袋',price:25000,shop:'測試商店',bought:'2026-11-22'}],exps:[],recent:['EXCLUDE-RECENT'],tdone:{day:'2026-11-20',n:{a:2}}},
+  'prefs-p2':{notes:[{id:'memo',title:'乙的記事',body:'乙專用'}],timers:[{id:'template-id',name:'梳理範本',min:10}]}
+ }}));
+ localStorage.setItem('pawdays-r17:["cloud","another-account"]',JSON.stringify({v:1,contacts:[{...contact,name:'EXCLUDE-OTHER-ACCOUNT'}],pets:{}}));
+ meta.state.pets.forEach(pet=>pet.name='同名的假毛孩');
+};
 window.__exportPreferenceData=async()=>{
  discardPreparedBackup();let error=null;try{await exportPhotosAndRecords()}catch(e){error=e.message}
  if(error)return {error};const files=PawDaysBackup.readZip(new Uint8Array(await meta.preparedBackup.file.arrayBuffer()));

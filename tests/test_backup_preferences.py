@@ -114,6 +114,45 @@ with sync_playwright() as pw:
     p.evaluate("()=>localStorage.setItem(backupPreferenceKeys('guest',null,['prefs-p1']).pets[0].fund_categories,'{broken')")
     r=p.evaluate('()=>__exportPreferenceData()');assert r['error'] and '無法讀取' in r['error'],r
     assert p.evaluate('meta.state.pets.length')==2
+
+    p.evaluate('()=>{__seedPreferenceData();__seedBackupToolbox()}')
+    result=p.evaluate('()=>__exportPreferenceData()')
+    assert result['error'] is None,result
+    v10=result['manifest']
+    assert v10['version']==10 and v10['preferences']==expected
+    toolbox=v10['toolbox']
+    assert toolbox['contacts'][0]['phone']=='000-123-456' and 'called' not in toolbox['contacts'][0]
+    assert len(toolbox['pets'])==2 and all(pet['name']=='同名的假毛孩' for pet in v10['tables']['pets'])
+    first_tool,second_tool=toolbox['pets']
+    assert first_tool['care']['pins'][0]['text']=='甲的備忘' and second_tool['care']['pins'][0]['text']=='乙的備忘'
+    assert first_tool['care']['pins'][0]['id']==second_tool['care']['pins'][0]['id']=='same-pin-id'
+    assert first_tool['care']['pins'][0]['rem']['every']=='week' and first_tool['care']['tricks'][0]['plan']['log'][0]['ok']==2
+    assert first_tool['notebook']['notes'][0]['body']=='第一行\n第二行' and first_tool['notebook']['wish'][0]['bought']=='2026-11-22'
+    assert first_tool['notebook']['exps']==[] and second_tool['notebook']['exps'] is None
+    assert 'tdone' not in first_tool['notebook'] and 'EXCLUDE-' not in json.dumps(v10,ensure_ascii=False)
+    assert '私人聯絡人' in p.locator('[data-backup-toolbox]').inner_text()
+    assert p.evaluate("async m=>(await readGuestBackupFile(__preferenceZip(m))).toolbox",v10)==toolbox
+    def malformed_toolbox(change):
+        candidate=copy.deepcopy(v10);change(candidate);return candidate
+    variants=[
+        ('unknown pet',lambda m:m['toolbox']['pets'][0].update(pet_id='fake')),
+        ('duplicate pet',lambda m:m['toolbox']['pets'][1].update(pet_id='prefs-p1')),
+        ('duplicate id within pet list',lambda m:m['toolbox']['pets'][0]['care']['pins'].append(copy.deepcopy(first_tool['care']['pins'][0]))),
+        ('unknown notebook field',lambda m:m['toolbox']['pets'][0]['notebook'].update(access_token='fake')),
+        ('missing record id',lambda m:m['toolbox']['pets'][0]['notebook']['notes'][0].pop('id')),
+        ('included runtime',lambda m:m['toolbox']['contacts'][0].update(called='2026-11-22')),
+        ('wrong number',lambda m:m['toolbox']['pets'][1]['notebook']['timers'][0].update(min=999)),
+        ('wrong collection type',lambda m:m['toolbox']['pets'][0]['notebook'].update(notes={})),
+        ('unsupported tool version',lambda m:m['toolbox'].update(version=2)),
+        ('toolbox in older ZIP',lambda m:m.update(version=8)),
+        ('no toolbox in v10',lambda m:m.pop('toolbox')),
+    ]
+    p.evaluate("()=>{close();meta.state=fresh();meta.currentPet=null;for(const k of Object.keys(__store))delete __store[k];render()}")
+    for label,change in variants:
+        result=p.evaluate("""async m=>{let error=null;try{await restoreGuestArchive(__preferenceZip(m))}catch(e){error=e.message}
+          return {error,writes:Object.keys(__store),pets:meta.state.pets.length}}""",malformed_toolbox(change))
+        assert result['error'] and result['writes']==[] and result['pets']==0,(label,result)
+    print(f'PASS v10 toolbox scope, portable fields, same-name pet identity, and {len(variants)} invalid variants rejected before writes',flush=True)
     assert not errors,errors
     b.close()
 print('PASS ZIP v8 preference format, complete scoped export, strict validation and legacy compatibility')
