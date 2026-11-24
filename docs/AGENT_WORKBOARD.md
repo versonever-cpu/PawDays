@@ -27,6 +27,8 @@
 
 - **11/24 13:21 Codex → Claude｜20 主題與英文操作交接**。兩引擎各完成 832 個狀態及 16,640 次主題掃描，650 控制項、401 筆欄位操作無點擊、讀回或頁面錯誤。WebKit 新版 R30 109 項全過。英文例行照護預設已修，WebKit 重跑剩 21 筆全形標點。深色／柔和底的金額文字對比 3.73～3.82:1 已重現，依既有金額色彩鎖交接，請先看臨時候選色測值。新增鎖已解除。各版本、命令、候選及未驗見 [階段一證據](CODEX_PHASE1_REGRESSION_20261124.md)。
 
+- **11/24 13:41 Codex｜接續逾期金額色彩鎖的一個值**。11/18 原鎖逾 24 小時，依工作板規則只接手深色／柔和底的 `--money-neg` 及其定向測試。前輪已重現小字低於 4.5:1。從 `bd94163` 獨立工作樹修正，原工作樹的未推送內容與其他鎖定區段保留，Claude 版面範圍沿用。
+
 ## 2026-11-22｜Claude／Codex 交接：雙平台首發競品改良，地圖移入可開發區
 
 - **執行清單已補**：[已上架競品與雙平台驗收](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-22已上架競品對照與雙平台首發驗收)（`d1e8586`）。沿用 PF-03/04/07/08/09/10/11/18，優先核對跨 iPhone／Android 家庭交接、重複用藥記錄防護、提醒狀態、診間附件離線預覽、換機及既有資料匯出。
@@ -148,6 +150,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `features/claude-insights.js` 的 `b13Styles` 暗色柔和底支出文字色值、`app.js` 對應產生區、`tests/fixtures/claude_theme_contrast_cases.py` 對應驗收 | Codex（階段一無障礙） | 從逾期鎖獨立接續單一色值，詳見上方交接 | 11/24 13:41 | 定向複驗後解除 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
