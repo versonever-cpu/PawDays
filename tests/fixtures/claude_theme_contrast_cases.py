@@ -19,6 +19,9 @@ def pd_nav(pg,t):
     else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
     m=pg.locator('#screen details[data-pd-more]')
     if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
+    # round 2: 健康小工具 shows 3 tools; 「更多工具（N）」 reveals the rest
+    tier=pg.locator('#screen [data-pd-tier]')
+    if tier.count() and tier.first.get_attribute('aria-expanded')=='false': tier.first.click()
 ROOT=Path(__file__).resolve().parents[2]
 class Q(SimpleHTTPRequestHandler):
     def log_message(self,*a): pass

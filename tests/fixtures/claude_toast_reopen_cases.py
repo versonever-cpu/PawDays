@@ -32,6 +32,8 @@ with tempfile.TemporaryDirectory() as td:
             shown=lambda: page.evaluate("document.getElementById('toast').classList.contains('show')&&getComputedStyle(document.getElementById('toast')).visibility==='visible'")
             text=lambda: page.locator('#toast').text_content()
             page.evaluate("close()");page.locator('[data-tab=health]').first.tap()
+            # round 2: 生理週期 sits behind 「更多工具（N）」 on the health page
+            if page.locator('#screen [data-pd-tier][aria-expanded=false]').count(): page.locator('#screen [data-pd-tier]').first.tap()
             page.locator('#screen [data-action=r17Heat]').first.tap()
             page.locator('.modal form[data-form=r17Heat] button[type=submit]').tap()
             page.wait_for_function("meta.state.health_records.length===1")

@@ -748,7 +748,7 @@ function pdNav(){const bar=document.querySelector('.tabbar');if(!bar)return;
 document.addEventListener('click',e=>{const b=e.target.closest?.('.tabbar>[data-tab=diary]');if(!b)return;
  const go=meta.tab==='walk'?'walk':pdMergedTabs().includes(meta.tab)?null:pdSide();
  if(go==='walk'){e.preventDefault();e.stopImmediatePropagation();document.querySelector('.tabbar>[data-tab=walk]')?.click()}},true);
-function pdRelay(box){const tiles=[...box.querySelectorAll(':scope>.cl-tile,:scope>button')].filter(b=>!b.hidden);if(!tiles.length)return;
+function pdRelay(box){const tiles=[...box.querySelectorAll(':scope>.cl-tile,:scope>button')].filter(b=>!b.hidden&&!(b.classList.contains('pd-tier-x')&&b.closest('.pd-tiered:not([data-pd-open])'))).map((b,i)=>[Number(b.style.order||0),i,b]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);if(!tiles.length)return;
  box.classList.add('pd-relaid');box.dataset.n=String(tiles.length);let i=0;for(const per of pdRows(tiles.length))for(let k=0;k<per;k++){const t=tiles[i++];const v='span '+(6/per);if(t.style.gridColumn!==v)t.style.gridColumn=v}}
 const PD_MORE_OPEN=new Set();
 function pdMore(s,side){const p=s.querySelector(':scope>[data-r18-panel]');if(!p||p.closest('.pd-more'))return;
@@ -807,4 +807,77 @@ function pdSettingsExtras(m){if(!m.querySelector(':scope>[data-settings-group]')
  '.pd-notes-row{display:flex;justify-content:flex-end;margin:0 0 8px}.pd-notes-row>.mini-link{min-height:44px}'+
  'svg.weight-svg[data-pd-one][hidden]{display:none!important}.pd-opt{font-weight:400;color:var(--muted,#6b6b6b);font-size:.92em}.pd-ferr{margin:4px 0 0;font-size:14px;line-height:1.4;color:var(--error-ink,#813f29)}.pd-ferr::before{content:"⚠ "}'+
  '@media (prefers-reduced-motion:reduce){.pd-more>.pd-more-sum::before{transition:none}}';
+ document.head.append(s)})();
+/* ======================= Round 2 batch 1 (2026-11-25) =======================
+   #18 異常快記: pick what happened first; the matching observation sheet opens with that choice already ticked
+       (the owner still checks the time and taps 儲存 — nothing is saved on their behalf).
+   #19 帶入上次: a new routine of the same kind, or a medicine used before, can start from the last settings
+       (names, times, cycle — never dates, and only what the owner typed themselves).
+   #22 after a walk or play is saved, an inline strip offers 便便／尿尿 (opens the record sheet; never writes by itself).
+   #12 健康小工具 shows its 3 most-used tools; the rest fold behind 「更多工具」. Nothing is removed. */
+const PD_ABN=[['vomit','嘔吐','Vomiting','vomit','vomit','happened'],['soft','軟便','Soft stool','elimination','stool','soft'],
+ ['liquid','拉肚子（水狀）','Diarrhoea','elimination','stool','liquid'],['tired','精神不好','Low energy','vomit','energy','tired'],
+ ['nowater','不太喝水','Not drinking much','diet','water','less'],['pee','尿尿跟平常不一樣','Peeing differently','elimination','urine','']];
+function pdAbnSheet(){modal(pdT('異常快記','Something’s off'),'<p class="caption">'+esc(pdT('先選發生了什麼，下一步確認時間就能存下；外觀和備註之後再補也可以。這裡只做紀錄，不做判斷。','Pick what happened, then check the time and save. Details can wait. This only keeps a record; it does not assess anything.'))+'</p>'+
+ '<div class="pd-abn" role="list">'+PD_ABN.map(([k,zh,en])=>'<button type="button" role="listitem" class="button outline wide" data-pd-act="abnPick" data-pd-id="'+k+'">'+esc(pdT(zh,en))+'</button>').join('')+'</div>'+
+ '<button type="button" class="mini-link" data-pd-act="abnPick" data-pd-id="other">'+esc(pdT('其他狀況：直接開嘔吐｜異常紀錄','Something else: open the vomit / other record'))+'</button>')}
+async function pdAbnPick(k){const t=PD_ABN.find(x=>x[0]===k);close();await handleAction('observationGroup',t?t[3]:'vomit');if(!t)return;
+ const f=document.querySelector('.modal form[data-form=observationBatch]');if(!f)return;const row=f.querySelector('[data-batch-row="'+t[4]+'"]');if(!row)return;
+ const r=t[5]&&row.querySelector('input[name="st_'+t[4]+'"][value="'+t[5]+'"]');if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}
+ const more=row.querySelector('details.batch-more');if(more)more.open=true;(r||row.querySelector('input'))?.focus?.()}
+function pdLastRoutine(m){const f=m.querySelector('form[data-form=routine]:not([data-id])');if(!f||f.querySelector('[data-pd-last]'))return;
+ const kind=f.elements.kind?.value,p=currentPet();if(!kind||!p)return;
+ const by=(a,b)=>String(b.updated_at||b.created_at||'').localeCompare(String(a.updated_at||a.created_at||''));
+ const rows=(meta.state.care_routines||[]).filter(r=>r.kind===kind&&!r.deleted_at),last=rows.filter(r=>r.pet_id===p.id).sort(by)[0]||rows.sort(by)[0];if(!last)return;
+ const b=pdEl('button','mini-link');b.type='button';b.dataset.pdLast='routine';b.dataset.pdAct='routineLast';b.dataset.pdId=last.id;
+ b.textContent='↺ '+pdT('帶入上次的「'+last.title+'」設定','Use the settings from “'+last.title+'”');f.prepend(b)}
+function pdSet(f,name,v){const el=f.elements[name];if(!el||v==null)return;el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
+function pdRoutineLast(id){const f=document.querySelector('.modal form[data-form=routine]:not([data-id])'),r=(meta.state.care_routines||[]).find(x=>x.id===id);if(!f||!r)return;
+ pdSet(f,'title',r.title);pdSet(f,'repeat_every',r.repeat_every);pdSet(f,'repeat_unit',r.repeat_unit);pdSet(f,'repeat_times',r.repeat_times||1);pdSet(f,'anchor',r.anchor);
+ if(r.reminder_time)pdSet(f,'reminder_time',String(r.reminder_time).slice(0,5));toast(pdT('已帶入上次的設定，日期請再確認','Last settings filled in; check the date'))}
+function pdLastMed(m){const f=m.querySelector('form[data-form=medication]');if(!f||f.querySelector('[data-pd-last]'))return;const p=currentPet();if(!p)return;
+ const seen=new Set(),list=(meta.state.medications||[]).filter(x=>x.pet_id===p.id&&!x.deleted_at).sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))
+  .filter(x=>{const k=String(x.name||'').trim();if(!k||seen.has(k))return false;seen.add(k);return true}).slice(0,3);if(!list.length)return;
+ const w=pdEl('div','pd-last-row');w.dataset.pdLast='med';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('帶入之前用過的藥','Start from a medicine used before'));
+ w.append(pdEl('span','caption',esc(pdT('↺ 帶入之前用過的：','↺ Start from one used before:'))));
+ for(const x of list){const b=pdEl('button','mini-link');b.type='button';b.dataset.pdAct='medLast';b.dataset.pdId=x.id;b.textContent=x.name;w.append(b)}f.prepend(w)}
+function pdMedLast(id){const f=document.querySelector('.modal form[data-form=medication]'),x=(meta.state.medications||[]).find(r=>r.id===id);if(!f||!x)return;
+ pdSet(f,'name',x.name);if(f.elements.dose)pdSet(f,'dose',x.dose||'');const t=medTimes(x);pdSet(f,'reminder_time',t[0]||'');if(f.elements.time2)pdSet(f,'time2',t[1]||'');if(f.elements.time3)pdSet(f,'time3',t[2]||'');
+ const sel=f.elements.repeat_kind;if(sel&&!x.dose_pattern){pdSet(f,'repeat_kind',medRepeat(x));if(medRepeat(x)==='every_n_days')pdSet(f,'repeat_interval',x.repeat_interval);
+  const wd=medWeekdays(x);f.querySelectorAll('input[name=weekday]').forEach(c=>{c.checked=wd.includes(Number(c.value))})}
+ toast(pdT('已帶入「'+x.name+'」，開始日期請再確認','“'+x.name+'” filled in; check the start date'))}
+let PD_WALK_JUST=null;
+{const base=saveCurrentWalk;saveCurrentWalk=async function(...a){const id=meta.walkScope?.id,had=(meta.state.walk_sessions||[]).some(r=>r.id===id);const r=await base.apply(this,a);
+ try{const row=(meta.state.walk_sessions||[]).find(x=>x.id===id);if(row&&!had){PD_WALK_JUST={id,petId:row.pet_id,type:row.activity_type,at:Date.now()};if(meta.tab==='walk')render()}}catch(e){/* layout only */}return r}}
+function pdWalkObs(s){const old=s.querySelector(':scope>[data-pd-walk-obs]'),j=PD_WALK_JUST,p=currentPet();
+ const live=j&&p&&j.petId===p.id&&Date.now()-j.at<30*60e3&&meta.tab==='walk';if(!live){old?.remove();if(j&&(!p||j.petId!==p.id||Date.now()-j.at>=30*60e3))PD_WALK_JUST=null;return}if(old)return;
+ const w=pdEl('div','pd-walk-obs');w.dataset.pdWalkObs='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('順手記錄排便尿尿','Log toilet too'));
+ w.innerHTML='<span>'+esc(pdT((j.type==='play'?'剛玩完':'剛散步回來')+'，順手記錄：',(j.type==='play'?'Play saved':'Walk saved')+' — also log:'))+'</span>'+
+  '<button type="button" class="button outline" data-pd-act="walkObs" data-pd-id="elimination">'+esc(pdT('💩 便便／💧 尿尿','💩 Poo / 💧 Pee'))+'</button>'+
+  '<button type="button" class="mini-link" data-pd-act="walkObsNo">'+esc(pdT('不用了','No thanks'))+'</button>';
+ const anchor=s.querySelector(':scope>.pd-side')||s.querySelector(':scope>.heading');if(anchor)anchor.after(w);else s.prepend(w)}
+const PD_TIER={health:['r17Hold','r17Contacts','r17Breath']};const PD_TIER_OPEN=new Set();
+function pdTier(s){const keep=PD_TIER[meta.tab];if(!keep)return;const p=s.querySelector(':scope>[data-r18-panel]');const box=p?.querySelector('.cl-tools');if(!box||p.closest('.pd-more'))return;
+ const tiles=[...box.querySelectorAll(':scope>button[data-action]')];if(tiles.length<=keep.length+1)return;
+ const key=meta.tab;let extra=0;for(const b of tiles){const k=keep.indexOf(b.dataset.action);b.style.order=k<0?'':String(k-10);const x=k<0;if(x)extra++;b.classList.toggle('pd-tier-x',x)}
+ p.classList.add('pd-tiered');p.toggleAttribute('data-pd-open',PD_TIER_OPEN.has(key));
+ let t=p.querySelector(':scope>[data-pd-tier]');if(!t){t=pdEl('button','mini-link pd-tier-more');t.type='button';t.dataset.pdTier=key;p.append(t)}
+ const open=PD_TIER_OPEN.has(key);pdRelay(box);t.setAttribute('aria-expanded',String(open));const txt=open?pdT('收起','Show fewer'):pdT('更多工具（'+extra+'）','More tools ('+extra+')');if(t.textContent!==txt)t.textContent=txt}
+document.addEventListener('click',e=>{const t=e.target.closest?.('[data-pd-tier]');if(!t)return;e.preventDefault();const k=t.dataset.pdTier;if(PD_TIER_OPEN.has(k))PD_TIER_OPEN.delete(k);else PD_TIER_OPEN.add(k);
+ const s=document.getElementById('screen');if(s)pdTier(s);if(PD_TIER_OPEN.has(k))s?.querySelector('.pd-tier-x')?.focus()});
+{const base=pdAct;pdAct=async function(a,id){
+ if(a==='abnormal'){if(document.querySelector('.modal [data-pd-act=abnormal]'))close();return pdAbnSheet()}
+ if(a==='abnPick')return pdAbnPick(id);if(a==='routineLast')return pdRoutineLast(id);if(a==='medLast')return pdMedLast(id);
+ if(a==='walkObs'){PD_WALK_JUST=null;document.querySelector('[data-pd-walk-obs]')?.remove();return handleAction('observationGroup',id||'elimination')}
+ if(a==='walkObsNo'){PD_WALK_JUST=null;document.querySelector('[data-pd-walk-obs]')?.remove();return}
+ return base.call(this,a,id)}}
+{let q=false;const run=()=>{q=false;const s=document.getElementById('screen');if(s){try{pdWalkObs(s)}catch(e){/* layout only */}try{pdTier(s)}catch(e){/* layout only */}}
+ for(const m of document.querySelectorAll('.modal')){try{pdLastRoutine(m)}catch(e){/* layout only */}try{pdLastMed(m)}catch(e){/* layout only */}}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+(()=>{const s=document.createElement('style');s.textContent=
+ '.pd-abn{display:grid;gap:8px;margin:8px 0 12px}.pd-abn>button{min-height:48px;justify-content:flex-start}'+
+ '.pd-last-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0 0 12px}.pd-last-row>.mini-link,form>[data-pd-last=routine]{min-height:44px}form>[data-pd-last=routine]{display:inline-flex;align-items:center;margin:0 0 8px}'+
+ '.pd-walk-obs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 var(--pd-gap,12px);padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--accent,#6f8f72) 12%,var(--paper,#fff));border:1px solid color-mix(in srgb,var(--accent,#6f8f72) 35%,transparent)}'+
+ '.pd-walk-obs>span{flex:1 1 100%;font-weight:600}.pd-walk-obs>.button{min-height:44px}.pd-walk-obs>.mini-link{min-height:44px}'+
+ ':root:root:root .pd-tiered:not([data-pd-open]) .pd-tier-x{display:none!important}.pd-tier-more{min-height:44px;margin:4px 12px 8px}';
  document.head.append(s)})();
