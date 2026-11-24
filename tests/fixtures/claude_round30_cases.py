@@ -262,6 +262,7 @@ with sync_playwright() as pw:
         ok(p.evaluate("meta.state.health_records.length")==n0-1 and p.locator('.quick-weight-saved').count()==0,f'{W}: 復原 removes the weight and the notice')
         # the notice stay follows 提示訊息停留 (here a custom 12 s) instead of a fixed 6 s
         p.evaluate("window.__r29=r29Read;r29Read=()=>({...window.__r29(),toast:'custom',toastSec:12})")
+        p.evaluate("document.getElementById('screen').scrollTop=0");p.wait_for_timeout(200)  # 「＋記一筆」 steps aside while scrolling down; back at the top it is there
         p.locator('#pd-fab').click();p.locator('.modal [data-pd-act=quickWeight]').click();p.locator('.modal [name=weight_value]').fill('4.3')
         p.locator('.modal form[data-form=quickWeight] button[type=submit]').click();p.wait_for_timeout(600)
         st=[]
@@ -288,6 +289,55 @@ with sync_playwright() as pw:
             ok(p.locator('.modal [data-draft-warning]').count()==1,f'{W}: edited {act} still asks before discarding')
             p.evaluate('close()')
         ok(not p.evaluate("document.getElementById('pd-fab').hidden"),f'{W}: 「＋記一筆」 returns after the sheet closes')
+        # round 1 batch 3 — A: at the end of every tab the last control sits clear of 「＋記一筆」; scrolling down tucks it away, scrolling up brings it back
+        LAST="""()=>{const s=document.getElementById('screen');s.scrollTop=s.scrollHeight;return new Promise(r=>setTimeout(()=>{const f=document.getElementById('pd-fab'),fr=f.getBoundingClientRect(),sr=s.getBoundingClientRect();
+         const els=[...s.querySelectorAll('button,a[href],input,select,textarea,summary')].filter(e=>{const q=e.getBoundingClientRect();return q.width>0&&q.height>0&&q.top<sr.bottom&&q.bottom>sr.top&&(!e.checkVisibility||e.checkVisibility({contentVisibilityAuto:true,visibilityProperty:true}))});
+         const hit=els.filter(e=>{const q=e.getBoundingClientRect();return !(q.right<=fr.left||q.left>=fr.right||q.bottom<=fr.top||q.top>=fr.bottom)}).map(e=>e.textContent.trim().slice(0,12));
+         r({hidden:f.hidden,tucked:document.documentElement.hasAttribute('data-pd-fab-tuck'),hit})},160))}"""
+        for tab in ['home','diary','health','walk','fund']:
+            p.evaluate(f"meta.tab='{tab}';render()");p.wait_for_timeout(350)
+            m=p.evaluate(LAST)
+            ok(not m['hidden'] and not m['tucked'] and not m['hit'],f'{W}: {tab} scrolled to the end keeps every control clear of 「＋記一筆」 {m}')
+        p.evaluate("meta.tab='health';render()");p.wait_for_timeout(700)  # a tab's own scroll restore in the first 0.6 s is ignored
+        tk=[]
+        for y in (0,420,260):
+            p.evaluate(f"document.getElementById('screen').scrollTop={y}");p.wait_for_timeout(160)
+            tk.append(p.evaluate("document.documentElement.hasAttribute('data-pd-fab-tuck')"))
+        ok(tk==[False,True,False],f'{W}: 「＋記一筆」 tucks away while scrolling down and returns on the way up {tk}')
+        p.evaluate("meta.tab='home';render()");p.wait_for_timeout(300)
+        ok(not p.evaluate("document.documentElement.hasAttribute('data-pd-fab-tuck')"),f'{W}: changing tab brings 「＋記一筆」 back')
+        # B (owner 11/24 20:02): no round ↑ anywhere, it sat on 「＋記一筆」 and the medication card; re-tapping the current tab goes to the top
+        for tab in ['home','health']:
+            p.evaluate(f"meta.tab='{tab}';render()");p.wait_for_timeout(700)
+            p.evaluate("(()=>{const s=document.getElementById('screen');s.scrollTop=s.scrollHeight;s.dispatchEvent(new Event('scroll'))})()");p.wait_for_timeout(250)
+            up=p.evaluate("[...document.querySelectorAll('#r29-top,.r29-top,.b19-top,[data-b19-top]')].filter(e=>e.getClientRects().length).length")
+            ok(up==0,f'{W}: {tab} shows no round ↑ at the bottom ({up})')
+            p.locator(f'.tabbar [data-tab={tab}]').first.click();p.wait_for_timeout(700)
+            ok(p.evaluate("document.getElementById('screen').scrollTop")<5,f'{W}: re-tapping {tab} goes back to the top')
+        # C: 看診準備包 gains 近 30 天 and 存成圖片 (PNG made on this phone), with the fixed note; no medical wording
+        p.evaluate("handleAction('vetSummary')");p.wait_for_timeout(400)
+        r30=p.locator('.modal [data-b20-vet=range][data-value="30"]')
+        ok(r30.count()==1,f'{W}: 看診準備包 offers 近 30 天')
+        vis=p.evaluate("(()=>{const r=document.querySelector('.modal [data-b20-vet=range][data-value=\"30\"]');r.closest('details')?.setAttribute('open','');r.scrollIntoView({block:'center'});const q=r.getBoundingClientRect(),n=document.querySelector('.modal [data-b20-vet=range][data-value=\"14\"]').getBoundingClientRect();return [Math.round(q.height),Math.abs(q.height-n.height)<1]})()")
+        ok(vis[0]>=24 and vis[1],f'{W}: 近 30 天 matches the other range chips {vis}')
+        r30.click();p.wait_for_timeout(450)
+        ok(p.evaluate("document.querySelector('.modal #vet-from')?.value===addDays(localDate(),-29)&&document.querySelector('.modal #vet-to')?.value===localDate()"),f'{W}: 近 30 天 fills the date range')
+        ok(p.locator('.modal [data-pd-act=vetPng]').count()==1 and p.locator('.modal [data-pd-vet-note]').count()==1,f'{W}: 存成圖片 and the note are still there after refreshing the range')
+        note=p.evaluate("document.querySelector('.modal [data-pd-vet-note]').textContent")
+        ok('不提供醫療判斷' in note and '不會上傳' in note,f'{W}: the note says it gives no medical judgement and nothing is uploaded')
+        dims=p.evaluate("(()=>{const c=pdVetPngDraw(document.querySelector('.modal #care-handoff-text').value);return [c.width,c.height,c.toDataURL('image/png').length]})()")
+        ok(dims[0]==1080 and dims[1]>600 and dims[2]>8000,f'{W}: the PNG is drawn {dims}')
+        dl=p.evaluate("""(async()=>{const was=navigator.canShare;Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true});let got=null;const o=HTMLAnchorElement.prototype.click;
+         HTMLAnchorElement.prototype.click=function(){got=this.download;};document.querySelector('.modal [data-pd-act=vetPng]').click();for(let i=0;i<30&&!got;i++)await new Promise(r=>setTimeout(r,50));
+         HTMLAnchorElement.prototype.click=o;Object.defineProperty(navigator,'canShare',{value:was,configurable:true});return got})()""")
+        ok(bool(dl) and dl.startswith('PawDays-') and dl.endswith('.png'),f'{W}: 存成圖片 downloads a local PNG {dl}')
+        txt=p.evaluate("document.querySelector('.modal #care-handoff-text').value+document.querySelector('.modal [data-pd-vet-note]').textContent")
+        bad=[w for w in ['診斷','劑量','疑似','可能罹患','治療建議','建議服用','建議用藥'] if w in txt]
+        ok(not bad,f'{W}: 看診準備包 has no diagnosis or dosing wording {bad}')
+        p.evaluate("Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true})")
+        p.locator('.modal [data-action=copyCareHandoff]').click();p.wait_for_timeout(300)
+        ok(p.locator('.modal #care-handoff-text').count()==1 and not errs,f'{W}: 複製文字 without a clipboard keeps the sheet and the text {errs}')
+        p.evaluate('close()');p.wait_for_timeout(200)
         ok(not errs,f'{W}: no page errors {errs}')
         ctx.close()
     b.close()

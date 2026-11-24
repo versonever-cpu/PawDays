@@ -175,9 +175,10 @@ with tempfile.TemporaryDirectory() as td:
             state("(()=>{const a=document.querySelector('.body-area');a.scrollTop=0;a.dispatchEvent(new Event('scroll'))})()");page.wait_for_timeout(50)
             ok(state("document.querySelector('#r29-top')?.hidden!==false"),'D15 at the top of the page there is no back-to-top button')
             state("(()=>{const a=document.querySelector('.body-area');a.scrollTop=a.scrollHeight;a.dispatchEvent(new Event('scroll'))})()");page.wait_for_timeout(100)
-            ok(page.locator('#r29-top').is_visible() and page.locator('#r29-top').get_attribute('aria-label')=='回到頁面頂端' and state("(r=>Math.round(r.height)>=44&&Math.round(r.width)>=44)(document.getElementById('r29-top').getBoundingClientRect())"),'D16 far down the page the round ↑ back-to-top button appears (≥ 44×44 px, named 回到頁面頂端)')
-            tap(page.locator('#r29-top'));page.wait_for_function("document.querySelector('.body-area').scrollTop<5");page.wait_for_timeout(100)
-            ok(not page.locator('#r29-top').is_visible(),'D17 one tap goes back to the top and the button hides')
+            # owner 11/24 20:02 (iPhone): the round ↑ sat on 「＋記一筆」 and on the medication card, so it never shows; re-tapping the current tab goes to the top
+            ok(not page.locator('#r29-top').is_visible(),'D16 at the bottom of a long page no round ↑ covers the page')
+            tap(page.locator('.tabbar [data-tab=diary]'));page.wait_for_function("document.querySelector('.body-area').scrollTop<5");page.wait_for_timeout(100)
+            ok(state("document.querySelector('.body-area').scrollTop<5"),'D17 re-tapping the current tab goes back to the top')
             state("meta.state.diary_entries=meta.state.diary_entries.filter(d=>!d.id.startsWith('d-r29-'));render()")
             # ---- E. messages stay longer, tap to close (F11) ----
             open_aids();radio('toast','custom');pf('toastSec').fill('2');submit('r29Prefs');toast('3～15')

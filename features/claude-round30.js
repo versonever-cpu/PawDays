@@ -585,3 +585,54 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(()=>{
   '@keyframes pd-snack-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'+
   '@media (prefers-reduced-motion:reduce){#screen>.pd-snack>.card-note{animation:none}}';
  document.head.append(s)})();
+/* ---- round 1 batch 3 ---- */
+/* A 「＋記一筆」 steps aside while the page scrolls down and comes back on the way up or at the end, so it never sits on a button for long */
+let pdFabY=0,pdFabEl=null,pdFabTab='',pdFabTabT=0;
+function pdFabTuck(on){const de=document.documentElement;if(on===de.hasAttribute('data-pd-fab-tuck'))return;if(on)de.setAttribute('data-pd-fab-tuck','');else de.removeAttribute('data-pd-fab-tuck')}
+function pdFabScroll(e){const s=e.currentTarget,dy=s.scrollTop-pdFabY;pdFabY=s.scrollTop;
+ const end=s.scrollTop+s.clientHeight>=s.scrollHeight-4,fab=document.getElementById('pd-fab');
+ if(fab&&document.activeElement===fab||end||s.scrollTop<8||dy<-6)return pdFabTuck(false);
+ if(Date.now()-pdFabTabT<600||dy>s.clientHeight*.8)return;/* a new tab restoring its place, or a jump: not the hand scrolling */
+ if(dy>6)pdFabTuck(true)}
+function pdFabBind(){const s=document.getElementById('screen');if(s&&s!==pdFabEl){pdFabEl?.removeEventListener('scroll',pdFabScroll);s.addEventListener('scroll',pdFabScroll,{passive:true});pdFabEl=s;pdFabY=s.scrollTop}
+ if(pdFabTab!==meta.tab){pdFabTab=meta.tab;pdFabTabT=Date.now();pdFabTuck(false);if(s)pdFabY=s.scrollTop}}
+document.addEventListener('focusin',e=>{if(e.target?.id==='pd-fab')pdFabTuck(false)});
+/* C 看診準備包: a 30-day range next to 3／7／14 days, and 「存成圖片」 (a PNG drawn on this phone; nothing is uploaded) */
+const PD_VET_NOTE='本摘要僅整理飼主紀錄，不提供醫療判斷';
+function pdVetUi(){const m=document.querySelector('.modal');const ta=m?.querySelector('#care-handoff-text');if(!ta||!m.querySelector('[data-action=vetSummaryFilter]'))return;
+ const r14=m.querySelector('[data-b20-vet=range][data-value="14"]');
+ if(r14&&!m.querySelector('[data-b20-vet=range][data-value="30"]')){const r=r14.cloneNode(true);r.dataset.value='30';r.textContent=pdT('近 30 天','Last 30 days');r.removeAttribute('aria-pressed');r14.after(r)}
+ const row=m.querySelector('[data-action=shareCareText]')?.parentElement;
+ if(row&&!m.querySelector('[data-pd-act=vetPng]')){const b=pdEl('button','button outline wide pd-vet-png');b.type='button';b.dataset.pdAct='vetPng';b.innerHTML=pdIc('camera')+esc(pdT('存成圖片（PNG）','Save as image (PNG)'));row.after(b);
+  const p=pdEl('p','smallprint pd-vet-note');p.dataset.pdVetNote='';p.textContent=pdT(PD_VET_NOTE+'。圖片只在這支手機產生，不會上傳。','This only gathers what you logged and gives no medical judgement. The image is made on this phone and is not uploaded.');b.after(p)}}
+function pdWrap(ctx,text,maxW){const out=[];for(const raw of String(text).split('\n')){if(!raw){out.push('');continue}let line='';
+ for(const ch of Array.from(raw)){if(ctx.measureText(line+ch).width>maxW&&line){out.push(line);line=ch.trim()?ch:''}else line+=ch}out.push(line)}return out}
+function pdVetPngDraw(text){const W=1080,P=72,F=34,LH=Math.round(F*1.55),c=document.createElement('canvas'),x=c.getContext('2d');
+ const font='"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';x.font=F+'px '+font;
+ const pet=currentPet(),title=pdT('看診準備包','Vet visit summary')+(pet?'｜'+pet.name:''),date=localDate();
+ let body=String(text).replace(/\s+$/,'');if(!body.includes(PD_VET_NOTE))body+='\n\n'+PD_VET_NOTE;
+ const lines=pdWrap(x,body,W-P*2).slice(0,420),H=Math.min(15000,P+96+28+lines.length*LH+P+40);
+ c.width=W;c.height=H;x.fillStyle='#fffdf8';x.fillRect(0,0,W,H);x.fillStyle='#416b54';x.fillRect(0,0,W,16);
+ x.fillStyle='#1f2b24';x.font='700 46px '+font;x.textBaseline='top';x.fillText(title,P,P-8);x.font=F*.8+'px '+font;x.fillStyle='#5d6b62';x.fillText('PawDays · '+date,P,P+56);
+ x.font=F+'px '+font;let y=P+96+28;
+ for(const l of lines){x.fillStyle=/^【.*】$/.test(l)?'#2f5a43':l===PD_VET_NOTE?'#5d6b62':'#1f2b24';x.font=(/^【.*】$/.test(l)?'700 ':'')+F+'px '+font;x.fillText(l,P,y);y+=LH;if(y>H-P)break}
+ return c}
+async function pdVetPng(){const ta=document.querySelector('.modal #care-handoff-text');if(!ta)return;const c=pdVetPngDraw(ta.value);
+ const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw Error(pdT('這個瀏覽器無法產生圖片','This browser cannot make the image'));
+ const pet=currentPet(),name='PawDays-'+pdT('看診準備包','vet-summary')+'-'+(pet?.name||'')+'-'+localDate()+'.png',f=new File([blob],name,{type:'image/png'});
+ if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:name});return}catch(e){if(e?.name==='AbortError')return}}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(pdT('已存成圖片：','Saved image: ')+name)}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-act=vetPng]');if(!b)return;e.preventDefault();e.stopPropagation();pdVetPng().catch(err=>toast(err.message||String(err)))},true);
+{const base=handleAction;handleAction=async function(action,...a){const r=await base.call(this,action,...a);if(action==='vetSummary'||action==='vetSummaryFilter'){try{pdVetUi()}catch(e){/* extra buttons only */}}return r}}
+{const base=pdLayout;pdLayout=function(){base();const s=document.getElementById('screen');try{pdFabBind()}catch(e){/* layout only */}
+ try{pdVetUi()}catch(e){/* layout only */}}}
+(function(){if(document.getElementById('pd-r1b3'))return;const s=document.createElement('style');s.id='pd-r1b3';
+ s.textContent=
+  ':root:root .pd-fab{transition:transform .2s ease,opacity .2s ease,visibility 0s linear 0s}'+
+  ':root:root[data-pd-fab-tuck] .pd-fab{transform:translateY(calc(100% + 32px));opacity:0;pointer-events:none;visibility:hidden;transition:transform .2s ease,opacity .2s ease,visibility 0s linear .2s}'+
+  /* owner 11/24 20:02: the old round ↑ sat on 「＋記一筆」 and the medication card; re-tapping the current tab already goes to the top */
+  ':root:root:root #r29-top,:root:root:root .r29-top,:root:root:root .b19-top,:root:root:root [data-b19-top]{display:none!important}'+
+  '@media (prefers-reduced-motion:reduce){:root:root .pd-fab,:root:root[data-pd-fab-tuck] .pd-fab{transition:none}}'+
+  '.modal .pd-vet-png{margin-top:var(--pd-gap,8px)!important}.modal .pd-vet-png .pd-ic{margin-right:6px}'+
+  '.modal .pd-vet-note{margin:var(--pd-gap,8px) 0 0}';
+ document.head.append(s)})();
