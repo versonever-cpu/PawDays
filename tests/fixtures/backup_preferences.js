@@ -12,11 +12,13 @@ window.__preferencesFixture=()=>({schema:'pawdays-local-preferences',version:1,
    {id:'prefs-template-2',label:'沒有便便',values:{kind:'stool',status:'none',food_type:'',amount:null,unit:null,event_count:0,note:''}}
   ],trackers:{order:['energy','vomit','urine','stool','water','appetite'],hidden:['water','energy']},
   weight_axis:{mode:'custom',low:2.01,high:8.75},daily_reminder:{enabled:true,time:'19:25',kinds:['water','stool']},
+  insights:{budget_by_currency:{TWD:150000,USD:12005},weekly_goal_min:75},
   anniversaries:{display:'hide',birthday:{enabled:true,time:'08:20',ahead:3},joined:{enabled:false,time:'09:10',ahead:7}}},
  {pet_id:'prefs-p2',fund_categories:[{name:'另一隻專用',active:true}],
   observation_templates:[{id:'prefs-template-3',label:'乾糧範本',values:{kind:'appetite',status:'finished',food_type:'乾糧',amount:18.25,unit:'g',event_count:null,note:'品牌：測試品牌\n保留原備註'}}],
   trackers:{order:['appetite','water','stool','urine','vomit','energy'],hidden:[]},weight_axis:{mode:'auto'},
-  daily_reminder:{enabled:false,time:'20:45',kinds:[]},anniversaries:{display:'show',joined:{enabled:true,time:'10:30',ahead:1}}}
+  daily_reminder:{enabled:false,time:'20:45',kinds:[]},anniversaries:{display:'show',joined:{enabled:true,time:'10:30',ahead:1}},
+  insights:{budget_minor:99899,weekly_goal_min:0}}
 ]});
 window.__seedPreferenceData=()=>{
  discardPreparedBackup();close();meta.mode='guest';meta.user=null;meta.state=fresh();meta.state.pets=structuredClone(__preferencePets);
@@ -28,6 +30,7 @@ window.__seedPreferenceData=()=>{
  localStorage.setItem('pawdays-retention-plan:'+trackerKey(),JSON.stringify({enabled:true,execution_consent:'NEVER-EXPORT-CONSENT'}));
  localStorage.setItem('pawdays-activity-draft:["cloud","unrelated"]','NEVER-EXPORT-OPERATION');
  localStorage.setItem('pawdays-fund-cats:["cloud","another-account","prefs-p1"]',JSON.stringify([{name:'別人的分類',active:true}]));
+ localStorage.setItem('pawdays-insights:["cloud","another-account","prefs-p1"]',JSON.stringify({budget_by_currency:{USD:51321},weekly_goal_min:35}));
  render();return preferences;
 };
 window.__preferenceZip=(manifest,extras=[])=>new File([PawDaysBackup.zip([{name:'records.json',data:new TextEncoder().encode(JSON.stringify(manifest))},...extras])],'preference-test.zip',{type:'application/zip'});

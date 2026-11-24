@@ -23,6 +23,7 @@ with sync_playwright() as pw:
     assert '3 個自訂分類' in p.locator('[data-backup-preferences]').inner_text()
     assert '3 個觀察範本' in p.locator('[data-backup-preferences]').inner_text()
     assert p.locator('[data-backup-home-layout]').count()==1
+    assert '基金月預算' in p.locator('[data-backup-preferences]').inner_text()
     assert p.evaluate("meta.currentPet")=='prefs-p1'
     print('PASS v8 preserves categories/templates/card order/axis/appearance/locale and both reminder families; excludes unrelated account/auth/operations/retention consent',flush=True)
 
@@ -59,6 +60,13 @@ with sync_playwright() as pw:
       'home layout non-boolean':variant(lambda m:m['preferences']['app']['home_layout']['show'].update(pins='false')),
       'home layout incomplete order':variant(lambda m:m['preferences']['app']['home_layout']['order'].pop()),
       'home layout duplicate order':variant(lambda m:m['preferences']['app']['home_layout']['order'].__setitem__(1,'feed')),
+      'unknown budget currency':variant(lambda m:pet(m)['insights']['budget_by_currency'].update(JPY=10000)),
+      'fractional Taiwan dollar':variant(lambda m:pet(m)['insights']['budget_by_currency'].update(TWD=12001)),
+      'string USD amount':variant(lambda m:pet(m)['insights']['budget_by_currency'].update(USD='999')),
+      'oversized USD amount':variant(lambda m:pet(m)['insights']['budget_by_currency'].update(USD=999999901)),
+      'negative untagged amount':variant(lambda m:m['preferences']['pets'][1]['insights'].update(budget_minor=-50)),
+      'unknown insight field':variant(lambda m:pet(m)['insights'].update(active_timer=3)),
+      'weekly goal past limit':variant(lambda m:pet(m)['insights'].update(weekly_goal_min=5001)),
       'unknown pet':variant(lambda m:pet(m).update(pet_id='not-in-backup')),
       'missing pet preferences':variant(lambda m:m['preferences']['pets'].pop()),
       'duplicate pet':variant(lambda m:m['preferences']['pets'].__setitem__(1,copy.deepcopy(pet(m)))),
@@ -103,6 +111,7 @@ with sync_playwright() as pw:
     p.evaluate('()=>__seedPreferenceData()')
     scoped=p.evaluate("captureBackupPreferences('cloud','another-account',__preferencePets)")
     assert scoped['pets'][0]['fund_categories']==[{'name':'別人的分類','active':True}]
+    assert scoped['pets'][0]['insights']=={'budget_by_currency':{'USD':51321},'weekly_goal_min':35}
     assert 'observation_templates' not in scoped['pets'][0] and scoped['app']=={}
     p.evaluate("""()=>localStorage.setItem('pawdays-home-show:["cloud","another-account"]',JSON.stringify(pdHsDefault()))""")
     assert p.evaluate("captureBackupPreferences('cloud','another-account',__preferencePets).app.home_layout")==p.evaluate('pdHsDefault()')
@@ -155,4 +164,4 @@ with sync_playwright() as pw:
     print(f'PASS v10 toolbox scope, portable fields, same-name pet identity, and {len(variants)} invalid variants rejected before writes',flush=True)
     assert not errors,errors
     b.close()
-print('PASS ZIP v8 preference format, complete scoped export, strict validation and legacy compatibility')
+print('PASS ZIP v8 and v10 contracts, complete scoped export, strict validation and legacy compatibility')
