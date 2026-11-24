@@ -159,6 +159,8 @@
 
 | GPT（Codex，全站英文整合） | 完成目前 develop 全英文介面；恢復既有英文目錄並三方合併 Claude 新功能，公開英語用法校對與假資料回歸 | develop | app.js 僅顯示字串／語系；backup.js 英文目錄嵌入；sw.js 英文錯誤與版本；CI／runner 英文測試接線；新增 features/english-*、scripts/*english*、tests/test_full_english_ui.py | 00684fcee0e0afa92fc7d35031e5df0139dccdd4 | 11/05 續作 | 11/05 續作 | 完成全覆蓋及雙引擎驗證後更新 | 實作中，不改業務／正式庫；其他代理新增 app.js 功能請先協調，避免覆蓋 |
 
+- **11/24 17:49 Codex｜領取基金深色回歸的既有測試**。完整巡檢發現 `claude_money_color_cases.py` 柔和底仍沿用舊紅色精確值。接續 13:45 已交付的 `76be965`，只更新這支 fixture 的柔和／純黑／暖底斷言，重新跑雙引擎整合。原 11/18 的相關 fixture 鎖已逾 24 小時，本次僅登記這一檔。活動確認已過雙引擎定向測試，全量回歸仍在執行。
+
 - **Claude 11/24 階段2 交接（r29 快捷列，已解鎖）**：飲食／觀察批次表單原本同時有 r29「🕒 現在／15 分鐘前／1 小時前」和表單自己的「剛剛／30 分鐘前／1 小時前／2 小時前」，1 小時前出現兩次。r29 現在偵測到表單已有自己的時間快捷（`r29OwnAgo`，含晚到的 chip）就不加；r29 快捷列改為固定三等分、文字可換行不截字（320／390px 實測一列、等寬、無右側空隙、≥44px）。另修上輪自己造成的 `test_content_guards` 失敗：照片 XMP 識別字串被當成外部網址，已拆字串（不是網路連線）。測試 `tests/fixtures/claude_r29_quick_rows_cases.py`（26 項，舊版會失敗）。
 
 - **Claude 11/24 站長錄影 06:55 修正（已推送、無鎖）**：①雲端帳號按綠色「已梳毛」取消完成必失敗（「這筆完成紀錄已修改」）：雲端 health_records 有 `recorded_by` 預設本人，收據沒有；`revertRoutineSlot` 現在接受「本人記錄」，改內容／日期／他人記錄仍擋（`claude_cloud_routine_undo_cases.py` 21 項，舊版重現原錯誤）。②存檔後雲端重讀期間用藥鈕顯示「確認中…」而非「未同步・無法確認」；離線、讀取失敗、離線後未重讀仍是未同步（**契約變更**：`test_dose_conflict_sync.py` 已更新）。③站長嫌按鈕廉價：待辦／完成鈕改淡杏／淡綠膠囊、1px 框、畫出來的勾，移除「已吃藥 ✅／已梳毛 ✅」等按鈕內表情符號與吃藥提示的 ✅；次要按鈕 1.5px→1px（仍 ≥3:1）、文字 600；回到頂端改 44px 圓形 ↑，提示出現時讓開。顏色測試常數已同步更新（test_pending_task_color、inline_tasks、reports_themes、frontend_handoff、locale_numpad_theme）。全站本機 113/113。
@@ -168,6 +170,7 @@
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
 | `app.js` 只限活動計時取消確認輔助、`walkReset`／`discardWalkDraft` 與 `groupWalkCancel` 動作區段。測試只限 `tests/test_local_ui.py`、`tests/test_group_walk_obs.py`、`tests/test_group_home_identity.py` 的取消案例 | GPT（Codex，活動取消 20261124） | 防止誤觸遺失未儲存計時。全域 modal、Toast、CSS、首頁排版由既有分工處理 | 11/24 17:35 | 推送修正後 |
+| `tests/fixtures/claude_money_color_cases.py` 只限深色金額斷言 | GPT（Codex，深色金額舊 fixture） | 對齊此前已核對的柔和底對比修正 | 11/24 17:49 | 兩引擎重跑後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
