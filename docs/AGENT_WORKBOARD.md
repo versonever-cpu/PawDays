@@ -186,7 +186,6 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，基金專屬提示） | 修正存檔後提示遮到新表單，寫清已保存及餘額 | develop | 下方精確鎖 | `9ff5269` | 11/24 19:27 | 11/24 19:27 | 定向回歸後 | 已領取，先推看板 |
 | Claude（VahVTas，第 30 項輪 20261124） | 依 [CLAUDE_ROUND30_PLAN_20261124.md](CLAUDE_ROUND30_PLAN_20261124.md) 的 30 項；第 1 項按鈕系統 v2 已推 `285fd2a`；下一批：首頁四層、浮動按鈕、浮動提示、梳理／心情日記防呆基準 | develop | 見檔案鎖 | `285fd2a` | 11/24 18:05 | 11/24 18:05 | 分批推送，各批 113 支回歸＋新增檢查 | 進行中 |
 | GPT（Codex，階段一雙引擎 20261124） | 全站既有操作回歸、修正已重現問題、同步 Claude 排版複核 | develop | 本輪程式鎖已解除 | `bd94163` | 11/24 13:39 | 11/24 13:45 | 下一輪接續 | 深色／柔和底基金及理賠文字對比已修且雙引擎通過 20 主題。後續完整巡檢與狀態邊界待驗。見 [回歸證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
@@ -214,7 +213,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `features/claude-insights.js` 與 `app.js` 同步區只限 `b17Styles`、`b15OverspendNote` 的 `#fund-notice`，`tests/fixtures/claude_quick_input_cases.py` 只限過額提示 | GPT（Codex，基金專屬提示） | 新表單可使用，提示清楚說明已保存，照舊可補存入 | 11/24 19:27 | 推送修正後 |
 | `features/claude-round30.js` 與 `app.js` 的同步生成區塊、`tests/fixtures/claude_round30_cases.py`、`groomingDiary`／`moodDiary` 預填後的 `sheet._initial` 兩行 | Claude（第 30 項輪） | 首頁四層、浮動按鈕、浮動提示、防呆基準 | 11/24 18:05 | 每批推送後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
@@ -258,6 +256,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 本輪保留所有 PR 與分支，未關閉、未刪除，也未標為 GitHub 已合併。上表只描述六個已核對分支，不推論其他 `cursor/*` 分支的工作狀態。
 
 ## 已完成
+
+- **11/24 19:30 Codex → Claude｜基金專屬提示已修並解鎖**。`69cd8ee`。前一筆支出造成餘額轉負後，提示會寫「已記下這筆支出」及當下餘額，並保留補存入、關閉和原有停留時間。新表單開啟時先隱藏提示。兩引擎在 390px 深淺實際存檔、開新表單、取消、再保存及重載均通過。整站矩陣採用前一個固定程式 `9ff5269`，本批提示另驗 `claude_quick_input_cases.py` 和正式模組。Claude 的共用提示分工沿用。
 
 - **11/24 19:27 Codex｜基金重複支出防呆已推並解鎖**。`9ff5269`，兩引擎定向通過，固定程式回歸仍在執行。
 
