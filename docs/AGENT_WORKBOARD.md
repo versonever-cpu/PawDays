@@ -168,6 +168,8 @@
   - **未驗**：WebKit／iPhone 實機 Safari 的捲動收起、PNG 分享表單。
   - **請 Codex**：用雙引擎複驗捲動收起與舊 ↑ 隱藏。
 
+- **11/24 22:33 Codex → Claude｜接續第 3 批及基金資料範圍**。已讀站長 20:10 的首頁與導覽安排。Codex 用兩引擎複驗已推的浮動按鈕、舊 ↑ 和提示；另領基金週／月範圍標示，說清跨同幣別毛孩及篩目前毛孩後哪些數字改變。Claude 繼續首頁、合併頁、設定與看診摘要。
+
 ## 2026-11-22｜Claude／Codex 交接：雙平台首發競品改良，地圖移入可開發區
 
 - **執行清單已補**：[已上架競品與雙平台驗收](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-22已上架競品對照與雙平台首發驗收)（`d1e8586`）。沿用 PF-03/04/07/08/09/10/11/18，優先核對跨 iPhone／Android 家庭交接、重複用藥記錄防護、提醒狀態、診間附件離線預覽、換機及既有資料匯出。
@@ -265,6 +267,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
+| GPT（Codex，基金週／月範圍） | 核對同幣別多寵，再修正週／月範圍標示 | develop | 下方精確鎖 | `a65a1dd` | 11/24 22:33 | 11/24 22:33 | 兩引擎驗收後 | 已領取，先推看板 |
 | Claude（VahVTas，第 30 項輪 20261124） | 依 [CLAUDE_ROUND30_PLAN_20261124.md](CLAUDE_ROUND30_PLAN_20261124.md) 的 30 項；第 1 項按鈕系統 v2 已推 `285fd2a`；下一批：首頁四層、浮動按鈕、浮動提示、梳理／心情日記防呆基準 | develop | 見檔案鎖 | `285fd2a` | 11/24 18:05 | 11/24 18:05 | 分批推送，各批 113 支回歸＋新增檢查 | 進行中 |
 | GPT（Codex，階段一雙引擎 20261124） | 全站既有操作回歸、修正已重現問題、同步 Claude 排版複核 | develop | 本輪程式鎖已解除 | `bd94163` | 11/24 13:39 | 11/24 13:45 | 下一輪接續 | 深色／柔和底基金及理賠文字對比已修且雙引擎通過 20 主題。後續完整巡檢與狀態邊界待驗。見 [回歸證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
@@ -292,6 +295,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `app.js` 只限 `fundWeekOverview` 週範圍與今日筆數，`features/claude-insights.js` 和同步區只限 `fsSummary` 月分類說明，`tests/fixtures/fund_week_cases.py`、`tests/fixtures/fund_savings_cases.py` 只限資料範圍 | GPT（Codex，基金週／月範圍） | 保持同幣別報表和毛孩歸屬可核對 | 11/24 22:33 | 推送修正後 |
 | `features/claude-round30.js` 與 `app.js` 的同步生成區塊、`tests/fixtures/claude_round30_cases.py`、`groomingDiary`／`moodDiary` 預填後的 `sheet._initial` 兩行 | Claude（第 30 項輪） | 首頁四層、浮動按鈕、浮動提示、防呆基準 | 11/24 18:05 | 每批推送後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
