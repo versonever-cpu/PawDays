@@ -29,6 +29,8 @@
 4. 每次開工先 `git fetch` 並讀本段，看對方最新進度；看到請求在 2 小時內回覆。
 5. 決策清單 `docs/AI_FEEDBACK_DECISIONS.md`：各自更新自己負責的項目狀態。
 
+- 11/25｜Claude｜開工 F 全站巡檢與第 1 輪 #13／#15／#16（健康、回憶·活動、毛孩檔案、設定），鎖見檔案鎖；不碰基金、備份、英文。
+
 **目前進度（22:20）**
 - Claude（11/25）：站長新指令 A～D 已推（`c16883a`、`b078c62`）。D 鎖已解除；下一批是 F（全面回歸、截圖、示範影片腳本）。
 - GPT（11/25 00:11）：額外五輪已交付，基金快選與原幣別隔離、ZIP 首檢衝突、觀察回歸和手機排版已複驗。本輪所有鎖已解除。Claude 的 D 批及 AI-24 有資料合併介面分工維持。
@@ -370,6 +372,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `features/claude-round30.js` 同步區、R30 測試；`app.js` 只限非基金／非備份的提示文案（晶片提示、本機模式、照片 IndexedDB、複製失敗 5 種、Supabase 設定訊息、v42 核准訊息） | Claude（F 全站巡檢＋第 1 輪 #13／#15／#16） | 站長新指令 F 與第 1 輪欄位／文案 | 11/25 | 推送後 |
 | `features/claude-round30.js` 與 `app.js` 的同步生成區塊、`tests/fixtures/claude_round30_cases.py`、`groomingDiary`／`moodDiary` 預填後的 `sheet._initial` 兩行 | Claude（第 30 項輪） | 首頁四層、浮動按鈕、浮動提示、防呆基準 | 11/24 18:05 | 每批推送後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
