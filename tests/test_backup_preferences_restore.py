@@ -260,13 +260,33 @@ with TemporaryDirectory() as temp:
           const raw=JSON.stringify({v:1,contacts:[{id:'different',name:'裝置已有聯絡人',phone:'000-111-222'}],pets:{}});
           localStorage.setItem(backupToolboxKeys()[0],raw);return raw;
         }""")
-        form=review(p,toolbox_path);form.locator('button[type=submit]').click();expect(form.locator('[data-form-error]')).to_be_visible()
+        p.evaluate("()=>openModal('restoreGuest')")
+        form=p.locator('form[data-form=restoreGuest]')
+        form.locator('[name=archive]').set_input_files(toolbox_path);form.locator('[name=accept]').check()
+        form.locator('button[type=submit]').click()
+        expect(form.locator('[data-form-error]')).to_contain_text(re.compile('已有照護工具箱資料|already has care toolbox data'))
+        expect(form.locator('[data-restore-review]')).to_have_count(0)
+        assert form.locator('[name=archive]').evaluate('field=>field.files.length')==1
         assert p.evaluate('localStorage.getItem(backupToolboxKeys()[0])')==existing;assert_empty(p);assert_files(p,False,False)
         form.locator('[name=archive]').set_input_files(path)
         form.locator('button[type=submit]').click();expect(form.locator('[data-restore-review]')).to_be_visible()
         form.locator('button[type=submit]').click();form.wait_for(state='detached')
         assert p.evaluate('localStorage.getItem(backupToolboxKeys()[0])')==existing;assert_files(p);ctx.close()
-        print('PASS v10 refuses to replace a different existing toolbox, and an older ZIP leaves it intact',flush=True)
+        print('PASS the first v10 check warns about preexisting toolbox data; the selected file stays available and an older ZIP leaves device tools intact',flush=True)
+
+        ctx,p=setup_target()
+        p.evaluate("""toolbox=>{
+          for(const [key,raw] of backupToolboxWrites(toolbox)){
+            const value=JSON.parse(raw);
+            if(value.contacts)value.contacts[0].called='2026-11-22';
+            localStorage.setItem(key,JSON.stringify(value));
+          }
+        }""",v10['toolbox'])
+        form=review(p,toolbox_path)
+        form.locator('button[type=submit]').click();form.wait_for(state='detached')
+        assert p.evaluate('r17Read().contacts[0].called')=='2026-11-22'
+        assert_files(p);ctx.close()
+        print('PASS an identical toolbox is accepted without replacing existing device-only metadata',flush=True)
 
         ctx,p=setup_target()
         form=review(p,toolbox_path)

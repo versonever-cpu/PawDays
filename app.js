@@ -5290,7 +5290,11 @@ function resetRestoreReview(form){
  const button=form.querySelector('button[type=submit]');if(button)button.textContent='驗證並還原本機資料';
 }
 function showRestoreReview(form,file,checked,customRaw=null,customEpoch=0){
- const {preferences,toolbox}=checked,keys=[STORE_KEY,PET_GROUP_KEY,DOC_KEY,...(preferences?backupPreferenceWrites(preferences,checked.data.pets).keys():[]),...(toolbox?backupToolboxWrites(toolbox).keys():[])];
+ const {preferences,toolbox}=checked,tools=toolbox?backupToolboxWrites(toolbox):new Map();
+ const keys=[STORE_KEY,PET_GROUP_KEY,DOC_KEY,...(preferences?backupPreferenceWrites(preferences,checked.data.pets).keys():[]),...tools.keys()];
+ const storage=backupStorageSnapshot(keys);
+ // Detect conflicts before offering confirmation, then repeat the check before writing.
+ reserveBackupToolbox(tools,storage);
  const review=document.createElement('section');review.dataset.restoreReview='';review.setAttribute('aria-live','polite');
  const count=backupRecordCount(checked.data,checked.customTrackers);
  const choice=preferences?'<label class="restore-preference-choice"><input type="checkbox" name="restore_preferences" value="yes"> 一併還原上述本機偏好</label><p class="smallprint">勾選後，以備份中的設定取代這些毛孩及本機的相關偏好；未設定的項目恢復預設。未勾選會保留目前裝置偏好，仍可還原紀錄與附件。系統行事曆及通知不會自動建立。</p>':
@@ -5298,7 +5302,7 @@ function showRestoreReview(form,file,checked,customRaw=null,customEpoch=0){
  const toolNote=toolbox?'<p class="smallprint">'+esc(uiCopy('確認後會還原照護工具箱和毛孩紀錄。','Confirm to restore the care toolbox and pet records.'))+'</p>':'';
  review.innerHTML='<h4>先確認這次還原內容</h4><p>'+checked.data.pets.length+' 隻毛孩、'+count+' 筆紀錄、'+checked.restorePhotos.length+' 張照片、'+checked.restoreDocs.length+' 份文件、'+checked.groups.length+' 個群組。</p>'+customBackupSummary(checked.customTrackers)+backupToolboxSummary(toolbox,checked.data.pets)+toolNote+backupPreferencesSummary(preferences,checked.data.pets)+choice;
  form.querySelector('[data-restore-review]')?.remove();form.querySelector('button[type=submit]').before(review);
- form._restoreReview={file,customRaw,customEpoch,scope:JSON.stringify([meta.mode,meta.user?.id||null]),storage:backupStorageSnapshot(keys)};
+ form._restoreReview={file,customRaw,customEpoch,scope:JSON.stringify([meta.mode,meta.user?.id||null]),storage};
  form.querySelector('button[type=submit]').textContent='還原已確認的資料';review.scrollIntoView({block:'nearest'});
 }
 
