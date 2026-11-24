@@ -1,9 +1,9 @@
 """Claude 2026-11-24: site-wide polish — line icons drawn over interface emoji (text kept for screen readers/tests), lone entry
 blocks merged into equal-row groups (home 今天的摘要, health 照護跟進, fund 帳本工具, diary add+search pair), a single thin sheet
 close ring, a quiet 必填 marker, and no second 今天／昨天 row under date fields that already have their own chips or look ahead.
-Fake data, guest mode, Chromium only."""
+Fake data, guest mode. Set PAWDAYS_BROWSER=webkit to run in WebKit."""
 from pathlib import Path
-import shutil, tempfile
+import os, shutil, tempfile
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
@@ -29,7 +29,11 @@ GRID="""()=>[...document.querySelectorAll('[data-pd-group]')].map(g=>{const grid
  clip:[...g.querySelectorAll('.pd-tile')].some(t=>t.scrollWidth>t.clientWidth+1)}})"""
 ok(subprocess.run(['node','scripts/sync_claude_round30.cjs','--check'],cwd=ROOT).returncode==0,'polish block in sync with app.js')
 with sync_playwright() as pw:
-    b=pw.chromium.launch(executable_path=shutil.which('chromium') or '/opt/pw-browsers/chromium',args=['--no-sandbox'])
+    engine=os.environ.get('PAWDAYS_BROWSER','chromium')
+    if engine=='webkit':
+        b=pw.webkit.launch()
+    else:
+        b=pw.chromium.launch(executable_path=shutil.which('chromium') or '/opt/pw-browsers/chromium',args=['--no-sandbox'])
     for W in (390,320):
         ctx=b.new_context(viewport={'width':W,'height':844},is_mobile=True,has_touch=True)
         p=ctx.new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
@@ -93,9 +97,10 @@ with sync_playwright() as pw:
         hm=p.evaluate("""(()=>{const s=document.getElementById('screen'),vis=a=>[...s.querySelectorAll('[data-action='+a+']')].some(b=>b.offsetParent);
           const g=s.querySelector('[data-pd-group=home-today]');return {layout:vis('homeLayout'),voice:vis('voiceManage'),tc:vis('temporaryCareOpen'),tracker:vis('trackerSettings'),
           overviewInGroup:!!g?.querySelector('[data-action=insightOverview]')?.offsetParent,rec:!!s.querySelector('.daily-shortcuts>[data-action=recordRecommendations]')?.offsetParent,
-          tiles:[...(g?.querySelectorAll('button.pd-tile')||[])].map(b=>Math.round(b.getBoundingClientRect().width))}})()""")
+          tiles:[...(g?.querySelectorAll('button.pd-tile')||[])].map(b=>b.getBoundingClientRect().width)}})()""")
         ok(not hm['layout'] and not hm['voice'] and not hm['tc'] and not hm['tracker'],f'{W}: home drops 首頁排序／聲音／暫時照護／觀察工具 {hm}')
-        ok(hm['overviewInGroup'] and hm['rec'] and len(hm['tiles'])>=4 and hm['tiles'][-1]==hm['tiles'][-2],f'{W}: 紀錄總覽 joins 今天的摘要, 常用推薦 joins 快速記錄 {hm}')
+        # An odd number of available pixels can be split differently by each engine.
+        ok(hm['overviewInGroup'] and hm['rec'] and len(hm['tiles'])>=4 and abs(hm['tiles'][-1]-hm['tiles'][-2])<=1,f'{W}: 紀錄總覽 joins 今天的摘要, 常用推薦 joins 快速記錄 {hm}')
         p.evaluate("handleAction('account')");p.wait_for_timeout(400)
         ok(p.evaluate("(()=>{const a=document.querySelector('.modal [data-action=appearance]'),n=a?.nextElementSibling;return [n?.dataset.action,n?.nextElementSibling?.dataset.action].includes('homeLayout')})()"),f'{W}: 首頁排序 sits under 外觀 in settings')
         p.evaluate('close()');p.evaluate("handleAction('editPet',currentPet().id)");p.wait_for_timeout(400)
@@ -116,11 +121,39 @@ with sync_playwright() as pw:
         fd=p.evaluate("""(()=>{const s=document.getElementById('screen'),t=s.querySelector('[data-pd-group=fund-tools]');return {inTools:['fundPeriod','fundCategoryManage','r18Wish','r22Claims'].every(a=>t?.querySelector('[data-action='+a+']')?.offsetParent),fi:document.querySelectorAll('#screen [data-pd-group=fund-tools] .cl-panel-title:not(.pd-merged>*)').length!==1,
           note:!!s.querySelector('[data-fc-legacy-notice]')?.offsetParent,pending:!!s.querySelector('[data-action=fcReview]')}})()""")
         ok(fd['inTools'] and not fd['fi'] and fd['note']==fd['pending'],f'{W}: fund tools in one card; legacy notice only while records wait {fd}')
-        p.evaluate("handleAction('fundExpense')");p.wait_for_timeout(400)
-        ok(p.evaluate("[...document.querySelectorAll('.modal label:has(>input[name=category]) .pd-chip-sm')].length")>=6,f'{W}: expense categories use tinted line icons')
+        p.locator('#screen [data-action=fundExpense]').first.tap()
+        categories=p.locator('.modal label:has(>input[name=category])')
+        badges=categories.locator('.pd-chip-sm > .pd-ic')
+        badges.first.wait_for()
+        ok(categories.count()>=6 and badges.count()==categories.count(),f'{W}: every expense category uses a line icon')
+        initial=categories.locator('input').evaluate_all('(radios) => radios.find(radio => radio.checked)?.value')
+        choice=categories.filter(has=p.locator(f'input:not([value="{initial}"])')).first
+        choice.tap()
+        ok(choice.locator('input').is_checked(),f'{W}: colored icon preserves normal category selection')
+        p.add_script_tag(path=str(ROOT/'tests/fixtures/control_accessibility_audit.js'))
+        backgrounds={}
+        for mode in ('light','dark'):
+            p.emulate_media(color_scheme=mode)
+            p.locator(f'html[data-theme={mode}]').wait_for(state='attached')
+            colors=badges.evaluate_all("""icons => icons.map(icon => {
+              const glyph=getComputedStyle(icon), badge=getComputedStyle(icon.parentElement);
+              const {toRgb,contrast}=PawDaysControlAudit.metrics;
+              const ink=toRgb(glyph.backgroundColor), background=toRgb(badge.backgroundColor);
+              return {
+                visible: icon.getBoundingClientRect().width>0 &&
+                  [glyph.maskImage,glyph.webkitMaskImage].some(mask => mask && mask!=='none'),
+                decorative: icon.getAttribute('aria-hidden')==='true',
+                tint: badge.backgroundColor,
+                ratio: ink && background && contrast(ink,background),
+              };
+            })""")
+            ok(all(icon['visible'] and icon['decorative'] and icon['ratio'] for icon in colors),f'{W} {mode}: masked icons render as decorative in their category labels')
+            backgrounds[mode]=[icon['tint'] for icon in colors]
+            print(f'{engine} {W}px {mode}: category glyph contrast minimum {min(icon["ratio"] for icon in colors):.2f}:1')
+        ok(backgrounds['light']!=backgrounds['dark'],f'{W}: category badges adopt the actual dark surface')
         p.evaluate('close()')
         ok(not errs,f'{W}: no page errors {errs}')
         ctx.close()
     b.close()
 srv.shutdown()
-print('claude polish cases passed:',passed)
+print(f'claude polish cases passed ({engine}):',passed)
