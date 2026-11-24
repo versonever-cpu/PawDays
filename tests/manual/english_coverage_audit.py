@@ -181,8 +181,17 @@ with sync_playwright() as pw:
                     else:value='Synthetic English input'
                     limit=spec.get('maxLength',-1)
                     if isinstance(limit,int) and limit>=0:value=value[:limit]
-                    node.fill(value,timeout=1200)
-                    if node.count():assert node.input_value()==value
+                    if kind=='number' and node.input_value():
+                        # WebKit may clear a prefilled number when Playwright replaces it with fill().
+                        node.focus(timeout=1200)
+                        node.press('ControlOrMeta+a',timeout=1200)
+                        node.press('Backspace',timeout=1200)
+                        node.press_sequentially(value,timeout=1200)
+                    else:
+                        node.fill(value,timeout=1200)
+                    if node.count():
+                        actual=node.input_value()
+                        assert actual==value, f'Expected {value!r} after editing, got {actual!r}'
                     item.update(outcome='operated',input=value)
             except Exception as exc:
                 item.update(outcome='operation-failed',error=str(exc).partition('\n')[0] or type(exc).__name__)
