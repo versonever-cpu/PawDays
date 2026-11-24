@@ -1,0 +1,151 @@
+/* ======================= Claude polish (2026-11-24): one calm icon language =======================
+   Owner 11/24: "the buttons look like a cheap app". Colourful emoji used as interface icons (buttons, tool tiles,
+   section titles) are drawn as thin single-colour line icons in the button's own text colour instead. The emoji
+   character stays in the text (screen readers already skip it via aria-hidden, copy/paste and tests see the same
+   words); only its picture changes. Emoji that are content — pets, moods, food — are not in the map and stay as
+   they are. Standalone ✏️ edit buttons become a round outlined pencil. */
+const PD_IC={
+ edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',
+ chart:'M3 3v18h18M8 17v-5M13 17V8M18 17v-9',
+ clipboard:'M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1ZM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4',
+ alarm:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2 2M5 3 2 6M22 6l-3-3',
+ scale:'M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0ZM19 7l-3 7a3 3 0 0 0 6 0Z',
+ camera:'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3ZM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+ receipt:'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 8h8M8 12h8M8 16h5',
+ gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z',
+ scissors:'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12',
+ bowl:'M3 11h18a9 9 0 0 1-18 0ZM8 21h8M12 3c0 2 2 2 2 4M9 4c0 2 2 2 2 4',
+ drop:'M12 2.7 6.3 8.4a8 8 0 1 0 11.4 0Z',
+ warn:'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01',
+ bag:'M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M8 11v6M16 11v6',
+ calendar:'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM16 2v4M8 2v4M3 10h18',
+ steth:'M5 3v6a5 5 0 0 0 10 0V3M10 14v1a5 5 0 0 0 10 0v-2M20 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+ paw:'M7 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM11 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM15 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM19 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM12 11c-3 0-6 4-6 7a2.5 2.5 0 0 0 2.5 2.5c1.2 0 2.2-.8 3.5-.8s2.3.8 3.5.8A2.5 2.5 0 0 0 18 18c0-3-3-7-6-7Z',
+ syringe:'M18 2l4 4M17 7l3-3M19 9 8.7 19.3a1 1 0 0 1-1.4 0l-2.6-2.6a1 1 0 0 1 0-1.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6',
+ clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',
+ folder:'M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z',
+ lungs:'M12 4v8M12 12c-1.5 0-2.5-2-4.5-2C5 10 4 13 4 16c0 2.2 1.3 4 3.5 4 2.8 0 4.5-2.2 4.5-5M12 12c1.5 0 2.5-2 4.5-2 2.5 0 3.5 3 3.5 6 0 2.2-1.3 4-3.5 4-2.8 0-4.5-2.2-4.5-5',
+ book:'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2ZM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z',
+ yarn:'M10.5 18.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15ZM4.6 8.2c3.2.6 6.6 3.4 8.4 9.6M8 3.6c.7 3.6 4 7.4 9.9 7.9M3.1 12.6c2.6.2 5.2 1.8 6.4 5.6M16.2 16.4c1.4 1.6 2.9 3.4 5 3.6',
+ help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01',
+ cart:'M8 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM19 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM2 2h3l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6',
+ tube:'M9 2v17a3 3 0 0 0 6 0V2M8 2h8M9 12h6',
+ flower:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12 9V6a3 3 0 1 0-3 3h3M12 9V6a3 3 0 1 1 3 3h-3M12 15v3a3 3 0 1 1-3-3h3M12 15v3a3 3 0 1 0 3-3h-3',
+ phone:'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z',
+ ruler:'M21.3 8.7 8.7 21.3a1 1 0 0 1-1.4 0l-4.6-4.6a1 1 0 0 1 0-1.4L15.3 2.7a1 1 0 0 1 1.4 0l4.6 4.6a1 1 0 0 1 0 1.4ZM7.5 10.5l2 2M10.5 7.5l2 2M13.5 4.5l2 2M4.5 13.5l2 2',
+ heart:'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z',
+ note:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8M8 17h5',
+ medal:'M12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM8.2 9.8 6 2h4l2 4 2-4h4l-2.2 7.8',
+ target:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z',
+ buoy:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M14.8 9.2l3.6-3.6M5.6 18.4l3.6-3.6',
+ balloon:'M12 2a6 6 0 0 1 6 6c0 4-3 7-6 8-3-1-6-4-6-8a6 6 0 0 1 6-6ZM12 16l-1 2h2l-1-2v6',
+ sort:'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4',
+ mic:'M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3ZM5 10a7 7 0 0 0 14 0M12 17v5',
+ toolbox:'M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M2 13h20M10 12v2M14 12v2',
+ calc:'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8',
+ repeat:'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
+ search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM21 21l-4.3-4.3',
+ gift:'M3 8h18v4H3ZM12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5',
+ bolt:'M13 2 3 14h9l-1 8 10-12h-9Z',
+ tree:'M12 22v-7M7 15h10a4 4 0 0 0 1-7.9A5 5 0 0 0 8.1 6 4 4 0 0 0 7 15Z',
+ dice:'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8h.01M16 16h.01M12 12h.01M16 8h.01M8 16h.01',
+ backpack:'M5 10a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2ZM9 6V4a3 3 0 0 1 6 0v2M8 14h8M8 18h8',
+ cake:'M4 21v-9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9M2 21h20M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0M12 10V6M12 3v.01',
+ home:'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z',
+ cap:'M22 10 12 5 2 10l10 5ZM6 12v5c3 2 9 2 12 0v-5',
+ flame:'M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5-5 8a7 7 0 0 0 7 7Z',
+ fork:'M3 2v7a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V2M6 11v11M18 22V2c-2 1-3 4-3 7s1 4 3 4',
+ pill:'M10.5 20.5a5 5 0 0 1-7-7l10-10a5 5 0 0 1 7 7ZM8.5 8.5l7 7',
+ shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z',
+ share:'M12 15V3M7 8l5-5 5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4',
+ pin:'M12 22s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+ image:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM21 15l-5-5L5 21',
+ save:'M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 3v5h8M7 21v-7h10v7',
+ sparkle:'M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2Z',
+ moon:'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z',
+ sun:'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
+ megaphone:'M3 11v2a1 1 0 0 0 1 1h3l6 5V5L7 10H4a1 1 0 0 0-1 1ZM17 9a3 3 0 0 1 0 6M20 6a7 7 0 0 1 0 12',
+ id:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM8 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM14 10h4M14 14h4M5 16c.5-1.2 1.6-2 3-2s2.5.8 3 2',
+ run:'M13 4a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM6 22l3-6 3 2v4M7 12l3-4 4 1 2 4 3 1M10 8l-1 5',
+ car:'M5 17h14v-5l-2-5H7l-2 5ZM5 17v2M19 17v2M7 14h.01M17 14h.01',
+ compass:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM16 8l-2 6-6 2 2-6Z',
+ map:'M9 3 3 6v15l6-3 6 3 6-3V3l-6 3ZM9 3v15M15 6v15',
+ square:'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
+ back:'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+ play:'M7 4v16l13-8Z',
+ hospital:'M4 21V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14M2 21h20M12 8v6M9 11h6M10 21v-3h4v3',
+ bath:'M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5ZM6 12V5a2 2 0 0 1 4 0M7 20l-1 2M17 20l1 2',
+ smile:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01',
+ device:'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2',
+ cloud:'M17.5 19H8a6 6 0 1 1 5.7-7.9A4.5 4.5 0 1 1 17.5 19Z',
+ tooth:'M7 3c-2 0-4 2-4 5 0 4 2 5 2 9 0 2 1 4 2.5 4S9 19 9.5 16c.3-1.5 1-2 2.5-2s2.2.5 2.5 2c.5 3 1 5 2.5 5S19 19 19 17c0-4 2-5 2-9 0-3-2-5-4-5-2.5 0-3 1.5-5 1.5S9.5 3 7 3Z'};
+const PD_EMOJI={'✏️':'edit','✏':'edit','✎':'edit','📊':'chart','📈':'chart','📋':'clipboard','⏰':'alarm','⚖️':'scale','⚖':'scale','📷':'camera','📸':'camera','🧾':'receipt','⚙️':'gear','⚙':'gear','✂️':'scissors','✂':'scissors','🥣':'bowl','💧':'drop','⚠️':'warn','⚠':'warn','🧳':'bag','📅':'calendar','📆':'calendar','🗓':'calendar','🗓️':'calendar','🩺':'steth','🐾':'paw','💉':'syringe','🕒':'clock','⏲️':'clock','⏱':'clock','⏱️':'clock','⏲':'clock','🗂️':'folder','🗂':'folder','📁':'folder','🫁':'lungs','📖':'book','📔':'book','🧶':'yarn','❓':'help','🛒':'cart','🧪':'tube','🔬':'tube','🌸':'flower','☎️':'phone','☎':'phone','📞':'phone','📏':'ruler','💗':'heart','❤️':'heart','🗒️':'note','🗒':'note','📝':'note','📄':'note','📜':'note','🏅':'medal','🎯':'target','🆘':'buoy','🎈':'balloon','↕️':'sort','↕':'sort','🎙️':'mic','🎙':'mic','🧰':'toolbox','🧮':'calc','🔁':'repeat','🔎':'search','🔍':'search','🎁':'gift','⚡':'bolt','🌳':'tree','🎲':'dice','🎒':'backpack','🎂':'cake','🏡':'home','🏠':'home','🎓':'cap','🔥':'flame','🍽️':'fork','🍽':'fork','💊':'pill','🛡️':'shield','🛡':'shield','📤':'share','📌':'pin','📍':'pin','🖼️':'image','🖼':'image','💾':'save','✨':'sparkle','🌙':'moon','☀️':'sun','📣':'megaphone','🪪':'id','🏃':'run','🚗':'car','🧭':'compass','🗺️':'map','🗺':'map','↩':'back','↩️':'back','▶':'play','▶️':'play','🏥':'hospital','🛁':'bath','🦷':'tooth','💩':'drop','⌕':'search','😊':'smile','📱':'device','☁️':'cloud','☁':'cloud'};
+const PD_EMO_RE=/^(\s*)((?:\p{Extended_Pictographic}|[↕↩▶⌕])️?(?:‍\p{Extended_Pictographic}️?)*)/u;
+const PD_SCOPE='button,[role=button],summary,h2,h3,h4,legend,.cl-ic,.panel-title,.cl-panel-title,.mini-link,.dose-title,.section-title,.task-more,.entry-title';
+function pdMask(name){return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http:'+'//www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+PD_IC[name]+'"/></svg>')+'")'}
+function pdIconize(root){
+ for(const el of root.querySelectorAll(PD_SCOPE)){
+  if(el.closest('#toast,.pd-ic,[contenteditable],textarea,select,option'))continue;
+  const whole=(el.textContent||'').trim();
+  if(el.matches('button,[role=button]')&&PD_EMOJI[whole]==='edit'&&!el.classList.contains('pd-edit')){el.classList.add('pd-edit');if(!el.getAttribute('aria-label')&&!el.title)el.setAttribute('aria-label',uiCopy('編輯','Edit'));continue}
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){if(!n.data.trim())continue;if(n.parentElement.closest('.pd-ic,.cl-sr'))break;
+   const m=n.data.match(PD_EMO_RE),name=m&&PD_EMOJI[m[2]];
+   if(name){const r=document.createRange();r.setStart(n,m[1].length);r.setEnd(n,m[1].length+m[2].length);const s=document.createElement('span');s.className='pd-ic';s.dataset.ic=name;s.setAttribute('aria-hidden','true');r.surroundContents(s);
+    /* a second icon right after the first (💩💧) is one picture: keep the first only, the rest is dropped from view */
+    let t=s.nextSibling;while(t&&t.nodeType===3){const k=t.data.match(/^((?:\p{Extended_Pictographic}\uFE0F?)+)/u);if(!k)break;const h=document.createElement('span');h.className='pd-ic-extra';h.setAttribute('aria-hidden','true');const r2=document.createRange();r2.setStart(t,0);r2.setEnd(t,k[1].length);r2.surroundContents(h);t=h.nextSibling}}
+   break}}
+ /* icon badges: an element that holds nothing but one interface emoji (list markers, tile icons) */
+ for(const el of root.querySelectorAll('#screen *,.modal *')){if(el.childElementCount||el.closest('#toast,.pd-ic,button.pd-edit,textarea,select,option')||el.matches('.pd-ic,.pd-ic-extra'))continue;
+  const t=(el.textContent||'').trim(),name=PD_EMOJI[t];if(!name)continue;
+  if(el.matches('button,[role=button]')){if(name==='edit'&&!el.classList.contains('pd-edit')){el.classList.add('pd-edit');if(!el.getAttribute('aria-label')&&!el.title)el.setAttribute('aria-label',uiCopy('編輯','Edit'))}continue}
+  const s=document.createElement('span');s.className='pd-ic pd-ic-solo';s.dataset.ic=name;s.setAttribute('aria-hidden','true');s.textContent=el.textContent;el.textContent='';el.append(s)}}
+(function(){if(document.getElementById('pd-polish'))return;const s=document.createElement('style');s.id='pd-polish';
+ s.textContent=Object.keys(PD_IC).map(k=>'.pd-ic[data-ic='+k+']{-webkit-mask-image:'+pdMask(k)+';mask-image:'+pdMask(k)+'}').join('')+
+  '.pd-ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin-inline-end:.3em;background:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;overflow:hidden;text-indent:2em;white-space:nowrap;color:inherit;flex-shrink:0}'+
+  '.pd-ic-extra{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.pd-ic-solo{margin:0;width:1.1em;height:1.1em;color:var(--green)}'+'.cl-ic>.pd-ic,.cl-ic.pd-ic{width:22px;height:22px;margin:0 auto}.cl-tile .cl-ic{color:var(--green)}'+
+  ':root:root:root .pd-edit{font-size:0!important;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;display:inline-grid;place-items:center;border-radius:50%!important;background:var(--paper)!important;color:var(--green)!important;border:1px solid var(--btn-edge,var(--green))!important;box-shadow:none!important;flex-shrink:0}'+
+  '.pd-edit::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:'+pdMask('edit')+' center/contain no-repeat;mask:'+pdMask('edit')+' center/contain no-repeat}'+
+  /* one thin ring for the sheet close, no inner double ring */
+  ':root:root .modal .close{box-shadow:none!important;background:transparent!important;font-size:18px;font-weight:400;line-height:1}'+
+  /* required marker: quiet text, not a red pill */
+  ':root:root label[data-b20-req]::after{border:0!important;padding:0!important;margin-left:6px;font-size:12px;font-weight:600;color:var(--muted)!important;letter-spacing:.02em;vertical-align:0}';
+ document.head.append(s)})();
+{let pdQueued=false;const run=()=>{pdQueued=false;try{pdIconize(document.body)}catch(e){/* decorative only; never block the app */}};
+ new MutationObserver(()=>{if(!pdQueued){pdQueued=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true,characterData:true});run()}
+/* Layout merges (owner 11/24: merge what belongs together). Buttons that sat as separate lone blocks are gathered into one
+   tile panel. Their original containers move intact (other features and tests still find them) and lay their buttons into
+   the panel grid with display:contents. Rows are always equal-width and full: 5 tiles = 3 + 2, 4 = 2 + 2. */
+function pdRows(n){return n<=3?[n]:n===4?[2,2]:n%3===0?Array(n/3).fill(3):n%3===1?[...Array((n-4)/3).fill(3),2,2]:[...Array((n-2)/3).fill(3),2]}
+function pdGroup(screen,key,title,nodes){
+ if(screen.querySelector('[data-pd-group="'+key+'"]'))return;nodes=nodes.filter(Boolean);if(nodes.length<2)return;
+ const btns=nodes.flatMap(n=>[...n.querySelectorAll('button')].filter(b=>!b.hidden));if(btns.length<2)return;
+ const g=document.createElement('div');g.className='cl-panel pd-group';g.dataset.pdGroup=key;g.setAttribute('role','group');g.setAttribute('aria-label',title);
+ const t=document.createElement('div');t.className='cl-panel-title';t.textContent=title;const grid=document.createElement('div');grid.className='pd-grid';
+ nodes[0].before(g);g.append(t,grid);nodes.forEach(n=>{n.classList.add('pd-merged');grid.append(n)});
+ let i=0;for(const per of pdRows(btns.length))for(let k=0;k<per;k++){const b=btns[i++];b.style.gridColumn='span '+(6/per);b.classList.add('pd-tile','cl-tile')}}
+function pdLayout(){const s=document.querySelector('#screen');if(!s)return;
+ if(meta.tab==='home'){const sum=[...s.querySelectorAll(':scope>.section-row')].find(r=>/今天的摘要|Today/.test(r.textContent));
+  /* only where the app itself shows 今天的摘要 (memorial mode hides it) */
+  if(sum)pdGroup(s,'home-today',uiCopy('今天的摘要','Today'),[s.querySelector(':scope>[data-mc-home]'),s.querySelector(':scope>[data-r17-home]'),s.querySelector(':scope>.tc-grid')]);
+  if(s.querySelector('[data-pd-group=home-today]')&&sum)sum.style.display='none'}
+ if(meta.tab==='health')pdGroup(s,'health-more',uiCopy('照護跟進','Care follow-up'),[s.querySelector(':scope>.rp-entry'),s.querySelector(':scope>.va-grid'),s.querySelector(':scope>.tc-grid')]);
+ if(meta.tab==='fund'){const fc=s.querySelector(':scope>.fc-entry'),head=s.querySelector(':scope>.heading');if(fc&&head&&fc.nextElementSibling===head&&!fc.dataset.pdMoved){fc.dataset.pdMoved='1';const last=s.querySelector(':scope>.rp-entry')||s.lastElementChild;last.after(fc)}
+  const open=fc?.querySelector(':scope>[data-action=fcOpen]'),rp=s.querySelector(':scope>.rp-entry');
+  if(open&&rp&&!s.querySelector('[data-pd-group=fund-more]')){const w=document.createElement('div');w.className='pd-fc-open';rp.after(w);w.append(open);pdGroup(s,'fund-more',uiCopy('帳本工具','Ledger tools'),[rp,w])}}
+ if(meta.tab==='diary'){const add=s.querySelector(':scope>[data-action=addDiary]'),find=s.querySelector(':scope>[data-action=recordSearch]');
+  if(add&&find&&add.nextElementSibling===find){const w=document.createElement('div');w.className='pd-pair';add.before(w);w.append(add,find)}}}
+/* microtasks, not requestAnimationFrame: work lands before paint and never consumes a frame callback other code is waiting for */
+{let q=false;const run=()=>{q=false;try{pdLayout()}catch(e){/* decorative only; never block the app */}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+(function(){const s=document.getElementById('pd-polish');if(!s||s.dataset.layout)return;s.dataset.layout='1';
+ s.textContent+='.pd-group .pd-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--cl-div,var(--line));border-top:1px solid var(--cl-div,var(--line))}'+
+  '.pd-group .pd-merged,.pd-group .pd-merged .mc-shortcuts{display:contents!important}'+
+  ':root:root:root .pd-group .pd-grid button.pd-tile{width:auto!important;min-width:0;margin:0!important;min-height:68px;padding:10px 6px;border:0!important;box-shadow:none!important;border-radius:0!important;background:var(--paper)!important;color:var(--green)!important;font-size:14px;font-weight:700;line-height:1.3;white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}'+
+  ':root:root .pd-group .pd-grid button.pd-tile:active{background:var(--btn-tint,var(--green2))!important}'+
+  '.pd-group .pd-tile .pd-ic,.pd-group .pd-tile .mc-ic{margin:0;width:22px;height:22px;font-size:20px}'+
+  '.pd-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.pd-pair>.button{width:auto!important;margin:0!important;min-height:48px}'+
+  '.pet-overview .hero :is([data-action=petProfile],[data-action=emergencySheet]){width:100%;justify-content:center}'+
+  '.walk-circle+[data-action=addActivity]{margin-top:12px}'+
+  '.fc-entry [data-fc-legacy-bucket]{margin:12px 0;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--paper)}.fc-entry [data-fc-legacy-bucket] h3{font-size:15px;margin:0 0 2px}.fc-entry [data-fc-legacy-bucket]>p{font-size:12px;color:var(--muted);margin:0 0 6px}'+
+  '.fc-entry .fc-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.fc-entry .fc-row>span:first-child{font-weight:700}.fc-entry .fc-row>span:nth-child(2){grid-column:1;font-size:13px;color:var(--muted)}.fc-entry .fc-row>button{grid-column:2;grid-row:1/3;width:auto!important;margin:0!important;min-height:44px;padding:0 14px}';
+})();

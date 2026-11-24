@@ -184,6 +184,7 @@ with tempfile.TemporaryDirectory() as td:
             pf('toastSec').fill('20');submit('r29Prefs');toast('3～15')
             radio('toast','long');submit('r29Prefs');toast('已儲存');ok(stored()['toastSec']==6,'E1 較久 = 6 s saved')
             state("toast('假資料提示')");page.wait_for_timeout(4200);ok(state("document.getElementById('toast').classList.contains('show')"),'E2 the message is still there after 4 s')
+            ok(state("(t=>{const r=t.getBoundingClientRect();return !!document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('#toast')})(document.getElementById('toast'))"),'E3a the message itself takes the tap (not a button underneath)')
             page.locator('#toast').click(force=True);ok(not state("document.getElementById('toast').classList.contains('show')"),'E3 one tap closes it')
             # ---- F. pets, pages, records untouched ----
             for pid,cur in [(A,'TWD'),(B,'USD'),(A,'TWD')]:

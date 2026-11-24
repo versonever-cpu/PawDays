@@ -40,7 +40,9 @@ function r29Now(){return r29Live.draft||r29Read()}
 /* ---------- Apply (F01–F06 reading aids, applied to the whole app) ---------- */
 function r29Apply(v=r29Now()){const de=document.documentElement;
  if(v.sizePct!==100){de.dataset.r29Size='';de.style.setProperty('--r29-zoom',String(v.sizePct/100))}else{delete de.dataset.r29Size;de.style.removeProperty('--r29-zoom')}
- for(const k of [...R29_READ.map(r=>r[0]),'focusfield']){const a='r29'+k[0].toUpperCase()+k.slice(1);if(v[k])de.dataset[a]='';else delete de.dataset[a]}}
+ for(const k of [...R29_READ.map(r=>r[0]),'focusfield']){const a='r29'+k[0].toUpperCase()+k.slice(1);if(v[k])de.dataset[a]='';else delete de.dataset[a]}
+ /* tap-to-close only works if the message accepts taps; the base style lets taps pass through so it never blocks buttons */
+ if((v.toastSec??r29Read().toastSec)>0)de.dataset.r29ToastTap='';else delete de.dataset.r29ToastTap}
 
 /* ---------- Settings sheet (F14 live preview + restore defaults, F15 per scope) ---------- */
 function r29Sheet(){const v=r29Now(),esc2=s=>esc(s);
@@ -108,11 +110,15 @@ function r29Skip(inp,type){const box=r29After(inp).parentElement;if(box&&box.que
    would repeat 1 小時前 and leave an uneven row, so ours steps aside (站長 11/24: no duplicate shortcuts). */
 function r29OwnAgo(inp){const f=inp?.closest?.('form');if(!f)return false;
  return [...f.querySelectorAll('button,.insight-chip')].some(b=>!b.closest('[data-r29-quick]')&&/^(剛剛|現在|Just now|Now|\d+\s*(分鐘|小時)前|\d+\s*(min|hr|h) ago)$/i.test((b.textContent||'').replace(/^🕒\s*/,'').trim()))}
+/* A date field that already has its own chip row (吃 7 天…, 今天／明天／下週…) or looks ahead (next due, end date)
+   gets no 今天／昨天／前天 row: two rows repeated 今天, and past days make no sense for a future date (站長 11/24). */
+function r29OwnDates(inp){if(!inp)return false;const n=inp.nextElementSibling;
+ return !!(n&&n.matches?.('[data-insight-dates],[data-b19-for],.insight-chips'))||/(^|_)(next|end|due|until|expire|expiry)(_|$)|end_on|due_on/i.test(inp.name||'')}
 function r29Enhance(sheet){if(!sheet||sheet.querySelector('form[data-form=r29Prefs]'))return;const v=r29Read();
  /* the app may add its own 今天／昨天 chips a moment later; then ours step aside */
- sheet.querySelectorAll('[data-r29-quick=date]').forEach(r=>{if(r._r29For?.nextElementSibling?.matches?.('[data-insight-dates]'))r.remove()});
+ sheet.querySelectorAll('[data-r29-quick=date]').forEach(r=>{if(r29OwnDates(r._r29For))r.remove()});
  sheet.querySelectorAll('[data-r29-quick=time]').forEach(r=>{if(r29OwnAgo(r._r29For))r.remove()});
- if(v.dates)sheet.querySelectorAll('input[type=date]:not([data-r29-date])').forEach(inp=>{inp.dataset.r29Date='';if(inp.disabled||inp.readOnly||inp.type==='hidden'||inp.nextElementSibling?.matches?.('[data-insight-dates]')||r29Skip(inp,'date'))return; /* the app's own 今天／昨天 chips already serve this field */
+ if(v.dates)sheet.querySelectorAll('input[type=date]:not([data-r29-date])').forEach(inp=>{inp.dataset.r29Date='';if(inp.disabled||inp.readOnly||inp.type==='hidden'||r29OwnDates(inp)||r29Skip(inp,'date'))return; /* the app's own 今天／昨天 chips already serve this field */
   const row=document.createElement('div');row.className='r29-quick';row.dataset.r29Quick='date';row.setAttribute('role','group');row.setAttribute('aria-label',r29T('日期快捷','Date shortcuts'));
   [[0,'今天','Today'],[-1,'昨天','Yesterday'],[-2,'前天','2 days ago']].forEach(([n,z,e])=>{const d=addDays(localDate(),n),b=document.createElement('button');b.type='button';b.dataset.r29Day=String(n);b.textContent=r29T(z,e);
    if((inp.min&&d<inp.min)||(inp.max&&d>inp.max)){b.disabled=true;b.title=r29T('超出這個欄位可填的範圍','Outside this field’s range')}row.append(b)});row._r29For=inp;r29After(inp).after(row)});
@@ -182,6 +188,6 @@ try{r29Apply()}catch(e){r17Report(e)}
  '.r29-custom{padding:0 0 10px}.appearance-accents .r29-custom input.input{width:100%;height:auto;min-height:44px}.r29-sample{margin:14px 0;padding:14px;border-radius:14px;background:var(--green2);color:var(--ink)}.r29-sample p{margin:6px 0;font-size:12px;line-height:1.6}.r29-sample a{font-size:13px;font-weight:700}'+
  '.r29-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 4px}.r29-quick button{min-height:44px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ink) 60%,var(--paper,var(--bg)));background:var(--paper,var(--bg));color:var(--ink);font:inherit;font-size:13px;font-weight:700;line-height:1.15;padding:2px 4px;white-space:normal;overflow-wrap:anywhere}.r29-quick button:disabled{opacity:.45}'+
  'html[data-r29-focusfield] .modal .input:focus,html[data-r29-focusfield] .modal input:not([type=checkbox]):not([type=radio]):focus,html[data-r29-focusfield] .modal textarea:focus,html[data-r29-focusfield] .modal select:focus{outline:3px solid var(--action-bg,var(--green))!important;outline-offset:1px;background:var(--green2)!important;color:var(--ink)!important}'+
- '.r29-top{position:absolute;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:40;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 60%,var(--paper,#fff));background:var(--paper,#fff);color:var(--ink);font:inherit;font-size:20px;font-weight:700;line-height:1;box-shadow:0 4px 12px #10251f26;transition:opacity .15s}body:has(#toast.show) .r29-top{opacity:0;pointer-events:none}.r29-top[hidden]{display:none}'+
+ '.r29-top{position:absolute;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:40;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 60%,var(--paper,#fff));background:var(--paper,#fff);color:var(--ink);font:inherit;font-size:20px;font-weight:700;line-height:1;box-shadow:0 4px 12px #10251f26;transition:opacity .15s}body:has(#toast.show) .r29-top{opacity:0;pointer-events:none}.r29-top[hidden]{display:none}html[data-r29-toast-tap] #toast.show{pointer-events:auto;cursor:pointer}'+
  '';
  document.head.append(s)})();

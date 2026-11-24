@@ -44,13 +44,16 @@ with sync_playwright() as pw:
       meta.tab='fund';render();
     }""")
     entries=page.locator('#screen [data-action=editFund]')
-    assert entries.count()==20, entries.count()
+    # Owner 11/24: the ledger shows only the latest five; each tap reveals 20 more.
+    assert entries.count()==5, entries.count()
     assert page.locator('#screen [data-action=fundMore]').count()==1
     txt=page.locator('#screen').inner_text()
-    assert '共 57 筆，顯示 20 筆' in txt and 'NT$57' in txt,txt
+    assert '共 57 筆，顯示 5 筆' in txt and 'NT$57' in txt,txt
     assert '另一隻秘密' not in txt
     page.locator('#screen [data-action=fundMore]').click()
-    assert entries.count()==40
+    assert entries.count()==25
+    page.locator('#screen [data-action=fundMore]').click()
+    assert entries.count()==45
     page.locator('#screen [data-action=fundMore]').click()
     assert entries.count()==57
     assert page.locator('#screen [data-action=fundMore]').count()==0
@@ -61,10 +64,10 @@ with sync_playwright() as pw:
     page.evaluate("""() => { meta.currentPet='fund-other-pet';render(); }""")
     assert entries.count()==1
     assert '另一隻秘密' in page.locator('#screen').inner_text()
-    assert page.evaluate('meta.fundPageLimit')==20
+    assert page.evaluate('meta.fundPageLimit')==5
     page.evaluate("""() => { meta.currentPet=meta.state.pets[0].id;render(); }""")
-    assert entries.count()==20
-    assert page.evaluate('meta.fundPageLimit')==20
+    assert entries.count()==5
+    assert page.evaluate('meta.fundPageLimit')==5
     assert 'NT$57' in page.locator('#screen').inner_text()
     assert not errors,errors
     browser.close()

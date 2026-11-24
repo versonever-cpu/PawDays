@@ -347,7 +347,7 @@ with tempfile.TemporaryDirectory() as td:
             page.wait_for_function("isEnglishUI()");page.evaluate("close()")
             # The free preview allows two pets, so pet B is renamed (normal edit form) instead of adding a third.
             page.evaluate(f"handleAction('editPet',{json.dumps(B)})");M.locator('[name=name]').fill('Fake Kola');submit('petEdit');page.wait_for_function("meta.state.pets.some(p=>p.name==='Fake Kola')");switch(B)
-            page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-action=r17Tools]').inner_text().strip()=='🧰 Care toolbox','toolbox button is English')
+            page.locator('[data-tab=home]').first.click();ok(' '.join(page.locator('#screen [data-action=r17Tools]').inner_text().split())=='🧰 Care toolbox','toolbox button is English')
             cjk=re.compile('[㐀-鿿]')
             page.locator('#screen [data-action=r17Tools]').click();ok(not cjk.search(M.inner_text()),'English toolbox has no Chinese')
             for a in TOOLS:
