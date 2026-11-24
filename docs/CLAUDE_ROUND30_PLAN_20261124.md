@@ -137,3 +137,15 @@
 - #26 sweep_all_buttons PASS (909 controls); 192 sheets opened; 0 errors, 0 stuck modals.
 - #27 changePet blocked while timer runs (safe). weightRange and fold state are not per pet (fold key is tab+title). Fund 本週總覽／本月統計 after switching to 阿黃 still shows 小白 rows: check whether this is the 合併儲蓄 per-pet breakdown (likely by design).
 - #28 Restore already exists: restoreGuestArchive/inspectGuestArchive restore guest mode into an empty local environment only. Manifest records.json {schema:'pawdays-v2-full-backup', version 1–9}, plus archive v5, groups v6, documents v7, preferences v8, custom_trackers v9; photos/*, documents/*. Limits: records ≤2 MB, photo ≤5 MB, document ≤10 MB, total ≤52 MB. Encrypted variant: AES-256-GCM, PBKDF2 600k. Gap: r17/r18 tool data (醫院電話、釘選備忘、出門清單、目標體重、願望清單、尺寸、每日花費…) is not in the ZIP. → Round item #23 = merge into a non-empty local environment + include r17/r18 data. AGENTS.md "no import capability" is outdated (fix in a docs PR, owner-visible).
+
+---
+
+## 第 1 輪社群回饋（2026-11-24，公開評論與商店頁，只摘使用者看得到的內容）
+
+- **11pets 的 App Store 評論（JustUseApp 彙整）**：老用戶說介面「原本就不好用，改版後還是不好用」。另一位回報 iPhone 鍵盤擋住聯絡表單的送出鍵。→ PawDays 的儲存鍵固定在表單底部；本批的浮動提示與「＋記一筆」都經檢查，不會蓋住儲存鍵、分頁列。[來源](https://justuseapp.com/en/app/1232470530/11pets-pet-care/reviews)
+- **11pets 的評論分析（Kimola，App Store 與 Google Play）**：常見抱怨有三類。改收費後舊紀錄被鎖在付費牆後；介面複雜；iPad 月曆被截斷，選不到生日。→ PawDays 的既有紀錄一律可以完整匯出（ZIP）。NT$490 終身方案尚未實作，不宣稱付費功能。[App Store 分析](https://kimola.com/reports/in-depth-analysis-of-11pets-pet-care-user-feedback-app-store-us-150767)・[Google Play 分析](https://kimola.com/reports/insightful-customer-feedback-report-on-11pets-app-google-play-en-141201)
+- **DogLog 的評論（Google Play、Apptail）**：使用者想要外出排泄的計時與提醒，也想在品種、食物選項加「其他」或自由輸入。也有人喜歡點兩筆事件就看到相隔多久。→ 「＋記一筆」放了「開始玩耍計時」，日常觀察保留自由備註。「兩筆相隔多久」列入後續觀察，只顯示時間，不做判斷。[Google Play](https://play.google.com/store/apps/details?id=com.mobikode.dog)・[Apptail](https://apptail.io/app/doglog-track-your-dogs-life-JYI/united-states)
+- **Cat Food & Vomit Tracker、CatCare 的商店說明（開發者文字，不是使用者評論）**：嘔吐以「時間＋類型（毛球、食物、液體、泡沫）」記錄，看診前匯出摘要。有的 App 把超過 14 天的歷史和獸醫報告放在付費版。→ PawDays 的異常快記先記時間；看診摘要純本機產生、不收費（AI-19、AI-20）。[App Store](https://apps.apple.com/us/app/cat-food-vomit-tracker/id6760874055)・[Google Play](https://play.google.com/store/apps/details?id=app.vercel.cat_app_nine_kappa.twa&hl=en_US)
+- **WagWatch、My Pet App 的 App Store 頁**：有評論稱讚體重記錄順手；也有人希望數字能自動畫成圖。→ 首頁「近期動態」加了 7 天體重小折線；本週只有 1 筆時改成「再記 1 筆就能看到這週的變化」。[WagWatch](https://apps.apple.com/app/id6787262395)・[My Pet App](https://apps.apple.com/us/app/id1576667292)
+- **台灣上架的寵物筆記 PetnotePlus（App Store 台灣區約 4.9 分、208 則評分）與 iPetsCat**：兩者主打家人共享，並把吃喝拉撒和支出放在同一處記錄。→ PawDays 的首頁同時有今日狀態和支出入口（「＋記一筆」）。家人共享仍要先完成兩個真實帳號的權限實測（AI-28 維持 DEFER）。[寵物筆記](https://apps.apple.com/tw/app/%E5%AF%B5%E7%89%A9%E7%AD%86%E8%A8%98-%E5%8F%AF%E5%85%B1%E4%BA%AB%E7%9A%84%E5%81%A5%E5%BA%B7%E7%AE%A1%E7%90%86/id1553584485)・[iPetsCat](https://apps.apple.com/mo/app/ipetscat-%E5%AF%B5%E7%89%A9%E6%97%A5%E5%B8%B8%E7%94%9F%E6%B4%BB%E8%A8%98%E4%BA%8B/id6443765631)
+- **Dcard／PTT**：本輪沒找到可以公開引用、談記錄麻煩或首頁排版的討論串；只找到 Dcard 寵物版鄉民開發的領養紀錄 App。第 2 輪改用站內關鍵字再找。[Dcard 寵物版開發的 App](https://apps.apple.com/us/app/id6737406473)
