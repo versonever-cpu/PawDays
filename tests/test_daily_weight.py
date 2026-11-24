@@ -21,7 +21,8 @@ with sync_playwright() as pw:
     assert page.locator('.quick-weight-saved').count()==1
     page.locator('.tabbar [data-tab=health]').click()
     assert page.locator('.weight-svg circle').count()==1
-    assert page.locator('.weight-trend').get_by_text('已有第一筆',exact=False).count()==1
+    # 只有 1 筆時不畫單點，改成引導文字（Claude AI-33）
+    page.wait_for_timeout(300);assert page.locator('.weight-trend').get_by_text('再記 1 筆',exact=False).count()==1 and not page.locator('.weight-svg').is_visible()
     begin('4.5');save()
     assert page.locator('.weight-svg polyline').count()==1 and page.locator('.weight-svg circle').count()==2
     assert page.locator('.weight-values li').count()==2 # Same-day points retained.

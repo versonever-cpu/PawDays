@@ -114,7 +114,7 @@ with tempfile.TemporaryDirectory() as td:
             assert page.locator('#screen [data-action=supplyOpen]').count()==0
             # 17 cloud check violation on profile_details -> plain explanation; other errors untouched
             m=ev("[supCloudError({message:'new row for relation \"pets\" violates check constraint \"pets_check\"',code:'23514'},'pets',{profile_details:{}}).message,supCloudError(Error('網路錯誤'),'pets',{profile_details:{}}).message,supCloudError({message:'violates check constraint',code:'23514'},'medications',{}).message]")
-            assert 'v42' in m[0] and m[1]=='網路錯誤' and 'v42' not in (m[2] or ''),m
+            assert '雲端帳號暫時還不能存這個欄位' in m[0] and 'v42' not in m[0] and m[1]=='網路錯誤' and '雲端帳號暫時還不能存' not in (m[2] or ''),m  # 口語化：不對使用者露出內部版本號
             assert not errors,errors
             print('PASS supplies: presets, validation, duplicate check, ordering, shopping list (clipboard + fallback), .ics, restock history, learned interval, edit, reload, pet-switch guard, delete confirm, 390px, English, memorial')
             browser.close()

@@ -181,14 +181,14 @@ async function r21CopyPack(id){const p=currentPet(),s=supList(p).find(x=>x.id===
  const text=[r21T(p.name+'：'+s.name,p.name+': '+s.name),r21T('開封日：','Opened: ')+s.opened_on,o.lot?r21T('批號：','Lot: ')+o.lot:r21T('批號：（沒有記）','Lot: (not recorded)'),s.expires_on?r21T('有效期限：','Expiry: ')+s.expires_on:'',
   last?r21T('最近購買：','Last bought: ')+last.on+(last.shop?' · '+last.shop:'')+(last.price!==null?' · '+formatMoney(last.price,cur):''):''].filter(Boolean).join('\n');
  try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(r21T('已複製這包的資料','Pack details copied'),'success')}
- catch{modal(r21T('這包的資料','Pack details'),'<p class="caption">'+esc(r21T('這個瀏覽器不能自動複製，請長按下方文字複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="7" data-r21-copy data-no-translate>'+esc(text)+'</textarea>')}}
+ catch{modal(r21T('這包的資料','Pack details'),'<p class="caption">'+esc(r21T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="7" data-r21-copy data-no-translate>'+esc(text)+'</textarea>')}}
 /* C-R21-F16: shopping list notes spares at home and where it was last bought (paused items are already left out). */
 supplyCopy=async function(){const p=currentPet(),due=supAttention(p).sort((a,b)=>supRank(a)-supRank(b));if(!due.length){toast(uiCopy('目前沒有快用完或快過期的用品','Nothing is running low or expiring'),'info');return}
  const why=s=>[supState(s)!=='ok'?supLeftText(s):'',['expired','soon'].includes(supExpState(s))?uiCopy('效期','use by')+' '+supExpCount(supExpLeft(s)):''].filter(Boolean).join(uiCopy('，',', '));
  const extra=s=>{const o=r21Of(s),shop=[...o.buys].reverse().find(b=>b.shop)?.shop;return [o.spare?r21T('家裡還有備品 '+r21Packs(o.spare),r21Packs(o.spare)+' spare at home'):'',shop?r21T('上次在 '+shop+' 買','last bought at '+shop):''].filter(Boolean)};
  const text=uiCopy(p.name+' 購物清單',p.name+' shopping list')+'\n'+due.map(s=>'☐ '+s.name+uiCopy('（'+[why(s),...extra(s)].filter(Boolean).join('，')+'）',' ('+[why(s),...extra(s)].filter(Boolean).join(', ')+')')).join('\n');
  try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(uiCopy('已複製購物清單','Shopping list copied'),'success')}
- catch{modal(uiCopy('購物清單','Shopping list'),'<p class="caption">'+esc(uiCopy('這個瀏覽器不能自動複製，請長按下方文字複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="8" data-sup-copy>'+esc(text)+'</textarea>');document.querySelector('[data-sup-copy]')?.select()}};
+ catch{modal(uiCopy('購物清單','Shopping list'),'<p class="caption">'+esc(uiCopy('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="8" data-sup-copy>'+esc(text)+'</textarea>');document.querySelector('[data-sup-copy]')?.select()}};
 
 /* Owner 11/17 21:0x, every sheet: the back / cancel button on the left, save on the right.
    Runs after a sheet is drawn (and when it changes) and only reorders buttons that already sit side by side in one row,

@@ -1805,7 +1805,7 @@ async function supplyCopy(){const p=currentPet(),due=supAttention(p).sort((a,b)=
  const why=s=>[supState(s)!=='ok'?supLeftText(s):'',['expired','soon'].includes(supExpState(s))?uiCopy('效期','use by')+' '+supExpCount(supExpLeft(s)):''].filter(Boolean).join(uiCopy('，',', '));
  const text=uiCopy(p.name+' 購物清單',p.name+' shopping list')+'\n'+due.map(s=>'☐ '+s.name+uiCopy('（'+why(s)+'）',' ('+why(s)+')')).join('\n');
  try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(uiCopy('已複製購物清單','Shopping list copied'),'success')}
- catch{modal(uiCopy('購物清單','Shopping list'),'<p class="caption">'+esc(uiCopy('這個瀏覽器不能自動複製，請長按下方文字複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="8" data-sup-copy>'+esc(text)+'</textarea>');document.querySelector('[data-sup-copy]')?.select()}}
+ catch{modal(uiCopy('購物清單','Shopping list'),'<p class="caption">'+esc(uiCopy('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="8" data-sup-copy>'+esc(text)+'</textarea>');document.querySelector('[data-sup-copy]')?.select()}}
 const SUP_ACTIONS={
  supplyOpen:()=>supplyOpen(),supplyAdd:()=>supplyForm(''),supplyEdit:id=>supplyForm(id),supplyCopy:()=>supplyCopy(),
  supplyRefill:id=>supplyChange(id,(s,list)=>{const today=localDate();if(s.opened_on===today){toast(uiCopy('「'+s.name+'」今天已經記過補貨','“'+s.name+'” was already restocked today'),'info');return null}
@@ -1838,7 +1838,7 @@ function supHomePaint(){const scr=document.getElementById('screen'),p=currentPet
    showing the raw database error. Nothing is retried or stripped; the device-only mode is unaffected. */
 function supCloudError(e,table,values){const t=String(e?.message||'')+' '+String(e?.code||'');
  return table==='pets'&&values&&typeof values==='object'&&'profile_details' in values&&/pets_check|pets_profile_details_shape|check constraint|23514/i.test(t)
-  ?Error(uiCopy('雲端資料庫還不接受這個毛孩欄位（需要站長核准資料庫更新 v42），這次沒有保存；本機試用模式可以正常使用。','The cloud database does not accept this pet field yet (database update v42 is pending), so nothing was saved. Device-only mode works.')):e}
+  ?Error(uiCopy('雲端帳號暫時還不能存這個欄位，這次沒有保存；本機試用可以正常使用。','The cloud database does not accept this pet field yet (database update v42 is pending), so nothing was saved. Device-only mode works.')):e}
 const supBaseWrite=write;
 write=async function(table,values,...rest){try{return await supBaseWrite(table,values,...rest)}catch(e){throw supCloudError(e,table,values)}};
 const supBasePaint=b13Paint;
@@ -2367,7 +2367,7 @@ async function cpShare(){const text=cpLines();if(!text){toast(uiCopy('還沒有�
  const full=(currentPet()?.name||'')+'\n'+text;
  if(navigator.share){try{await navigator.share({text:full});return}catch(e){if(e?.name==='AbortError')return}}
  try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(full);toast(uiCopy('已複製照護檔案文字，可以貼到 LINE 或備忘錄','Care profile copied; paste it into a message or notes'),'success')}
- catch{toast(uiCopy('這個瀏覽器不能自動複製，請改從「照護交接卡」複製','This browser cannot copy automatically. Copy it from the pet sitter card instead.'),'error')}}
+ catch{toast(uiCopy('這個瀏覽器無法自動複製，請改從「照護交接卡」長按文字複製。','This browser cannot copy automatically. Copy it from the pet sitter card instead.'),'error')}}
 function cpJump(){const f=document.querySelector('.modal form[data-form=careProfile]');if(!f)return;const q=[...f.querySelectorAll('fieldset.cp-q')].find(x=>!x.querySelector('input:checked'));
  if(!q){toast(uiCopy('每一題都填過了','Every question is answered'),'success');return}const d=q.closest('details');if(d)d.open=true;q.scrollIntoView({block:'center'});q.querySelector('input')?.focus({preventScroll:true})}
 function n24ModalPaint(){const f=document.querySelector('.modal form[data-form=careProfile]');if(f&&!f.querySelector('[data-action=cpShare]')){
@@ -2499,7 +2499,7 @@ function p25Range(){const t=localDate(),m=insightMonthKey(t);return {all:null,mo
 async function fundSearchCopy(){const box=document.querySelector('.modal [data-fund-search]');if(!box||!box._rows?.length)return;const cur=petCurrency(currentPet());
  const text=[uiCopy((currentPet()?.name||'')+' 基金紀錄',(currentPet()?.name||'')+' fund records'),...box._rows.slice(0,200).map(r=>r.occurred_on+' '+(fundText(r)||(r.kind==='deposit'?uiCopy('存入','Deposit'):uiCopy('支出','Expense')))+' '+(r.kind==='deposit'?'+':'−')+formatMoney(r.amount_minor,cur)),box.querySelector('[data-fq-count]')?.textContent||''].join('\n');
  try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(uiCopy('已複製 '+Math.min(200,box._rows.length)+' 筆','Copied '+Math.min(200,box._rows.length)+' records'),'success')}
- catch{toast(uiCopy('這個瀏覽器不能自動複製','This browser cannot copy automatically'),'error')}}
+ catch{toast(uiCopy('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'),'error')}}
 /* P15 */
 let p25TopAll=false;
 function p25TopSheet(all){p25TopAll=!!all;const year=localDate().slice(0,4),cur=petCurrency(currentPet()),pool=insightExpenses().filter(r=>p25TopAll||r.occurred_on.startsWith(year+'-')),poolSum=n24Sum(pool),rows=pool.sort((a,b)=>Number(b.amount_minor)-Number(a.amount_minor)||String(b.occurred_on).localeCompare(String(a.occurred_on))).slice(0,5);
@@ -2544,7 +2544,7 @@ const p25BasePaint=b13Paint;b13Paint=function(root){p25BasePaint(root);try{p25Pa
    Copy actions are text links (button level 4) so no sheet gains a second stacked full-width button.
    Every paint adds its node once, guarded by its own data attribute. */
 function p26Pct(part,total){const v=Number(part)/Number(total)*100;return (v>0&&v<1?'<1':String(Math.round(v)))+'%'}
-async function p26Copy(text){try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(uiCopy('已複製','Copied'),'success')}catch{toast(uiCopy('這個瀏覽器不能自動複製','This browser cannot copy automatically'),'error')}}
+async function p26Copy(text){try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(uiCopy('已複製','Copied'),'success')}catch{toast(uiCopy('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'),'error')}}
 function p26Link(action,zh,en,id){return '<p class="p26-copy"><button type="button" class="mini-link" data-action="'+action+'"'+(id?' data-id="'+esc(id)+'"':'')+'>'+esc(uiCopy(zh,en))+'</button></p>'}
 function p26Entries(root){return [...root.querySelectorAll('.entry')].map(e=>'• '+[e.querySelector('strong')?.textContent,e.querySelector('small')?.textContent,e.querySelector('.entry-end .fund-amount')?.textContent].filter(Boolean).join(' · '))}
 function p26WeekStart(day){const d=new Date(day+'T12:00:00').getDay(),back=dpRead().week==='mon'?(d+6)%7:d;return addDays(day,-back)}

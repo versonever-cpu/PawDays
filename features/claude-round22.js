@@ -118,7 +118,7 @@ function r22Text(p,c){const cur=petCurrency(p),st=r22St(c.status),miss=R22_DOCS.
   r22T('進度：','Progress: ')+r22T(st[2],st[3]),miss.length&&R22_OPEN.includes(c.status)?r22T('還缺文件：','Still missing: ')+miss.join(r22T('、',', ')):'',c.approved!==null?r22T('核准：','Approved: ')+formatMoney(c.approved,cur):'',c.paid!==null?r22T('已入帳：','Received: ')+formatMoney(c.paid,cur):'',c.note?r22T('備註：','Note: ')+c.note:''].filter(Boolean).join('\n')}
 async function r22Copy(id){const p=currentPet(),c=r22List(p).find(x=>x.id===id);if(!p||!c)return;const text=r22Text(p,c);
  try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(r22T('已複製理賠摘要','Claim summary copied'),'success')}
- catch{modal(r22T('理賠摘要','Claim summary'),'<p class="caption">'+esc(r22T('這個瀏覽器不能自動複製，請長按下方文字複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="8" data-r22-copy data-no-translate>'+esc(text)+'</textarea>')}}
+ catch{modal(r22T('理賠摘要','Claim summary'),'<p class="caption">'+esc(r22T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically. Long-press the text below to copy it.'))+'</p><textarea readonly rows="8" data-r22-copy data-no-translate>'+esc(text)+'</textarea>')}}
 /* Owner 2026-11-21: copy or share one claim from its card, with an editable preview (shared sheet from round 18). */
 function r22Share(id){const p=currentPet(),c=r22List(p).find(x=>x.id===id);if(!p||!c){toast(r22T('找不到這件理賠，可能已刪除','That claim no longer exists'),'warning');return r22Open()}
  return r18ShareSheet(r22T(p.name+' 保險理賠',p.name+': insurance claim'),r22Text(p,c),'r22Back')}

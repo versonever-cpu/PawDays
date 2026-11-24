@@ -202,7 +202,7 @@ function pdLayout(){const s=document.querySelector('#screen');if(!s)return;
   if(s.querySelector('[data-pd-group=home-today]')&&sum)sum.style.display='none'}
  if(meta.tab==='health')pdGroup(s,'health-more',uiCopy('照護跟進','Care follow-up'),[s.querySelector(':scope>.rp-entry'),s.querySelector(':scope>.va-grid'),s.querySelector(':scope>.tc-grid')]);
  if(meta.tab==='fund')pdFundTidy(s);
- if(meta.tab==='health')pdWeightLink(s);
+ if(meta.tab==='health'){pdWeightLink(s);pdWeightOne(s)}
  if(meta.tab==='fund'){const fc=s.querySelector(':scope>.fc-entry'),head=s.querySelector(':scope>.heading');if(fc&&head&&fc.nextElementSibling===head&&!fc.dataset.pdMoved){fc.dataset.pdMoved='1';const last=s.querySelector(':scope>.rp-entry')||s.lastElementChild;last.after(fc)}
   const open=fc?.querySelector(':scope>[data-action=fcOpen]'),rp=s.querySelector(':scope>.rp-entry');
   if(open&&rp&&!s.querySelector('[data-pd-group=fund-more]')){const w=document.createElement('div');w.className='pd-fc-open';rp.after(w);w.append(open);pdGroup(s,'fund-more',uiCopy('帳本工具','Ledger tools'),[rp,w])}}
@@ -229,6 +229,9 @@ function pdFundTidy(s){
  const fi=s.querySelector(':scope>.fi-panel[data-cl-tools]'),r18=s.querySelector(':scope>[data-r18-panel=fund]');
  if(fi&&r18&&fi.nextElementSibling===r18)pdGroup(s,'fund-tools',uiCopy('基金小工具','Fund tools'),[fi,r18])}
 /* 11 調整圖表界線 becomes a small link beside the 體重趨勢 heading */
+/* AI-33：只有 1 筆體重時不畫單點與刻度，改成一句引導；「查看 1 筆數值」照舊保留。 */
+function pdWeightOne(s){const w=s.querySelector('.weight-trend'),svg=w?.querySelector('svg.weight-svg');if(!svg||'pdOne' in svg.dataset||svg.querySelectorAll('circle').length!==1)return;
+ svg.dataset.pdOne='';svg.setAttribute('hidden','');const n=svg.previousElementSibling,t=pdT('再記 1 筆，就能看到體重的變化曲線。','Log one more weight to see the trend line.');if(n?.matches?.('p.smallprint')&&n.textContent!==t)n.textContent=t}
 function pdWeightLink(s){const w=s.querySelector('.weight-trend'),b=w?.querySelector(':scope>[data-action=weightAxis]'),row=w?.querySelector(':scope>.section-row');
  if(!b||!row)return;b.className='mini-link pd-axis';const add=row.querySelector('[data-action=quickWeight]');const end=document.createElement('span');end.className='pd-row-links';row.append(end);if(add)end.append(b,add);else end.append(b)}
 /* 3 the moved entries: 首頁排序 under 外觀 in 帳號與資料安全; 毛孩的聲音 at the top of this pet's profile sheet */
@@ -241,7 +244,22 @@ function pdSheets(){
   if(f&&!m.querySelector('[data-pd-voice]')&&f.elements.petId?.value&&f.elements.petId.value===currentPet()?.id){
    const b=document.createElement('button');b.type='button';b.className='button outline wide pd-voice';b.dataset.action='voiceManage';b.dataset.pdVoice='';b.textContent='🎙️ '+uiCopy('毛孩的聲音','Pet voices');
    f.addEventListener('input',()=>{f.dataset.pdDirty='1'});f.addEventListener('change',()=>{f.dataset.pdDirty='1'});f.before(b)}
-  const r=m.querySelector('form[data-form=routine]');if(r)pdCycle(r)}}
+  const r=m.querySelector('form[data-form=routine]');if(r)pdCycle(r);try{pdOptMarks(m)}catch(e){/* labels only */}}}
+/* #13 必填／選填一致：表單有必填欄時，沒標示的選填文字欄補「（可略過）」；基金、備份、帳號表單不在範圍內。 */
+const PD_OPT_FORMS=/^(routine|health|healthEdit|diary|diaryEdit|activityManual|activityEdit|pet|petEdit|careProfile|observation|observationBatch|anniversaryReminder|dailyReminder|r17[A-Za-z]+|r18Item|r18Add|r23Log|r23Plan|r24Route|r25Log|vetQuestions|supply)$/;
+function pdOptMarks(m){for(const f of m.querySelectorAll('form[data-form]')){if(!PD_OPT_FORMS.test(f.dataset.form)||!f.querySelector('[required]'))continue;
+ for(const i of f.querySelectorAll('input:not([type]),input[type=text],input[type=date],input[type=time],input[type=tel],input[type=url],textarea')){
+  if(i.required||i.type==='hidden'||!i.labels?.length)continue;const l=i.labels[0];if(l.querySelector('.pd-opt')||/可略過|選填|可留白|可留空|不填|optional/i.test(l.textContent))continue;
+  if(i.closest('details')?.querySelector(':scope>summary')?.textContent.match(/可略過|optional/i))continue;
+  const sp=document.createElement('span');sp.className='pd-opt';sp.textContent=uiCopy('（可略過）',' (optional)');l.append(sp)}}}
+/* #13 錯誤訊息在欄位旁：瀏覽器擋下送出時，在出錯欄位下方顯示同一句說明（表單底部的提示仍保留）。 */
+document.addEventListener('invalid',ev=>{const e=ev.target,f=e?.form;if(!f||!f.closest('.modal')||e.type==='checkbox'||e.type==='radio')return;
+ setTimeout(()=>{if(!e.isConnected||e.validity.valid)return;const id=(e.id||e.name||'f')+'-pd-err';let p=f.querySelector('[data-pd-err-for="'+CSS.escape(e.name||e.id)+'"]');
+  if(!p){p=document.createElement('p');p.className='pd-ferr';p.id=id;p.dataset.pdErrFor=e.name||e.id;const par=e.parentElement,cs=par&&getComputedStyle(par);
+   (cs&&cs.display.includes('flex')&&!cs.flexDirection.startsWith('column')&&par!==f?par:e).after(p);
+   e.setAttribute('aria-describedby',((e.getAttribute('aria-describedby')||'')+' '+id).trim())}
+  p.textContent=typeof b19Reason==='function'?b19Reason(e):e.validationMessage;p.hidden=false},0)},true);
+document.addEventListener('input',ev=>{const e=ev.target;if(!e?.form)return;const p=e.form.querySelector('[data-pd-err-for="'+CSS.escape(e.name||e.id||'')+'"]');if(p&&e.validity?.valid)p.hidden=true},true);
 /* unsaved profile edits are never dropped by opening the voices sheet */
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-voice]');if(!b)return;const f=b.closest('.modal')?.querySelector('form[data-form=petEdit]');
  if(f?.dataset.pdDirty){e.preventDefault();e.stopImmediatePropagation();toast(uiCopy('請先儲存毛孩資料的修改，再開啟毛孩的聲音','Save the profile changes first, then open pet voices'),'warning')}},true);
@@ -405,6 +423,11 @@ function pdFeedPaint(sec){const v=pdStore(PD_FEED_KEY)==='memory'?'memory':'heal
 function pdFeed(){const s=pdEl('section','pd-feed');s.setAttribute('aria-label',pdT('近期動態','Recently'));
  s.innerHTML='<div class="pd-sec-head"><h3>'+esc(pdT('近期動態','Recently'))+'</h3></div><div class="pd-seg" role="group" aria-label="'+esc(pdT('近期動態要看的內容','What to show'))+'"><button type="button" data-pd-feed="health">'+esc(pdT('本週健康','This week'))+'</button><button type="button" data-pd-feed="memory">'+esc(pdT('回憶','Memories'))+'</button></div><div class="pd-feed-body" aria-live="polite"></div>';
  pdFeedPaint(s);return s}
+/* 「前往補填」 from the empty emergency card: open the pet editor at the 晶片 field. */
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-fill=emergency]');if(!b)return;const t0=Date.now();
+ const go=()=>{const f=document.querySelector('.modal form[data-form=petEdit] [name=em_chip]');if(!f){if(Date.now()-t0<1500)setTimeout(go,60);return}
+  for(let d=f.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;f.scrollIntoView({block:'center'});try{f.focus({preventScroll:true})}catch(x){}};
+ setTimeout(go,60)});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-feed]');if(!b)return;pdStore(PD_FEED_KEY,b.dataset.pdFeed);const s=b.closest('.pd-feed');if(s)pdFeedPaint(s)});
 /* owner 11/24 20:10: home is three sections — 下次回診／釘選備忘 pinned above the pet card, the pet card, 今日待辦. Every other block is
    chosen in 設定 →「首頁顯示與排序」; a hidden block is not drawn on home but keeps its features (they stay in the DOM, hidden, and in other pages) */
@@ -782,5 +805,6 @@ function pdSettingsExtras(m){if(!m.querySelector(':scope>[data-settings-group]')
  '.pd-stats{margin:0 0 var(--pd-gap,12px)}.pd-stats>.insight-panel{margin:0;border:0;box-shadow:none}.pd-stats>.grid2{margin:8px 12px!important}.pd-stats>.pd-stats-link{display:block;margin:0 12px 12px auto;min-height:44px}'+
  '.pd-anniv .section-row>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pd-anniv .section-row{justify-content:flex-end}'+
  '.pd-notes-row{display:flex;justify-content:flex-end;margin:0 0 8px}.pd-notes-row>.mini-link{min-height:44px}'+
+ 'svg.weight-svg[data-pd-one][hidden]{display:none!important}.pd-opt{font-weight:400;color:var(--muted,#6b6b6b);font-size:.92em}.pd-ferr{margin:4px 0 0;font-size:14px;line-height:1.4;color:var(--error-ink,#813f29)}.pd-ferr::before{content:"⚠ "}'+
  '@media (prefers-reduced-motion:reduce){.pd-more>.pd-more-sum::before{transition:none}}';
  document.head.append(s)})();

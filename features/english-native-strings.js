@@ -587,7 +587,7 @@ const PAWDAYS_EN_STRINGS={
  "⚠️ 雲端讀取失敗 · 請勿新增重要紀錄，先檢查連線或資料庫":"⚠️ Couldn’t load from the cloud · don’t add important records until you check your connection",
  "☁️ 正在檢查雲端紀錄…":"☁️ Checking cloud records…",
  "☁️ 已登入個人資料庫 · 儲存後請檢查同步結果":"☁️ Signed in to your account · check that changes sync after saving",
- "📱 本機試用｜尚未雲端備份，清除瀏覽器資料可能遺失":"📱 Device only | Not backed up to the cloud—clearing browser data may erase it",
+ "📱 資料只存在這支手機；清除瀏覽器資料會一起不見，記得定期備份":"📱 Device only | Not backed up to the cloud—clearing browser data may erase it",
  "行事曆元件尚未準備好":"The calendar isn’t ready yet.",
  "行事曆準備逾時，請重新操作":"The calendar timed out. Please try again.",
  "行事曆準備失敗":"Couldn’t prepare the calendar.",

@@ -212,7 +212,7 @@ function r17OnDaySheet(){
    :'<p class="caption" data-r17-empty>'+esc(first?r17T('一個月前、半年前和往年的今天都沒有紀錄。最早的一筆紀錄是 '+first+'。','Nothing was recorded one month, six months or earlier years ago today. The earliest record is '+first+'.'):r17T('還沒有以前的紀錄。記得越久，這裡越精彩。','No earlier records yet. The longer you keep records, the richer this gets.'))+'</p>')+r17Back())}
 
 async function r17OnDayCopy(){const pet=r17NeedPet(),{groups}=r17OnDayGroups(pet);if(!groups.length)return;const text=r17T(pet.name+' 的那年今日（'+localDate()+'）',pet.name+' on this day ('+localDate()+')')+'\n'+groups.map(g=>g.label+'（'+g.date+'）\n'+g.list.slice(0,12).map(e=>'・'+e.text).join('\n')).join('\n');
- try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼到訊息或備忘錄','Copied; paste it into a message or note'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製','This browser cannot copy automatically'))}}
+ try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼到訊息或備忘錄','Copied; paste it into a message or note'),'success')}catch{throw Error(r17T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'))}}
 
 /* 7. Period recap. */
 function r17Monday(date){const d=new Date(date+'T00:00:00Z'),w=(d.getUTCDay()+6)%7;return addDays(date,-w)}
@@ -241,7 +241,7 @@ function r17RecapSheet(kind){
   stat('💰',r17T('基金存入','Fund deposits'),(d.deposit?'+':'')+formatMoney(d.deposit,d.cur),d.deposit?'r17-pos':'')+stat('🧾',r17T('基金支出','Fund spending'),(d.expense?'−':'')+formatMoney(d.expense,d.cur),d.expense?'r17-neg':'')+'</div>'+
   (d.moods.length?'<p class="caption" data-r17-recap-moods>'+esc(r17T('日記心情：','Diary moods: ')+d.moods.map(m=>m[0]+' ×'+m[1]).join('　'))+'</p>':'')+
   '<button type="button" class="button wide" data-action="r17RecapCopy">'+esc(r17T('複製這段回顧文字','Copy this recap as text'))+'</button>'+r17Back())}
-async function r17RecapCopy(){const pet=r17NeedPet(),text=r17RecapText(pet,r17RecapData(pet,r17Live.recap));try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼到訊息或備忘錄','Copied; paste it into a message or note'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製','This browser cannot copy automatically'))}}
+async function r17RecapCopy(){const pet=r17NeedPet(),text=r17RecapText(pet,r17RecapData(pet,r17Live.recap));try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼到訊息或備忘錄','Copied; paste it into a message or note'),'success')}catch{throw Error(r17T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'))}}
 
 /* 8. Mood calendar. */
 function r17MoodSheet(month){
@@ -291,8 +291,8 @@ function r17ContactSave(v){
 function r17ContactFromProfile(){const pet=r17NeedPet(),clinic=r17ProfileClinic(pet),d=r17Read();if(!clinic)throw Error(r17T('毛孩檔案裡沒有醫院名稱和電話','The pet profile has no clinic name and phone'));if(d.contacts.length>=R17_MAX.contacts)throw Error(r17T('聯絡人已達上限','The contact limit has been reached'));
  if(!d.contacts.some(x=>x.name===clinic.name&&x.phone.replace(/\D/g,'')===clinic.phone.replace(/\D/g,'')))d.contacts.push({id:r17Id(),kind:r17T('動物醫院','Vet clinic'),name:clinic.name,phone:clinic.phone,address:'',note:'',h24:false,star:false});r17Save(d);toast(r17T('已帶入','Added'),'success');return r17ContactsSheet()}
 async function r17ContactsCopyAll(){const list=r17Read().contacts.slice().sort((a,b)=>Number(b.star)-Number(a.star)||a.name.localeCompare(b.name));if(!list.length)return;const text=list.map(c=>(c.star?'⭐ ':'')+c.name+(c.kind?'（'+c.kind+'）':'')+(c.h24?r17T('・24 小時',' · 24 hours'):'')+'\n'+c.phone+(c.address?'\n'+c.address:'')+(c.note?'\n'+c.note:'')).join('\n\n');
- try{await navigator.clipboard.writeText(text);toast(r17T('已複製全部聯絡資訊，可以貼給家人','All contacts copied; paste them to your family'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製','This browser cannot copy automatically'))}}
-async function r17ContactCopy(id){const c=r17Read().contacts.find(x=>x.id===id);if(!c?.address)return;try{await navigator.clipboard.writeText(c.address);toast(r17T('已複製地址，可以貼到地圖','Address copied; paste it into a map app'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製','This browser cannot copy automatically'))}}
+ try{await navigator.clipboard.writeText(text);toast(r17T('已複製全部聯絡資訊，可以貼給家人','All contacts copied; paste them to your family'),'success')}catch{throw Error(r17T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'))}}
+async function r17ContactCopy(id){const c=r17Read().contacts.find(x=>x.id===id);if(!c?.address)return;try{await navigator.clipboard.writeText(c.address);toast(r17T('已複製地址，可以貼到地圖','Address copied; paste it into a map app'),'success')}catch{throw Error(r17T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'))}}
 function r17ContactDelNow(id){const d=r17Read(),c=d.contacts.find(x=>x.id===id);if(!c||r17Live.confirm!=='contact:'+id)return r17ContactsSheet();d.contacts=d.contacts.filter(x=>x.id!==id);r17Live.confirm='';r17Save(d);toast(r17T('已刪除聯絡人','Contact deleted'),'success');return r17ContactsSheet()}
 
 /* 10–12. Per-pet lists: outing checklist, training, pinned notes. One shared edit sheet with a two-step delete. */
@@ -450,7 +450,7 @@ r17EpisodeSheet=r20Wrap(r17EpisodeSheet,()=>{
  const list=host.querySelector('[data-r17-history]');if(list&&all.length)list.after(r20Html('<button type="button" class="button outline wide" data-action="r20EpCopy">📋 '+esc(r17T('複製最近紀錄（給獸醫看）','Copy recent records (for the vet)'))+'</button>'))});
 async function r20EpCopy(){const pet=r17NeedPet(),all=r20Episodes(pet).slice(0,10);if(!all.length)return;
  const text=r17T(pet.name+' 的事件計時紀錄',pet.name+'’s timed episodes')+'\n'+all.map(x=>'・'+x.on+' '+x.what+' '+x.dur+(x.rest?' '+x.rest:'')).join('\n');
- try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼給獸醫或家人','Copied; paste it to your vet or family'),'success')}catch{throw Error(r17T('這個瀏覽器不能自動複製，請手動選取文字','This browser cannot copy automatically; please select the text yourself'))}}
+ try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼給獸醫或家人','Copied; paste it to your vet or family'),'success')}catch{throw Error(r17T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically; please select the text yourself'))}}
 
 /* F04 the average length of the cycles the owner closed; dates only, no forecast. */
 r17HeatSheet=r20Wrap(r17HeatSheet,()=>{
