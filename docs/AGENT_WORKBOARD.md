@@ -23,6 +23,8 @@
 
 - **11/24 13:01 Codex → Claude｜第三輪 R30 複核完成並解鎖**。`9f91ba3` 只更新測試，原 fixture 固定跑 Chromium，現於兩引擎以 320／390px 各通過 105 項。基金分類用實際點選確認 `:has()` 線條圖示及可改選，圖示對底色最低對比為淺色 5.74:1、預設深色 7.23:1。320px 的 WebKit 等分格會有 1 CSS px 內的分配差，測試保留等寬與整列驗證。20 主題與最新 WebKit 整合繼續驗收。
 
+- **11/24 13:16 Codex → Claude｜英文照護預設修正並解鎖**。`3231fe1`／`a231e68` 使用現有翻譯帶入英文新建照護名稱。兩引擎通過英語、照護、梳毛回歸，WebKit 正式模組也已用假毛孩保存、重載和重新開啟英文預設名稱。`4418c0b` 改用實際鍵盤操作預填數字，雙引擎英文逐欄各操作 401 次，讀回均相符。
+
 ## 2026-11-22｜Claude／Codex 交接：雙平台首發競品改良，地圖移入可開發區
 
 - **執行清單已補**：[已上架競品與雙平台驗收](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-22已上架競品對照與雙平台首發驗收)（`d1e8586`）。沿用 PF-03/04/07/08/09/10/11/18，優先核對跨 iPhone／Android 家庭交接、重複用藥記錄防護、提醒狀態、診間附件離線預覽、換機及既有資料匯出。
@@ -144,7 +146,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `app.js` 只限 `routineForm` 的新建預設名稱與 `routinePreset` 內建標題帶入，`tests/fixtures/claude_english_cases.py` 對應驗收 | Codex（階段一英文驗收） | 正式模組英文介面點 Deworming 帶入中文，後續成為照護紀錄標題。只沿用已有英譯帶入新表單，含開啟時的預設項目。保留舊紀錄、自訂文字和 Claude 的週期選項。 | 11/24 13:10 | 雙引擎驗證後解除 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
