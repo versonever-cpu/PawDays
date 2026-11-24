@@ -6858,7 +6858,13 @@ function insightFundTop(){
 async function insightRepeatExpense(){
  const last=insightExpenses().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
  if(!last)throw Error(uiCopy('還沒有可參考的支出','No earlier expense to copy'));
- await handleAction('fundExpense');insightFillExpense(last);
+ const scope=fundEntryScope(),previousSheet=document.querySelector('.modal');
+ await handleAction('fundExpense');
+ const sheet=document.querySelector('.modal'),form=sheet?.querySelector('form[data-form=fund]');
+ if(!form||sheet===previousSheet||form.dataset.fundScope!==scope||form.elements.kind.value!=='expense'||fundEntryScope()!==scope)return;
+ insightFillExpense(last);
+ // Opening this shortcut preloads defaults. A later click on “fill from last” is an edit.
+ sheet._initial=modalDraftSnapshot(sheet);
 }
 function insightFillExpense(last){
  const form=document.querySelector('.modal form[data-form=fund]');if(!form)return;

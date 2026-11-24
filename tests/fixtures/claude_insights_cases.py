@@ -73,6 +73,24 @@ with tempfile.TemporaryDirectory() as td:
             form=modal().locator('form[data-form=fund]')
             assert form.locator('[name=amount]').input_value() in ('-900','-300'),form.locator('[name=amount]').input_value()
             assert form.locator('[data-insight-repeat-note]').count()==1
+            modal().locator('.close').click()
+            expect(form).to_have_count(0)
+            assert page.evaluate('meta.state.fund_transactions.length')==4
+
+            page.locator('[data-action=insightRepeatExpense]').click()
+            note=form.locator('[name=note]')
+            initial_note=note.input_value()
+            note.fill('這次才新增的備註')
+            modal().locator('.close').click()
+            expect(modal().locator('[data-draft-warning]')).to_be_visible()
+            modal().locator('[data-action=keepDraft]').click()
+            expect(note).to_have_value('這次才新增的備註')
+            note.fill(initial_note)
+            modal().locator('.close').click()
+            expect(form).to_have_count(0)
+            assert page.evaluate('meta.state.fund_transactions.length')==4
+
+            page.locator('[data-action=insightRepeatExpense]').click()
             form.locator('[data-insight-amount="0"]').click();assert form.locator('[name=amount]').input_value()==''
             form.locator('[data-insight-amount="-500"]').click();form.locator('[data-insight-amount="-100"]').click()
             assert form.locator('[name=amount]').input_value()=='-600'
@@ -85,8 +103,11 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('[data-action=fundExpense]').click()
             modal().locator('[data-insight-fill-last]').click()
             v=modal().locator('[name=amount]').input_value();assert v=='-600',v
-            page.evaluate("handleAction('close')")
-            if modal().count(): modal().locator('[data-action=discardDraft]').click()
+            modal().locator('.close').click()
+            expect(modal().locator('[data-draft-warning]')).to_be_visible()
+            modal().locator('[data-action=discardDraft]').click()
+            expect(form).to_have_count(0)
+            assert page.evaluate('meta.state.fund_transactions.length')==5
 
             # Fake health data: visit 10 days ago, vaccine 40 days ago, weights 4.0 (100 days ago) -> 4.2 (35 days ago) -> 4.5 (today).
             hs=[('h1','visit',None,'假回診：耳朵',10),('h2','vaccine',None,'假疫苗',40),('h3','weight',4.0,'',100),('h4','weight',4.2,'',35),('h5','weight',4.5,'',0)]
