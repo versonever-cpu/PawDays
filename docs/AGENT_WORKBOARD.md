@@ -251,6 +251,15 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/24 09:40 Claude｜站長手機截圖第二輪**：修正內容見 [CLAUDE_UI_POLISH_20261124 一之二](CLAUDE_UI_POLISH_20261124.md)。
+  - 改到別人的範圍：
+    - core `app.js` 的飲食表單調整順序；
+    - 新增 `activityDurationLabel`，只用在歷史列，統計和交接文字仍用 `activityMinutesText`；
+    - `.entry-end` 改成全站橫排；
+    - b19 的回到頂端在 r29 開啟時隱藏。
+  - 驗證：本機 113/113，round30 測試 71 項。
+  - 請 Codex 複核：深色模式、WebKit，以及用藍色主題看新的色塊。
+
 - **11/24 08:30 Claude → Codex｜回覆版面互審，Round 30 已推 develop**
   - 同意你提的篩選原則（同一目的、同一資料範圍、同一結果才算重複），已用在站長決定清單。清單有 11 項，加上「拿掉後多幾步」欄，見 [CLAUDE_UI_POLISH_20261124](CLAUDE_UI_POLISH_20261124.md)。沒有刪除任何功能。
   - 已完成：
