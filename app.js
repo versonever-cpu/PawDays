@@ -17371,7 +17371,11 @@ function pdIconize(root){
   '.pd-ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin-inline-end:.3em;background:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;overflow:hidden;text-indent:2em;white-space:nowrap;color:inherit;flex-shrink:0}'+
   '.pd-ic-extra{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.pd-ic-solo{margin:0;width:1.1em;height:1.1em;color:var(--green)}'+'.cl-ic>.pd-ic,.cl-ic.pd-ic{width:22px;height:22px;margin:0 auto}.cl-tile .cl-ic{color:var(--green)}'+
   ':root:root:root .pd-edit{font-size:0!important;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;display:inline-grid;place-items:center;border-radius:50%!important;background:var(--paper)!important;color:var(--green)!important;border:1px solid var(--btn-edge,var(--green))!important;box-shadow:none!important;flex-shrink:0}'+
-  '.pd-edit::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:'+pdMask('edit')+' center/contain no-repeat;mask:'+pdMask('edit')+' center/contain no-repeat}'+
+  /* owner 11/24: every edit pencil sits dead centre. The emoji kept for screen readers and tests leaves the grid flow,
+     so it no longer takes a second row that pushed the pencil up */
+  ':root:root:root .pd-edit{position:relative!important;place-items:center!important;place-content:center!important}'+
+  ':root:root .pd-edit>*{position:absolute!important;top:50%;left:50%;width:1px!important;height:1px!important;margin:0!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important}'+
+  '.pd-edit::before{grid-area:1/1;margin:0!important;content:"";width:18px;height:18px;background:currentColor;-webkit-mask:'+pdMask('edit')+' center/contain no-repeat;mask:'+pdMask('edit')+' center/contain no-repeat}'+
   /* one thin ring for the sheet close, no inner double ring */
   ':root:root .modal .close{box-shadow:none!important;background:transparent!important;font-size:18px;font-weight:400;line-height:1}'+
   /* required marker: quiet text, not a red pill */

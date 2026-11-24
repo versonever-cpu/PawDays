@@ -163,6 +163,9 @@ with sync_playwright() as pw:
           const lineStart=tm&&Math.abs(tm.getBoundingClientRect().left-d.getBoundingClientRect().left)<2;
           return {tops,title,text:d?.textContent,time:!!tm,dotLast:!lineStart||!dot||dot.getBoundingClientRect().width<1}})()""")
         ok(len(set(oc['tops']))==1 and oc['title'] and oc['time'] and oc['dotLast'] and '·' in (oc['text'] or ''),f'{W}: observation cards start at the same height, titles break at 「｜」 only, the time keeps its own unit {oc}')
+        p.evaluate("meta.tab='health';render()");p.wait_for_timeout(300)
+        pe=p.evaluate("[...document.querySelectorAll('#screen .pd-edit')].filter(b=>b.getClientRects().length).map(b=>[getComputedStyle(b).display,[...b.children].every(c=>getComputedStyle(c).position==='absolute')])")
+        ok(len(pe)>=1 and all(d.endswith('grid') and k for d,k in pe),f'{W}: edit pencils sit alone in their circle, centred (no hidden second row) {pe[:2]}')
         ok(not errs,f'{W}: no page errors {errs}')
         ctx.close()
     b.close()
