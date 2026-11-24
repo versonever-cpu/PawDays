@@ -83,6 +83,24 @@ with sync_playwright() as pw:
         no_chinese('sheet ' + action)
     print('PASS English UI: five tabs and eight common sheets have no Chinese copy (user data excluded)')
 
+    ev('close()')
+    page.locator('.tabbar [data-tab=health]').click()
+    page.locator('#screen [data-action=addRoutine]').filter(visible=True).first.click()
+    routine = page.locator('form[data-form=routine]')
+    title = routine.locator('[name=title]')
+    presets = {
+        'deworm': 'Deworming', 'heartworm': 'Heartworm prevention', 'flea': 'Flea & tick prevention',
+        'vaccine': 'Combo vaccine', 'rabies': 'Rabies vaccine', 'checkup': 'Checkup',
+        'dental': 'Tooth brushing / dental care', 'bath': 'Bath', 'brush': 'Brushing', 'nail': 'Nail trim',
+        'custom': '',
+    }
+    for preset, expected in presets.items():
+        routine.locator(f'[data-action=routinePreset][data-id={preset}]').click()
+        assert title.input_value()==expected, (preset, title.input_value())
+    assert ev('JSON.stringify(meta.state)')==before
+    ev('close()')
+    print('PASS English routine presets prefill editable titles without changing stored records')
+
     # Dates, times, money read the way a US user expects.
     ev("close();meta.tab='fund';render()")
     fund = visible_text()

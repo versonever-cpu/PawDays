@@ -6485,7 +6485,16 @@ if(action==='medCalendar')return openCalendarConfirm('med',id);
 if(action==='pickMinutes'){const input=document.querySelector('form[data-form=activityManual] [name=minutes]');if(input){input.value=String(Number(id));document.querySelectorAll('[data-action=pickMinutes]').forEach(b=>b.classList.toggle('on',b.dataset.id===id))}return}
 if(action==='addRoutine')return routineForm();
 if(action==='editRoutine'){const r=routineRows().find(x=>x.id===id);if(!r)throw Error('找不到這個例行照護');return routineForm(r)}
-if(action==='routinePreset'){const form=document.querySelector('form[data-form=routine]');const k=ROUTINE_KINDS[id];if(!form||!k)return;resumeDraftEditing(form);form.elements.kind.value=id;form.elements.title.value=k[1];form.elements.repeat_every.value=k[2];form.elements.repeat_unit.value=k[3];form.querySelectorAll('[data-action=routinePreset]').forEach(b=>b.classList.toggle('on',b.dataset.id===id));if(id==='custom'){form.elements.title.value='';form.elements.title.focus()}syncRoutineForm(form);return}
+if(action==='routinePreset'){
+ const form=document.querySelector('form[data-form=routine]'),preset=ROUTINE_KINDS[id];if(!form||!preset)return;
+ resumeDraftEditing(form);form.elements.kind.value=id;
+ const title=preset[1];
+ form.elements.title.value=isEnglishUI()&&typeof PawDaysEnglishNative==='object'?PawDaysEnglishNative.translate(title):title;
+ form.elements.repeat_every.value=preset[2];form.elements.repeat_unit.value=preset[3];
+ form.querySelectorAll('[data-action=routinePreset]').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+ if(id==='custom'){form.elements.title.value='';form.elements.title.focus()}
+ syncRoutineForm(form);return
+}
 if(action==='routineDone')return completeRoutineToday(id,Number(slot||0));
 if(action==='routineBackfill'){const r=routineRows().find(x=>x.id===id&&!x.paused);if(!r)throw Error('請先恢復這個照護排程再補記');if(routineQuickAttempts.has(routineQuickKey(r)))throw Error('這個照護的完成結果尚待確認，請先重試原本的完成紀錄');return routineDoneModal(r)}
 if(action==='careSchedules'){close();meta.tab='health';render();document.querySelector('.care-routines')?.scrollIntoView({block:'start'});return}
