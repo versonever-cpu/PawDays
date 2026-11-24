@@ -359,7 +359,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `features/claude-insights.js` 與 `app.js` 對應生成區，只限基金支出快選；`tests/fixtures/claude_insights_cases.py`、`fund_savings_cases.py`、`claude_recent_text_cases.py`、`claude_display_prefs_cases.py` 僅基金選擇段落 | GPT（Codex，下五輪鎖） | 第 2 輪：基金常用／最近快選 | 11/24 23:56 | 本輪推送後 |
+| `features/claude-insights.js` 與 `app.js` 對應生成區，只限基金支出快選；`tests/fixtures/claude_insights_cases.py`、`fund_savings_cases.py`、`claude_recent_text_cases.py`、`claude_display_prefs_cases.py` 僅基金選擇段落與跨午夜測試日期；`claude_batch24_cases.py` 僅基金工具磚數量 | GPT（Codex，下五輪鎖） | 第 2 輪：基金常用／最近快選 | 11/24 23:56 | 本輪推送後 |
 | `features/claude-round30.js` 與 `app.js` 的同步生成區塊、`tests/fixtures/claude_round30_cases.py`、`groomingDiary`／`moodDiary` 預填後的 `sheet._initial` 兩行 | Claude（第 30 項輪） | 首頁四層、浮動按鈕、浮動提示、防呆基準 | 11/24 18:05 | 每批推送後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
