@@ -24,6 +24,17 @@ from fixtures.ten_profilepack_cases import run_ten_profilepack_cases
 from fixtures.ten_coverage_cases import run_ten_coverage_cases
 from fixtures.fund_savings_cases import run_fund_savings_cases
 from fixtures.fund_week_cases import run_fund_week_cases
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
@@ -34,8 +45,9 @@ with sync_playwright() as pw:
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button:not([type=button])').click()
     page.evaluate("currentPet().birthday='2020-02-29';saveGuest();render()")
-    page.locator('.tabbar [data-tab=diary]').click()
-    page.locator('[data-action=anniversarySettings][data-id=birthday]').click()
+    pd_nav(page,'diary')
+    page.locator('#account-btn').click()  # 11/24 D: 紀念日 settings moved to 設定
+    page.locator('.modal [data-action=anniversarySettings][data-id=birthday]').click()
     page.locator('[name=enabled]').check();page.locator('[name=ahead]').select_option('7');page.locator('[name=reminder_time]').fill('08:30');page.locator('form[data-form=anniversaryReminder] button[type=submit]').click()
     assert page.evaluate("anniversaryPrefs('birthday').enabled") is True
     assert page.evaluate("anniversaryPrefs('joined').enabled") is False

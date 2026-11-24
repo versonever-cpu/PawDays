@@ -3,6 +3,17 @@ Running: python tests/test_local_ui.py (requires playwright + Chromium)"""
 from pathlib import Path
 import shutil, os, tempfile
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / 'index.html').read_text()
 CSS = (ROOT / 'style.css').read_text()
@@ -34,7 +45,7 @@ with sync_playwright() as pw:
     page.locator('form[data-form=pet] button:not([type=button])').click()
     page.wait_for_timeout(80)
     assert page.get_by_text('小橘').count()>0
-    page.locator('.tabbar [data-tab=diary]').click()
+    pd_nav(page,'diary')
     page.locator('[data-action=addDiary]').click()
     page.locator('[name=note]').fill('今天的第一篇日記。')
     page.locator('form[data-form=diary] button:not([type=button])').click()
@@ -64,7 +75,7 @@ with sync_playwright() as pw:
     page.locator('form[data-form=fund] button.button.wide').click()
     page.wait_for_timeout(80)
     assert 'NT$500' in page.locator('.figure').inner_text()
-    page.locator('.tabbar [data-tab=walk]').click()
+    pd_nav(page,'walk')
     toggle=page.locator('[data-action=walkToggle]')
     reset=page.locator('[data-action=walkReset]')
     confirm=page.locator('[data-action=confirmWalkReset]')
@@ -96,7 +107,7 @@ with sync_playwright() as pw:
     page2=context.new_page()
     page2.on('pageerror',lambda err:errors.append(str(err)))
     mount(page2,paused_store)
-    page2.locator('.tabbar [data-tab=walk]').click()
+    pd_nav(page2,'walk')
     discard=page2.locator('[data-action=discardWalkDraft]')
     discard.click()
     page2.locator('[data-keep-walk]').click()
@@ -106,7 +117,7 @@ with sync_playwright() as pw:
     page2.locator('[data-action=confirmDiscardWalkDraft]').click()
     assert discard.count()==0 and page2.evaluate('(k)=>__store[k]||null',draft_key) is None
     print('PASS: running and paused timer confirmation, focus return, checkpoint and recovered draft')
-    page2.locator('.tabbar [data-tab=diary]').click()
+    pd_nav(page2,'diary')
     assert page2.get_by_text('今天的第一篇日記。').count()==1
     page2.locator('.tabbar [data-tab=health]').click()
     assert page2.locator('[data-action=dose].done').count()==1

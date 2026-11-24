@@ -11,6 +11,17 @@ import tempfile
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
+
 ROOT=Path(__file__).resolve().parents[1]
 IMAGE=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO6+0x8AAAAASUVORK5CYII=')
 
@@ -39,7 +50,7 @@ with tempfile.TemporaryDirectory() as td:
    p1.locator('[data-action=addPet]').click()
    p1.locator('[name=name]').fill('麻糬')
    p1.locator('form[data-form=pet] button:not([type=button])').click()
-   p1.locator('.tabbar [data-tab=diary]').click()
+   pd_nav(p1,'diary')
    p1.locator('[data-action=addDiary]').click()
    p1.locator('[name=note]').fill('IndexedDB 真實相片')
    p1.locator('[name=photo]').set_input_files({'name':'tiny.png','mimeType':'image/png','buffer':IMAGE})
@@ -70,7 +81,7 @@ with tempfile.TemporaryDirectory() as td:
    assert p2.locator('.hero h2').inner_text()=='麻糬'
    p2.reload()
    assert p2.locator('.hero h2').inner_text()=='麻糬'
-   p2.locator('.tabbar [data-tab=diary]').click()
+   pd_nav(p2,'diary')
    p2.locator('.memory-nav [data-tab=gallery]').click()
    p2.locator('.gallery-item img').wait_for(timeout=12000)
    p2.wait_for_function('document.querySelector(".gallery-item img")?.naturalWidth===1',timeout=12000)

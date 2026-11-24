@@ -2,6 +2,17 @@
 from pathlib import Path
 import os, shutil
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
@@ -20,10 +31,10 @@ with sync_playwright() as pw:
       meta.state.fund_transactions=[{id:'f1',pet_id:p,occurred_on:today,kind:'expense',amount_minor:30000,note:'看診費'}];
       saveGuest();render();
     }""")
-    assert page.locator('.tabbar button').count()==5
-    assert page.locator('.tabbar button').evaluate_all('(ns)=>ns.map(n=>n.dataset.tab)')==['home','diary','health','walk','fund']
+    assert page.locator('.tabbar button:visible').count()==5  # 11/24 D: 首頁／健康／回憶·活動／基金／設定
+    assert page.locator('.tabbar button:visible').evaluate_all('(ns)=>ns.map(n=>n.dataset.tab||n.id)')==['home','health','diary','fund','account-btn']  # 11/24 D
     snapshot=page.evaluate('JSON.stringify(meta.state)')
-    page.locator('.tabbar [data-tab=diary]').click()
+    pd_nav(page,'diary')
     assert page.get_by_text('<b>不能變成 HTML</b>',exact=True).count()==1
     page.locator('.memory-nav [data-tab=gallery]').click()
     assert page.locator('.tabbar [data-tab=diary]').get_attribute('class')=='selected'

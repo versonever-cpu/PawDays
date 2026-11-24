@@ -43,7 +43,7 @@ def readable_controls(p):
                 p.evaluate("v=>{meta.tab=v;render()}", tab)
                 current = p.locator('.tabbar [aria-current=page]')
                 assert current.count() == 1
-                assert current.get_attribute('data-tab') == ('diary' if tab == 'calendar' else tab)
+                assert current.get_attribute('data-tab') == ('diary' if tab in ('calendar','walk') else tab)  # 11/24 D: 回憶·活動
                 nav = p.locator('.tabbar button').evaluate_all("""ns=>ns.map(n=>({
                   fg:getComputedStyle(n).color,bg:getComputedStyle(n).backgroundColor,
                   parent:getComputedStyle(n.parentElement).backgroundColor}))""")
@@ -62,7 +62,7 @@ def readable_controls(p):
                 for width in [320,390,430]:
                     p.set_viewport_size({'width':width, 'height':844})
                     assert p.locator('#screen').evaluate('n=>n.scrollWidth<=n.clientWidth+1'), (theme, tab, width)
-                    assert min(p.locator('.tabbar button').evaluate_all('ns=>ns.map(n=>n.getBoundingClientRect().height)')) >= 44
+                    assert min(p.locator('.tabbar button:visible').evaluate_all('ns=>ns.map(n=>n.getBoundingClientRect().height)')) >= 44  # 11/24 D: the old 活動 tab is hidden
             p.set_viewport_size({'width':390,'height':844})
             for tone in ['info','success','warning','error']:
                 p.evaluate("v=>toast('自驗狀態訊息',v)", tone)

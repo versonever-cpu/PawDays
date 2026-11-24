@@ -7,6 +7,17 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 22 — edit features/claude-round22.js */';_end='/* END GENERATED CLAUDE ROUND 22 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round22.js').read_text().rstrip()
@@ -178,7 +189,7 @@ with tempfile.TemporaryDirectory() as td:
             cf('amount').fill('45.005');save();toast('2 位小數');cf('amount').fill('45.50');save();toast('已新增理賠')
             ok('US$45.50' in M.locator('.r22-item').first.inner_text(),'pet B card in US$')
             for tab in ['home','diary','health','walk','fund']:
-                state("close()");page.locator(f'[data-tab={tab}]').first.click();sc=page.locator('#screen').inner_text()
+                state("close()");pd_nav(page,tab);sc=page.locator('#screen').inner_text()
                 ok(not any(m in sc for m in ['假資料皮膚科回診','假資料：麻糬看完醫生','假資料保險']),f'pet B {tab} page shows nothing of pet A')
             ok('US$' in sc and 'NT$' not in sc,'pet B Fund page shows only US$')
             switch(A);page.locator('[data-tab=fund]').first.click();sc=page.locator('#screen').inner_text();ok('NT$' in sc and 'US$' not in sc,'pet A Fund page shows only NT$')

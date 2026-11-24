@@ -5,6 +5,17 @@ from playwright.sync_api import expect
 from fixtures.document_browser_cases import document_test_page
 
 
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
+
+
 def run_lab_reports_backup_cases(pw, root):
     with document_test_page(pw, root) as (page, site):
         errors = []
@@ -118,7 +129,7 @@ def run_lab_reports_module_cases(pw, root):
             page.locator('[data-action=pets]').first.click()
             page.locator(f'[data-action=choosePet][data-id="{pet["id"]}"]').click()
             for tab in ['home', 'diary', 'health', 'walk', 'fund']:
-                page.locator(f'.tabbar [data-tab={tab}]').click()
+                pd_nav(page,tab)
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
             page.locator('.tabbar [data-tab=health]').click()
             page.locator('[data-cl-tools=top] [data-action=labReportsOpen]').click()

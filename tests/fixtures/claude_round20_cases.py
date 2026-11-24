@@ -7,6 +7,17 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 17 — edit features/claude-round17.js */';_end='/* END GENERATED CLAUDE ROUND 17 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round17.js').read_text().rstrip()
@@ -15,7 +26,7 @@ print('PASS claude round-17 block is in sync (round-20 additions live in the rou
 SHOTS=os.environ.get('PAWDAYS_R20_SHOTS')
 R26_VIA={'r17Target':('r17Hold','health'),'r17Episode':('r17Breath','health'),'r24Routes':('r17Trip','walk'),'r18Ideas':('r18Pals','walk'),'r17Goal':('insightGoal','walk')}  # ROUND 26 merged these into two-in-one tiles
 R26_HIDDEN=['r17Target','r17Episode','r18Ideas','r17Goal']
-PAGES={'r17Breath':'health','r17Episode':'health','r17Heat':'health','r17Hold':'health','r17Target':'health','r17Contacts':'health','r17Goal':'walk','r17Tricks':'walk','r17Trip':'walk','r17Miles':'diary','r17Recap':'diary','r17Moods':'diary'}
+PAGES={'r17Breath':'health','r17Episode':'health','r17Heat':'health','r17Hold':'health','r17Target':'health','r17Contacts':'health','r17Goal':'walk','r17Tricks':'walk','r17Trip':'walk','r17Miles':'diary','r17Recap':'diary','r17Moods':'calendar'}
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 passed=0
@@ -53,10 +64,10 @@ with tempfile.TemporaryDirectory() as td:
             fits=lambda: page.evaluate("(()=>{const m=document.querySelector('.modal');return m.scrollWidth<=m.clientWidth+1&&document.documentElement.scrollWidth<=390})()")
             def tool(a):
                 if a in R26_VIA:
-                    lead,tab=R26_VIA[a];page.evaluate("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
+                    lead,tab=R26_VIA[a];page.evaluate("close()");pd_nav(page,tab);page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
                 page.evaluate("close()")
                 if a in PAGES:
-                    page.locator(f'[data-tab={PAGES[a]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
+                    pd_nav(page,PAGES[a]);page.locator(f'#screen :is([data-r18-panel],[data-pd-cal-moods],[data-pd-notes]) [data-action={a}]').click()
                     if a=='r17Hold': page.locator('.modal .pd-wtools [data-action=r17Hold]').click()  # 11/24 20:10: the 體重工具 tile opens the weight sheet; 抱著秤量 sits in its tools row
                 else: page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator(f'.modal .r17-tile[data-action={a}]').click()
             def clip():
@@ -123,7 +134,7 @@ with tempfile.TemporaryDirectory() as td:
             left=state("7-(dayNumber(localDate())-dayNumber(r17Monday(localDate())))");per=-(-75//left)
             ok(txt('[data-r20-goal-last]')=='上週共 30 分鐘（這週 ▲15 分鐘）','F08 last week vs this week: '+txt('[data-r20-goal-last]'))
             ok(txt('[data-r20-goal-left]')==f'這週還剩 {left} 天（含今天），平均每天約 {per} 分鐘就能達成。','F09 what is left: '+txt('[data-r20-goal-left]'))
-            page.evaluate("close()");page.locator('[data-tab=walk]').first.click();ok(page.locator('#screen [data-r17-goal] [data-r20-goal-left]').count()==1,'F09 the Activity page bar shows it too')
+            page.evaluate("close()");pd_nav(page,'walk');ok(page.locator('#screen [data-r17-goal] [data-r20-goal-left]').count()==1,'F09 the Activity page bar shows it too')
             tool('r17Goal');pick('goal','__custom');F('r17Goal','goal_custom').fill('30');submit('r17Goal');page.wait_for_function("r17PetView(currentPet()).goalMin===30");ok(M.locator('[data-r20-goal-left]').count()==0 and '達成了' in txt('[data-r17-goal-bar]'),'F09 no per-day line once the goal is reached')
             # F10 learned date.
             tool('r17Tricks');act('r17TrickPreset','坐下');tid=state("r17PetView(currentPet()).tricks[0].id");ok(M.locator('[data-r20-learned]').count()==0,'F10 no date while learning')
@@ -157,7 +168,7 @@ with tempfile.TemporaryDirectory() as td:
                 tool(a);ok(M.locator(sel).count()==0,f'pet B {a} shows nothing of pet A')
             tool('r17Hold');F('r17Hold','total').fill('10');F('r17Hold','self').fill('5');ok(txt('[data-r20-hold-diff]')=='','pet B hold has no earlier weight to compare')
             for tab in ['home','diary','health','walk','fund']:
-                page.evaluate("close()");page.locator(f'[data-tab={tab}]').first.click();s=page.locator('#screen').inner_text()
+                page.evaluate("close()");pd_nav(page,tab);s=page.locator('#screen').inner_text()
                 ok(not any(m in s for m in ['假資料：麻糬今天玩球','假資料麻糬存入','假資料動物醫院']),f'pet B {tab} page shows nothing of pet A')
             ok('US$' in s and 'NT$' not in s,'pet B Fund page shows only US$')
             switch(A);page.locator('[data-tab=fund]').first.click();s=page.locator('#screen').inner_text();ok('NT$' in s and 'US$' not in s,'pet A Fund page shows only NT$')

@@ -21,12 +21,12 @@ with sync_playwright() as pw:
  assert page.get_by_text('確認登出雲端帳號').count()>0
  assert page.evaluate('window.__signedOut')==0
  page.get_by_role('button',name='取消，保持登入').click()
- assert page.locator('#account-btn').inner_text()=='☁️ 我的帳號'
+ assert page.locator('#account-btn').get_attribute('data-pd-mode')=='☁️ 我的帳號'  # 11/24 D: the 設定 tab keeps the mode label as data
  assert page.evaluate('window.__signedOut')==0
  page.locator('#account-btn').click()
  page.locator('[data-action=logout]').click()
  page.locator('[data-action=confirmLogout]').click()
  assert page.evaluate('window.__signedOut')==1
- assert page.locator('#account-btn').inner_text()=='📱 本機試用'
+ assert page.locator('#account-btn').get_attribute('data-pd-mode')=='📱 本機試用'
  browser.close()
 print('PASS: cancelled logout preserves session; confirmed logout calls signOut once')

@@ -23,6 +23,17 @@ for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest','offli
 shutil.copytree(ROOT/'icons',td/'icons'); (td/'config.js').write_text('window.PAWDAYS_CONFIG={};\n')
 srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(td)));Thread(target=srv.serve_forever,daemon=True).start()
 import subprocess
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 GRID="""()=>[...document.querySelectorAll('[data-pd-group]')].map(g=>{const grid=g.querySelector('.pd-grid')||g;const gr=grid.getBoundingClientRect();
  const ts=[...g.querySelectorAll('.pd-tile')].filter(t=>t.offsetParent).map(t=>t.getBoundingClientRect());const rows={};ts.forEach(r=>{const k=Math.round(r.top);(rows[k]=rows[k]||[]).push(r)});
  return {key:g.dataset.pdGroup,n:ts.length,minH:Math.min(...ts.map(r=>r.height)),gaps:Object.values(rows).map(rs=>Math.round(gr.right-Math.max(...rs.map(r=>r.right)))),
@@ -57,8 +68,7 @@ with sync_playwright() as pw:
             if tab=='home':
                 ok(p.evaluate("[...document.querySelectorAll('#screen .section-row')].filter(r=>r.offsetParent&&r.textContent.includes('今天的摘要')).length")==0,f'{W}: old separate 今天的摘要 heading folded into the group')
             if tab=='diary':
-                pr=p.evaluate("(()=>{const r=document.querySelector('.pd-pair');const bs=[...r.children].filter(c=>c.offsetParent).map(c=>c.getBoundingClientRect());return {n:bs.length,w:bs.map(b=>Math.round(b.width)),top:new Set(bs.map(b=>Math.round(b.top))).size}})()")
-                ok(pr['n']==2 and pr['top']==1 and abs(pr['w'][0]-pr['w'][1])<=2,f'{W}: diary add/search pair is two equal columns {pr}')
+                ok(p.locator('#screen .pd-pair').count()==0 and p.locator('#screen .heading .pd-head-search[data-action=recordSearch]').count()==1 and p.evaluate("(()=>{const r=document.querySelector('#screen .pd-head-search').getBoundingClientRect();return r.width>=44&&r.height>=44&&r.right<=innerWidth})()"),f'{W}: 11/24 D: search left the add/search pair for a 44px header magnifier')
         p.evaluate("meta.tab='health';render()");p.wait_for_timeout(300)
         p.locator('[data-action=addHealth]').first.tap();p.wait_for_timeout(400)
         c=p.evaluate("(()=>{const c=document.querySelector('.modal .close'),s=getComputedStyle(c),r=c.getBoundingClientRect();return {w:r.width,h:r.height,sh:s.boxShadow,bw:s.borderTopWidth}})()")
@@ -181,8 +191,8 @@ with sync_playwright() as pw:
             sg=p.evaluate(seg_js,sel)
             ok(sg and sg['n']>=3 and sg['tops']==1 and max(sg['ws'])-min(sg['ws'])<=2 and sg['hs']==1 and sg['frame']>=1 and sg['onRatio']>=3 and sg['offClear'],f'{W} {tab}: {sel} is one v1 track, equal segments, the chosen one filled {sg}')
         p.evaluate("meta.tab='diary';render()");p.wait_for_timeout(350)
-        pl=p.evaluate("""[...document.querySelectorAll('#screen .pd-pair>.button')].map(b=>{const tw=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let n,t=new Set();while((n=tw.nextNode())){if(!n.data.trim()||n.parentElement.closest('.pd-ic'))continue;const r=document.createRange();r.selectNodeContents(n);for(const x of r.getClientRects())if(x.width>1)t.add(Math.round(x.top/8))}return t.size})""")
-        ok(len(pl)==2 and max(pl)==1,f'{W}: 記錄今天的故事｜搜尋所有紀錄 each stay on one line {pl}')
+        pl=p.evaluate("""[...document.querySelectorAll('#screen [data-action=addDiary].button')].map(b=>{const tw=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let n,t=new Set();while((n=tw.nextNode())){if(!n.data.trim()||n.parentElement.closest('.pd-ic'))continue;const r=document.createRange();r.selectNodeContents(n);for(const x of r.getClientRects())if(x.width>1)t.add(Math.round(x.top/8))}return t.size})""")
+        ok(len(pl)==1 and max(pl)==1,f'{W}: 記錄今天的故事 stays on one line (搜尋 moved to the header) {pl}')
         p.evaluate("meta.tab='fund';render()");p.wait_for_timeout(350)
         hd=p.evaluate("(()=>{const b=document.querySelector('#screen .heading .pet-switch');if(!b)return null;const r=document.createRange();r.selectNodeContents(b);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size})()")
         ok(hd in (None,1),f'{W}: 切換毛孩 stays on one line ({hd})')
@@ -315,7 +325,7 @@ with sync_playwright() as pw:
             p.evaluate("(()=>{const s=document.getElementById('screen');s.scrollTop=s.scrollHeight;s.dispatchEvent(new Event('scroll'))})()");p.wait_for_timeout(250)
             up=p.evaluate("[...document.querySelectorAll('#r29-top,.r29-top,.b19-top,[data-b19-top]')].filter(e=>e.getClientRects().length).length")
             ok(up==0,f'{W}: {tab} shows no round ↑ at the bottom ({up})')
-            p.locator(f'.tabbar [data-tab={tab}]').first.click();p.wait_for_timeout(700)
+            pd_nav(p,tab);p.wait_for_timeout(700)
             ok(p.evaluate("document.getElementById('screen').scrollTop")<5,f'{W}: re-tapping {tab} goes back to the top')
         # C: 看診準備包 gains 近 30 天 and 存成圖片 (PNG made on this phone), with the fixed note; no medical wording
         p.evaluate("handleAction('vetSummary')");p.wait_for_timeout(400)
@@ -346,11 +356,11 @@ with sync_playwright() as pw:
           meta.state.health_records.push({id:'r30v0000-0000-4000-8000-000000000001',pet_id:pet.id,kind:'vet',occurred_on:localDate(),next_visit_at:new Date(Date.now()+3*86400000).toISOString(),value:null,note:'假回診',created_at:new Date().toISOString()});saveGuest();
           meta.tab='home';render();document.getElementById('screen').scrollTop=0})()""");p.wait_for_timeout(500)
         HOME="""(()=>{const s=document.getElementById('screen'),v=e=>!!e&&(e.checkVisibility?e.checkVisibility():e.getClientRects().length>0),kids=[...s.children].filter(v);
-          const name=c=>c.matches('.heading')?'heading':c.matches('[data-r17-home-pins]')?'pins':c.matches('.visit-card')?'visit':c.matches('.pet-overview')?'pet':c.matches('.today-tasks,.pd-today-card')?'tasks':c.matches('.daily-observations')?'quick':c.matches('.pd-feed')?'feed':c.matches('.daily-shortcuts')?'shortcuts':c.matches('[data-pd-group=home-today]')?'summary':c.matches('.pd-note')?'note':c.matches('.section-row')?'row':'other:'+c.className;
+          const name=c=>c.matches('.heading')?'heading':c.matches('[data-r17-home-pins]')?'pins':c.matches('[data-pd-notes]')?'notes':c.matches('.visit-card')?'visit':c.matches('.pet-overview')?'pet':c.matches('.today-tasks,.pd-today-card')?'tasks':c.matches('.daily-observations')?'quick':c.matches('.pd-feed')?'feed':c.matches('.daily-shortcuts')?'shortcuts':c.matches('[data-pd-group=home-today]')?'summary':c.matches('.pd-note')?'note':c.matches('.section-row')?'row':'other:'+c.className;
           const f=document.getElementById('pd-fab').getBoundingClientRect(),hit=[...s.querySelectorAll('.task-more,[data-action=medReminders],[data-pd-act=careAdd]')].filter(v).filter(b=>{const r=b.getBoundingClientRect();return r.width&&r.right>f.left&&r.left<f.right&&r.bottom>f.top&&r.top<f.bottom}).map(b=>b.textContent.trim().slice(0,8));
           return {order:kids.map(name),status:!!s.querySelector('.today-tasks [data-pd-status],.pd-today-card [data-pd-status]'),hit,care:!!s.querySelector('[data-pd-act=careAdd]')}})()"""
         H=p.evaluate(HOME)
-        ok(H['order'][:5]==['pins','visit','heading','pet','tasks'] and set(H['order'][5:])<={'note','other:pd-home-off'},f'{W}: home by default: 釘選備忘＋下次回診 (top, as since 11/17) → 名片 → 今日待辦, nothing else {H["order"]}')
+        ok(H['order'][:6]==['pins','notes','visit','heading','pet','tasks'] and set(H['order'][6:])<={'note','other:pd-home-off'},f'{W}: home by default: 釘選備忘＋記事本 row (11/24 D)＋下次回診 (top, as since 11/17) → 名片 → 今日待辦, nothing else {H["order"]}')
         ok(not H['status'] and H['care'],f'{W}: 今日待辦 has no status row; 「＋新增照護」 is there {H}')
         ok(not H['hit'],f'{W}: at rest 用藥提醒 and ＋新增照護 are not under 「＋記一筆」 {H["hit"]}')
         ok(p.evaluate("!!document.querySelector('#screen .pd-home-off .daily-observations') && !!document.querySelector('#screen .pd-home-off [data-pd-group=home-today]')"),f'{W}: hidden blocks are kept, only not shown')
@@ -383,7 +393,7 @@ with sync_playwright() as pw:
         ok(p.evaluate("(()=>{const v=JSON.parse(localStorage.getItem('pawdays-home-show:'+b11Scope()));return v.show.quick===true&&v.show.pins===false&&v.order[0]==='quick'})()"),f'{W}: saved per account scope in pawdays-home-show')
         p.evaluate("handleAction('homeLayout')");p.wait_for_timeout(300);p.locator('.modal [data-pd-act=homeReset]').click();p.wait_for_timeout(300)
         H=p.evaluate(HOME)
-        ok(H['order'][:5]==['pins','visit','heading','pet','tasks'] and 'quick' not in H['order'],f'{W}: reset brings back the three sections {H["order"]}')
+        ok(H['order'][:6]==['pins','notes','visit','heading','pet','tasks'] and 'quick' not in H['order'],f'{W}: reset brings back the three sections {H["order"]}')
         ok(p.locator('.modal [data-pd-home-show=quick]').is_checked()==False and p.locator('.modal').count()==1,f'{W}: the settings sheet stays open and shows the reset')
         p.evaluate('close()')
         # C: every weight entry opens the same sheet
@@ -403,6 +413,38 @@ with sync_playwright() as pw:
         p.evaluate("close();handleAction('quickWeight')");p.wait_for_timeout(300);p.locator('.modal .pd-wtools [data-action=weightAxis]').click();p.wait_for_timeout(300)
         ok(p.locator('.modal form[data-form=quickWeight]').count()==0 and p.locator('.modal').count()==1,f'{W}: 圖表界線 opens from the weight sheet')
         p.evaluate("close();meta.tab='home';render()");p.wait_for_timeout(300)
+        # 11/24 D: five tabs, merged 回憶·活動 with side memory, 設定 holds the account screen, moved actions stay reachable
+        p.evaluate("close();meta.tab='home';render()");p.wait_for_timeout(300)
+        vis=p.evaluate("[...document.querySelectorAll('.tabbar>button')].filter(b=>b.offsetParent).map(b=>b.innerText.replace(/\\s+/g,''))")
+        ok(len(vis)==5 and vis[0].endswith('首頁') and vis[1].endswith('健康') and vis[2].endswith('回憶·活動') and vis[3].endswith('基金') and vis[4].endswith('設定'),f'{W}: five tabs 首頁／健康／回憶·活動／基金／設定 {vis}')
+        ok(p.locator('.topbar #account-btn').count()==0 and p.locator('.tabbar>#account-btn').count()==1,f'{W}: no account button in the header; 設定 lives in the tab bar')
+        ok(p.evaluate("(()=>{const t=document.querySelector('.tabbar');return t.scrollWidth<=t.clientWidth+1&&[...t.children].filter(b=>b.offsetParent).every(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().right<=innerWidth+1)})()"),f'{W}: tab bar fits without overflow')
+        for legacy in ['walk','diary','gallery','calendar']:
+            p.evaluate(f"meta.tab='{legacy}';render()");p.wait_for_timeout(200)
+            ok(p.locator('.tabbar>[data-tab=diary]').get_attribute('aria-current')=='page' and p.locator('.tabbar [aria-current=page]').count()==1,f'{W}: legacy tab {legacy} lights the merged tab')
+        p.evaluate("meta.tab='walk';render()");p.wait_for_timeout(200)
+        ok(p.locator('#screen [data-pd-side=walk]').get_attribute('aria-pressed')=='true' and p.locator('#screen [data-pd-side=diary]').get_attribute('aria-pressed')=='false',f'{W}: the 回憶｜活動 switch shows the active side')
+        p.locator('.tabbar [data-tab=home]').click();p.locator('.tabbar [data-tab=diary]').click();p.wait_for_timeout(200)
+        ok(p.evaluate('meta.tab')=='walk',f'{W}: the merged tab remembers the 活動 side')
+        p.locator('#screen [data-pd-side=diary]').click();p.locator('.tabbar [data-tab=home]').click();p.locator('.tabbar [data-tab=diary]').click();p.wait_for_timeout(200)
+        ok(p.evaluate('meta.tab')=='diary',f'{W}: the merged tab remembers the 回憶 side')
+        ok(p.locator('#screen .heading [data-action=recordSearch]').count()==1,f'{W}: search is a header magnifier')
+        more=p.eval_on_selector_all('#screen details[data-pd-more] [data-action]','e=>e.map(x=>x.dataset.action)')
+        ok(all(a in more for a in ['r17Miles','r17OnDay','r17Recap']),f'{W}: 回憶 更多工具 holds the moved tiles {more}')
+        ok(p.locator('#screen [data-action=r17Moods],#screen [data-action=r18Notes]').count()==0,f'{W}: 心情月曆／記事本 left the 回憶 tiles')
+        pd_nav(p,'walk');more=p.eval_on_selector_all('#screen details[data-pd-more] [data-action]','e=>e.map(x=>x.dataset.action)')
+        ok(all(a in more for a in ['r17Tricks','r17Trip','r18Pals']) and 'r18Timer' not in more,f'{W}: 活動 更多工具 holds 訓練／出門／玩伴 {more}')
+        ok(p.locator('#screen [data-pd-stats] .insight-panel').count()==1 and p.locator('#screen [data-pd-stats] [data-action=activityPeriod]').count()==1,f'{W}: 活動統計 is one card with 期間統計')
+        pd_nav(p,'calendar');p.locator('#screen [data-pd-cal-moods] [data-action=r17Moods]').click();p.wait_for_timeout(250)
+        ok(p.locator('.modal').count()==1,f'{W}: 心情月曆 opens from 月曆');p.evaluate('close()')
+        pd_nav(p,'health');ok(p.locator('#screen [data-r18-panel] [data-action=r17Breath] ~ [data-action=r18Timer]').count()==1,f'{W}: 照護計時 sits next to 呼吸與計時')
+        p.locator('.tabbar [data-tab=home]').click();p.locator('#screen [data-pd-notes] [data-action=r18Notes]').click();p.wait_for_timeout(250)
+        ok(p.locator('.modal').count()==1,f'{W}: 記事本 opens from the home 備忘 row');p.evaluate('close()')
+        p.locator('.tabbar>#account-btn').click();p.wait_for_timeout(250)
+        ok(p.locator('.tabbar>#account-btn').get_attribute('aria-current')=='page',f'{W}: 設定 is the current tab while open')
+        ok(p.locator('.modal [data-pd-anniv]').count()==1 and p.locator('.modal [data-pd-set-notes][data-action=r18Notes]').count()==1,f'{W}: 設定 holds 紀念日 and 記事本')
+        ok(p.evaluate("document.querySelector('.modal').scrollWidth<=document.querySelector('.modal').clientWidth+1"),f'{W}: 設定 fits the width')
+        p.evaluate("close();meta.tab='home';render()");p.wait_for_timeout(200)
         ok(not errs,f'{W}: no page errors {errs}')
         ctx.close()
     b.close()

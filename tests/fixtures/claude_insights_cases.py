@@ -6,6 +6,17 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright, expect
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[2]
 # The browser copy in app.js must match features/claude-insights.js (no CI file edit needed).
 # Checked in Python so it also runs in the WebKit CI container, which has no node.
@@ -201,7 +212,7 @@ with tempfile.TemporaryDirectory() as td:
             def at(n,h): return page.evaluate(f"(()=>{{const d=new Date();d.setDate(d.getDate()-{n});d.setHours({h},0,0,0);return d.toISOString()}})()")
             ws=[('w1',0,7,1800),('w2',1,12,1200),('w3',2,7,600),('w4',10,19,2400)]
             page.evaluate("rows=>{for(const [id,iso,sec] of rows)meta.state.walk_sessions.push({id:'fake-'+id,pet_id:meta.state.pets[0].id,started_at:iso,ended_at:new Date(Date.parse(iso)+sec*1000).toISOString(),duration_seconds:sec,activity_type:'walk',created_at:iso});saveGuest()}",[(i,at(n,h),s) for i,n,h,s in ws])
-            page.locator('.tabbar [data-tab=walk]').click()
+            pd_nav(page,'walk')
             wp=page.locator('[data-insight-panel=walk]')
             # 10. Streak: 3 days in a row, best 3.
             assert '連續 3 天' in wp.locator('[data-insight-streak]').inner_text() and '最長 3 天' in wp.locator('[data-insight-streak]').inner_text(),wp.inner_text()

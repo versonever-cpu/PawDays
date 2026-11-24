@@ -5,6 +5,17 @@ from playwright.sync_api import expect
 from fixtures.document_browser_cases import document_test_page
 from fixtures.tracking_review_cases import seed_tracking
 
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
+
 def run_record_photo_cases(pw,root):
     with document_test_page(pw,root) as (p,site):
         errors=[];p.on('pageerror',lambda e:errors.append(str(e)));seed_tracking(p)
@@ -124,7 +135,7 @@ def run_record_photo_cases(pw,root):
         before=p.evaluate('JSON.stringify(meta.state.pets)');p.evaluate("()=>{meta.currentPet='wb-b';render()}");expect(p.locator('[data-record-photo-editor]')).to_have_count(0);p.evaluate("async()=>{try{await handleAction('rpSave')}catch(e){window.__rpStaleError=e.message}}");assert p.evaluate('JSON.stringify(meta.state.pets)')==before
         assert p.evaluate('JSON.stringify([meta.state.health_records,meta.state.fund_transactions])===__rpBusiness');assert p.evaluate('customStoredRaw()')==p.evaluate('__rpCT')
         p.evaluate("()=>{meta.currentPet='wb-a';close();render()}")
-        p.locator('.tabbar [data-tab=diary]').click();p.locator('#screen .memory-nav [data-tab=gallery]').click();p.wait_for_function("!!meta.photoUrls['rp-a']");p.locator('[data-action=viewPhoto][data-id=rp-a]').click()
+        pd_nav(p,'diary');p.locator('#screen .memory-nav [data-tab=gallery]').click();p.wait_for_function("!!meta.photoUrls['rp-a']");p.locator('[data-action=viewPhoto][data-id=rp-a]').click()
         expect(p.locator('[data-action=rpOpenReference]')).to_have_count(2);p.locator('[data-action=rpOpenReference]').first.click();expect(p.locator('[data-rp-field=record]')).to_have_value('rp-health')
         p.evaluate("async()=>{close();await write('health_records',{},'delete','rp-health')}")
         assert links()==[];assert p.evaluate("meta.state.media_assets.some(a=>a.id==='rp-a')")

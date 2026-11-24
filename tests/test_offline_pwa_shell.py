@@ -10,6 +10,17 @@ from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
+
 ROOT=Path(__file__).resolve().parents[1]
 SHELL_CACHE=re.search(r"const SHELL_CACHE='([^']+)'",(ROOT/'sw.js').read_text()).group(1)
 assert "const OFFLINE_SHELL_CACHE='"+SHELL_CACHE+"'" in (ROOT/'app.js').read_text(), 'App diagnostics and worker must repair the same cache'
@@ -109,19 +120,19 @@ with tempfile.TemporaryDirectory() as td:
    assert page.evaluate('window.__pwaBuildMarker')=='second'
    assert page.locator('.hero h2').inner_text()=='離線仍在'
    assert '離線' in page.locator('#connection-banner').text_content()
-   page.locator('.tabbar [data-tab=diary]').click()
+   pd_nav(page,'diary')
    page.locator('[data-action=addDiary]').click()
    page.locator('[name=note]').fill('手機離線測試')
    page.locator('[name=photo]').set_input_files({'name':'offline.png','mimeType':'image/png','buffer':base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO6+0x8AAAAASUVORK5CYII=')})
    page.locator('form[data-form=diary] button:not([type=button])').click()
    page.locator('.modal').wait_for(state='detached',timeout=15000)
    assert page.get_by_text('手機離線測試').count()>=1
-   page.locator('.tabbar [data-tab=diary]').click()
+   pd_nav(page,'diary')
    page.locator('.memory-nav [data-tab=gallery]').click()
    page.locator('.gallery-item img').wait_for(timeout=15000)
    page.wait_for_function('document.querySelector(".gallery-item img")?.naturalWidth===1',timeout=15000)
    page.reload(wait_until='domcontentloaded',timeout=20000)
-   page.locator('.tabbar [data-tab=diary]').click()
+   pd_nav(page,'diary')
    page.locator('.memory-nav [data-tab=gallery]').click()
    page.wait_for_function('document.querySelector(".gallery-item img")?.naturalWidth===1',timeout=15000)
    assert not errs,errs

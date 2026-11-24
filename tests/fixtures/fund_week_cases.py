@@ -9,6 +9,17 @@ from playwright.sync_api import expect, sync_playwright
 from fixtures.document_browser_cases import document_test_page
 
 
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
+
+
 def run_fund_week_cases(pw, root):
     with document_test_page(pw, root) as (page, _):
         page.set_default_timeout(8000)
@@ -243,8 +254,8 @@ def run_fund_week_cases(pw, root):
         for theme in ('light','dark'):
             page.evaluate("(mode)=>{const prefs=appearancePrefs();localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({...prefs,mode}));render()}",theme)
             for name in ('home','diary','health','walk','fund'):
-                page.locator(f'.tabbar [data-tab={name}]').click()
-                expect(page.locator(f'.tabbar [data-tab={name}]')).to_have_attribute('aria-current','page')
+                pd_nav(page,name)
+                expect(page.locator(f'.tabbar [data-tab={"diary" if name=="walk" else name}]')).to_have_attribute('aria-current','page')  # 11/24 D: 回憶·活動
                 assert page.locator('#screen').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
                 assert page.evaluate('currentPet().id') == a
                 if name=='fund' and week.locator('[data-fw-tools]').get_attribute('open') is not None:

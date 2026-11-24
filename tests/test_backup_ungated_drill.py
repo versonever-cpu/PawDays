@@ -4,6 +4,17 @@ and photo byte. Mocked local storage only; never contacts Supabase."""
 from pathlib import Path
 import base64, json, os, shutil, tempfile
 from playwright.sync_api import sync_playwright, expect
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[1]
 HTML=(ROOT/'index.html').read_text();CSS=(ROOT/'style.css').read_text();JS=(ROOT/'app.js').read_text();BACKUP=(ROOT/'backup.js').read_text()
 IMAGE=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO6+0x8AAAAASUVORK5CYII=')
@@ -31,7 +42,7 @@ with sync_playwright() as pw:
     for name in ['麻糬','湯圓']:
         a.evaluate("handleAction('addPet')");a.locator('[name=name]').fill(name);a.locator('form[data-form=pet] button[type=submit]').click()
         a.wait_for_function(f"meta.state.pets.some(p=>p.name==='{name}')")
-    a.locator('.tabbar [data-tab=diary]').click();a.locator('[data-action=addDiary]').first.click()
+    pd_nav(a,'diary');a.locator('[data-action=addDiary]').first.click()
     a.locator('form[data-form=diary] [name=note]').fill('演練日記 🐾');a.locator('form[data-form=diary] [name=photo]').set_input_files({'name':'pet.png','mimeType':'image/png','buffer':IMAGE})
     a.locator('form[data-form=diary] button[type=submit]').click();a.wait_for_function('meta.state.media_assets.length===1')
     a.evaluate("""()=>{const p=currentPet(),now=new Date().toISOString();

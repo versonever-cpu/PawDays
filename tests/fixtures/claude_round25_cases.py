@@ -7,6 +7,17 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 25 — edit features/claude-round25.js */';_end='/* END GENERATED CLAUDE ROUND 25 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round25.js').read_text().rstrip()
@@ -150,7 +161,7 @@ with tempfile.TemporaryDirectory() as td:
             page.reload();page.wait_for_function("meta.state.pets.length===2");ok(len(state("r25Cases(currentPet())"))==1,'log survives reload')
             switch(B);sheet();ok(M.locator('[data-r25-past]').count()==0 and M.locator('[data-r25-none]').count()==1,'pet B has none of pet A’s cases')
             for tab in ['home','diary','health','walk','fund']:
-                state("close()");page.locator(f'[data-tab={tab}]').first.click();sc=page.locator('#screen').inner_text()
+                state("close()");pd_nav(page,tab);sc=page.locator('#screen').inner_text()
                 ok(not any(m in sc for m in ['假資料麻糬存入','假資料：麻糬在家','假資料河濱公園']),f'pet B {tab} page shows nothing of pet A')
             ok('US$' in sc and 'NT$' not in sc,'pet B Fund page only US$');switch(A)
             # English

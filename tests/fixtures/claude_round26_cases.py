@@ -7,6 +7,17 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 26 — edit features/claude-round26.js */';_end='/* END GENERATED CLAUDE ROUND 26 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round26.js').read_text().rstrip()
@@ -74,10 +85,10 @@ with tempfile.TemporaryDirectory() as td:
 
             A=add_pet('假資料麻糬',True);B=add_pet('假資料可樂');switch(A)
             tiles=lambda: state("[...document.querySelectorAll('#screen [data-r18-panel] [data-action]')].map(b=>b.dataset.action)")
-            def tab(t): state("close()");page.locator(f'[data-tab={t}]').first.click()
+            def tab(t): state("close()");pd_nav(page,t)
             sw=lambda: state("[...document.querySelectorAll('.modal [data-r26-switch] button')].map(b=>b.dataset.action+':'+b.getAttribute('aria-pressed'))")
             # ---- A. merged tools ----
-            tab('health');ok(tiles()==['r17Breath','r17Heat','r17Hold','r17Contacts','r18Sizes','r18Likes'],'A1 health tools: 8 tiles became 6 '+str(tiles()))
+            tab('health');ok(tiles()==['r17Breath','r18Timer','r17Heat','r17Hold','r17Contacts','r18Sizes','r18Likes'],'A1 health tools: 8 tiles became 6, plus 照護計時 moved here 11/24 D '+str(tiles()))
             t=page.locator('#screen [data-r18-panel] [data-action=r17Hold]').inner_text();ok('體重工具' in t and '秤重和目標體重' in t,'A1 weight tile is named for both tools: '+t)
             page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click();page.locator('.modal .pd-wtools [data-action=r17Hold]').click();ok(sw()==['r17Hold:true','r17Target:false'],'A2 weight tools open on 抱著秤重 with a switch '+str(sw()))
             act('r17Target');ok(sw()==['r17Hold:false','r17Target:true'] and M.locator('form[data-form=r17Target]').count()==1,'A2 switch opens 目標體重 in the same place')
@@ -99,7 +110,7 @@ with tempfile.TemporaryDirectory() as td:
             state("meta.state.health_records=meta.state.health_records.filter(r=>!(r.kind==='weight'&&r.pet_id===currentPet().id));localStorage.removeItem('pawdays-r26-weigh')")
             tab('health');page.locator('#screen [data-r18-panel] [data-action=r17Breath]').click();ok(sw()==['r17Breath:true','r17Episode:false'],'A3 breathing + episode timer merged')
             act('r17Episode');ok(M.locator('form[data-form=r17Episode]').count()==1 and sw()[1]=='r17Episode:true','A3 episode timer reached through the switch')
-            tab('walk');ok(tiles()==['r17Tricks','r17Trip','r18Pals','r18Timer'],'A4 activity tools: 7 tiles became 4 '+str(tiles()))
+            tab('walk');ok(tiles()==['r17Tricks','r17Trip','r18Pals'],'A4 activity tools: 7 tiles became 4, then 照護計時 moved to health 11/24 D '+str(tiles()))
             page.locator('#screen [data-r18-panel] [data-action=r17Trip]').click();ok(sw()==['r17Trip:true','r24Routes:false'],'A4 outing list + walking routes merged')
             act('r24Routes');ok(M.locator('[data-r24-sheet]').count()==1 and sw()[1]=='r24Routes:true','A4 routes open from the switch')
             act('r24New');ok(M.locator('[data-r26-switch]').count()==0,'A4 the edit form has no switch (only list sheets do)');act('r24Back');ok(sw()[1]=='r24Routes:true','A4 back from the form keeps the switch')
@@ -116,7 +127,7 @@ with tempfile.TemporaryDirectory() as td:
             act('r17GoalClear');page.wait_for_function("insightPrefs().weekly_goal_min===0&&r17PetView(currentPet()).goalMin===null");ok(True,'A8 removing it clears both')
             tab('walk');page.locator('#screen [data-cl-tile][data-action=insightGoal]').click();M.locator('[name=weekly_goal]').fill('5');submit('insightGoal');page.wait_for_function("insightPrefs().weekly_goal_min===5");ok(state("r17PetView(currentPet()).goalMin")==None,'A8 a 5-minute goal is kept on the 🎯 goal only (weekly bar needs ≥10)')
             tab('walk');page.locator('#screen [data-cl-tile][data-action=insightGoal]').click();M.locator('[name=weekly_goal]').fill('0');submit('insightGoal');page.wait_for_function("insightPrefs().weekly_goal_min===0")
-            switch(B);tab('walk');ok(page.locator('#screen [data-r17-goal]').count()==0 and tiles()==['r17Tricks','r17Trip','r18Pals','r18Timer'],'A9 pet B: same merged tiles, no goal carried over');switch(A)
+            switch(B);tab('walk');ok(page.locator('#screen [data-r17-goal]').count()==0 and tiles()==['r17Tricks','r17Trip','r18Pals'],'A9 pet B: same merged tiles, no goal carried over');switch(A)
             # ---- B. calendar overview ----
             def cal():
                 state("close()");page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator('.modal .r17-tile[data-action=r26Cal]').click();page.wait_for_selector('.modal [data-r26-cal]')
@@ -205,7 +216,7 @@ with tempfile.TemporaryDirectory() as td:
             p2.wait_for_selector('.tabbar [data-tab=health]')
             for tb,lead,member,mark in [('health','r17Hold','r17Target','form[data-form=r17Target]'),('health','r17Breath','r17Episode','form[data-form=r17Episode]'),('walk','r17Trip','r24Routes','[data-r24-sheet]'),('walk','r18Pals','r18Ideas','[data-r18-sheet]')]:
                 if p2.locator('.modal').count(): p2.locator('.modal [data-action=close]').first.click()
-                p2.locator(f'.tabbar [data-tab={tb}]').click();p2.locator(f'#screen [data-r18-panel] [data-action={lead}]').click()
+                pd_nav(p2,tb);p2.locator(f'#screen [data-r18-panel] [data-action={lead}]').click()
                 if lead=='r17Hold': p2.locator('.modal .pd-wtools [data-action=r17Hold]').click()  # 11/24 20:10: the 體重工具 tile opens the weight sheet first
                 ok(p2.locator('.modal [data-r26-switch]').count()==1,f'module mode: {lead} shows the switch')
                 p2.locator(f'.modal [data-r26-switch] [data-action={member}]').click();p2.wait_for_selector('.modal '+mark);ok(True,f'module mode: {member} reachable from the switch')

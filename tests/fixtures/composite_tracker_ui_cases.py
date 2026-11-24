@@ -5,6 +5,17 @@ from playwright.sync_api import expect
 from fixtures.document_browser_cases import document_test_page
 
 
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
+
+
 def run_composite_tracker_ui_cases(pw,root):
     root=Path(root)
     source=(root/'features/tracker-composite-ui.js').read_text().rstrip()
@@ -142,7 +153,7 @@ def run_composite_tracker_ui_cases(pw,root):
         for pet in [p.evaluate('__cfPet'),'cf-other']:
             p.evaluate('id=>{meta.currentPet=id;saveGuest();render()}',pet)
             for tab in ['home','diary','health','walk','fund']:
-                p.locator(f'.tabbar [data-tab="{tab}"]').click();assert p.evaluate('currentPet().id')==pet
+                pd_nav(p,tab);assert p.evaluate('currentPet().id')==pet
                 if pet=='cf-other':assert p.evaluate("CT.pet(readCustomTrackers(),'cf-other').records.length")==0
         assert not errors,errors
         events=p.evaluate('__cfEvents');actions={e['action'] for e in events if e['event']=='click' and e['action']};fields={e['field'] for e in events if e['event'] in ['input','change']}

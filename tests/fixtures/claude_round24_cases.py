@@ -7,6 +7,17 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 24 — edit features/claude-round24.js */';_end='/* END GENERATED CLAUDE ROUND 24 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round24.js').read_text().rstrip()
@@ -108,9 +119,9 @@ with tempfile.TemporaryDirectory() as td:
             state("close()")
             # B. Walking routes
             def routes():
-                state("close()");page.locator('[data-tab=walk]').first.click();page.locator('#screen [data-r18-panel=walk] [data-action=r17Trip]').click();page.locator('.modal [data-r26-switch] [data-action=r24Routes]').click();page.wait_for_selector('.modal [data-r24-sheet]')
+                state("close()");pd_nav(page,'walk');page.locator('#screen [data-r18-panel=walk] [data-action=r17Trip]').click();page.locator('.modal [data-r26-switch] [data-action=r24Routes]').click();page.wait_for_selector('.modal [data-r24-sheet]')
             rt=lambda n: M.locator(f'form[data-form=r24Route] [name={n}]')
-            page.locator('[data-tab=walk]').first.click();ok(page.locator('#screen [data-r18-panel=walk] [data-action=r17Trip][data-r26-group]').count()==1,'F01 routes live in the Activity tools panel (inside 出門與路線 since ROUND 26)')
+            pd_nav(page,'walk');ok(page.locator('#screen [data-r18-panel=walk] [data-action=r17Trip][data-r26-group]').count()==1,'F01 routes live in the Activity tools panel (inside 出門與路線 since ROUND 26)')
             routes();ok(M.locator('[data-r24-empty]').count()==1 and '本週照路線走了 0 次' in M.locator('[data-r24-week]').inner_text(),'empty list and week line')
             act('r24New');ok(order_ok()==[],'route form: back left, save right')
             for n in ['km','min']: ok(rt(n).get_attribute('data-no-quick') is not None,f'{n} has no ±1 keys')
@@ -147,7 +158,7 @@ with tempfile.TemporaryDirectory() as td:
             page.reload();page.wait_for_function("meta.state.pets.length===2");ok(len(state("r24Routes(currentPet())"))==1,'routes survive reload')
             switch(B);routes();ok(M.locator('[data-r24-route]').count()==0,'pet B has none of pet A’s routes')
             for tab in ['home','diary','health','walk','fund']:
-                state("close()");page.locator(f'[data-tab={tab}]').first.click();sc=page.locator('#screen').inner_text()
+                state("close()");pd_nav(page,tab);sc=page.locator('#screen').inner_text()
                 ok(not any(m in sc for m in ['假資料麻糬存入','假資料：麻糬去河堤','假資料記得換水','假資料河堤一圈']),f'pet B {tab} page shows nothing of pet A')
             ok('US$' in sc and 'NT$' not in sc,'pet B Fund page only US$');switch(A)
             # English

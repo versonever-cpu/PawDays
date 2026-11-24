@@ -25,7 +25,7 @@ PROBE="""()=>{
  for(const e of document.querySelectorAll('#screen .mini-link:not(.reminder-button)')){if(!e.offsetParent)continue;const c=getComputedStyle(e);if(!c.textDecorationLine.includes('underline')||parseFloat(c.borderTopWidth)>0)out.linkNoUnderline.push(e.textContent.trim())}
  for(const g of document.querySelectorAll('#screen .segmented')){const bs=[...g.querySelectorAll('button')].filter(b=>b.offsetParent);if(!bs.length)continue;const cols=getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length;
   const tops=new Set(bs.map(b=>Math.round(b.getBoundingClientRect().top))),hs=new Set(bs.map(b=>Math.round(b.getBoundingClientRect().height)));
-  const on=bs.find(b=>b.classList.contains('on')||b.getAttribute('aria-checked')==='true');const oc=on&&getComputedStyle(on);
+  const on=bs.find(b=>b.classList.contains('on')||b.getAttribute('aria-checked')==='true'||b.getAttribute('aria-pressed')==='true');/* 11/24 D: the 回憶｜活動 switch marks its side with aria-pressed */const oc=on&&getComputedStyle(on);
   if(cols!==bs.length||tops.size!==1||hs.size!==1||!on||oc.boxShadow!=='none'||parseFloat(oc.borderTopWidth)>0||ratio(oc.backgroundColor,bg(g))<3)out.segment.push([bs.map(b=>b.textContent.trim()).join('/'),cols,[...tops],[...hs],oc&&oc.boxShadow])}
  for(const e of document.querySelectorAll('.tabbar button')){if(parseFloat(getComputedStyle(e).borderTopWidth)>0)out.tab.push(e.textContent.trim())}
  for(const p of document.querySelectorAll('#screen .cl-panel')){const c=getComputedStyle(p);const r=ratio(c.borderTopColor,bg(p.parentElement));if(r<3||parseFloat(c.borderTopWidth)<1)out.tileEdge.push(['panel',p.dataset.clTools,+r.toFixed(2),c.borderTopWidth])}

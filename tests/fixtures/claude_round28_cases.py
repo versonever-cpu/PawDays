@@ -7,6 +7,17 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 28 — edit features/claude-round28.js */';_end='/* END GENERATED CLAUDE ROUND 28 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round28.js').read_text().rstrip()
@@ -71,7 +82,7 @@ with tempfile.TemporaryDirectory() as td:
             def shop_chip(v): M.locator(f'.r17-chip:has(input[name=r21_shop][value="{v}"]) span').first.click()
 
             A=add_pet('假資料麻糬',True);B=add_pet('假資料可樂');switch(A)
-            def tab(t): state("close()");page.locator(f'[data-tab={t}]').first.click()
+            def tab(t): state("close()");pd_nav(page,t)
             # ---- A. five rows, the rest folded ----
             state("""(()=>{const p=currentPet(),t=localDate();for(let i=0;i<8;i++){
              meta.state.walk_sessions.push({id:'w-r28-'+i,pet_id:p.id,started_at:new Date(Date.now()-i*86400000-3600000).toISOString(),ended_at:new Date(Date.now()-i*86400000).toISOString(),duration_seconds:1800,activity_type:'walk',entry_mode:'manual',note:'假資料散步'+i});
@@ -164,9 +175,9 @@ with tempfile.TemporaryDirectory() as td:
             reached=set();opened=0;dead=[]
             SW=".modal [data-r26-switch] [data-action],.modal [data-r18-miles-switch] [data-action],.modal [data-r18-calc-switch] [data-action],.modal [data-r26-week][data-action],.modal [data-pd-wtools] [data-action^=r17]"  # 11/24 20:10: the weight sheet's tools row leads to 抱著秤量, whose switch leads to 目標
             for tb in ['home','health','walk','diary','fund']:
-                shut();p2.locator(f'.tabbar [data-tab={tb}]').click();acts=p2.eval_on_selector_all('#screen [data-cl-tile][data-action],#screen [data-r18-panel] [data-action]','e=>[...new Set(e.map(x=>x.dataset.action))]')
+                shut();pd_nav(p2,tb);acts=p2.eval_on_selector_all('#screen [data-cl-tile][data-action],#screen [data-r18-panel] [data-action]','e=>[...new Set(e.map(x=>x.dataset.action))]')
                 for a in acts:
-                    shut();p2.locator(f'.tabbar [data-tab={tb}]').click();el=p2.locator(f'#screen [data-action="{a}"]').first
+                    shut();pd_nav(p2,tb);el=p2.locator(f'#screen [data-action="{a}"]').first
                     if not el.is_visible(): continue
                     el.click();p2.wait_for_timeout(120);reached.add(a)
                     if p2.locator('.modal').count():
@@ -181,6 +192,9 @@ with tempfile.TemporaryDirectory() as td:
                 shut();p2.locator('#screen [data-action=r17Tools]').click();p2.locator(f'.modal .r17-tile[data-action={a}]').click();p2.wait_for_timeout(120);reached.add(a)
                 for s2 in p2.eval_on_selector_all(SW,'e=>e.map(x=>x.dataset.action)'):
                     if s2 not in reached: p2.locator(f'.modal [data-action="{s2}"]').first.click();p2.wait_for_timeout(120);reached.add(s2)
+            for tb,sel in [('calendar','#screen [data-pd-cal-moods] [data-action=r17Moods]'),('home','#screen [data-pd-notes] [data-action=r18Notes]')]:  # 11/24 D: moved out of the tool tiles
+                shut();pd_nav(p2,tb);p2.locator(sel).first.click();p2.wait_for_timeout(120)
+                if p2.locator('.modal').count(): reached.add(sel.split('=')[-1].rstrip(']'));opened+=1
             ALL=['r17Breath','r17Episode','r17Heat','r17Miles','r17Hold','r17OnDay','r17Recap','r17Moods','r17Contacts','r17Trip','r17Tricks','r17Pins','r17Goal','r17Target',
                  'r18Notes','r18Wish','r18Likes','r18Sizes','r18Places','r18Pals','r18Exps','r18Ideas','r18Timer','r18Costs','r18Units','r18Days','r18Search','r18Port','r24Routes','r22Claims','r26Cal','r28Story',
                  'insightGoal','insightWeight','insightActivityWeeks','insightActivityHours','insightFundYear','insightFundTop','insightBudget','supplyOpen','vetSummary','careHandoff']

@@ -5,6 +5,17 @@ from playwright.sync_api import expect,sync_playwright
 from fixtures.document_browser_cases import document_test_page
 from fixtures.tracking_review_cases import seed_tracking
 
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
+
 def run_lab_reports_cases(pw,root):
     root=Path(root)
     with document_test_page(pw,root) as (p,site):
@@ -148,7 +159,7 @@ def run_lab_reports_cases(pw,root):
                 for pet in ['wb-a','wb-b']:
                     p.evaluate('id=>{meta.currentPet=id;render()}',pet)
                     for tab in ['home','diary','health','walk','fund']:
-                        p.locator(f'.tabbar [data-tab={tab}]').click();assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1');p.screenshot(path=str(out/f'r07-{browser}-{pet}-{mode}-{tab}.png'),full_page=True)
+                        pd_nav(p,tab);assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1');p.screenshot(path=str(out/f'r07-{browser}-{pet}-{mode}-{tab}.png'),full_page=True)
             (out/f'r07-{browser}-controls.json').write_text(json.dumps(p.evaluate('__lrOps'),ensure_ascii=False,indent=2));(out/f'r07-{browser}-app.sha256').write_text(served_hash+'\n')
         assert not errors,errors
         operations=p.evaluate('__lrOps');assert len([x for x in operations if x['type']=='click'])>65

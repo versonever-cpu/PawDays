@@ -7,6 +7,17 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 29 — edit features/claude-round29.js */';_end='/* END GENERATED CLAUDE ROUND 29 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round29.js').read_text().rstrip()
@@ -78,7 +89,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('#screen [data-action=fcOpen]').click();page.locator('[data-fc-sheet] [data-action=fcDefault]').first.click()
             page.locator('form[data-form=fcDefault] [name=currency]').select_option('USD');page.locator('form[data-form=fcDefault] button[type=submit]').click()
             page.wait_for_function("petCurrency(meta.state.pets.find(p=>p.name==='假資料可樂'))==='USD'");state("close()");switch(A)
-            def tab(t): state("close()");page.locator(f'[data-tab={t}]').first.click()
+            def tab(t): state("close()");pd_nav(page,t)
             def tap(loc):
                 # A real tap at the element's on-screen centre. Playwright's own click maths ignores CSS zoom (used by 文字大小),
                 # so this also proves that what the owner taps is what gets hit.
@@ -241,11 +252,11 @@ with tempfile.TemporaryDirectory() as td:
             def shut3(): p3.evaluate("()=>{for(let i=0;i<5&&document.querySelector('.modal');i++)document.querySelector('.modal [data-action=close]')?.click()}");p3.wait_for_timeout(40)
             wide=[];sheets=0;dates=0;shortcut=0
             for tb in ['home','health','walk','diary','fund']:
-                shut3();p3.locator(f'.tabbar [data-tab={tb}]').click();p3.wait_for_timeout(80)
+                shut3();pd_nav(p3,tb);p3.wait_for_timeout(80)
                 ok(p3.evaluate("document.documentElement.scrollWidth<=390&&document.querySelector('.body-area').scrollWidth<=document.querySelector('.body-area').clientWidth+1"),f'L2 125 %: {tb} page has no sideways scroll')
                 acts=p3.eval_on_selector_all('#screen [data-cl-tile][data-action],#screen [data-r18-panel] [data-action]','e=>[...new Set(e.map(x=>x.dataset.action))]')
                 for a in acts:
-                    shut3();p3.locator(f'.tabbar [data-tab={tb}]').click()
+                    shut3();pd_nav(p3,tb)
                     if not p3.evaluate(f"!!document.querySelector('#screen [data-action=\"{a}\"]')?.offsetParent"): continue
                     p3.evaluate(f"document.querySelector('#screen [data-action=\"{a}\"]').click()");p3.wait_for_timeout(120)
                     if p3.locator('.modal').count():

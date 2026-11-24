@@ -5,6 +5,17 @@ from playwright.sync_api import expect
 from fixtures.document_browser_cases import document_test_page
 from fixtures.tracking_review_cases import seed_tracking
 
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
+
 def run_visit_agenda_cases(pw,root):
     root=Path(root)
     with document_test_page(pw,root) as (p,site):
@@ -73,7 +84,7 @@ def run_visit_agenda_cases(pw,root):
             for mode in ['light','dark']:
                 p.evaluate("x=>{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:x,accent:'forest',surface:'soft'}));applyAppearance()}",mode);p.set_viewport_size({'width':390,'height':844});p.locator('.modal').evaluate('n=>n.scrollTop=0');p.screenshot(path=str(out/f'cc5-{browser}-390-{mode}-editor.png'),full_page=True);p.locator('.modal [data-action=close]').click()
                 for tab in ['home','diary','health','walk','fund']:
-                    p.locator(f'.tabbar [data-tab={tab}]').click();assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1');p.screenshot(path=str(out/f'cc5-{browser}-390-{mode}-{tab}.png'),full_page=True)
+                    pd_nav(p,tab);assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1');p.screenshot(path=str(out/f'cc5-{browser}-390-{mode}-{tab}.png'),full_page=True)
                 p.locator('.tabbar [data-tab=health]').click();p.locator('[data-action=visitAgendaOpen]').click();click('edit')
         assert p.evaluate('currentPet().profile_details.keep_domain')=={'zero':0,'flag':False}
         p.evaluate("()=>{close();meta.currentPet='wb-a';meta.tab='health';render()}");p.locator('[data-action=visitAgendaOpen]').click();click('new');field('reason').fill('Discarded test draft');p.locator('.modal [data-action=close]').click();click('discard-leave');expect(pane).to_have_count(0);p.locator('[data-action=visitAgendaOpen]').click();click('new');field('reason').fill('Stale draft');before=p.evaluate('JSON.stringify(meta.state.pets)');p.evaluate("()=>{meta.currentPet='wb-b';render()}");expect(pane).to_have_count(0);assert p.evaluate('JSON.stringify(meta.state.pets)')==before

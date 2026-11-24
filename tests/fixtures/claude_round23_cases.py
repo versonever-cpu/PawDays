@@ -7,6 +7,17 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 23 — edit features/claude-round23.js */';_end='/* END GENERATED CLAUDE ROUND 23 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round23.js').read_text().rstrip()
@@ -83,10 +94,10 @@ with tempfile.TemporaryDirectory() as td:
                 return state("""(()=>{const bad=[];document.querySelectorAll('.modal button[type=submit]').forEach(s=>{[...s.parentElement.children].filter(b=>b.tagName==='BUTTON'&&b.type!=='submit'&&r21IsBack(b)).forEach(b=>{if(s.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)bad.push(s.textContent)})});return bad})()""")
             def tool(a):
                 if a in R26_VIA:
-                    lead,tab=R26_VIA[a];state("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
-                state("close()");page.locator('[data-tab=walk]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
+                    lead,tab=R26_VIA[a];state("close()");pd_nav(page,tab);page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
+                state("close()");pd_nav(page,'walk');page.locator(f'#screen :is([data-r18-panel],[data-pd-cal-moods],[data-pd-notes]) [data-action={a}]').click()
             # A1 edit buttons retain their names and show the current line icon.
-            page.locator('[data-tab=walk]').first.click()
+            pd_nav(page,'walk')
             ic=page.locator('#screen [data-r23-icon].pd-edit').first
             ic.wait_for()
             has_mask=ic.evaluate("""button=>{
@@ -156,8 +167,8 @@ with tempfile.TemporaryDirectory() as td:
             # F11 copy
             act('r23Copy',sit);c=clip();ok(c.startswith('假資料麻糬 的訓練：坐下') and '口令：坐' and '獎勵：假資料雞肉乾' in c and '連續 5 天' in c,'F11 copied: '+c)
             # F06 Activity line, off by default
-            act('r23Back');ok(not M.locator('[data-r23-show]').is_checked(),'F06 Activity line off by default');state("close()");page.locator('[data-tab=walk]').first.click();ok(page.locator('#screen [data-r23-today]').count()==0,'F06 nothing on Activity while off')
-            tool('r17Tricks');M.locator('[data-r23-show]').check();page.wait_for_function("r17Read().pets[meta.currentPet].r23Show===true");state("close()");page.locator('[data-tab=walk]').first.click()
+            act('r23Back');ok(not M.locator('[data-r23-show]').is_checked(),'F06 Activity line off by default');state("close()");pd_nav(page,'walk');ok(page.locator('#screen [data-r23-today]').count()==0,'F06 nothing on Activity while off')
+            tool('r17Tricks');M.locator('[data-r23-show]').check();page.wait_for_function("r17Read().pets[meta.currentPet].r23Show===true");state("close()");pd_nav(page,'walk')
             ok('坐下' in page.locator('#screen [data-r23-today]').inner_text(),'F06 Activity shows today’s cue (already practised): '+page.locator('#screen [data-r23-today]').inner_text())
             # F12 pause, F08 days since, F13 sort, F15 week summary
             tool('r17Tricks');act('r23Plan',spin);pf('paused').check();submit('r23Plan');toast('已儲存計畫');act('r23Back')
@@ -172,9 +183,9 @@ with tempfile.TemporaryDirectory() as td:
             # reload, pet switch, five pages and currency
             page.reload();page.wait_for_function("meta.state.pets.length===2");ok(len(state(f"r17Read().pets[meta.currentPet].tricks.find(x=>x.id==='{sit}').plan.log"))==5,'plan survives reload')
             switch(B);tool('r17Tricks');ok(M.locator('[data-r17-trick]').count()==0 and '本週練習 0 次' in M.locator('[data-r23-week]').inner_text(),'pet B has none of pet A’s cues')
-            state("close()");page.locator('[data-tab=walk]').first.click();ok(page.locator('#screen [data-r23-today]').count()==0,'pet B Activity has no today line')
+            state("close()");pd_nav(page,'walk');ok(page.locator('#screen [data-r23-today]').count()==0,'pet B Activity has no today line')
             for tab in ['home','diary','health','walk','fund']:
-                state("close()");page.locator(f'[data-tab={tab}]').first.click();sc=page.locator('#screen').inner_text()
+                state("close()");pd_nav(page,tab);sc=page.locator('#screen').inner_text()
                 ok(not any(m in sc for m in ['假資料麻糬存入','假資料：麻糬練坐下','假資料不能吃雞肉']),f'pet B {tab} page shows nothing of pet A')
             ok('US$' in sc and 'NT$' not in sc,'pet B Fund page only US$');switch(A)
             # English
@@ -193,7 +204,7 @@ with tempfile.TemporaryDirectory() as td:
                 if SHOTS: page.screenshot(path=str(Path(SHOTS)/f'r23-dark-{name}.png'),full_page=True)
             state("close()");page.locator('[data-tab=home]').first.click()
             if SHOTS: page.screenshot(path=str(Path(SHOTS)/'r23-dark-home.png'))
-            page.locator('[data-tab=walk]').first.click()
+            pd_nav(page,'walk')
             if SHOTS: page.screenshot(path=str(Path(SHOTS)/'r23-dark-walk.png'),full_page=True)
             ok(errors==[],'no page errors or dialogs: '+'; '.join(errors)[:300])
             browser.close()

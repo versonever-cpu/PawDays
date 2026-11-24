@@ -17724,6 +17724,7 @@ function pdLayout(){const s=document.querySelector('#screen');if(!s)return;
      and the care toolbox follows the profile card instead of sitting above the heading */
   if(s.querySelector(':scope>.memorial-home')){const mc=s.querySelector(':scope>[data-mc-home]'),r17=s.querySelector(':scope>[data-r17-home]'),hero=s.querySelector(':scope>.pet-overview');
    if(mc)mc.style.display='none';if(r17&&hero&&hero.nextElementSibling!==r17)hero.after(r17)}
+  try{pdHomeNotes(s)}catch(e){/* layout only */}
   pdHomeTidy(s);
   /* only where the app itself shows 今天的摘要 (memorial mode hides it) */
   if(sum)pdGroup(s,'home-today',uiCopy('今天的摘要','Today'),[s.querySelector(':scope>[data-mc-home]'),s.querySelector(':scope>[data-r17-home]'),s.querySelector(':scope>.home-tools')]);
@@ -18022,9 +18023,10 @@ function pdHomeReset(){pdHomeSave(pdHsDefault());render();const m=document.query
 /* when the summary block is hidden its tools stay one tap away in 設定 */
 const PD_ACCT_TOOLS=[['mcNext','📅','近期待辦','Coming up'],['mcTodayLog','🕒','今天做了什麼','Today’s log'],['mcAllPets','🐾','所有毛孩','All pets'],['r17Tools','🧰','照護工具箱','Care toolbox'],['insightOverview','📋','紀錄總覽','Records overview']];
 function pdAcctTools(m,ap){if(m.querySelector('[data-pd-acct-tools]')||pdHomePrefs().show.summary||!currentPet())return;
- const w=pdEl('div','pd-acct-tools');w.dataset.pdAcctTools='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('工具與總覽','Tools and overview'));
- w.innerHTML='<h4>'+esc(pdT('工具與總覽','Tools and overview'))+'</h4>'+PD_ACCT_TOOLS.map(([a,ic,z,en])=>'<button type="button" class="'+esc(ap.className)+'" data-action="'+a+'"><span class="cl-ic" aria-hidden="true">'+ic+'</span>'+esc(pdT(z,en))+'</button>').join('');
- const hl=m.querySelector('[data-pd-home-layout]')||ap;hl.after(w)}
+ const w=pdEl('div','cl-panel fi-panel pd-acct-tools');w.dataset.pdAcctTools='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('工具與總覽','Tools and overview'));
+ /* its own tile panel under the display tiles (11/24 D: it used to sit inside that grid as one squeezed cell) */
+ w.innerHTML='<div class="cl-panel-title">'+esc(pdT('工具與總覽','Tools and overview'))+'</div><div class="cl-tools">'+PD_ACCT_TOOLS.map(([a,ic,z,en])=>'<button type="button" class="'+esc(ap.className)+'" data-action="'+a+'"><span class="cl-ic" aria-hidden="true">'+ic+'</span>'+esc(pdT(z,en))+'</button>').join('')+'</div>';
+ const hl=m.querySelector('[data-pd-home-layout]')||ap;(hl.closest('.cl-panel')||hl).after(w);pdRelay(w.querySelector('.cl-tools'))}
 /* 「＋記一筆」 */
 function pdFabShow(){return pdHomeOn()&&!!document.querySelector('#screen')?.childElementCount&&!document.querySelector('#overlay .modal')&&!document.querySelector('.modal')&&!document.documentElement.hasAttribute('data-pd-typing')}
 /* while a text field on the page has focus (the iPhone keyboard is up) 「＋記一筆」 steps aside and the save notice moves to the top of the visible area */
@@ -18147,7 +18149,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(()=>{
   '.pd-home-order>li{display:flex;align-items:center;justify-content:space-between;gap:'+G+';min-height:48px;padding:2px 8px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}'+
   ':root:root .pd-home-order .pd-hs-sw{flex:1;min-height:'+H+';margin:0;display:flex;align-items:center;gap:'+G+'}.pd-hs-fix{color:var(--muted);font-size:12px}.pd-hs-lock{color:var(--muted)}'+
   '.pd-home-order .home-order-btns{display:flex;gap:6px}:root:root .pd-home-order .mini-button{min-width:'+H+';min-height:'+H+';margin:0}'+
-  '.modal .pd-acct-tools{display:grid;gap:'+G+';margin:'+GR+' 0}.modal .pd-acct-tools h4{margin:0}'+
+  '.modal .pd-acct-tools{margin:'+GR+' 0}'+
   /* 「＋記一筆」: above the tab bar, right */
   ':root:root .pd-fab{position:absolute;z-index:46;right:16px;bottom:calc(var(--pd-tab-h,75px) + 16px);width:56px;height:56px;min-height:56px;margin:0;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--action-bg,var(--green));color:var(--action-ink,#fff);font-size:30px;font-weight:400;line-height:1;box-shadow:0 6px 16px #10251f40,0 1px 3px #10251f33;cursor:pointer;-webkit-tap-highlight-color:transparent}'+
   '.pd-fab[hidden]{display:none!important}.pd-fab:active{transform:scale(.96)}.pd-fab:focus-visible{outline:3px solid var(--green);outline-offset:3px}'+
@@ -18223,5 +18225,92 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-act=v
   '@media (prefers-reduced-motion:reduce){:root:root .pd-fab,:root:root[data-pd-fab-tuck] .pd-fab{transition:none}}'+
   '.modal .pd-vet-png{margin-top:var(--pd-gap,8px)!important}.modal .pd-vet-png .pd-ic{margin-right:6px}'+
   '.modal .pd-vet-note{margin:var(--pd-gap,8px) 0 0}';
+ document.head.append(s)})();
+/* owner 11/24 20:10 D (accepted plan 0a56942): bottom nav is 首頁／健康／回憶·活動／基金／設定. 回憶 and 活動 share one tab with a
+   「回憶｜活動」 switch that remembers the last side; 我的帳號 becomes the 設定 tab. The app's own tab values (diary, gallery, calendar,
+   walk, account) are unchanged, so every existing path still lands where it did. Nothing is deleted: moved buttons keep their
+   data-action. */
+function pdMergedTabs(){return ['diary','gallery','calendar','walk']}
+function pdSideKey(){return 'pawdays-merged-side:'+b11Scope()}
+function pdSide(){return b11Read(pdSideKey(),null)==='walk'?'walk':'diary'}
+function pdSettingsOpen(){return [...document.querySelectorAll('.modal')].some(m=>m.querySelector(':scope>[data-settings-group]'))}
+function pdNav(){const bar=document.querySelector('.tabbar');if(!bar)return;
+ const q=t=>bar.querySelector(':scope>[data-tab='+t+']'),home=q('home'),health=q('health'),diary=q('diary'),walk=q('walk'),fund=q('fund'),acc=document.getElementById('account-btn');
+ if(!home||!health||!diary||!walk||!fund)return;
+ if(acc&&acc.parentElement!==bar){const mode=acc.textContent;acc.dataset.pdMode=mode;acc.dataset.noTranslate='';acc.classList.remove('account-ctl');acc.classList.add('pd-set-tab');
+  /* render() writes the cloud/local label here every time; keep it as data (the mode banner already says it) and keep the tab label */
+  Object.defineProperty(acc,'textContent',{configurable:true,get(){return this.dataset.pdMode||''},set(v){this.dataset.pdMode=v}});
+  acc.innerHTML='<span aria-hidden="true">⚙︎</span><small></small>';bar.append(acc)}
+ const want=[home,health,diary,fund,acc,walk].filter(Boolean);want.forEach((n,i)=>{if(bar.children[i]!==n)bar.insertBefore(n,bar.children[i]||null)});
+ if(!walk.hidden){walk.hidden=true;walk.setAttribute('aria-hidden','true');walk.tabIndex=-1}
+ const lab=(b,zh,en)=>{const sm=b?.querySelector('small'),t=pdT(zh,en);if(sm&&sm.textContent!==t)sm.textContent=t};
+ lab(diary,'回憶·活動','Memories & Activity');if(acc){lab(acc,'設定','Settings');const a=pdT('設定','Settings');if(acc.getAttribute('aria-label')!==a)acc.setAttribute('aria-label',a)}
+ diary.dataset.noTranslate='';
+ const merged=pdMergedTabs().includes(meta.tab),setOpen=acc&&pdSettingsOpen(),on=setOpen?acc:merged?diary:q(meta.tab);
+ for(const b of [home,health,diary,fund,acc,walk].filter(Boolean)){const s=b===on;if(b.classList.contains('selected')!==s)b.classList.toggle('selected',s);
+  if(s&&b.getAttribute('aria-current')!=='page')b.setAttribute('aria-current','page');else if(!s&&b.hasAttribute('aria-current'))b.removeAttribute('aria-current')}
+ if(merged){const v=meta.tab==='walk'?'walk':'diary';if(b11Read(pdSideKey(),null)!==v)b11Write(pdSideKey(),v)}}
+/* the 回憶·活動 tab opens the side used last; tapping it again while on that tab stays on the same side and goes to the top */
+document.addEventListener('click',e=>{const b=e.target.closest?.('.tabbar>[data-tab=diary]');if(!b)return;
+ const go=meta.tab==='walk'?'walk':pdMergedTabs().includes(meta.tab)?null:pdSide();
+ if(go==='walk'){e.preventDefault();e.stopImmediatePropagation();document.querySelector('.tabbar>[data-tab=walk]')?.click()}},true);
+function pdRelay(box){const tiles=[...box.querySelectorAll(':scope>.cl-tile,:scope>button')].filter(b=>!b.hidden);if(!tiles.length)return;
+ box.classList.add('pd-relaid');box.dataset.n=String(tiles.length);let i=0;for(const per of pdRows(tiles.length))for(let k=0;k<per;k++){const t=tiles[i++];const v='span '+(6/per);if(t.style.gridColumn!==v)t.style.gridColumn=v}}
+const PD_MORE_OPEN=new Set();
+function pdMore(s,side){const p=s.querySelector(':scope>[data-r18-panel]');if(!p||p.closest('.pd-more'))return;
+ const d=pdEl('details','pd-more');d.dataset.pdMore=side;d.open=PD_MORE_OPEN.has(side);
+ const sm=pdEl('summary','pd-more-sum');sm.textContent=pdT('更多工具','More tools');d.append(sm);p.before(d);d.append(p);
+ d.addEventListener('toggle',()=>{if(d.open)PD_MORE_OPEN.add(side);else PD_MORE_OPEN.delete(side)})}
+function pdMergedPage(s){if(!pdMergedTabs().includes(meta.tab))return;const head=s.querySelector(':scope>.heading');
+ if(head&&!s.querySelector(':scope>.pd-side')){const w=pdEl('div','segmented pd-side');w.setAttribute('role','group');w.setAttribute('aria-label',pdT('回憶或活動','Memories or activity'));
+  const side=meta.tab==='walk'?'walk':'diary';
+  for(const [k,zh,en] of [['diary','回憶','Memories'],['walk','活動','Activity']]){const b=pdEl('button');b.type='button';b.dataset.tab=k;b.dataset.pdSide=k;b.dataset.noTranslate='';b.textContent=pdT(zh,en);b.setAttribute('aria-pressed',String(k===side));w.append(b)}
+  head.after(w)}
+ if(meta.tab==='diary'){
+  const find=s.querySelector(':scope>[data-action=recordSearch],:scope>.pd-pair>[data-action=recordSearch]');
+  if(find&&head&&find.parentElement!==head){const lbl=find.textContent.replace(/^[^\p{L}]+/u,'').trim()||pdT('搜尋所有紀錄','Search all records');find.className='pd-head-search';find.setAttribute('aria-label',lbl);find.title=lbl;find.innerHTML='<span aria-hidden="true">⌕</span>';head.classList.add('pd-head-has');head.append(find)}
+  s.querySelector(':scope>.pd-pair')?.replaceWith(...s.querySelector(':scope>.pd-pair').children);
+  s.querySelectorAll(':scope>section').forEach(x=>{if(x.querySelector('[data-action=anniversaryToggle]'))x.remove()});
+  const p=s.querySelector(':scope>[data-r18-panel]');if(p){p.querySelector('[data-action=r17Moods]')?.remove();p.querySelector('[data-action=r18Notes]')?.remove();const box=p.querySelector('.cl-tools');if(box)pdRelay(box)}
+  pdMore(s,'diary')}
+ if(meta.tab==='calendar'&&!s.querySelector('[data-pd-cal-moods]')){const nav=s.querySelector(':scope>.memory-nav');
+  if(nav){const w=pdEl('div','pd-cal-tools');w.dataset.pdCalMoods='';const b=pdEl('button','button outline wide');b.type='button';b.dataset.action='r17Moods';b.textContent='😊 '+pdT('心情月曆','Mood calendar');w.append(b);nav.after(w)}}
+ if(meta.tab==='walk'){
+  const p=s.querySelector(':scope>[data-r18-panel]');if(p){p.querySelector('[data-action=r18Timer]')?.remove();const box=p.querySelector('.cl-tools');if(box)pdRelay(box)}
+  pdMore(s,'walk');
+  const ip=s.querySelector(':scope>.insight-panel');if(ip&&!s.querySelector(':scope>.pd-stats')){const c=pdEl('section','cl-panel pd-stats');c.dataset.pdStats='';c.setAttribute('aria-label',pdT('活動統計','Activity stats'));
+   const t=pdEl('div','cl-panel-title');t.textContent=pdT('活動統計','Activity stats');ip.before(c);c.append(t,ip);
+   const g=s.querySelector(':scope>.grid2');if(g)c.append(g);const per=s.querySelector('[data-action=activityPeriod]');if(per){per.classList.add('pd-stats-link');c.append(per)}}}}
+/* 照護計時 now sits on the health page next to 呼吸與計時 */
+function pdHealthTimer(s){if(meta.tab!=='health')return;const br=s.querySelector('[data-r18-panel] [data-action=r17Breath]');if(!br)return;
+ if(!s.querySelector('[data-r18-panel] [data-action=r18Timer]')){const b=pdEl('button','button outline cl-tile');b.type='button';b.dataset.clTile='';b.dataset.action='r18Timer';b.innerHTML='<span class="cl-ic" aria-hidden="true">⏲️</span>'+esc(pdT('照護計時','Care timer'));br.after(b)}
+ pdRelay(br.parentElement)}
+/* 記事本 joins the home 備忘／重要提醒 strip (above the pet card) */
+function pdHomeNotes(s){if(meta.tab!=='home'||!s.querySelector(':scope>.pet-overview')&&!s.querySelector(':scope>.pd-home-off>.pet-overview'))return;
+ if(s.querySelector('[data-pd-notes]'))return;const w=pdEl('div','pd-notes-row');w.dataset.pdNotes='';w.dataset.pdBlk='pins';
+ const b=pdEl('button','mini-link');b.type='button';b.dataset.action='r18Notes';b.textContent='📝 '+pdT('記事本與備忘','Notes & memos');w.append(b);
+ const pet=s.querySelector(':scope>.pet-overview');(pet||s.firstChild)?.before?.(w)}
+/* 設定: 紀念日倒數與提醒 and 記事本 live here now */
+function pdSettingsExtras(m){if(!m.querySelector(':scope>[data-settings-group]'))return;const first=m.querySelectorAll(':scope>[data-settings-group]')[1];if(!first)return;
+ let a=m.querySelector('[data-pd-anniv]');if(!a){const h=pdEl('h3','settings-group');h.dataset.settingsGroup='';h.dataset.pdAnnivHead='';h.textContent=pdT('紀念日與記事本','Anniversaries & notes');a=pdEl('div','pd-anniv');a.dataset.pdAnniv='';
+  const n=pdEl('button','button outline wide');n.type='button';n.dataset.action='r18Notes';n.dataset.pdSetNotes='';n.textContent='📝 '+pdT('記事本與備忘','Notes & memos');first.before(h,a,n)}
+ const html=currentPet()?anniversaries():'';if(a.dataset.pdHtml!==html){a.dataset.pdHtml=html;a.innerHTML=html}}
+{let q=false;const run=()=>{q=false;try{pdNav()}catch(e){/* layout only */}const s=document.querySelector('#screen');
+ if(s){try{pdMergedPage(s)}catch(e){/* layout only */}try{pdHealthTimer(s)}catch(e){/* layout only */}}
+ for(const m of document.querySelectorAll('.modal'))try{pdSettingsExtras(m)}catch(e){/* layout only */}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+(()=>{const s=document.createElement('style');s.textContent=
+ ':root .tabbar>[data-tab=walk][hidden]{display:none!important}'+
+ '.pd-side{display:grid;grid-template-columns:1fr 1fr;margin:0 0 var(--pd-gap,12px)}.pd-side>button{min-height:44px}'+
+ '.heading.pd-head-has{position:relative;padding-right:52px}'+
+ '.pd-head-search{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink,#1f2a22) 35%,transparent);background:var(--paper,#fff);color:var(--ink,#1f2a22);font-size:1.25rem;display:grid;place-items:center;cursor:pointer}'+
+ '.pd-more{margin:0 0 var(--pd-gap,12px)}.pd-more>.pd-more-sum{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 4px;font-weight:700;cursor:pointer;list-style:none}'+
+ '.pd-more>.pd-more-sum::-webkit-details-marker{display:none}.pd-more>.pd-more-sum::before{content:"›";display:inline-block;transition:transform .15s}.pd-more[open]>.pd-more-sum::before{transform:rotate(90deg)}'+
+ ':root .cl-tools.pd-relaid{grid-template-columns:repeat(6,minmax(0,1fr))}'+
+ '.pd-cal-tools{margin:0 0 var(--pd-gap,12px)}'+
+ '.pd-stats{margin:0 0 var(--pd-gap,12px)}.pd-stats>.insight-panel{margin:0;border:0;box-shadow:none}.pd-stats>.grid2{margin:8px 12px!important}.pd-stats>.pd-stats-link{display:block;margin:0 12px 12px auto;min-height:44px}'+
+ '.pd-anniv .section-row>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pd-anniv .section-row{justify-content:flex-end}'+
+ '.pd-notes-row{display:flex;justify-content:flex-end;margin:0 0 8px}.pd-notes-row>.mini-link{min-height:44px}'+
+ '@media (prefers-reduced-motion:reduce){.pd-more>.pd-more-sum::before{transition:none}}';
  document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 30 */

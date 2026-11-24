@@ -7,6 +7,17 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 17 — edit features/claude-round17.js */';_end='/* END GENERATED CLAUDE ROUND 17 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round17.js').read_text().rstrip()
@@ -19,8 +30,9 @@ R26_VIA={'r17Target':('r17Hold','health'),'r17Episode':('r17Breath','health'),'r
 R26_HIDDEN=['r17Target','r17Episode','r18Ideas','r17Goal']
 TOOLS=['r17Breath','r17Episode','r17Heat','r17Miles','r17Hold','r17OnDay','r17Recap','r17Moods','r17Contacts','r17Trip','r17Tricks','r17Pins','r17Goal','r17Target']
 # Owner 2026-11-17: tools live on the page they belong to; only the rest stays in the care toolbox.
-PAGES=[('health',['r17Breath','r17Episode','r17Heat','r17Hold','r17Target','r17Contacts','r18Sizes','r18Likes']),('walk',['r17Goal','r17Tricks','r17Trip','r18Pals','r18Ideas','r18Timer']),('diary',['r17Miles','r17OnDay','r17Recap','r17Moods','r18Notes']),('fund',['r18Wish','r18Costs'])]
-PLACE={a:tab for tab,tools in PAGES for a in tools}
+# 11/24 D: 照護計時 moved to the health tools, 心情月曆 into 月曆, 記事本 to the home memo strip
+PAGES=[('health',['r17Breath','r18Timer','r17Episode','r17Heat','r17Hold','r17Target','r17Contacts','r18Sizes','r18Likes']),('walk',['r17Goal','r17Tricks','r17Trip','r18Pals','r18Ideas']),('diary',['r17Miles','r17OnDay','r17Recap']),('fund',['r18Wish','r18Costs'])]
+PLACE={a:tab for tab,tools in PAGES for a in tools};PLACE.update({'r17Moods':'calendar','r18Notes':'home'})
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 passed=0
@@ -53,10 +65,10 @@ with tempfile.TemporaryDirectory() as td:
             act=lambda a,i=None: page.locator(f'.modal [data-action={a}]'+(f'[data-id="{i}"]' if i is not None else '')).first.click()
             def tool(a):
                 if a in R26_VIA:
-                    lead,tab=R26_VIA[a];page.evaluate("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
+                    lead,tab=R26_VIA[a];page.evaluate("close()");pd_nav(page,tab);page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
                 page.evaluate("close()")
                 if a in PLACE:
-                    page.locator(f'[data-tab={PLACE[a]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={a}]').click()
+                    pd_nav(page,PLACE[a]);page.locator(f'#screen :is([data-r18-panel],[data-pd-cal-moods],[data-pd-notes]) [data-action={a}]').click()
                     if a=='r17Hold': page.locator('.modal .pd-wtools [data-action=r17Hold]').click()  # 11/24 20:10: the 體重工具 tile opens the weight sheet; 抱著秤量 sits in its tools row
                 else: page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator(f'.modal .r17-tile[data-action={a}]').click()
             state=lambda expr: page.evaluate(expr)
@@ -97,7 +109,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('[data-tab=home]').first.click()
             ok(page.locator('#screen [data-r17-home] [data-action=r17Tools]').count()==1 and page.locator('#screen [data-r17-home] button').count()==1,'home shows exactly one toolbox button')
             for tab,want in PAGES:
-                page.locator(f'[data-tab={tab}]').first.click()
+                pd_nav(page,tab)
                 additions=['r22Claims'] if tab=='fund' else []
                 ok(page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==[a for a in want if a not in R26_HIDDEN]+additions,f'{tab} page offers its own tools')
             for a in TOOLS:
@@ -286,7 +298,7 @@ with tempfile.TemporaryDirectory() as td:
             pick('goal','__custom');M.locator('[name=goal_custom]').fill('5');submit('r17Goal');ok('之間' in ferr(),'goal under 10 minutes rejected')
             pick('goal','120');submit('r17Goal');page.wait_for_function("r17Read().pets[meta.currentPet].goalMin===120")
             ok('本週活動 45／120 分鐘' in M.inner_text() and '還差 75 分鐘' in M.inner_text(),'goal progress uses this week activity')
-            page.evaluate("close()");page.locator('[data-tab=walk]').first.click()
+            page.evaluate("close()");pd_nav(page,'walk')
             ok('本週活動 45／120 分鐘' in page.locator('#screen [data-r17-goal]').inner_text(),'Activity page shows the goal')
             shot('walk-goal')
             tool('r17Goal');pick('goal','__custom');M.locator('[name=goal_custom]').fill('40');submit('r17Goal');page.wait_for_function("r17Read().pets[meta.currentPet].goalMin===40")
@@ -305,9 +317,9 @@ with tempfile.TemporaryDirectory() as td:
             # Pet switching: nothing of pet A leaks to pet B on the five pages or in the tools.
             switch(B)
             ok(page.locator('#screen [data-r17-home-pins]').count()==0,'pet B Home has no pinned notes')
-            page.locator('[data-tab=diary]').first.click();ok('第一次洗澡' not in page.locator('#screen').inner_text() and '第一次坐高鐵' not in page.locator('#screen').inner_text(),'pet B memories have no pet A milestone')
+            pd_nav(page,'diary');ok('第一次洗澡' not in page.locator('#screen').inner_text() and '第一次坐高鐵' not in page.locator('#screen').inner_text(),'pet B memories have no pet A milestone')
             page.locator('[data-tab=health]').first.click();ok(page.locator('#screen [data-r17-target]').count()==0 and '呼吸次數' not in page.locator('#screen').inner_text(),'pet B Health has no pet A target or records')
-            page.locator('[data-tab=walk]').first.click();ok(page.locator('#screen [data-r17-goal]').count()==0,'pet B Activity has no goal')
+            pd_nav(page,'walk');ok(page.locator('#screen [data-r17-goal]').count()==0,'pet B Activity has no goal')
             page.locator('[data-tab=fund]').first.click();fund=page.locator('#screen').inner_text();ok('US$' in fund and 'NT$' not in fund,'pet B Fund shows only USD')
             tool('r17Recap');ok('+US$25.50' in M.locator('[data-r17-recap]').inner_text() and 'NT$' not in M.inner_text(),'pet B recap is in USD')
             tool('r17OnDay');ok(M.locator('[data-r17-empty]').count()==1,'pet B has no on-this-day entries')

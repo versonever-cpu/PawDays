@@ -10,6 +10,17 @@ from threading import Thread
 import base64, io, json, os, re, shutil, struct, tempfile, zipfile, zlib
 from playwright.sync_api import sync_playwright, expect
 
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
+
 ROOT = Path(__file__).resolve().parents[1]
 TPE = timezone(timedelta(hours=8))
 TODAY = datetime.now(TPE).date()
@@ -115,7 +126,7 @@ with tempfile.TemporaryDirectory() as td:
             assert 'toast' in geo['cls'] and geo['pos'] == 'fixed' and geo['vis'] == 'visible' and geo['bg'] != 'rgba(0, 0, 0, 0)', geo
             assert geo['bottom'] <= geo['tabTop'] and geo['inside'], geo
             page.wait_for_function("getComputedStyle(document.getElementById('toast')).visibility==='hidden'", timeout=6000)
-            assert page.locator('.tabbar [data-tab=walk]').inner_text().strip().endswith('活動')
+            assert page.locator('.tabbar [data-tab=diary]').inner_text().strip().endswith('活動')  # 11/24 D: 回憶·活動
 
             # --- health profile + care notes on the pet ---
             page.locator('[data-action=pets]').first.click()
@@ -306,7 +317,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('[data-action=close]').first.click()
 
             # --- activities: dog defaults to walk; play; manual entry; legacy rows read as walk ---
-            page.locator('.tabbar [data-tab=walk]').click()
+            pd_nav(page,'walk')
             assert page.locator('.segmented .on').inner_text().strip().endswith('散步')
             page.locator('.segmented [data-id=play]').click()
             page.locator('[data-action=walkToggle]').click()
@@ -325,7 +336,7 @@ with tempfile.TemporaryDirectory() as td:
             # a V2.4 row (no activity_type) must still read as a walk
             page.evaluate("""() => {const key='pawdays-v2-guest',d=JSON.parse(localStorage.getItem(key));d.state.walk_sessions.push({id:'legacy-walk',pet_id:d.state.pets[0].id,started_at:'2026-01-01T01:00:00.000Z',ended_at:'2026-01-01T01:10:00.000Z',duration_seconds:600,created_at:'2026-01-01T01:10:00.000Z'});localStorage.setItem(key,JSON.stringify(d))}""")
             page.reload()
-            page.locator('.tabbar [data-tab=walk]').click()
+            pd_nav(page,'walk')
             rows = page.locator('#screen .entry').all_inner_texts()
             assert any('玩耍' in r for r in rows) and any('散步（補登）' in r and '公園一圈' in r for r in rows) and any(r.startswith('🌳') or '散步' in r for r in rows if '2026/1/1' in r), rows
             kinds = sorted((w.get('activity_type'), w.get('entry_mode')) for w in state()['walk_sessions'] if w['id'] != 'legacy-walk')
@@ -354,7 +365,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('form[data-form=pet] [name=name]').fill('咪咪')
             page.locator('form[data-form=pet] [name=species]').select_option('cat')
             page.locator('form[data-form=pet] button:not([type=button])').click()
-            page.locator('.tabbar [data-tab=walk]').click()
+            pd_nav(page,'walk')
             assert page.locator('.segmented .on').inner_text().strip().endswith('玩耍')
             page.locator('.tabbar [data-tab=home]').click()
             page.locator('[data-action=pets]').first.click()

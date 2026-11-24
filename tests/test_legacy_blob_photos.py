@@ -6,6 +6,17 @@ from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -28,7 +39,7 @@ with tempfile.TemporaryDirectory() as td:
    page.locator('[data-action=addPet]').click()
    page.locator('[name=name]').fill('舊照片')
    page.locator('form[data-form=pet] button:not([type=button])').click()
-   page.locator('.tabbar [data-tab=diary]').click()
+   pd_nav(page,'diary')
    page.locator('[data-action=addDiary]').click()
    page.locator('[name=note]').fill('舊版檔案')
    page.locator('form[data-form=diary] button:not([type=button])').click()
@@ -51,7 +62,7 @@ with tempfile.TemporaryDirectory() as td:
     });
    }""")
    page.reload()
-   page.locator('.tabbar [data-tab=diary]').click()
+   pd_nav(page,'diary')
    page.locator('.memory-nav [data-tab=gallery]').click()
    page.wait_for_function('document.querySelector(".gallery-item img")?.naturalWidth===1',timeout=12000)
    assert not errors,errors

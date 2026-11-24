@@ -3,6 +3,17 @@ from pathlib import Path
 import zipfile, json, tempfile, base64, shutil
 from playwright.sync_api import sync_playwright
 
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
+
 ROOT=Path(__file__).resolve().parents[1]
 HTML=(ROOT/'index.html').read_text()
 CSS=(ROOT/'style.css').read_text()
@@ -32,7 +43,7 @@ with sync_playwright() as pw:
  page.locator('form[data-form=petEdit] button[type=submit]').click()
  page.wait_for_timeout(150)
  assert page.locator('.hero h2').inner_text()=='麻糬'
- page.locator('.tabbar [data-tab=diary]').click()
+ pd_nav(page,'diary')
  page.locator('[data-action=addDiary]').click()
  page.locator('[name=note]').fill('今日可愛照片')
  page.locator('[name=photo]').set_input_files({'name':'pet.png','mimeType':'image/png','buffer':IMAGE})

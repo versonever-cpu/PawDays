@@ -134,10 +134,11 @@ with sync_playwright() as pw:
         assert not persistent,(mode,accent,surface,persistent[:5])
         outer=page.evaluate("""()=>{
           const m=PawDaysControlAudit.metrics,b=document.querySelector('#account-btn');
-          return m.contrast(m.toRgb(getComputedStyle(b).borderTopColor),
-            m.toRgb(getComputedStyle(b.closest('.topbar')).backgroundColor));
+          /* 11/24 D: 我的帳號 is now the 設定 tab in the tab bar, so its label is checked against the bar */
+          const bg=[b,b.closest('.tabbar')].map(n=>getComputedStyle(n).backgroundColor).find(c=>c!=='rgba(0, 0, 0, 0)');
+          return m.contrast(m.toRgb(getComputedStyle(b).color),m.toRgb(bg));
         }""")
-        assert outer>=3,(mode,accent,surface,'account edge',outer)
+        assert outer>=4.5,(mode,accent,surface,'settings tab label',outer)
         page.evaluate("handleAction('appearance')")
         close_ratio=page.evaluate("""()=>{
           const m=PawDaysControlAudit.metrics,b=document.querySelector('.modal .close');

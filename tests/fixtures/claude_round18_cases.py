@@ -7,6 +7,17 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+
+def pd_nav(pg,t):
+    """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
+    if t in('diary','walk'):
+        pg.locator('.tabbar [data-tab=diary]').first.click();pg.locator(f'#screen [data-pd-side={t}]').click()
+    elif t in('gallery','calendar'):
+        pd_nav(pg,'diary');pg.locator(f'#screen .memory-nav [data-tab={t}]').click()
+    else: pg.locator(f'.tabbar [data-tab={t}]').first.click()
+    m=pg.locator('#screen details[data-pd-more]')
+    if m.count() and not m.first.evaluate('d=>d.open'): m.first.locator('summary').click()
 ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 18 — edit features/claude-round18.js */';_end='/* END GENERATED CLAUDE ROUND 18 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round18.js').read_text().rstrip()
@@ -19,8 +30,9 @@ R26_VIA={'r17Target':('r17Hold','health'),'r17Episode':('r17Breath','health'),'r
 R26_HIDDEN=['r17Target','r17Episode','r18Ideas','r17Goal']
 TOOLS=['r18Notes','r18Wish','r18Likes','r18Sizes','r18Places','r18Pals','r18Exps','r18Ideas','r18Timer','r18Costs','r18Units','r18Days','r18Search','r18Port']
 # Owner 2026-11-17: tools live on the page they belong to; only the rest stays in the care toolbox. The cleaning log was removed.
-PAGES=[('health',['r17Breath','r17Episode','r17Heat','r17Hold','r17Target','r17Contacts','r18Sizes','r18Likes']),('walk',['r17Goal','r17Tricks','r17Trip','r18Pals','r18Ideas','r18Timer']),('diary',['r17Miles','r17OnDay','r17Recap','r17Moods','r18Notes']),('fund',['r18Wish','r18Costs'])]
-PLACE={a:tab for tab,tools in PAGES for a in tools}
+# 11/24 D: 照護計時 moved to the health tools, 心情月曆 into 月曆, 記事本 to the home memo strip
+PAGES=[('health',['r17Breath','r18Timer','r17Episode','r17Heat','r17Hold','r17Target','r17Contacts','r18Sizes','r18Likes']),('walk',['r17Goal','r17Tricks','r17Trip','r18Pals','r18Ideas']),('diary',['r17Miles','r17OnDay','r17Recap']),('fund',['r18Wish','r18Costs'])]
+PLACE={a:tab for tab,tools in PAGES for a in tools};PLACE.update({'r17Moods':'calendar','r18Notes':'home'})
 BOX=['r17Pins','r18Places','r18Units','r18Search','r18Port']
 VIA={'r18Exps':('r17Miles','[data-r18-miles-switch]'),'r18Days':('r18Units','[data-r18-calc-switch]')}
 BACK={a:('r18Leave' if a in PLACE else 'r17Tools') for a in TOOLS};BACK['r18Exps']='r18Leave'
@@ -57,9 +69,9 @@ with tempfile.TemporaryDirectory() as td:
             act=lambda a,i=None: page.locator(f'.modal [data-action={a}]'+(f'[data-id="{i}"]' if i is not None else '')).first.click()
             def tool(a):
                 if a in R26_VIA:
-                    lead,tab=R26_VIA[a];page.evaluate("close()");page.locator(f'[data-tab={tab}]').first.click();page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
+                    lead,tab=R26_VIA[a];page.evaluate("close()");pd_nav(page,tab);page.locator(f'#screen [data-cl-tile][data-action={lead}]').first.click();page.locator(f'.modal [data-action={a}]').first.click();return
                 page.evaluate("close()");first=VIA[a][0] if a in VIA else a
-                if first in PLACE: page.locator(f'[data-tab={PLACE[first]}]').first.click();page.locator(f'#screen [data-r18-panel] [data-action={first}]').click()
+                if first in PLACE: pd_nav(page,PLACE[first]);page.locator(f'#screen :is([data-r18-panel],[data-pd-cal-moods],[data-pd-notes]) [data-action={first}]').click()
                 else: page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();page.locator(f'.modal .r17-tile[data-action={first}]').click()
                 if a in VIA: page.locator(f'.modal {VIA[a][1]} [data-action={a}]').click()
             def add(kind,text=None,**more):
@@ -126,7 +138,7 @@ with tempfile.TemporaryDirectory() as td:
             ok('假資料麻糬' in M.inner_text(),'toolbox names the current pet')
             shot('toolbox');page.evaluate("close()")
             for tab,want in PAGES:
-                page.locator(f'[data-tab={tab}]').first.click();panel=page.locator('#screen [data-r18-panel]')
+                pd_nav(page,tab);panel=page.locator('#screen [data-r18-panel]')
                 ok(panel.count()==1 and page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==[a for a in want if a not in R26_HIDDEN]+(['r22Claims'] if tab=='fund' else []),f'{tab} page offers its own tools in one panel')
                 geo=page.eval_on_selector_all('#screen [data-r18-panel] .cl-tile','e=>e.map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.height),Math.round(r.right),Math.round(r.top)]})');pr=page.eval_on_selector('#screen [data-r18-panel] .cl-tools','e=>Math.round(e.getBoundingClientRect().right)')
                 ok(min(g[0] for g in geo)>=44 and geo[-1][1]>=pr-2 and page.evaluate('document.documentElement.scrollWidth<=390'),f'{tab} tool tiles are at least 44px tall, fill the last row and fit 390px')
@@ -432,13 +444,13 @@ with tempfile.TemporaryDirectory() as td:
             A_MARKS=['假資料：麻糬今天玩球','假資料：麻糬健康備註','假資料麻糬存入','假資料麻糬飼料','假資料飲水機','假資料不能吃雞肉']
             switch(B)
             for tab in ['home','diary','health','walk','fund']:
-                page.locator(f'[data-tab={tab}]').first.click();txt=page.locator('#screen').inner_text()
+                pd_nav(page,tab);txt=page.locator('#screen').inner_text()
                 ok(not any(m in txt for m in A_MARKS),f'pet B {tab} page shows nothing of pet A')
             ok('US$' in txt and 'NT$' not in txt and 'fake kola deposit' in txt and page.locator('#screen [data-r18-panel=fund] [data-action=r18Wish] .cl-sub').inner_text().strip()=='1 項還沒買','pet B Fund shows only USD, its own deposit and its own wishlist count')
             switch(A)
             seen={}
             for tab in ['home','diary','health','walk','fund']:
-                page.locator(f'[data-tab={tab}]').first.click();seen[tab]=page.locator('#screen').inner_text()
+                pd_nav(page,tab);seen[tab]=page.locator('#screen').inner_text()
                 ok('fake kola deposit' not in seen[tab] and 'Fake fountain' not in seen[tab],f'pet A {tab} page shows nothing of pet B')
             ok('假資料：麻糬今天玩球' in seen['diary'] and '假資料：麻糬健康備註' in seen['health'] and '假資料麻糬存入' in seen['fund'],'pet A records are still on their own pages')
             ok('NT$' in seen['fund'] and 'US$' not in seen['fund'] and page.locator('#screen [data-r18-panel=fund] [data-action=r18Wish] .cl-sub').inner_text().strip()=='2 項還沒買','pet A Fund shows only TWD and its own wishlist count')
@@ -452,7 +464,7 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate(f"handleAction('editPet',{json.dumps(B)})");M.locator('[name=name]').fill('Fake Kola');submit('petEdit');page.wait_for_function("meta.state.pets.some(p=>p.name==='Fake Kola')");switch(B)
             page.locator('[data-tab=home]').first.click();page.locator('#screen [data-action=r17Tools]').click();ok(not cjk.search(M.inner_text()) and M.locator('.r17-tile').count()==len(BOX)+1,'English toolbox has no Chinese');page.evaluate("close()")
             for tab,want in PAGES:
-                page.locator(f'[data-tab={tab}]').first.click();ptxt=page.locator('#screen [data-r18-panel]').inner_text();ok(not cjk.search(ptxt),f'English {tab} tool panel has no Chinese: {ptxt[:40]}')
+                pd_nav(page,tab);ptxt=page.locator('#screen [data-r18-panel]').inner_text();ok(not cjk.search(ptxt),f'English {tab} tool panel has no Chinese: {ptxt[:40]}')
             for a in TOOLS:
                 tool(a);body=M.inner_text()
                 ok(not cjk.search(body),f'English {a} sheet has no Chinese: '+''.join(cjk.findall(body))[:20])
