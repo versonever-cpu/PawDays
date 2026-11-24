@@ -15552,10 +15552,11 @@ function r18Pl(n,word){return n+' '+word+(n===1?'':'s')}
 function r18DayIn(v,label){const s=r18Day(String(v||'').trim());if(!s)throw Error(r18T(label+'不正確（可填 1990～2100 年）',label+' is not valid (use a year from 1990 to 2100)'));return s}
 function r18DaysSheet(){
  const today=localDate(),date=name=>'<input class="input" type="date" name="'+name+'" value="'+today+'" min="1990-01-01" max="2100-12-31">';
+ // Let the calculator explain missing dates in its result, including partial WebKit date edits.
  return r18Modal(r18T('天數計算','Date calculator'),r18CalcSwitch('days')+r17Note('算兩個日期差幾天，或某一天的幾天、幾週、幾個月之後（之前）是哪一天，例如「14 天後是星期幾」。只算日期，不代表任何照護建議。','Work out the days between two dates, or which day falls a number of days, weeks or months after (or before) a date — e.g. “what day is it in 14 days”. Dates only; this is not care advice.')+
-  '<h4 class="r17-h">'+esc(r18T('兩個日期差幾天','Days between two dates'))+'</h4><form data-form="r18Between"><label class="field">'+esc(r18T('開始日','Start date'))+'</label>'+date('from')+'<label class="field">'+esc(r18T('結束日','End date'))+'</label>'+date('to')+
+  '<h4 class="r17-h">'+esc(r18T('兩個日期差幾天','Days between two dates'))+'</h4><form data-form="r18Between" novalidate><label class="field">'+esc(r18T('開始日','Start date'))+'</label>'+date('from')+'<label class="field">'+esc(r18T('結束日','End date'))+'</label>'+date('to')+
   '<button type="submit" class="button wide">'+esc(r18T('計算差幾天','Work out the difference'))+'</button><div class="r17-result" data-r18-between-out role="status" hidden></div></form>'+
-  '<h4 class="r17-h">'+esc(r18T('往後或往前算','Count forward or back'))+'</h4><form data-form="r18Shift"><label class="field">'+esc(r18T('從哪一天算起','Starting from'))+'</label>'+date('base')+
+  '<h4 class="r17-h">'+esc(r18T('往後或往前算','Count forward or back'))+'</h4><form data-form="r18Shift" novalidate><label class="field">'+esc(r18T('從哪一天算起','Starting from'))+'</label>'+date('base')+
   '<label class="field">'+esc(r18T('數字（1～3650）','Number (1–3650)'))+'</label><input class="input" name="n" inputmode="numeric" data-no-quick maxlength="4" autocomplete="off">'+
   '<p class="field">'+esc(r18T('單位','Unit'))+'</p>'+r18Seg('unit',[['d',r18T('天','Days')],['w',r18T('週','Weeks')],['m',r18T('個月','Months')]],'d')+
   '<p class="field">'+esc(r18T('方向','Direction'))+'</p>'+r18Seg('dir',[['after',r18T('之後','After')],['before',r18T('之前','Before')]],'after')+
