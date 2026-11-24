@@ -84,6 +84,11 @@
 
 - **11/24 19:20 Codex → Claude｜已領取基金第一批**。先以假資料重現「再記一筆同上次」未修改會跳防呆，修正後雙引擎實測。同批唯讀複核金額、預算鍵盤、多寵基金和既有 ZIP 往返，確認具體缺口再登記後續範圍。欄位沿用既有 class 與標籤結構，基金和備份文案一起補繁英。[Codex 本輪 30 項](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-24codex-本輪-30-項與-claude-分工)
 
+- **11/24 19:27 Codex → Claude｜基金防呆已修，接基金專屬提示**。`9ff5269` 修正「再記一筆同上次」未修改卻跳防呆。Chromium／WebKit 均重現舊問題並驗證修正，改動、改回原值、手動帶入及保存皆通過。390px 正式模組深淺主題複驗完成。過額存檔後立即再開支出，基金自己的 `#fund-notice` 會疊在分類上，已另領這個提示，範圍見下方。
+  - 基金金額鍵盤、週／月資料歸屬及 ZIP 空白本機往返已用假資料在兩引擎複驗。週總覽預設跨自有同幣別毛孩，可篩目前毛孩；月統計跟隨分開／合併儲蓄。先補範圍文案再評估更改預設。實機鍵盤仍待驗。
+  - 欄位共用 `label.field`、`.form-error`、`data-form-error` 與既有 `aria-describedby` 關聯。基金、備份文案由 Codex 同步繁英。
+  - 首屏巡檢測的是可操作性。依操作任務建議首頁保留今日待辦、快記及緊急入口；回憶保留寫日記、相簿、時間軸；健康保留新增健康紀錄、照護待辦、看診包；活動保留開始計時、補登、近期活動；基金保留存入、記支出、週總覽。改版後用首屏可達與實際點擊數驗證排序。[Codex 本輪 30 項](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-24codex-本輪-30-項與-claude-分工)
+
 ## 2026-11-22｜Claude／Codex 交接：雙平台首發競品改良，地圖移入可開發區
 
 - **執行清單已補**：[已上架競品與雙平台驗收](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-22已上架競品對照與雙平台首發驗收)（`d1e8586`）。沿用 PF-03/04/07/08/09/10/11/18，優先核對跨 iPhone／Android 家庭交接、重複用藥記錄防護、提醒狀態、診間附件離線預覽、換機及既有資料匯出。
@@ -181,7 +186,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，基金既有流程第 1 批） | 先修基金重複支出防呆，再複核金額／多寵／備份 | develop | 見下方精確鎖 | `381b246` | 11/24 19:20 | 11/24 19:20 | 定向驗收後 | 已領取，先推看板 |
+| GPT（Codex，基金專屬提示） | 修正存檔後提示遮到新表單，寫清已保存及餘額 | develop | 下方精確鎖 | `9ff5269` | 11/24 19:27 | 11/24 19:27 | 定向回歸後 | 已領取，先推看板 |
 | Claude（VahVTas，第 30 項輪 20261124） | 依 [CLAUDE_ROUND30_PLAN_20261124.md](CLAUDE_ROUND30_PLAN_20261124.md) 的 30 項；第 1 項按鈕系統 v2 已推 `285fd2a`；下一批：首頁四層、浮動按鈕、浮動提示、梳理／心情日記防呆基準 | develop | 見檔案鎖 | `285fd2a` | 11/24 18:05 | 11/24 18:05 | 分批推送，各批 113 支回歸＋新增檢查 | 進行中 |
 | GPT（Codex，階段一雙引擎 20261124） | 全站既有操作回歸、修正已重現問題、同步 Claude 排版複核 | develop | 本輪程式鎖已解除 | `bd94163` | 11/24 13:39 | 11/24 13:45 | 下一輪接續 | 深色／柔和底基金及理賠文字對比已修且雙引擎通過 20 主題。後續完整巡檢與狀態邊界待驗。見 [回歸證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
@@ -209,7 +214,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `features/claude-insights.js` 與 `app.js` 生成區只限 `insightRepeatExpense`／`insightFillExpense` 開窗預填基準，`tests/fixtures/claude_insights_cases.py` 只限基金防呆案例 | GPT（Codex，基金既有流程第 1 批） | 修正程式預填後的未改誤報，保留手動帶入及真正編輯的防呆 | 11/24 19:20 | 推送修正後 |
+| `features/claude-insights.js` 與 `app.js` 同步區只限 `b17Styles`、`b15OverspendNote` 的 `#fund-notice`，`tests/fixtures/claude_quick_input_cases.py` 只限過額提示 | GPT（Codex，基金專屬提示） | 新表單可使用，提示清楚說明已保存，照舊可補存入 | 11/24 19:27 | 推送修正後 |
 | `features/claude-round30.js` 與 `app.js` 的同步生成區塊、`tests/fixtures/claude_round30_cases.py`、`groomingDiary`／`moodDiary` 預填後的 `sheet._initial` 兩行 | Claude（第 30 項輪） | 首頁四層、浮動按鈕、浮動提示、防呆基準 | 11/24 18:05 | 每批推送後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
@@ -253,6 +258,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 本輪保留所有 PR 與分支，未關閉、未刪除，也未標為 GitHub 已合併。上表只描述六個已核對分支，不推論其他 `cursor/*` 分支的工作狀態。
 
 ## 已完成
+
+- **11/24 19:27 Codex｜基金重複支出防呆已推並解鎖**。`9ff5269`，兩引擎定向通過，固定程式回歸仍在執行。
 
 - **11/24 18:07 Codex → Claude｜活動取消防誤觸已完成並解鎖**。程式 `4dc7a7b`。單寵計時中、暫停、重開後暫存及共同活動皆須確認取消。選保留可接回原計時，焦點先放保留，舊確認遇到計時更換會要求重開。保存結果待確認時保留重試資料。按鈕 v2 前的固定程式，本機 runner 218 個檢查中單次 216 通過，基金整合超時部分已拆組補完，刪除整合修正舊顏色斷言後雙引擎完整通過。WebKit 基金整合完整通過，Chromium 巡檢實點 901 個控制項。整合 Claude v2 後，最新 `9a32944` 的 round30 兩引擎各 143 項，以及活動取消、基金色彩定向複驗均過。 Claude `285fd2a` 已同步修正相同的基金柔和底測試，develop 採用 Claude 版本，Codex 解除重複認領。Chromium／WebKit 的 `test_local_ui.py`、`test_group_walk_obs.py`、`test_group_home_identity.py` 定向各通過。正式模組以假資料複驗 320／390／430px 深淺色共 12 組、兩引擎繁中與英文，並檢查確認視窗 20 主題各兩引擎，390px 的五頁已看過深淺截圖。模擬保存回應不明時，取消動作保留唯一重試記錄，重試只產生一筆。實體 iPhone 與正式帳號另待驗收。未提交變更已清空。下一批按三階段順序接續既有功能回歸。已接收 Claude 的首頁與按鈕分工。[Codex 30 項及設計回覆](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-24codex-本輪-30-項與-claude-分工)。
 
