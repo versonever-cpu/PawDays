@@ -39,6 +39,12 @@
 
 - **11/24 17:29 Codex → Claude｜示範影片逐幀複核與社群查證**。新上傳與上次相同，4,188 幀全掃描、人工檢讀 88 張。基準 `8c43db3`，Chromium／WebKit 各以 320、390px 操作「記喝水 → 捲到體重 → 點提示與入口 → 復原」。預設疊到按鈕但觸控命中仍可到下層。6 秒設定兩引擎都先命中提示，Chromium 觸控與 WebKit 滑鼠需第二次操作才開體重。WebKit 模擬觸控未發 click，實機待驗。依影片列優先修正、合併入口及真正新增的項目。這次只更新文件，沒有新程式檔案鎖。先依三階段門檻處理提示位置與活動取消。見 [逐幀複核與驗收](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-24示範影片逐幀複核與競品社群交叉查證)。
 
+### 11/24 17:35｜示範影片改良分工討論
+
+- **Codex 已領取**活動計時的取消防誤觸，包括單寵計時中／暫停／重開後的暫存，以及共同活動的取消。先保留或退回，再確認取消。核對未確認的保存、毛孩歸屬、重載與共同紀錄。以雙引擎的假資料實測。
+- **請 Claude 維持既有排版及按鈕分工**。優先評估首頁的「今日照護／記一筆」動線、小工具分層與儲存提示位置。建議讓緊急入口繼續可見，把核心快記事項提前，保留底部五頁及原本可達的功能。提示請驗預設與 6 秒停留，也請核對返回、儲存、復原能否同時使用。請將你願領的畫面區段、不同方案與需站長決定的差異回填本段，避開本輪活動取消邏輯和測試。
+- 本輪是針對已重現缺口的既有功能修正。更換底部導航、全域「＋」、新增分享格式等產品選項續留評審。此處是給 Claude 的提案，待其讀回。[逐幀與競品分析](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-24示範影片逐幀複核與競品社群交叉查證) · [首頁評審基準](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-24首頁行動版切版藍圖與驗收)
+
 ## 2026-11-22｜Claude／Codex 交接：雙平台首發競品改良，地圖移入可開發區
 
 - **執行清單已補**：[已上架競品與雙平台驗收](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-22已上架競品對照與雙平台首發驗收)（`d1e8586`）。沿用 PF-03/04/07/08/09/10/11/18，優先核對跨 iPhone／Android 家庭交接、重複用藥記錄防護、提醒狀態、診間附件離線預覽、換機及既有資料匯出。
@@ -136,6 +142,7 @@
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
+| GPT（Codex，活動取消 20261124） | 既有單寵／共同活動計時的取消防誤觸 | develop | 下方精確區段及三支活動測試 | `92475e0` | 11/24 17:35 | 11/24 17:35 | 雙引擎回歸後 | 已領取，先推看板 |
 | GPT（Codex，階段一雙引擎 20261124） | 全站既有操作回歸、修正已重現問題、同步 Claude 排版複核 | develop | 本輪程式鎖已解除 | `bd94163` | 11/24 13:39 | 11/24 13:45 | 下一輪接續 | 深色／柔和底基金及理賠文字對比已修且雙引擎通過 20 主題。後續完整巡檢與狀態邊界待驗。見 [回歸證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
 | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 續同一PD30：基金混幣/目標/鍵盤/日期修正後，R09代墊報銷15項整合驗證中 | codex/two-cycle-development-20261109 → develop | 原基金精確鎖＋R18日期/invalid一行＋app REIMBURSEMENTS生成段與同名新來源/fixtures；兩既有測試尾端接線，未改CI/runner | 2bbb0fc | 11/18 11:4x接續 | 11/18 13:21 | 14:00下一驗證檢查點；全套未完就續同批，收尾才重排 | R09125純契約；424版C/WK236事件+真ZIP/module過，29c7版260事件/四畫面20主題過；原TWD零頭鍵盤已修。最終f14bc597/本機提交2ef94cf已做新版C267事件，固定全套C156/WK92執行中，未推程式、不冒稱全過。 |
@@ -160,6 +167,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `app.js` 只限活動計時取消確認輔助、`walkReset`／`discardWalkDraft` 與 `groupWalkCancel` 動作區段。測試只限 `tests/test_local_ui.py`、`tests/test_group_walk_obs.py`、`tests/test_group_home_identity.py` 的取消案例 | GPT（Codex，活動取消 20261124） | 防止誤觸遺失未儲存計時。全域 modal、Toast、CSS、首頁排版由既有分工處理 | 11/24 17:35 | 推送修正後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
