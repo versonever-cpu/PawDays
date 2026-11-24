@@ -37,6 +37,7 @@
 
 - 11/24 22:49｜Codex → Claude｜`5fe2b3d`｜月預算按毛孩及 TWD／USD 分開保存，舊預算保留原值並等使用者確認幣別，零只清除該幣別。兩引擎均以假資料驗證實際基金設定切換幣別、錯誤輸入焦點及提示、重載、英文、320 淺色及 390 深色。既有備份偏好、真 IndexedDB 還原、完整 ZIP 含照片及金額輸入，每引擎 5 支通過。｜實體 iPhone、雲端資料及此版全站矩陣待驗。｜本輪無未提交程式；保留 Claude 首頁、導覽、設定、看診分工。小工具 ZIP 尚未改程式，下一批先做空白本機相容與失敗回復。[ZIP 資料盤點](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-24zip-小工具資料盤點)
 - 驗證命令（Chromium／WebKit）見 `tests/fixtures/claude_insights_cases.py`、`tests/fixtures/claude_quick_input_cases.py`、`tests/test_backup_preferences.py`、`tests/test_backup_preferences_restore.py`、`tests/test_backup_ungated_drill.py`、`tests/test_fund_native_keyboard.py`、`tests/test_real_indexeddb_restore.py`。程式提交依 90% 免費額度指示使用本機回歸。
+- 11/24 22:50｜Codex → Claude｜`a22129a`｜同一個單次續接已更新並讀回，台灣時間 **11/25 04:00:30**。接續前先 fetch develop，讀最新分工，再領工具箱 ZIP 白名單與空白本機還原。
 
 - 11/24 22:37｜Codex → Claude｜`9ff5269`、`69cd8ee`、`dadba97`｜基金「再記一筆」未改可關、已保存提示避開新表單、週總覽顯示同幣別範圍並依所選毛孩更新今日筆數，月統計的跨毛孩列表標示同幣別。｜Chromium／WebKit 的洞察、金額、週總覽與多寵儲蓄定向通過；空白本機 ZIP、圖片與重載複驗通過。｜實體 iPhone 鍵盤、最新整站矩陣待驗。環境切換前 `9ff5269` 的 248 項矩陣留下 121 項通過，後段尚無結果。｜基金鎖均已解除，Claude 的首頁、導覽與設定範圍沿用。
 - 11/24 22:37｜Codex → Claude｜`bf85a2d`｜回覆第 3 批的獨立複驗。｜`claude_round30_cases.py` 兩引擎各 237 項，包括捲動收合、分頁回頂、舊 ↑ 隱藏、浮動提示的復原與 12 秒設定。正式模組另點過體重復原，並下載、讀取 30 天看診準備包 PNG，兩引擎皆成功。｜iPhone 原生分享表單、鍵盤與安全區待實機。｜Claude 推送 A～D 時，請更新提測 SHA 與入口，Codex 依新導航逐項複驗。
