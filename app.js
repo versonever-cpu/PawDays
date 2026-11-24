@@ -18165,6 +18165,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(()=>{
   /* 用藥提醒 keeps clear of 「＋記一筆」 */
   'html[data-pd-fab] #screen>.today-tasks>.dose-head{justify-content:flex-start;gap:'+GR+'}'+
   'html[data-pd-fab] #screen>.today-tasks>.task-more{width:calc(100% - 68px)!important;max-width:calc(100% - 68px)}'+
+  /* 320px: a task's 待吃藥／完成 button drops to its own line on the left, and section-title links keep 64px clear on the right, so 「＋記一筆」 at rest never covers them */
+  '@media(max-width:359px){html[data-pd-fab] #screen>.today-tasks .task-entry>.entry-text{flex:1 1 100%}html[data-pd-fab] #screen :is(.section-row,.pd-sec-head){padding-right:64px}}'+
   '.modal .pd-status{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 '+GR+'}:root:root .modal .pd-care-routine{margin-top:0}'+
   '.modal .pd-wtools{display:flex;flex-wrap:wrap;align-items:center;gap:'+G+';margin-top:'+GR+';padding-top:'+GR+';border-top:1px solid var(--line)}'+
   '.pd-wtools-t{flex-basis:100%;font-size:13px;color:var(--muted)}:root:root .modal .pd-wtools .button{flex:1 1 auto;width:auto;min-height:'+H+';margin:0;padding:8px 12px;background:var(--paper)!important}'+
@@ -18326,7 +18328,7 @@ function pdSettingsExtras(m){if(!m.querySelector(':scope>[data-settings-group]')
  ':root .tabbar>[data-tab=walk][hidden]{display:none!important}'+
  '.pd-side{display:grid;grid-template-columns:1fr 1fr;margin:0 0 var(--pd-gap,12px)}.pd-side>button{min-height:44px}'+
  '.heading.pd-head-has{position:relative;padding-right:52px}'+
- '.pd-head-search{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink,#1f2a22) 35%,transparent);background:var(--paper,#fff);color:var(--ink,#1f2a22);font-size:1.25rem;display:grid;place-items:center;cursor:pointer}'+
+ '.pd-head-search{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink,#1f2a22) 62%,transparent);background:var(--paper,#fff);color:var(--ink,#1f2a22);font-size:1.25rem;display:grid;place-items:center;cursor:pointer}'+
  '.pd-more{margin:0 0 var(--pd-gap,12px)}.pd-more>.pd-more-sum{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 4px;font-weight:700;cursor:pointer;list-style:none}'+
  '.pd-more>.pd-more-sum::-webkit-details-marker{display:none}.pd-more>.pd-more-sum::before{content:"›";display:inline-block;transition:transform .15s}.pd-more[open]>.pd-more-sum::before{transform:rotate(90deg)}'+
  ':root .cl-tools.pd-relaid{grid-template-columns:repeat(6,minmax(0,1fr))}'+
@@ -18409,5 +18411,87 @@ document.addEventListener('click',e=>{const t=e.target.closest?.('[data-pd-tier]
  '.pd-walk-obs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 var(--pd-gap,12px);padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--accent,#6f8f72) 12%,var(--paper,#fff));border:1px solid color-mix(in srgb,var(--accent,#6f8f72) 35%,transparent)}'+
  '.pd-walk-obs>span{flex:1 1 100%;font-weight:600}.pd-walk-obs>.button{min-height:44px}.pd-walk-obs>.mini-link{min-height:44px}'+
  ':root:root:root .pd-tiered:not([data-pd-open]) .pd-tier-x{display:none!important}.pd-tier-more{min-height:44px;margin:4px 12px 8px}';
+ document.head.append(s)})();
+/* 第 2 輪第 2 批 (owner 5-round program, 2026-11-25): 320px fixes, compact 下次回診, settings rhythm, number-field guard,
+   暫停開關 state text, search on health and in settings, 距離上次排泄, 看診準備包「只列和平常不同」, 例行照護「複製到其他毛孩」,
+   and one 「最近用過」 row in the medicine sheet instead of two. Fake data only; nothing is written without the owner tapping save. */
+const PD_OBS_DIFF={appetite:['left','refused'],water:['less','more','none'],stool:['soft','liquid','hard','none'],urine:['less','more','none'],vomit:['happened'],energy:['tired']};
+function pdAgo(iso){const ms=Date.now()-Date.parse(iso);if(!(ms>=0))return '';const m=Math.floor(ms/60000);if(m<60)return pdT(Math.max(1,m)+' 分鐘前',Math.max(1,m)+' min ago');const h=Math.floor(m/60);if(h<24)return pdT(h+' 小時前',h+' h ago');const d=Math.floor(h/24);return pdT(d+' 天前',d+' d ago')}
+function pdLastOf(kind){return observationRows(kind,currentPet()).find(r=>!['none','unobserved','unknown'].includes(r.status))||null}
+/* 21: how long since the last 便便／尿尿 — shown only, never a reminder */
+function pdSinceText(){const st=pdLastOf('stool'),ur=pdLastOf('urine'),parts=[];if(st)parts.push(pdT('便便 ','Stool ')+pdAgo(st.occurred_at));if(ur)parts.push(pdT('尿尿 ','Urine ')+pdAgo(ur.occurred_at));return parts.length?pdT('上次：','Last: ')+parts.join(pdT('・',' · ')):''}
+function pdSince(root){for(const t of root.querySelectorAll('.observation-group.elimination,[data-pd-stat=elim]')){const txt=pdSinceText();let el=t.querySelector(':scope>[data-pd-since]');
+ if(!txt){el?.remove();continue}if(!el){el=pdEl('small','pd-since');el.dataset.pdSince='';t.append(el)}if(el.textContent!==txt)el.textContent=txt}}
+/* 14: the 暫停 switch says what state it is in */
+function pdPauseState(m){for(const c of m.querySelectorAll('label.reminder-toggle input[name=paused]')){const l=c.closest('label');let st=l.querySelector(':scope>[data-pd-sw]');
+ if(!st){st=pdEl('small','pd-sw-state');st.dataset.pdSw='';st.setAttribute('aria-hidden','true');c.before(st);c.addEventListener('change',()=>pdPauseState(m))}
+ const txt=c.checked?pdT('暫停中','Paused'):pdT('進行中','Active');if(st.textContent!==txt)st.textContent=txt;l.toggleAttribute('data-pd-paused',c.checked)}}
+/* 11: number fields keep their checks, but a scroll wheel or an «e» can no longer change them by accident (fund sheets are Codex's) */
+document.addEventListener('wheel',e=>{const t=e.target;if(t?.matches?.('input[type=number]')&&document.activeElement===t&&!t.closest('form[data-form^=fund],[data-fund-sheet]'))t.blur()},{passive:true,capture:true});
+document.addEventListener('keydown',e=>{const t=e.target;if(t?.matches?.('input[type=number]')&&!t.closest('form[data-form^=fund],[data-fund-sheet]')&&/^[eE+]$/.test(e.key))e.preventDefault()},true);
+/* 15: search is reachable from 健康 and from 設定, not only from 回憶 */
+function pdHealthSearch(s){if(meta.tab!=='health'||s.querySelector('[data-pd-hsearch]'))return;const head=s.querySelector(':scope>.heading');if(!head)return;
+ const b=pdEl('button','pd-head-search');b.type='button';b.dataset.action='recordSearch';b.dataset.pdHsearch='';const l=pdT('搜尋所有紀錄','Search all records');b.setAttribute('aria-label',l);b.title=l;b.innerHTML='<span aria-hidden="true">⌕</span>';head.classList.add('pd-head-has');head.append(b)}
+function pdSettingsSearch(m){if(!m.querySelector(':scope>[data-settings-group]')||m.querySelector('[data-pd-set-search]'))return;const n=m.querySelector('[data-pd-set-notes]');if(!n)return;
+ const b=pdEl('button','button outline wide');b.type='button';b.dataset.action='recordSearch';b.dataset.pdSetSearch='';b.textContent='⌕ '+pdT('搜尋所有紀錄','Search all records');n.after(b)}
+/* medicine sheet: one row of medicines used before. The existing 「最近」 chips stay; tapping one now also brings back the
+   amount, times and how often (start date stays today), so the separate 「帶入之前用過的」 row is no longer needed */
+function pdMedRecent(m){const f=m.querySelector('form[data-form=medication]');if(!f)return;const rc=f.querySelector('[data-recent-for=name] [data-recent-value]');const own=f.querySelector(':scope>[data-pd-last=med]');
+ if(rc&&own)own.hidden=true;if(rc&&!f.dataset.pdRecentWired){f.dataset.pdRecentWired='1';f.addEventListener('click',e=>{const c=e.target.closest?.('[data-recent-for=name] [data-recent-value]');if(!c)return;
+  const p=currentPet(),x=(meta.state.medications||[]).filter(r=>r.pet_id===p?.id&&!r.deleted_at&&String(r.name||'').trim()===c.dataset.recentValue).sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
+  if(x)setTimeout(()=>{try{pdMedLast(x.id)}catch(err){/* name already filled by the chip */}},0)})}}
+/* 22: 看診準備包 —「只列和平常不同的觀察」 lists each such observation with its time; untick to restore the full summary */
+function pdVetDiffLines(from,to){const p=currentPet(),md=d=>Number(d.slice(5,7))+'/'+Number(d.slice(8,10));
+ const rows=(meta.state.health_observations||[]).filter(r=>r.pet_id===p?.id&&PD_OBS_DIFF[r.kind]?.includes(r.status)&&r.occurred_on>=from&&r.occurred_on<=to).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at));
+ const out=['【和平常不同的觀察（'+md(from)+'–'+md(to)+'）】'];if(!rows.length)out.push('這段期間沒有記錄到和平常不同的觀察（沒有記錄不代表正常）。');
+ for(const r of rows)out.push('• '+md(r.occurred_on)+' '+observationTime(r)+' '+OBSERVATIONS[r.kind].label+'：'+observationStatus(r)+(r.event_count?'（'+r.event_count+' 次）':''));return out}
+function pdVetDiff(m){const ta=m.querySelector('#care-handoff-text');if(!ta||!m.querySelector('[data-action=vetSummaryFilter]')||m.querySelector('[data-pd-vdiff]'))return;
+ const l=pdEl('label','pd-vdiff');l.dataset.pdVdiff='';l.innerHTML='<input type="checkbox" name="pd_vet_diff"> <span>'+esc(pdT('只列和平常不同的觀察（嘔吐、軟便、精神不好…）','Only observations that differed from usual'))+'</span>';ta.before(l);
+ const cb=l.querySelector('input');cb.addEventListener('change',()=>{const v=ta.value;
+  if(cb.checked){const L=v.split('\n'),i=L.findIndex(x=>/^【最近 \d+ 天日常觀察/.test(x));if(i<0)return;let j=i+1;while(j<L.length&&L[j].trim())j++;
+   const n=Number(L[i].match(/最近 (\d+) 天/)[1]),to=m.querySelector('#vet-to')?.value||localDate(),from=addDays(to,-(n-1));
+   ta.dataset.pdOrig=L.slice(i,j).join('\n');const rep=pdVetDiffLines(from,to);ta.dataset.pdDiff=rep.join('\n');ta.value=[...L.slice(0,i),...rep,...L.slice(j)].join('\n')}
+  else if(ta.dataset.pdDiff&&v.includes(ta.dataset.pdDiff)){ta.value=v.replace(ta.dataset.pdDiff,ta.dataset.pdOrig||'');delete ta.dataset.pdDiff}
+  ta.dispatchEvent(new Event('input',{bubbles:true}))})}
+/* 23: copy one care routine to other pets — preview first, completions are not copied, same-name routines are skipped */
+function pdCopyBtn(m){const f=m.querySelector('form[data-form=routine][data-id]');if(!f||f.querySelector('[data-pd-copy]'))return;const others=meta.state.pets.filter(x=>x.id!==currentPet()?.id&&!isMemorialPet(x));if(!others.length)return;
+ const b=pdEl('button','mini-link pd-copy');b.type='button';b.dataset.pdAct='routineCopy';b.dataset.pdId=f.dataset.id;b.dataset.pdCopy='';b.textContent='⧉ '+pdT('複製到其他毛孩','Copy to another pet');
+ const sub=f.querySelector('.sheet-actions,.two-buttons,button[type=submit]');(sub?.closest('.sheet-actions,.two-buttons')||sub)?.before(b)}
+function pdCopyKeys(r){const k=['schedule_anchor_on','kind','title','repeat_unit','repeat_every','anchor','next_due_on','repeat_times','end_on','reminder_time','paused','note'];const o={};for(const x of k)o[x]=r[x]??null;o.completion_log=null;o.last_done_on=null;o.paused=!!r.paused;o.note=r.note||'';o.reminder_time=r.reminder_time||'';return o}
+function pdRoutineCopy(id){const r=(meta.state.care_routines||[]).find(x=>x.id===id);if(!r)return;const from=currentPet();
+ const others=meta.state.pets.filter(x=>x.id!==from?.id&&!isMemorialPet(x)),dup=p=>(meta.state.care_routines||[]).some(x=>x.pet_id===p.id&&!x.deleted_at&&x.kind===r.kind&&String(x.title).trim()===String(r.title).trim());
+ modal(pdT('複製到其他毛孩','Copy to another pet'),'<form data-form="pdRoutineCopy" data-pd-copy-id="'+esc(id)+'"><p class="caption">'+esc(pdT('會替勾選的毛孩各建立一筆相同設定的照護；完成紀錄不會複製，日期請再確認。','Each ticked pet gets the same schedule; past completions are not copied. Check the dates.'))+'</p>'+
+  '<div class="pd-copy-preview" role="note"><strong>'+esc(r.title)+'</strong><span>'+esc(routineEveryText(r))+'</span><span>'+esc(pdT('下次 ','Next ')+mdText(r.next_due_on))+'</span></div>'+
+  '<fieldset class="pd-copy-pets"><legend>'+esc(pdT('複製給','Copy to'))+'</legend>'+others.map(p=>'<label class="pd-copy-pet"><input type="checkbox" name="pd_pet" value="'+esc(p.id)+'"'+(dup(p)?' disabled':'')+'> <span>'+esc(p.name)+(dup(p)?'<small>'+esc(pdT('（已有同名照護，略過）','(already has it)'))+'</small>':'')+'</span></label>').join('')+'</fieldset>'+
+  '<button type="button" class="button wide" data-pd-act="routineCopyGo" data-pd-id="'+esc(id)+'" disabled>'+esc(pdT('建立','Create'))+'</button></form>');
+ const f=document.querySelector('.modal form[data-form=pdRoutineCopy]'),go=f?.querySelector('[data-pd-act=routineCopyGo]');
+ f?.addEventListener('change',()=>{const n=f.querySelectorAll('input[name=pd_pet]:checked').length;go.disabled=!n;go.textContent=n?pdT('建立 '+n+' 筆','Create '+n):pdT('建立','Create')})}
+async function pdRoutineCopyGo(id){const f=document.querySelector('.modal form[data-form=pdRoutineCopy]'),r=(meta.state.care_routines||[]).find(x=>x.id===id);if(!f||!r)return;
+ if(!routinesReady())return toast(pdT('雲端例行照護尚待資料庫升級開通','Cloud routines are not available yet'));
+ const ids=[...f.querySelectorAll('input[name=pd_pet]:checked')].map(c=>c.value).filter(pid=>meta.state.pets.some(p=>p.id===pid));if(!ids.length)return;
+ const owner=meta.user?.id,base=pdCopyKeys(r);let n=0;
+ try{for(const pid of ids){await write('care_routines',{pet_id:pid,...base,...(owner?{owner_id:owner}:{})});n++}}
+ catch(e){toast((n?pdT('已建立 '+n+' 筆，其餘失敗：','Created '+n+'; then failed: '):'')+(e?.message||e));return}
+ await afterWrite(pdT('已複製到 '+n+' 隻毛孩','Copied to '+n+' pet'+(n>1?'s':'')))}
+{const base=pdAct;pdAct=async function(a,id){if(a==='routineCopy')return pdRoutineCopy(id);if(a==='routineCopyGo')return pdRoutineCopyGo(id);return base.call(this,a,id)}}
+{let q=false;const run=()=>{q=false;const s=document.getElementById('screen');if(s){try{pdSince(s)}catch(e){/* layout only */}try{pdHealthSearch(s)}catch(e){/* layout only */}}
+ for(const m of document.querySelectorAll('.modal')){for(const fn of [pdPauseState,pdSettingsSearch,pdMedRecent,pdVetDiff,pdCopyBtn,pdSince])try{fn(m)}catch(e){/* layout only */}}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+(()=>{const s=document.createElement('style');s.textContent=
+ /* 3: 320px — mood and preset chips never break a two-character word, medicine times wrap into rows, date chips stay 44px wide */
+ '.b19-moods .b19-seg-btn{white-space:nowrap;gap:4px;padding-inline:6px}.b19-moods .b19-seg-btn .pd-chip-sm{flex:none}'+
+ '.routine-presets .chip-tag{white-space:nowrap}'+
+ '@media(max-width:359px){.b19-moods .b19-seg-btn{flex-basis:calc(50% - 4px)!important}.time-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.time-row>.time-input{min-width:0;width:100%}}'+
+ '.r29-quick>button{min-width:min(44px,100%)}'+
+ '.recent-chips [data-recent-value]{display:inline-flex;align-items:center;justify-content:center}'+
+ /* 5: 下次回診 on Home is a compact card, so it and the pinned notes do not stack into a tall block */
+ '#screen>.visit-card{padding:12px 16px;gap:8px}#screen>.visit-card .visit-when strong{font-size:1.15rem;line-height:1.3}#screen>.visit-card .visit-actions{display:flex;flex-wrap:wrap;gap:8px}#screen>.visit-card .visit-actions>*{flex:1 1 0;min-height:44px;min-width:0;padding-inline:8px;white-space:nowrap}'+
+ /* 7: settings groups use the 8／12／16 rhythm */
+ '.modal>[data-settings-group]{margin:16px 0 8px}.modal>[data-settings-group]+*{margin-top:0}.modal>.pd-anniv,.modal>[data-pd-set-notes],.modal>[data-pd-set-search]{margin-bottom:12px}'+
+ /* 14, 21, 22, 23 */
+ 'label.reminder-toggle{display:flex;align-items:center;gap:8px;min-height:44px}label.reminder-toggle>span{flex:1}.pd-sw-state{font-weight:600;color:var(--muted,#5b665e)}label.reminder-toggle[data-pd-paused] .pd-sw-state{color:var(--warn-ink,#8a4b14)}'+
+ '.pd-since{display:block;margin-top:6px;font-size:.82rem;line-height:1.4;color:var(--muted,#5b665e)}'+
+ '.pd-vdiff{display:flex;align-items:center;gap:8px;min-height:44px;margin:4px 0 8px}.pd-vdiff>input{width:22px;height:22px;flex:none}'+
+ '.pd-copy{min-height:44px;margin:4px 0 8px}.pd-copy-preview{display:grid;gap:2px;padding:12px 16px;margin:0 0 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ink,#1f2a22) 18%,transparent)}.pd-copy-pets{border:0;padding:0;margin:0 0 12px;display:grid;gap:8px}.pd-copy-pet{display:flex;align-items:center;gap:8px;min-height:44px}.pd-copy-pet>input{width:22px;height:22px;flex:none}.pd-copy-pet small{display:block;color:var(--muted,#5b665e)}';
  document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 30 */
