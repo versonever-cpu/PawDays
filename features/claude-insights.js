@@ -6,16 +6,32 @@
    The browser copy is the generated block at the end of app.js (node scripts/sync_claude_insights.cjs). */
 const INSIGHT_KINDS=[['visit','🩺','就醫','Vet visit'],['vaccine','💉','疫苗','Vaccine'],['test','🔬','檢查','Test'],['weight','⚖️','體重','Weight'],['other','📝','其他','Other']];
 const INSIGHT_DATE_FIELDS=new Set(['occurred_on','done_on','lost_on','doc_date','custom_day']);
+const INSIGHT_BUDGET_MAX_MINOR=999999900;
 function insightPrefKey(p=currentPet()){return 'pawdays-insights:'+JSON.stringify([meta.mode,meta.user?.id||'guest',p?.id||''])}
+function insightStoredBudget(value){return Number.isSafeInteger(value)&&value>0&&value<=INSIGHT_BUDGET_MAX_MINOR?value:0}
 function insightPrefs(p=currentPet()){
- try{const v=JSON.parse(localStorage.getItem(insightPrefKey(p))||'null')||{};
-  const budget=Number.isSafeInteger(v.budget_minor)&&v.budget_minor>0&&v.budget_minor<=999999900?v.budget_minor:0;
-  const goal=Number.isSafeInteger(v.weekly_goal_min)&&v.weekly_goal_min>0&&v.weekly_goal_min<=5000?v.weekly_goal_min:0;
-  return {budget_minor:budget,weekly_goal_min:goal}}catch{return {budget_minor:0,weekly_goal_min:0}}
+ let v={};try{v=JSON.parse(localStorage.getItem(insightPrefKey(p))||'null')||{}}catch{}
+ const budgets={};
+ for(const currency of ['TWD','USD']){
+  const budget=insightStoredBudget(v.budget_by_currency?.[currency]);
+  if(budget&&(currency==='USD'||budget%100===0))budgets[currency]=budget;
+ }
+ const goal=Number.isSafeInteger(v.weekly_goal_min)&&v.weekly_goal_min>0&&v.weekly_goal_min<=5000?v.weekly_goal_min:0;
+ return {budget_minor:budgets[petCurrency(p)]||0,legacy_budget_minor:insightStoredBudget(v.budget_minor),budget_by_currency:budgets,weekly_goal_min:goal};
 }
 function saveInsightPrefs(patch){
- const next={...insightPrefs(),...patch};
- try{if(!next.budget_minor&&!next.weekly_goal_min)localStorage.removeItem(insightPrefKey());else localStorage.setItem(insightPrefKey(),JSON.stringify(next))}
+ const prefs=insightPrefs(),budgets=prefs.budget_by_currency;
+ let legacy=prefs.legacy_budget_minor;
+ if(Object.hasOwn(patch,'budget_minor')){
+  const currency=petCurrency();
+  if(patch.budget_minor)budgets[currency]=patch.budget_minor;else delete budgets[currency];
+  legacy=0;
+ }
+ const goal=patch.weekly_goal_min??prefs.weekly_goal_min;
+ try{
+  if(!legacy&&!Object.keys(budgets).length&&!goal)localStorage.removeItem(insightPrefKey());
+  else localStorage.setItem(insightPrefKey(),JSON.stringify({budget_by_currency:budgets,weekly_goal_min:goal,...(legacy?{budget_minor:legacy}:{})}));
+ }
  catch{throw Error(uiCopy('這台裝置無法保存設定（瀏覽器儲存空間不可用）','This device could not save the setting (browser storage unavailable)'))}
 }
 function insightDaysAgo(date){const n=dayNumber(localDate())-dayNumber(date);return n<=0?uiCopy('今天','today'):n===1?uiCopy('昨天','yesterday'):uiCopy(n+' 天前',n+' days ago')}
@@ -28,7 +44,10 @@ function insightBar(pct,label){pct=Math.max(0,Math.min(100,pct));return '<div cl
 /* 1. Monthly budget (device preference) + panel on the fund tab. */
 function insightBudgetLine(){
  const b=insightPrefs().budget_minor;if(!b)return '';
- const month=insightMonthKey(localDate()),used=insightExpenses().filter(r=>insightMonthKey(r.occurred_on)===month).reduce((s,r)=>s+Number(r.amount_minor||0),0),pct=used/b*100;
+ const month=insightMonthKey(localDate()),currency=petCurrency();
+ const used=insightExpenses().filter(r=>insightMonthKey(r.occurred_on)===month&&
+  (meta.mode==='guest'?r.record_currency===currency:(!r.record_currency||r.record_currency===currency))).reduce((sum,r)=>sum+Number(r.amount_minor||0),0);
+ const pct=used/b*100;
  const text=used>b?uiCopy('本月支出已超過預算 '+formatMoney(used-b),'This month is '+formatMoney(used-b)+' over budget'):uiCopy('本月已用 '+pct.toFixed(0)+'%，還剩 '+formatMoney(b-used),pct.toFixed(0)+'% used this month, '+formatMoney(b-used)+' left');
  return '<div data-insight-budget'+(used>b?' data-over="1"':'')+'><div class="stat"><small>'+esc(uiCopy('本月預算 ','Monthly budget ')+formatMoney(b))+'</small><small>'+esc(formatMoney(used))+'</small></div>'+insightBar(pct,text)+'<p class="caption"'+(used>b?' role="status"':'')+'>'+(used>b?'⚠️ ':'')+esc(text)+'</p></div>';
 }
@@ -39,10 +58,22 @@ function insightFundPanel(){
   (last?'<button type="button" class="button outline" data-action="insightRepeatExpense">'+esc(uiCopy('再記一筆同上次','Repeat last expense'))+'</button>':'')+'</div></div>';
 }
 function insightBudgetSheet(){
- const b=insightPrefs().budget_minor;
- return modal(uiCopy('每月支出預算','Monthly budget'),'<form data-form="insightBudget"><p class="caption">'+esc(uiCopy('只用來顯示本月已用多少，不會阻擋記帳。設定只存在這台裝置、這隻毛孩；填 0 可取消。','Only shows how much of this month is used; it never blocks entries. Saved on this device for this pet only; enter 0 to remove it.'))+'</p>'+
-  field(uiCopy(moneyLabel('每月預算'),'Monthly budget ('+moneySymbol()+')'),'budget','number','min="0" max="9999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required value="'+(b?Math.round(b/100):'')+'"')+
+ const prefs=insightPrefs(),legacy=!prefs.budget_minor&&prefs.legacy_budget_minor,value=(prefs.budget_minor||legacy)/100;
+ return modal(uiCopy('每月支出預算','Monthly budget'),'<form data-form="insightBudget" data-fund-scope="'+esc(fundEntryScope())+'"><p class="caption">'+esc(uiCopy('預算依這隻毛孩和幣別分開保存，只用來顯示本月已用多少。輸入 0 可取消這個幣別的預算。','Budgets are saved on this device for this pet and currency. Enter 0 to remove this currency’s budget.'))+'</p>'+
+  (meta.mode==='guest'?'<p class="caption">'+esc(uiCopy('本機試用只計算原幣別已確認、與此預算相同的支出。','Local trial budgets count verified expenses in the same currency.'))+'</p>':'')+
+  (legacy?'<p class="card-note">'+esc(uiCopy('舊預算沒有幣別。請確認目前顯示的幣別與金額，再儲存。','Your earlier budget has no currency. Check the currency and amount before saving.'))+'</p>':'')+
+  field(uiCopy(moneyLabel('每月預算'),'Monthly budget ('+moneySymbol()+')'),'budget','text','inputmode="'+(petCurrency()==='USD'?'decimal':'numeric')+'" maxlength="20" autocomplete="off" enterkeyhint="done" data-native-keypad="1" required value="'+(value||'')+'"')+
   '<button class="button wide" type="submit">'+esc(uiCopy('儲存預算','Save budget'))+'</button></form>');
+}
+function insightBudgetAmount(raw){
+ const currency=petCurrency(),value=String(raw).normalize('NFKC').trim();
+ const plain=/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(value)?value.replaceAll(',',''):value;
+ let minor;
+ try{minor=fundAmountMinor(plain,currency,true)}catch{}
+ if(minor!==undefined&&minor<=INSIGHT_BUDGET_MAX_MINOR)return minor;
+ throw Error(currency==='USD'
+  ?uiCopy('預算請填 0 到 9,999,999，美元最多兩位小數。','Enter USD 0 to 9,999,999 with up to two decimal places.')
+  :uiCopy('預算請填 0 到 9,999,999 的整數。','Enter a whole number from 0 to 9,999,999.'));
 }
 /* 2. Yearly spending: per-month bars, total, monthly average and category split. */
 function insightFundYear(year){
@@ -241,6 +272,13 @@ document.addEventListener('click',event=>{
   input=form.elements[t.closest('[data-quick-for]')?.dataset.quickFor||'amount'];if(!input)return;
   const n=Number(t.dataset.insightAmount),cur=Number(b12Digits(input.value))||0,max=Number(input.max)||999999999;
   if(!n)input.value='';
+  else if(form.dataset.form==='insightBudget'){
+   try{
+    if(form.dataset.fundScope!==fundEntryScope())return;
+    const total=(input.value.trim()?insightBudgetAmount(input.value):0)+n*100;
+    input.value=total>0?String(Math.min(total,INSIGHT_BUDGET_MAX_MINOR)/100):'';
+   }catch(error){toast(error.message,'error');return}
+  }
   else if(input.hasAttribute('data-fund-amount')){
    const sign=form.elements.kind.value==='expense'?-1:1;
    if(Math.sign(n)!==sign)return;
@@ -281,7 +319,17 @@ handleAction=async function(action,id,...rest){
 };
 handleSubmit=async function(form,submitter){
  const type=form.dataset.form;
- if(type==='insightBudget'){const v=String(form.elements.budget.value).trim();if(!/^\d{1,7}$/.test(v))throw Error(uiCopy('預算請填 0 到 9,999,999 的整數','Enter a whole number from 0 to 9,999,999'));saveInsightPrefs({budget_minor:Number(v)*100});close();render();toast(Number(v)?uiCopy('已設定每月預算 '+formatMoney(Number(v)*100),'Monthly budget set to '+formatMoney(Number(v)*100)):uiCopy('已取消每月預算','Monthly budget removed'),'success');return}
+ if(type==='insightBudget'){
+  if(form.dataset.fundScope!==fundEntryScope())throw Error(uiCopy('毛孩、帳號或幣別已切換，請重新開啟預算。','The pet, account or currency changed. Reopen the budget.'));
+  const input=form.elements.budget;let minor;
+  try{minor=insightBudgetAmount(input.value)}catch(error){
+   input.setCustomValidity(error.message);
+   input.addEventListener('input',()=>input.setCustomValidity(''),{once:true});
+   throw error;
+  }
+  saveInsightPrefs({budget_minor:minor});close();render();
+  toast(minor?uiCopy('已設定每月預算 '+formatMoney(minor),'Monthly budget set to '+formatMoney(minor)):uiCopy('已取消每月預算','Monthly budget removed'),'success');return;
+ }
  if(type==='insightGoal'){const v=String(form.elements.weekly_goal.value).trim();if(!/^\d{1,4}$/.test(v)||Number(v)>5000)throw Error(uiCopy('目標請填 0 到 5000 分鐘的整數','Enter a whole number of minutes from 0 to 5000'));saveInsightPrefs({weekly_goal_min:Number(v)});close();render();toast(Number(v)?uiCopy('已設定每週目標 '+v+' 分','Weekly goal set to '+v+' min'):uiCopy('已取消每週目標','Weekly goal removed'),'success');return}
  return insightBaseSubmit(form,submitter);
 };

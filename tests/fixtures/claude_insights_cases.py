@@ -41,21 +41,67 @@ with tempfile.TemporaryDirectory() as td:
 
             # Fake fund data: this month 1,200 spent (900 medical + 300 food), one deposit; an older expense last year.
             seed=[('d1','deposit',500000,'每月存入',today),('e1','expense',90000,'分類：醫療\n假回診',today),('e2','expense',30000,'分類：飼料零食\n假飼料',today),('e3','expense',250000,'分類：醫療\n假手術',f'{int(year)-1}-06-01')]
-            page.evaluate("rows=>{for(const [id,kind,amt,note,on] of rows)meta.state.fund_transactions.push({id:'fake-'+id,pet_id:meta.state.pets[0].id,kind,amount_minor:amt,note,occurred_on:on,created_at:new Date(Math.min(Date.parse(on+'T10:00:00Z'),Date.now()-60000)).toISOString()});saveGuest()}",seed)  # seeded rows are always older than ones the test saves (CI runs before 10:00 UTC too)
+            page.evaluate("""rows=>{for(const [id,kind,amt,note,on] of rows){
+                const stamp=new Date(Math.min(Date.parse(on+'T10:00:00Z'),Date.now()-60000)).toISOString();
+                meta.state.fund_transactions.push({id:'fake-'+id,pet_id:meta.state.pets[0].id,kind,amount_minor:amt,note,
+                    occurred_on:on,created_at:stamp,record_currency:'TWD',
+                    record_currency_meta:{version:1,source:'entry',operation_id:'fake-'+id,updated_at:stamp}});
+            }saveGuest()}""",seed)  # Seeded rows are older than rows saved during the test.
             page.locator('.tabbar [data-tab=fund]').click()
             panel=page.locator('[data-insight-panel=fund]');assert panel.count()==1
-            # 1. Budget: set NT$1,000 -> over by NT$200; reload keeps it; 0 removes it.
-            panel.locator('[data-action=insightBudget]').click()
-            modal().locator('[name=budget]').fill('1000');modal().locator('button[type=submit]').click()
+            # 1. Budget: legacy amount needs its currency confirmed; valid values survive independently by currency.
+            page.evaluate("localStorage.setItem(insightPrefKey(),JSON.stringify({budget_minor:200000,weekly_goal_min:45}));render()")
+            expect(page.locator('[data-insight-budget]')).to_have_count(0)
+            budget_button=panel.locator('[data-action=insightBudget]')
+            budget=modal().locator('[name=budget]')
+            budget_button.click()
+            expect(budget).to_have_value('2000')
+            expect(budget).to_have_attribute('type','text')
+            expect(budget).to_have_attribute('inputmode','numeric')
+            expect(modal()).to_contain_text('舊預算沒有幣別')
+            budget.fill('１，０００');modal().locator('button[type=submit]').click()
             page.wait_for_selector('[data-insight-budget][data-over]')
             assert 'NT$200' in page.locator('[data-insight-budget]').inner_text(),page.locator('[data-insight-budget]').inner_text()
             page.reload();page.wait_for_function("meta.state.pets.length===1");page.locator('.tabbar [data-tab=fund]').click()
             assert page.locator('[data-insight-budget][data-over]').count()==1,'budget preference must survive reload'
-            page.locator('[data-action=insightBudget]').click();modal().locator('[name=budget]').fill('12345678')
-            modal().locator('button[type=submit]').click();page.wait_for_timeout(150)
-            assert page.locator('[data-insight-budget]').count()==1,'invalid budget must not save'
-            modal().locator('[name=budget]').fill('0');modal().locator('button[type=submit]').click()
+            budget_button.click()
+            for invalid in ('1e3','12.5','2,50','12345678'):
+                budget.fill(invalid);modal().locator('button[type=submit]').click()
+                expect(modal().locator('[data-form-error]')).to_be_visible()
+                expect(budget).to_have_attribute('aria-invalid','true')
+                assert page.evaluate('insightPrefs().budget_minor')==100000
+            budget.fill('1000');modal().locator('.close').click()
+            expect(modal()).to_have_count(0)
+
+            def change_budget_currency(currency):
+                page.locator('#screen [data-action=fcOpen]').click()
+                modal().locator('[data-action=fcDefault]').click()
+                editor=modal().locator('form[data-form=fcDefault]')
+                editor.locator('[name=currency]').select_option(currency)
+                editor.locator('button[type=submit]').click()
+                page.wait_for_function('currency=>petCurrency()===currency',arg=currency)
+                modal().locator('.close').click()
+
+            change_budget_currency('USD')
+            expect(page.locator('[data-insight-budget]')).to_have_count(0)
+            budget_button.click()
+            expect(budget).to_have_attribute('inputmode','decimal')
+            budget.fill('1,012.05')
+            modal().locator('[data-insight-amount="100"]').click()
+            expect(budget).to_have_value('1112.05')
+            budget.fill('12.05');modal().locator('button[type=submit]').click()
+            expect(budget).to_have_count(0)
+            page.reload();page.wait_for_function("meta.state.pets.length===1");page.locator('.tabbar [data-tab=fund]').click()
+            expect(page.locator('[data-insight-budget]')).to_contain_text('US$12.05')
+            expect(page.locator('[data-insight-budget]')).to_contain_text('US$0.00')
+            change_budget_currency('TWD')
+            expect(page.locator('[data-insight-budget]')).to_contain_text('NT$1,000')
+            budget_button.click();budget.fill('0');modal().locator('button[type=submit]').click()
             page.wait_for_function("!document.querySelector('[data-insight-budget]')")
+            assert page.evaluate("insightPrefs().weekly_goal_min")==45
+            change_budget_currency('USD');expect(page.locator('[data-insight-budget]')).to_contain_text('US$12.05')
+            change_budget_currency('TWD')
+            page.evaluate("saveInsightPrefs({weekly_goal_min:0});render()")
             # 2. Yearly spending: this year total 1,200; navigate to last year 2,500.
             page.locator('[data-action=insightFundYear]').click()
             assert 'NT$1,200' in modal().locator('[data-insight-total]').inner_text()
