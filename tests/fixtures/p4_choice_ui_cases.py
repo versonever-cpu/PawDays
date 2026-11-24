@@ -31,6 +31,7 @@ def run_p4_choice_ui_cases(pw, root):
             __choiceOps.push({event:type,field:n.name||'',action:n.dataset.action||'',download:n.hasAttribute('data-custom-download')});
           },true);
         }""")
+        p.evaluate("meta.tab='health';render()")  # owner 11/24: observation tools are on the health page only
         p.locator('#screen [data-action=trackerSettings]').click()
         p.locator('.modal [data-action=customTrackers]').click()
         expect(p.locator('.custom-definition-list')).to_have_count(1)

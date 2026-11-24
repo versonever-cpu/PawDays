@@ -182,11 +182,14 @@ with tempfile.TemporaryDirectory() as td:
             ev("currentPet().joined_on=addDays(localDate(),-150);render()");page.wait_for_selector('#screen [data-cl-tools=home]');assert ms().count()==0
             ev("currentPet().joined_on=addDays(localDate(),-99);currentPet().profile_details={...(currentPet().profile_details||{}),stopped_on:localDate()};render()");page.wait_for_selector('#screen .pet-date-grid');page.wait_for_timeout(200);assert ms().count()==0   # memorial: no countdown
             ev("delete currentPet().profile_details.stopped_on;currentPet().joined_on=addDays(localDate(),-150);render()");page.wait_for_selector('#screen [data-cl-tools=home]')
-            for key,n in [('home',3),('obs',3)]:
+            ev("meta.tab='health';render()");page.wait_for_selector('#screen [data-cl-tools=obs] .cl-tile')  # owner 11/24: observation tools live on the health page
+            for key,n in [('obs',3)]:  # owner 11/24: the home tool row is merged into 今天的摘要 (claude_round30_cases checks it)
                 g=ev("k=>{const g=document.querySelector('#screen [data-cl-tools='+k+'] .cl-tools'),b=[...g.children];return [b.length,g.getBoundingClientRect().right-Math.max(...b.map(x=>x.getBoundingClientRect().right)),Math.min(...b.map(x=>x.getBoundingClientRect().height))]}",key)
                 assert g[0]==n and g[1]<3 and g[2]>=44,(key,g)
-            for a in ['insightOverview','homeLayout','voiceManage']:
-                page.locator(f'#screen [data-cl-tools=home] [data-action={a}]').click();page.wait_for_selector('.modal');ev("close()")
+            # owner 11/24: 紀錄總覽 in 今天的摘要, 首頁排序 in settings, 毛孩的聲音 in the pet profile
+            ev("meta.tab='home';render()");page.locator('#screen [data-pd-group=home-today] [data-action=insightOverview]').click();page.wait_for_selector('.modal');ev("close()")
+            ev("handleAction('account')");page.locator('.modal [data-action=homeLayout]').click();page.wait_for_selector('.modal');ev("close()")
+            ev("handleAction('editPet',currentPet().id)");page.locator('.modal [data-action=voiceManage]').click();page.wait_for_selector('.modal');ev("close()")
             assert fits()
             # owner iPhone feedback 11/10: after switching pets A -> B -> A the observation tools stay in the same tile panel on home and health
             def obs_state():
@@ -195,10 +198,10 @@ with tempfile.TemporaryDirectory() as td:
             seen=[]
             for pet in [A,B,A]:
                 ev(f"changePet('{pet}')");page.wait_for_function(f"currentPet().id==='{pet}'")
-                for tab in ['home','health']:
+                for tab in ['health']:  # owner 11/24: observation tools only on the health page
                     ev(f"meta.tab='{tab}';render()");st=obs_state();assert st[1]==0 and st[2]==1,(pet,tab,st);seen.append(st[0])
-            assert seen==['trackerSettings,healthAssessment,observationTrends']*6,seen
-            ev("meta.tab='home';render()");page.wait_for_selector('#screen [data-cl-tools=obs] [data-action=trackerSettings]');page.locator('#screen [data-cl-tools=obs] [data-action=observationTrends]').click();page.wait_for_selector('.modal');ev("close()")
+            assert seen==['trackerSettings,healthAssessment,observationTrends']*3,seen
+            ev("meta.tab='health';render()");page.wait_for_selector('#screen [data-cl-tools=obs] [data-action=trackerSettings]');page.locator('#screen [data-cl-tools=obs] [data-action=observationTrends]').click();page.wait_for_selector('.modal');ev("close()")
             # same-kind sweep: fund tools and the grooming menu are tiles too (equal width, icon above, no gap), built once
             ev("meta.tab='fund';render()");page.wait_for_selector('#screen [data-cl-tools=fundtools] .cl-tile');page.wait_for_timeout(300)
             g=ev("(()=>{const g=document.querySelector('#screen [data-cl-tools=fundtools] .cl-tools'),b=[...g.children];return [b.map(x=>x.dataset.action).join(','),g.getBoundingClientRect().right-Math.max(...b.map(x=>x.getBoundingClientRect().right)),Math.abs(b[0].getBoundingClientRect().width-b[1].getBoundingClientRect().width),document.querySelectorAll('#screen [data-cl-tools=fundtools]').length,b.every(x=>x.querySelector('.cl-ic'))]})()")

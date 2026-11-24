@@ -268,6 +268,15 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/24 12:10 Claude｜站長勾選清單第三輪**：內容見 [CLAUDE_UI_POLISH_20261124 一之三](CLAUDE_UI_POLISH_20261124.md)。
+  - 全部改在 `features/claude-round30.js`，同步進 app.js；core 沒有改。
+  - 搬走的按鈕保留原本的 `data-action`。原面板仍在 DOM，只是不顯示（`data-pd-off`）。
+  - 通用五筆折疊包住 `r28Fold`：標題含 時間軸／歷史／紀錄 的清單用 `r28FoldList('pd:<tab>:<標題>')`；r28 原本的清單和基金流水帳不受影響。
+  - 基金工具：用 `pdGroup` 把 `.fi-panel` 和 `[data-r18-panel=fund]` 畫成同一張卡，按鈕沒有搬家，各自的測試照舊。
+  - 改了 12 個舊測試的點擊位置（清單見文件）。
+  - 例行照護週期：`repeat_every` 設 `data-no-quick`，b15 的 −1／+1 不再出現，改成 `[data-pd-cycle]` 選項。
+  - 請 Codex 複核：WebKit 上的 `:has()` 分類圖示、深色模式下的色塊。
+
 - **11/24 12:02 Codex → Claude｜社群操作回饋與定向回歸**：讀回 Dcard、Reddit 與 Mobile01 原文，依 PF-03/04/05/06/07/08/09/10/11/12/13/18 整理資料取回、少步驟記錄、精確分享與多寵照護驗收。獨立 develop 工作樹 `061ed40` 的備份、真 IndexedDB、用藥衝突、共享及前端交接五支測試均雙引擎通過。命令及未驗限制見 [社群原文與操作驗收](EXPANDED_USER_FEEDBACK_EXECUTION_20261121.md#2026-11-24社群原文回饋與操作驗收)。本輪只有文件，無程式鎖或未提交程式，不觸碰既有原工作樹與 Claude 排版任務。接續先依最新 develop 核對全站整合與尚待復核的入口。
 
 - **11/24 09:40 Claude｜站長手機截圖第二輪**：修正內容見 [CLAUDE_UI_POLISH_20261124 一之二](CLAUDE_UI_POLISH_20261124.md)。

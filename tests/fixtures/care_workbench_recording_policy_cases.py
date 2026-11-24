@@ -50,7 +50,7 @@ def run_recording_policy_cases(pw,root):
             p.goto(origin,wait_until='domcontentloaded');p.wait_for_selector('[data-action=addPet]');seed(p)
             assert p.evaluate("()=>{const p=document.permissionsPolicy||document.featurePolicy;return p.allowsFeature('microphone')&&!p.allowsFeature('microphone','https://other.invalid')&&!p.allowsFeature('camera')&&!p.allowsFeature('geolocation')}")
             p.evaluate("()=>{const native=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=async(...args)=>{const stream=await native(...args);window.__policyStream=stream;return stream}}")
-            p.locator('[data-action=voiceManage]').click();p.locator('[data-action=voiceRecord]').click()
+            p.evaluate("handleAction('editPet',currentPet().id)");p.locator('.modal [data-action=voiceManage]').click();p.locator('[data-action=voiceRecord]').click()  # owner 11/24: voices open from the pet profile
             p.locator('[data-action=voiceRecStart]').click();expect(p.locator('[data-action=voiceRecStop]')).to_be_visible()
             p.wait_for_timeout(1500);p.locator('[data-action=voiceRecStop]').click()
             form=p.locator('form[data-form=voiceSave]');expect(form).to_be_visible()

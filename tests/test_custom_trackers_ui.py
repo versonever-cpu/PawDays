@@ -25,6 +25,7 @@ with TemporaryDirectory() as temp:
         url=f'http://127.0.0.1:{server.server_address[1]}/index.html';p.goto(url)
         assert p.evaluate('!!navigator.locks?.request'),'The real browser origin must support Web Locks'
         p.evaluate("""()=>{meta.state.pets=[{id:'ct-p1',name:'追蹤測試貓',species:'cat',joined_on:'2024-01-01'},{id:'ct-p2',name:'另一隻狗',species:'dog',joined_on:'2024-01-01'}];meta.currentPet='ct-p1';saveGuest();render()}""")
+        p.evaluate("meta.tab='health';render()")  # owner 11/24: observation tools are on the health page only
         p.locator('#screen [data-action=trackerSettings]').click()
         p.locator('.modal [data-action=customTrackers]').click()
         def data():return p.evaluate('async()=>{await refreshCustomTrackers();return readCustomTrackers()}')

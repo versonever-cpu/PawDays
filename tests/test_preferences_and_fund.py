@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     assert page.locator('a.calendar-go').count()==1
     payload=page.evaluate('window.ap');assert payload['events'][0]['alarmsMin']==[10080] and 'repeat' not in payload['events'][0]
     assert '觀察測試狗' not in str(payload)
-    page.evaluate('calendarRouteReady=window.oldRoute;prepareCalendarDraft=window.oldPrepare;close();meta.tab="home";render()')
+    page.evaluate('calendarRouteReady=window.oldRoute;prepareCalendarDraft=window.oldPrepare;close();meta.tab="health";render()')  # owner 11/24: observation tools are on the health page only
     page.locator('[data-action=trackerSettings]').click();page.locator('[name=show_water]').uncheck();page.locator('[data-action=trackerMoveUp][data-id=energy]').click()
     page.locator('form[data-form=trackerSettings] button[type=submit]').click()
     assert page.locator('.observation-grid [data-id=water]').count()==0

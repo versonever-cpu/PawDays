@@ -30,6 +30,7 @@ def run_temporary_care_cases(pw,root):
         def click(a):action(a).click()
         def saved():expect(pane.locator('[data-tc-status]')).to_contain_text('Saved on this device')
         def plan():return p.evaluate('currentPet().profile_details.temporary_care.plans[0]')
+        p.locator('.tabbar [data-tab=health]').click()  # owner 11/24: 暫時照護計畫 only on the health page
         p.locator('[data-action=temporaryCareOpen]').click();click('new');click('save');expect(pane.locator('[data-tc-error]')).to_contain_text('valid text');field('title').fill('FAKE finite overnight handover');p.locator('.modal [data-action=close]').click();click('keep-editing');expect(field('title')).to_have_value('FAKE finite overnight handover');field('start').fill('2026-11-06T23:00');field('end').fill('2026-11-08T12:00');field('caregiver-name').fill('FAKE caregiver');field('caregiver-phone').fill('PRIVATE CAREGIVER PHONE');field('responsibility').fill('Owner-entered handover responsibility')
         pane.locator('[data-tc-check="pet:wb-b"]').check();click('refresh-pets');expect(pane.locator('[data-tc-snapshot]')).to_have_count(2)
         assert 'OWNER FOOD ORIGINAL' in field('diet-wb-a').input_value();assert 'OWNER HABIT ORIGINAL' in field('habits-wb-a').input_value();assert 'ORIGINAL VALUE' in field('habits-wb-a').input_value();field('diet-wb-b').fill('Owner diet for second same-name pet');field('habits-wb-b').fill('Owner habits');field('notes-wb-b').fill('PRIVATE SECOND NOTE');field('contact-name-wb-b').fill('PRIVATE SECOND OWNER');field('contact-phone-wb-b').fill('PRIVATE SECOND PHONE');field('chip-wb-b').fill('PRIVATE SECOND CHIP')
@@ -77,7 +78,7 @@ def run_temporary_care_cases(pw,root):
         # Dirty draft exit uses explicit confirmation; the saved archive is kept.
         click('list');click('new');field('title').fill('Discarded test draft');p.locator('.modal [data-action=close]').click();click('discard-leave');expect(pane).to_have_count(0)
         # Missing referenced pets retain frozen history for reading; new writes remain unavailable.
-        p.evaluate("()=>{close();meta.state.pets=meta.state.pets.filter(p=>p.id!=='wb-b');saveGuest();render()}");p.locator('[data-action=temporaryCareOpen]').click();click('edit');expect(pane).to_contain_text('A source pet was removed');expect(action('save')).to_have_count(0);click('version')
+        p.evaluate("()=>{close();meta.state.pets=meta.state.pets.filter(p=>p.id!=='wb-b');saveGuest();meta.tab='health';render()}");p.locator('[data-action=temporaryCareOpen]').click();click('edit');expect(pane).to_contain_text('A source pet was removed');expect(action('save')).to_have_count(0);click('version')
         with p.expect_download() as task:pane.locator('[data-tc-download]').click()
         assert len(json.loads(Path(task.value.path()).read_text())['pets'])==2
         assert not errors,errors

@@ -65,7 +65,7 @@ with sync_playwright() as pw:
    ev('([a,id])=>handleAction(a,id)',[action,arg])
    assert ev("document.querySelector('.app-layout').inert") is True
    assert ev("document.querySelector('.modal').scrollWidth<=document.querySelector('.modal').clientWidth+1"),(width,action)
-   bad=page.locator('.modal button:visible,.modal summary:visible,.modal .batch-chips span:visible').evaluate_all('(nodes)=>nodes.filter(n=>n.getBoundingClientRect().height<43).map(n=>({text:n.textContent,h:n.getBoundingClientRect().height}))')
+   bad=page.locator('.modal button:visible,.modal summary:visible,.modal .batch-chips label>span:visible').evaluate_all('(nodes)=>nodes.filter(n=>n.getBoundingClientRect().height<43).map(n=>({text:n.textContent,h:n.getBoundingClientRect().height}))')
    assert not bad,(width,action,bad)
    missing=page.locator('.modal input:visible,.modal select:visible,.modal textarea:visible').evaluate_all("nodes=>nodes.filter(n=>!n.labels?.length&&!n.getAttribute('aria-label')&&n.type!=='hidden').map(n=>n.name)")
    assert not missing,(width,action,missing)

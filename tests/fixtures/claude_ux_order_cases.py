@@ -37,11 +37,11 @@ with tempfile.TemporaryDirectory() as td:
             for tab,main in [('fund','[data-action=fundDeposit]'),('walk','.walk-circle'),('health','[data-action=addHealth]'),('home','.pet-overview')]:
                 page.evaluate(f"meta.tab='{tab}';render()");page.wait_for_timeout(50)
                 assert page.locator('#screen [data-insight-panel]').count()==1,tab
-                pt=top('[data-insight-panel]');mt=top(main)
+                pt=top('[data-insight-panel]' if tab!='home' else '[data-action=insightOverview]');mt=top(main)  # owner 11/24: home's panel is merged into 今天的摘要
                 assert 0<=mt<pt,(tab,mt,pt,page.evaluate(order))
                 assert mt<844-120,(tab,'main action must be on the first screen',mt)
                 page.evaluate("render()");page.wait_for_timeout(30)
-                assert page.locator('#screen [data-insight-panel]').count()==1 and top(main)<top('[data-insight-panel]'),(tab,'after re-render')
+                assert page.locator('#screen [data-insight-panel]').count()==1 and top(main)<top('[data-insight-panel]' if tab!='home' else '[data-action=insightOverview]'),(tab,'after re-render')
             page.evaluate("meta.tab='fund';render()")
             assert top('[data-action=fundExpense]')<top('[data-insight-panel]')
             assert top('button.wide')<top('[data-insight-panel]'),'fund summary buttons stay with the balance'

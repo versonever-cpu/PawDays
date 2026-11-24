@@ -41,6 +41,7 @@ with sync_playwright() as pw:
         print(page.evaluate("({busy:meta.busy,toast:document.querySelector('#toast').textContent,fields:[...document.querySelector('form[data-form=petEdit]').elements].map(e=>({name:e.name,value:e.value,valid:e.checkValidity(),message:e.validationMessage}))})"))
         raise
     expect(page.locator('.rainbow-memorial')).to_have_count(0)
+    page.evaluate("meta.tab='health';render()")  # owner 11/24: observation tools are on the health page only
     page.locator('[data-action=healthAssessment]').click()
     assert page.locator('.assessment-table tbody tr').count()==6
     assert '尚無資料' in page.locator('.assessment-table').inner_text()

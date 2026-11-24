@@ -17241,6 +17241,9 @@ try{r29Apply()}catch(e){r17Report(e)}
    they are. Standalone ✏️ edit buttons become a round outlined pencil. */
 const PD_IC={
  edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',
+ coin:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM14.8 8.9c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.7.8-2.7 2 0 2.9 5.7 1.5 5.7 4.5 0 1.3-1.3 2.2-3 2.2-1.3 0-2.4-.5-3-1.4M12 6v1.7M12 16.4V18',
+ basket:'M3.5 10h17l-1.6 9.2a1.5 1.5 0 0 1-1.5 1.3H6.6a1.5 1.5 0 0 1-1.5-1.3L3.5 10ZM7.5 10l3-6M16.5 10l-3-6M9 14v3M12 14v3M15 14v3',
+ tag:'M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.6 6.6a1.5 1.5 0 0 1-2.1 0L3.5 12.2ZM8 8h.01',
  chart:'M3 3v18h18M8 17v-5M13 17V8M18 17v-9',
  clipboard:'M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1ZM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4',
  alarm:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2 2M5 3 2 6M22 6l-3-3',
@@ -17314,19 +17317,24 @@ const PD_IC={
  device:'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2',
  cloud:'M17.5 19H8a6 6 0 1 1 5.7-7.9A4.5 4.5 0 1 1 17.5 19Z',
  tooth:'M7 3c-2 0-4 2-4 5 0 4 2 5 2 9 0 2 1 4 2.5 4S9 19 9.5 16c.3-1.5 1-2 2.5-2s2.2.5 2.5 2c.5 3 1 5 2.5 5S19 19 19 17c0-4 2-5 2-9 0-3-2-5-4-5-2.5 0-3 1.5-5 1.5S9.5 3 7 3Z'};
-const PD_EMOJI={'✏️':'edit','✏':'edit','✎':'edit','📊':'chart','📈':'chart','📋':'clipboard','⏰':'alarm','⚖️':'scale','⚖':'scale','📷':'camera','📸':'camera','🧾':'receipt','⚙️':'gear','⚙':'gear','✂️':'scissors','✂':'scissors','🥣':'bowl','💧':'drop','⚠️':'warn','⚠':'warn','🧳':'bag','📅':'calendar','📆':'calendar','🗓':'calendar','🗓️':'calendar','🩺':'steth','🐾':'paw','💉':'syringe','🕒':'clock','⏲️':'clock','⏱':'clock','⏱️':'clock','⏲':'clock','🗂️':'folder','🗂':'folder','📁':'folder','🫁':'lungs','📖':'book','📔':'book','🧶':'yarn','❓':'help','🛒':'cart','🧪':'tube','🔬':'tube','🌸':'flower','☎️':'phone','☎':'phone','📞':'phone','📏':'ruler','💗':'heart','❤️':'heart','🗒️':'note','🗒':'note','📝':'note','📄':'note','📜':'note','🏅':'medal','🎯':'target','🆘':'buoy','🎈':'balloon','↕️':'sort','↕':'sort','🎙️':'mic','🎙':'mic','🧰':'toolbox','🧮':'calc','🔁':'repeat','🔎':'search','🔍':'search','🎁':'gift','⚡':'bolt','🌳':'tree','🎲':'dice','🎒':'backpack','🎂':'cake','🏡':'home','🏠':'home','🎓':'cap','🔥':'flame','🍽️':'fork','🍽':'fork','💊':'pill','🛡️':'shield','🛡':'shield','📤':'share','📌':'pin','📍':'pin','🖼️':'image','🖼':'image','💾':'save','✨':'sparkle','🌙':'moon','☀️':'sun','📣':'megaphone','🪪':'id','🏃':'run','🚗':'car','🧭':'compass','🗺️':'map','🗺':'map','↩':'back','↩️':'back','▶':'play','▶️':'play','🏥':'hospital','🛁':'bath','🦷':'tooth','💩':'drop','🥫':'bowl','🍪':'cake','🌿':'flower','🐱':'paw','🐶':'paw','🍖':'bowl','🦴':'bowl','🥩':'bowl','⌕':'search','😊':'smile','📱':'device','☁️':'cloud','☁':'cloud'};
+const PD_EMOJI={'🥰':'smile','🎾':'yarn','😴':'moon','💛':'heart','💚':'coin','🧺':'basket','🛡️':'shield','🛡':'shield','🏷️':'tag','🏷':'tag','✏️':'edit','✏':'edit','✎':'edit','📊':'chart','📈':'chart','📋':'clipboard','⏰':'alarm','⚖️':'scale','⚖':'scale','📷':'camera','📸':'camera','🧾':'receipt','⚙️':'gear','⚙':'gear','✂️':'scissors','✂':'scissors','🥣':'bowl','💧':'drop','⚠️':'warn','⚠':'warn','🧳':'bag','📅':'calendar','📆':'calendar','🗓':'calendar','🗓️':'calendar','🩺':'steth','🐾':'paw','💉':'syringe','🕒':'clock','⏲️':'clock','⏱':'clock','⏱️':'clock','⏲':'clock','🗂️':'folder','🗂':'folder','📁':'folder','🫁':'lungs','📖':'book','📔':'book','🧶':'yarn','❓':'help','🛒':'cart','🧪':'tube','🔬':'tube','🌸':'flower','☎️':'phone','☎':'phone','📞':'phone','📏':'ruler','💗':'heart','❤️':'heart','🗒️':'note','🗒':'note','📝':'note','📄':'note','📜':'note','🏅':'medal','🎯':'target','🆘':'buoy','🎈':'balloon','↕️':'sort','↕':'sort','🎙️':'mic','🎙':'mic','🧰':'toolbox','🧮':'calc','🔁':'repeat','🔎':'search','🔍':'search','🎁':'gift','⚡':'bolt','🌳':'tree','🎲':'dice','🎒':'backpack','🎂':'cake','🏡':'home','🏠':'home','🎓':'cap','🔥':'flame','🍽️':'fork','🍽':'fork','💊':'pill','🛡️':'shield','🛡':'shield','📤':'share','📌':'pin','📍':'pin','🖼️':'image','🖼':'image','💾':'save','✨':'sparkle','🌙':'moon','☀️':'sun','📣':'megaphone','🪪':'id','🏃':'run','🚗':'car','🧭':'compass','🗺️':'map','🗺':'map','↩':'back','↩️':'back','▶':'play','▶️':'play','🏥':'hospital','🛁':'bath','🦷':'tooth','💩':'drop','🥫':'bowl','🍪':'cake','🌿':'flower','🐱':'paw','🐶':'paw','🍖':'bowl','🦴':'bowl','🥩':'bowl','⌕':'search','😊':'smile','📱':'device','☁️':'cloud','☁':'cloud'};
 const PD_EMO_RE=/^(\s*)((?:\p{Extended_Pictographic}|[↕↩▶⌕])️?(?:‍\p{Extended_Pictographic}️?)*)/u;
-const PD_SCOPE='button,[role=button],summary,h2,h3,h4,legend,.cl-ic,.panel-title,.cl-panel-title,.mini-link,.dose-title,.section-title,.task-more,.entry-title';
+const PD_SCOPE='label:has(>input[name=category])>span,button,[role=button],summary,h2,h3,h4,legend,.cl-ic,.panel-title,.cl-panel-title,.mini-link,.dose-title,.section-title,.task-more,.entry-title';
 function pdMask(name){return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http:'+'//www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+PD_IC[name]+'"/></svg>')+'")'}
 /* Owner 11/24 (2nd): "line icons made it dull". Tool tiles get a soft tinted badge per meaning, so a page reads by colour
    at a glance without going back to rainbow emoji: health rose, money/food amber, time sky, memories lavender, care sage,
    emergency red. Tints are mixed into the theme's own paper colour, so they follow light/dark and every palette. */
-const PD_TONE=(()=>{const g={rose:'steph pill syringe heart hospital tooth lungs tube',amber:'receipt bag cart calc bowl gift medal fork target',
+const PD_TONE=(()=>{const g={rose:'steth pill syringe heart hospital tooth lungs tube',amber:'receipt bag cart calc bowl gift medal fork target',
  sky:'calendar clock alarm repeat chart sort search folder id device cloud',lav:'book camera image note mic sparkle moon smile cake balloon flower share',
  red:'warn buoy megaphone shield phone'},o={};for(const [k,v] of Object.entries(g))for(const n of v.split(' '))o[n]=k;return o})();
 function pdTile(el){return el.matches?.('.cl-tile,.pd-tile')||!!el.closest?.('.pd-grid,.cl-tiles,[data-r17-home],.mc-shortcuts')}
 function pdChip(ic,host){if(!host||!pdTile(host)||ic.parentElement.classList.contains('pd-chip'))return;
  const c=document.createElement('span');c.className='pd-chip';c.dataset.tone=PD_TONE[ic.dataset.ic]||'sage';c.setAttribute('aria-hidden','true');ic.before(c);c.append(ic)}
+/* Owner 11/24 (3rd, item 9): expense categories and moods use the same line icons, each in a small tinted badge.
+   Moods get their own colours (happy amber, calm sage, playful sky, tired lavender, other rose). */
+const PD_MOOD_TONE={smile:'amber',flower:'sage',yarn:'sky',moon:'lav',heart:'rose'};
+function pdToneFor(ic,name){return ic.closest?.('[data-b19-pick=mood],[data-b19-mood]')&&PD_MOOD_TONE[name]||PD_TONE[name]||'sage'}
+function pdChipSm(ic){if(ic.parentElement.classList.contains('pd-chip'))return;const c=document.createElement('span');c.className='pd-chip pd-chip-sm';c.dataset.tone=pdToneFor(ic,ic.dataset.ic);c.setAttribute('aria-hidden','true');ic.before(c);c.append(ic)}
 function pdIconize(root){
  for(const el of root.querySelectorAll(PD_SCOPE)){
   if(el.closest('#toast,.pd-ic,[contenteditable],textarea,select,option'))continue;
@@ -17343,9 +17351,9 @@ function pdIconize(root){
  for(const el of root.querySelectorAll('#screen *,.modal *')){if(el.childElementCount||el.closest('#toast,.pd-ic,button.pd-edit,textarea,select,option')||el.matches('.pd-ic,.pd-ic-extra'))continue;
   const t=(el.textContent||'').trim(),name=PD_EMOJI[t];if(!name)continue;
   if(el.matches('button,[role=button]')){if(name==='edit'&&!el.classList.contains('pd-edit')){el.classList.add('pd-edit');if(!el.getAttribute('aria-label')&&!el.title)el.setAttribute('aria-label',uiCopy('編輯','Edit'))}continue}
-  const s=document.createElement('span');s.className='pd-ic pd-ic-solo';s.dataset.ic=name;s.setAttribute('aria-hidden','true');s.textContent=el.textContent;el.textContent='';el.append(s)}
+  const s=document.createElement('span');s.className='pd-ic pd-ic-solo';s.dataset.ic=name;s.setAttribute('aria-hidden','true');s.textContent=el.textContent;el.textContent='';el.append(s);if(el.matches('.entry-emoji'))el.dataset.tone=pdToneFor(el,name)}
  /* tinted badges for tile icons, after the emoji extras are tucked away */
- for(const ic of root.querySelectorAll('.pd-ic:not(.pd-chip>.pd-ic)'))pdChip(ic,ic.closest('button,[role=button]'))}
+ for(const ic of root.querySelectorAll('.pd-ic:not(.pd-chip>.pd-ic)')){const host=ic.closest('button,[role=button]');if(host&&pdTile(host))pdChip(ic,host);else if(ic.closest('[data-b19-pick=mood],label:has(>input[name=category])'))pdChipSm(ic)}}
 (function(){if(document.getElementById('pd-polish'))return;const s=document.createElement('style');s.id='pd-polish';
  s.textContent=Object.keys(PD_IC).map(k=>'.pd-ic[data-ic='+k+']{-webkit-mask-image:'+pdMask(k)+';mask-image:'+pdMask(k)+'}').join('')+
   '.pd-ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin-inline-end:.3em;background:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;overflow:hidden;text-indent:2em;white-space:nowrap;color:inherit;flex-shrink:0}'+
@@ -17361,9 +17369,17 @@ function pdIconize(root){
   '.pd-chip[data-tone=rose]{--tone:#c2566b}.pd-chip[data-tone=amber]{--tone:#c4862a}.pd-chip[data-tone=sky]{--tone:#3f7cb8}.pd-chip[data-tone=lav]{--tone:#7d6bb3}.pd-chip[data-tone=red]{--tone:#c0392b}'+
   '.pd-chip>.pd-ic{margin:0!important;width:21px!important;height:21px!important;vertical-align:0}'+
   ':is(.cl-tile,.pd-tile):active .pd-chip{transform:scale(.92)}'+
-  ':root:root:root button:has(.pd-chip),:root:root:root [role=button]:has(.pd-chip){min-height:88px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;line-height:1.3!important;padding-block:12px!important;height:auto!important}'+
+  ':root:root:root button:has(.pd-chip:not(.pd-chip-sm)),:root:root:root [role=button]:has(.pd-chip:not(.pd-chip-sm)){min-height:88px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;line-height:1.3!important;padding-block:12px!important;height:auto!important}'+
   ':root:root :is(button,[role=button]) .pd-chip{margin:0}'+
   ':is(.cl-ic,.mc-ic):has(>.pd-chip){display:contents!important}'+
+  /* small tinted badges inside choice chips and history rows */
+  ':root:root .pd-chip.pd-chip-sm{width:26px;height:26px;border-radius:9px;margin:0 6px 0 0;vertical-align:middle;display:inline-grid}'+
+  '.pd-chip-sm>.pd-ic{width:16px!important;height:16px!important}'+
+  ':root:root .batch-chips span.pd-chip.pd-chip-sm{min-height:0;padding:0;border:0;border-radius:9px;background:color-mix(in srgb,var(--tone) 15%,var(--paper,#fffdf8));font-size:inherit}'+
+  ':root:root .batch-chips span.pd-ic{min-height:0;padding:0;border:0;border-radius:0;background:currentColor;display:inline-block}'+
+  '.entry-emoji[data-tone]{--tone:#4f8a63;background:color-mix(in srgb,var(--tone) 15%,var(--paper,#fffdf8))!important;color:color-mix(in srgb,var(--tone) 82%,var(--ink,#1f2a22))!important;display:grid!important;place-items:center}'+
+  '.entry-emoji[data-tone] .pd-ic-solo{color:inherit;width:20px;height:20px}'+
+  '.entry-emoji[data-tone=rose]{--tone:#c2566b}.entry-emoji[data-tone=amber]{--tone:#c4862a}.entry-emoji[data-tone=sky]{--tone:#3f7cb8}.entry-emoji[data-tone=lav]{--tone:#7d6bb3}.entry-emoji[data-tone=red]{--tone:#c0392b}'+
   /* emergency / lost: a warm red that reads as "important", never as decoration */
   ':root:root:root [data-action=emergencySheet]{color:var(--danger,#b3261e)!important;border-color:color-mix(in srgb,var(--danger,#b3261e) 70%,var(--paper,#fff))!important;background:color-mix(in srgb,var(--danger,#b3261e) 7%,var(--paper,#fff))!important;font-weight:700}'+
   /* hero photo: the camera badge sits on the ring at 45°, a clean small circle outside the face */
@@ -17404,23 +17420,89 @@ function pdLayout(){const s=document.querySelector('#screen');if(!s)return;
      and the care toolbox follows the profile card instead of sitting above the heading */
   if(s.querySelector(':scope>.memorial-home')){const mc=s.querySelector(':scope>[data-mc-home]'),r17=s.querySelector(':scope>[data-r17-home]'),hero=s.querySelector(':scope>.pet-overview');
    if(mc)mc.style.display='none';if(r17&&hero&&hero.nextElementSibling!==r17)hero.after(r17)}
+  pdHomeTidy(s);
   /* only where the app itself shows 今天的摘要 (memorial mode hides it) */
-  if(sum)pdGroup(s,'home-today',uiCopy('今天的摘要','Today'),[s.querySelector(':scope>[data-mc-home]'),s.querySelector(':scope>[data-r17-home]'),s.querySelector(':scope>.tc-grid')]);
+  if(sum)pdGroup(s,'home-today',uiCopy('今天的摘要','Today'),[s.querySelector(':scope>[data-mc-home]'),s.querySelector(':scope>[data-r17-home]'),s.querySelector(':scope>.home-tools')]);
   if(s.querySelector('[data-pd-group=home-today]')&&sum)sum.style.display='none'}
  if(meta.tab==='health')pdGroup(s,'health-more',uiCopy('照護跟進','Care follow-up'),[s.querySelector(':scope>.rp-entry'),s.querySelector(':scope>.va-grid'),s.querySelector(':scope>.tc-grid')]);
+ if(meta.tab==='fund')pdFundTidy(s);
+ if(meta.tab==='health')pdWeightLink(s);
  if(meta.tab==='fund'){const fc=s.querySelector(':scope>.fc-entry'),head=s.querySelector(':scope>.heading');if(fc&&head&&fc.nextElementSibling===head&&!fc.dataset.pdMoved){fc.dataset.pdMoved='1';const last=s.querySelector(':scope>.rp-entry')||s.lastElementChild;last.after(fc)}
   const open=fc?.querySelector(':scope>[data-action=fcOpen]'),rp=s.querySelector(':scope>.rp-entry');
   if(open&&rp&&!s.querySelector('[data-pd-group=fund-more]')){const w=document.createElement('div');w.className='pd-fc-open';rp.after(w);w.append(open);pdGroup(s,'fund-more',uiCopy('帳本工具','Ledger tools'),[rp,w])}}
  if(meta.tab==='diary'){const add=s.querySelector(':scope>[data-action=addDiary]'),find=s.querySelector(':scope>[data-action=recordSearch]');
   if(add&&find&&add.nextElementSibling===find){const w=document.createElement('div');w.className='pd-pair';add.before(w);w.append(add,find)}}}
+/* Owner 11/24 (3rd) checklist. Nothing is deleted: moved buttons keep their data-action, and the panels they leave stay
+   in the page, only out of view, so every other feature still finds them.
+   1 home 觀察工具 → only on the health page; 2 常用推薦 joins 快速記錄; 3 首頁排序 → settings, 毛孩的聲音 → pet profile,
+   紀錄總覽 joins 今天的摘要; 6 暫時照護計畫 only on the health page. */
+function pdOff(el){if(el){el.style.setProperty('display','none','important');el.dataset.pdOff=''}}
+function pdHomeTidy(s){
+ const tools=s.querySelector(':scope>.home-tools');
+ if(tools)for(const a of ['homeLayout','voiceManage']){const b=tools.querySelector(':scope [data-action='+a+']');if(b){b.hidden=true;pdOff(b)}}
+ pdOff(s.querySelector(':scope>.tc-grid'));
+ const cl=s.querySelector(':scope>.daily-observations [data-cl-tools]'),sc=s.querySelector(':scope>.daily-shortcuts');
+ const rec=cl?.querySelector('[data-action=recordRecommendations]');
+ if(rec&&sc){const like=sc.querySelector(':scope>button');rec.className=(like?like.className:'panel panel-button')+' pd-rec';sc.append(rec)}
+ if(cl&&sc)pdOff(cl)}
+/* 7 legacy currency notice hides once nothing is left to review; 8 期間收支摘要／管理支出分類 and 基金小工具 become one card */
+function pdFundTidy(s){
+ const fc=s.querySelector(':scope>.fc-entry'),note=fc?.querySelector('[data-fc-legacy-notice]');
+ if(note&&!fc.querySelector('[data-fc-legacy-bucket] [data-action=fcReview]'))note.hidden=true;
+ /* drawn as one card: both panels stay where they are (their own titles step aside), the buttons share one grid */
+ const fi=s.querySelector(':scope>.fi-panel[data-cl-tools]'),r18=s.querySelector(':scope>[data-r18-panel=fund]');
+ if(fi&&r18&&fi.nextElementSibling===r18)pdGroup(s,'fund-tools',uiCopy('基金小工具','Fund tools'),[fi,r18])}
+/* 11 調整圖表界線 becomes a small link beside the 體重趨勢 heading */
+function pdWeightLink(s){const w=s.querySelector('.weight-trend'),b=w?.querySelector(':scope>[data-action=weightAxis]'),row=w?.querySelector(':scope>.section-row');
+ if(!b||!row)return;b.className='mini-link pd-axis';const add=row.querySelector('[data-action=quickWeight]');const end=document.createElement('span');end.className='pd-row-links';row.append(end);if(add)end.append(b,add);else end.append(b)}
+/* 3 the moved entries: 首頁排序 under 外觀 in 帳號與資料安全; 毛孩的聲音 at the top of this pet's profile sheet */
+function pdSheets(){
+ for(const m of document.querySelectorAll('.modal')){
+  const ap=m.querySelector('[data-action=appearance]');
+  if(ap&&!m.querySelector('[data-pd-home-layout]')){const b=document.createElement('button');b.type='button';b.className=ap.className;b.dataset.action='homeLayout';b.dataset.pdHomeLayout='';b.textContent=uiCopy('首頁排序和開啟提示','Home order and tips');const r29=ap.nextElementSibling?.matches('[data-action=r29Sheet]')?ap.nextElementSibling:ap;r29.after(b)}
+  const f=m.querySelector('form[data-form=petEdit]');
+  if(f&&!m.querySelector('[data-pd-voice]')&&f.elements.petId?.value&&f.elements.petId.value===currentPet()?.id){
+   const b=document.createElement('button');b.type='button';b.className='button outline wide pd-voice';b.dataset.action='voiceManage';b.dataset.pdVoice='';b.textContent='🎙️ '+uiCopy('毛孩的聲音','Pet voices');
+   f.addEventListener('input',()=>{f.dataset.pdDirty='1'});f.addEventListener('change',()=>{f.dataset.pdDirty='1'});f.before(b)}
+  const r=m.querySelector('form[data-form=routine]');if(r)pdCycle(r)}}
+/* unsaved profile edits are never dropped by opening the voices sheet */
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-voice]');if(!b)return;const f=b.closest('.modal')?.querySelector('form[data-form=petEdit]');
+ if(f?.dataset.pdDirty){e.preventDefault();e.stopImmediatePropagation();toast(uiCopy('請先儲存毛孩資料的修改，再開啟毛孩的聲音','Save the profile changes first, then open pet voices'),'warning')}},true);
+/* 5 routine cycle: clear choices (每 1／2／4 週…) follow the chosen unit instead of −1／+1; the number field stays for anything else */
+const PD_CYCLE={day:[1,2,3,7,14],week:[1,2,3,4],month:[1,2,3,6,12],year:[1,2,3]};
+const PD_UNIT={day:['天','day','days'],week:['週','week','weeks'],month:['個月','month','months'],year:['年','year','years']};
+function pdCycle(form){const inp=form.elements.repeat_every,unit=form.elements.repeat_unit;if(!inp||!unit||inp.type==='hidden')return;
+ inp.dataset.noQuick='';const old=inp.nextElementSibling;if(old?.matches?.('[data-quick-for=repeat_every]'))old.remove();
+ let box=form.querySelector('[data-pd-cycle]');const row=inp.closest('.time-row')||inp.parentElement;
+ if(!box){box=document.createElement('div');box.className='insight-chips quick-chips pd-cycle';box.dataset.quickFor='repeat_every';box.dataset.pdCycle='';box.setAttribute('role','group');box.setAttribute('aria-label',uiCopy('常用週期','Common cycles'));row.after(box)}
+ const u=unit.value,max=inp.max!==''?Number(inp.max):Infinity,vals=(PD_CYCLE[u]||[]).filter(n=>n<=max);
+ if(box.dataset.unit!==u){box.dataset.unit=u;const w=PD_UNIT[u]||['','',''];box.replaceChildren(...vals.map(n=>{const zh='每 '+n+' '+w[0],en='Every '+n+' '+(n===1?w[1]:w[2]);return insightChip(uiCopy(zh,en),uiCopy(zh,en),'quickSet',String(n))}))}
+ box.hidden=!vals.length||unit.disabled;
+ for(const c of box.children){const on=c.dataset.quickSet===String(Number(inp.value));c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on))}}
+for(const t of ['input','change'])document.addEventListener(t,e=>{const f=e.target?.form;if(f?.dataset.form==='routine'&&['repeat_every','repeat_unit'].includes(e.target.name))pdCycle(f)});
+/* new (owner 11/24): every timeline and record list shows the latest five and folds the rest, using round 28's fold.
+   Lists that already fold or page (活動歷史, 回憶時間軸, 觀察歷史, 基金流水帳) keep their own behaviour. */
+{const base=r28Fold;r28Fold=function(...a){const r=base.apply(this,a);try{pdFoldAll()}catch(e){/* never block the page */}return r}}
+function pdFoldAll(){const s=document.getElementById('screen');if(!s)return;
+ const skip=new Set(R28_FOLDS.flatMap(([,z,e])=>[z,e]).concat(['基金流水帳','Fund ledger']));
+ for(const head of s.querySelectorAll('.section-row')){if(head.closest('.observation-history'))continue;const title=(head.querySelector('h3')?.textContent||'').trim();
+  if(!title||skip.has(title)||!/時間軸|歷史|紀錄|Timeline|History|Records?\b/i.test(title))continue;
+  const rows=[],extra=[];let n=head.nextElementSibling,last=null;
+  while(n&&!n.matches('.section-row,section,[data-r18-panel],.cl-panel,.panel')){if(n.matches('.entry')){rows.push(n);last=n}else if(n.matches('.list-more'))extra.push(n);n=n.nextElementSibling}
+  if(last)r28FoldList('pd:'+meta.tab+':'+title,rows,last,extra)}}
 /* microtasks, not requestAnimationFrame: work lands before paint and never consumes a frame callback other code is waiting for */
-{let q=false;const run=()=>{q=false;try{pdLayout()}catch(e){/* decorative only; never block the app */}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+{let q=false;const run=()=>{q=false;try{pdLayout()}catch(e){/* decorative only; never block the app */}try{pdSheets()}catch(e){/* decorative only */}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 (function(){const s=document.getElementById('pd-polish');if(!s||s.dataset.layout)return;s.dataset.layout='1';
  s.textContent+='.pd-group .pd-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--cl-div,var(--line));border-top:1px solid var(--cl-div,var(--line))}'+
-  '.pd-group .pd-merged,.pd-group .pd-merged .mc-shortcuts{display:contents!important}'+
+  '.pd-group .pd-merged,.pd-group .pd-merged :is(.mc-shortcuts,.fi-panel,.cl-tools){display:contents!important}'+
   ':root:root:root .pd-group .pd-grid button.pd-tile{width:auto!important;min-width:0;margin:0!important;min-height:68px;padding:10px 6px;border:0!important;box-shadow:none!important;border-radius:0!important;background:var(--paper)!important;color:var(--green)!important;font-size:14px;font-weight:700;line-height:1.3;white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}'+
   ':root:root .pd-group .pd-grid button.pd-tile:active{background:var(--btn-tint,var(--green2))!important}'+
   '.pd-group .pd-tile .pd-ic,.pd-group .pd-tile .mc-ic{margin:0;width:22px;height:22px;font-size:20px}'+
+  '.pd-group .pd-merged>.cl-panel-title{display:none}'+
+  '.daily-shortcuts>.pd-rec{grid-column:1/-1}'+
+  '.weight-trend>.section-row .pd-row-links{display:inline-flex;align-items:center;gap:14px;margin-inline-start:auto}.pd-axis.pd-axis{font-weight:600;color:var(--muted)}'+
+  '.pd-cycle{margin-top:8px}.pd-cycle .insight-chip.on{background:var(--green);color:var(--paper,#fff);border-color:var(--green)}'+
+  '.modal .pd-voice{margin:4px 0 12px}'+
   '.pd-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.pd-pair>.button{width:auto!important;margin:0!important;min-height:48px}'+
   '.pet-overview .hero :is([data-action=petProfile],[data-action=emergencySheet]){width:100%;justify-content:center}'+
   '.walk-circle+[data-action=addActivity]{margin-top:12px}'+

@@ -98,11 +98,11 @@ with tempfile.TemporaryDirectory() as td:
 
             # ③ Home order: move 快速記錄 to the top, then reset. Open-app prompt: routines due today + start walk.
             page.evaluate("meta.tab='home';render()")
-            page.locator('[data-action=homeLayout]').click()
+            page.evaluate("handleAction('account')");modal().locator('[data-action=homeLayout]').click()  # owner 11/24: 首頁排序 lives in settings
             for _ in range(3): modal().locator('[data-action=homeOrderMove][data-id="quick|up"]').click()
             scr=page.locator('#screen').inner_text();assert scr.index('快速記錄')<scr.index('今天的摘要'),scr[:300]
             reload();scr=page.locator('#screen').inner_text();assert scr.index('快速記錄')<scr.index('今天的摘要'),'order must persist'
-            page.locator('[data-action=homeLayout]').click();modal().locator('[data-action=homeOrderReset]').click()
+            page.evaluate("handleAction('account')");modal().locator('[data-action=homeLayout]').click();modal().locator('[data-action=homeOrderReset]').click()
             scr=page.locator('#screen').inner_text();assert scr.index('今天的摘要')<scr.index('快速記錄')
             modal().locator('form[data-form=homeLaunch] [name=routines]').check();modal().locator('form[data-form=homeLaunch] [name=walk]').check()
             modal().locator('form[data-form=homeLaunch] button[type=submit]').click()
@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory() as td:
 
             # ④ Voice clips.
             if page.evaluate("!!(window.AudioContext||window.webkitAudioContext)"):
-                page.evaluate("meta.tab='home';render()");page.locator('[data-action=voiceManage]').click()
+                page.evaluate("meta.tab='home';render();handleAction('editPet',currentPet().id)");page.locator('.modal [data-action=voiceManage]').click()  # owner 11/24: 毛孩的聲音 is in the pet profile
                 page.wait_for_selector('[data-voice-manage]');page.wait_for_selector('.modal [data-voice-plan]')  # voice studio reads the list asynchronously
                 t=modal().inner_text();assert '免費方案可保存 1 段' in t and '不會收費' in t,t
                 modal().locator('[data-action=voiceRecord]').click()

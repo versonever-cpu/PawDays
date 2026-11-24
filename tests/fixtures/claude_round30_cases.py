@@ -88,6 +88,37 @@ with sync_playwright() as pw:
         mem=p.evaluate("(()=>{const s=document.getElementById('screen'),mc=s.querySelector(':scope>[data-mc-home]'),r=s.querySelector(':scope>[data-r17-home]'),h=s.querySelector(':scope>.pet-overview');return {memorial:!!s.querySelector('.memorial-home'),mcShown:!!(mc&&mc.offsetParent),afterHero:!r||h?.nextElementSibling===r,first:[...s.children].find(c=>c.offsetParent)?.className}})()")
         ok(mem['memorial'] and not mem['mcShown'] and mem['afterHero'] and 'heading' in mem['first'],f'{W}: memorial mode opens with the heading, no daily shortcuts, toolbox after the profile {mem}')
         p.evaluate("(()=>{const pet=currentPet();delete pet.profile_details.stopped_on;render()})()")
+        # ---- owner 11/24 (3rd round) checklist ----
+        p.evaluate("meta.tab='home';render()");p.wait_for_timeout(400)
+        hm=p.evaluate("""(()=>{const s=document.getElementById('screen'),vis=a=>[...s.querySelectorAll('[data-action='+a+']')].some(b=>b.offsetParent);
+          const g=s.querySelector('[data-pd-group=home-today]');return {layout:vis('homeLayout'),voice:vis('voiceManage'),tc:vis('temporaryCareOpen'),tracker:vis('trackerSettings'),
+          overviewInGroup:!!g?.querySelector('[data-action=insightOverview]')?.offsetParent,rec:!!s.querySelector('.daily-shortcuts>[data-action=recordRecommendations]')?.offsetParent,
+          tiles:[...(g?.querySelectorAll('button.pd-tile')||[])].map(b=>Math.round(b.getBoundingClientRect().width))}})()""")
+        ok(not hm['layout'] and not hm['voice'] and not hm['tc'] and not hm['tracker'],f'{W}: home drops 首頁排序／聲音／暫時照護／觀察工具 {hm}')
+        ok(hm['overviewInGroup'] and hm['rec'] and len(hm['tiles'])>=4 and hm['tiles'][-1]==hm['tiles'][-2],f'{W}: 紀錄總覽 joins 今天的摘要, 常用推薦 joins 快速記錄 {hm}')
+        p.evaluate("handleAction('account')");p.wait_for_timeout(400)
+        ok(p.evaluate("(()=>{const a=document.querySelector('.modal [data-action=appearance]'),n=a?.nextElementSibling;return [n?.dataset.action,n?.nextElementSibling?.dataset.action].includes('homeLayout')})()"),f'{W}: 首頁排序 sits under 外觀 in settings')
+        p.evaluate('close()');p.evaluate("handleAction('editPet',currentPet().id)");p.wait_for_timeout(400)
+        ok(p.evaluate("!!document.querySelector('.modal [data-pd-voice][data-action=voiceManage]')"),f'{W}: 毛孩的聲音 is in the pet profile')
+        p.evaluate('close()');p.evaluate("(()=>{const pet=currentPet();for(let i=0;i<7;i++)meta.state.health_records.push({id:'r30h0000-0000-4000-8000-00000000000'+i,pet_id:pet.id,kind:'vet',occurred_on:'2026-0'+(i+1)+'-15',value:null,note:'假健康 r30-'+i,created_at:'2026-0'+(i+1)+'-15T03:00:00Z'});meta.tab='health';render()})()");p.wait_for_timeout(400)
+        hl=p.evaluate("""(()=>{const s=document.getElementById('screen'),rows=[...s.querySelectorAll('.section-row')].find(r=>r.textContent.includes('醫療時間軸'));let n=rows.nextElementSibling,v=0,h=0;while(n&&n.matches('.entry')){n.offsetParent?v++:h++;n=n.nextElementSibling}
+          const ax=s.querySelector('[data-action=weightAxis]');return {v,h,fold:!!s.querySelector('[data-r28-fold^="pd:health"]'),tc:!!s.querySelector('[data-action=temporaryCareOpen]')?.offsetParent,axisInHead:!!ax?.closest('.weight-trend>.section-row')}})()""")
+        ok(hl['v']==5 and hl['h']>=1 and hl['fold'] and hl['tc'] and hl['axisInHead'],f'{W}: health timeline shows 5 and folds the rest; 暫時照護 stays; 圖表界線 beside the heading {hl}')
+        p.click('[data-r28-fold^="pd:health"]');p.wait_for_timeout(200)
+        ok(p.evaluate("[...document.querySelectorAll('#screen .entry.r28-folded')].filter(e=>e.querySelector('[data-action=editHealth]')).length")==0,f'{W}: the fold opens the rest')
+        p.evaluate("handleAction('addRoutine')");p.wait_for_timeout(400)
+        cy=p.evaluate("""(()=>{const f=document.querySelector('.modal form[data-form=routine]'),u=f.elements.repeat_unit;u.value='week';u.dispatchEvent(new Event('change',{bubbles:true}));
+          const box=f.querySelector('[data-pd-cycle]');return {pm:!!f.querySelector('[data-quick-for=repeat_every] [data-quick-step]'),chips:[...box.children].map(c=>c.textContent)}})()""")
+        ok(not cy['pm'] and cy['chips'][:2]==['每 1 週','每 2 週'],f'{W}: routine cycle offers 每 N 週 choices, no −1／+1 {cy}')
+        p.click('.modal [data-pd-cycle] [data-quick-set="2"]');p.wait_for_timeout(100)
+        ok(p.evaluate("document.querySelector('.modal [name=repeat_every]').value")=='2' and p.evaluate("document.querySelector('.modal [data-pd-cycle] [data-quick-set=\"2\"]').getAttribute('aria-pressed')")=='true',f'{W}: picking 每 2 週 fills the field')
+        p.evaluate('close()');p.evaluate("meta.tab='fund';render()");p.wait_for_timeout(400)
+        fd=p.evaluate("""(()=>{const s=document.getElementById('screen'),t=s.querySelector('[data-pd-group=fund-tools]');return {inTools:['fundPeriod','fundCategoryManage','r18Wish','r22Claims'].every(a=>t?.querySelector('[data-action='+a+']')?.offsetParent),fi:document.querySelectorAll('#screen [data-pd-group=fund-tools] .cl-panel-title:not(.pd-merged>*)').length!==1,
+          note:!!s.querySelector('[data-fc-legacy-notice]')?.offsetParent,pending:!!s.querySelector('[data-action=fcReview]')}})()""")
+        ok(fd['inTools'] and not fd['fi'] and fd['note']==fd['pending'],f'{W}: fund tools in one card; legacy notice only while records wait {fd}')
+        p.evaluate("handleAction('fundExpense')");p.wait_for_timeout(400)
+        ok(p.evaluate("[...document.querySelectorAll('.modal label:has(>input[name=category]) .pd-chip-sm')].length")>=6,f'{W}: expense categories use tinted line icons')
+        p.evaluate('close()')
         ok(not errs,f'{W}: no page errors {errs}')
         ctx.close()
     b.close()

@@ -29,7 +29,7 @@ PROBE="""()=>{
   if(cols!==bs.length||tops.size!==1||hs.size!==1||!on||oc.boxShadow!=='none'||parseFloat(oc.borderTopWidth)>0||ratio(oc.backgroundColor,bg(g))<3)out.segment.push([bs.map(b=>b.textContent.trim()).join('/'),cols,[...tops],[...hs],oc&&oc.boxShadow])}
  for(const e of document.querySelectorAll('.tabbar button')){if(parseFloat(getComputedStyle(e).borderTopWidth)>0)out.tab.push(e.textContent.trim())}
  for(const p of document.querySelectorAll('#screen .cl-panel')){const c=getComputedStyle(p);const r=ratio(c.borderTopColor,bg(p.parentElement));if(r<3||parseFloat(c.borderTopWidth)<1)out.tileEdge.push(['panel',p.dataset.clTools,+r.toFixed(2),c.borderTopWidth])}
- for(const e of document.querySelectorAll('#screen .cl-tile,#screen .cl-row')){const c=getComputedStyle(e);if(parseFloat(c.borderTopWidth)>0||e.getBoundingClientRect().height<44||ratio(c.color,c.backgroundColor)<4.5)out.tileEdge.push([e.textContent.trim(),c.borderTopWidth,+ratio(c.color,c.backgroundColor).toFixed(2)])}
+ for(const e of document.querySelectorAll('#screen .cl-tile,#screen .cl-row')){if(!e.getClientRects().length)continue;/* owner 11/24: tools moved off a page stay in the DOM unseen */const c=getComputedStyle(e);if(parseFloat(c.borderTopWidth)>0||e.getBoundingClientRect().height<44||ratio(c.color,c.backgroundColor)<4.5)out.tileEdge.push([e.textContent.trim(),c.borderTopWidth,+ratio(c.color,c.backgroundColor).toFixed(2)])}
  return out}"""
 with tempfile.TemporaryDirectory() as td:
     t=Path(td)
