@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate("handleAction('addPet')");modal().locator('[name=name]').fill(' 假資料小豆 ');modal().locator('form[data-form=pet] button[type=submit]').click()
             page.wait_for_selector('.modal [data-mc-same]');assert page.evaluate('meta.state.pets.length')==1,'same-name warning must not save'
             modal().locator('form[data-form=pet] button[type=submit]').click();page.wait_for_function("meta.state.pets.length===2")
-            page.evaluate("meta.currentPet=meta.state.pets[0].id;saveGuest();close();meta.tab='home';render()")
+            page.evaluate("meta.currentPet=meta.state.pets[0].id;saveGuest();close();localStorage.setItem('pawdays-pd-home-more','open');meta.tab='home';render()")  # 11/24 home layers: these tiles live in 更多, kept open here
             print('PASS 6 same-name pet warning, second press saves')
 
             # 4. A dose you recorded yourself keeps the one-tap green-button undo (owner spec); the family case is tested in cloud below.

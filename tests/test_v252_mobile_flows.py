@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory() as tmp:
             page.locator('form[data-form=pet] button:not([type=button])').click()
             page.locator('.hero h2').wait_for()
             state = lambda: page.evaluate('JSON.parse(localStorage.getItem("pawdays-v2-guest")).state')
-            assert page.locator('#screen .section-row h3').all_text_contents() == ['今天的摘要', '日常觀察', '快速記錄']
+            assert page.locator('#screen .section-row h3').all_text_contents() == ['日常觀察', '今天的摘要', '快速記錄']  # 11/24 home layers: 今日快記 first, 今天的摘要／快速記錄 inside 更多
             assert page.locator('.daily-shortcuts button').evaluate_all('(ns)=>ns.map(n=>n.dataset.action)') == ['quickWeight', 'addDiary', 'addActivity', 'fundExpense', 'recordRecommendations']  # owner 11/24: 常用推薦 joins 快速記錄
 
             page.locator('[data-action=avatarMenu]').click()

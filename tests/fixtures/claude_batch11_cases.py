@@ -98,6 +98,7 @@ with tempfile.TemporaryDirectory() as td:
 
             # ③ Home order: move 快速記錄 to the top, then reset. Open-app prompt: routines due today + start walk.
             page.evaluate("meta.tab='home';render()")
+            page.locator('#screen>.pd-more>summary').click();page.wait_for_timeout(100)  # 11/24 home layers: both blocks live in 更多, which keeps their order and stays open
             page.evaluate("handleAction('account')");modal().locator('[data-action=homeLayout]').click()  # owner 11/24: 首頁排序 lives in settings
             for _ in range(3): modal().locator('[data-action=homeOrderMove][data-id="quick|up"]').click()
             scr=page.locator('#screen').inner_text();assert scr.index('快速記錄')<scr.index('今天的摘要'),scr[:300]

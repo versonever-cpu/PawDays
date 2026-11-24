@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory() as td:
             page=browser.new_page(viewport={'width':390,'height':844},accept_downloads=True)
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('dialog',lambda d:(errors.append('unexpected dialog: '+d.message),d.dismiss()))
-            page.goto(url)
+            page.add_init_script("try{localStorage.setItem('pawdays-pd-home-more','open')}catch(e){}");page.goto(url)  # 11/24 home layers: tools live in 更多; keep it open for these tool flows
             page.evaluate("()=>{window.__clip=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__clip.push(t)}}})}")
             M=page.locator('.modal');state=lambda e,*a: page.evaluate(e,*a)
             plus=lambda n: state(f"addDays(localDate(),{n})");today=state('localDate()')
@@ -201,7 +201,7 @@ with tempfile.TemporaryDirectory() as td:
             if SHOTS: page.screenshot(path=str(Path(SHOTS)/'r26-dark-walk.png'),full_page=True)
             # The real app loads app.js as a module (functions are not on window): click through every merged tile there.
             p2=browser.new_page(viewport={'width':390,'height':844});e2=[];p2.on('pageerror',lambda e:e2.append(str(e)));p2.on('dialog',lambda d:(e2.append('dialog '+d.message),d.dismiss()))
-            p2.goto(url.replace('index.html','module.html'));p2.locator('[data-action=addPet]').click();p2.locator('.modal [name=name]').fill('假資料大狗');p2.locator('.modal form[data-form=pet] button[type=submit]').last.click()
+            p2.add_init_script("try{localStorage.setItem('pawdays-pd-home-more','open')}catch(e){}");p2.goto(url.replace('index.html','module.html'));p2.locator('[data-action=addPet]').click();p2.locator('.modal [name=name]').fill('假資料大狗');p2.locator('.modal form[data-form=pet] button[type=submit]').last.click()
             p2.wait_for_selector('.tabbar [data-tab=health]')
             for tb,lead,member,mark in [('health','r17Hold','r17Target','form[data-form=r17Target]'),('health','r17Breath','r17Episode','form[data-form=r17Episode]'),('walk','r17Trip','r24Routes','[data-r24-sheet]'),('walk','r18Pals','r18Ideas','[data-r18-sheet]')]:
                 if p2.locator('.modal').count(): p2.locator('.modal [data-action=close]').first.click()

@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     def close():
         page.locator('.modal [data-action=close]').first.click()
         if page.locator('[data-action=discardDraft]').count():page.locator('[data-action=discardDraft]').click()
-    assert page.locator('.observation-grid button').count()==4
+    assert page.locator('.daily-observations>.observation-grid>button').count()==4  # 11/24 今日快記 2×2: 3 observation groups + 體重; 梳理 moved to 更多／＋記一筆
     assert '今天已有填報 0 / 6' in page.locator('.daily-observations').inner_text()
     open_observation(page,'appetite')
     assert page.locator('[name=status]:checked').count()==0 # No default normal value.

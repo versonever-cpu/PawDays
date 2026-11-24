@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as td:
             browser=pw.webkit.launch() if WEBKIT else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
             page=browser.new_page(viewport={'width':390,'height':844},accept_downloads=True)
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-            page.goto(url);ev=page.evaluate;modal=lambda: page.locator('.modal')
+            page.add_init_script("try{localStorage.setItem('pawdays-pd-home-more','open')}catch(e){}");page.goto(url);ev=page.evaluate;modal=lambda: page.locator('.modal')  # 11/24 home layers: tools live in 更多; keep it open for these tool flows
             toast=lambda:ev("document.getElementById('toast').textContent")
             def wait_toast(t):page.wait_for_function("t=>document.getElementById('toast').textContent.includes(t)",arg=t)
             fits=lambda:ev("document.documentElement.scrollWidth<=innerWidth")

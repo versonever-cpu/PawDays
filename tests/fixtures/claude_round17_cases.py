@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as td:
             page=ctx.new_page();page.clock.install()
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('dialog',lambda d:(errors.append('unexpected dialog: '+d.message),d.dismiss()))
-            page.goto(url)
+            page.add_init_script("try{localStorage.setItem('pawdays-pd-home-more','open')}catch(e){}");page.goto(url)  # 11/24 home layers: tools live in 更多; keep it open for these tool flows
             page.evaluate("()=>{window.__clip=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__clip.push(t)}}})}")
             M=page.locator('.modal')
             toast=lambda: page.locator('#toast').text_content()

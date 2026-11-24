@@ -46,6 +46,7 @@ with sync_playwright() as pw:
             ok(p.evaluate('document.documentElement.scrollWidth')<=W,f'{W} {tab}: no sideways scroll')
             ic=p.evaluate("""()=>{const a=[...document.querySelectorAll('#screen .pd-ic')];return {n:a.length,hidden:a.every(i=>i.getAttribute('aria-hidden')==='true'),kept:a.every(i=>i.textContent.trim().length>0)}}""")
             ok(ic['n']>0 and ic['hidden'] and ic['kept'],f'{W} {tab}: line icons drawn, decorative, original text kept {ic}')
+            if tab=='home':p.evaluate("document.querySelector('#screen>.pd-more').open=true")  # batch 2: 今天的摘要 now lives in 更多
             if tab in want:
                 gs=p.evaluate(GRID);g=[x for x in gs if x['key']==want[tab]]
                 ok(len(g)==1 and g[0]['n']>=2,f'{W} {tab}: merged group {want[tab]} present {gs}')
@@ -202,6 +203,91 @@ with sync_playwright() as pw:
         ok(ac['n']==4 and ac['cols']==2 and ac['icons'],f'{W}: 帳號與資料安全 settings tiles sit two by two, each with an icon {ac}')
         ok(ac['rows']==3 and all(j<=0 for j in ac['joins']) and ac['chev'],f'{W}: backup actions read as one grouped list with › {ac}')
         p.evaluate('close()')
+        # ---- batch 2 (11/24 round 1): home in four layers, 「＋記一筆」, floating save notice, dirty guard after prefill
+        p.evaluate("try{localStorage.removeItem('pawdays-pd-home-more');localStorage.removeItem('pawdays-pd-home-feed')}catch(e){};meta.tab='home';render()");p.wait_for_timeout(400)
+        L=p.evaluate("""(()=>{const s=document.getElementById('screen'),kids=[...s.children],ix=sel=>kids.findIndex(c=>c.matches(sel));
+          const v=e=>!!e&&(e.checkVisibility?e.checkVisibility():e.getClientRects().length>0);const tb=document.querySelector('.tabbar').getBoundingClientRect();
+          const hero=document.querySelector('.pd-compact .hero'),em=document.querySelector('.pd-compact [data-action=emergencySheet]');
+          const st=[...document.querySelectorAll('[data-pd-status] .pd-stat')];const grid=document.querySelector('.daily-observations>.observation-grid');
+          const cards=[...grid.children].filter(v).map(c=>c.getBoundingClientRect());
+          return {order:[ix('.pet-overview.pd-compact'),ix('.today-tasks,.pd-today-card'),ix('.daily-observations'),ix('.pd-feed'),ix('.pd-more')],last:kids.at(-1).matches('.pd-note,.pd-snack'),
+           heroH:Math.round(hero.getBoundingClientRect().height),emergency:v(em)&&em.getBoundingClientRect().bottom<tb.top,emH:Math.round(em.getBoundingClientRect().height),
+           stat:st.map(b=>b.querySelector('.pd-stat-k').lastChild.textContent.trim()),statMin:Math.min(...st.map(b=>b.getBoundingClientRect().height)),statLabels:st.every(b=>b.getAttribute('aria-label')),
+           cards:cards.length,cols:new Set(cards.map(r=>Math.round(r.left))).size,rows:new Set(cards.map(r=>Math.round(r.top))).size,weight4:grid.lastElementChild.matches('[data-pd-weight-tile]'),
+           groomInGrid:!!grid.querySelector('[data-action=groomingMenu]'),moreClosed:!document.querySelector('#screen>.pd-more').open,
+           hiddenHeads:[...document.querySelectorAll('#screen .section-row')].filter(v).map(r=>r.textContent.trim().slice(0,6)),
+           actions:[...new Set([...s.querySelectorAll('[data-action]')].map(b=>b.dataset.action))]}})()""")
+        ok(L['order']==sorted(L['order']) and min(L['order'])>=0 and L['last'],f'{W}: home reads pet card → 今日照護 → 今日快記 → 近期動態 → 更多, note last {L["order"]}')
+        ok(L['heroH']<=(150 if W>=380 else 190) and L['emergency'] and L['emH']>=44,f'{W}: compact pet card, 緊急／走失 visible on the first screen and at least 44px {L["heroH"]} {L["emergency"]}')
+        ok(L['stat']==['飲食','喝水','排泄','體重'] and L['statMin']>=44 and L['statLabels'],f'{W}: four status cells with spoken labels {L["stat"]} {L["statMin"]}')
+        ok(L['cards']==4 and L['cols']==2 and L['rows']==2 and L['weight4'] and not L['groomInGrid'],f'{W}: 今日快記 is a 2×2 with 體重 fourth; 梳理 moved out {L}')
+        ok(L['moreClosed'] and not L['hiddenHeads'],f'{W}: the rest waits in a closed 更多; no loose section headings on the page {L["hiddenHeads"]}')
+        need={'avatarMenu','petProfile','emergencySheet','observationGroup','dailyReminder','groomingMenu','quickWeight','addDiary','addActivity','fundExpense','recordRecommendations','addRoutine'}
+        ok(need<=set(L['actions']),f'{W}: every home entry still on the page {sorted(need-set(L["actions"]))}')
+        p.locator('#screen>.pd-more>summary').click();p.wait_for_timeout(200)
+        ok(p.locator('.daily-shortcuts [data-action=quickWeight]').is_visible() and p.locator('.pd-more [data-action=groomingMenu]').is_visible(),f'{W}: 更多 opens to 快速記錄 and 梳理')
+        p.evaluate('render()');p.wait_for_timeout(300)
+        ok(p.evaluate("document.querySelector('#screen>.pd-more').open"),f'{W}: 更多 stays open after a re-render')
+        p.locator('#screen>.pd-more>summary').click();p.wait_for_timeout(150)
+        p.locator('.pd-feed [data-pd-feed=memory]').click();p.wait_for_timeout(150)
+        fd=p.evaluate("[...document.querySelectorAll('.pd-feed [data-pd-feed]')].map(b=>b.getAttribute('aria-pressed')).join()+'|'+document.querySelector('.pd-feed-body').dataset.view")
+        ok(fd=='false,true|memory',f'{W}: 近期動態 switches to 回憶 {fd}')
+        p.evaluate('render()');p.wait_for_timeout(300)
+        ok(p.evaluate("document.querySelector('.pd-feed-body').dataset.view")=='memory',f'{W}: 近期動態 remembers 回憶')
+        p.locator('.pd-feed [data-pd-feed=health]').click()
+        # 「＋記一筆」
+        F=p.evaluate("""(()=>{const f=document.getElementById('pd-fab'),r=f.getBoundingClientRect(),tb=document.querySelector('.tabbar').getBoundingClientRect();
+          const old=[...document.querySelectorAll('.b19-top')].filter(e=>e.getClientRects().length).length,up=document.getElementById('r29-top'),ur=up&&up.getClientRects().length?up.getBoundingClientRect():null;
+          const tops=old+(ur&&ur.bottom>r.top-4?1:0);/* the opt-in 回到頂端 button may show, stacked above 「＋記一筆」 */
+          return {vis:!f.hidden&&r.width>0,w:Math.round(r.width),gap:Math.round(tb.top-r.bottom),right:Math.round(innerWidth-r.right),label:f.getAttribute('aria-label'),tops}})()""")
+        ok(F['vis'] and F['w']>=56 and 12<=F['gap']<=24 and F['right']>=12 and F['label']=='記一筆' and F['tops']==0,f'{W}: 「＋記一筆」 sits above the tab bar, labelled; the old arrow steps aside and an opt-in 回到頂端 never overlaps it {F}')
+        p.locator('#pd-fab').click();p.wait_for_timeout(300)
+        items=p.evaluate("[...document.querySelectorAll('.modal .pd-fab-item')].map(b=>b.querySelector('.pd-fab-t').firstChild.textContent.trim())")
+        ok(items==['異常快記','體重','日記／照片','支出','開始玩耍計時','梳理／美容','用藥打卡'],f'{W}: 記一筆 sheet lists the seven quick entries {items}')
+        ok(p.evaluate("document.getElementById('pd-fab').hidden"),f'{W}: 「＋記一筆」 hides while a sheet is open')
+        p.locator('.modal [data-pd-act=quickWeight]').click();p.wait_for_timeout(300)
+        ok(p.locator('.modal [name=weight_value]').count()==1,f'{W}: 記一筆 → 體重 opens the weight form')
+        p.locator('.modal [name=weight_value]').fill('4.2');p.locator('.modal form[data-form=quickWeight] button[type=submit]').click();p.wait_for_timeout(600)
+        S=p.evaluate("""(()=>{const n=document.querySelector('.quick-weight-saved'),box=n?.parentElement,b=n?.querySelector('button'),f=document.getElementById('pd-fab').getBoundingClientRect(),tb=document.querySelector('.tabbar').getBoundingClientRect();
+          if(!n)return null;const r=n.getBoundingClientRect(),br=b.getBoundingClientRect(),hit=document.elementFromPoint(br.left+br.width/2,br.top+br.height/2);
+          const mid=document.elementFromPoint(r.left+8,r.top+r.height/2);
+          return {inSnack:box.matches('#screen>.pd-snack'),pos:getComputedStyle(box).position,role:n.getAttribute('role'),aboveTab:r.bottom<=tb.top-8,clearFab:r.right<=f.left-4||r.bottom<=f.top,
+           undoHit:b.contains(hit),passThrough:!n.contains(mid),fab:!document.getElementById('pd-fab').hidden,toastDup:document.getElementById('toast').classList.contains('pd-toast-dup')}})()""")
+        ok(S and S['inSnack'] and S['pos']=='absolute' and S['role']=='status',f'{W}: saved weight shows a floating status notice, not an in-page banner {S}')
+        ok(S['aboveTab'] and S['clearFab'] and S['fab'],f'{W}: the notice floats above the tab bar and never covers 「＋記一筆」 {S}')
+        ok(S['undoHit'] and S['passThrough'],f'{W}: only 復原 takes taps; the rest of the notice lets taps through {S}')
+        p.evaluate("for(const k of PD_SNACK_SEEN.keys())PD_SNACK_SEEN.set(k,Date.now()-7000);pdSnack()")
+        ok(p.evaluate("document.querySelector('.quick-weight-saved').classList.contains('pd-snack-min')") and p.locator('[data-action=weightUndo]').is_visible(),f'{W}: after 6 s the notice shrinks to its 復原 chip, still usable')
+        n0=p.evaluate("meta.state.health_records.length");p.locator('[data-action=weightUndo]').click();p.wait_for_timeout(500)
+        ok(p.evaluate("meta.state.health_records.length")==n0-1 and p.locator('.quick-weight-saved').count()==0,f'{W}: 復原 removes the weight and the notice')
+        # the notice stay follows 提示訊息停留 (here a custom 12 s) instead of a fixed 6 s
+        p.evaluate("window.__r29=r29Read;r29Read=()=>({...window.__r29(),toast:'custom',toastSec:12})")
+        p.locator('#pd-fab').click();p.locator('.modal [data-pd-act=quickWeight]').click();p.locator('.modal [name=weight_value]').fill('4.3')
+        p.locator('.modal form[data-form=quickWeight] button[type=submit]').click();p.wait_for_timeout(600)
+        st=[]
+        for ago in (7000,12500):
+            p.evaluate(f"for(const k of PD_SNACK_SEEN.keys())PD_SNACK_SEEN.set(k,Date.now()-{ago});pdSnack()")
+            st.append(p.evaluate("document.querySelector('.quick-weight-saved').classList.contains('pd-snack-min')"))
+        ok(st==[False,True],f'{W}: a 12 s 提示訊息停留 keeps the full notice 12 s, then the 復原 chip {st}')
+        p.evaluate("r29Read=window.__r29");p.locator('[data-action=weightUndo]').click();p.wait_for_timeout(400)
+        # while a field on the page has focus (keyboard or picker up) 「＋記一筆」 steps aside, and comes back after
+        p.evaluate("meta.tab='health';render()");p.wait_for_timeout(300)
+        sel=p.locator('#screen select[data-observation-filter]').first
+        ok(sel.count()==1,f'{W}: health has an on-page field to focus')
+        sel.focus();p.wait_for_timeout(50);fh=p.evaluate("[document.getElementById('pd-fab').hidden,document.documentElement.hasAttribute('data-pd-typing')]")
+        sel.evaluate('e=>e.blur()');p.wait_for_timeout(80);fb=p.evaluate("document.getElementById('pd-fab').hidden")
+        ok(fh==[True,True] and fb is False,f'{W}: 「＋記一筆」 hides while a field has focus and returns after {fh} {fb}')
+        p.evaluate("meta.tab='home';render()");p.wait_for_timeout(300)
+        # dirty guard: 梳理 and 心情 sheets open prefilled and close without asking; a real change still asks
+        for act,arg in (('groomingDiary','洗澡'),('moodDiary',None)):
+            p.evaluate(f"handleAction('{act}'{','+repr(arg) if arg else ''})");p.wait_for_timeout(300)
+            p.evaluate("requestModalClose()");p.wait_for_timeout(200)
+            ok(p.locator('.modal').count()==0,f'{W}: untouched {act} closes without 放棄修改')
+            p.evaluate(f"handleAction('{act}'{','+repr(arg) if arg else ''})");p.wait_for_timeout(300)
+            note=p.locator('.modal form[data-form=diary] [name=note]');note.fill('假資料：改過了');note.blur();p.evaluate("requestModalClose()");p.wait_for_timeout(200)
+            ok(p.locator('.modal [data-draft-warning]').count()==1,f'{W}: edited {act} still asks before discarding')
+            p.evaluate('close()')
+        ok(not p.evaluate("document.getElementById('pd-fab').hidden"),f'{W}: 「＋記一筆」 returns after the sheet closes')
         ok(not errs,f'{W}: no page errors {errs}')
         ctx.close()
     b.close()
