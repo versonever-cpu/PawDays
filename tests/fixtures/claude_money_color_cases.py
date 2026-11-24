@@ -15,6 +15,8 @@ class Quiet(SimpleHTTPRequestHandler):
 WEBKIT=os.environ.get('PAWDAYS_BROWSER')=='webkit'
 GREEN,RED='rgb(29, 122, 58)','rgb(192, 57, 43)'
 DGREEN,DRED='rgb(143, 224, 166)','rgb(255, 158, 148)'
+# Codex 76be965: the soft dark surface uses a lighter expense red (#ffc0b9) so it keeps 4.5:1 on that surface
+DRED_SOFT='rgb(255, 192, 185)'
 with tempfile.TemporaryDirectory() as td:
     t=Path(td)
     for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest']: shutil.copy(ROOT/f,t/f)
@@ -67,9 +69,10 @@ with tempfile.TemporaryDirectory() as td:
 
             # ④ Dark mode uses lighter green/red that stay readable on the dark background.
             page.evaluate("document.documentElement.dataset.theme='dark'");settle()
-            assert color('#screen .figure')==DRED,color('#screen .figure')
+            dred=DRED_SOFT if page.evaluate("document.documentElement.dataset.surface||''")=='soft' else DRED
+            assert color('#screen .figure')==dred,(color('#screen .figure'),dred)
             rows=colors('#screen .fund-amount')
-            assert any(c==DGREEN for _,c in rows) and any(c==DRED for _,c in rows),rows
+            assert any(c==DGREEN for _,c in rows) and any(c==dred for _,c in rows),rows
             page.evaluate("document.documentElement.dataset.theme='light'")
 
             # ⑤ Back to positive: green again (classes follow re-renders, not stuck).

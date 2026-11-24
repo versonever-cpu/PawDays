@@ -84,7 +84,8 @@
         const marker=root.getComputedStyle(el,'::after'),color=toRgb(marker.color);
         if(!marker.content.includes('▾')||!color||contrast(composite(color,base),base)<3)return false;
       }
-      const track=disclosure?el.parentElement:el.closest('.segmented,.cl-panel');
+      /* 11/24 v2: 回憶 日記／相簿／月曆 and 體重 7 天／30 天／全部 use the same framed track as .segmented */
+      const track=disclosure?el.parentElement:(el.closest('.segmented,.cl-panel')||el.closest('.memory-nav,.weight-ranges'));
       if(track&&track!==el){
         const t=root.getComputedStyle(track),edge=toRgb(t.borderTopColor),outside=background(track.parentElement);
         return (parseFloat(t.borderTopWidth)||0)>=1&&!!edge&&contrast(composite(edge,outside),outside)>=3;

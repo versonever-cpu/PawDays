@@ -166,6 +166,42 @@ with sync_playwright() as pw:
         p.evaluate("meta.tab='health';render()");p.wait_for_timeout(300)
         pe=p.evaluate("[...document.querySelectorAll('#screen .pd-edit')].filter(b=>b.getClientRects().length).map(b=>[getComputedStyle(b).display,[...b.children].every(c=>getComputedStyle(c).position==='absolute')])")
         ok(len(pe)>=1 and all(d.endswith('grid') and k for d,k in pe),f'{W}: edit pencils sit alone in their circle, centred (no hidden second row) {pe[:2]}')
+        # ---- owner 11/24 (5th): button & spacing system v2 ----
+        for tab in ['home','diary','health','walk','fund']:
+            p.evaluate(f"meta.tab='{tab}';render()");p.wait_for_timeout(350)
+            small=p.evaluate("""[...document.querySelectorAll('#screen button,#screen [role=button],#screen summary')].filter(b=>b.getClientRects().length&&!b.closest('[hidden],[data-pd-off]')&&getComputedStyle(b).visibility!=='hidden').map(b=>{const r=b.getBoundingClientRect();return [b.textContent.trim().slice(0,12),Math.round(r.width),Math.round(r.height)]}).filter(x=>x[1]<44||x[2]<44)""")
+            ok(not small,f'{W} {tab}: every visible control is at least 44x44 {small[:4]}')
+        seg_js="""sel=>{const lum=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+          const g=document.querySelector(sel);if(!g)return null;const bs=[...g.querySelectorAll('button')].filter(b=>b.getClientRects().length);const on=bs.find(b=>b.getAttribute('aria-pressed')==='true');const gc=getComputedStyle(g);
+          return {n:bs.length,tops:new Set(bs.map(b=>Math.round(b.getBoundingClientRect().top))).size,ws:bs.map(b=>Math.round(b.getBoundingClientRect().width)),hs:new Set(bs.map(b=>Math.round(b.getBoundingClientRect().height))).size,
+            frame:parseFloat(gc.borderTopWidth),onRatio:on?+ratio(getComputedStyle(on).backgroundColor,gc.backgroundColor).toFixed(2):0,offClear:bs.filter(b=>b!==on).every(b=>/rgba\\(0, 0, 0, 0\\)|transparent/.test(getComputedStyle(b).backgroundColor)&&getComputedStyle(b).borderTopWidth==='0px')}}"""
+        for tab,sel in [('diary','#screen .memory-nav'),('health','#screen .weight-ranges')]:
+            p.evaluate(f"meta.tab='{tab}';render()");p.wait_for_timeout(350)
+            sg=p.evaluate(seg_js,sel)
+            ok(sg and sg['n']>=3 and sg['tops']==1 and max(sg['ws'])-min(sg['ws'])<=2 and sg['hs']==1 and sg['frame']>=1 and sg['onRatio']>=3 and sg['offClear'],f'{W} {tab}: {sel} is one v1 track, equal segments, the chosen one filled {sg}')
+        p.evaluate("meta.tab='diary';render()");p.wait_for_timeout(350)
+        pl=p.evaluate("""[...document.querySelectorAll('#screen .pd-pair>.button')].map(b=>{const tw=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let n,t=new Set();while((n=tw.nextNode())){if(!n.data.trim()||n.parentElement.closest('.pd-ic'))continue;const r=document.createRange();r.selectNodeContents(n);for(const x of r.getClientRects())if(x.width>1)t.add(Math.round(x.top/8))}return t.size})""")
+        ok(len(pl)==2 and max(pl)==1,f'{W}: 記錄今天的故事｜搜尋所有紀錄 each stay on one line {pl}')
+        p.evaluate("meta.tab='fund';render()");p.wait_for_timeout(350)
+        hd=p.evaluate("(()=>{const b=document.querySelector('#screen .heading .pet-switch');if(!b)return null;const r=document.createRange();r.selectNodeContents(b);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size})()")
+        ok(hd in (None,1),f'{W}: 切換毛孩 stays on one line ({hd})')
+        p.evaluate("meta.tab='home';render()");p.wait_for_timeout(350)
+        dl=p.evaluate("(()=>{const b=document.querySelector('#screen .today-tasks>.dose-head>[data-action=addRoutine]');if(!b)return null;const c=getComputedStyle(b);return [c.borderTopWidth,c.textDecorationLine,c.backgroundColor]})()")
+        ok(dl is None or (dl[0]=='0px' and 'underline' in dl[1]),f'{W}: 今日待辦 add action is a text link like every other card header {dl}')
+        for act in ['quickWeight','addDiary','fundExpense','addRoutine']:
+            p.evaluate(f"close();handleAction('{act}')");p.wait_for_timeout(400)
+            cta=p.evaluate("""[...document.querySelectorAll('.modal .button')].filter(b=>b.getClientRects().length&&!b.matches('.outline,.secondary,.danger,.cl-tile,.cl-row,.reminder-button,.pd-tile'))
+              .map(b=>({t:b.textContent.trim().slice(0,10),fs:parseFloat(getComputedStyle(b).fontSize),h:Math.round(b.getBoundingClientRect().height)}))""")
+            ok(len(cta)==1 and cta[0]['fs']>=15 and cta[0]['h']>=48,f'{W} {act}: one filled main action, larger type, at least 48px {cta}')
+        p.evaluate("close();handleAction('account')");p.wait_for_timeout(400)
+        ac=p.evaluate("""(()=>{const tools=document.querySelector('.modal [data-pd-home-layout]')?.parentElement;const tiles=[...(tools?.children||[])].filter(t=>t.getClientRects().length);
+          const cols=new Set(tiles.map(t=>Math.round(t.getBoundingClientRect().left))).size,icons=tiles.every(t=>t.querySelector('.pd-ic,.cl-ic'));
+          const rows=['verifyBackup','restoreGuest','storageCheck'].map(a=>document.querySelector('.modal>[data-action='+a+']')).filter(Boolean);
+          const joins=rows.slice(1).map((r,i)=>Math.round(r.getBoundingClientRect().top-rows[i].getBoundingClientRect().bottom));
+          const chev=rows.every(r=>getComputedStyle(r,'::after').content.includes('›'));return {n:tiles.length,cols,icons,rows:rows.length,joins,chev}})()""")
+        ok(ac['n']==4 and ac['cols']==2 and ac['icons'],f'{W}: 帳號與資料安全 settings tiles sit two by two, each with an icon {ac}')
+        ok(ac['rows']==3 and all(j<=0 for j in ac['joins']) and ac['chev'],f'{W}: backup actions read as one grouped list with › {ac}')
+        p.evaluate('close()')
         ok(not errs,f'{W}: no page errors {errs}')
         ctx.close()
     b.close()

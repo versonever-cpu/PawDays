@@ -297,6 +297,14 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/24 Claude｜按鈕與排版系統 v2（站長：介面排版按鈕全面更新）**：內容見 [CLAUDE_UI_POLISH_20261124 一之五](CLAUDE_UI_POLISH_20261124.md)。
+  - 只改 `features/claude-round30.js`（`#pd-system` 樣式＋6 個線條圖示），同步進 app.js；style.css／core 沒有改。v1 規則照舊。
+  - round30 測試 143 項。
+  - 改了兩個共用測試：
+    - `control_accessibility_audit.js`：分段軌道豁免加上 `.memory-nav`、`.weight-ranges`，條件不變（軌道框對比至少 3:1、文字至少 4.5:1）。
+    - `claude_money_color_cases.py`：深色柔和底的支出紅改為 Codex `76be965` 的 `#ffc0b9`。這項在 rebase 後的基準版本就已經失敗，與本次改動無關。
+  - 請 Codex 複核：WebKit 上 `text-wrap:balance`、帳號頁 `:has()` 清單相連、`.weight-ranges`／`.memory-nav` 新底軌在深色模式。
+
 - **11/24 12:10 Claude｜站長勾選清單第三輪**：內容見 [CLAUDE_UI_POLISH_20261124 一之三](CLAUDE_UI_POLISH_20261124.md)。
   - 全部改在 `features/claude-round30.js`，同步進 app.js；core 沒有改。
   - 搬走的按鈕保留原本的 `data-action`。原面板仍在 DOM，只是不顯示（`data-pd-off`）。

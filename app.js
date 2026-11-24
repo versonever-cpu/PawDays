@@ -17378,8 +17378,14 @@ const PD_IC={
  smile:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01',
  device:'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2',
  cloud:'M17.5 19H8a6 6 0 1 1 5.7-7.9A4.5 4.5 0 1 1 17.5 19Z',
- tooth:'M7 3c-2 0-4 2-4 5 0 4 2 5 2 9 0 2 1 4 2.5 4S9 19 9.5 16c.3-1.5 1-2 2.5-2s2.2.5 2.5 2c.5 3 1 5 2.5 5S19 19 19 17c0-4 2-5 2-9 0-3-2-5-4-5-2.5 0-3 1.5-5 1.5S9.5 3 7 3Z'};
-const PD_EMOJI={'🥰':'smile','🎾':'yarn','😴':'moon','💛':'heart','💚':'coin','🧺':'basket','🛡️':'shield','🛡':'shield','🏷️':'tag','🏷':'tag','✏️':'edit','✏':'edit','✎':'edit','📊':'chart','📈':'chart','📋':'clipboard','⏰':'alarm','⚖️':'scale','⚖':'scale','📷':'camera','📸':'camera','🧾':'receipt','⚙️':'gear','⚙':'gear','✂️':'scissors','✂':'scissors','🥣':'bowl','💧':'drop','⚠️':'warn','⚠':'warn','🧳':'bag','📅':'calendar','📆':'calendar','🗓':'calendar','🗓️':'calendar','🩺':'steth','🐾':'paw','💉':'syringe','🕒':'clock','⏲️':'clock','⏱':'clock','⏱️':'clock','⏲':'clock','🗂️':'folder','🗂':'folder','📁':'folder','🫁':'lungs','📖':'book','📔':'book','🧶':'yarn','❓':'help','🛒':'cart','🧪':'tube','🔬':'tube','🌸':'flower','☎️':'phone','☎':'phone','📞':'phone','📏':'ruler','💗':'heart','❤️':'heart','🗒️':'note','🗒':'note','📝':'note','📄':'note','📜':'note','🏅':'medal','🎯':'target','🆘':'buoy','🎈':'balloon','↕️':'sort','↕':'sort','🎙️':'mic','🎙':'mic','🧰':'toolbox','🧮':'calc','🔁':'repeat','🔎':'search','🔍':'search','🎁':'gift','⚡':'bolt','🌳':'tree','🎲':'dice','🎒':'backpack','🎂':'cake','🏡':'home','🏠':'home','🎓':'cap','🔥':'flame','🍽️':'fork','🍽':'fork','💊':'pill','🛡️':'shield','🛡':'shield','📤':'share','📌':'pin','📍':'pin','🖼️':'image','🖼':'image','💾':'save','✨':'sparkle','🌙':'moon','☀️':'sun','📣':'megaphone','🪪':'id','🏃':'run','🚗':'car','🧭':'compass','🗺️':'map','🗺':'map','↩':'back','↩️':'back','▶':'play','▶️':'play','🏥':'hospital','🛁':'bath','🦷':'tooth','💩':'drop','🥫':'bowl','🍪':'cake','🌿':'flower','🐱':'paw','🐶':'paw','🍖':'bowl','🦴':'bowl','🥩':'bowl','⌕':'search','😊':'smile','📱':'device','☁️':'cloud','☁':'cloud'};
+ tooth:'M7 3c-2 0-4 2-4 5 0 4 2 5 2 9 0 2 1 4 2.5 4S9 19 9.5 16c.3-1.5 1-2 2.5-2s2.2.5 2.5 2c.5 3 1 5 2.5 5S19 19 19 17c0-4 2-5 2-9 0-3-2-5-4-5-2.5 0-3 1.5-5 1.5S9.5 3 7 3Z',
+ globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9c-2.4-2.6-3.6-5.6-3.6-9S9.6 5.6 12 3Z',
+ palette:'M12 3a9 9 0 0 0 0 18c1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2ZM7.5 12.5h.01M9.5 8h.01M14.5 8h.01M17 11.5h.01',
+ access:'M12 6a1.6 1.6 0 1 0 0-3.2A1.6 1.6 0 0 0 12 6ZM5 8.6l7 1.6 7-1.6M12 10.2v4.6M12 14.8l-3 6.2M12 14.8l3 6.2',
+ broom:'M14 3l-4.5 9M6.5 12h7l2.5 9H4l2.5-9ZM9 16.5l-.5 4.5M12.5 16.5l.5 4.5',
+ trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3',
+ offline:'M2 8.8a15 15 0 0 1 4.2-2.7M10.6 5.1A15 15 0 0 1 22 8.8M5 12.6a10 10 0 0 1 3.4-2.2M15 10.6a10 10 0 0 1 4 2M8.6 16.2a5 5 0 0 1 6.5-.3M12 20h.01M3 3l18 18'};
+const PD_EMOJI={'🥰':'smile','🎾':'yarn','😴':'moon','💛':'heart','💚':'coin','🧺':'basket','🛡️':'shield','🛡':'shield','🏷️':'tag','🏷':'tag','✏️':'edit','✏':'edit','✎':'edit','📊':'chart','📈':'chart','📋':'clipboard','⏰':'alarm','⚖️':'scale','⚖':'scale','📷':'camera','📸':'camera','🧾':'receipt','⚙️':'gear','⚙':'gear','✂️':'scissors','✂':'scissors','🥣':'bowl','💧':'drop','⚠️':'warn','⚠':'warn','🧳':'bag','📅':'calendar','📆':'calendar','🗓':'calendar','🗓️':'calendar','🩺':'steth','🐾':'paw','💉':'syringe','🕒':'clock','⏲️':'clock','⏱':'clock','⏱️':'clock','⏲':'clock','🗂️':'folder','🗂':'folder','📁':'folder','🫁':'lungs','📖':'book','📔':'book','🧶':'yarn','❓':'help','🛒':'cart','🧪':'tube','🔬':'tube','🌸':'flower','☎️':'phone','☎':'phone','📞':'phone','📏':'ruler','💗':'heart','❤️':'heart','🗒️':'note','🗒':'note','📝':'note','📄':'note','📜':'note','🏅':'medal','🎯':'target','🆘':'buoy','🎈':'balloon','↕️':'sort','↕':'sort','🎙️':'mic','🎙':'mic','🧰':'toolbox','🧮':'calc','🔁':'repeat','🔎':'search','🔍':'search','🎁':'gift','⚡':'bolt','🌳':'tree','🎲':'dice','🎒':'backpack','🎂':'cake','🏡':'home','🏠':'home','🎓':'cap','🔥':'flame','🍽️':'fork','🍽':'fork','💊':'pill','🛡️':'shield','🛡':'shield','📤':'share','📌':'pin','📍':'pin','🖼️':'image','🖼':'image','💾':'save','✨':'sparkle','🌙':'moon','☀️':'sun','📣':'megaphone','🪪':'id','🏃':'run','🚗':'car','🧭':'compass','🗺️':'map','🗺':'map','↩':'back','↩️':'back','▶':'play','▶️':'play','🏥':'hospital','🛁':'bath','🦷':'tooth','💩':'drop','🥫':'bowl','🍪':'cake','🌿':'flower','🐱':'paw','🐶':'paw','🍖':'bowl','🦴':'bowl','🥩':'bowl','⌕':'search','😊':'smile','📱':'device','☁️':'cloud','☁':'cloud','🌐':'globe','🎨':'palette','♿':'access','♿️':'access','🧹':'broom','🗑️':'trash','🗑':'trash','📴':'offline','📲':'device'};
 const PD_EMO_RE=/^(\s*)((?:\p{Extended_Pictographic}|[↕↩▶⌕])️?(?:‍\p{Extended_Pictographic}️?)*)/u;
 const PD_SCOPE='label:has(>input[name=category])>span,button,[role=button],summary,h2,h3,h4,legend,.cl-ic,.panel-title,.cl-panel-title,.mini-link,.dose-title,.section-title,.task-more,.entry-title';
 function pdMask(name){return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http:'+'//www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+PD_IC[name]+'"/></svg>')+'")'}
@@ -17387,7 +17393,7 @@ function pdMask(name){return 'url("data:image/svg+xml,'+encodeURIComponent('<svg
    at a glance without going back to rainbow emoji: health rose, money/food amber, time sky, memories lavender, care sage,
    emergency red. Tints are mixed into the theme's own paper colour, so they follow light/dark and every palette. */
 const PD_TONE=(()=>{const g={rose:'steth pill syringe heart hospital tooth lungs tube',amber:'receipt bag cart calc bowl gift medal fork target',
- sky:'calendar clock alarm repeat chart sort search folder id device cloud',lav:'book camera image note mic sparkle moon smile cake balloon flower share',
+ sky:'calendar clock alarm repeat chart sort search folder id device cloud globe offline',lav:'book camera image note mic sparkle moon smile cake balloon flower share palette',
  red:'warn buoy megaphone shield phone'},o={};for(const [k,v] of Object.entries(g))for(const n of v.split(' '))o[n]=k;return o})();
 function pdTile(el){return el.matches?.('.cl-tile,.pd-tile')||!!el.closest?.('.pd-grid,.cl-tiles,[data-r17-home],.mc-shortcuts')}
 function pdChip(ic,host){if(!host||!pdTile(host)||ic.parentElement.classList.contains('pd-chip'))return;
@@ -17525,7 +17531,7 @@ function pdWeightLink(s){const w=s.querySelector('.weight-trend'),b=w?.querySele
 function pdSheets(){
  for(const m of document.querySelectorAll('.modal')){
   const ap=m.querySelector('[data-action=appearance]');
-  if(ap&&!m.querySelector('[data-pd-home-layout]')){const b=document.createElement('button');b.type='button';b.className=ap.className;b.dataset.action='homeLayout';b.dataset.pdHomeLayout='';b.textContent=uiCopy('首頁排序和開啟提示','Home order and tips');const r29=ap.nextElementSibling?.matches('[data-action=r29Sheet]')?ap.nextElementSibling:ap;r29.after(b)}
+  if(ap&&!m.querySelector('[data-pd-home-layout]')){const b=document.createElement('button');b.type='button';b.className=ap.className;b.dataset.action='homeLayout';b.dataset.pdHomeLayout='';const ic=document.createElement('span');ic.className='cl-ic';ic.setAttribute('aria-hidden','true');ic.textContent='↕️';b.setAttribute('aria-label',uiCopy('首頁排序和開啟提示','Home order and tips'));b.append(ic,uiCopy('首頁排序和開啟提示','Home order and tips'));const r29=ap.nextElementSibling?.matches('[data-action=r29Sheet]')?ap.nextElementSibling:ap;r29.after(b)}
   const f=m.querySelector('form[data-form=petEdit]');
   if(f&&!m.querySelector('[data-pd-voice]')&&f.elements.petId?.value&&f.elements.petId.value===currentPet()?.id){
    const b=document.createElement('button');b.type='button';b.className='button outline wide pd-voice';b.dataset.action='voiceManage';b.dataset.pdVoice='';b.textContent='🎙️ '+uiCopy('毛孩的聲音','Pet voices');
@@ -17594,4 +17600,48 @@ function pdObsCards(){for(const d of document.querySelectorAll('#screen .observa
   '.fc-entry [data-fc-legacy-bucket]{margin:12px 0;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--paper)}.fc-entry [data-fc-legacy-bucket] h3{font-size:15px;margin:0 0 2px}.fc-entry [data-fc-legacy-bucket]>p{font-size:12px;color:var(--muted);margin:0 0 6px}'+
   '.fc-entry .fc-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.fc-entry .fc-row>span:first-child{font-weight:700}.fc-entry .fc-row>span:nth-child(2){grid-column:1;font-size:13px;color:var(--muted)}.fc-entry .fc-row>button{grid-column:2;grid-row:1/3;width:auto!important;margin:0!important;min-height:44px;padding:0 14px}';
 })();
+/* Owner 11/24 (5th): 「介面排版按鈕全面更新」 — button & spacing system v2, built on v1 (docs/CLAUDE_BUTTON_SYSTEM_20261109.md):
+   still four button kinds and the same palette variables, so all 20 light/dark × accent × surface looks follow. This pass puts
+   size, type and rhythm on one scale, brings the last stray switches (回憶 日記／相簿／月曆, 體重 7 天／30 天／全部) onto the v1
+   track, turns the account sheet's stack of framed buttons into one grouped list, and stops Chinese labels breaking one
+   character onto its own line. Visual only: every button keeps its element, data-action and text. */
+(function(){if(document.getElementById('pd-system'))return;const s=document.createElement('style');s.id='pd-system';
+ const E='var(--btn-edge,var(--green))',T='var(--btn-tint,var(--green2))',ON='background:var(--action-bg,var(--green))!important;color:var(--action-ink,#fff)!important';
+ const B=':is(.button,.mini-button):not(.cl-tile):not(.cl-row):not(.pd-tile):not(.pd-edit):not(.panel)';
+ const A='.modal:has(>[data-action=retentionSettings],>[data-action=eraseGuest])',R=':is(.button.outline,.button.secondary).wide:not(.danger)';
+ s.textContent=
+  /* tokens: one scale for heights, corners, type and gaps (8 inside a group, 12 between groups, 16 between sections) */
+  ':root{--pd-h:44px;--pd-h-cta:48px;--pd-r-btn:13px;--pd-r-chip:11px;--pd-r-seg:10px;--pd-fs-btn:14px;--pd-fs-cta:15px;--pd-gap:8px;--pd-gap-group:12px;--pd-gap-section:16px}'+
+  /* buttons: same corner and type everywhere; the filled main action of a sheet is the larger, bolder one
+     (sheets only: on the page two half-width buttons would wrap at 320 px) */
+  ':root:root '+B+'{min-height:var(--pd-h);line-height:1.25;text-wrap:balance}'+
+  ':root:root .button:not(.cl-tile):not(.cl-row):not(.pd-tile):not(.panel){border-radius:var(--pd-r-btn);font-size:var(--pd-fs-btn)}'+
+  ':root:root .mini-button:not(.cl-tile):not(.pd-tile):not(.pd-edit):not(.dose-check):not(.routine-check):not(.task-state):not(.panel){border-radius:var(--pd-r-chip)}'+
+  ':root:root:root .modal .button.wide:not(.outline):not(.secondary):not(.danger):not(.reminder-button):not(.cl-tile):not(.cl-row){min-height:var(--pd-h-cta);font-size:var(--pd-fs-cta);font-weight:700;letter-spacing:.02em}'+
+  /* a half-width pair (回憶 ＋ 記錄今天的故事｜搜尋所有紀錄) keeps one line on a 320 px phone */
+  '@media (max-width:359px){:root:root #screen .pd-pair>.button{font-size:13px;padding-inline:8px}}'+
+  /* v1 track for the two switches that were still loose buttons */
+  ':root:root #screen :is(.memory-nav,.weight-ranges){display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);flex-wrap:nowrap;gap:4px;padding:4px;border-radius:14px;background:'+T+';border:1px solid '+E+';align-items:stretch}'+
+  ':root:root #screen :is(.memory-nav,.weight-ranges) button{border:0!important;box-shadow:none!important;background:transparent!important;color:var(--green)!important;border-radius:var(--pd-r-seg);min-height:var(--pd-h);width:auto;margin:0;padding:8px 6px;font-size:var(--pd-fs-btn);font-weight:700;line-height:1.25}'+
+  ':root:root:root #screen :is(.memory-nav,.weight-ranges) button[aria-pressed=true]{'+ON+'}'+
+  ':root:root #screen .memory-nav{margin-bottom:var(--pd-gap-section)}'+
+  /* v1 rule 7: a card's top-right add action is a text link — 今日待辦's ＋ 新增照護 was the last framed one */
+  ':root:root:root #screen .today-tasks>.dose-head>.mini-button[data-action=addRoutine]{border:0!important;background:none!important;box-shadow:none!important;color:var(--green);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:10px 4px;min-height:var(--pd-h)}'+
+  /* page heading: 切換毛孩 never breaks into 切換毛／孩 on a 320 px phone */
+  '#screen .heading>:first-child{min-width:0}#screen .heading .pet-switch{white-space:nowrap;flex:none}'+
+  /* Chinese line breaks: titles and tiles split evenly, paragraphs never leave one character alone */
+  ':is(#screen,.modal) :is(.cl-tile,.pd-tile,h2,h3,h4,.entry-title,.panel-title,.cl-panel-title,legend,.hero p){text-wrap:balance}'+
+  ':is(#screen,.modal) :is(p,.card-note,.login-note,.smallprint,.empty,.desc,.entry-text){text-wrap:pretty}'+
+  /* medicine card: the edit pencil stays at the top right beside the name on narrow phones; actions take the full row below */
+  ':root:root #screen .entry.medicate{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:12px;align-items:center}'+
+  ':root:root #screen .entry.medicate>:not(.entry-emoji):not(.entry-text):not(.pd-edit){grid-column:1/-1}'+
+  /* 帳號與資料安全: four settings tiles as two by two; the framed buttons that followed each other become one grouped list */
+  '.modal .cl-tools:has(>[data-pd-home-layout]):not(:has(>.cl-tile:nth-child(5))){grid-template-columns:repeat(2,minmax(0,1fr))!important}'+
+  '.modal .cl-tools:has(>[data-pd-home-layout]):not(:has(>.cl-tile:nth-child(5)))>.cl-tile{grid-column:auto!important}'+
+  ':root:root '+A+'>.button.wide{display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:start;position:relative;padding-inline:16px 40px!important;min-height:52px}'+
+  A+'>.button.wide::after{content:"›";position:absolute;inset-inline-end:16px;top:50%;transform:translateY(-54%);font-size:22px;font-weight:400;line-height:1;opacity:.65}'+
+  ':root:root:root '+A+'>'+R+'{background:'+T+'!important;color:var(--green)!important;font-weight:600}'+
+  ':root:root:root '+A+'>'+R+'+'+R+'{margin-top:-1px!important;border-top-left-radius:0!important;border-top-right-radius:0!important}'+
+  ':root:root:root '+A+'>'+R+':has(+'+R+'){margin-bottom:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}';
+ document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 30 */
