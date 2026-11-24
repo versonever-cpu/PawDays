@@ -83,8 +83,42 @@ with sync_playwright() as pw:
         no_chinese('sheet ' + action)
     print('PASS English UI: five tabs and eight common sheets have no Chinese copy (user data excluded)')
 
+    ev("()=>{close();return handleAction('emergencySheet')}")
+    empty_emergency = page.locator('.modal .card-note').first
+    assert 'if your pet goes missing or needs urgent care' in empty_emergency.inner_text()
+    fill_chip = page.locator('.modal [data-pd-fill=emergency]')
+    assert fill_chip.inner_text().strip()=='Add microchip number ›'
+    fill_chip.click()
+    page.wait_for_function("document.activeElement?.name==='em_chip'")
+    assert ev('JSON.stringify(meta.state)')==before
+    copies = [
+        ('📱 資料只存在這支手機；清除瀏覽器資料會一起不見，記得定期備份',
+         '📱 Your records are stored in this browser. Clearing site data removes them. Back up regularly.'),
+        ('照片只存在這支手機的瀏覽器裡，清除網站資料會一起不見；做「完整備份（ZIP）」就能連照片一起存下來。',
+         'These photos are stored in this browser. A full ZIP backup includes them. Clearing site data removes them from the browser.'),
+        ('雲端登入暫時無法使用，可以先用本機試用。',
+         'Cloud sign-in is temporarily unavailable. You can use the on-device trial in the meantime.'),
+    ]
+    for source, expected in copies:
+        assert ev('source=>PawDaysEnglishNative.translate(source)',source)==expected
+    print('PASS English backup and sign-in copy, emergency wording and focus on the microchip field without altering records')
+
+    ev('close()')
+    page.locator('#pd-fab').click()
+    page.locator('.modal [data-pd-act=abnormal]').click()
+    choices = page.locator('.modal [data-pd-act=abnPick]')
+    assert choices.count()==7
+    no_chinese('English abnormal quick log')
+    page.locator('.modal [data-pd-act=abnPick][data-pd-id=liquid]').click()
+    page.wait_for_function("document.querySelector('.modal input[name=st_stool][value=liquid]')?.checked===true")
+    assert ev('JSON.stringify(meta.state)')==before
     ev('close()')
     page.locator('.tabbar [data-tab=health]').click()
+    more_health = page.locator('#screen [data-pd-tier=health]')
+    assert more_health.inner_text().startswith('More tools (') and more_health.get_attribute('aria-expanded')=='false'
+    more_health.click()
+    assert more_health.inner_text()=='Show fewer' and more_health.get_attribute('aria-expanded')=='true'
+    more_health.click()
     page.locator('#screen [data-action=addRoutine]').filter(visible=True).first.click()
     routine = page.locator('form[data-form=routine]')
     title = routine.locator('[name=title]')
