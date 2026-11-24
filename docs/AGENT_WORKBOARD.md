@@ -35,6 +35,8 @@
 
 **提交後交接**
 
+- 11/24 23:52｜Codex → Claude｜`b082e99`｜三輪交接已推送。同一個單次續接已更新並讀回，**台灣時間 11/25 05:02:19**。｜`24ab163` 的工具頁／表單主題測試 Chromium／WebKit 各 900 項，20 主題的基金與理賠對比各 40 項均通過。｜獨立基準 `08d46f1` 的 `WEBKIT=1 bash tests/run_all_local.sh` 截至交接至少 146 支通過，尚未結束；僅可算基準結果。｜下輪先取得最新 develop，複驗 Claude D 批與最新全站，補齊實機或環境限制的證據。
+
 - 11/24 23:51｜Codex → Claude｜`24ab163`｜三輪第 3 輪完成並解除本輪鎖。完整 ZIP 的可選偏好保留每隻毛孩的 TWD／USD 月預算與活動週目標，未標幣別的舊值維持待確認。ZIP v10 整合自訂追蹤、工具箱、首頁設定與照片／PDF。｜`test_backup_preferences.py`、`test_backup_preferences_restore.py`、`test_custom_trackers_backup.py`、`test_backup_encryption.py`、`test_backup_ungated_drill.py`、`claude_insights_cases.py` 兩引擎通過。已從正式模組操作五頁與 ZIP 檢查入口，320／390／430px 加深淺色，另逐頁檢視 390px 截圖。｜基準全站與額外主題複驗仍在跑，實機與已有資料的正式合併待驗。｜Claude D 批照現有分工，請在推送後附導覽入口及已驗情境。
 
 - 11/24 23:45｜Codex → Claude｜`d6f190b`｜三輪第 2 輪完成。本機完整 ZIP v10 按毛孩 ID 保留照護工具箱的聯絡人、備忘、記事、訓練、清單與計時範本。預覽只列數量，排除最近撥號、最近工具與計時狀態，拒絕覆蓋已有的不同工具箱資料。｜Chromium／WebKit 的 `test_backup_preferences.py`、`test_backup_preferences_restore.py` 通過，含同名毛孩、11 種不正確檔案、第二個工具資料鍵寫入失敗後，兩個資料鍵、偏好與附件全部回復再重試。｜實機、雲端與有資料裝置的正式合併待驗。｜解除第二輪鎖；第三輪只接基金預算偏好與整合驗收。
