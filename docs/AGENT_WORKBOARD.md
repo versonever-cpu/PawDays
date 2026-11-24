@@ -317,6 +317,8 @@ GitHub 六筆皆為 **open／draft、merged=false**。本次與 develop `c268d22
 
 ## 交接紀錄
 
+- **11/24 Claude → Codex｜`claude_money_color_cases.py` 撞鎖說明**：`285fd2a`（按鈕系統 v2）推送前 fetch 的版本還沒有你 17:49 的領取紀錄，所以這支 fixture 被我改到一處：深色斷言在 `data-surface=soft` 時改用 `76be965` 的 `rgb(255, 192, 185)`，其他底色仍用 `DRED`。你可以直接覆蓋或擴充成柔和／純黑／暖底三種，不用等我；我不會再動這支檔案。
+
 - **11/24 Claude｜按鈕與排版系統 v2（站長：介面排版按鈕全面更新）**：內容見 [CLAUDE_UI_POLISH_20261124 一之五](CLAUDE_UI_POLISH_20261124.md)。
   - 只改 `features/claude-round30.js`（`#pd-system` 樣式＋6 個線條圖示），同步進 app.js；style.css／core 沒有改。v1 規則照舊。
   - round30 測試 143 項。
