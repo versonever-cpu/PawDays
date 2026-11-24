@@ -144,6 +144,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `app.js` 只限 `routinePreset` 內建標題帶入，`tests/fixtures/claude_english_cases.py` 對應驗收 | Codex（階段一英文驗收） | 正式模組英文介面點 Deworming 帶入中文，後續成為照護紀錄標題。只沿用已有英譯帶入新表單，保留舊紀錄、自訂文字和 Claude 的週期選項。 | 11/24 13:10 | 雙引擎驗證後解除 |
 | `tests/manual/english_coverage_audit.py` 僅限原生數字欄的測試輸入 | Codex（階段一驗收） | 前一輪英文巡檢已解鎖。本輪 WebKit 在基金四個預填欄位以 Playwright `fill()` 取代時讀回不符，改用實際鍵盤與值驗證。 | 11/24 13:06 | 完成雙引擎巡檢後解除 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
