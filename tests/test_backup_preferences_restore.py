@@ -34,6 +34,7 @@ with TemporaryDirectory() as temp:
         def setup_target():
             ctx,p=new_device()
             p.evaluate("""()=>{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:'light',accent:'clay',surface:'soft'}));localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');localStorage.setItem('preserve-other-app','keep');const keys=backupPreferenceKeys('guest',null,['prefs-p1','prefs-p2']);localStorage.setItem(keys.pets[0].fund_categories,JSON.stringify([{name:'裝置既有分類',active:true}]));localStorage.setItem(keys.pets[0].observation_templates,JSON.stringify([{...__preferencesFixture().pets[0].observation_templates[0],id:'target-only',label:'裝置既有範本'}]));localStorage.setItem(keys.pets[1].anniversaries.birthday,JSON.stringify({enabled:true,time:'01:01',ahead:7}));localStorage.setItem('pawdays-fund-cats:["cloud","another-account","prefs-p1"]','other-owner');render()}""")
+            p.evaluate("()=>localStorage.setItem(pdHsKey(),JSON.stringify({...pdHsDefault(),order:['shortcuts','tasks','quick','feed','summary']}))")
             return ctx,p
         def review(p,path):
             p.evaluate("()=>{close();openModal('restoreGuest')}");f=p.locator('form[data-form=restoreGuest]')
@@ -83,12 +84,15 @@ with TemporaryDirectory() as temp:
         # The target device is set to English, so the review reads in English (Claude 11/07 English-native layer).
         if p.evaluate('currentLocale()')=='en':assert '3 custom categories' in text and '3 observation templates' in text and '1 document' in text and '2 pets, 1 record, 1 photo' in text,text
         else:assert '3 個自訂分類' in text and '3 個觀察範本' in text and '1 份文件' in text and '2 隻毛孩、1 筆紀錄、1 張照片' in text,text
+        expect(form.locator('[data-backup-home-layout]')).to_be_visible()
+        assert p.evaluate('pdHomePrefs().order[0]')=='shortcuts'
         assert_files(p,False,False)
         for width in [320,390,430]:
             p.set_viewport_size({'width':width,'height':844})
             assert p.locator('.modal').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
         p.set_viewport_size({'width':390,'height':844});form.locator('[name=restore_preferences]').check();form.locator('button[type=submit]').click();form.wait_for(state='detached')
         assert p.evaluate("captureBackupPreferences('guest',null,meta.state.pets)")==expected
+        assert p.evaluate('pdHomePrefs()')==expected['app']['home_layout']
         assert p.evaluate('readPetGroups().groups.length')==1 and p.evaluate('readDocs().length')==1
         assert p.evaluate('localStorage.getItem("preserve-other-app")')=='keep'
         assert p.evaluate('localStorage.getItem(\'pawdays-fund-cats:["cloud","another-account","prefs-p1"]\')')=='other-owner'
@@ -96,6 +100,8 @@ with TemporaryDirectory() as temp:
         assert p.evaluate('localStorage.getItem(\'pawdays-retention-plan:\'+trackerKey())') is None
         assert_files(p);p.reload()
         assert p.evaluate("captureBackupPreferences('guest',null,meta.state.pets)")==expected
+        expect(p.locator('#screen > .pd-feed')).to_be_visible()
+        assert p.evaluate("Array.from(document.querySelectorAll('#screen > [data-pd-blk]')).map(e=>e.dataset.pdBlk).indexOf('feed') < Array.from(document.querySelectorAll('#screen > [data-pd-blk]')).map(e=>e.dataset.pdBlk).indexOf('tasks')")
         assert_files(p)
         p.evaluate("()=>{meta.currentPet='prefs-p2'}")
         assert p.evaluate('customFundCategories()')==expected['pets'][1]['fund_categories']
@@ -104,6 +110,7 @@ with TemporaryDirectory() as temp:
 
         ctx,p=setup_target();form=review(p,path);form.locator('button[type=submit]').click();form.wait_for(state='detached')
         assert p.evaluate('currentLocale()')=='en' and p.evaluate('appearancePrefs().accent')=='clay'
+        assert p.evaluate('pdHomePrefs().order[0]')=='shortcuts'
         assert p.evaluate('customFundCategories()')==[{'name':'裝置既有分類','active':True}] and p.evaluate('observationTemplates()[0].id')=='target-only'
         assert p.evaluate('meta.state.pets.length')==2;assert_files(p);ctx.close()
         print('PASS declining preference apply keeps device settings while restoring all records, files and groups',flush=True)
@@ -120,6 +127,22 @@ with TemporaryDirectory() as temp:
         except Exception as error:raise AssertionError('Legacy recovery: '+form.inner_text()) from error
         assert p.evaluate('currentLocale()')=='en';assert_files(p);ctx.close()
         print('PASS v7 document/group backup still restores through the existing single confirmation without changing device preferences',flush=True)
+
+        old_preferences=root/'v8-before-home-layout.zip'
+        old_preferences.write_bytes(bytes(source.evaluate("""async()=>{
+          const files=PawDaysBackup.readZip(new Uint8Array(await meta.preparedBackup.file.arrayBuffer()));
+          const manifest=JSON.parse(new TextDecoder().decode(files.get('records.json')));
+          delete manifest.preferences.app.home_layout;
+          files.set('records.json',new TextEncoder().encode(JSON.stringify(manifest)));
+          const zip=PawDaysBackup.zip([...files].map(([name,data])=>({name,data})));
+          return Array.from(new Uint8Array(await zip.arrayBuffer()));
+        }""")))
+        ctx,p=setup_target();form=review(p,old_preferences)
+        assert form.locator('[data-backup-home-layout]').count()==0
+        form.locator('[name=restore_preferences]').check();form.locator('button[type=submit]').click();form.wait_for(state='detached')
+        assert p.evaluate('pdHomePrefs().order[0]')=='shortcuts'
+        assert p.evaluate('currentLocale()')=='ja';assert_files(p);ctx.close()
+        print('PASS older v8 without home layout preserves on-device home order even with other preferences applied',flush=True)
 
         ctx,p=setup_target();form=review(p,path);form.locator('[name=restore_preferences]').check()
         form.locator('[name=archive]').set_input_files(legacy)

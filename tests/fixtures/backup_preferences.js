@@ -4,7 +4,8 @@ window.__preferencePets=[
  {id:'prefs-p2',name:'偏好測試犬',species:'dog',joined_on:'2025-01-01',birthday:'2021-04-01'}
 ];
 window.__preferencesFixture=()=>({schema:'pawdays-local-preferences',version:1,
- app:{appearance:{mode:'dark',accent:'blue',surface:'warm'},locale:'ja'},pets:[
+ app:{appearance:{mode:'dark',accent:'blue',surface:'warm'},locale:'ja',
+  home_layout:{show:{pins:false,tasks:true,quick:true,feed:true,summary:false,shortcuts:false},order:['feed','quick','tasks','summary','shortcuts']}},pets:[
  {pet_id:'prefs-p1',fund_categories:[{name:'舊自訂分類',active:false},{name:'新自訂分類',active:true}],
   observation_templates:[
    {id:'prefs-template-1',label:'喝水範本',values:{kind:'water',status:'usual',food_type:'',amount:25.5,unit:'mL',event_count:null,note:'測試範本，不含實際資料'}},

@@ -22,6 +22,7 @@ with sync_playwright() as pw:
         assert excluded not in serialized,excluded
     assert '3 個自訂分類' in p.locator('[data-backup-preferences]').inner_text()
     assert '3 個觀察範本' in p.locator('[data-backup-preferences]').inner_text()
+    assert p.locator('[data-backup-home-layout]').count()==1
     assert p.evaluate("meta.currentPet")=='prefs-p1'
     print('PASS v8 preserves categories/templates/card order/axis/appearance/locale and both reminder families; excludes unrelated account/auth/operations/retention consent',flush=True)
 
@@ -54,6 +55,10 @@ with sync_playwright() as pw:
       'unknown app key':variant(lambda m:m['preferences']['app'].update(owner_id='fake')),
       'wrong locale':variant(lambda m:m['preferences']['app'].update(locale='unsupported')),
       'wrong appearance':variant(lambda m:m['preferences']['app']['appearance'].update(accent='missing')),
+      'home layout fixed card':variant(lambda m:m['preferences']['app']['home_layout']['show'].update(pet=False)),
+      'home layout non-boolean':variant(lambda m:m['preferences']['app']['home_layout']['show'].update(pins='false')),
+      'home layout incomplete order':variant(lambda m:m['preferences']['app']['home_layout']['order'].pop()),
+      'home layout duplicate order':variant(lambda m:m['preferences']['app']['home_layout']['order'].__setitem__(1,'feed')),
       'unknown pet':variant(lambda m:pet(m).update(pet_id='not-in-backup')),
       'missing pet preferences':variant(lambda m:m['preferences']['pets'].pop()),
       'duplicate pet':variant(lambda m:m['preferences']['pets'].__setitem__(1,copy.deepcopy(pet(m)))),
@@ -99,6 +104,8 @@ with sync_playwright() as pw:
     scoped=p.evaluate("captureBackupPreferences('cloud','another-account',__preferencePets)")
     assert scoped['pets'][0]['fund_categories']==[{'name':'別人的分類','active':True}]
     assert 'observation_templates' not in scoped['pets'][0] and scoped['app']=={}
+    p.evaluate("""()=>localStorage.setItem('pawdays-home-show:["cloud","another-account"]',JSON.stringify(pdHsDefault()))""")
+    assert p.evaluate("captureBackupPreferences('cloud','another-account',__preferencePets).app.home_layout")==p.evaluate('pdHsDefault()')
     assert p.evaluate("captureBackupPreferences('cloud','missing-owner',__preferencePets)") is None
     print('PASS explicit account scope reads only that account preferences; guest data cannot leak into a cloud preference snapshot',flush=True)
 

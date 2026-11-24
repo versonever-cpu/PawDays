@@ -5059,13 +5059,19 @@ function validateBackupPreferences(value,pets){
  const p=JSON.parse(json),kinds=Object.keys(OBSERVATIONS),petIds=new Set(pets.map(p=>p.id));
  backupPrefObject(p,['schema','version','app','pets'],['schema','version','app','pets']);
  if(p.schema!=='pawdays-local-preferences'||p.version!==1)throw Error('不支援這個本機偏好版本');
- backupPrefObject(p.app,['appearance','locale']);
+ backupPrefObject(p.app,['appearance','locale','home_layout']);
  if(p.app.appearance!==undefined){
   const a=p.app.appearance;backupPrefObject(a,['mode','accent','surface'],['mode','accent']);
   if(!APPEARANCE_MODES.includes(a.mode)||!ACCENTS.some(([id])=>id===a.accent)||a.surface!==undefined&&!SURFACES.some(([id])=>id===a.surface))throw Error('備份的外觀設定不正確');
   if(a.surface===undefined)a.surface='soft';
  }
  if(p.app.locale!==undefined&&(typeof p.app.locale!=='string'||!Object.hasOwn(LOCALES,p.app.locale)))throw Error('備份的語言設定不正確');
+ if(p.app.home_layout!==undefined){
+  const {home_layout:layout}=p.app,sections=['pins',...PD_HS_IDS];
+  backupPrefObject(layout,['show','order'],['show','order']);
+  backupPrefObject(layout.show,sections,sections);
+  if(!sections.every(section=>typeof layout.show[section]==='boolean')||!backupPrefList(layout.order,PD_HS_IDS)||layout.order.length!==PD_HS_IDS.length)throw Error(uiCopy('備份的首頁顯示與排序不正確','The backup has invalid home items or order.'));
+ }
  if(!Array.isArray(p.pets)||p.pets.length!==petIds.size)throw Error('本機偏好的毛孩清單與備份不一致');
  const seen=new Set();let configured=Object.keys(p.app).length>0;
  for(const row of p.pets){
@@ -5119,7 +5125,8 @@ function validateBackupPreferences(value,pets){
 }
 function backupPreferenceKeys(mode,ownerId,petIds){
  const app=JSON.stringify([mode,ownerId||null]);
- return {app:{appearance:'pawdays-appearance:'+app,locale:'pawdays-locale:'+app},pets:petIds.map(pet_id=>{
+ const homeScope=JSON.stringify([mode,ownerId||'guest']);
+ return {app:{appearance:'pawdays-appearance:'+app,locale:'pawdays-locale:'+app,home_layout:'pawdays-home-show:'+homeScope},pets:petIds.map(pet_id=>{
   const scope=JSON.stringify([mode,ownerId||'guest',pet_id]);
   return {pet_id,fund_categories:'pawdays-fund-cats:'+scope,observation_templates:'pawdays-observation-templates:'+scope,
    trackers:'pawdays-trackers:'+scope,weight_axis:'pawdays-weight-axis:pawdays-trackers:'+scope,daily_reminder:'pawdays-daily-reminder:'+scope,
@@ -5141,7 +5148,11 @@ function captureBackupPreferences(mode,ownerId,pets){
 function backupPreferenceWrites(preferences,pets){
  const p=validateBackupPreferences(preferences,pets),keys=backupPreferenceKeys('guest',null,pets.map(p=>p.id)),writes=new Map();
  const encode=(value,raw=false)=>value===undefined?null:raw?value:JSON.stringify(value);
- for(const [name,key]of Object.entries(keys.app))writes.set(key,encode(p.app[name],name==='locale'));
+ for(const [name,key]of Object.entries(keys.app)){
+  // Backups made before the home layout was portable preserve the target's layout.
+  if(name==='home_layout'&&p.app.home_layout===undefined)continue;
+  writes.set(key,encode(p.app[name],name==='locale'));
+ }
  const byPet=new Map(p.pets.map(r=>[r.pet_id,r]));
  for(const entry of keys.pets){const row=byPet.get(entry.pet_id);
   for(const name of ['fund_categories','observation_templates','trackers','weight_axis','daily_reminder'])writes.set(entry[name],encode(row[name]));
@@ -5155,7 +5166,8 @@ function backupPreferencesSummary(p,pets){
  if(!p)return '<p class="smallprint" data-backup-preferences>這份備份沒有本機偏好區塊，還原不會變更目前裝置設定。</p>';
  const counts=p.pets.reduce((a,r)=>({cats:a.cats+(r.fund_categories?.length||0),templates:a.templates+(r.observation_templates?.length||0)}),{cats:0,templates:0});
  const lines=p.pets.map(r=>{const labels=[];if(r.fund_categories!==undefined)labels.push('自訂分類 '+r.fund_categories.length+' 個（含停用）');if(r.observation_templates!==undefined)labels.push('觀察範本 '+r.observation_templates.length+' 個');if(r.trackers)labels.push('卡片順序與顯示');if(r.weight_axis)labels.push('體重圖表界線');if(r.daily_reminder)labels.push('今日記錄 App 內提醒');if(r.anniversaries)labels.push('紀念日顯示／App 內提醒');return '<li>'+esc(pets.find(x=>x.id===r.pet_id)?.name||'毛孩')+'：'+esc(labels.length?labels.join('、'):'使用預設設定')+'</li>'}).join('');
- return '<div class="card-note backup-preferences-summary" data-backup-preferences><strong>本機偏好：'+counts.cats+' 個自訂分類、'+counts.templates+' 個觀察範本</strong><ul>'+lines+'</ul><p>'+[p.app.appearance?'包含外觀設定':'',p.app.locale?'包含介面語言：'+esc(LOCALES[p.app.locale].autonym):''].filter(Boolean).join('；')+'</p><p class="caption">僅本機設定，不含登入憑證、未確認操作、活動計時或資料刪除同意。App 內提醒不會自動加入系統行事曆。</p></div>';
+ const home=p.app.home_layout?'<p data-backup-home-layout>'+esc(uiCopy('包含首頁顯示與排序','Includes home items and order'))+'</p>':'';
+ return '<div class="card-note backup-preferences-summary" data-backup-preferences><strong>本機偏好：'+counts.cats+' 個自訂分類、'+counts.templates+' 個觀察範本</strong><ul>'+lines+'</ul><p>'+[p.app.appearance?'包含外觀設定':'',p.app.locale?'包含介面語言：'+esc(LOCALES[p.app.locale].autonym):''].filter(Boolean).join('；')+'</p>'+home+'<p class="caption">僅本機設定，不含登入憑證、未確認操作、活動計時或資料刪除同意。App 內提醒不會自動加入系統行事曆。</p></div>';
 }
 function backupStorageSnapshot(keys){return new Map([...keys].map(key=>[key,localStorage.getItem(key)]))}
 function backupStorageMatches(snapshot){return [...snapshot].every(([key,value])=>localStorage.getItem(key)===value)}
