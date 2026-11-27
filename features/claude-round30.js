@@ -1021,3 +1021,55 @@ document.addEventListener('change',ev=>{const e=ev.target;if(e?.type!=='radio'||
  '.batch-detail-links{grid-auto-flow:row}.batch-detail-links>.pd-bdl-t{grid-column:1/-1;width:auto;min-height:0;text-align:start;justify-content:start}'+
  '.batch-detail-links>.pd-bdl-t~button:last-child:nth-child(odd){grid-column:auto}.batch-detail-links>.pd-bdl-t~button:last-child:nth-child(even){grid-column:1/-1}';
  document.head.append(s)})();
+/* ===== Round 3 batch 3 (11/28)：多隻一起建立例行照護、看診準備包食慾體重摘要、計時接續提示、清耳朵範本、順手記錄橫條 ===== */
+/* keep a sheet "untouched" when we add our own controls after it opened */
+function pdR3Keep(m,fn){const was=m._initial!==undefined&&m._initial===modalDraftSnapshot(m);fn();if(was)m._initial=modalDraftSnapshot(m)}
+/* 18: a new care routine can also be set up for other pets — after saving, the copy sheet opens with those pets ticked (preview first) */
+let PD_RMULTI=null;
+function pdR3Multi(m){const f=m.querySelector('form[data-form=routine]:not([data-id])');if(!f||f.querySelector('[data-pd-rmulti]'))return;
+ const others=meta.state.pets.filter(x=>x.id!==currentPet()?.id&&!isMemorialPet(x));if(!others.length)return;
+ const sub=f.querySelector('button[type=submit]');if(!sub)return;
+ pdR3Keep(m,()=>{const fs=pdEl('fieldset','pd-copy-pets pd-rmulti');fs.dataset.pdRmulti='';
+  fs.innerHTML='<legend>'+esc(pdT('也幫其他毛孩建立（可略過）','Also set up for (optional)'))+'</legend><p class="smallprint">'+esc(pdT('存好後會先列出預覽，確認才建立。','After saving you’ll see a preview before anything is created.'))+'</p>'+
+   others.map(p=>'<label class="pd-copy-pet"><input type="checkbox" name="pd_rmulti" value="'+esc(p.id)+'"> <span>'+esc(p.name)+'</span></label>').join('');
+  (sub.closest('.sheet-actions,.two-buttons')||sub).before(fs)})}
+document.addEventListener('submit',ev=>{const f=ev.target;if(!f?.matches?.('form[data-form=routine]:not([data-id])'))return;
+ const ids=[...f.querySelectorAll('input[name=pd_rmulti]:checked')].map(c=>c.value);
+ PD_RMULTI=ids.length?{ids,pet:currentPet()?.id,before:new Set((meta.state.care_routines||[]).map(r=>r.id)),at:Date.now()}:null},true);
+function pdR3MultiNext(){const j=PD_RMULTI;if(!j)return;if(Date.now()-j.at>20000||currentPet()?.id!==j.pet){PD_RMULTI=null;return}
+ if(document.querySelector('.modal form[data-form=routine]'))return;
+ const r=(meta.state.care_routines||[]).find(x=>!j.before.has(x.id)&&x.pet_id===j.pet&&!x.deleted_at);if(!r)return;PD_RMULTI=null;
+ pdRoutineCopy(r.id);const f=document.querySelector('.modal form[data-form=pdRoutineCopy]');if(!f)return;
+ for(const c of f.querySelectorAll('input[name=pd_pet]'))if(j.ids.includes(c.value)&&!c.disabled)c.checked=true;f.dispatchEvent(new Event('change',{bubbles:true}))}
+/* 20: a timer that is still going (after a reload, or while on another tab) is mentioned on Home with a way back */
+function pdR3WalkNote(s){const old=s.querySelector(':scope>[data-pd-walk-pending]');
+ let txt='';try{if(meta.tab==='home'&&currentPet()){const d=walkSessionOpen()?null:readWalkDraft();
+  if(walkSessionOpen()&&(meta.activeWalk||meta.walkSeconds))txt=pdT((ACTIVITY[currentActivityType()]?.[1]||'活動')+'計時進行中','The '+(currentActivityType()==='play'?'play':'walk')+' timer is running');
+  else if(d&&!d.invalid)txt=pdT('上次的'+(ACTIVITY[d.type]?.[1]||'活動')+'計時還在進行','Your last '+(d.type==='play'?'play':'walk')+' timer is still going')}}catch(e){txt=''}
+ if(!txt){old?.remove();return}if(old&&old.dataset.pdTxt===txt)return;old?.remove();
+ const n=pdEl('div','pd-walk-pending');n.dataset.pdWalkPending='';n.dataset.pdTxt=txt;n.dataset.pdBlk='top';n.setAttribute('role','status');
+ n.innerHTML='<span>'+pdIc('clock')+esc(txt)+'</span><button type="button" class="button outline" data-pd-act="walkGo">'+esc(pdT('回到計時','Back to timer'))+'</button>';s.prepend(n)}
+/* 22: 清耳朵 joins 刷牙／剪指甲 as a common template; tapping only fills the form, the user sets the cycle and saves */
+function pdR3Ears(m){const box=m.querySelector('form[data-form=routine] .routine-presets');if(!box||box.querySelector('[data-pd-act=earPreset]'))return;
+ const b=pdEl('button','chip-button');b.type='button';b.dataset.pdAct='earPreset';b.textContent='👂 '+pdT('清耳朵','Ear cleaning');const c=box.querySelector('[data-id=custom]');if(c)c.before(b);else box.append(b)}
+function pdR3EarFill(){const f=document.querySelector('.modal form[data-form=routine]');if(!f)return;resumeDraftEditing(f);
+ f.elements.kind.value='custom';pdSet(f,'title',pdT('清耳朵','Ear cleaning'));pdSet(f,'repeat_every',1);pdSet(f,'repeat_unit','week');
+ f.querySelectorAll('.routine-presets [data-action=routinePreset],.routine-presets [data-pd-act=earPreset]').forEach(b=>b.classList.toggle('on',b.dataset.pdAct==='earPreset'));
+ toast(pdT('已帶入「清耳朵」，週期請依自己的安排確認','“Ear cleaning” filled in; set the cycle that suits you'))}
+{const base=pdAct;pdAct=async function(a,id){
+ if(a==='walkGo'){b11Write(pdSideKey(),'walk');meta.tab='walk';render();return}
+ if(a==='earPreset')return pdR3EarFill();return base.call(this,a,id)}}
+{const base=pdBlk;pdBlk=function(c){if(c.matches?.('[data-pd-walk-pending]')){c.dataset.pdBlk='top';return 'top'}return base(c)}}
+{let q=false;const run=()=>{q=false;const s=document.getElementById('screen');if(s)try{pdR3WalkNote(s)}catch(e){/* layout only */}
+ for(const m of document.querySelectorAll('.modal'))for(const fn of [pdR3Multi,pdR3Ears])try{fn(m)}catch(e){/* layout only */}
+ try{pdR3MultiNext()}catch(e){/* layout only */}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+(()=>{const s=document.createElement('style');s.dataset.pdR3b3='';s.textContent=
+ '.pd-walk-pending{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:12px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent,#6f8f72) 35%,transparent);background:color-mix(in srgb,var(--accent,#6f8f72) 12%,var(--paper,#fff))}'+
+ '.pd-walk-pending>span{flex:1 1 12em;display:flex;align-items:center;gap:8px;font-weight:600;line-height:1.4}.pd-walk-pending>.button{width:auto!important;margin:0!important;min-height:44px;flex:none}'+
+ '.pd-rmulti{margin:12px 0}.pd-rmulti>.smallprint{margin:0}'+
+ /* 7: 順手記錄 strip — the two choices share one row and line up with the text at 320, readable in dark mode */
+ '.pd-walk-obs{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center}.pd-walk-obs>span{grid-column:1/-1}'+
+ '.pd-walk-obs>.button{width:100%!important;margin:0!important;justify-content:center;white-space:normal}.pd-walk-obs>.mini-link{margin:0;padding-inline:8px;display:inline-flex;align-items:center;justify-content:center}'+
+ '[data-theme=dark] .pd-walk-obs,[data-theme=dark] .pd-walk-pending{background:color-mix(in srgb,var(--accent,#6f8f72) 18%,var(--paper,#1c221e));border-color:color-mix(in srgb,var(--ink,#f3f6ef) 30%,transparent);color:var(--ink,#f3f6ef)}';
+ document.head.append(s)})();
