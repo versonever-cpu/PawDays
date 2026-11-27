@@ -491,7 +491,7 @@ GitHub Actions #40563496302 兩組 Chromium、WebKit 自動化皆通過；Netlif
 - GitHub Actions CI result for the latest commit: workflow is configured, but green run status not independently obtained.
 - Netlify site `cosmic-fairy-b02808` is now linked to GitHub `main`. The owner supplied screenshots showing a Published deployment for commit `9c4a751` at 02:50 Asia/Taipei. Later commits must still be verified on Netlify.
 - Supabase live Email magic-link login, cross-device persistence, two-account RLS, private photo access, and Storage cleanup. The owner reports the Netlify Site URL is configured in Supabase Auth.
-- iOS native notifications, TestFlight, paid lifetime unlock, Apple purchases and subscriptions.
+- iOS native notifications, TestFlight, paid plans (owner 2026-11-28: no lifetime plan; free tier + monthly/yearly subscription planned, prices undecided, payment not implemented), Apple purchases and subscriptions.
 
 ## iPhone signed-in cloud diagnostic — 2026-10-27
 - The owner confirmed the mobile in-app cloud connection diagnostic returned **10/10** checks passed (identity, eight Data API tables, private Storage bucket). This validates reachability of these endpoints, **not** end-to-end data writes or cross-account isolation.
