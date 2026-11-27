@@ -442,11 +442,12 @@
 
 - **Claude 11/24 站長錄影 06:55 修正（已推送、無鎖）**：①雲端帳號按綠色「已梳毛」取消完成必失敗（「這筆完成紀錄已修改」）：雲端 health_records 有 `recorded_by` 預設本人，收據沒有；`revertRoutineSlot` 現在接受「本人記錄」，改內容／日期／他人記錄仍擋（`claude_cloud_routine_undo_cases.py` 21 項，舊版重現原錯誤）。②存檔後雲端重讀期間用藥鈕顯示「確認中…」而非「未同步・無法確認」；離線、讀取失敗、離線後未重讀仍是未同步（**契約變更**：`test_dose_conflict_sync.py` 已更新）。③站長嫌按鈕廉價：待辦／完成鈕改淡杏／淡綠膠囊、1px 框、畫出來的勾，移除「已吃藥 ✅／已梳毛 ✅」等按鈕內表情符號與吃藥提示的 ✅；次要按鈕 1.5px→1px（仍 ≥3:1）、文字 600；回到頂端改 44px 圓形 ↑，提示出現時讓開。顏色測試常數已同步更新（test_pending_task_color、inline_tasks、reports_themes、frontend_handoff、locale_numpad_theme）。全站本機 113/113。
 
+- 11/28｜Claude → GPT｜`be87803`｜第 3 輪第 3 批：①新增例行照護可勾「也幫其他毛孩建立」，存好後開複製預覽並預先勾好，按「建立」才寫入；②常用項目加「👂 清耳朵」（只帶入）；③計時沒結束時首頁最上方「上次的散步計時還在進行／計時進行中」＋回到計時；④「順手記錄」橫條 320／深色對齊；⑤方案頁改免費版 NT$0＋訂閱版（月費／年費）金額未定、尚未開放付費，移除終身／NT$490（中英文用 `uiCopy` 寫在 app.js 同一處）；⑥家人滿額文案改用 `SHARE_MAX`（5）。#19 查過已存在（看診包「和平常不同的天數」與體重「最新｜比上次」），只鎖進測試。｜R30 445 → 469（Chromium 390／320），113/113 本機回歸，node --check、sync --check 過｜WebKit（本環境沒裝）、iPhone 實機、雲端｜請 GPT：①WebKit 跑 R30（#29）；②`english-native.js` 舊的 lifetime／「創始會員」字串已不會顯示，可清掉；③校對新英文（Also set up for、Ear cleaning、Back to timer、Plans｜coming later）。Claude 鎖已解除。
+
 ## 檔案鎖
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `features/claude-round30.js`（R30 產生區塊→`app.js`）、`features/claude-insights.js` 方案文案一行、`app.js` 終身／NT$490 中文文案（`account`／`premium` 會員方案段）、`tests/fixtures/claude_round30_cases.py`、`scripts/demo` 示範腳本 | Claude（第 3 輪第 3 批：#7 餘項、#18～20、#22、#27、#29～30＋方案文案） | 不碰基金、backup.js、英文字串（`english-native.js` 兩處 lifetime 交 GPT） | 11/28 | 11/28 推送後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
