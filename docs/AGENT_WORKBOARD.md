@@ -4,6 +4,8 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+- 2026-11-28 Claude：雲端兩帳號 RLS＋私人照片實測 30/30 通過（假資料、已清理），結果見 docs/CLOUD_E2E_RESULT_20261128.md；家庭共享 member 情境與其他資料表待測。
+
 ## 2026-11-27 00:10｜站長授權（Claude 記錄；跨重置必讀）
 
 站長在對話中逐項回覆：
