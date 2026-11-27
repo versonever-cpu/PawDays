@@ -10,7 +10,12 @@
 
 - 2026-11-28 Claude：競品定價研究完成，見 docs/PRICING_RESEARCH_20261128.md（只有研究與選項，價格待站長決定；方案名稱為免費版／訂閱版）。
 
+## 2026-11-28｜站長決策：只用免費服務（Claude 記錄；GPT 請讀）
+- 目前只用免費服務開發，需付費的服務（簡訊、Apple 開發者、Netlify 升級等）一律先不採用。
+- Apple 登入延後：資料庫草稿保留 Apple sub 的支援，但 App 不顯示 Apple 按鈕，也不安排設定步驟。
+
 ## 2026-11-28｜訂閱權益與降級防白嫖：規格＋v45 草稿（Claude 交接；未套用）
+- 11/28 後續：試用資格改綁身分（正規化信箱＋Google sub；Apple sub 先保留支援、延後），擋拋棄式信箱、同裝置上限、同網路標記待審，好友活躍後才發邀請獎勵（第 1～10 個級距）。
 - 站長已定：免費試用 14 天（每帳號一次）、扣款失敗寬限 24 小時、主照顧者降回免費版時共享凍結在降級當下（家人只看得到之前的資料、不能寫）。
 - 規格 `docs/SPEC_SUBSCRIPTION_ENTITLEMENTS.md`；草稿 `supabase/drafts/v45-subscription-entitlements-DRAFT.sql`＋回滾；測試 `tests/check_v45_pglite.mjs`（隔離資料庫通過）。
 - 總開關 `pawdays_billing_enforced()` 預設 false，套用後也不改變任何人的使用；套用正式庫與開始收費都要站長另外核准。

@@ -70,7 +70,7 @@
 - 判斷用的「身分」：
   - 正規化後的信箱：小寫；gmail／googlemail 去掉點和 +標籤；outlook、hotmail、icloud、yahoo 等去掉 +標籤。
   - 已綁定的 Google 帳號（以 Google sub 為準）。
-  - 已綁定的 Apple ID（以 Apple sub 為準；Apple 可能給「隱藏我的信箱」轉寄地址，所以不能只看信箱）。
+  - 已綁定的 Apple ID（以 Apple sub 為準；Apple 可能給「隱藏我的信箱」轉寄地址）。**Apple 登入延後，資料庫先保留支援。**
 - 帳號所有身分合併算：任何一個身分以前在別的帳號出現過或用過試用，這個帳號就拿不到試用。
 - 帳號用過試用後再綁新的 Google／Apple，新身分也一併記為用過。
 - 一個 Google／Apple 身分只能綁一個帳號（Supabase 本身就限制）。
@@ -105,13 +105,12 @@
 - 有心人還是能用很多個真信箱、多支手機或多個 Google 帳號一直開新帳號，資料庫擋不完。
 - 所以獎勵設計成「濫用也拿不到多少」：每個身分最多一次 14 天試用；邀請獎勵只有照片名額和折價券，加送的月份要先付費才拿得到。不會因此免費一直用訂閱版。
 - 裝置碼可以被清掉重來、網路位址可以換，所以只當輔助訊號。
-- 以後如果濫用變多：優先引導用 Google／Apple 登入（比較難大量申請），或再考慮簡訊驗證（要付費，需站長核准）。
+- 以後如果濫用變多：優先引導用 Google 登入（比較難大量申請）。簡訊驗證、Apple 登入都要付費，目前不採用。
 
-### Apple 登入的前置作業（站長要做的）
-- 加入 Apple Developer Program（每年 US$99）。
-- 在 Apple 後台建立 Services ID、Sign in with Apple 金鑰，網域與回呼網址設成 Supabase 的。
-- 把 Services ID、Team ID、Key ID 和金鑰填進 Supabase Auth 的 Apple 設定。
-- **在設定好之前，App 不顯示 Apple 登入按鈕。** 目前正式庫只有信箱和 Google 登入。
+### Apple 登入（延後）
+- 站長 11/28：目前只用免費服務開發，需付費的服務一律先不採用。Apple 登入需要 Apple Developer Program（每年 US$99），所以延後。
+- 資料庫草稿保留 Apple sub 的判斷，以後要開不用改資料表；App 不顯示 Apple 登入按鈕，目前沒有待辦設定步驟。
+- 目前正式庫只有信箱和 Google 登入。
 
 ## 四、防白嫖
 
@@ -159,4 +158,3 @@
 
 1. 月費、年費金額（見價格研究）。
 2. 套用 v45 到正式庫、開始收費（打開總開關）的時間。
-3. Apple 登入：是否加入 Apple Developer Program 並完成設定（見三之二）。

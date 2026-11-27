@@ -29,6 +29,7 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 7a. New local photos use byte arrays in IndexedDB (WebKit support); all old Blob photos **must remain readable**, with tests. File backups must remain iPhone-first: prepare ZIP asynchronously, then expose **a genuine user-tap download link** and optionally native Web Share API / Save to Files only where `navigator.canShare({files})` supports it. Do not auto-download after an async photo loop or claim a share sheet guarantees a saved file. Test ZIP recovery via phone Files picker without manual unzip. Backup restores are guest-empty-only; never overwrite real cloud data.
 8. Run `node --check app.js`, `node --check backup.js`, `node --check sw.js`, `node --check config.js` and all GitHub CI tests. Workflow skips draft PRs and doc-only changes; mark ready only to run a consolidated release-candidate verification, then return it to draft without merging.
 9. Keep docs clear about unsupported features. Pricing (owner decision 2026-11-28): no lifetime plan; 免費版＋訂閱版（月費／年費）方案規劃中，尚未實作付款，金額未定. Never enable charges without owner approval.
+10. 目前只用免費服務開發，需付費的服務（簡訊、Apple 開發者、Netlify 升級等）一律先不採用（站長 2026-11-28）。
 
 ## Priorities
 - P0: GitHub source and Netlify `main` linkage are configured. Independently check the latest Netlify deployment and GitHub CI result before marking the version production-ready.
