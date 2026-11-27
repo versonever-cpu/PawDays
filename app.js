@@ -18060,13 +18060,20 @@ document.addEventListener('focusin',pdTyping);document.addEventListener('focusou
 function pdFab(){const ph=document.querySelector('.phone');if(!ph)return;let b=document.getElementById('pd-fab');
  if(!b){b=pdEl('button','pd-fab');b.id='pd-fab';b.type='button';b.dataset.pdAct='fab';b.setAttribute('aria-haspopup','dialog');b.innerHTML='<span aria-hidden="true">＋</span>';ph.append(b)}
  const label=pdT('記一筆','Log something');if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
- const on=pdFabShow();if(b.hidden===on)b.hidden=!on;const de=document.documentElement;if(on&&!de.hasAttribute('data-pd-fab'))de.setAttribute('data-pd-fab','');else if(!on&&de.hasAttribute('data-pd-fab'))de.removeAttribute('data-pd-fab');
+ const on=pdFabShow();if(b.hidden===on){b.hidden=!on;
+  /* the sheet's return focus lands while the button is still hidden; hand it back once the sheet is gone (keyboard users) */
+  const ae=document.activeElement;if(on&&b._pdRefocus&&(!ae||ae===document.body))b.focus({preventScroll:true});if(on)b._pdRefocus=false}const de=document.documentElement;if(on&&!de.hasAttribute('data-pd-fab'))de.setAttribute('data-pd-fab','');else if(!on&&de.hasAttribute('data-pd-fab'))de.removeAttribute('data-pd-fab');
  const tb=document.querySelector('.tabbar');if(tb){const h=tb.offsetHeight+'px';if(de.style.getPropertyValue('--pd-tab-h')!==h)de.style.setProperty('--pd-tab-h',h)}}
 const PD_FAB_ITEMS=[['abnormal','warn','異常快記','Something’s off','嘔吐、精神不好時先記下時間','Vomiting or low energy: note the time first'],['quickWeight','scale','體重','Weight','',''],['addDiary','book','日記／照片','Diary / photo','',''],
  ['fundExpense','receipt','支出','Expense','',''],['play','yarn','開始玩耍計時','Start a play timer','',''],['groomingMenu','scissors','梳理／美容','Grooming','',''],['todayTasks','pill','用藥打卡','Medicine check-in','','']];
-function pdFabSheet(){modal(pdT('記一筆','Log something'),'<div class="pd-fab-list" role="list">'+PD_FAB_ITEMS.map(([a,ic,z,e,hz,he])=>'<button type="button" role="listitem" class="button outline wide pd-fab-item" data-pd-act="'+a+'">'+pdIc(ic)+'<span class="pd-fab-t">'+esc(pdT(z,e))+(hz?'<small>'+esc(pdT(hz,he))+'</small>':'')+'</span></button>').join('')+'</div>')}
+/* 多隻一起記: only when the current pet belongs to a local group of 2+ pets; opens the existing group form, nothing is written until 儲存 */
+function pdFabGroup(){try{if(meta.mode!=='guest'||typeof readPetGroups!=='function')return null;const cur=currentPet();if(!cur)return null;
+ return (readPetGroups().groups||[]).find(g=>{const ps=groupPets(g);return ps.length>=2&&ps.some(x=>x.id===cur.id)})||null}catch{return null}}
+function pdFabSheet(){const g=pdFabGroup();const n=g?groupPets(g).length:0;
+ const items=g?[PD_FAB_ITEMS[0],['groupLog','paw','多隻一起記','Log for several pets','「'+g.name+'」'+n+' 隻各記一筆','“'+g.name+'”: one entry for each of '+n+' pets',g.id],...PD_FAB_ITEMS.slice(1)]:PD_FAB_ITEMS;
+ modal(pdT('記一筆','Log something'),'<div class="pd-fab-list" role="list">'+items.map(([a,ic,z,e,hz,he,gid])=>'<button type="button" role="listitem" class="button outline wide pd-fab-item" data-pd-act="'+a+'"'+(gid?' data-pd-id="'+esc(gid)+'"':'')+'>'+pdIc(ic)+'<span class="pd-fab-t">'+esc(pdT(z,e))+(hz?'<small>'+esc(pdT(hz,he))+'</small>':'')+'</span></button>').join('')+'</div>')}
 async function pdAct(a,id){
- if(a==='fab')return pdFabSheet();
+ if(a==='fab'){const fb=document.getElementById('pd-fab');if(fb)fb._pdRefocus=true;return pdFabSheet()}
  if(a==='homeMove')return pdHomeMove(id);if(a==='homeReset')return pdHomeReset();
  const inSheet=!!document.querySelector('.modal [data-pd-act="'+a+'"]');if(inSheet)close();
  if(a==='goTab'){meta.tab=id;const sc=document.getElementById('screen');if(sc)sc.scrollTop=0;return render()}
@@ -18074,6 +18081,7 @@ async function pdAct(a,id){
  if(a==='abnormal')return handleAction('observationGroup','vomit');
  if(a==='play'){meta.tab='walk';const sc=document.getElementById('screen');if(sc)sc.scrollTop=0;render();if(walkSessionOpen()||readWalkDraft()||isMemorialPet(currentPet()))return;await handleAction('activityType','play');return handleAction('walkToggle')}
  if(a==='careAdd')return pdCareAdd();
+ if(a==='groupLog'&&id)return handleAction('petGroupRecord',id);
  if(['quickWeight','addDiary','fundExpense','groomingMenu','todayTasks'].includes(a))return handleAction(a,id)}
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-pd-act]');if(!b||b.disabled)return;e.preventDefault();
  try{await pdAct(b.dataset.pdAct,b.dataset.pdId||undefined)}catch(err){toast(String(err?.message||err),'error')}});
