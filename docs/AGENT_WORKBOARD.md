@@ -438,6 +438,7 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `features/claude-round30.js`（R30 產生區塊→`app.js`）、`features/claude-insights.js` 方案文案一行、`app.js` 終身／NT$490 中文文案（`account`／`premium` 會員方案段）、`tests/fixtures/claude_round30_cases.py`、`scripts/demo` 示範腳本 | Claude（第 3 輪第 3 批：#7 餘項、#18～20、#22、#27、#29～30＋方案文案） | 不碰基金、backup.js、英文字串（`english-native.js` 兩處 lifetime 交 GPT） | 11/28 | 11/28 推送後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
