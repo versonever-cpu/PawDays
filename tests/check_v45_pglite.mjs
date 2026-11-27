@@ -10,12 +10,12 @@ create table auth.identities(id uuid primary key default gen_random_uuid(),user_
 create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 grant usage on schema auth to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;
 create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
-create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner uuid);
-alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner uuid,created_at timestamptz default now());
+alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select,insert,update,delete on storage.objects to authenticated;
 create function storage.foldername(name text) returns text[] language sql immutable as $$select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1]$$;
 grant usage on schema public to anon,authenticated,service_role;`);
 await db.exec(read('supabase/001_init.sql').replace(/create extension if not exists pgcrypto;/i,''));
-for(const p of ['fix-private-photo-policies-approval-required','v25-features-approval-required','v261-observations-approval-required','pet-profile-details','v27-care-routines-approval-required','routine-atomic-transactions','care-brushing-fixed-anchor','frequency-and-care-reversal','v29-record-archive-approval-required','v28-family-sharing-approval-required','v37-observation-photos-approval-required','v38-recorder-indexes-approval-required','v39-web-push-approval-required','v43-family-sharing-approved-20261128','v44-push-housekeeping-approved-20261128'])await db.exec(read(`supabase/patches/${p}.sql`));
+for(const p of ['fix-private-photo-policies-approval-required','v25-features-approval-required','v261-observations-approval-required','pet-profile-details','v27-care-routines-approval-required','routine-atomic-transactions','care-brushing-fixed-anchor','frequency-and-care-reversal','v29-record-archive-approval-required','v28-family-sharing-approval-required','v37-observation-photos-approval-required','v38-recorder-indexes-approval-required','v39-web-push-approval-required','v35-pet-documents-approval-required','v43-family-sharing-approved-20261128','v44-push-housekeeping-approved-20261128'])await db.exec(read(`supabase/patches/${p}.sql`));
 const V45=read('supabase/drafts/v45-subscription-entitlements-DRAFT.sql');
 const as=async(u,sql)=>{await db.exec(`reset role;set role authenticated;select set_config('request.jwt.claim.sub','${u}',false);`);try{return (await db.query(sql)).rows}finally{await db.exec('reset role')}};
 const svc=async sql=>{await db.exec(`reset role;set role service_role;`);try{return (await db.query(sql)).rows}finally{await db.exec('reset role')}};
@@ -283,10 +283,66 @@ assert.equal((await db.query(`select count(*)::int n from public.pets where owne
 assert.equal((await as(H,`select count(*)::int n from public.pets`))[0].n,3,'still viewable');
 assert.equal((await as(H,`select (public.pawdays_my_entitlements()->>'storage_quota_files')::int q`))[0].q,120,'+20 photo slots');
 
+// 11. owner-approved review fixes (11/28)
+const {createHmac}=await import('node:crypto');
+assert.equal((await db.query(`select encode(pawdays_private.hmac_sha256(convert_to('k3y','UTF8'),convert_to('msg','UTF8')),'hex') h`)).rows[0].h,
+  createHmac('sha256','k3y').update('msg').digest('hex'),'HMAC-SHA256 matches RFC 2104');
+assert.equal((await db.query(`select encode(pawdays_private.hmac_sha256(convert_to(repeat('x',100),'UTF8'),convert_to('m','UTF8')),'hex') h`)).rows[0].h,
+  createHmac('sha256','x'.repeat(100)).update('m').digest('hex'),'long key hashed first');
+assert.notEqual((await db.query(`select pawdays_private.salted_hash('a@b.test') h`)).rows[0].h,createHash('sha256').update('a@b.test').digest('hex'),'keyed, not plain sha256');
+assert.equal((await db.query(`select pawdays_private.email_norm('a+x@yahoo.com') a, pawdays_private.email_norm('a+x@proton.me') b`)).rows.map(r=>r.a+'|'+r.b)[0],'a+x@yahoo.com|a@proton.me','+tag only for known providers');
+await assert.rejects(as(A,`select pawdays_private.hmac_sha256('a','b')`),'hmac not callable by app');
+// canceled but not expired → still subscriber until period end
+const RK='00000000-0000-0000-0007-000000000001',RL='00000000-0000-0000-0007-000000000002',RM='00000000-0000-0000-0007-000000000003';
+await db.exec(`insert into auth.users(id,email,email_confirmed_at) values('${RK}','k@example.test',now()),('${RL}','ll@gmail.com',now()),('${RM}','l.l+promo@gmail.com',now())`);
+await svc(`insert into public.subscriptions(user_id,plan,period,status,trial_used,current_period_end,source) values('${RK}','subscriber','monthly','canceled',false,now()+interval '5 days','web')`);
+assert.equal((await as(RK,`select public.pawdays_my_entitlements()->>'plan' p`))[0].p,'subscriber','canceled keeps access until period end');
+await svc(`update public.subscriptions set current_period_end=now()-interval '1 minute' where user_id='${RK}'`);
+assert.equal((await as(RK,`select public.pawdays_my_entitlements()->>'plan' p`))[0].p,'free','free after period end');
+// separate free quotas: documents 30 (photos counted separately)
+const RPK=p(40);
+await as(RK,`insert into public.pets(id,owner_id,name,species,joined_on) values('${RPK}','${RK}','K的狗','dog','2025-01-01')`);
+await db.exec(`alter table public.pet_documents disable trigger user`);
+await db.exec(`insert into public.pet_documents(id,owner_id,pet_id,category,title,mime_type,size_bytes,object_path) select d,'${RK}','${RPK}','other','假文件',
+  'application/pdf',1000,'${RK}/${RPK}/'||d||'.pdf' from (select gen_random_uuid() d from generate_series(1,30)) x`);
+await db.exec(`alter table public.pet_documents enable trigger user`);
+const did='50000000-0000-0000-0000-000000000031';
+await assert.rejects(as(RK,`insert into public.pet_documents(id,owner_id,pet_id,category,title,mime_type,size_bytes,object_path) values('${did}','${RK}','${RPK}','other','第31份','application/pdf',1000,'${RK}/${RPK}/${did}.pdf')`),/storage quota/,'31st document rejected on free');
+await as(RK,`insert into public.media_assets(owner_id,pet_id,object_path,mime_type,size_bytes) values('${RK}','${RPK}','${RK}/${RPK}/ph.jpg','image/jpeg',1000)`);
+const ent=(await as(RK,`select public.pawdays_my_entitlements() e`))[0].e;
+assert.deepEqual([ent.storage_quota_files,ent.storage_used_files,ent.document_quota_files,ent.document_used_files],[100,1,30,30],'photos and documents counted separately');
+// share freeze covers attachments: members cannot rename/delete files, and see only files from before the freeze
+assert.ok((await db.query(`select share_frozen_at from public.pets where id='${p(1)}'`)).rows[0].share_frozen_at,'p1 sharing frozen');
+await db.exec(`insert into storage.objects(bucket_id,name,owner,created_at) values('pawdays-private','${A}/${p(1)}/old.jpg','${A}',now()-interval '30 days'),('pawdays-private','${A}/${p(1)}/new.jpg','${A}',now()+interval '1 minute')`);
+await db.exec(`update public.pet_members set can_photo=true where member_id='${B}'`).catch(()=>{});
+assert.equal((await as(B,`select count(*)::int n from storage.objects where name='${A}/${p(1)}/old.jpg'`))[0].n,1,'member still sees pre-freeze file');
+assert.equal((await as(B,`select count(*)::int n from storage.objects where name='${A}/${p(1)}/new.jpg'`))[0].n,0,'member cannot see files added after freeze');
+await as(B,`delete from storage.objects where name='${A}/${p(1)}/old.jpg'`);
+await as(B,`update storage.objects set name='${A}/${p(1)}/renamed.jpg' where name='${A}/${p(1)}/old.jpg'`);
+assert.equal((await db.query(`select count(*)::int n from storage.objects where name='${A}/${p(1)}/old.jpg'`)).rows[0].n,1,'member file delete/rename blocked while frozen');
+// no pet existence/archive probing with arbitrary UUIDs
+assert.equal((await as(D,`select public.pawdays_pet_archived('${p(3)}') a`))[0].a,false,'outsider learns nothing');
+assert.equal((await as(A,`select public.pawdays_pet_archived('${p(3)}') a`))[0].a,true,'owner sees own archive flag');
+// backup restore / app cannot write entitlements, rewards or identity data
+await assert.rejects(as(A,`insert into public.referral_rewards(user_id,invite_no,kind,amount) values('${A}',5,'paid_bonus_month',1)`),'no reward self-grant');
+await assert.rejects(as(A,`select * from pawdays_private.identity_registry`),'identity registry private');
+await assert.rejects(as(A,`select public.pawdays_grant_first_paid_bonus('${A}')`),'bonus only via payment backend');
+// first subscription +1 month: once per identity, idempotent, not stacked with referral #5 bonus
+await svc(`insert into public.subscriptions(user_id,plan,period,status,trial_used,current_period_end,source) values('${RL}','subscriber','monthly','active',false,'2027-01-01T00:00:00Z','web')`);
+await db.exec(`insert into public.referral_rewards(user_id,invite_no,kind,amount) values('${RL}',5,'paid_bonus_month',1)`);
+assert.equal((await svc(`select public.pawdays_grant_first_paid_bonus('${RL}') n`))[0].n,1);
+assert.equal((await svc(`select public.pawdays_grant_first_paid_bonus('${RL}') n`))[0].n,0,'idempotent');
+assert.equal((await db.query(`select to_char(current_period_end at time zone 'UTC','YYYY-MM-DD') d from public.subscriptions where user_id='${RL}'`)).rows[0].d,'2027-02-01','exactly one extra month');
+assert.equal((await db.query(`select used_at is not null u from public.referral_rewards where user_id='${RL}' and kind='paid_bonus_month'`)).rows[0].u,true,'referral bonus consumed, not stacked');
+await svc(`insert into public.subscriptions(user_id,plan,period,status,trial_used,current_period_end,source) values('${RM}','subscriber','yearly','active',false,'2027-06-01T00:00:00Z','web')`);
+assert.equal((await svc(`select public.pawdays_grant_first_paid_bonus('${RM}') n`))[0].n,0,'same normalized email cannot get a second bonus');
+await svc(`insert into public.subscriptions(user_id,plan,status,trial_used,current_period_end,source) values('${u(9)}','subscriber','trialing',true,now()+interval '3 days','referral')`).catch(()=>{});
+assert.equal((await svc(`select public.pawdays_grant_first_paid_bonus('${u(9)}') n`))[0].n,0,'trials do not earn the paid bonus');
+
 // 9. rollback restores v43 behaviour and clears flags
 await db.exec(read('supabase/drafts/v45-subscription-entitlements-rollback-DRAFT.sql'));
 assert.equal((await db.query(`select to_regclass('public.subscriptions') t`)).rows[0].t,null);
 assert.equal((await db.query(`select count(*)::int n from information_schema.columns where table_name='pets' and column_name='archived_at'`)).rows[0].n,0);
 assert.match((await db.query(`select prosrc from pg_proc where proname='pawdays_accept_invite'`)).rows[0].prosrc,/>= 5/);
 assert.equal((await as(C,`select count(*)::int n from public.pets`))[0].n,1);
-console.log('v45 DRAFT PGlite ok (switch off = no change, user cannot write subscription, one trial, downgrade archive + share freeze, archived read-only, delete+re-add, free re-pick + 30-day cooldown, 100-file free storage, shared slots, grace, sweep, free family-share trial 14d, identity-bound single trial (email/Google/Apple), disposable block, device/IP limits, activation-gated referral tiers, rollback)');
+console.log('v45 DRAFT PGlite ok (switch off = no change, user cannot write subscription, one trial, downgrade archive + share freeze, archived read-only, delete+re-add, free re-pick + 30-day cooldown, 100-file free storage, shared slots, grace, sweep, free family-share trial 14d, identity-bound single trial (email/Google/Apple), disposable block, device/IP limits, activation-gated referral tiers, canceled-until-period-end, HMAC identity keys, +tag allowlist, photo 100 / document 30, attachment freeze, no UUID probing, first-subscription bonus once & non-stacking, rollback)');

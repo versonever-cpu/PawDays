@@ -4,7 +4,7 @@
 --   1. subscriptions：每個帳號一列。使用者只能讀自己的；只有付款後端（service_role／webhook）能寫。
 --   2. pawdays_billing_enforced()：總開關，預設 false。關閉時所有人維持目前行為（毛孩 2 隻、家人 5 位、
 --      推播可用、照片不設總量），套用本檔不會改變任何人的使用。開始收費時才改成 true（另一個小變更，需站長核准）。
---   3. 有效方案 pawdays_effective_plan(u)：trialing／active 且未到期，或 past_due 仍在寬限期內 → 'subscriber'，否則 'free'。
+--   3. 有效方案 pawdays_effective_plan(u)：trialing／active／canceled（已取消但本期未到期）且未到期，或 past_due 仍在寬限期內 → 'subscriber'，否則 'free'。
 --   4. 上限依方案：毛孩數（自己的＋共享的，封存的也算）、每隻毛孩家人數、照片總量（media_assets＋pet_documents）。
 --   5. 降級：超過免費名額的自己的毛孩改成「封存」（pets.archived_at）：能看、能匯出、能刪除，不能新增或修改紀錄、不能上傳照片。
 --      主照顧者降回免費版時，他的毛孩共享「凍結」在降級當下（pets.share_frozen_at）：家人只能看到降級當天以前的資料，
@@ -20,7 +20,11 @@
 --      第 2 次起是照片名額、折價券、付費加送一個月、徽章（級距可調）。試用不自動續費、不需付款資料，到期照降級規則封存。
 --  11. 試用資格綁身分（先不用簡訊）：正規化信箱＋Google sub＋Apple sub 的加鹽雜湊；整個帳號所有身分合併一生一次 14 天試用（一般或好友擇一）；
 --      擋拋棄式信箱網域；同一裝置 30 天最多 2 次試用、同一網路超過 2 次標記待審。付費訂閱不需額外驗證。
---   9. 上限（站長 11/28）：訂閱版毛孩 10 隻、照片 5 GB；免費版毛孩 2 隻、雲端照片＋文件 100 個檔案。
+--   9. 上限（站長 11/28 核准）：訂閱版毛孩 10 隻、照片＋文件 5 GB；免費版毛孩 2 隻、照片 100 張（＋邀請獎勵）、文件 30 份，分開計算。
+--  12. 價格（站長 11/28 核准，資料庫不存價格，由付款平台設定）：月費 NT$120、年費 NT$1,290；首次訂閱多送 1 個月
+--      （每個身分一生一次，與好友邀請第 5 位「付費加送 1 個月」不疊加，兩者都有時只送 1 個月），見 pawdays_grant_first_paid_bonus。
+--  13. 備份 ZIP 還原只還原紀錄與照片，不含也不能改訂閱權益、試用、邀請與獎勵（沒有任何 RPC 能從 App 寫這些表）。
+--  14. 身分雜湊用伺服器端祕密金鑰的 HMAC-SHA256（金鑰在 Supabase Vault 或 pawdays_private.config，不進 repo）。
 -- 不改既有資料列；可重複執行。回滾：supabase/drafts/v45-subscription-entitlements-rollback-DRAFT.sql
 begin;
 set local lock_timeout = '5s';
@@ -43,10 +47,12 @@ create table if not exists public.subscriptions (
   free_pick_pending boolean not null default false,                 -- 降級後第一次自選不算冷卻
   family_trial_started_at timestamptz,                              -- 免費版家人共享試用開始（第一位家人加入時），永不重設
   family_trial_member_id uuid,                                      -- 試用期間唯一能加入的家人
+  first_paid_bonus_at timestamptz,                                  -- 首次訂閱多送 1 個月的發放時間（一生一次）
   updated_at timestamptz not null default now(),
   constraint subscriptions_paid_has_period check (status not in ('trialing', 'active', 'past_due') or (current_period_end is not null and (period is not null or source = 'referral'))),
   constraint subscriptions_trial_flag check (status <> 'trialing' or trial_used)
 );
+alter table public.subscriptions add column if not exists first_paid_bonus_at timestamptz;
 alter table public.subscriptions enable row level security;
 drop policy if exists subscriptions_read_own on public.subscriptions;
 create policy subscriptions_read_own on public.subscriptions for select to authenticated
@@ -97,7 +103,7 @@ as $$
   select case
     when not public.pawdays_billing_enforced() then 'subscriber'
     when exists (select 1 from public.subscriptions s where s.user_id = u and (
-           (s.status in ('trialing', 'active') and s.current_period_end > now())
+           (s.status in ('trialing', 'active', 'canceled') and s.current_period_end > now())   -- 已取消：用到本期結束
         or (s.status = 'past_due' and s.current_period_end + public.pawdays_grace_interval() > now())))
       then 'subscriber'
     else 'free' end
@@ -128,20 +134,29 @@ as $$
               when coalesce(public.pawdays_family_trial_end(owner) > now(), true) then 1   -- 試用未開始或進行中
               else 0 end
 $$;
--- 免費版：雲端照片＋文件最多 100 個檔案（站長 11/28；邀請獎勵可加名額，見第 8 節）；訂閱版看總容量
+-- 免費版：照片 100 張（邀請獎勵可加名額，見第 8 節）、文件 30 份，分開計算（站長 11/28 核准）；訂閱版看總容量 5 GB
 create or replace function public.pawdays_storage_quota_files(u uuid)
 returns integer language sql stable security definer set search_path = ''
-as $$ select null::integer $$;   -- 先佔位，第 8 節定義實際內容
+as $$ select null::integer $$;   -- 照片名額，先佔位，第 8 節定義實際內容
+create or replace function public.pawdays_document_quota_files(u uuid)
+returns integer language sql stable security definer set search_path = ''
+as $$
+  select case when not public.pawdays_billing_enforced() then null::integer
+              when public.pawdays_effective_plan(u) = 'subscriber' then null::integer
+              else 30 end
+$$;
 create or replace function public.pawdays_storage_used_files(u uuid)
+returns integer language sql stable security definer set search_path = ''
+as $$ select count(*)::int from public.media_assets where owner_id = u $$;   -- 照片張數
+create or replace function public.pawdays_document_used_files(u uuid)
 returns integer language plpgsql stable security definer set search_path = ''
 as $$
-declare n integer; d integer := 0;
+declare d integer := 0;
 begin
-  select count(*) into n from public.media_assets where owner_id = u;
   if to_regclass('public.pet_documents') is not null then
     execute 'select count(*)::int from public.pet_documents where owner_id = $1' into d using u;
   end if;
-  return n + d;
+  return d;
 end $$;
 create or replace function public.pawdays_storage_quota_bytes(u uuid)
 returns bigint language sql stable security definer set search_path = ''
@@ -164,7 +179,8 @@ end $$;
 revoke all on function public.pawdays_billing_enforced(), public.pawdays_grace_interval(), public.pawdays_trial_days(),
   public.pawdays_effective_plan(uuid), public.pawdays_pet_quota_for(uuid), public.pawdays_family_quota_for(uuid),
   public.pawdays_storage_quota_bytes(uuid), public.pawdays_storage_used_bytes(uuid), public.pawdays_storage_quota_files(uuid),
-  public.pawdays_storage_used_files(uuid), public.pawdays_family_trial_days(), public.pawdays_family_trial_end(uuid) from public, anon, authenticated;
+  public.pawdays_storage_used_files(uuid), public.pawdays_document_quota_files(uuid), public.pawdays_document_used_files(uuid),
+  public.pawdays_family_trial_days(), public.pawdays_family_trial_end(uuid) from public, anon, authenticated;
 -- App 需要顯示「我的方案／上限」：只開放查自己的摘要
 create or replace function public.pawdays_my_entitlements()
 returns jsonb language sql stable security definer set search_path = ''
@@ -179,6 +195,8 @@ as $$
     'storage_used_bytes', public.pawdays_storage_used_bytes((select auth.uid())),
     'storage_quota_files', public.pawdays_storage_quota_files((select auth.uid())),
     'storage_used_files', public.pawdays_storage_used_files((select auth.uid())),
+    'document_quota_files', public.pawdays_document_quota_files((select auth.uid())),
+    'document_used_files', public.pawdays_document_used_files((select auth.uid())),
     'family_trial_ends_at', public.pawdays_family_trial_end((select auth.uid())),
     'can_change_active_pets_at', (select case when s.free_pick_pending or s.active_pets_changed_at is null then now()
                                          else s.active_pets_changed_at + interval '30 days' end
@@ -195,7 +213,12 @@ create index if not exists pets_owner_archived_idx on public.pets(owner_id) wher
 
 create or replace function public.pawdays_pet_archived(target_pet uuid)
 returns boolean language sql stable security definer set search_path = ''
-as $$ select coalesce((select p.archived_at is not null from public.pets p where p.id = target_pet), false) $$;
+as $$
+  -- 只回答自己（主照顧者或家人）看得到的毛孩，避免用任意 UUID 探測別人的毛孩是否存在／封存
+  select coalesce((select p.archived_at is not null from public.pets p where p.id = target_pet
+                   and (p.owner_id = (select auth.uid())
+                        or exists (select 1 from public.pet_members m where m.pet_id = p.id and m.member_id = (select auth.uid())))), false)
+$$;
 revoke all on function public.pawdays_pet_archived(uuid) from public, anon;
 grant execute on function public.pawdays_pet_archived(uuid) to authenticated;
 
@@ -253,6 +276,19 @@ create policy pawdays_file_not_archived on storage.objects as restrictive for in
   or (storage.foldername(name))[2] !~ '^[0-9a-f-]{36}$'
   or (not public.pawdays_pet_archived(((storage.foldername(name))[2])::uuid)
       and public.pawdays_member_frozen_at(((storage.foldername(name))[2])::uuid) is null));
+-- 共享凍結：家人也不能改名／覆蓋／刪除這隻毛孩的檔案；只看得到凍結前上傳的檔案（站長 11/28 核准：家人寫入全面停止）
+drop policy if exists pawdays_file_frozen_update on storage.objects;
+create policy pawdays_file_frozen_update on storage.objects as restrictive for update to authenticated using (
+  bucket_id <> 'pawdays-private' or (storage.foldername(name))[2] !~ '^[0-9a-f-]{36}$'
+  or public.pawdays_member_frozen_at(((storage.foldername(name))[2])::uuid) is null);
+drop policy if exists pawdays_file_frozen_delete on storage.objects;
+create policy pawdays_file_frozen_delete on storage.objects as restrictive for delete to authenticated using (
+  bucket_id <> 'pawdays-private' or (storage.foldername(name))[2] !~ '^[0-9a-f-]{36}$'
+  or public.pawdays_member_frozen_at(((storage.foldername(name))[2])::uuid) is null);
+drop policy if exists pawdays_file_frozen_read on storage.objects;
+create policy pawdays_file_frozen_read on storage.objects as restrictive for select to authenticated using (
+  bucket_id <> 'pawdays-private' or (storage.foldername(name))[2] !~ '^[0-9a-f-]{36}$'
+  or created_at <= coalesce(public.pawdays_member_frozen_at(((storage.foldername(name))[2])::uuid), 'infinity'::timestamptz));
 
 -- ===== 5. 上限觸發器 =====
 -- 毛孩數（取代 v43 的 pets_quota_guard：改用依方案的上限；計算方式不變＝自己的全部＋共享的）
@@ -274,12 +310,15 @@ create or replace function public.pawdays_storage_quota_guard()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 declare q bigint := public.pawdays_storage_quota_bytes(new.owner_id);
-        f integer := public.pawdays_storage_quota_files(new.owner_id);
+        is_doc boolean := tg_table_name = 'pet_documents';
+        f integer := case when is_doc then public.pawdays_document_quota_files(new.owner_id)
+                          else public.pawdays_storage_quota_files(new.owner_id) end;
 begin
   if q is null and f is null then return new; end if;
   perform pg_advisory_xact_lock(hashtextextended('pawdays_storage_quota:' || new.owner_id::text, 0));
   if (q is not null and public.pawdays_storage_used_bytes(new.owner_id) + new.size_bytes > q)
-     or (f is not null and public.pawdays_storage_used_files(new.owner_id) + 1 > f) then
+     or (f is not null and (case when is_doc then public.pawdays_document_used_files(new.owner_id)
+                                 else public.pawdays_storage_used_files(new.owner_id) end) + 1 > f) then
     raise exception 'storage quota reached' using errcode = '22023';
   end if;
   return new;
@@ -479,15 +518,47 @@ insert into pawdays_private.config(key, value)
   values ('hash_salt', replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''))
   on conflict (key) do nothing;
 
+-- HMAC-SHA256（RFC 2104），只用內建 sha256，不依賴 pgcrypto。
+create or replace function pawdays_private.hmac_sha256(k bytea, m bytea)
+returns bytea language plpgsql immutable set search_path = ''
+as $$
+declare kb bytea := k; ipad bytea; opad bytea; i int;
+begin
+  if length(kb) > 64 then kb := pg_catalog.sha256(kb); end if;
+  kb := kb || decode(repeat('00', 64 - length(kb)), 'hex');
+  ipad := kb; opad := kb;
+  for i in 0..63 loop
+    ipad := set_byte(ipad, i, get_byte(kb, i) # 54);
+    opad := set_byte(opad, i, get_byte(kb, i) # 92);
+  end loop;
+  return pg_catalog.sha256(opad || pg_catalog.sha256(ipad || m));
+end $$;
+revoke all on function pawdays_private.hmac_sha256(bytea, bytea) from public, anon, authenticated;
+
+-- 祕密金鑰：優先讀 Supabase Vault 的 'pawdays_identity_hmac_key'（站長在後台建立，不進 repo）；
+-- 沒有 Vault 時用套用時隨機產生、只存在資料庫裡的 pawdays_private.config.hash_salt。
+create or replace function pawdays_private.identity_secret()
+returns text language plpgsql stable security definer set search_path = ''
+as $$
+declare v text;
+begin
+  if to_regclass('vault.decrypted_secrets') is not null then
+    execute 'select decrypted_secret from vault.decrypted_secrets where name = $1 limit 1' into v using 'pawdays_identity_hmac_key';
+  end if;
+  return coalesce(nullif(v, ''), (select value from pawdays_private.config where key = 'hash_salt'));
+end $$;
+revoke all on function pawdays_private.identity_secret() from public, anon, authenticated;
+
 create or replace function pawdays_private.salted_hash(v text)
 returns text language sql stable security definer set search_path = ''
 as $$
   select case when nullif(btrim(coalesce(v, '')), '') is null then null
-    else encode(pg_catalog.sha256(convert_to((select value from pawdays_private.config where key = 'hash_salt') || v, 'UTF8')), 'hex') end
+    else encode(pawdays_private.hmac_sha256(convert_to(pawdays_private.identity_secret(), 'UTF8'), convert_to(v, 'UTF8')), 'hex') end
 $$;
 revoke all on function pawdays_private.salted_hash(text) from public, anon, authenticated;
 
--- 信箱正規化：小寫；gmail／googlemail 去掉點和 +標籤；outlook／hotmail／live／icloud／me／yahoo 等去掉 +標籤
+-- 信箱正規化：小寫；gmail／googlemail 去掉點和 +標籤；只對確定支援 +標籤 的 outlook／hotmail／live／icloud／me／proton／fastmail 去掉 +標籤，
+-- 其他網域一律不動（避免把不同人誤判成同一人）
 create or replace function pawdays_private.email_norm(e text)
 returns text language plpgsql immutable set search_path = ''
 as $$
@@ -497,8 +568,8 @@ begin
   loc := split_part(v, '@', 1); dom := split_part(v, '@', 2);
   if loc = '' or dom = '' then return null; end if;
   if dom = 'googlemail.com' then dom := 'gmail.com'; end if;
-  if dom in ('gmail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com',
-             'yahoo.com', 'yahoo.com.tw', 'proton.me', 'protonmail.com', 'fastmail.com') then
+  if dom in ('gmail.com', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'me.com',
+             'proton.me', 'protonmail.com', 'fastmail.com') then
     loc := split_part(loc, '+', 1);
   end if;
   if dom = 'gmail.com' then loc := replace(loc, '.', ''); end if;
@@ -532,8 +603,10 @@ create table if not exists pawdays_private.identity_registry (
   first_user_id uuid not null,
   first_seen_at timestamptz not null default now(),
   trial_used_at timestamptz,
-  trial_user_id uuid
+  trial_user_id uuid,
+  first_paid_bonus_at timestamptz                -- 這個身分已拿過「首次訂閱多送 1 個月」
 );
+alter table pawdays_private.identity_registry add column if not exists first_paid_bonus_at timestamptz;
 revoke all on pawdays_private.identity_registry from public, anon, authenticated;
 
 create or replace function pawdays_private.provider_key(provider text, sub text)
@@ -756,6 +829,8 @@ $$;
 create or replace function public.pawdays_referral_trial_days()
 returns integer language sql stable set search_path = ''
 as $$ select coalesce((select amount from public.referral_reward_tiers where invite_no = 1 and kind = 'trial_days' and enabled), 14) $$;
+revoke all on function public.pawdays_referral_trial_days() from public, anon;
+grant execute on function public.pawdays_referral_trial_days() to authenticated;
 
 -- 每個邀請人最多 10 個「待完成」邀請（未用的碼＋還沒活躍的被邀請人）
 create or replace function public.pawdays_create_referral_code()
@@ -788,11 +863,12 @@ returns boolean language plpgsql volatile security definer set search_path = ''
 as $$
 declare d interval := make_interval(days => public.pawdays_referral_trial_days());
 begin
+  insert into public.subscriptions(user_id) values (u) on conflict (user_id) do nothing;
+  perform 1 from public.subscriptions where user_id = u for update;   -- 同一帳號的並行發放排隊，只會發一次
   if pawdays_private.trial_block_reason(u) is not null
      or exists (select 1 from public.subscriptions where user_id = u and trial_used) then
     return false;
   end if;
-  insert into public.subscriptions(user_id) values (u) on conflict (user_id) do nothing;
   -- 已在付費期內：試用加在到期日之後，不改來源；否則以好友試用開始
   update public.subscriptions s set
     trial_used = true,
@@ -853,6 +929,7 @@ begin
     raise exception 'invalid code' using errcode = '22023';
   end if;
   if c.inviter_id = me then raise exception 'cannot invite yourself' using errcode = '22023'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pawdays_redeem:' || me::text, 0));   -- 同一人同時兌換多張碼只會成功一次
   why := pawdays_private.trial_block_reason(me);
   if why is not null then raise exception '%', why using errcode = '22023'; end if;
   if (select created_at from auth.users where id = me) < now() - interval '7 days' then
@@ -870,7 +947,9 @@ begin
     flag := 'many trials from same network';
   end if;
   insert into public.referral_redemptions(code_id, inviter_id, invitee_id, status, flag_reason)
-    values (c.id, c.inviter_id, me, case when flag is null then 'pending' else 'flagged' end, flag);
+    values (c.id, c.inviter_id, me, case when flag is null then 'pending' else 'flagged' end, flag)
+    on conflict (invitee_id) do nothing;
+  if not found then raise exception 'referral already used' using errcode = '22023'; end if;
   update public.referral_codes set used_at = now(), used_by = me where id = c.id;
   got_trial := pawdays_private.grant_referral_trial(me);
   insert into pawdays_private.trial_claims(user_id, device_hash, ip_hash) values (me, dh, ih);
@@ -942,6 +1021,35 @@ begin
 end $$;
 revoke all on function pawdays_private.referral_sweep() from public, anon, authenticated;
 
+-- ===== 9. 首次訂閱多送 1 個月（站長 11/28 核准） =====
+-- 付款後端在「第一次付費成功」後呼叫一次（service_role），並在付款平台同步套用（例如延後下次扣款日）。
+-- 每個身分（正規化信箱、Google、Apple）一生一次；與好友邀請第 5 位「付費加送 1 個月」不疊加：
+-- 兩者都有時只送 1 個月，並把邀請獎勵標記為已使用。可重複呼叫（冪等），第二次起回 0。
+create or replace function public.pawdays_grant_first_paid_bonus(u uuid)
+returns integer language plpgsql volatile security definer set search_path = ''
+as $$
+declare s public.subscriptions%rowtype;
+begin
+  select * into s from public.subscriptions where user_id = u for update;
+  if not found or s.status <> 'active' or s.source not in ('web', 'app_store', 'google_play') or s.first_paid_bonus_at is not null then
+    return 0;
+  end if;
+  if exists (select 1 from pawdays_private.account_keys(u) k join pawdays_private.identity_registry r on r.key_hash = k.key_hash
+             where r.first_paid_bonus_at is not null) then
+    update public.subscriptions set first_paid_bonus_at = now() where user_id = u;   -- 標記已處理，但不再送
+    return 0;
+  end if;
+  update public.subscriptions set first_paid_bonus_at = now(), current_period_end = current_period_end + interval '1 month'
+    where user_id = u;
+  update pawdays_private.identity_registry set first_paid_bonus_at = now()
+    where key_hash in (select key_hash from pawdays_private.account_keys(u));
+  update public.referral_rewards set used_at = now()
+    where user_id = u and kind = 'paid_bonus_month' and used_at is null;          -- 不疊加
+  return 1;
+end $$;
+revoke all on function public.pawdays_grant_first_paid_bonus(uuid) from public, anon, authenticated;
+grant execute on function public.pawdays_grant_first_paid_bonus(uuid) to service_role;
+
 -- 排程（只在 Supabase 執行；沒有 pg_cron 的測試環境自動略過）
 do $$
 begin
@@ -955,6 +1063,10 @@ end $$;
 
 commit;
 
+-- 安全檢查（11/28，依 GPT 審查意見）：47 個函式全部 set search_path = ''；內部函式一律 revoke public／anon／authenticated；
+-- App 可呼叫的只有 my_entitlements、set_active_pets、accept_invite、create_referral_code、redeem_referral、referral_check、
+-- pet_archived（只回答自己看得到的毛孩）、member_frozen_at（只回答自己是家人的毛孩）、referral_trial_days；
+-- pawdays_grant_first_paid_bonus 只給 service_role。並行：配額／兌換／試用發放都用 advisory lock 或 FOR UPDATE＋唯一限制。
 -- 已知限制（寫在規格）：
 -- * 照片總量依照 media_assets／pet_documents 中繼資料計算；只上傳 Storage 檔案而不建中繼資料列的情況，靠既有清理工作處理。
 -- * 共享毛孩不論是否凍結都算進家人自己的毛孩數（沿用 v43）。
