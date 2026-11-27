@@ -2,9 +2,9 @@
 
 **結論：30/30 通過。** 用測試帳號 A／B（example.invalid、假資料）在正式 Supabase 專案以公開 publishable key 實測；測完由 A 自己刪除所有測試資料與照片，未留殘餘。
 
-- 腳本：（帳密檔不進 repo）
+- 腳本：`tests/cloud/test_rls_two_accounts.py <放 e2e_accounts.json 的資料夾>`（帳密檔不進 repo）
 - 方式：Supabase REST／Storage API（不經瀏覽器 UI）
-- 唯讀核對 ：pets／health_records／media_assets 為 owner_id = auth.uid()，另有家庭共享 member 政策；storage  讀寫刪都限本人資料夾＋本人毛孩
+- 唯讀核對 `pg_policies`：pets／health_records／media_assets 為 owner_id = auth.uid()，另有家庭共享 member 政策；storage `pawdays-private` 讀寫刪都限本人資料夾＋本人毛孩
 
 | # | 項目 | 結果 | HTTP／備註 |
 |---|---|---|---|
@@ -48,5 +48,5 @@
 ## 尚未驗證
 - 家庭共享（member）情境：A 邀 B 成為成員後的可讀可寫範圍
 - 瀏覽器 UI 登入流程（Google 登入、切換帳號清除舊資料）、iPhone Safari
-- 其他資料表（diary_entries、medications、fund_transactions、walk_sessions、pet_documents 等）與  bucket
+- 其他資料表（diary_entries、medications、fund_transactions、walk_sessions、pet_documents 等）與 `pawdays-documents` bucket
 - 刪除毛孩後 Storage 檔案的自動清理（001_init.sql 註明需另外的清理機制）
