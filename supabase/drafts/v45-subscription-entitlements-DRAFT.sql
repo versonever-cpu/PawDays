@@ -15,10 +15,11 @@
 --   6. 使用者自選保留哪幾隻（pawdays_set_active_pets）：降級後第一次免費，之後 30 天只能換一次。
 --   7. 每個帳號只能試用一次（trial_used 只能從 false 變 true）；試用 14 天由付款後端設定 current_period_end。
 --   8. 扣款失敗寬限 24 小時（站長 11/28 決定）。
---  10. 好友邀請（站長 11/28）：邀請碼單次使用、30 天過期。好友用全新帳號註冊並驗證手機後兌換：好友得 14 天訂閱版試用；
---      邀請人第 1 次成功邀請也得 14 天，第 2 次起改發其他獎勵（照片名額、折價券、付費加送一個月、徽章，級距可調）。
---      試用不自動續費、不需付款資料，到期照降級規則封存。獎勵只由伺服器函式發放。
---  11. 試用資格綁「已驗證手機」（加鹽雜湊）：一支手機／一個帳號一生只有一次 14 天試用（一般試用或好友試用擇一）。
+--  10. 好友邀請（站長 11/28）：邀請碼單次使用、30 天過期，每人最多 10 個待完成邀請。好友用全新帳號、驗證信箱後兌換，
+--      馬上得 14 天訂閱版試用；邀請人的獎勵要等好友「活躍」（1 隻毛孩＋14 天內 3 天有紀錄）才發，第 1 次是 14 天試用，
+--      第 2 次起是照片名額、折價券、付費加送一個月、徽章（級距可調）。試用不自動續費、不需付款資料，到期照降級規則封存。
+--  11. 試用資格綁身分（先不用簡訊）：正規化信箱＋Google sub＋Apple sub 的加鹽雜湊；整個帳號所有身分合併一生一次 14 天試用（一般或好友擇一）；
+--      擋拋棄式信箱網域；同一裝置 30 天最多 2 次試用、同一網路超過 2 次標記待審。付費訂閱不需額外驗證。
 --   9. 上限（站長 11/28）：訂閱版毛孩 10 隻、照片 5 GB；免費版毛孩 2 隻、雲端照片＋文件 100 個檔案。
 -- 不改既有資料列；可重複執行。回滾：supabase/drafts/v45-subscription-entitlements-rollback-DRAFT.sql
 begin;
@@ -63,7 +64,7 @@ begin
     raise exception 'trial already used' using errcode = '22023';
   end if;
   if new.trial_used and (tg_op = 'INSERT' or not old.trial_used) then
-    perform pawdays_private.claim_phone_trial(new.user_id);
+    perform pawdays_private.claim_email_trial(new.user_id);
   end if;
   if tg_op = 'UPDATE' and old.family_trial_started_at is not null
      and (new.family_trial_started_at is distinct from old.family_trial_started_at
@@ -466,83 +467,186 @@ revoke all on function public.pawdays_set_active_pets(uuid[]) from public, anon;
 grant execute on function public.pawdays_set_active_pets(uuid[]) to authenticated;
 
 
--- ===== 8. 手機驗證綁定試用資格＋好友邀請（站長 11/28；防濫用與獎勵預設值可由 referral_reward_tiers 調整） =====
--- 手機登記：只存「加鹽」後的手機雜湊，帳號刪除後仍保留。一支手機只對應一次試用（一般試用或好友試用擇一）。
--- 需要 Supabase 手機驗證＋簡訊供應商（每則簡訊收費、第三方帳號）→ 啟用前需站長核准；這只是領獎勵的驗證步驟，登入方式不變。
+-- ===== 8. 身分（信箱／Google／Apple）綁定試用資格＋好友邀請＋防濫用（站長 11/28：先不用簡訊；獎勵與防濫用預設值可調整） =====
+-- 一個「正規化信箱」一生只有一次 14 天試用（一般或好友試用擇一）。只存加鹽雜湊；刪帳號重辦同信箱不會重來。
+-- 付費訂閱不需要任何額外驗證；這些檢查只用在試用與邀請獎勵。
 create table if not exists pawdays_private.config (
   key text primary key,
   value text not null
 );
 revoke all on pawdays_private.config from public, anon, authenticated;
 insert into pawdays_private.config(key, value)
-  values ('phone_salt', replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''))
+  values ('hash_salt', replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''))
   on conflict (key) do nothing;
 
-create or replace function pawdays_private.phone_hash(phone text)
+create or replace function pawdays_private.salted_hash(v text)
 returns text language sql stable security definer set search_path = ''
 as $$
-  select case when nullif(regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), '') is null then null
-    else encode(pg_catalog.sha256(convert_to((select value from pawdays_private.config where key = 'phone_salt')
-                || regexp_replace(phone, '[^0-9]', '', 'g'), 'UTF8')), 'hex') end
+  select case when nullif(btrim(coalesce(v, '')), '') is null then null
+    else encode(pg_catalog.sha256(convert_to((select value from pawdays_private.config where key = 'hash_salt') || v, 'UTF8')), 'hex') end
 $$;
-revoke all on function pawdays_private.phone_hash(text) from public, anon, authenticated;
+revoke all on function pawdays_private.salted_hash(text) from public, anon, authenticated;
 
-create table if not exists pawdays_private.phone_registry (
-  phone_hash text primary key check (phone_hash ~ '^[0-9a-f]{64}$'),
-  first_user_id uuid not null,                 -- 這支手機第一次驗證時的帳號（不設外鍵，刪帳號後仍保留）
+-- 信箱正規化：小寫；gmail／googlemail 去掉點和 +標籤；outlook／hotmail／live／icloud／me／yahoo 等去掉 +標籤
+create or replace function pawdays_private.email_norm(e text)
+returns text language plpgsql immutable set search_path = ''
+as $$
+declare v text := lower(btrim(coalesce(e, ''))); loc text; dom text;
+begin
+  if position('@' in v) = 0 then return null; end if;
+  loc := split_part(v, '@', 1); dom := split_part(v, '@', 2);
+  if loc = '' or dom = '' then return null; end if;
+  if dom = 'googlemail.com' then dom := 'gmail.com'; end if;
+  if dom in ('gmail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com',
+             'yahoo.com', 'yahoo.com.tw', 'proton.me', 'protonmail.com', 'fastmail.com') then
+    loc := split_part(loc, '+', 1);
+  end if;
+  if dom = 'gmail.com' then loc := replace(loc, '.', ''); end if;
+  return loc || '@' || dom;
+end $$;
+revoke all on function pawdays_private.email_norm(text) from public, anon, authenticated;
+create or replace function pawdays_private.email_hash(e text)
+returns text language sql stable security definer set search_path = ''
+as $$ select pawdays_private.salted_hash(pawdays_private.email_norm(e)) $$;
+revoke all on function pawdays_private.email_hash(text) from public, anon, authenticated;
+
+-- 拋棄式信箱網域清單（後台可維護；App 讀不到）
+create table if not exists public.disposable_email_domains (
+  domain text primary key check (domain = lower(domain) and position('@' in domain) = 0),
+  added_at timestamptz not null default now()
+);
+alter table public.disposable_email_domains enable row level security;
+revoke all on public.disposable_email_domains from public, anon, authenticated;
+grant select, insert, delete on public.disposable_email_domains to service_role;
+insert into public.disposable_email_domains(domain) values
+  ('mailinator.com'), ('guerrillamail.com'), ('sharklasers.com'), ('10minutemail.com'), ('temp-mail.org'),
+  ('yopmail.com'), ('trashmail.com'), ('getnada.com'), ('dispostable.com'), ('maildrop.cc'),
+  ('tempmail.com'), ('throwawaymail.com'), ('fakeinbox.com'), ('mailnesia.com'), ('moakt.com')
+  on conflict (domain) do nothing;
+
+-- 身分登記（墓碑）：正規化信箱、Google sub、Apple sub 都各記一列，帳號刪除後仍保留。
+-- Apple 可能給「隱藏我的信箱」轉寄地址，所以 Apple／Google 以 provider sub 為準。
+create table if not exists pawdays_private.identity_registry (
+  key_hash text primary key check (key_hash ~ '^[0-9a-f]{64}$'),
+  kind text not null check (kind in ('email', 'google', 'apple')),
+  first_user_id uuid not null,
   first_seen_at timestamptz not null default now(),
   trial_used_at timestamptz,
   trial_user_id uuid
 );
-revoke all on pawdays_private.phone_registry from public, anon, authenticated;
+revoke all on pawdays_private.identity_registry from public, anon, authenticated;
 
-create or replace function pawdays_private.record_phone()
+create or replace function pawdays_private.provider_key(provider text, sub text)
+returns text language sql stable security definer set search_path = ''
+as $$ select case when provider in ('google', 'apple') and nullif(btrim(coalesce(sub, '')), '') is not null
+                  then pawdays_private.salted_hash(provider || ':' || btrim(sub)) end $$;
+revoke all on function pawdays_private.provider_key(text, text) from public, anon, authenticated;
+
+-- 一個帳號目前所有可用來判斷試用資格的鍵（已驗證信箱＋已綁定的 Google／Apple）
+create or replace function pawdays_private.account_keys(u uuid)
+returns table(key_hash text, kind text) language sql stable security definer set search_path = ''
+as $$
+  select pawdays_private.email_hash(au.email), 'email' from auth.users au
+    where au.id = u and au.email_confirmed_at is not null and pawdays_private.email_hash(au.email) is not null
+  union
+  select pawdays_private.provider_key(i.provider, i.provider_id), i.provider from auth.identities i
+    where i.user_id = u and pawdays_private.provider_key(i.provider, i.provider_id) is not null
+$$;
+revoke all on function pawdays_private.account_keys(uuid) from public, anon, authenticated;
+
+create or replace function pawdays_private.record_email()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
-declare h text := pawdays_private.phone_hash(new.phone);
+declare h text := pawdays_private.email_hash(new.email);
 begin
-  if h is not null and new.phone_confirmed_at is not null then
-    insert into pawdays_private.phone_registry(phone_hash, first_user_id) values (h, new.id)
-      on conflict (phone_hash) do nothing;
+  if h is not null and new.email_confirmed_at is not null then
+    insert into pawdays_private.identity_registry(key_hash, kind, first_user_id) values (h, 'email', new.id)
+      on conflict (key_hash) do nothing;
   end if;
   return new;
 end $$;
-revoke all on function pawdays_private.record_phone() from public, anon, authenticated;
-drop trigger if exists pawdays_phone_registry on auth.users;
-create trigger pawdays_phone_registry after insert or update of phone, phone_confirmed_at on auth.users
-  for each row execute function pawdays_private.record_phone();
-insert into pawdays_private.phone_registry(phone_hash, first_user_id, first_seen_at)
-  select pawdays_private.phone_hash(u.phone), u.id, coalesce(u.phone_confirmed_at, now()) from auth.users u
-  where u.phone_confirmed_at is not null and pawdays_private.phone_hash(u.phone) is not null
-  on conflict (phone_hash) do nothing;
+revoke all on function pawdays_private.record_email() from public, anon, authenticated;
+drop trigger if exists pawdays_email_registry on auth.users;
+create trigger pawdays_email_registry after insert or update of email, email_confirmed_at on auth.users
+  for each row execute function pawdays_private.record_email();
 
--- 這個帳號的手機能不能拿試用：已驗證手機、這支手機第一次出現就是這個帳號、這支手機還沒用過試用
+-- 綁定 Google／Apple 時登記；同一個 Google／Apple 身分只能綁一個帳號（Supabase 本身的唯一限制）。
+-- 若這個身分以前在別的帳號（已刪除）用過，這個帳號就不算新帳號、拿不到試用（由 trial_block_reason 判斷）。
+create or replace function pawdays_private.record_identity()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare h text := pawdays_private.provider_key(new.provider, new.provider_id);
+begin
+  if h is not null then
+    insert into pawdays_private.identity_registry(key_hash, kind, first_user_id) values (h, new.provider, new.user_id)
+      on conflict (key_hash) do nothing;
+    -- 帳號已用過試用：新綁的身分也一併標記
+    if exists (select 1 from public.subscriptions s where s.user_id = new.user_id and s.trial_used) then
+      update pawdays_private.identity_registry set trial_used_at = coalesce(trial_used_at, now()),
+             trial_user_id = coalesce(trial_user_id, new.user_id) where key_hash = h;
+    end if;
+  end if;
+  return new;
+end $$;
+revoke all on function pawdays_private.record_identity() from public, anon, authenticated;
+drop trigger if exists pawdays_identity_registry on auth.identities;
+create trigger pawdays_identity_registry after insert or update of provider_id on auth.identities
+  for each row execute function pawdays_private.record_identity();
+
+insert into pawdays_private.identity_registry(key_hash, kind, first_user_id, first_seen_at)
+  select pawdays_private.email_hash(u.email), 'email', u.id, coalesce(u.email_confirmed_at, now()) from auth.users u
+  where u.email_confirmed_at is not null and pawdays_private.email_hash(u.email) is not null
+  on conflict (key_hash) do nothing;
+insert into pawdays_private.identity_registry(key_hash, kind, first_user_id, first_seen_at)
+  select pawdays_private.provider_key(i.provider, i.provider_id), i.provider, i.user_id, coalesce(i.created_at, now())
+  from auth.identities i where pawdays_private.provider_key(i.provider, i.provider_id) is not null
+  on conflict (key_hash) do nothing;
+
+-- 這個帳號能不能拿試用（整個帳號所有身分合併算一次）：
+--   有已驗證信箱或已綁 Google／Apple；不是拋棄式信箱；每個鍵第一次出現都是這個帳號；任何一個鍵都沒用過試用
 create or replace function pawdays_private.trial_block_reason(u uuid)
 returns text language sql stable security definer set search_path = ''
 as $$
+  with k as (select * from pawdays_private.account_keys(u)),
+       au as (select email, email_confirmed_at from auth.users where id = u)
   select case
-    when x.h is null then 'phone not verified'
-    when r.phone_hash is null or r.first_user_id <> u then 'not a new account'
-    when r.trial_used_at is not null then 'trial already used'
+    when not exists (select 1 from k) then 'email not verified'
+    when exists (select 1 from au where email_confirmed_at is not null and exists (
+           select 1 from public.disposable_email_domains d where d.domain = split_part(lower(btrim(coalesce(au.email, ''))), '@', 2)))
+      then 'disposable email'
+    when exists (select 1 from k left join pawdays_private.identity_registry r on r.key_hash = k.key_hash
+                 where r.key_hash is null or r.first_user_id <> u) then 'not a new account'
+    when exists (select 1 from k join pawdays_private.identity_registry r on r.key_hash = k.key_hash
+                 where r.trial_used_at is not null) then 'trial already used'
   end
-  from (select case when au.phone_confirmed_at is not null then pawdays_private.phone_hash(au.phone) end h
-        from auth.users au where au.id = u) x
-  left join pawdays_private.phone_registry r on r.phone_hash = x.h
 $$;
 revoke all on function pawdays_private.trial_block_reason(uuid) from public, anon, authenticated;
 
-create or replace function pawdays_private.claim_phone_trial(u uuid)
+create or replace function pawdays_private.claim_email_trial(u uuid)
 returns void language plpgsql volatile security definer set search_path = ''
 as $$
 declare why text := coalesce(pawdays_private.trial_block_reason(u), '');
 begin
   if why <> '' then raise exception '%', why using errcode = '22023'; end if;
-  update pawdays_private.phone_registry set trial_used_at = now(), trial_user_id = u
-    where phone_hash = (select pawdays_private.phone_hash(phone) from auth.users where id = u);
+  update pawdays_private.identity_registry set trial_used_at = now(), trial_user_id = u
+    where key_hash in (select key_hash from pawdays_private.account_keys(u));
 end $$;
-revoke all on function pawdays_private.claim_phone_trial(uuid) from public, anon, authenticated;
+revoke all on function pawdays_private.claim_email_trial(uuid) from public, anon, authenticated;
 
--- 邀請碼：任何已驗證手機的帳號都能產生，單次使用、30 天過期；資料庫只存雜湊
+-- 試用領取紀錄（裝置與網路訊號，只存加鹽雜湊）：同一裝置 30 天內最多 2 次（超過直接擋），
+-- 同一網路位址 30 天內超過 2 次只標記待審（共用網路很常見，不硬擋）
+create table if not exists pawdays_private.trial_claims (
+  id bigint generated always as identity primary key,
+  user_id uuid not null,
+  device_hash text,
+  ip_hash text,
+  claimed_at timestamptz not null default now()
+);
+create index if not exists trial_claims_device_idx on pawdays_private.trial_claims(device_hash, claimed_at);
+create index if not exists trial_claims_ip_idx on pawdays_private.trial_claims(ip_hash, claimed_at);
+revoke all on pawdays_private.trial_claims from public, anon, authenticated;
+
+-- 邀請碼：信箱已驗證的帳號都能產生；單次使用、30 天過期；資料庫只存雜湊
 create table if not exists public.referral_codes (
   id uuid primary key default gen_random_uuid(),
   inviter_id uuid not null references auth.users(id) on delete cascade,
@@ -562,26 +666,33 @@ create policy referral_codes_read_own on public.referral_codes for select to aut
 revoke all on public.referral_codes from public, anon, authenticated;
 grant select (id, inviter_id, created_at, expires_at, used_at, revoked_at) on public.referral_codes to authenticated;
 
--- 成功邀請：被邀請人只能出現一次；邀請人可以多次（第 N 次決定獎勵）
+-- 兌換紀錄：被邀請人只能出現一次。邀請人的獎勵要等被邀請人「活躍」才發：
+-- 已驗證信箱＋建立至少 1 隻毛孩＋兌換後 14 天內有 3 個不同日子的紀錄。invite_no＝第幾個活躍的被邀請人。
 create table if not exists public.referral_redemptions (
   id uuid primary key default gen_random_uuid(),
   code_id uuid not null references public.referral_codes(id) on delete restrict,
   inviter_id uuid not null,
   invitee_id uuid not null unique,
-  invite_no integer not null check (invite_no >= 1),
+  status text not null default 'pending' check (status in ('pending', 'activated', 'expired', 'flagged')),
+  invite_no integer check (invite_no >= 1),
   redeemed_at timestamptz not null default now(),
+  activated_at timestamptz,
+  flag_reason text,
   constraint referral_not_self check (inviter_id <> invitee_id),
+  constraint referral_activated_no check ((status = 'activated') = (invite_no is not null)),
   unique (inviter_id, invite_no)
 );
+create index if not exists referral_redemptions_inviter_idx on public.referral_redemptions(inviter_id, status);
 alter table public.referral_redemptions enable row level security;
 drop policy if exists referral_redemptions_read_own on public.referral_redemptions;
 create policy referral_redemptions_read_own on public.referral_redemptions for select to authenticated
   using (inviter_id = (select auth.uid()) or invitee_id = (select auth.uid()));
 revoke all on public.referral_redemptions from public, anon, authenticated;
-grant select on public.referral_redemptions to authenticated;
+grant select (id, inviter_id, invitee_id, status, invite_no, redeemed_at, activated_at) on public.referral_redemptions to authenticated;
+grant select, update (status, flag_reason) on public.referral_redemptions to service_role;
 
 -- 獎勵級距（可調整；預設值待站長確認）。kind：
---   trial_days               訂閱版試用 N 天（只有第一次成功邀請；手機／帳號沒用過試用才發）
+--   trial_days               訂閱版試用 N 天（只有第一次成功邀請；信箱／帳號沒用過試用才發）
 --   photo_slots              免費版永久多 N 個照片名額
 --   coupon_first_payment     訂閱版首次付款 N% 折扣（月費或年費），單次使用
 --   paid_bonus_month         開始付費訂閱時多送 N 個月（不付費就不會變成訂閱版）
@@ -646,6 +757,7 @@ create or replace function public.pawdays_referral_trial_days()
 returns integer language sql stable set search_path = ''
 as $$ select coalesce((select amount from public.referral_reward_tiers where invite_no = 1 and kind = 'trial_days' and enabled), 14) $$;
 
+-- 每個邀請人最多 10 個「待完成」邀請（未用的碼＋還沒活躍的被邀請人）
 create or replace function public.pawdays_create_referral_code()
 returns jsonb language plpgsql volatile security definer set search_path = ''
 as $$
@@ -655,12 +767,13 @@ declare
   exp timestamptz := now() + interval '30 days';
 begin
   if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
-  if not exists (select 1 from auth.users where id = me and phone_confirmed_at is not null) then
-    raise exception 'phone not verified' using errcode = '22023';
+  if not exists (select 1 from auth.users where id = me and email_confirmed_at is not null) then
+    raise exception 'email not verified' using errcode = '22023';
   end if;
   perform pg_advisory_xact_lock(hashtextextended('pawdays_referral:' || me::text, 0));
-  if (select count(*) from public.referral_codes where inviter_id = me and used_at is null and revoked_at is null and expires_at > now()) >= 5 then
-    raise exception 'too many open codes' using errcode = '22023';
+  if (select count(*) from public.referral_codes where inviter_id = me and used_at is null and revoked_at is null and expires_at > now())
+   + (select count(*) from public.referral_redemptions where inviter_id = me and status = 'pending') >= 10 then
+    raise exception 'too many pending invites' using errcode = '22023';
   end if;
   insert into public.referral_codes(inviter_id, code_hash, expires_at)
     values (me, encode(pg_catalog.sha256(convert_to(raw, 'UTF8')), 'hex'), exp);
@@ -669,7 +782,7 @@ end $$;
 revoke all on function public.pawdays_create_referral_code() from public, anon;
 grant execute on function public.pawdays_create_referral_code() to authenticated;
 
--- 發 14 天試用（內部用）。一次試用／每支手機＋每個帳號（一般試用或好友試用擇一）。不能發就回 false。
+-- 發 14 天試用（內部用）。一次試用／每個信箱＋每個帳號（一般試用或好友試用擇一）。不能發就回 false。
 create or replace function pawdays_private.grant_referral_trial(u uuid)
 returns boolean language plpgsql volatile security definer set search_path = ''
 as $$
@@ -717,17 +830,20 @@ begin
 end $$;
 revoke all on function pawdays_private.grant_inviter_rewards(uuid, integer) from public, anon, authenticated;
 
--- 被邀請人兌換（新帳號驗證手機後由 App 呼叫）。全部在伺服器檢查：
---   碼有效、沒用過、沒過期、沒作廢；不能邀自己；被邀請人是 7 天內新建、已驗證手機、這支手機第一次出現且沒用過試用的帳號。
-create or replace function public.pawdays_redeem_referral(invite_code text)
+-- 被邀請人兌換（新帳號驗證信箱後由 App 呼叫；device_id 是 App 本機產生的隨機碼）。
+-- 被邀請人的 14 天試用在這時開始；邀請人的獎勵等被邀請人活躍後才發。
+create or replace function public.pawdays_redeem_referral(invite_code text, device_id text default null)
 returns jsonb language plpgsql volatile security definer set search_path = ''
 as $$
 declare
   me uuid := (select auth.uid());
   c public.referral_codes%rowtype;
   why text;
-  n integer;
-  inviter_got jsonb;
+  dh text := pawdays_private.salted_hash('device:' || nullif(left(btrim(coalesce(device_id, '')), 128), ''));
+  ih text := pawdays_private.salted_hash('ip:' || nullif(btrim(split_part(coalesce(
+               (nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-forwarded-for'), ''), ',', 1)), ''));
+  flag text;
+  got_trial boolean;
 begin
   if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
   if invite_code is null or char_length(invite_code) <> 20 then raise exception 'invalid code' using errcode = '22023'; end if;
@@ -745,16 +861,86 @@ begin
   if exists (select 1 from public.referral_redemptions where invitee_id = me) then
     raise exception 'referral already used' using errcode = '22023';
   end if;
-  perform pg_advisory_xact_lock(hashtextextended('pawdays_referral:' || c.inviter_id::text, 0));
-  n := coalesce((select max(invite_no) from public.referral_redemptions where inviter_id = c.inviter_id), 0) + 1;
-  insert into public.referral_redemptions(code_id, inviter_id, invitee_id, invite_no) values (c.id, c.inviter_id, me, n);
+  if dh is not null and (select count(*) from pawdays_private.trial_claims
+                         where device_hash = dh and claimed_at > now() - interval '30 days') >= 2 then
+    raise exception 'too many trials on this device' using errcode = '22023';
+  end if;
+  if ih is not null and (select count(*) from pawdays_private.trial_claims
+                         where ip_hash = ih and claimed_at > now() - interval '30 days') >= 2 then
+    flag := 'many trials from same network';
+  end if;
+  insert into public.referral_redemptions(code_id, inviter_id, invitee_id, status, flag_reason)
+    values (c.id, c.inviter_id, me, case when flag is null then 'pending' else 'flagged' end, flag);
   update public.referral_codes set used_at = now(), used_by = me where id = c.id;
-  perform pawdays_private.grant_referral_trial(me);
-  inviter_got := pawdays_private.grant_inviter_rewards(c.inviter_id, n);
-  return jsonb_build_object('ok', true, 'trial_days', public.pawdays_referral_trial_days(), 'invite_no', n);
+  got_trial := pawdays_private.grant_referral_trial(me);
+  insert into pawdays_private.trial_claims(user_id, device_hash, ip_hash) values (me, dh, ih);
+  return jsonb_build_object('ok', true, 'trial', got_trial, 'trial_days', public.pawdays_referral_trial_days());
 end $$;
-revoke all on function public.pawdays_redeem_referral(text) from public, anon;
-grant execute on function public.pawdays_redeem_referral(text) to authenticated;
+revoke all on function public.pawdays_redeem_referral(text, text) from public, anon;
+grant execute on function public.pawdays_redeem_referral(text, text) to authenticated;
+
+-- 被邀請人是否「活躍」：至少 1 隻毛孩、兌換後 14 天內 3 個不同日子有紀錄（自己建立或自己記的）
+create or replace function pawdays_private.invitee_active(u uuid, since timestamptz)
+returns boolean language plpgsql stable security definer set search_path = ''
+as $$
+declare t text; days date[] := '{}'; d date[];
+begin
+  if not exists (select 1 from public.pets where owner_id = u) then return false; end if;
+  foreach t in array array['diary_entries', 'health_records', 'health_observations', 'medication_logs', 'walk_sessions'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('select coalesce(array_agg(distinct (created_at at time zone ''Asia/Taipei'')::date), ''{}'') from public.%I
+                      where owner_id = $1 and created_at >= $2 and created_at < $2 + interval ''14 days''', t)
+        into d using u, since;
+      days := days || d;
+    end if;
+  end loop;
+  return (select count(distinct x) from unnest(days) x) >= 3;
+end $$;
+revoke all on function pawdays_private.invitee_active(uuid, timestamptz) from public, anon, authenticated;
+
+-- 檢查一筆待完成邀請：活躍就發邀請人獎勵；超過 14 天沒活躍就過期。待審（flagged）的不自動發。
+create or replace function pawdays_private.check_referral(r_id uuid)
+returns text language plpgsql volatile security definer set search_path = ''
+as $$
+declare r public.referral_redemptions%rowtype; n integer;
+begin
+  select * into r from public.referral_redemptions where id = r_id for update;
+  if not found or r.status <> 'pending' then return coalesce(r.status, 'missing'); end if;
+  if pawdays_private.invitee_active(r.invitee_id, r.redeemed_at) then
+    perform pg_advisory_xact_lock(hashtextextended('pawdays_referral:' || r.inviter_id::text, 0));
+    n := coalesce((select max(invite_no) from public.referral_redemptions where inviter_id = r.inviter_id), 0) + 1;
+    update public.referral_redemptions set status = 'activated', invite_no = n, activated_at = now() where id = r.id;
+    perform pawdays_private.grant_inviter_rewards(r.inviter_id, n);
+    return 'activated';
+  elsif r.redeemed_at < now() - interval '14 days' then
+    update public.referral_redemptions set status = 'expired' where id = r.id;
+    return 'expired';
+  end if;
+  return 'pending';
+end $$;
+revoke all on function pawdays_private.check_referral(uuid) from public, anon, authenticated;
+
+-- App 在被邀請人存檔後呼叫（只檢查自己那筆）
+create or replace function public.pawdays_referral_check()
+returns text language sql volatile security definer set search_path = ''
+as $$
+  select pawdays_private.check_referral(r.id) from public.referral_redemptions r where r.invitee_id = (select auth.uid())
+$$;
+revoke all on function public.pawdays_referral_check() from public, anon;
+grant execute on function public.pawdays_referral_check() to authenticated;
+
+-- 每日補檢查
+create or replace function pawdays_private.referral_sweep()
+returns integer language plpgsql volatile security definer set search_path = ''
+as $$
+declare r record; n integer := 0;
+begin
+  for r in select id from public.referral_redemptions where status = 'pending' loop
+    perform pawdays_private.check_referral(r.id); n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function pawdays_private.referral_sweep() from public, anon, authenticated;
 
 -- 排程（只在 Supabase 執行；沒有 pg_cron 的測試環境自動略過）
 do $$
@@ -762,6 +948,8 @@ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.unschedule(jobid) from cron.job where jobname = 'pawdays-entitlement-sweep';
     perform cron.schedule('pawdays-entitlement-sweep', '41 3 * * *', 'select pawdays_private.entitlement_sweep()');
+    perform cron.unschedule(jobid) from cron.job where jobname = 'pawdays-referral-sweep';
+    perform cron.schedule('pawdays-referral-sweep', '53 3 * * *', 'select pawdays_private.referral_sweep()');
   end if;
 end $$;
 

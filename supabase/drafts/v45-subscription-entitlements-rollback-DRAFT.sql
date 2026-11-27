@@ -1,10 +1,11 @@
 -- 草稿，未套用，套用前需站長核准
 -- v45 回滾：恢復 v43 的上限觸發器與接受邀請；移除訂閱表與所有限制政策。
--- 注意：會先把封存的毛孩和凍結的共享全部恢復，再移除欄位；subscriptions 表（含付款平台編號）、好友邀請碼、兌換與獎勵紀錄、手機雜湊登記會一起刪除，回滾前請先匯出。
+-- 注意：會先把封存的毛孩和凍結的共享全部恢復，再移除欄位；subscriptions 表（含付款平台編號）、好友邀請碼、兌換與獎勵紀錄、身分（信箱／Google／Apple）雜湊登記、試用領取紀錄、拋棄式網域清單會一起刪除，回滾前請先匯出。
 begin;
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.unschedule(jobid) from cron.job where jobname = 'pawdays-entitlement-sweep';
+    perform cron.unschedule(jobid) from cron.job where jobname = 'pawdays-referral-sweep';
   end if;
 end $$;
 do $$
@@ -86,8 +87,12 @@ end $$;
 revoke all on function public.pawdays_accept_invite(text, text) from public, anon;
 grant execute on function public.pawdays_accept_invite(text, text) to authenticated;
 
-drop trigger if exists pawdays_phone_registry on auth.users;
-drop function if exists public.pawdays_redeem_referral(text);
+drop trigger if exists pawdays_email_registry on auth.users;
+drop function if exists public.pawdays_referral_check();
+drop function if exists pawdays_private.referral_sweep();
+drop function if exists pawdays_private.check_referral(uuid);
+drop function if exists pawdays_private.invitee_active(uuid, timestamptz);
+drop function if exists public.pawdays_redeem_referral(text, text);
 drop function if exists pawdays_private.grant_inviter_rewards(uuid, integer);
 drop function if exists pawdays_private.grant_referral_trial(uuid);
 drop function if exists public.pawdays_create_referral_code();
@@ -97,11 +102,19 @@ drop table if exists public.referral_rewards;
 drop table if exists public.referral_reward_tiers;
 drop table if exists public.referral_redemptions;
 drop table if exists public.referral_codes;
-drop function if exists pawdays_private.claim_phone_trial(uuid);
+drop table if exists pawdays_private.trial_claims;
+drop function if exists pawdays_private.claim_email_trial(uuid);
 drop function if exists pawdays_private.trial_block_reason(uuid);
-drop function if exists pawdays_private.record_phone();
-drop function if exists pawdays_private.phone_hash(text);
-drop table if exists pawdays_private.phone_registry;
+drop function if exists pawdays_private.record_email();
+drop trigger if exists pawdays_identity_registry on auth.identities;
+drop function if exists pawdays_private.record_identity();
+drop function if exists pawdays_private.account_keys(uuid);
+drop function if exists pawdays_private.provider_key(text, text);
+drop table if exists pawdays_private.identity_registry;
+drop table if exists public.disposable_email_domains;
+drop function if exists pawdays_private.email_hash(text);
+drop function if exists pawdays_private.email_norm(text);
+drop function if exists pawdays_private.salted_hash(text);
 drop table if exists pawdays_private.config;
 drop function if exists public.pawdays_set_active_pets(uuid[]);
 drop function if exists pawdays_private.entitlement_sweep();

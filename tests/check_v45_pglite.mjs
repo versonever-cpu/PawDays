@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 const root=new URL('..',import.meta.url),db=new PGlite(),read=f=>readFileSync(new URL(f,root),'utf8');
 await db.exec(`create role anon nologin;create role authenticated nologin;create role service_role nologin bypassrls;
-create schema auth;create table auth.users(id uuid primary key,email text,phone text,created_at timestamptz default now(),email_confirmed_at timestamptz,phone_confirmed_at timestamptz);
+create schema auth;create table auth.users(id uuid primary key,email text,created_at timestamptz default now(),email_confirmed_at timestamptz);
+create table auth.identities(id uuid primary key default gen_random_uuid(),user_id uuid references auth.users(id) on delete cascade,provider text not null,provider_id text not null,created_at timestamptz default now(),unique(provider,provider_id));
 create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 grant usage on schema auth to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;
 create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
@@ -20,7 +21,7 @@ const as=async(u,sql)=>{await db.exec(`reset role;set role authenticated;select 
 const svc=async sql=>{await db.exec(`reset role;set role service_role;`);try{return (await db.query(sql)).rows}finally{await db.exec('reset role')}};
 await db.exec(`grant select,insert,update,delete on all tables in schema public to service_role;`);
 const u=i=>`00000000-0000-0000-0005-${String(i).padStart(12,'0')}`,p=i=>`20000000-0000-0000-0000-${String(i).padStart(12,'0')}`;
-await db.exec(`insert into auth.users(id,phone,phone_confirmed_at) select ('00000000-0000-0000-0005-'||lpad(g::text,12,'0'))::uuid,'+886 900-000-'||lpad(g::text,3,'0'),now() from generate_series(0,9) g`);
+await db.exec(`insert into auth.users(id,email,email_confirmed_at) select ('00000000-0000-0000-0005-'||lpad(g::text,12,'0'))::uuid,'user'||g||'@example.test',now() from generate_series(0,9) g`);
 const A=u(0),B=u(1),C=u(2),D=u(3);
 // before v45: A has 2 pets (current cap), B is a family member of A's first pet
 await as(A,`insert into public.pets(id,owner_id,name,species,joined_on,created_at) values('${p(1)}','${A}','假狗一','dog','2025-01-01',now()-interval '3 days')`);
@@ -160,9 +161,13 @@ await svc(`update public.subscriptions set plan='subscriber',period='monthly',st
 assert.equal((await as(F,`select count(*)::int n from public.diary_entries where pet_id='${PE}'`))[0].n,2,'resubscribe restores sync');
 await as(F,`insert into public.diary_entries(owner_id,pet_id,occurred_on,note,recorded_by) values('${E}','${PE}',current_date,'續訂後家人記','${F}')`);
 
-// 10. phone-bound trial + friend referral (invite #1 → 14-day trial; #2+ → other perks)
+// 10. email-bound single trial + friend referral with activation, anti-abuse layers, reward tiers
 const H=u(7),I=u(8),J='00000000-0000-0000-0006-000000000001';
-const newUser=async(id,phone,verified=true)=>db.exec(`insert into auth.users(id,phone,phone_confirmed_at) values('${id}','${phone}',${verified?'now()':'null'})`);
+const newUser=async(id,email,verified=true)=>db.exec(`insert into auth.users(id,email,email_confirmed_at) values('${id}','${email}',${verified?'now()':'null'})`);
+const plan=async x=>(await db.query(`select coalesce((select status||'/'||coalesce(source,'') from public.subscriptions where user_id='${x}'),'none') s`)).rows[0].s;
+const activate=async(x,pet,days=3)=>{await db.exec(`insert into public.pets(id,owner_id,name,species,joined_on) values('${pet}','${x}','好友的狗','dog','2025-01-01')`);
+  for(let d=0;d<days;d++)await db.exec(`insert into public.diary_entries(owner_id,pet_id,occurred_on,note,created_at) values('${x}','${pet}',current_date,'第${d}天',now()+interval '${d} days'+interval '1 minute')`);
+  return (await as(x,`select public.pawdays_referral_check() r`))[0].r;};
 await db.exec(`update auth.users set created_at=now()-interval '30 days' where id='${I}'`);
 const code=(await as(H,`select public.pawdays_create_referral_code()->>'code' c`))[0].c;
 assert.match(code,/^[0-9A-F]{20}$/);
@@ -170,46 +175,108 @@ await assert.rejects(as(H,`select code_hash from public.referral_codes`),'hash n
 await assert.rejects(as(H,`insert into public.referral_codes(inviter_id,code_hash,expires_at) values('${H}',repeat('a',64),now()+interval '1 day')`),'no direct insert');
 await assert.rejects(as(H,`select public.pawdays_redeem_referral('${code}')`),/yourself/);
 await assert.rejects(as(I,`select public.pawdays_redeem_referral('${code}')`),/not a new account/,'existing account rejected');
-await newUser(J,'0911-111-111',false);
-await assert.rejects(as(J,`select public.pawdays_redeem_referral('${code}')`),/phone not verified/);
-await assert.rejects(as(J,`select public.pawdays_create_referral_code()`),/phone not verified/,'inviter needs verified phone');
-await db.exec(`update auth.users set phone_confirmed_at=now() where id='${J}'`);
+await newUser(J,'friend.j@example.test',false);
+await assert.rejects(as(J,`select public.pawdays_redeem_referral('${code}')`),/email not verified/);
+await assert.rejects(as(J,`select public.pawdays_create_referral_code()`),/email not verified/,'inviter needs verified email');
+const Dz='00000000-0000-0000-0006-000000000009';await newUser(Dz,'x@Mailinator.com');
+await assert.rejects(as(Dz,`select public.pawdays_redeem_referral('${code}')`),/disposable email/);
+await db.exec(`update auth.users set email_confirmed_at=now() where id='${J}'`);
 await assert.rejects(as(J,`select public.pawdays_redeem_referral('WRONGCODE0WRONGCODE0')`),/invalid code/);
-await as(J,`select public.pawdays_redeem_referral('${code.toLowerCase()}')`);
-for(const x of [H,J]){const r=(await db.query(`select plan,status,source,trial_used,current_period_end>now()+interval '13 days' ok from public.subscriptions where user_id='${x}'`)).rows[0];
-  assert.deepEqual([r.plan,r.status,r.source,r.trial_used,r.ok],['subscriber','trialing','referral',true,true],'first invite: both get 14 days');}
+await as(J,`select public.pawdays_redeem_referral('${code.toLowerCase()}','device-J')`);
+assert.equal(await plan(J),'trialing/referral','invitee trial starts at verified sign-up');
+assert.equal(await plan(H),'none','inviter not rewarded before invitee is active');
 await assert.rejects(as(J,`select public.pawdays_redeem_referral('${code}')`),/invalid code/,'single use');
+assert.equal(await activate(J,p(30),2),'pending','2 active days not enough');
+await db.exec(`insert into public.diary_entries(owner_id,pet_id,occurred_on,note,created_at) values('${J}','${p(30)}',current_date,'第三天',now()+interval '5 days')`);
+assert.equal((await as(J,`select public.pawdays_referral_check() r`))[0].r,'activated');
+assert.equal(await plan(H),'trialing/referral','first activated invite → inviter 14 days');
 await assert.rejects(as(J,`select pawdays_private.grant_referral_trial('${J}')`),'grant only by server');
+await assert.rejects(as(J,`select pawdays_private.check_referral(gen_random_uuid())`),'internal only');
 await assert.rejects(as(J,`insert into public.referral_rewards(user_id,invite_no,kind) values('${J}',1,'badge')`),'no self rewards');
-// one trial per phone: deleted + recreated with same phone (different formatting) is not new; normal trial also blocked
+// normalized email tombstone: gmail dots/+tag/googlemail, deleted + recreated
 const K='00000000-0000-0000-0006-000000000002',L='00000000-0000-0000-0006-000000000003';
-await newUser(K,'+886-922-222-222');
+await newUser(K,'John.Doe+pets@gmail.com');
 await svc(`insert into public.subscriptions(user_id,plan,period,status,trial_used,current_period_end,source) values('${K}','subscriber','monthly','trialing',true,now()+interval '14 days','web')`);
 await db.exec(`delete from auth.users where id='${K}'`);
-await newUser(L,'886922222222');
+await newUser(L,'johndoe@googlemail.com');
 const code2=(await as(H,`select public.pawdays_create_referral_code()->>'code' c`))[0].c;
-await assert.rejects(as(L,`select public.pawdays_redeem_referral('${code2}')`),/not a new account/,'recycled phone rejected');
-await assert.rejects(svc(`insert into public.subscriptions(user_id,plan,period,status,trial_used,current_period_end,source) values('${L}','subscriber','monthly','trialing',true,now()+interval '14 days','web')`),/not a new account/,'recycled phone gets no normal trial');
-// referral and normal trial are mutually exclusive: J already used its trial via referral
-await assert.rejects(svc(`update public.subscriptions set trial_used=false where user_id='${J}'`),/trial already used/);
-const M='00000000-0000-0000-0006-000000000004';await newUser(M,'0933-333-333');
+await assert.rejects(as(L,`select public.pawdays_redeem_referral('${code2}')`),/not a new account/,'recycled normalized email rejected');
+await assert.rejects(svc(`insert into public.subscriptions(user_id,plan,period,status,trial_used,current_period_end,source) values('${L}','subscriber','monthly','trialing',true,now()+interval '14 days','web')`),/not a new account/,'no second normal trial');
+assert.equal((await db.query(`select pawdays_private.email_norm('A.B+x@Outlook.com') a, pawdays_private.email_norm('a.b+x@example.test') b`)).rows.map(r=>r.a+'|'+r.b)[0],'a.b@outlook.com|a.b+x@example.test');
+// paid subscription needs no verification at all
+const P0='00000000-0000-0000-0006-000000000010';await newUser(P0,'payer@example.test',false);
+await svc(`insert into public.subscriptions(user_id,plan,period,status,trial_used,current_period_end,source) values('${P0}','subscriber','monthly','active',false,now()+interval '30 days','web')`);
+// one trial total: normal trial used → no referral trial
+const M='00000000-0000-0000-0006-000000000004';await newUser(M,'m@example.test');
 await svc(`insert into public.subscriptions(user_id,plan,period,status,trial_used,current_period_end,source) values('${M}','subscriber','yearly','trialing',true,now()+interval '14 days','web')`);
-const code3=(await as(H,`select public.pawdays_create_referral_code()->>'code' c`))[0].c;
-await assert.rejects(as(M,`select public.pawdays_redeem_referral('${code3}')`),/trial already used/,'normal trial used → no referral trial');
-// expired code
-await db.exec(`update public.referral_codes set created_at=now()-interval '31 days',expires_at=now()-interval '1 day' where id=(select id from public.referral_codes where inviter_id='${H}' and used_at is null order by created_at limit 1)`);
-await assert.rejects(as(L,`select public.pawdays_redeem_referral('${code2}')`),/invalid code/);
-// invites #2..#10 → perks for H; first-invite trial is not repeated
-for(let n=2;n<=10;n++){const id=`00000000-0000-0000-0007-${String(n).padStart(12,'0')}`;await newUser(id,`09${String(n).padStart(8,'5')}`);
+await assert.rejects(as(M,`select public.pawdays_redeem_referral('${code2}')`),/trial already used/);
+await assert.rejects(svc(`update public.subscriptions set trial_used=false where user_id='${J}'`),/trial already used/);
+// Google / Apple identities: one lifetime trial across all linked identities (sub is the key; Apple relay emails differ)
+const Y='00000000-0000-0000-0006-000000000050';await newUser(Y,'inviter-y@example.test');
+const yCode=async()=>(await as(Y,`select public.pawdays_create_referral_code()->>'code' c`))[0].c;
+const link=(uid,prov,sub)=>db.exec(`insert into auth.identities(user_id,provider,provider_id) values('${uid}','${prov}','${sub}')`);
+const G1='00000000-0000-0000-0006-000000000051',G2='00000000-0000-0000-0006-000000000052';
+await newUser(G1,'g1@example.test');await link(G1,'google','google-sub-1');
+await svc(`insert into public.subscriptions(user_id,plan,period,status,trial_used,current_period_end,source) values('${G1}','subscriber','monthly','trialing',true,now()+interval '14 days','web')`);
+await db.exec(`delete from auth.users where id='${G1}'`);
+await newUser(G2,'brand-new-g2@example.test');await link(G2,'google','google-sub-1');
+let yc=await yCode();
+await assert.rejects(as(G2,`select public.pawdays_redeem_referral('${yc}')`),/not a new account/,'same Google account on a new user is not new');
+const AP1='00000000-0000-0000-0006-000000000053',AP2='00000000-0000-0000-0006-000000000054';
+await newUser(AP1,'r1@privaterelay.appleid.com',false);await link(AP1,'apple','apple-sub-1');
+await as(AP1,`select public.pawdays_redeem_referral('${yc}','dev-ap1')`);
+assert.equal(await plan(AP1),'trialing/referral','Apple identity counts as verified');
+await db.exec(`delete from auth.users where id='${AP1}'`);
+await newUser(AP2,'r2-different@privaterelay.appleid.com',false);await link(AP2,'apple','apple-sub-1');
+yc=await yCode();
+await assert.rejects(as(AP2,`select public.pawdays_redeem_referral('${yc}','dev-ap2')`),/not a new account|trial already used/,'Apple sub is the key even with a new relay email');
+await assert.rejects(link(AP2,'apple','apple-sub-1'),'an identity links to one account only');
+// linking an identity to an account that already used its trial marks that identity as used too
+await link(J,'google','google-sub-J');
+assert.equal((await db.query(`select trial_used_at is not null u from pawdays_private.identity_registry where key_hash=pawdays_private.provider_key('google','google-sub-J')`)).rows[0].u,true);
+// an account whose linked identity consumed a trial elsewhere is blocked even if its email is fresh
+const Q1='00000000-0000-0000-0006-000000000055';await newUser(Q1,'fresh-q1@example.test');
+await db.exec(`update pawdays_private.identity_registry set first_user_id='${Q1}' where key_hash=pawdays_private.provider_key('google','google-sub-J')`); // simulate J deleted and the Google account re-linked to Q1
+await db.exec(`delete from auth.identities where provider_id='google-sub-J'`);await link(Q1,'google','google-sub-J');
+await assert.rejects(svc(`insert into public.subscriptions(user_id,plan,period,status,trial_used,current_period_end,source) values('${Q1}','subscriber','monthly','trialing',true,now()+interval '14 days','web')`),/trial already used/,'identity that used a trial blocks the account');
+// device limit: max 2 trial claims per device per 30 days (J already used device-J once)
+const N1='00000000-0000-0000-0006-000000000005',N2='00000000-0000-0000-0006-000000000006';
+await newUser(N1,'n1@example.test');await newUser(N2,'n2@example.test');
+await as(N1,`select public.pawdays_redeem_referral('${code2}','device-J')`);
+const code4=(await as(H,`select public.pawdays_create_referral_code()->>'code' c`))[0].c;
+await assert.rejects(as(N2,`select public.pawdays_redeem_referral('${code4}','device-J')`),/too many trials on this device/);
+// same network > 2 → flagged for review (trial still granted, inviter reward withheld)
+await db.exec(`select set_config('request.headers','{"x-forwarded-for":"203.0.113.7, 10.0.0.1"}',false)`);
+const ipUsers=[7,8,9].map(n=>`00000000-0000-0000-0006-00000000002${n}`);
+for(const [k,x] of ipUsers.entries()){await newUser(x,`ip${k}@example.test`);const c=(await as(H,`select public.pawdays_create_referral_code()->>'code' c`))[0].c;await as(x,`select public.pawdays_redeem_referral('${c}','dev-ip-${k}')`);}
+await db.exec(`select set_config('request.headers','',false)`);
+assert.deepEqual((await db.query(`select status from public.referral_redemptions where invitee_id in ('${ipUsers.join("','")}') order by redeemed_at,invitee_id`)).rows.map(r=>r.status).sort(),['flagged','pending','pending']);
+const flaggedUser=(await db.query(`select invitee_id from public.referral_redemptions where status='flagged'`)).rows[0].invitee_id;
+assert.equal(await plan(flaggedUser),'trialing/referral','flagged invitee still gets own trial');
+assert.equal(await activate(flaggedUser,p(31)),'flagged','flagged never auto-activates');
+// pending invite cap: 10 per inviter (open codes + pending invitees)
+const X='00000000-0000-0000-0006-000000000040';await newUser(X,'x40@example.test');
+for(let k=0;k<10;k++)await as(X,`select public.pawdays_create_referral_code()`);
+await assert.rejects(as(X,`select public.pawdays_create_referral_code()`),/too many pending invites/);
+// inactive invitee expires after 14 days (sweep)
+await db.exec(`update public.referral_redemptions set redeemed_at=now()-interval '15 days' where invitee_id='${N1}'`);
+await db.exec(`select pawdays_private.referral_sweep()`);
+assert.equal((await db.query(`select status from public.referral_redemptions where invitee_id='${N1}'`)).rows[0].status,'expired');
+// activated invites #2..#10 → tier rewards for H (no second trial)
+const pend=(await db.query(`select invitee_id from public.referral_redemptions where inviter_id='${H}' and status='pending'`)).rows.map(r=>r.invitee_id);
+let k=0;for(const x of pend){assert.equal(await activate(x,`30000000-0000-0000-0000-${String(++k).padStart(12,'0')}`),'activated');}
+let activated=(await db.query(`select count(*)::int n from public.referral_redemptions where inviter_id='${H}' and status='activated'`)).rows[0].n;
+for(let n=activated+1;n<=10;n++){const id=`00000000-0000-0000-0007-${String(n).padStart(12,'0')}`;await newUser(id,`friend${n}@example.test`);
   const c=(await as(H,`select public.pawdays_create_referral_code()->>'code' c`))[0].c;
-  assert.equal((await as(id,`select (public.pawdays_redeem_referral('${c}')->>'invite_no')::int n`))[0].n,n);}
+  await as(id,`select public.pawdays_redeem_referral('${c}','dev-${n}')`);
+  assert.equal(await activate(id,`40000000-0000-0000-0000-${String(n).padStart(12,'0')}`),'activated');}
+assert.deepEqual((await db.query(`select invite_no from public.referral_redemptions where inviter_id='${H}' and status='activated' order by invite_no`)).rows.map(r=>r.invite_no),[1,2,3,4,5,6,7,8,9,10]);
 const rw=(await as(H,`select invite_no,kind,amount,expires_at is not null exp,expires_at<now()+interval '91 days' and expires_at>now()+interval '89 days' d90 from public.referral_rewards order by invite_no,kind`)).map(r=>`${r.invite_no}:${r.kind}:${r.amount}:${r.exp?(r.d90?'90d':'bad'):'-'}`);
 assert.deepEqual(rw,['1:trial_days:14:-','2:photo_slots:20:-','3:coupon_first_payment:20:90d','5:paid_bonus_month:1:-','10:badge:0:-','10:coupon_yearly_first_year:30:90d']);
-// coupon single-use (payment backend marks it); user cannot
 await as(H,`update public.referral_rewards set used_at=now() where kind='coupon_first_payment'`).catch(()=>{});
 assert.equal((await db.query(`select used_at is null u from public.referral_rewards where user_id='${H}' and kind='coupon_first_payment'`)).rows[0].u,true,'user cannot mark coupon');
 await svc(`update public.referral_rewards set used_at=now() where user_id='${H}' and kind='coupon_first_payment'`);
-// during the trial H uses subscriber limits; at expiry extra pets are archived and free photo quota = 100 + 20
+// at expiry H's extra pets are archived and free photo quota = 100 + 20
 for(const i of [20,21,22])await as(H,`insert into public.pets(id,owner_id,name,species,joined_on,created_at) values('${p(i)}','${H}','試用毛孩${i}','dog','2025-01-01',now()+interval '${i} seconds')`);
 await svc(`update public.subscriptions set current_period_end=now()-interval '1 minute' where user_id='${H}'`);
 assert.equal((await db.query(`select count(*)::int n from public.pets where owner_id='${H}' and archived_at is not null`)).rows[0].n,1,'3rd pet archived after referral trial');
@@ -222,4 +289,4 @@ assert.equal((await db.query(`select to_regclass('public.subscriptions') t`)).ro
 assert.equal((await db.query(`select count(*)::int n from information_schema.columns where table_name='pets' and column_name='archived_at'`)).rows[0].n,0);
 assert.match((await db.query(`select prosrc from pg_proc where proname='pawdays_accept_invite'`)).rows[0].prosrc,/>= 5/);
 assert.equal((await as(C,`select count(*)::int n from public.pets`))[0].n,1);
-console.log('v45 DRAFT PGlite ok (switch off = no change, user cannot write subscription, one trial, downgrade archive + share freeze, archived read-only, delete+re-add, free re-pick + 30-day cooldown, 100-file free storage, shared slots, grace, sweep, free family-share trial 14d, phone-bound single trial, referral tiers, rollback)');
+console.log('v45 DRAFT PGlite ok (switch off = no change, user cannot write subscription, one trial, downgrade archive + share freeze, archived read-only, delete+re-add, free re-pick + 30-day cooldown, 100-file free storage, shared slots, grace, sweep, free family-share trial 14d, identity-bound single trial (email/Google/Apple), disposable block, device/IP limits, activation-gated referral tiers, rollback)');
