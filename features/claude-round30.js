@@ -383,7 +383,7 @@ function pdHomeOn(){const p=currentPet();return !!p&&!isMemorialPet(p)}
 function pdHm(iso){const d=new Date(iso);return isNaN(d)?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function pdMd(day){const m=String(day||'').match(/^\d{4}-(\d{2})-(\d{2})$/);return m?Number(m[1])+'/'+Number(m[2]):''}
 function pdEl(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
-const PD_IC_TXT={bowl:'🍽️',drop:'💧',paw:'🐾',scale:'⚖️',calendar:'📅',hospital:'🏥',warn:'⚠️',book:'📖',receipt:'🧾',yarn:'🧶',scissors:'✂️',pill:'💊'};
+const PD_IC_TXT={bowl:'🍽️',drop:'💧',paw:'🐾',scale:'⚖️',calendar:'📅',hospital:'🏥',warn:'⚠️',book:'📖',receipt:'🧾',yarn:'🧶',scissors:'✂️',pill:'💊',gift:'🎁'};
 function pdIc(n){return '<span class="pd-ic" data-ic="'+n+'" aria-hidden="true">'+(PD_IC_TXT[n]||'•')+'</span>'}
 const PD_REAL=r=>!['unobserved','unknown'].includes(r.status);
 /* 2 today's status: what has been logged today, each cell opening the form that logs it */
@@ -1072,4 +1072,165 @@ function pdR3EarFill(){const f=document.querySelector('.modal form[data-form=rou
  '.pd-walk-obs{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center}.pd-walk-obs>span{grid-column:1/-1}'+
  '.pd-walk-obs>.button{width:100%!important;margin:0!important;justify-content:center;white-space:normal}.pd-walk-obs>.mini-link{margin:0;padding-inline:8px;display:inline-flex;align-items:center;justify-content:center}'+
  '[data-theme=dark] .pd-walk-obs,[data-theme=dark] .pd-walk-pending{background:color-mix(in srgb,var(--accent,#6f8f72) 18%,var(--paper,#1c221e));border-color:color-mix(in srgb,var(--ink,#f3f6ef) 30%,transparent);color:var(--ink,#f3f6ef)}';
+ document.head.append(s)})();
+/* ======================= 訂閱前端（2026-11-28，站長核准設計；收費開關關閉、無付款、無簡訊、不碰正式庫） =======================
+   我的方案／邀請好友／封存毛孩只能看。權益只從 pdEntitlement() 一處讀；之後接 v45（subscriptions、effective entitlement）時只改這裡。
+   本機試用與雲端在收費開關打開前一律是免費版。伺服器端的上限由 v45 擋，這裡只負責說明與隱藏新增入口。 */
+const PD_BILLING_ON=false;
+const PD_PLAN={free:{pets:2,photos:100,family:1},paid:{pets:10,family:5},trialDays:14,swapDays:30};
+function pdEntitlement(){
+ const sub=PD_BILLING_ON&&meta.mode==='cloud'?meta.subscription||null:null;
+ const paid=!!sub&&['active','trialing','grace'].includes(sub.status);
+ const end=sub?.current_period_end?new Date(sub.current_period_end):null;
+ const trialLeft=sub?.status==='trialing'&&end?Math.max(0,Math.ceil((end-Date.now())/864e5)):null;
+ return {plan:paid?'paid':'free',status:sub?.status||'free',period:sub?.period||null,trialLeft,
+  petLimit:paid?PD_PLAN.paid.pets:PD_PLAN.free.pets,photoLimit:paid?null:PD_PLAN.free.photos,
+  familyLimit:paid?PD_PLAN.paid.family:PD_PLAN.free.family,billingOn:PD_BILLING_ON,source:meta.mode==='cloud'?'cloud':'local',invites:Number(sub?.referral_count||0)}}
+function pdIsArchived(p){return !!p?.archived_at}
+function pdArchivedPets(){return (meta.state.pets||[]).filter(pdIsArchived)}
+function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchivedPets();
+ const row=(k,f,s)=>'<tr><th scope="row">'+esc(k)+'</th><td>'+esc(f)+'</td><td>'+esc(s)+'</td></tr>';
+ const now='<div class="pd-plan-now" data-pd-plan-now><small>'+esc(pdT('目前方案','Current plan'))+'</small><strong>'+esc(paid?pdT('訂閱版','Subscription'):pdT('免費版','Free'))+'</strong>'+
+  (e.trialLeft!=null?'<span class="pd-plan-pill">'+esc(pdT('試用剩 '+e.trialLeft+' 天・到期不自動續訂','Trial: '+e.trialLeft+' days left, no auto-renew'))+'</span>':'')+
+  '<span class="pd-plan-src">'+esc(e.source==='cloud'?pdT('雲端帳號','Cloud account'):pdT('本機試用','Local trial'))+'</span></div>';
+ const table='<table class="pd-plan-table" data-pd-plan-table><thead><tr><th scope="col"></th><th scope="col">'+esc(pdT('免費版','Free'))+'<br><small>NT$0</small></th><th scope="col">'+esc(pdT('訂閱版（月費／年費）','Subscription (monthly / yearly)'))+'<br><small>'+esc(pdT('金額未定','Price not set'))+'</small></th></tr></thead><tbody>'+
+  row(pdT('毛孩','Pets'),pdT(PD_PLAN.free.pets+' 隻',PD_PLAN.free.pets+' pets'),pdT(PD_PLAN.paid.pets+' 隻',PD_PLAN.paid.pets+' pets'))+
+  row(pdT('雲端照片','Cloud photos'),pdT(PD_PLAN.free.photos+' 張',PD_PLAN.free.photos+' photos'),pdT('更多','More'))+
+  row(pdT('家人共享','Family sharing'),pdT('1 位・試用 14 天','1 person, 14-day trial'),pdT('每隻最多 '+PD_PLAN.paid.family+' 位','Up to '+PD_PLAN.paid.family+' per pet'))+
+  row(pdT('推播提醒','Push reminders'),'—','✓')+
+  row(pdT('每日紀錄・走失卡・匯出','Daily records, lost-pet card, export'),'✓','✓')+'</tbody></table>';
+ const soon='<p class="pd-plan-soon" data-pd-plan-soon>'+esc(pdT('訂閱版即將推出，尚未開放付費。','Subscription is coming soon; payment isn’t open yet.'))+'</p>';
+ const trial='<p class="smallprint">'+esc(pdT('免費試用 '+PD_PLAN.trialDays+' 天：一般試用或好友邀請二選一，每個 Email 一次，到期不自動續訂。','Free '+PD_PLAN.trialDays+'-day trial: regular or friend invite, one or the other, once per email; no auto-renew.'))+'</p>';
+ const archived=arch.length?'<h4 class="pd-plan-h" data-pd-plan-archived>'+esc(pdT('已封存的毛孩','Archived pets'))+'</h4>'+arch.map(p=>'<div class="pd-plan-pet"><span>'+esc(p.name||'')+'</span><span class="pd-badge">'+esc(pdT('只能看','View only'))+'</span></div>').join('')+
+  '<button type="button" class="button outline wide" disabled data-pd-plan-repick>'+esc(pdT('重選繼續使用的 '+PD_PLAN.free.pets+' 隻（上線後開放）','Re-pick your '+PD_PLAN.free.pets+' active pets (after launch)'))+'</button><p class="smallprint">'+esc(pdT('每 '+PD_PLAN.swapDays+' 天可以換一次。','You can switch once every '+PD_PLAN.swapDays+' days.'))+'</p>':'';
+ const rules='<details class="pd-plan-rules" data-pd-plan-rules><summary>'+esc(pdT('到期或降回免費版會怎樣？','What happens when it ends or you go back to Free?'))+'</summary><ul>'+
+  [pdT('紀錄都留著，隨時能看、能匯出。','Every record stays; you can always view and export it.'),
+   pdT('預設保留最早加入的 '+PD_PLAN.free.pets+' 隻繼續記錄，其他毛孩封存成「只能看」。','The '+PD_PLAN.free.pets+' earliest pets stay active; the rest become view only.'),
+   pdT('超過 '+PD_PLAN.free.photos+' 張的照片不刪，只是不能再上傳新的。','Photos over '+PD_PLAN.free.photos+' aren’t deleted; you just can’t add new ones.'),
+   pdT('共享給家人的毛孩停在降級當天：家人只能看，不能新增。重新訂閱就恢復。','Shared pets freeze on the day you go back: family can view but not add. Subscribe again to restore.'),
+   pdT('推播提醒停止，App 裡的待辦照常顯示。','Push reminders stop; in-app to-dos still show.'),
+   pdT('扣款失敗有 24 小時寬限，期間功能照常。','A failed payment has a 24-hour grace period with everything working.')].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>';
+ modal(pdT('我的方案','My plan'),now+table+soon+trial+archived+rules+
+  '<button type="button" class="button secondary wide" data-pd-act="invite">'+pdIc('gift')+esc(pdT('邀請好友・各得 14 天試用','Invite a friend: 14-day trial each'))+'</button>'+
+  '<p class="smallprint">'+esc(pdT('已記下的紀錄不會因為方案改變被鎖住，免費版也能隨時匯出。','Records you’ve saved are never locked by a plan change, and Free can always export.'))+'</p>')}
+function pdInviteSheet(){const e=pdEntitlement();
+ const tiers=[[1,pdT('雙方各得 14 天訂閱版試用（和一般試用二選一）','14-day Subscription trial for both of you (instead of the regular trial)')],
+  [2,pdT('免費版永久多 20 張照片','+20 photos on Free, for good')],[3,pdT('第一次付訂閱費打 8 折','20% off your first Subscription payment')],
+  [5,pdT('開始付費時加送 1 個月','1 extra month when you start paying')],[10,pdT('「推廣大使」徽章＋年費第一年 7 折','“Ambassador” badge + 30% off the first year')]];
+ modal(pdT('邀請好友','Invite friends'),
+  '<div class="pd-invite-code" data-pd-invite-code><small>'+esc(pdT('你的邀請碼','Your invite code'))+'</small><strong>'+esc(e.billingOn?'—':pdT('上線後才能產生邀請碼','Invite codes open after launch'))+'</strong>'+
+  '<button type="button" class="button outline" disabled>'+esc(pdT('複製連結','Copy link'))+'</button></div>'+
+  '<p class="pd-invite-count" data-pd-invite-count>'+esc(pdT('已成功邀請 '+e.invites+' 位','Friends joined: '+e.invites))+'</p>'+
+  '<table class="pd-plan-table pd-invite-table" data-pd-invite-tiers><thead><tr><th scope="col">'+esc(pdT('邀請成功','Friends'))+'</th><th scope="col">'+esc(pdT('你得到','You get'))+'</th></tr></thead><tbody>'+
+  tiers.map(([n,t])=>'<tr'+(e.invites>=n?' class="on"':'')+'><th scope="row">'+esc(pdT('第 '+n+' 位','#'+n))+'</th><td>'+esc(t)+'</td></tr>').join('')+'</tbody></table>'+
+  '<p class="smallprint">'+esc(pdT('需要驗證 Email，每個 Email 只能領一次試用；好友要開始使用（新增毛孩並記錄 3 天）邀請才算成功。邀請碼只能用一次，30 天內有效；折扣券 90 天內有效、只能用一次。所有優惠都不能換成免費訂閱。','Email verification is required, and each email gets the trial once. An invite counts once your friend starts using PawDays (adds a pet and records on 3 days). Each code works once within 30 days; coupons last 90 days and work once. No reward turns into a free subscription.'))+'</p>')}
+/* 封存毛孩：畫面標示「已封存・只能看與匯出」，新增與編輯入口收起；匯出、看診摘要、搜尋照常 */
+const PD_ARCH_BLOCK=/^(add|edit|quick|log|walkToggle|walkSave|observationGroup|routine|med|weight|grooming|careAdd|petGroupRecord|fundExpense|fundDeposit|todayTasks|completeTask|toggleTask|doseTake)/;
+function pdArchGuard(){const p=currentPet(),on=pdIsArchived(p),de=document.documentElement;if(on!==de.hasAttribute('data-pd-archived')){if(on)de.setAttribute('data-pd-archived','');else de.removeAttribute('data-pd-archived')}
+ const s=document.getElementById('screen');if(!s)return;const old=s.querySelector(':scope>[data-pd-archived-note]');if(!on){old?.remove();return}if(old)return;
+ const n=pdEl('div','pd-archived-note');n.dataset.pdArchivedNote='';n.dataset.pdBlk='top';n.setAttribute('role','status');
+ n.innerHTML='<span>'+esc(pdT('已封存・只能看與匯出','Archived: view and export only'))+'</span><button type="button" class="mini-link" data-pd-act="planSheet">'+esc(pdT('我的方案','My plan'))+'</button>';s.prepend(n)}
+{const base=handleAction;handleAction=async function(action,...a){
+ if(action==='premium')return pdPlanSheet();
+ if(typeof action==='string'&&PD_ARCH_BLOCK.test(action)&&pdIsArchived(currentPet())){toast(pdT('這隻毛孩已封存，只能看與匯出','This pet is archived: view and export only'));return}
+ return base.call(this,action,...a)}}
+{const base=pdAct;pdAct=async function(a,id){
+ if(a==='planSheet')return pdPlanSheet();if(a==='invite')return pdInviteSheet();
+ if(pdIsArchived(currentPet())&&['fab','careAdd','quickWeight','addDiary','fundExpense','groomingMenu','todayTasks','play','obsGroup','abnormal','groupLog'].includes(a)){toast(pdT('這隻毛孩已封存，只能看與匯出','This pet is archived: view and export only'));return}
+ return base.call(this,a,id)}}
+{const base=pdBlk;pdBlk=function(c){if(c.matches?.('[data-pd-archived-note]')){c.dataset.pdBlk='top';return 'top'}return base(c)}}
+/* 設定：「方案說明」改叫「我的方案」，旁邊加「邀請好友」 */
+function pdPlanSettings(m){const b=m.querySelector(':scope>[data-action=premium]');if(!b||b.dataset.pdPlan)return;b.dataset.pdPlan='1';
+ const h=b.previousElementSibling;if(h?.matches('[data-settings-group]'))h.textContent=pdT('我的方案','My plan');
+ b.textContent=pdT('我的方案・','My plan: ')+(pdEntitlement().plan==='paid'?pdT('訂閱版','Subscription'):pdT('免費版','Free'));
+ const i=pdEl('button','button outline wide');i.type='button';i.dataset.pdAct='invite';i.innerHTML=pdIc('gift')+esc(pdT('邀請好友','Invite friends'));b.after(i)}
+{let q=false;const run=()=>{q=false;try{pdArchGuard()}catch(e){/* layout only */}for(const m of document.querySelectorAll('.modal'))try{pdPlanSettings(m)}catch(e){/* layout only */}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+(()=>{const s=document.createElement('style');s.dataset.pdPlans='';s.textContent=
+ '.pd-plan-now,.pd-invite-code{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:12px 16px;border-radius:16px;background:var(--green2);margin:0 0 12px}'+
+ '.pd-plan-now>small,.pd-invite-code>small{flex-basis:100%;font-size:11px;color:var(--muted)}.pd-plan-now>strong{font-size:22px}.pd-invite-code>strong{flex:1 1 10em;font-size:15px}'+
+ '.pd-invite-code>.button{margin:0!important;width:auto;min-height:44px}.pd-plan-pill{font-size:12px;font-weight:700;color:var(--green)}.pd-plan-src{margin-left:auto;font-size:11px;color:var(--muted)}'+
+ '.pd-plan-table{width:100%;border-collapse:collapse;font-size:12px;margin:0 0 8px;table-layout:fixed}.pd-plan-table th,.pd-plan-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;overflow-wrap:anywhere}'+
+ '.pd-plan-table th[scope=row]{text-align:left;font-weight:600}.pd-plan-table thead th{font-size:12px}.pd-plan-table thead small{font-weight:400;color:var(--muted)}.pd-invite-table td{text-align:left}.pd-invite-table thead th:first-child{width:5.5em}.pd-invite-table tr.on{background:var(--green2)}'+
+ '.pd-plan-soon{font-size:13px;font-weight:700;color:var(--green);margin:8px 0 0}.pd-plan-h{font-size:14px;margin:16px 0 8px}.pd-plan-pet{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}'+
+ '.pd-badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--peach);color:#79644f;white-space:nowrap}'+
+ '.pd-plan-rules{margin:12px 0 0}.pd-plan-rules>summary{min-height:44px;display:flex;align-items:center;font-weight:700;font-size:13px;cursor:pointer}.pd-plan-rules ul{margin:0;padding-left:20px;font-size:12px;line-height:1.7}'+
+ '.pd-invite-count{font-size:13px;font-weight:700;margin:0 0 8px}'+
+ '.pd-archived-note{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding:12px 16px;border-radius:16px;background:var(--peach);color:#79644f;font-weight:700;font-size:13px}.pd-archived-note .mini-link{min-height:44px}'+
+ '[data-pd-archived] #pd-fab,[data-pd-archived] #screen [data-action^=add],[data-pd-archived] #screen [data-action^=edit],[data-pd-archived] #screen [data-action^=quick],[data-pd-archived] #screen [data-pd-act=careAdd],[data-pd-archived] #screen [data-action=walkToggle]{display:none!important}'+
+ '[data-theme=dark] .pd-plan-now,[data-theme=dark] .pd-invite-code{background:color-mix(in srgb,var(--accent,#6f8f72) 18%,var(--paper,#1c221e));color:var(--ink,#f3f6ef)}'+
+ '[data-theme=dark] .pd-badge,[data-theme=dark] .pd-archived-note{background:color-mix(in srgb,#c9a27f 25%,var(--paper,#1c221e));color:var(--ink,#f3f6ef)}';
+ document.head.append(s)})();
+/* ======================= 第 4 輪第 1 批：排版（2026-11-28） =======================
+   A1 鍵盤開著時儲存鍵還看得到；A2 體重圖 320 寬字級與點資料點看數值；A5／A6 以測試鎖住；A7 照片空狀態縮成一行；A8 深色圖表對比。 */
+/* A1: when the keyboard shrinks the visible area, the form's own save button sticks to the bottom of the sheet */
+function pdKb(){const vv=window.visualViewport,h=vv?.height||innerHeight,a=document.activeElement,de=document.documentElement;
+ const on=!!(a?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select')&&a.closest('.modal form'))&&(h<innerHeight*.8||h<560);
+ if(on!==de.hasAttribute('data-pd-kb')){if(on)de.setAttribute('data-pd-kb','');else de.removeAttribute('data-pd-kb')}
+ if(on){const f=a.closest('form'),s=[...f.querySelectorAll('button[type=submit],button:not([type])')].filter(b=>b.offsetParent&&!b.closest('.sheet-savebar,.med-save-actions,.share-savebar,.sticky-save')).at(-1);
+  document.querySelectorAll('[data-pd-kb-save]').forEach(b=>{if(b!==s)delete b.dataset.pdKbSave});if(s)s.dataset.pdKbSave=''}
+ else document.querySelectorAll('[data-pd-kb-save]').forEach(b=>delete b.dataset.pdKbSave)}
+window.visualViewport?.addEventListener('resize',()=>{try{pdKb()}catch(e){/* layout only */}});
+document.addEventListener('focusin',()=>{try{pdKb()}catch(e){/* layout only */}});document.addEventListener('focusout',()=>setTimeout(()=>{try{pdKb()}catch(e){/* layout only */}},50));
+/* A2: tapping the weight chart shows the nearest point's date and value under it */
+function pdWeightPick(svg,ev){const dots=[...svg.querySelectorAll('circle.weight-dot')];if(!dots.length)return;
+ const r=svg.getBoundingClientRect(),vx=(ev.clientX-r.left)/r.width*330;let best=dots[0],bd=1e9;for(const d of dots){const dd=Math.abs(Number(d.getAttribute('cx'))-vx);if(dd<bd){bd=dd;best=d}}
+ dots.forEach(d=>d.classList.toggle('pd-on',d===best));const t=best.querySelector('title')?.textContent||'';
+ let c=svg.nextElementSibling;if(!c?.matches?.('[data-pd-wpick]')){c=pdEl('p','pd-wpick');c.dataset.pdWpick='';c.setAttribute('role','status');c.setAttribute('aria-live','polite');svg.after(c)}c.textContent=t}
+document.addEventListener('click',e=>{const s=e.target.closest?.('svg.weight-svg');if(s)try{pdWeightPick(s,e)}catch(err){/* display only */}});
+(()=>{const s=document.createElement('style');s.dataset.pdR4b1='';s.textContent=
+ /* A1 */
+ 'html[data-pd-kb] .modal form [data-pd-kb-save]{position:sticky;bottom:0;z-index:3;box-shadow:0 -8px 16px var(--paper)}'+
+ /* A2: readable labels at 320 (the chart scales down with the screen) and a bigger, visible picked point */
+ '.weight-svg{cursor:pointer}.weight-svg text{font-size:12px}@media(max-width:359px){.weight-svg text{font-size:13px}}.weight-dot.pd-on{r:6;stroke-width:2.5}'+
+ '.pd-wpick{margin:0 0 8px;font-size:13px;font-weight:700;text-align:center;color:var(--ink)}.pd-wpick:empty{display:none}'+
+ /* A7: an empty photo wall is one short line with its button beside it */
+ '#screen[data-focus-tab=gallery] .empty{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;padding:16px;line-height:1.5}#screen[data-focus-tab=gallery] .empty br{display:none}#screen[data-focus-tab=gallery] .empty .button{margin:0}'+
+ /* A8: chart text and lines keep at least 4.5:1 on the dark surface */
+ '[data-theme=dark] .weight-svg text{fill:var(--ink,#f3f6ef);opacity:.86}[data-theme=dark] .weight-axis{stroke:color-mix(in srgb,var(--ink,#f3f6ef) 45%,transparent)}[data-theme=dark] .weight-dot{stroke:var(--paper,#1c221e)}';
+ document.head.append(s)})();
+/* ======================= 綁定登入方式（2026-11-28，站長核准） =======================
+   設定 → 帳號：列出已綁定的 Email／Google／Apple，可再綁定；至少有 2 種時才能解除一種（先確認）。
+   Google 已在正式庫啟用；Apple 尚未設定，只有 window.PAWDAYS_AUTH_APPLE===true 時才出現（綁定與「用 Apple 登入」都一樣）。
+   本機試用只說明「登入雲端帳號後才能綁定」。不會搬動本機資料，也不在這裡改登入提供者設定。 */
+function pdAppleOn(){return window.PAWDAYS_AUTH_APPLE===true}
+const PD_AUTH_NAME={email:'Email',google:'Google',apple:'Apple'};
+async function pdIdentities(){try{const c=await getClient(),{data,error}=await c.auth.getUserIdentities();if(error)return null;return data?.identities||[]}catch{return null}}
+function pdLinkRow(p,linked,canUnlink){const n=PD_AUTH_NAME[p]||p;
+ return '<div class="pd-link-row" data-pd-link-row="'+esc(p)+'"><span class="pd-link-name">'+esc(n)+'</span>'+(linked?'<span class="pd-badge pd-ok">'+esc(pdT('已綁定','Linked'))+'</span>'+(canUnlink?'<button type="button" class="mini-link" data-pd-act="unlinkAuth" data-pd-id="'+esc(p)+'">'+esc(pdT('解除','Unlink'))+'</button>':''):
+  (p==='google'?'<button type="button" class="button outline" data-action="mcLinkGoogle">':'<button type="button" class="button outline" data-pd-act="linkAuth" data-pd-id="'+esc(p)+'">')+esc(pdT('綁定 '+n,'Link '+n))+'</button>')+'</div>'}
+mcAccountSection=async function(sheet){
+ if(!sheet||sheet.querySelector('[data-pd-link]'))return;
+ const box=pdEl('div','panel pd-link');box.dataset.pdLink='';box.dataset.mcLink='';const head='<h3 class="settings-group">'+esc(pdT('綁定登入方式','Linked sign-in methods'))+'</h3>';
+ const place=()=>{const after=sheet.querySelector('[data-action=syncNow]');if(after)after.after(box);else (sheet.querySelector('.modal-body,.sheet-body')||sheet).append(box)};
+ if(meta.mode!=='cloud'){box.innerHTML=head+'<p class="caption" data-pd-link-guest>'+esc(pdT('登入雲端帳號後才能綁定','Sign in to a cloud account to link'))+'</p>';place();return}
+ const origin=mcOrigin(),ids=await pdIdentities();if(!mcSameView(origin)||!sheet.isConnected||document.querySelector('.modal')!==sheet)return;
+ if(!ids){box.innerHTML=head+'<p class="caption">'+esc(pdT('暫時讀不到登入方式，請稍後再試','Sign-in methods are unavailable right now'))+'</p>';place();return}
+ const have=new Set(ids.map(i=>i.provider)),list=['email','google'].concat(pdAppleOn()||have.has('apple')?['apple']:[]);
+ box._pdIds=ids;box.innerHTML=head+list.filter(p=>p!=='email'||have.has('email')).map(p=>pdLinkRow(p,have.has(p),have.has(p)&&ids.length>=2)).join('')+
+  '<p class="smallprint">'+esc(pdT('綁定後用哪一種登入都是同一個帳號，資料不會分成兩份；至少要留一種登入方式。','Linked methods all sign in to the same account; your records stay in one place. At least one method always stays.'))+'</p>';place()};
+async function pdLinkAuth(provider){if(provider==='apple'&&!pdAppleOn())return;if(meta.mode!=='cloud')throw Error(pdT('登入雲端帳號後才能綁定','Sign in to a cloud account to link'));
+ const origin=mcOrigin();const c=await getClient();const {data,error}=await c.auth.linkIdentity({provider,options:{redirectTo:location.href.split('#')[0],skipBrowserRedirect:true}});if(!mcSameIdentity(origin))return;
+ if(error)throw Error(/manual linking/i.test(error.message||'')?pdT('伺服器尚未開放帳號綁定，請稍後再試','Account linking is not enabled on the server yet'):/already/i.test(error.message||'')?pdT('這個帳號已經連到另一個 PawDays 帳號','This account is already linked to another PawDays account'):pdT('綁定失敗，請稍後再試','Linking failed; please try again'));
+ let target;try{target=new URL(data?.url);if(target.protocol!=='https:'||target.username||target.password)throw Error('bad')}catch{throw Error(pdT('綁定連結無法使用，請稍後再試','The linking URL is unavailable; please try again'))}
+ mcNavigateGoogle(target.href)}
+async function pdUnlinkAuth(provider){if(meta.mode!=='cloud')return;const box=document.querySelector('.modal [data-pd-link]'),ids=box?._pdIds||await pdIdentities()||[];
+ if(ids.length<2)throw Error(pdT('至少要留一種登入方式','At least one sign-in method must stay'));const id=ids.find(i=>i.provider===provider);if(!id)return;
+ if(!confirm(pdT('解除「'+(PD_AUTH_NAME[provider]||provider)+'」後，就不能再用它登入這個帳號。確定嗎？','After unlinking '+(PD_AUTH_NAME[provider]||provider)+', you can’t use it to sign in to this account. Continue?')))return;
+ const origin=mcOrigin(),c=await getClient(),{error}=await c.auth.unlinkIdentity(id);if(!mcSameIdentity(origin))return;if(error)throw Error(pdT('解除失敗，請稍後再試','Unlinking failed; please try again'));
+ toast(pdT('已解除 '+(PD_AUTH_NAME[provider]||provider)+'，資料不變','Unlinked '+(PD_AUTH_NAME[provider]||provider)+'; your records are unchanged'));
+ const sh=document.querySelector('.modal');sh?.querySelector('[data-pd-link]')?.remove();if(sh)await mcAccountSection(sh)}
+async function pdAppleSignin(){if(!pdAppleOn()||meta.mode==='cloud')return;const c=await getClient();
+ const {data,error}=await c.auth.signInWithOAuth({provider:'apple',options:{redirectTo:location.href.split('#')[0],skipBrowserRedirect:true}});if(error)throw Error(pdT('Apple 登入暫時無法使用，可以先用本機試用','Sign in with Apple is unavailable; you can keep using the local trial'));
+ let target;try{target=new URL(data?.url);if(target.protocol!=='https:'||target.username||target.password)throw Error('bad')}catch{throw Error(pdT('Apple 登入連結無法使用，請稍後再試','The Apple sign-in link is unavailable; please try again'))}mcNavigateGoogle(target.href)}
+/* 登入畫面：「用 Apple 登入」只在旗標打開時出現，放在 Google 登入旁邊 */
+function pdAppleLoginButton(m){if(!pdAppleOn()||meta.mode==='cloud'||m.querySelector('[data-pd-act=appleSignin]'))return;const anchor=m.querySelector('[data-action=googleSignin]')||m.querySelector('form[data-form=login]')||[...m.querySelectorAll(':scope>[data-settings-group]')].find(h=>h.textContent.trim()==='登入與帳號')?.nextElementSibling;if(!anchor)return;
+ const b=pdEl('button','button outline wide pd-apple');b.type='button';b.dataset.pdAct='appleSignin';b.textContent=pdT('用 Apple 登入','Sign in with Apple');anchor.after(b)}
+{const base=pdAct;pdAct=async function(a,id){if(a==='linkAuth')return pdLinkAuth(id);if(a==='unlinkAuth')return pdUnlinkAuth(id);if(a==='appleSignin')return pdAppleSignin();return base.call(this,a,id)}}
+{let q=false;const run=()=>{q=false;for(const m of document.querySelectorAll('.modal'))try{pdAppleLoginButton(m)}catch(e){/* layout only */}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+(()=>{const s=document.createElement('style');s.dataset.pdLink='';s.textContent=
+ '.pd-link{margin:12px 0}.pd-link>.settings-group{margin-top:0}.pd-link-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border-bottom:1px solid var(--line)}'+
+ '.pd-link-name{flex:1;font-weight:700;font-size:14px}.pd-link-row>.button{margin:0!important;width:auto;min-height:44px;display:inline-flex;align-items:center;justify-content:center}.pd-link-row>.mini-link{min-height:44px;padding:0 8px}'+
+ '.pd-badge.pd-ok{background:var(--green2);color:var(--green)}.pd-apple{display:flex;align-items:center;justify-content:center}';
  document.head.append(s)})();

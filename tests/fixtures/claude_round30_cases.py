@@ -38,6 +38,14 @@ GRID="""()=>[...document.querySelectorAll('[data-pd-group]')].map(g=>{const grid
  const ts=[...g.querySelectorAll('.pd-tile')].filter(t=>t.offsetParent).map(t=>t.getBoundingClientRect());const rows={};ts.forEach(r=>{const k=Math.round(r.top);(rows[k]=rows[k]||[]).push(r)});
  return {key:g.dataset.pdGroup,n:ts.length,minH:Math.min(...ts.map(r=>r.height)),gaps:Object.values(rows).map(rs=>Math.round(gr.right-Math.max(...rs.map(r=>r.right)))),
  clip:[...g.querySelectorAll('.pd-tile')].some(t=>t.scrollWidth>t.clientWidth+1)}})"""
+
+def localdate_ok(p,txt):
+    import re
+    return bool(re.search(r'\d{4}-\d{2}-\d{2}',txt)) and 'kg' in txt
+CONTRAST="""((el,bg)=>{const rgb=c=>{const m=c.match(/[\\d.]+/g).map(Number);return m.slice(0,3)};const L=c=>{const v=rgb(c).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+ let b=bg;let col=getComputedStyle(b).backgroundColor;while(b&&(/rgba\\(.*,\\s*0\\)$/.test(col)||col==='transparent')){b=b.parentElement;col=b?getComputedStyle(b).backgroundColor:'rgb(255,255,255)'}
+ const cs=getComputedStyle(el);let f=cs.fill;if(!f||f==='none')f=cs.color;const op=Number(cs.opacity||1);let fr=rgb(f),br=rgb(col);fr=fr.map((x,i)=>x*op+br[i]*(1-op));
+ const a=L('rgb('+fr.join(',')+')'),c=L(col);return Math.round(((Math.max(a,c)+.05)/(Math.min(a,c)+.05))*100)/100})"""
 ok(subprocess.run(['node','scripts/sync_claude_round30.cjs','--check'],cwd=ROOT).returncode==0,'polish block in sync with app.js')
 with sync_playwright() as pw:
     engine=os.environ.get('PAWDAYS_BROWSER','chromium')
@@ -672,6 +680,71 @@ with sync_playwright() as pw:
         p.evaluate(CLR+";handleAction('premium')");p.wait_for_timeout(300)
         pr=p.evaluate("document.querySelector('.modal')?.innerText||''")
         ok('免費版' in pr and '訂閱版（月費／年費）' in pr and '尚未開放付費' in pr and '終身' not in pr and '490' not in pr,f'{W}: plan sheet says 免費版／訂閱版 with no lifetime price')
+        # 訂閱前端 (owner 11/28): 我的方案 sheet, 邀請好友, archived pet is view-only; billing switch off, nothing for sale
+        pl=p.evaluate("(()=>{const m=document.querySelector('.modal');return {now:m.querySelector('[data-pd-plan-now]')?.innerText||'',rows:[...m.querySelectorAll('[data-pd-plan-table] tbody tr')].map(r=>r.innerText.replace(/\\s+/g,' ')),soon:!!m.querySelector('[data-pd-plan-soon]'),rules:m.querySelectorAll('[data-pd-plan-rules] li').length,w:document.documentElement.scrollWidth,bill:PD_BILLING_ON,ent:pdEntitlement()}})()")
+        ok('免費版' in pl['now'] and pl['soon'] and pl['rules']==6 and not pl['bill'] and pl['ent']['plan']=='free' and pl['ent']['petLimit']==2 and pl['w']<=W,f'{W}: 我的方案 shows 免費版, the coming-soon note and 6 downgrade rules {pl["now"]} {pl["rules"]}')
+        ok(any('2 隻' in r and '10 隻' in r for r in pl['rows']) and any('100 張' in r for r in pl['rows']) and any('每隻最多 5 位' in r for r in pl['rows']),f'{W}: plan table compares 2/10 pets, 100 photos, 5 family {pl["rows"]}')
+        p.locator('.modal [data-pd-act=invite]').click();p.wait_for_timeout(300)
+        iv=p.evaluate("(()=>{const m=document.querySelector('.modal');return {code:m.querySelector('[data-pd-invite-code]')?.innerText||'',n:m.querySelectorAll('[data-pd-invite-tiers] tbody tr').length,cnt:m.querySelector('[data-pd-invite-count]')?.innerText||'',copy:m.querySelector('[data-pd-invite-code] button')?.disabled,txt:m.innerText}})()")
+        ok('上線後才能產生邀請碼' in iv['code'] and iv['copy'] and iv['n']==5 and '0 位' in iv['cnt'] and '需要驗證 Email' in iv['txt'] and '記錄 3 天' in iv['txt'] and '手機' not in iv['txt'],f'{W}: 邀請好友 shows the placeholder code, 5 reward tiers and the Email / 3-day rule {iv["code"]} {iv["n"]}')
+        p.evaluate(CLR+";currentPet().archived_at=new Date().toISOString();meta.tab='home';render()");p.wait_for_timeout(400)
+        ar=p.evaluate("(()=>{const n=document.querySelector('#screen>[data-pd-archived-note]'),f=document.getElementById('pd-fab');return {note:n?.innerText||'',top:n?[...n.parentElement.children].indexOf(n)<=1:false,fab:f?getComputedStyle(f).display:'none'}})()")
+        p.evaluate("handleAction('addDiary')");p.wait_for_timeout(300)
+        ok('已封存・只能看與匯出' in ar['note'] and ar['top'] and ar['fab']=='none' and not p.evaluate("!!document.querySelector('.modal form[data-form]')"),f'{W}: an archived pet says 已封存・只能看與匯出, hides ＋記一筆 and blocks adding {ar}')
+        p.evaluate(CLR+";delete currentPet().archived_at;render()");p.wait_for_timeout(300)
+        ok(not p.evaluate("!!document.querySelector('#screen>[data-pd-archived-note]')||document.documentElement.hasAttribute('data-pd-archived')"),f'{W}: the archived note goes away when the pet is active again')
+        # Round 4 batch 1 (A): keyboard keeps 儲存 visible, weight chart labels + tap value, empty photo wall in one line, dark chart contrast, sheet fits 320x568
+        p.evaluate(CLR+";meta.tab='home';render();handleAction('addDiary')");p.wait_for_timeout(400)
+        p.set_viewport_size({'width':W,'height':400});p.wait_for_timeout(200)
+        p.locator('.modal form textarea, .modal form input[type=text]').first.focus();p.wait_for_timeout(300)
+        kb=p.evaluate("(()=>{const b=document.querySelector('.modal [data-pd-kb-save]'),m=document.querySelector('.modal');if(!b)return null;const r=b.getBoundingClientRect(),mr=m.getBoundingClientRect();return {on:document.documentElement.hasAttribute('data-pd-kb'),bottom:r.bottom,top:r.top,mb:Math.min(mr.bottom,innerHeight)}})()")
+        ok(kb and kb['on'] and kb['top']>=0 and kb['bottom']<=kb['mb']+1,f'{W}: with the keyboard open, the form save button stays in view {kb}')
+        p.evaluate("document.activeElement?.blur()");p.set_viewport_size({'width':W,'height':844});p.wait_for_timeout(300)
+        ok(not p.evaluate("document.documentElement.hasAttribute('data-pd-kb')||!!document.querySelector('[data-pd-kb-save]')"),f'{W}: closing the keyboard puts the save button back')
+        p.evaluate(CLR+";const pid=currentPet().id,t=localDate();[3,2,1,0].forEach((d,i)=>meta.state.health_records.push({id:'r4w'+i,pet_id:pid,record_type:'weight',title:'體重',weight_kg:4+i*0.2,occurred_on:addDays(t,-d*5),created_at:new Date().toISOString()}));meta.weightRange='all';saveGuest();meta.tab='health';render()");p.wait_for_timeout(500)
+        wt=p.evaluate("(()=>{const s=document.querySelector('#screen svg.weight-svg');if(!s)return null;s.scrollIntoView();const ts=[...s.querySelectorAll('text')].map(x=>x.getBoundingClientRect());let ov=false;for(let i=0;i<ts.length;i++)for(let j=i+1;j<ts.length;j++){const a=ts[i],b=ts[j];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)ov=true}return {ov,min:Math.min(...ts.map(r=>r.height))}})()")
+        ok(wt and not wt['ov'] and wt['min']>=9,f'{W}: weight chart labels are readable and never overlap {wt}')
+        p.evaluate("(()=>{const s=document.querySelector('#screen svg.weight-svg'),d=[...s.querySelectorAll('circle.weight-dot')].at(-1).getBoundingClientRect();s.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:d.left+d.width/2,clientY:d.top+d.height/2}))})()");p.wait_for_timeout(200)
+        wp=p.evaluate("document.querySelector('#screen [data-pd-wpick]')?.textContent||''")
+        ok(localdate_ok(p,wp),f'{W}: tapping the chart shows that point\'s date and weight ({wp})')
+        p.evaluate("document.documentElement.dataset.theme='dark'");p.wait_for_timeout(100)
+        cr=p.evaluate(CONTRAST+"(document.querySelector('#screen svg.weight-svg text'),document.querySelector('#screen svg.weight-svg').closest('.panel'))")
+        ok(cr>=4.5,f'{W}: weight chart labels keep 4.5:1 in dark mode ({cr})')
+        p.evaluate("delete document.documentElement.dataset.theme;applyAppearance?.();meta.state.health_records=meta.state.health_records.filter(r=>!String(r.id).startsWith('r4w'));saveGuest()")
+        if not p.evaluate("galleryAssets().length"):
+            p.evaluate(CLR+";meta.tab='gallery';render()");p.wait_for_timeout(300)
+            ge=p.evaluate("(()=>{const e=[...document.querySelectorAll('#screen .empty')].find(x=>x.textContent.includes('還沒有照片'));if(!e)return null;const b=e.querySelector('button');return {h:e.getBoundingClientRect().height,btn:!!b}})()")
+            ok(ge and ge['h']<=(130 if W<360 else 90),f'{W}: an empty photo wall is a short note with its button, not a tall box {ge}')
+        p.evaluate(CLR+";meta.tab='home';render()");p.wait_for_timeout(200)
+        if W==320:
+            p.set_viewport_size({'width':320,'height':568});p.evaluate(CLR+";handleAction('addDiary')");p.wait_for_timeout(400)
+            sh=p.evaluate("(()=>{const m=document.querySelector('.modal'),h=m.querySelector('.modal-top'),r=m.getBoundingClientRect();return {top:r.top,bottom:r.bottom,ih:innerHeight,head:h?h.getBoundingClientRect().top>=0:false,scroll:m.scrollHeight>m.clientHeight?getComputedStyle(m).overflowY:'fits'}})()")
+            ok(sh['top']>=0 and sh['bottom']<=sh['ih']+1 and sh['head'] and sh['scroll'] in('auto','scroll','fits'),f'320x568: a sheet fits on screen with its title visible and scrolls inside {sh}')
+            p.set_viewport_size({'width':320,'height':844});p.evaluate(CLR+";meta.tab='home';render()");p.wait_for_timeout(200)
+        # 綁定登入方式 (owner 11/28): guest explains, cloud lists Email/Google, Apple only behind its flag; unlink needs 2+ methods and a confirm (auth mocked, no real OAuth)
+        p.evaluate(CLR+";window.PAWDAYS_AUTH_APPLE=false;handleAction('account')");p.wait_for_timeout(400)
+        lg=p.evaluate("[document.querySelector('.modal [data-pd-link-guest]')?.textContent||'',!!document.querySelector('.modal [data-pd-act=appleSignin]')]")
+        ok(lg[0]=='登入雲端帳號後才能綁定' and not lg[1],f'{W}: local trial says 登入雲端帳號後才能綁定 and shows no Apple sign-in {lg}')
+        p.evaluate(CLR+";window.PAWDAYS_AUTH_APPLE=true;handleAction('account')");p.wait_for_timeout(400)
+        ok(p.locator('.modal [data-pd-act=appleSignin]').count()==1 and p.locator('.modal [data-pd-act=appleSignin]').inner_text()=='用 Apple 登入',f'{W}: 用 Apple 登入 appears on the sign-in sheet only with the flag on')
+        p.evaluate(CLR+""";window.PAWDAYS_AUTH_APPLE=false;window._pdSaved={mode:meta.mode,user:meta.user,client:meta.client,nav:mcNavigateGoogle};window._pdCalls=[];window._pdIds=[{provider:'email',id:'i-e'}];
+ meta.client={auth:{getUserIdentities:async()=>({data:{identities:window._pdIds},error:null}),linkIdentity:async o=>{_pdCalls.push('link:'+o.provider);return {data:{url:'https://example.test/auth'},error:null}},
+  unlinkIdentity:async i=>{_pdCalls.push('unlink:'+i.provider);window._pdIds=window._pdIds.filter(x=>x.provider!==i.provider);return {error:null}},signInWithOAuth:async o=>({data:{url:'https://example.test/x'},error:null})}};
+ mcNavigateGoogle=u=>_pdCalls.push('nav:'+u);meta.mode='cloud';meta.user={id:'u-fake',email:'fake@example.test'};handleAction('account')""");p.wait_for_timeout(600)
+        rows=p.evaluate("[...document.querySelectorAll('.modal [data-pd-link-row]')].map(r=>[r.dataset.pdLinkRow,!!r.querySelector('.pd-ok'),!!r.querySelector('[data-pd-act=linkAuth],[data-action=mcLinkGoogle]'),!!r.querySelector('[data-pd-act=unlinkAuth]')])")
+        ok(rows==[['email',True,False,False],['google',False,True,False]],f'{W}: one method linked → Email 已綁定 (no 解除), Google can be linked, Apple hidden {rows}')
+        p.locator('.modal [data-pd-link-row=google] [data-action=mcLinkGoogle]').click();p.wait_for_timeout(300)
+        ok(p.evaluate("_pdCalls")==['link:google','nav:https://example.test/auth'],f'{W}: 綁定 Google calls linkIdentity and opens the returned https link')
+        p.evaluate(CLR+";_pdIds.push({provider:'google',id:'i-g'});window.PAWDAYS_AUTH_APPLE=true;handleAction('account')");p.wait_for_timeout(600)
+        rows=p.evaluate("[...document.querySelectorAll('.modal [data-pd-link-row]')].map(r=>[r.dataset.pdLinkRow,!!r.querySelector('.pd-ok'),!!r.querySelector('[data-pd-act=linkAuth],[data-action=mcLinkGoogle]'),!!r.querySelector('[data-pd-act=unlinkAuth]')])")
+        ok(rows==[['email',True,False,True],['google',True,False,True],['apple',False,True,False]],f'{W}: two methods → both can be unlinked; Apple shows with its flag {rows}')
+        ok(p.evaluate("[...document.querySelectorAll('.modal [data-pd-link-row] .button')].every(b=>b.getBoundingClientRect().height>=44)") and p.evaluate("document.documentElement.scrollWidth")<=W,f'{W}: link buttons are 44px and nothing scrolls sideways')
+        p.once('dialog',lambda d:d.dismiss());p.locator('.modal [data-pd-act=unlinkAuth][data-pd-id=google]').click();p.wait_for_timeout(300)
+        ok('unlink:google' not in p.evaluate("_pdCalls"),f'{W}: cancelling the confirm keeps Google linked')
+        p.once('dialog',lambda d:d.accept());p.locator('.modal [data-pd-act=unlinkAuth][data-pd-id=google]').click();p.wait_for_timeout(600)
+        rows=p.evaluate("[...document.querySelectorAll('.modal [data-pd-link-row]')].map(r=>[r.dataset.pdLinkRow,!!r.querySelector('.pd-ok'),!!r.querySelector('[data-pd-act=unlinkAuth]')])")
+        ok('unlink:google' in p.evaluate("_pdCalls") and rows[0]==['email',True,False],f'{W}: confirming unlinks Google and Email (the last one) can no longer be removed {rows}')
+        p.evaluate(CLR+";meta.mode=_pdSaved.mode;meta.user=_pdSaved.user;meta.client=_pdSaved.client;mcNavigateGoogle=_pdSaved.nav;window.PAWDAYS_AUTH_APPLE=false;render()");p.wait_for_timeout(300)
         p.evaluate(CLR+";meta.tab='home';render()");p.wait_for_timeout(200)
         ok(not errs,f'{W}: no page errors {errs}')
         if not p.evaluate("walkSessionOpen()||!!readWalkDraft()||isMemorialPet(currentPet())"):
