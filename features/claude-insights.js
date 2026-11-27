@@ -1834,11 +1834,12 @@ function supHomePaint(){const scr=document.getElementById('screen'),p=currentPet
  const html=r.length?'<div class="card-note sup-exp-note" data-sup-exp-note data-key="'+esc(key)+'" data-exp="'+(r.some(s=>supExpState(s)==='expired')?'expired':'soon')+'"><p><strong>'+esc(uiCopy('🔔 有效期限提醒','🔔 Expiry reminder'))+'</strong></p>'+r.slice(0,3).map(s=>'<p>'+({expired:'⛔',soon:'⚠️',ok:'📅'}[supExpState(s)])+' '+esc(s.name)+'：'+esc(supExpCount(supExpLeft(s)))+'</p>').join('')+(r.length>3?'<p class="caption">'+esc(uiCopy('另外還有 '+(r.length-3)+' 項','and '+(r.length-3)+' more'))+'</p>':'')+'<button type="button" class="button outline wide" data-action="supplyOpen">'+esc(uiCopy('查看用品','View supplies'))+'</button></div>':'';
  old?.remove();if(!html)return;const at=scr.querySelector('section.pet-overview');if(at)at.insertAdjacentHTML('afterend',html)}
 /* Cloud bug found 11/09: production pets_check only allows color/joined_label/memo/stopped_on in profile_details, so cloud saves of
-   emergency info, fund currency, age estimate, memorial words and supplies are refused. Until v42 is approved, explain it instead of
+   emergency info, fund currency, age estimate, memorial words and supplies were refused. v42 (pets_profile_details_shape) was confirmed
+   applied read-only on 11/28, so a check violation now means the field content itself was not accepted; explain it plainly instead of
    showing the raw database error. Nothing is retried or stripped; the device-only mode is unaffected. */
 function supCloudError(e,table,values){const t=String(e?.message||'')+' '+String(e?.code||'');
  return table==='pets'&&values&&typeof values==='object'&&'profile_details' in values&&/pets_check|pets_profile_details_shape|check constraint|23514/i.test(t)
-  ?Error(uiCopy('雲端帳號暫時還不能存這個欄位，這次沒有保存；本機試用可以正常使用。','The cloud database does not accept this pet field yet (database update v42 is pending), so nothing was saved. Device-only mode works.')):e}
+  ?Error(uiCopy('雲端沒有接受這個欄位的內容，這次沒有保存；請重新整理後再試一次。','The cloud did not accept this pet field, so nothing was saved. Refresh and try again.')):e}
 const supBaseWrite=write;
 write=async function(table,values,...rest){try{return await supBaseWrite(table,values,...rest)}catch(e){throw supCloudError(e,table,values)}};
 const supBasePaint=b13Paint;
@@ -2123,7 +2124,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* Batch 23f home record cards were removed on 11/10 at the owner's request: home keeps 快速記錄 only (no duplicate 最近紀錄). */
 /* ======================= Claude batch 23g: care profile (owner picks P5/P6/P7) =======================
    One sheet of tap-to-choose answers stored in pets.profile_details.care_profile (records only, no scoring or diagnosis).
-   Cloud accounts need v42 (see docs/CLAUDE_BATCH22_SUPPLIES_20261109.md); until then supCloudError explains the refusal.
+   Cloud accounts rely on v42 (confirmed applied 11/28; see docs/CLAUDE_BATCH22_SUPPLIES_20261109.md); supCloudError explains any refusal.
    Answers are added once to the vet pack / handoff text when those sheets open. */
 const CP_U=['不確定','Not sure'];
 const CP_DEF=[

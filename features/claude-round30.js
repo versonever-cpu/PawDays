@@ -904,7 +904,7 @@ function pdSince(root){for(const t of root.querySelectorAll('.observation-group.
 /* 14: the 暫停 switch says what state it is in */
 function pdPauseState(m){for(const c of m.querySelectorAll('label.reminder-toggle input[name=paused]')){const l=c.closest('label');let st=l.querySelector(':scope>[data-pd-sw]');
  if(!st){st=pdEl('small','pd-sw-state');st.dataset.pdSw='';st.setAttribute('aria-hidden','true');c.before(st);c.addEventListener('change',()=>pdPauseState(m))}
- const txt=c.checked?pdT('暫停中','Paused'):pdT('進行中','Active');if(st.textContent!==txt)st.textContent=txt;l.toggleAttribute('data-pd-paused',c.checked)}}
+ const txt=c.checked?pdT('已暫停','Paused'):pdT('提醒中','Active');if(st.textContent!==txt)st.textContent=txt;l.toggleAttribute('data-pd-paused',c.checked)}}
 /* 11: number fields keep their checks, but a scroll wheel or an «e» can no longer change them by accident (fund sheets are Codex's) */
 document.addEventListener('wheel',e=>{const t=e.target;if(t?.matches?.('input[type=number]')&&document.activeElement===t&&!t.closest('form[data-form^=fund],[data-fund-sheet]'))t.blur()},{passive:true,capture:true});
 document.addEventListener('keydown',e=>{const t=e.target;if(t?.matches?.('input[type=number]')&&!t.closest('form[data-form^=fund],[data-fund-sheet]')&&/^[eE+]$/.test(e.key))e.preventDefault()},true);
@@ -972,4 +972,52 @@ async function pdRoutineCopyGo(id){const f=document.querySelector('.modal form[d
  '.pd-since{display:block;margin-top:6px;font-size:.82rem;line-height:1.4;color:var(--muted,#5b665e)}'+
  '.pd-vdiff{display:flex;align-items:center;gap:8px;min-height:44px;margin:4px 0 8px}.pd-vdiff>input{width:22px;height:22px;flex:none}'+
  '.pd-copy{min-height:44px;margin:4px 0 8px}.pd-copy-preview{display:grid;gap:2px;padding:12px 16px;margin:0 0 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ink,#1f2a22) 18%,transparent)}.pd-copy-pets{border:0;padding:0;margin:0 0 12px;display:grid;gap:8px}.pd-copy-pet{display:flex;align-items:center;gap:8px;min-height:44px}.pd-copy-pet>input{width:22px;height:22px;flex:none}.pd-copy-pet small{display:block;color:var(--muted,#5b665e)}';
+ document.head.append(s)})();
+
+/* ===== Round 3 batch 2 (11/28)：320／深色排版、群組與觀察表單的錯誤與標籤、看診準備包公告 ===== */
+let pdR3Seq=0;
+/* 13: a field label that sits right above its own input/select is tied to it, so tapping the words focuses the field and screen readers read it */
+function pdR3Labels(m){for(const d of m.querySelectorAll('.batch-detail-links')){const t=[...d.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(t){const sp=pdEl('span','pd-bdl-t');sp.textContent=t.textContent.trim();t.replaceWith(sp)}}
+ for(const l of m.querySelectorAll('form label.field:not([for])')){const c=l.nextElementSibling;
+ if(!c||!c.matches('input:not([type=hidden]),select,textarea')||c.labels?.length)continue;if(!c.id)c.id='pd-f-'+String(c.name||'x').replace(/[^\w-]/g,'')+'-'+(++pdR3Seq);l.htmlFor=c.id}}
+/* 14: switching 只列和平常不同 is announced, not only redrawn */
+function pdR3VetLive(m){const l=m.querySelector('[data-pd-vdiff]');if(!l||l.dataset.pdLive)return;l.dataset.pdLive='1';
+ const s=pdEl('p','cl-sr');s.setAttribute('role','status');s.setAttribute('aria-live','polite');s.dataset.pdVdiffLive='';l.after(s);
+ l.querySelector('input')?.addEventListener('change',e=>{const ta=m.querySelector('#care-handoff-text'),n=(ta?.dataset.pdDiff||'').split('\n').filter(x=>x.trim()).length;
+  s.textContent=e.target.checked?pdT('已改成只列和平常不同的觀察，共 '+Math.max(0,n-1)+' 行','Now showing only observations that differed'):pdT('已顯示全部觀察','Showing all observations')})}
+/* 15: a group with fewer than 2 pets says why 一起記錄 is greyed out and what to do */
+function pdR3Groups(m){for(const c of m.querySelectorAll('[data-pet-group]')){const b=c.querySelector('[data-action=petGroupRecord]'),meta_=c.querySelector('.pet-meta');
+ const old=c.querySelector('[data-pd-group-hint]');if(!b?.disabled||!meta_){old?.remove();continue}
+ const g=typeof petGroup==='function'?petGroup(c.dataset.petGroup):null,n=g?groupPets(g).length:0,need=Math.max(1,2-n);
+ const t=pdT('還差 '+need+' 隻才能一起記錄，按 ✏️ 加入','Add '+need+' more pet'+(need>1?'s':'')+' with ✏️ to log together');
+ if(old){if(old.textContent!==t)old.textContent=t;continue}
+ const h=pdEl('small','pd-group-hint');h.dataset.pdGroupHint='';h.id='pd-gh-'+(++pdR3Seq);h.textContent=t;meta_.append(h);b.setAttribute('aria-describedby',h.id)}}
+/* 11: a required choice (radio group) left empty shows the reason right under its own group, not only at the bottom of the sheet */
+document.addEventListener('invalid',ev=>{const e=ev.target,f=e?.form;if(!f||e.type!=='radio'||!f.closest('.modal'))return;
+ setTimeout(()=>{if(!e.isConnected||[...f.elements].some(x=>x.type==='radio'&&x.name===e.name&&x.checked))return;
+  const box=e.closest('fieldset')||e.closest('.batch-chips')||e.parentElement;let p=f.querySelector('[data-pd-err-for="'+CSS.escape(e.name)+'"]');
+  if(!p){p=pdEl('p','pd-ferr');p.id='pd-err-'+(++pdR3Seq);p.dataset.pdErrFor=e.name;box.after(p);box.setAttribute('aria-describedby',((box.getAttribute('aria-describedby')||'')+' '+p.id).trim())}
+  p.textContent=b19Reason(e);p.hidden=false},0)},true);
+/* the bottom-of-sheet message for an empty choice named the first option (「請填寫『有嘔吐』」); it now names the group */
+function pdR3ChoiceName(e){const box=e.closest('fieldset')||e.closest('.batch-chips');return (box?.querySelector?.(':scope>legend')?.textContent||'').replace(/[（(][^）)]*[）)]/g,'').trim()}
+{const base=b19Reason;b19Reason=function(e){if(e?.type==='radio'&&e.validity?.valueMissing){const lg=pdR3ChoiceName(e);return pdT('請先選一項'+(lg?'：'+lg:''),'Choose one'+(lg?': '+lg:''))}return base.call(this,e)}}
+document.addEventListener('change',ev=>{const e=ev.target;if(e?.type!=='radio'||!e.form)return;const p=e.form.querySelector('[data-pd-err-for="'+CSS.escape(e.name)+'"]');if(p)p.hidden=true},true);
+{let q=false;const run=()=>{q=false;for(const m of document.querySelectorAll('.modal')){for(const fn of [pdR3Labels,pdR3VetLive,pdR3Groups])try{fn(m)}catch(e){/* layout only */}}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+(()=>{const s=document.createElement('style');s.dataset.pdR3b2='';s.textContent=
+ /* 2: ＋記一筆 item notes wrap instead of being cut */
+ '.modal [data-pd-act] small{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}'+
+ /* 3: 看診準備包 text keeps a 16px size (no iOS zoom) with roomier lines */
+ '#care-handoff-text{font-size:16px;line-height:1.6}'+
+ /* 4, 5, 15: group rows at 320 — the name column shrinks before the buttons, greyed buttons stay readable in dark mode */
+ '[data-pet-group]>.pet-meta{min-width:0;flex:1 1 auto}[data-pet-group]>.pet-meta strong{overflow-wrap:anywhere}[data-pet-group]>button{flex:none}'+
+ '.pd-group-hint{display:block;margin-top:2px;font-size:.8rem;line-height:1.4;color:var(--warn-ink,#8a4b14)}'+
+ '[data-theme=dark] .pd-group-hint{color:var(--warn-ink,#f0c48a)}'+
+ '[data-theme=dark] [data-pet-group] .mini-button:disabled{opacity:1;color:var(--muted,#b9c4bb);border-color:color-mix(in srgb,var(--ink,#f3f6ef) 40%,transparent)}'+
+ '[data-theme=dark] .pd-copy-preview{border-color:color-mix(in srgb,var(--ink,#f3f6ef) 34%,transparent)}'+
+ /* 6: 紀念日與記事本 follows its group title with the same 8px as the other settings groups */
+ '.modal>[data-settings-group]+.pd-anniv{margin-top:0}.modal>[data-settings-group]+.pd-anniv>.section-row:first-child{margin-top:0;min-height:0}'+
+ /* 13: observation forms — the 需要「未觀察」 helper line takes the full width at 320 instead of a narrow column */
+ '.batch-detail-links{grid-auto-flow:row}.batch-detail-links>.pd-bdl-t{grid-column:1/-1;width:auto;min-height:0;text-align:start;justify-content:start}'+
+ '.batch-detail-links>.pd-bdl-t~button:last-child:nth-child(odd){grid-column:auto}.batch-detail-links>.pd-bdl-t~button:last-child:nth-child(even){grid-column:1/-1}';
  document.head.append(s)})();

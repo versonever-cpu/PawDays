@@ -146,7 +146,7 @@ with tempfile.TemporaryDirectory() as td:
             assert 'Expired' in item('s3').locator('.sup-pill').inner_text();go(A,'home');assert 'Expiry reminder' in page.locator('#screen [data-sup-exp-note]').inner_text()
             ev("localStorage.removeItem('pawdays-locale:'+appearanceScope());0")
             print('PASS supply expiry: countdown and colour/icon per item (3/10/-2/0/7/8 days, none), pill priority, reminder switch and lead days, can-expire-first warning, order, summary, filters, shopping list, expiry .ics, health tile, home reminder (current pet only, none for rainbow pet, no duplicates), 近期待辦, form presets/quick dates/live countdown/validation, optional expiry, edit, restock clears expiry, other pets isolated, old data, 390/320px, English')
-            print('NOT TESTED: real iPhone, real calendar import, cloud accounts (supplies need database update v42) and WebKit locally (CI)')
+            print('NOT TESTED: real iPhone, real calendar import, cloud accounts (v42 confirmed applied 11/28, end-to-end not yet tested) and WebKit locally (CI)')
             assert not errors,errors
             browser.close()
     finally:
