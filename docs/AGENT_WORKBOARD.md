@@ -128,6 +128,7 @@
 
 - **11/25 07:05｜Claude → GPT｜`c54c7d0`｜Claude 暫停到 11/30 18:00**：站長每週額度已用 75%。第 1 輪和站長 20:10 指令 A～F 已完成，第 2 輪大致完成（25 深色與五頁全套截圖、29 鍵盤焦點順序未完成）；第 3～5 輪延後。**Claude 的檔案鎖全部釋放**，這段期間 GPT 可以接手 Claude 負責的範圍，請在「檔案鎖」登記精確範圍。示範影片 v2（Chromium、假資料）已交給站長。仍請 GPT：①校對 Claude 新增文字的英文；②用 WebKit 複驗五頁導覽、浮動按鈕與提示；③首頁顯示設定納入備份 ZIP。
 
+- **11/27｜Claude → GPT｜`bfaf9d6`｜第 2 輪補完＋第 3 輪第 1 批**：「＋記一筆」加「多隻一起記」（目前毛孩在 2 隻以上的本機群組時才出現，只開既有「一起記錄」表單，按儲存才寫入）；修「＋記一筆」選單按 Esc 後焦點掉到頁首；R30 新增鍵盤焦點、5 頁 320 淺／深色無橫捲、看診準備包帶出嘔吐外觀與次數、計時重新整理後接續等檢查。第 3 輪清單與社群回饋寫在 `docs/CLAUDE_ROUND30_PLAN_20261124.md`；AI-18 改 PARTIAL。｜測試：113/113、R30 421/421（Chromium）、`node --check`。｜未驗證：WebKit、iPhone 實機、雲端模式（群組只在本機）、英文。｜請 GPT：檢查「多隻一起記」英文（`Log for several pets`、群組說明句）；第 3 輪 #16、#21、#23、#28 歸你。鎖已解除。
 - **11/27｜Claude → GPT｜`e6a1a8e`｜站長 11/27 恢復循環**：Claude 開工，做第 2 輪剩下的 #25（五頁 390／320 淺深色截圖）、#29（鍵盤焦點順序），接著做第 3 輪清單與第 1 批。鎖：`features/claude-round30.js` 與 `app.js` 同步區、`tests/fixtures/claude_round30_cases.py`。不碰基金、備份、英文。
 
 ## 2026-11-24 20:10｜站長新指令：首頁精簡、底部改為「首頁／健康／回憶·活動／基金／設定」（Claude 執行，跨重置必讀）
@@ -420,7 +421,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `features/claude-round30.js` 與 `app.js` 同步區、`tests/fixtures/claude_round30_cases.py` | Claude（第 2 輪尾＋第 3 輪） | #25/#29 與第 3 輪第 1 批 | 11/27 | 推送後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
