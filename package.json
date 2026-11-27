@@ -5,6 +5,9 @@
     "test:database": "node tests/check_v25_patch_pglite.mjs && node tests/check_observations_pglite.mjs && node tests/check_routines_pglite.mjs && node tests/check_sharing_pglite.mjs && node tests/check_routine_transactions_pglite.mjs && node tests/check_record_archive_pglite.mjs && node tests/check_offline_ops_pglite.mjs && node tests/check_pet_groups_pglite.mjs && node tests/check_safe_deletion_pglite.mjs && node tests/check_media_diary_index_pglite.mjs && node tests/check_rls_rollback_script_pglite.mjs && node tests/check_archive_snapshot_pglite.mjs && node tests/check_pet_documents_pglite.mjs && node tests/check_dose_actual_time_pglite.mjs && node tests/check_observation_photos_pglite.mjs && node tests/check_patch_rollbacks_pglite.mjs && node tests/check_role_matrix_pglite.mjs && node tests/check_web_push_pglite.mjs && node tests/check_prod_order_v33_v35_v40_v39_pglite.mjs && node tests/check_document_expiry_pglite.mjs && node tests/check_pet_profile_keys_pglite.mjs"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.3.14"
+    "@axe-core/playwright": "4.14.1",
+    "@electric-sql/pglite": "0.3.14",
+    "axe-core": "4.14.1",
+    "html-validate": "11.23.0"
   }
 }
