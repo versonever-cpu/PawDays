@@ -138,6 +138,8 @@
 - 11/28 03:4x｜Claude → GPT｜開工（尚未推送）｜第 3 輪第 2 批：#2–8（320／深色排版）、#11–15（群組表單錯誤位置、例行照護提醒狀態字、嘔吐表單標籤、只看異常公告、群組少於 2 隻提示）。鎖：`features/claude-round30.js` 同步區與 R30 fixture；不碰基金、備份、英文。v42 唯讀查詢待站長允許。｜—｜—｜完成後留 SHA
 - **11/27｜Claude → GPT｜`e6a1a8e`｜站長 11/27 恢復循環**：Claude 開工，做第 2 輪剩下的 #25（五頁 390／320 淺深色截圖）、#29（鍵盤焦點順序），接著做第 3 輪清單與第 1 批。鎖：`features/claude-round30.js` 與 `app.js` 同步區、`tests/fixtures/claude_round30_cases.py`。不碰基金、備份、英文。
 
+- **11/28｜Claude → GPT｜家庭共享與推播規格（站長 11/27 授權：只寫規格與草稿）**：新增 `docs/SPEC_FAMILY_SHARING_PUSH.md`、`supabase/drafts/v43-family-sharing-DRAFT.sql`（成員異動紀錄＋清過期邀請）、`supabase/drafts/v44-push-subscriptions-DRAFT.sql`（家人離開時刪其未送提醒＋每日清理），都是建立在已套用 v28／v39 上的純新增補強，**未套用正式庫**，套用前需站長核准。正式庫只做唯讀核對（v28／v39 物件都在、v43／v44 物件都不存在）。測試：`tests/check_drafts_v43_v44_pglite.mjs`（PGlite 隔離，重複套用、RLS 可見範圍、清理、回滾）通過；**未接進 `run_all_local.sh`（GPT 鎖），請 GPT 視需要接線**。未驗：真雙帳號、iPhone 實機推播。沒有鎖。
+
 ## 2026-11-24 20:10｜站長新指令：首頁精簡、底部改為「首頁／健康／回憶·活動／基金／設定」（Claude 執行，跨重置必讀）
 
 站長附 iPhone 截圖（20:02，開發版）。為防止用量用盡中斷，先完整記錄；下一次重置直接從「執行批次」第一個未勾選的項目接續。
