@@ -1,5 +1,4 @@
--- 草稿，未套用，套用前需站長核准
--- PawDays v44｜推播補強（建立在已套用的 v39 之上；規格見 docs/SPEC_FAMILY_SHARING_PUSH.md）
+-- PawDays v44｜推播補強（2026-11-28 站長核准套用；家人提醒預設關閉、由家人自己開啟；建立在已套用的 v39 之上；規格見 docs/SPEC_FAMILY_SHARING_PUSH.md）
 -- 內容：
 --   1. 家人被移除或自己退出時，立刻刪掉他對這隻毛孩「還沒送出」的提醒（目前 push-dispatch 只是略過，列會一直留著）。
 --   2. pawdays_private.push_housekeeping()：
@@ -55,13 +54,4 @@ do $$ begin
     perform cron.schedule('pawdays-push-housekeeping', '17 3 * * *', 'select pawdays_private.push_housekeeping()');
   end if;
 end $$;
-
--- 回滾：
--- do $$ begin if exists (select 1 from pg_extension where extname = 'pg_cron') then
---   perform cron.unschedule(jobid) from cron.job where jobname = 'pawdays-push-housekeeping'; end if; end $$;
--- begin;
--- drop trigger if exists pet_members_push_cleanup on public.pet_members;
--- drop function if exists public.pawdays_member_push_cleanup();
--- drop function if exists pawdays_private.push_housekeeping();
--- drop index if exists public.push_reminders_sent_idx;
--- commit;
+-- 回滾：supabase/checks/v44-push-housekeeping-rollback.sql

@@ -1,11 +1,14 @@
--- 草稿，未套用，套用前需站長核准
--- PawDays v43｜家人共享補強（建立在已套用的 v28 之上；規格見 docs/SPEC_FAMILY_SHARING_PUSH.md）
--- 內容：
+-- PawDays v43｜家人共享補強＋毛孩數量上限（2026-11-28 站長核准套用；規格見 docs/SPEC_FAMILY_SHARING_PUSH.md）
+-- 建立在已套用的 v28 之上。內容：
 --   1. pet_member_events：成員異動紀錄（加入、權限變更、移除／退出、移交）。主照顧者看得到整隻毛孩的紀錄，
 --      家人只看得到跟自己有關的列。只能由觸發器寫入，App 角色不能新增、修改、刪除。
---   2. pawdays_private.prune_pet_invites()：刪除過期或已使用超過 30 天的邀請雜湊（給排程或手動呼叫）。
--- 不改任何既有表、欄位、政策或資料；可重複執行；底部附回滾。
--- 前置：v28（pet_members、pet_invites、pawdays_pet_role）、v39（pawdays_private schema）。
+--   2. pawdays_private.prune_pet_invites()：刪除過期或已使用超過 30 天的邀請雜湊。
+--   3. 站長決定（11/28）：每隻毛孩最多 5 位家人（原 15）；家人加入的共享毛孩也算進家人自己帳號的毛孩數，
+--      避免用家人帳號繞過隻數上限。上限目前 2 隻（與 App 測試版一致），集中在 pawdays_pet_quota()。
+--      - pawdays_accept_invite：改成 5 位上限，並檢查加入者「自己的毛孩＋已加入的共享毛孩」未達上限。
+--      - pets 新增前觸發器：同一帳號「自己的毛孩＋共享毛孩」已達上限就拒絕。
+-- 不改既有資料；套用前已唯讀確認沒有任何毛孩超過 5 位家人、沒有帳號超過 2 隻（含共享）。可重複執行。
+-- 回滾：supabase/checks/v43-family-sharing-rollback.sql
 begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '60s';
@@ -85,15 +88,76 @@ as $$
 $$;
 revoke all on function pawdays_private.prune_pet_invites() from public, anon, authenticated;
 
+
+-- ===== 毛孩數量上限（自己的＋共享的） =====
+create or replace function public.pawdays_pet_quota()
+returns integer language sql immutable set search_path = ''
+as $$ select 2 $$;
+revoke all on function public.pawdays_pet_quota() from public, anon;
+grant execute on function public.pawdays_pet_quota() to authenticated;
+
+create or replace function public.pawdays_pet_count(u uuid)
+returns integer language sql stable security definer set search_path = ''
+as $$
+  select (select count(*) from public.pets where owner_id = u)::int
+       + (select count(*) from public.pet_members where member_id = u)::int
+$$;
+revoke all on function public.pawdays_pet_count(uuid) from public, anon, authenticated;
+
+create or replace function public.pawdays_pets_quota_guard()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('pawdays_pet_quota:' || new.owner_id::text, 0));
+  if public.pawdays_pet_count(new.owner_id) >= public.pawdays_pet_quota() then
+    raise exception 'pet quota reached' using errcode = '22023';
+  end if;
+  return new;
+end $$;
+revoke all on function public.pawdays_pets_quota_guard() from public, anon, authenticated;
+
+drop trigger if exists pets_quota_guard on public.pets;
+create trigger pets_quota_guard before insert on public.pets
+  for each row execute function public.pawdays_pets_quota_guard();
+
+-- 接受邀請：家人上限 5 位；加入者自己的＋已加入的共享毛孩不能超過上限。其餘與 v28 相同。
+create or replace function public.pawdays_accept_invite(invite_code text, member_name text default '')
+returns uuid language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  me uuid := (select auth.uid());
+  inv public.pet_invites%rowtype;
+begin
+  if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  if invite_code is null or char_length(invite_code) < 22 or char_length(invite_code) > 128 then
+    raise exception 'invalid invite' using errcode = '22023';
+  end if;
+  select * into inv from public.pet_invites
+    where code_hash = encode(pg_catalog.sha256(convert_to(invite_code, 'UTF8')), 'hex')
+    for update;
+  if not found or inv.used_at is not null or inv.expires_at < now() then
+    raise exception 'invalid invite' using errcode = '22023';
+  end if;
+  if inv.owner_id = me then raise exception 'owner cannot join own pet' using errcode = '22023'; end if;
+  if (select count(*) from public.pet_members where pet_id = inv.pet_id) >= 5 then
+    raise exception 'member limit reached' using errcode = '22023';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('pawdays_pet_quota:' || me::text, 0));
+  if not exists (select 1 from public.pet_members where pet_id = inv.pet_id and member_id = me)
+     and public.pawdays_pet_count(me) >= public.pawdays_pet_quota() then
+    raise exception 'pet quota reached' using errcode = '22023';
+  end if;
+  insert into public.pet_members(pet_id, owner_id, member_id, display_name)
+    values (inv.pet_id, inv.owner_id, me, left(coalesce(btrim(member_name), ''), 40))
+    on conflict (pet_id, member_id) do nothing;
+  update public.pet_invites set used_at = now(), used_by = me where id = inv.id;
+  return inv.pet_id;
+end $$;
+revoke all on function public.pawdays_accept_invite(text, text) from public, anon;
+grant execute on function public.pawdays_accept_invite(text, text) to authenticated;
+
 commit;
+
 
 -- 已知限制：移交時接手者原本的家人列會被刪除，會多記一筆 'removed'（actor 為原主照顧者）。
 -- 若要精確，套用前可改在 pawdays_transfer_pet 結尾直接寫事件（需一併修改 v28 函式；見規格待決問題）。
-
--- 回滾：
--- begin;
--- drop trigger if exists pet_members_event_log on public.pet_members;
--- drop function if exists public.pawdays_member_event_log();
--- drop function if exists pawdays_private.prune_pet_invites();
--- drop table if exists public.pet_member_events;
--- commit;

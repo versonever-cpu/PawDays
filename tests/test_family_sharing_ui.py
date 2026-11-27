@@ -73,7 +73,7 @@ with tempfile.TemporaryDirectory() as td:
             assert page.locator('[data-shared-pet]').count()==0,'owner sees no shared-pet note'
             page.evaluate("handleAction('pets')");assert page.locator('.modal [data-action=family][data-id=p-own]').count()==1;page.evaluate("close()")
             page.evaluate("handleAction('family','p-own')");page.wait_for_selector('form[data-form=familyPerms]')
-            sheet=page.locator('.modal').inner_text();assert '你是主照顧者' in sheet and '（1/15）' in sheet,sheet
+            sheet=page.locator('.modal').inner_text();assert '你是主照顧者' in sheet and '（1/5）' in sheet,sheet
             boxes=page.locator('form[data-form=familyPerms] input[type=checkbox]');assert boxes.count()==5 and all(not boxes.nth(i).is_checked() for i in range(5))
             page.locator('form[data-form=familyPerms] [name=can_diary]').check();page.locator('form[data-form=familyPerms] [name=can_dose]').check()
             page.locator('form[data-form=familyPerms] [name=display_name]').fill('媽咪')
@@ -145,6 +145,11 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate("sessionStorage.setItem('pawdays-join',%s);window.__rpcReply=()=>({data:null,error:{code:'22023',message:'invalid invite'}});familyJoinSheet()"%json.dumps(code))
             page.locator('form[data-form=familyJoin] [name=display_name]').fill('爸爸');page.locator('form[data-form=familyJoin] button[type=submit]').click()
             page.wait_for_selector('.form-error');e=page.locator('.form-error').inner_text();assert '重新邀請' in e and 'invalid invite' not in e,e
+            # v43 (owner 11/28): shared pets count toward the joiner's own pet quota; 5 family members per pet
+            for msg,want in [('pet quota reached','共享的也算'),('member limit reached','已滿 5 位')]:
+                page.evaluate("close();sessionStorage.setItem('pawdays-join',%s);window.__rpcReply=()=>({data:null,error:{code:'22023',message:%s}});familyJoinSheet()"%(json.dumps(code),json.dumps(msg)))
+                page.locator('form[data-form=familyJoin] [name=display_name]').fill('爸爸');page.locator('form[data-form=familyJoin] button[type=submit]').click()
+                page.wait_for_selector('.form-error');e=page.locator('.form-error').inner_text();assert want in e and msg not in e,e
             assert not errors,errors
             browser.close()
     finally:

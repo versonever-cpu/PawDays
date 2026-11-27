@@ -4631,7 +4631,7 @@ async function readRoutineCloud(client,required=false){
 // ---- PD-13 家人共享（v28）：主照顧者逐項開放權限、移除家人、移交主照顧者 ----
 const SHARE_AREAS=[['can_diary','diary','寫日記（含照片）','Diary & photos'],['can_observe','observe','健康觀察','Health observations'],['can_dose','dose','吃藥打勾','Medicine ticks'],['can_health','health','體重與健康紀錄','Weight & health records'],['can_activity','activity','散步與活動','Walks & activity']];
 const SHARE_TABLE_AREA={diary_entries:'diary',media_assets:'diary',health_observations:'observe',medication_logs:'dose',health_records:'health',walk_sessions:'activity'};
-const SHARE_MAX=15,JOIN_KEY='pawdays-join',INVITE_DAYS=7;
+const SHARE_MAX=5,JOIN_KEY='pawdays-join',INVITE_DAYS=7;
 function shareAreaLabel(area){const a=SHARE_AREAS.find(x=>x[1]===area);return a?uiCopy(a[2],a[3]):area}
 // 只有讀到家人共享資料後，才把別人的毛孩視為共享；沒有 v28 時資料庫只會回傳自己的毛孩
 function isSharedPet(pet){return meta.mode==='cloud'&&meta.sharing?.available===true&&!!pet&&!!meta.user&&!!pet.owner_id&&pet.owner_id!==meta.user.id}
@@ -4691,7 +4691,7 @@ function familySheet(petId){
 async function refreshSharing(){const c=await getClient();const s=await readSharingCloud(c);if(meta.mode==='cloud')meta.sharing=s;return s}
 async function familyInvite(petId){
  const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===petId);if(!p||isSharedPet(p))throw Error(uiCopy('只有主照顧者可以邀請家人','Only the primary caregiver can invite'));
- if(petMembers(p.id).length>=SHARE_MAX)throw Error(uiCopy('每隻毛孩最多 15 位家人','Up to 15 family members'));
+ if(petMembers(p.id).length>=SHARE_MAX)throw Error(uiCopy('每隻毛孩最多 5 位家人','Up to 5 family members per pet'));
  const code=randomInviteCode(),hash=await sha256Hex(code),expires=new Date(Date.now()+INVITE_DAYS*864e5-6e4).toISOString();
  const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換，未建立邀請');
  const {error}=await c.from('pet_invites').insert({pet_id:p.id,code_hash:hash,expires_at:expires});if(error)throw Error(uiCopy('邀請建立失敗，請稍後再試','Could not create the invite'));
@@ -4744,7 +4744,7 @@ async function familyJoin(form,v){
  const name=String(v.display_name||'').trim();if(!name||name.length>40)throw Error('請填寫 1–40 字的稱呼');
  const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換，未加入');
  const {data,error}=await c.rpc('pawdays_accept_invite',{invite_code:code,member_name:name});
- if(error){if(/limit/i.test(error.message||''))throw Error(uiCopy('這隻毛孩的家人已滿 15 位','This pet already has 15 family members'));if(/own pet/i.test(error.message||'')){clearJoinCode();throw Error(uiCopy('這是你自己的毛孩，不需要加入','This is your own pet'))}clearJoinCode();throw Error(uiCopy('邀請已過期、已被使用或不正確，請請主照顧者重新邀請','The invite has expired or was already used'))}
+ if(error){if(/pet quota/i.test(error.message||''))throw Error(uiCopy('你的帳號已有 2 隻毛孩（共享的也算），暫時無法再加入','Your account already has 2 pets (shared pets count too), so you can’t join another'));if(/limit/i.test(error.message||''))throw Error(uiCopy('這隻毛孩的家人已滿 5 位','This pet already has 5 family members'));if(/own pet/i.test(error.message||'')){clearJoinCode();throw Error(uiCopy('這是你自己的毛孩，不需要加入','This is your own pet'))}clearJoinCode();throw Error(uiCopy('邀請已過期、已被使用或不正確，請請主照顧者重新邀請','The invite has expired or was already used'))}
  clearJoinCode();if(!sharingAlive(ctx))return;close();await loadCloud();if(typeof data==='string'&&meta.state.pets.some(p=>p.id===data)){meta.currentPet=data;render()}
  toast(uiCopy('已加入家人共享','Joined'),'success')}
 async function loadCloud(){

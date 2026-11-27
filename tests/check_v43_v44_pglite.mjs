@@ -1,5 +1,4 @@
-// v43/v44 drafts (family-sharing audit log, push housekeeping). Isolated PGlite only; never production.
-// v39 draft: Web Push subscriptions + reminder plan. Isolated PGlite only; never production.
+// v43/v44 (family-sharing audit log + 5-member cap + pet quota incl. shared pets, push housekeeping). Isolated PGlite only; never production.
 // Base = production order through v38 (v28 sharing, v29 archive, v37 photos, v38 indexes).
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -23,7 +22,7 @@ insert into public.pets(id,owner_id,name,species,joined_on) values('${PA}','${A}
 insert into public.pet_members(pet_id,owner_id,member_id,display_name) values('${PA}','${A}','${C}','家人');`);
 const patch=read('supabase/patches/v39-web-push-approval-required.sql');await db.exec(patch);
 const P=PA;
-for(let i=0;i<2;i++){await db.exec(read('supabase/drafts/v43-family-sharing-DRAFT.sql'));await db.exec(read('supabase/drafts/v44-push-subscriptions-DRAFT.sql'));}
+for(let i=0;i<2;i++){await db.exec(read('supabase/patches/v43-family-sharing-approved-20261128.sql'));await db.exec(read('supabase/patches/v44-push-housekeeping-approved-20261128.sql'));}
 const as=async(u,sql)=>{await db.exec(`reset role;set role authenticated;select set_config('request.jwt.claim.sub','${u}',false);`);try{return (await db.query(sql)).rows}finally{await db.exec('reset role')}};
 // B and C join (as accept_invite would: insert by definer)
 await db.exec(`insert into public.pet_members(pet_id,owner_id,member_id) values('${P}','${A}','${B}')`);
@@ -55,8 +54,32 @@ assert.equal((await db.query(`select pawdays_private.prune_pet_invites() n`)).ro
 // pet deletion cascades without logging
 await db.exec(`insert into public.pet_members(pet_id,owner_id,member_id) values('${P}','${A}','${B}');delete from public.pets where id='${P}'`);
 assert.equal((await db.query(`select count(*)::int n from public.pet_member_events`)).rows[0].n,0);
+
+// ---- owner decisions 11/28: 5 family members per pet; shared pets count toward the member's own quota (2) ----
+const {createHash}=await import('node:crypto');const hash=c=>createHash('sha256').update(c).digest('hex');
+const u=i=>`00000000-0000-0000-0002-${String(i).padStart(12,'0')}`;
+const Q='10000000-0000-0000-0000-0000000000a1',Q2='10000000-0000-0000-0000-0000000000a2';
+await db.exec(`insert into auth.users select ('00000000-0000-0000-0002-'||lpad(g::text,12,'0'))::uuid from generate_series(0,9) g`);
+await as(u(0),`insert into public.pets(id,owner_id,name,species,joined_on) values('${Q}','${u(0)}','上限狗','dog','2025-01-01')`);
+const invite=async(pet,owner,code)=>db.exec(`insert into public.pet_invites(pet_id,owner_id,code_hash,expires_at) values('${pet}','${owner}','${hash(code)}',now()+interval '1 day')`);
+const join=(who,code)=>as(who,`select public.pawdays_accept_invite('${code}','家人')`);
+for(let i=1;i<=5;i++){const c=`Cap${i}`.padEnd(24,'q');await invite(Q,u(0),c);await join(u(i),c)}
+await invite(Q,u(0),'Cap6'.padEnd(24,'q'));
+await assert.rejects(join(u(6),'Cap6'.padEnd(24,'q')),/member limit/,'6th family member rejected');
+// u(1) already has 1 shared pet: may own 1 more, then can't own a 3rd nor join another
+await as(u(1),`insert into public.pets(id,owner_id,name,species,joined_on) values('${Q2}','${u(1)}','自己的貓','cat','2025-01-01')`);
+await assert.rejects(as(u(1),`insert into public.pets(owner_id,name,species,joined_on) values('${u(1)}','第三隻','cat','2025-01-01')`),/pet quota/,'own+shared quota blocks new pet');
+const Q3='10000000-0000-0000-0000-0000000000a3';
+await as(u(7),`insert into public.pets(id,owner_id,name,species,joined_on) values('${Q3}','${u(7)}','別家狗','dog','2025-01-01')`);
+await invite(Q3,u(7),'Quota1'.padEnd(24,'q'));
+await assert.rejects(join(u(1),'Quota1'.padEnd(24,'q')),/pet quota/,'member at quota cannot join another pet');
+// someone with room can still join; owner with 2 own pets can't join
+await join(u(8),'Quota1'.padEnd(24,'q'));
+assert.equal((await db.query(`select public.pawdays_pet_count('${u(8)}') n`)).rows[0].n,1);
+await assert.rejects(as(u(1),`select public.pawdays_pet_count('${u(1)}')`),'app role cannot call pet_count');
 // rollbacks
-const rb=f=>read(f).split('-- 回滾')[1].split('\n').filter(l=>l.startsWith('-- ')).map(l=>l.slice(3)).join('\n');
-await db.exec(rb('supabase/drafts/v44-push-subscriptions-DRAFT.sql'));await db.exec(rb('supabase/drafts/v43-family-sharing-DRAFT.sql'));
+await db.exec(read('supabase/checks/v44-push-housekeeping-rollback.sql'));await db.exec(read('supabase/checks/v43-family-sharing-rollback.sql'));
+assert.match((await db.query(`select prosrc from pg_proc where proname='pawdays_accept_invite'`)).rows[0].prosrc,/>= 15/,'rollback restores v28 invite');
+assert.equal((await db.query(`select to_regproc('public.pawdays_pet_quota') t`)).rows[0].t,null);
 assert.equal((await db.query(`select to_regclass('public.pet_member_events') t`)).rows[0].t,null);
-console.log('drafts v43/v44 PGlite ok');
+console.log('v43/v44 PGlite ok (audit log, 5-member cap, pet quota incl. shared, push housekeeping, rollback)');
