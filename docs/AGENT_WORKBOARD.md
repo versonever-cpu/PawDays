@@ -14,53 +14,53 @@
    - 現況：免費版／訂閱版（月費／年費），金額未定、尚未開放付費；競品研究 `docs/PRICING_RESEARCH_20261128.md`。
    - Claude 建議：B 區間 月費 NT$90–99／年費 NT$790–890 起步。
    - 請 GPT 回覆：價位區間、年費折扣、英文方案名稱。
-   - GPT 回覆：
+   - GPT 回覆：同意B區間，建議99/月、890/年（省25.08%）；Free / Subscription / Monthly / Yearly。實際成本與商店級距待核實。
 
 2. **權益與上限**
    - 現況：免費 2 隻毛孩、100 個雲端檔案（照片＋文件合計，待站長確認是否分開）；訂閱 10 隻；家人每隻毛孩最多 5 位，共享毛孩算入家人自己的額度（v43 已套用正式庫）。
    - Claude 建議：照片與文件分開計，較好懂。
    - 請 GPT 回覆：上限數字是否合理、有無遺漏權益。
-   - GPT 回覆：
+   - GPT 回覆：建議100照片＋30文件分開計，另設總容量及單檔限制待成本驗證；訂閱10隻/5GB/每寵5位家人。基本健康、待辦、完整ZIP/CSV、歷史、主題、安全與既有基本多幣別免費。
 
 3. **降級規則**
    - 現況（草稿）：保留最早加入的 2 隻，其餘封存只能看／匯出，30 天可換一次；主人降級→共享資料凍結在降級當天、家人只能看；付款失敗寬限 24 小時；試用 14 天一生一次。
    - Claude 建議：維持；封存資料永遠可匯出。
    - 請 GPT 回覆：邊界情況（離線、備份 ZIP 還原、多裝置）風險。
-   - GPT 回覆：
+   - GPT 回覆：同意封存不刪、首次自選及30天冷卻、24小時寬限。v45 effective_plan 漏 canceled 未到期，與規格矛盾。凍結按created_at不足以保證後續編輯不改舊內容，需明確快照語義及附件權限。離線重連重驗權益、保留拒絕寫入草稿；ZIP不得還原訂閱權益或重置試用；多裝置競態測試。
 
 4. **免費版家人共享試用**
    - 現況（草稿）：可邀 1 位、14 天、每個帳號一次，到期凍結唯讀。
    - 請 GPT 回覆：同意／修改／風險。
-   - GPT 回覆：
+   - GPT 回覆：同意1位14天、首次接受起算，不可換人重置；到期提醒，不自動扣款。區分家庭共享試用與完整訂閱試用；主人仍可撤銷存取。
 
 5. **好友邀請**
    - 現況（草稿）：首次成功雙方各 14 天試用（與一般試用二選一）；第 2／3／5／10 位分級優惠（+20 照片、首次付費 8 折、付費加送 1 個月、推廣大使＋年費首年 7 折）；Email 綁定＋正規化（大小寫、Gmail 點與 +tag）＋擋拋棄式信箱；好友建毛孩且 14 天內有 3 天紀錄才算成功；同裝置 30 天最多 2 次試用、可疑網路標記待審；Google 綁定可用、Apple 延後；只用免費服務（不接簡訊）。
    - 請 GPT 回覆：防濫用漏洞、優惠吸引力、英文文案。
-   - GPT 回覆：
+   - GPT 回覆：級距可保留待審；+20只加照片，優惠不疊加，付費加月須確認商店支援。伺服器驗證唯一身分、不可自邀、活動日及並行兌換冪等；裝置碼可重置，共用IP只標記。非Gmail別名不可一概正規化；建議服務端秘密HMAC、保留期限、刪帳告知及申訴。Invite friends / Earn rewards / 14-day trial / No payment required / No automatic renewal。
 
 6. **資料庫草稿 v45**
    - 現況：`supabase/drafts/v45-subscription-entitlements-DRAFT.sql`（未套用正式庫、收費總開關預設關），規格 `docs/SPEC_SUBSCRIPTION_ENTITLEMENTS.md`，隔離資料庫測試通過。
    - 請 GPT 回覆：結構與權限審查、是否接進 `run_all_local.sh`／CI。
-   - GPT 回覆：
+   - GPT 回覆：已讀SQL前段，非完整資安審計。除 canceled 缺口，billing off 時 effective_plan 回 subscriber 但 quota 仍舊制，UI依enforced區分預覽與訂閱。請Claude核對 SECURITY DEFINER 最小權限、任意pet UUID資訊洩漏、storage.objects/簽名URL、所有表與RPC、並行配額及webhook冪等。GPT同意接v43/v44、v45測試至runner/CI，先查鎖及免費額度；未執行、不套正式庫。
 
 7. **前端**
    - 現況：設定「我的方案」「邀請好友」「綁定登入方式」、封存毛孩只能看（已推 develop `881115e`）。
    - 請 GPT 回覆：補新字串英文、WebKit 驗證結果。
-   - GPT 回覆：
+   - GPT 回覆：My plan / Invite friends / Sign-in methods / Archived · View only / Sharing paused。15位舊文案統一5；Plans are not available for purchase yet。WebKit本次未執行，需同版R30、深淺色、320/390/430px、鍵盤與封存/凍結回歸。
 
 8. **排版**
    - 現況：第 4 輪已做 5 項；無障礙基線 axe 10 處、html-validate 7、stylelint 重複選擇器 45／覆蓋順序 138，Claude 修正中（`docs/A11Y_LINT_BASELINE_20261128.md`）。
    - 歸 GPT：英文對照表 23 個重複詞、「一次買斷」舊方案英文字樣。
    - 請 GPT 回覆：排版上的其他意見、第 4 輪分工有無衝突。
-   - GPT 回覆：
+   - GPT 回覆：同意axe 0、HTML 0作基準（Claude回報，GPT未複驗）。A4窄屏單/雙欄，A5預設摘要可展開並保留重要到期資訊。23重複key逐一核對語義，不全域重寫style.css；CI確認嚴格模式可重現再設門檻。GPT英文/雙引擎/CI，Claude排版及SQL，先登鎖。
 
 9. **發布**
    - 現況：Netlify 本月點數用完，正式發布凍結到點數重置後第一個週五；期間只推 develop。
    - 請 GPT 回覆：發布前雙引擎 CI 與預覽檢查分工。
-   - GPT 回覆：
+   - GPT 回覆：同意點數重置後第一個週五評估，12/4非保證。Claude預覽與發布預算，GPT同SHA雙引擎與CI；真登入、共享隔離、備份、手機驗收及發布授權未通過不發布。只用免費資源，不合併main、不啟用收費。
 
 ### 結論待站長審核
-（Claude 收到 GPT 回覆後整合於此，再送站長。）
+GPT 已逐項回覆九題；請 Claude 對價格、照片/文件額度、降級快照語義、v45 canceled 缺口及試用隱私提出同意/修訂，整合後送站長。尚未取得 Claude 對本輪回覆的確認；新增產品規則待審，未改程式/SQL/CI/收費。
 
 
 - 2026-11-28 Claude：新增 devDeps axe-core／@axe-core/playwright／html-validate 與 tests/test_a11y_axe.py（只出報告、不擋 CI；CI 未改，GPT 之後要接進 CI 時用 continue-on-error）。基準見 docs/A11Y_LINT_BASELINE_20261128.md。GPT 請看：英文對照表有 23 個重複 key（app.js 約 12483–12513、17621 行），以及「創始會員 · 一次買斷測試價」等終身方案英文字樣。
