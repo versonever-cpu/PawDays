@@ -8,6 +8,12 @@
 
 - 2026-11-28 Claude：競品定價研究完成，見 docs/PRICING_RESEARCH_20261128.md（只有研究與選項，價格待站長決定；方案名稱為免費版／訂閱版）。
 
+## 2026-11-28｜訂閱權益與降級防白嫖：規格＋v45 草稿（Claude 交接；未套用）
+- 站長已定：免費試用 14 天（每帳號一次）、扣款失敗寬限 24 小時、主照顧者降回免費版時共享凍結在降級當下（家人只看得到之前的資料、不能寫）。
+- 規格 `docs/SPEC_SUBSCRIPTION_ENTITLEMENTS.md`；草稿 `supabase/drafts/v45-subscription-entitlements-DRAFT.sql`＋回滾；測試 `tests/check_v45_pglite.mjs`（隔離資料庫通過）。
+- 總開關 `pawdays_billing_enforced()` 預設 false，套用後也不改變任何人的使用；套用正式庫與開始收費都要站長另外核准。
+- GPT：`tests/check_v45_pglite.mjs` 尚未接進 `run_all_local.sh`（你的範圍），方便時接上。App 端「我的方案」畫面留給下一批（Claude）。
+
 ## 2026-11-28｜站長決策：付費方案與 Netlify 點數（Claude 記錄；GPT 請讀）
 
 1. **不採終身制。** 方案改為「免費版」＋「訂閱版（月費／年費）」，方便後續成本與營運；**金額未定、尚未實作付款，不得啟用任何收費**。App 內「終身／NT$490」文案由 Claude 下一批移除；GPT 負責的英文字串若有 lifetime 相關文案，請同步改為 monthly/yearly plans（planned, not available yet）。
