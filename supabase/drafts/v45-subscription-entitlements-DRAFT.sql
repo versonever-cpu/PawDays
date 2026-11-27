@@ -9,10 +9,13 @@
 --   5. 降級：超過免費名額的自己的毛孩改成「封存」（pets.archived_at）：能看、能匯出、能刪除，不能新增或修改紀錄、不能上傳照片。
 --      主照顧者降回免費版時，他的毛孩共享「凍結」在降級當下（pets.share_frozen_at）：家人只能看到降級當天以前的資料，
 --      不能新增、修改、刪除任何紀錄或上傳照片，也不能再接受新邀請；主照顧者續訂後自動恢復同步（站長 11/28 決定）。
+--      免費版家人共享試用（站長 11/28）：免費版主照顧者可邀 1 位家人，從第一位家人加入起共享 14 天；每個帳號一次，
+--      移除再邀、換人都不會重來（只限同一位家人）。14 天後家人那邊凍結在第 14 天：只能看之前的資料、不能寫；續訂恢復。
 --      推播：免費版不能新增推播裝置／提醒；既有未送出的提醒在降級時刪除（App 內待辦照常）。
 --   6. 使用者自選保留哪幾隻（pawdays_set_active_pets）：降級後第一次免費，之後 30 天只能換一次。
 --   7. 每個帳號只能試用一次（trial_used 只能從 false 變 true）；試用 14 天由付款後端設定 current_period_end。
 --   8. 扣款失敗寬限 24 小時（站長 11/28 決定）。
+--   9. 上限（站長 11/28）：訂閱版毛孩 10 隻、照片 5 GB；免費版毛孩 2 隻、雲端照片＋文件 100 個檔案。
 -- 不改既有資料列；可重複執行。回滾：supabase/drafts/v45-subscription-entitlements-rollback-DRAFT.sql
 begin;
 set local lock_timeout = '5s';
@@ -33,6 +36,8 @@ create table if not exists public.subscriptions (
   external_ref text check (char_length(external_ref) <= 200),      -- 付款平台的訂閱編號（不放卡號等敏感資料）
   active_pets_changed_at timestamptz,                               -- 上次自選保留毛孩的時間（冷卻 30 天）
   free_pick_pending boolean not null default false,                 -- 降級後第一次自選不算冷卻
+  family_trial_started_at timestamptz,                              -- 免費版家人共享試用開始（第一位家人加入時），永不重設
+  family_trial_member_id uuid,                                      -- 試用期間唯一能加入的家人
   updated_at timestamptz not null default now(),
   constraint subscriptions_paid_has_period check (status not in ('trialing', 'active', 'past_due') or (period is not null and current_period_end is not null)),
   constraint subscriptions_trial_flag check (status <> 'trialing' or trial_used)
@@ -52,6 +57,11 @@ as $$
 begin
   if tg_op = 'UPDATE' and old.trial_used and not new.trial_used then
     raise exception 'trial already used' using errcode = '22023';
+  end if;
+  if tg_op = 'UPDATE' and old.family_trial_started_at is not null
+     and (new.family_trial_started_at is distinct from old.family_trial_started_at
+          or new.family_trial_member_id is distinct from old.family_trial_member_id) then
+    raise exception 'family trial already used' using errcode = '22023';
   end if;
   new.updated_at := now();
   return new;
@@ -92,18 +102,49 @@ as $$
   select case when not public.pawdays_billing_enforced() then public.pawdays_pet_quota()
               when public.pawdays_effective_plan(u) = 'subscriber' then 10 else 2 end
 $$;
+create or replace function public.pawdays_family_trial_days()
+returns integer language sql stable set search_path = ''
+as $$ select 14 $$;                           -- 免費版家人共享試用 14 天（站長 11/28）
+-- 免費版家人共享試用結束時間：還沒開始回 null
+create or replace function public.pawdays_family_trial_end(owner uuid)
+returns timestamptz language sql stable security definer set search_path = ''
+as $$
+  select s.family_trial_started_at + make_interval(days => public.pawdays_family_trial_days())
+  from public.subscriptions s where s.user_id = owner
+$$;
 create or replace function public.pawdays_family_quota_for(owner uuid)
 returns integer language sql stable security definer set search_path = ''
 as $$
   select case when not public.pawdays_billing_enforced() then 5
-              when public.pawdays_effective_plan(owner) = 'subscriber' then 5 else 0 end   -- 免費版：共享凍結，不收新家人
+              when public.pawdays_effective_plan(owner) = 'subscriber' then 5
+              when coalesce(public.pawdays_family_trial_end(owner) > now(), true) then 1   -- 試用未開始或進行中
+              else 0 end
 $$;
+-- 免費版：雲端照片＋文件最多 100 個檔案（站長 11/28）；訂閱版看總容量
+create or replace function public.pawdays_storage_quota_files(u uuid)
+returns integer language sql stable security definer set search_path = ''
+as $$
+  select case when not public.pawdays_billing_enforced() then null::integer
+              when public.pawdays_effective_plan(u) = 'subscriber' then null::integer
+              else 100 end
+$$;
+create or replace function public.pawdays_storage_used_files(u uuid)
+returns integer language plpgsql stable security definer set search_path = ''
+as $$
+declare n integer; d integer := 0;
+begin
+  select count(*) into n from public.media_assets where owner_id = u;
+  if to_regclass('public.pet_documents') is not null then
+    execute 'select count(*)::int from public.pet_documents where owner_id = $1' into d using u;
+  end if;
+  return n + d;
+end $$;
 create or replace function public.pawdays_storage_quota_bytes(u uuid)
 returns bigint language sql stable security definer set search_path = ''
 as $$
   select case when not public.pawdays_billing_enforced() then null::bigint            -- null = 不限
               when public.pawdays_effective_plan(u) = 'subscriber' then 5368709120     -- 5 GB
-              else 209715200 end                                                       -- 200 MB
+              else null::bigint end                                                    -- 免費版改看檔案數
 $$;
 create or replace function public.pawdays_storage_used_bytes(u uuid)
 returns bigint language plpgsql stable security definer set search_path = ''
@@ -118,7 +159,8 @@ begin
 end $$;
 revoke all on function public.pawdays_billing_enforced(), public.pawdays_grace_interval(), public.pawdays_trial_days(),
   public.pawdays_effective_plan(uuid), public.pawdays_pet_quota_for(uuid), public.pawdays_family_quota_for(uuid),
-  public.pawdays_storage_quota_bytes(uuid), public.pawdays_storage_used_bytes(uuid) from public, anon, authenticated;
+  public.pawdays_storage_quota_bytes(uuid), public.pawdays_storage_used_bytes(uuid), public.pawdays_storage_quota_files(uuid),
+  public.pawdays_storage_used_files(uuid), public.pawdays_family_trial_days(), public.pawdays_family_trial_end(uuid) from public, anon, authenticated;
 -- App 需要顯示「我的方案／上限」：只開放查自己的摘要
 create or replace function public.pawdays_my_entitlements()
 returns jsonb language sql stable security definer set search_path = ''
@@ -131,6 +173,9 @@ as $$
     'family_quota', public.pawdays_family_quota_for((select auth.uid())),
     'storage_quota_bytes', public.pawdays_storage_quota_bytes((select auth.uid())),
     'storage_used_bytes', public.pawdays_storage_used_bytes((select auth.uid())),
+    'storage_quota_files', public.pawdays_storage_quota_files((select auth.uid())),
+    'storage_used_files', public.pawdays_storage_used_files((select auth.uid())),
+    'family_trial_ends_at', public.pawdays_family_trial_end((select auth.uid())),
     'can_change_active_pets_at', (select case when s.free_pick_pending or s.active_pets_changed_at is null then now()
                                          else s.active_pets_changed_at + interval '30 days' end
                                   from public.subscriptions s where s.user_id = (select auth.uid()))) end
@@ -150,12 +195,18 @@ as $$ select coalesce((select p.archived_at is not null from public.pets p where
 revoke all on function public.pawdays_pet_archived(uuid) from public, anon;
 grant execute on function public.pawdays_pet_archived(uuid) to authenticated;
 
--- 目前使用者若是這隻毛孩的「家人」且共享已凍結，回傳凍結時間；主照顧者或未凍結回傳 null
+-- 目前使用者若是這隻毛孩的「家人」且共享已凍結，回傳凍結時間；主照顧者或未凍結回傳 null。
+-- 凍結時間＝降級當下（pets.share_frozen_at）與免費試用結束（已過才算）兩者較早的；主照顧者是訂閱版時一律不凍結。
 create or replace function public.pawdays_member_frozen_at(target_pet uuid)
 returns timestamptz language sql stable security definer set search_path = ''
 as $$
-  select p.share_frozen_at from public.pets p
-  where p.id = target_pet and p.share_frozen_at is not null and p.owner_id <> (select auth.uid())
+  select case when public.pawdays_effective_plan(p.owner_id) = 'subscriber' then null
+              else nullif(least(coalesce(p.share_frozen_at, 'infinity'::timestamptz),
+                                coalesce(case when t.e <= now() then t.e end, 'infinity'::timestamptz)),
+                          'infinity'::timestamptz) end
+  from public.pets p
+  cross join lateral (select public.pawdays_family_trial_end(p.owner_id) e) t
+  where p.id = target_pet and p.owner_id <> (select auth.uid())
     and exists (select 1 from public.pet_members m where m.pet_id = p.id and m.member_id = (select auth.uid()))
 $$;
 revoke all on function public.pawdays_member_frozen_at(uuid) from public, anon;
@@ -219,10 +270,12 @@ create or replace function public.pawdays_storage_quota_guard()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 declare q bigint := public.pawdays_storage_quota_bytes(new.owner_id);
+        f integer := public.pawdays_storage_quota_files(new.owner_id);
 begin
-  if q is null then return new; end if;
+  if q is null and f is null then return new; end if;
   perform pg_advisory_xact_lock(hashtextextended('pawdays_storage_quota:' || new.owner_id::text, 0));
-  if public.pawdays_storage_used_bytes(new.owner_id) + new.size_bytes > q then
+  if (q is not null and public.pawdays_storage_used_bytes(new.owner_id) + new.size_bytes > q)
+     or (f is not null and public.pawdays_storage_used_files(new.owner_id) + 1 > f) then
     raise exception 'storage quota reached' using errcode = '22023';
   end if;
   return new;
@@ -250,7 +303,7 @@ begin
   end loop;
 end $$;
 
--- 接受邀請：家人上限改依主照顧者方案（免費版 0＝共享凍結不收新家人）；封存的毛孩不能加入；其餘與 v43 相同
+-- 接受邀請：家人上限改依主照顧者方案（訂閱版 5；免費版試用 1 位、到期後 0）；封存的毛孩不能加入；其餘與 v43 相同
 create or replace function public.pawdays_accept_invite(invite_code text, member_name text default '')
 returns uuid language plpgsql volatile security definer set search_path = ''
 as $$
@@ -273,6 +326,17 @@ begin
   if (select count(*) from public.pet_members where pet_id = inv.pet_id)
        >= public.pawdays_family_quota_for(inv.owner_id) then
     raise exception 'member limit reached' using errcode = '22023';
+  end if;
+  -- 免費版家人共享試用：整個帳號只限 1 位家人，第一位加入時開始計 14 天，之後不能換人、不能重來
+  if public.pawdays_billing_enforced() and public.pawdays_effective_plan(inv.owner_id) = 'free' then
+    perform pg_advisory_xact_lock(hashtextextended('pawdays_family_trial:' || inv.owner_id::text, 0));
+    insert into public.subscriptions(user_id) values (inv.owner_id) on conflict (user_id) do nothing;
+    if exists (select 1 from public.subscriptions s where s.user_id = inv.owner_id
+               and s.family_trial_member_id is not null and s.family_trial_member_id <> me) then
+      raise exception 'member limit reached' using errcode = '22023';
+    end if;
+    update public.subscriptions set family_trial_started_at = now(), family_trial_member_id = me
+      where user_id = inv.owner_id and family_trial_started_at is null;
   end if;
   perform pg_advisory_xact_lock(hashtextextended('pawdays_pet_quota:' || me::text, 0));
   if not exists (select 1 from public.pet_members where pet_id = inv.pet_id and member_id = me)
@@ -315,8 +379,10 @@ begin
       returning 1)
     select count(*) into archived from arch;
     -- 共享凍結在降級當下（已凍結的保留原本時間）
+    -- （免費家人共享試用進行中則不凍結；試用到期由 pawdays_member_frozen_at 依時間判斷）
     update public.pets p set share_frozen_at = now()
       where p.owner_id = u and p.share_frozen_at is null
+        and coalesce(public.pawdays_family_trial_end(u) <= now(), true)
         and exists (select 1 from public.pet_members m where m.pet_id = p.id);
     get diagnostics frozen = row_count;
     -- 推播：刪掉還沒送出的提醒（App 內待辦不受影響）

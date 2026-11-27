@@ -98,11 +98,13 @@ await db.exec(`update public.subscriptions set active_pets_changed_at=now()-inte
 await as(A,`select public.pawdays_set_active_pets(array['${p(1)}','${p(2)}']::uuid[])`);
 assert.equal(await pets(),'..AA','swap allowed after 30 days');
 
-// 6. storage quota (free 200 MB): metadata rows over quota rejected
+// 6. storage quota (free = 100 photo/document files)
 await db.exec(`alter table public.media_assets disable trigger user`);
-await db.exec(`insert into public.media_assets(owner_id,pet_id,object_path,mime_type,size_bytes) select '${A}','${p(1)}','${A}/${p(1)}/f'||g||'.jpg','image/jpeg',5000000 from generate_series(1,41) g`).catch(e=>{throw new Error('seed media: '+e.message)});
+await db.exec(`insert into public.media_assets(owner_id,pet_id,object_path,mime_type,size_bytes) select '${A}','${p(1)}','${A}/${p(1)}/f'||g||'.jpg','image/jpeg',1000 from generate_series(1,100) g`);
 await db.exec(`alter table public.media_assets enable trigger user`);
-await assert.rejects(as(A,`insert into public.media_assets(owner_id,pet_id,object_path,mime_type,size_bytes) values('${A}','${p(1)}','${A}/${p(1)}/big.jpg','image/jpeg',5000000)`),/storage quota/);
+await assert.rejects(as(A,`insert into public.media_assets(owner_id,pet_id,object_path,mime_type,size_bytes) values('${A}','${p(1)}','${A}/${p(1)}/101.jpg','image/jpeg',1000)`),/storage quota/,'101st file rejected on free');
+await db.exec(`delete from public.media_assets where object_path='${A}/${p(1)}/f1.jpg'`);
+await as(A,`insert into public.media_assets(owner_id,pet_id,object_path,mime_type,size_bytes) values('${A}','${p(1)}','${A}/${p(1)}/100b.jpg','image/jpeg',1000)`);
 
 // 7. shared pets eat the member's own slots on downgrade
 await svc(`insert into public.subscriptions(user_id,plan,period,status,trial_used,current_period_end,source) values('${B}','subscriber','yearly','active',true,now()+interval '1 day','web')`);
@@ -131,10 +133,37 @@ assert.equal((await db.query(`select pawdays_private.entitlement_sweep() n`)).ro
 assert.equal(await pets(),'..AA','sweep archives');
 await assert.rejects(as(A,`select pawdays_private.entitlement_sweep()`));
 
+// 9. free family-share trial: 1 member, 14 days from first join, one per owner, can't swap/reset
+const E=u(4),F=u(5),G=u(6),PE=p(8);
+await as(E,`insert into public.pets(id,owner_id,name,species,joined_on) values('${PE}','${E}','E的狗','dog','2025-01-01')`);
+const inv=async(code)=>db.exec(`insert into public.pet_invites(pet_id,owner_id,code_hash,expires_at) values('${PE}','${E}','${hash(code.padEnd(24,'z'))}',now()+interval '1 day')`);
+const acc=(who,code)=>as(who,`select public.pawdays_accept_invite('${code.padEnd(24,'z')}','家人')`);
+await inv('Tr1');await acc(F,'Tr1');
+assert.ok((await db.query(`select family_trial_started_at from public.subscriptions where user_id='${E}'`)).rows[0].family_trial_started_at,'trial starts at first join');
+await db.exec(`update public.pet_members set can_diary=true where member_id='${F}'`);
+await as(F,`insert into public.diary_entries(owner_id,pet_id,occurred_on,note,recorded_by) values('${E}','${PE}',current_date,'試用中家人記','${F}')`);
+await inv('Tr2');await assert.rejects(acc(G,'Tr2'),/member limit/,'only 1 member on free');
+await as(E,`delete from public.pet_members where member_id='${F}'`);
+await inv('Tr3');await assert.rejects(acc(G,'Tr3'),/member limit/,'cannot swap invitee after removal');
+await inv('Tr4');await acc(F,'Tr4');                                   // same member may come back inside the window
+await db.exec(`update public.pet_members set can_diary=true where member_id='${F}'`);
+await assert.rejects(svc(`update public.subscriptions set family_trial_started_at=null where user_id='${E}'`),/family trial already used/,'cannot reset trial');
+// 15 days later: frozen at day 14
+await db.exec(`alter table public.subscriptions disable trigger user;update public.subscriptions set family_trial_started_at=now()-interval '15 days' where user_id='${E}';alter table public.subscriptions enable trigger user;`);
+await db.exec(`update public.diary_entries set created_at=now()-interval '10 days' where pet_id='${PE}'`);
+await as(E,`insert into public.diary_entries(owner_id,pet_id,occurred_on,note) values('${E}','${PE}',current_date,'試用後主人記')`);
+assert.equal((await as(F,`select count(*)::int n from public.diary_entries where pet_id='${PE}'`))[0].n,1,'member sees only data up to day 14');
+await assert.rejects(as(F,`insert into public.diary_entries(owner_id,pet_id,occurred_on,note,recorded_by) values('${E}','${PE}',current_date,'到期後家人記','${F}')`),'member cannot write after trial');
+await inv('Tr5');await assert.rejects(acc(F,'Tr5'),/member limit|invalid/,'no new members after trial');
+// owner subscribes → sharing back to normal
+await svc(`update public.subscriptions set plan='subscriber',period='monthly',status='trialing',trial_used=true,current_period_end=now()+interval '14 days' where user_id='${E}'`);
+assert.equal((await as(F,`select count(*)::int n from public.diary_entries where pet_id='${PE}'`))[0].n,2,'resubscribe restores sync');
+await as(F,`insert into public.diary_entries(owner_id,pet_id,occurred_on,note,recorded_by) values('${E}','${PE}',current_date,'續訂後家人記','${F}')`);
+
 // 9. rollback restores v43 behaviour and clears flags
 await db.exec(read('supabase/drafts/v45-subscription-entitlements-rollback-DRAFT.sql'));
 assert.equal((await db.query(`select to_regclass('public.subscriptions') t`)).rows[0].t,null);
 assert.equal((await db.query(`select count(*)::int n from information_schema.columns where table_name='pets' and column_name='archived_at'`)).rows[0].n,0);
 assert.match((await db.query(`select prosrc from pg_proc where proname='pawdays_accept_invite'`)).rows[0].prosrc,/>= 5/);
 assert.equal((await as(C,`select count(*)::int n from public.pets`))[0].n,1);
-console.log('v45 DRAFT PGlite ok (switch off = no change, user cannot write subscription, one trial, downgrade archive + share freeze, archived read-only, delete+re-add, free re-pick + 30-day cooldown, storage quota, shared slots, grace, sweep, rollback)');
+console.log('v45 DRAFT PGlite ok (switch off = no change, user cannot write subscription, one trial, downgrade archive + share freeze, archived read-only, delete+re-add, free re-pick + 30-day cooldown, 100-file free storage, shared slots, grace, sweep, free family-share trial 14d, rollback)');
