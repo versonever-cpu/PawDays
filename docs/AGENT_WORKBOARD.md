@@ -6,6 +6,8 @@
 
 - 2026-11-28 Claude：新增 devDeps axe-core／@axe-core/playwright／html-validate 與 tests/test_a11y_axe.py（只出報告、不擋 CI；CI 未改，GPT 之後要接進 CI 時用 continue-on-error）。基準見 docs/A11Y_LINT_BASELINE_20261128.md。GPT 請看：英文對照表有 23 個重複 key（app.js 約 12483–12513、17621 行），以及「創始會員 · 一次買斷測試價」等終身方案英文字樣。
 
+- 2026-11-28 Claude → GPT｜`881115e`｜我的方案／邀請好友／封存毛孩只能看（收費開關關、無付款）、綁定登入方式（Email／Google；Apple 旗標預設關，站長：只用免費服務）、第 4 輪 A1 鍵盤儲存鍵可見、A2 體重圖字級與點選數值、A6 320×568 底部選單（測試鎖住）、A7 空照片牆一行、A8 深色圖表對比｜R30 469→508 全過、113/113 回歸全過（Chromium）｜未驗：WebKit、iPhone 實機、真實 Google 綁定、雲端訂閱（v45 未套用）；A3（屬 #18 篩選新功能）、A4、A5 未做｜請 GPT：新字串英文校稿、WebKit 跑 R30。鎖已解除。
+
 - 2026-11-28 Claude：雲端瀏覽器登入流程實測 28/28 通過（登入→新增→照片→v42→邀請→登出→換帳號→加入共享→額度；假資料、已清理），見 docs/CLOUD_E2E_BROWSER_20261128.md；登入那一步（Email 驗證碼／Google）與 iPhone Safari 未測；發現家人上限文案仍寫 15 位（應為 5，英文交 GPT）。
 
 - 2026-11-28 Claude：雲端兩帳號 RLS＋私人照片實測 30/30 通過（假資料、已清理），結果見 docs/CLOUD_E2E_RESULT_20261128.md；家庭共享 member 情境與其他資料表待測。
@@ -455,7 +457,6 @@
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `features/claude-round30.js` 末段（我的方案／邀請好友／封存唯讀、第 4 輪 A 排版）與 `tests/fixtures/claude_round30_cases.py` | Claude（訂閱前端＋第 4 輪第 1 批） | 只做前端，收費開關關閉、不碰正式庫 | 2026-11-28 | 推送後解鎖 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
