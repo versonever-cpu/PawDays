@@ -3188,7 +3188,7 @@ function fundNote(kind,cat,note){
  return ('分類：'+cat+(note?'\n'+note:'')).slice(0,300);
 }
 function fundText(r){const f=fundParts(r);return f.cat?f.cat+(f.note?' · '+f.note:''):(f.note||r.note)}
-function fundCatEmoji(cat){return (FUND_CATS.find(([c])=>c===cat)||[,'🧾'])[1]}
+function fundCatEmoji(cat){return (FUND_CATS.find(([c])=>c===cat)||[null,'🧾'])[1]}
 function fundCatChips(current=''){
  const options=allFundCategories().filter(c=>c.active||c.name===current);
  if(current&&!options.some(c=>c.name===current))options.push({name:current,emoji:'🧾',active:false});
@@ -18764,4 +18764,14 @@ function pdAppleLoginButton(m){if(!pdAppleOn()||meta.mode==='cloud'||m.querySele
  '.pd-link-name{flex:1;font-weight:700;font-size:14px}.pd-link-row>.button{margin:0!important;width:auto;min-height:44px;display:inline-flex;align-items:center;justify-content:center}.pd-link-row>.mini-link{min-height:44px;padding:0 8px}'+
  '.pd-badge.pd-ok{background:var(--green2);color:var(--green)}.pd-apple{display:flex;align-items:center;justify-content:center}';
  document.head.append(s)})();
+/* 無障礙（11/28 axe 基準）：每個分頁都有一個 h1（只給螢幕閱讀器，畫面不變）；打卡鈕的朗讀名稱一定包含畫面上的字 */
+function pdA11yHeading(){const scr=document.getElementById('screen');if(!scr)return;const bar=document.querySelector('.tabbar');
+ const sel=bar?.querySelector('[aria-current=page]')||bar?.querySelector('.selected');const label=(sel?.querySelector('small')?.textContent||sel?.textContent||'').trim()||'PawDays';
+ let h=document.getElementById('pd-page-h1');if(!h){h=document.createElement('h1');h.id='pd-page-h1';h.className='pd-sr-only';scr.before(h)}
+ const text='PawDays · '+label;if(h.textContent!==text)h.textContent=text}
+function pdA11yDose(){for(const b of document.querySelectorAll('.dose-check[aria-label]')){const vis=(b.textContent||'').replace(/\s+/g,' ').trim(),lab=b.getAttribute('aria-label')||'';
+ if(!vis||lab.includes(vis))continue;const base=b.dataset.pdAriaBase&&lab===b.dataset.pdAriaFull?b.dataset.pdAriaBase:lab;const full=vis+'：'+base;b.dataset.pdAriaBase=base;b.dataset.pdAriaFull=full;b.setAttribute('aria-label',full)}}
+{let q=false;const run=()=>{q=false;try{pdA11yHeading()}catch(e){/* a11y only */}try{pdA11yDose()}catch(e){/* a11y only */}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-current']});run()}
+(()=>{const s=document.createElement('style');s.dataset.pdA11y='';s.textContent='.pd-sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}';document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 30 */

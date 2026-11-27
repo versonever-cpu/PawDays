@@ -1,4 +1,5 @@
-"""Report-only axe-core accessibility scan (guest mode, fake data). Does NOT fail on violations yet.
+"""axe-core accessibility scan (guest mode, fake data). Fails on any violation (baseline 0 since 11/28);
+set A11Y_REPORT_ONLY=1 to only write the report. A11Y_SHOTS=<dir> saves one screenshot per tab/theme.
 Scans the 5 tabs (首頁／健康／回憶·活動／基金／設定) at 390px in light and dark.
 Needs: npm install (axe-core in node_modules), Python Playwright + Chromium.
 Running: python tests/test_a11y_axe.py [out_dir]   (default out_dir: tests/a11y_report, git-ignored)"""
@@ -52,6 +53,11 @@ def main():
             for tab, label in TABS:
                 try:
                     v = scan(page, tab)
+                    state = page.evaluate("""()=>({bg:getComputedStyle(document.body).backgroundColor,theme:document.documentElement.dataset.theme||'',modal:!!document.querySelector('.modal'),h1:[...document.querySelectorAll('h1')].map(h=>h.textContent.trim())})""")
+                    if os.environ.get('A11Y_SHOTS'):
+                        d = Path(os.environ['A11Y_SHOTS']); d.mkdir(parents=True, exist_ok=True)
+                        page.screenshot(path=str(d / f'{tab}_{theme}.png'))
+                    print(f'{label}/{theme}: bg={state["bg"]} theme={state["theme"]} modal={state["modal"]} h1={state["h1"]}')
                 except Exception as e:  # report-only: record and continue
                     v = [{'id': 'scan-error', 'impact': 'n/a', 'help': str(e)[:200], 'url': '', 'nodes': [], 'count': 0}]
                 results.append({'tab': label, 'theme': theme, 'violations': v})
@@ -78,7 +84,11 @@ def main():
     for k, e in rules.items():
         lines.append(f"- **{k}**: " + '；'.join(f'`{x}`' for x in e['examples']))
     (OUT / 'AXE_REPORT.md').write_text('\n'.join(lines) + '\n')
-    print(f"axe report-only: {len(rules)} rules, {sum(e['total'] for e in rules.values())} nodes -> {OUT/'AXE_REPORT.md'}")
+    total = sum(e['total'] for e in rules.values())
+    print(f"axe: {len(rules)} rules, {total} nodes -> {OUT/'AXE_REPORT.md'}")
+    if total and os.environ.get('A11Y_REPORT_ONLY') != '1':
+        raise SystemExit(f'FAIL axe violations: ' + ', '.join(f"{k}×{e['total']}" for k, e in rules.items()))
+    print('PASS axe 0 violations' if not total else 'REPORT-ONLY axe violations recorded')
 
 
 if __name__ == '__main__':

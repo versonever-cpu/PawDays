@@ -21,3 +21,12 @@ npx html-validate index.html
 | stylelint（style.css 靜態檔） | 排版相關：no-descending-specificity 138、no-duplicate-selectors 45。其餘 200 多則是寫法風格。 |
 
 詳細報告（scratchpad）：AXE_REPORT.md、HTML_VALIDATE.md、LINT_REPORT.md。下一批排版審核以 LINT_REPORT 的「排版相關」為起點。
+
+## 11/28 修正批結果
+| 檢查 | 修正後 |
+|---|---|
+| axe | **0 違規**（5 分頁 × 淺色／深色）。每頁加一個只給螢幕閱讀器的 h1「PawDays · 分頁名」（畫面不變）；打卡鈕朗讀名稱改成「畫面文字：原說明」。已截圖確認設定頁真的打開、深色真的套上。`tests/test_a11y_axe.py` 改成有違規就失敗（`A11Y_REPORT_ONLY=1` 可只出報告；`A11Y_SHOTS=<資料夾>` 存截圖），本機回歸會自動跑到。 |
+| html-validate | **0**：分頁按鈕加 `type="button"`、DOCTYPE 大寫、overlay 改 `role="none"`。 |
+| ESLint（Claude 範圍） | 稀疏陣列改成 `[null,'🧾']`。`close` 3 則**不改**：app.js 是 module，`close` 是模組內函式、不是 window.close，屬 ESLint 用 script 模式掃的誤報；改名會牽動上百個呼叫點。重複 key 23 則、「一次買斷」英文字樣屬 GPT。 |
+| stylelint | **這批不動 style.css**。45 個重複選擇器多半是分層補丁（同一選擇器在後面刻意覆蓋，例如 `[data-theme=dark]`／`[data-accent=*]` 第二組色票、`.tabbar`、`.toast`），合併會改變中間其他規則的覆蓋順序；加上 app.js 執行時還注入大量 `!important` 樣式，靜態合併的收益小、回歸風險高。138 則 descending-specificity 同理。建議等 GPT 下次改 style.css（其 2px ink 清單整理）時一起分組處理，每組附 390／320 淺深色截圖比對。 |
+| CI | `ci.yml` 仍在 GPT 鎖定範圍內，沒改。請 GPT 接線時：先 `npm ci`，再跑 `python tests/test_a11y_axe.py`（現在已是擋 CI 的嚴格模式）。 |
