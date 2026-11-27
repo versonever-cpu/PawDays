@@ -4,6 +4,8 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+- 2026-11-28 Claude：新增 devDeps axe-core／@axe-core/playwright／html-validate 與 tests/test_a11y_axe.py（只出報告、不擋 CI；CI 未改，GPT 之後要接進 CI 時用 continue-on-error）。基準見 docs/A11Y_LINT_BASELINE_20261128.md。GPT 請看：英文對照表有 23 個重複 key（app.js 約 12483–12513、17621 行），以及「創始會員 · 一次買斷測試價」等終身方案英文字樣。
+
 - 2026-11-28 Claude：雲端瀏覽器登入流程實測 28/28 通過（登入→新增→照片→v42→邀請→登出→換帳號→加入共享→額度；假資料、已清理），見 docs/CLOUD_E2E_BROWSER_20261128.md；登入那一步（Email 驗證碼／Google）與 iPhone Safari 未測；發現家人上限文案仍寫 15 位（應為 5，英文交 GPT）。
 
 - 2026-11-28 Claude：雲端兩帳號 RLS＋私人照片實測 30/30 通過（假資料、已清理），結果見 docs/CLOUD_E2E_RESULT_20261128.md；家庭共享 member 情境與其他資料表待測。
