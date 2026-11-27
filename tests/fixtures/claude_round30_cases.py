@@ -746,6 +746,40 @@ with sync_playwright() as pw:
         ok('unlink:google' in p.evaluate("_pdCalls") and rows[0]==['email',True,False],f'{W}: confirming unlinks Google and Email (the last one) can no longer be removed {rows}')
         p.evaluate(CLR+";meta.mode=_pdSaved.mode;meta.user=_pdSaved.user;meta.client=_pdSaved.client;mcNavigateGoogle=_pdSaved.nav;window.PAWDAYS_AUTH_APPLE=false;render()");p.wait_for_timeout(300)
         p.evaluate(CLR+";meta.tab='home';render()");p.wait_for_timeout(200)
+        # ---- Round 4 batch 3 (11/28): A5 home notes collapse, A3/#18/#27 timeline filter, A4 settings alignment, #12 sync time, #13 login line
+        p.evaluate("""(()=>{document.getElementById('overlay').innerHTML='';meta.modal=null;document.querySelectorAll('[inert]').forEach(e=>e.removeAttribute('inert'));const pet=currentPet(),d=r17Read();r17PetData(d,pet).pins=[];r17Save(d);
+          meta.state.health_records=meta.state.health_records.filter(r=>!r.next_visit_at);saveGuest();meta.tab='home';render();document.getElementById('screen').scrollTop=0})()""");p.wait_for_timeout(500)
+        ns=p.evaluate("""(()=>{const s=document.getElementById('screen'),row=s.querySelector(':scope>[data-pd-notes]'),b=row?.querySelector('[data-action=r18Notes]'),sw=s.querySelector(':scope>.heading>.pet-switch'),h2=s.querySelector(':scope>.heading h2');if(!b||!sw)return null;
+          const r=b.getBoundingClientRect(),w=sw.getBoundingClientRect(),t=h2.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('[data-action]')?.dataset.action;
+          return {solo:row.classList.contains('pd-notes-solo'),rowH:Math.round(row.getBoundingClientRect().height),size:[Math.round(r.width),Math.round(r.height)],mid:Math.abs((r.top+r.bottom)/2-(w.top+w.bottom)/2)<3,clear:r.right<=w.left-4&&r.left>=t.right-1,hit,name:b.getAttribute('aria-label')||''}})()""")
+        ok(ns and ns['solo'] and ns['rowH']==0 and ns['size']==[44,44] and ns['mid'] and ns['clear'] and ns['hit']=='r18Notes' and '記事本' in ns['name'],f'{W}: no pins or visit → 記事本與備忘 is a 44px round button on the greeting row, not a row of its own {ns}')
+        p.locator('#screen [data-pd-notes] [data-action=r18Notes]').click();p.wait_for_timeout(300)
+        ok(p.locator('.modal').count()==1,f'{W}: the round 記事本 button still opens 記事本與備忘')
+        p.evaluate("""(()=>{document.getElementById('overlay').innerHTML='';meta.modal=null;document.querySelectorAll('[inert]').forEach(e=>e.removeAttribute('inert'));const pet=currentPet(),n=(k,d,note,w)=>({id:crypto.randomUUID(),pet_id:pet.id,kind:k,occurred_on:d,note,weight_kg:w||null,created_at:new Date().toISOString()});
+          meta.state.health_records.push(n('visit','2026-11-01','假就醫R4'),n('vaccine','2026-10-01','假疫苗R4'),n('test','2026-09-01','假檢查R4'));saveGuest();PD_HK={pet:'',kind:'all'};meta.tab='health';render()})()""");p.wait_for_timeout(500)
+        TL="""(()=>{const h=[...document.querySelectorAll('#screen .section-row')].find(r=>/醫療時間軸/.test(r.textContent));const w=h?.nextElementSibling;if(!w?.matches('[data-pd-hk]'))return null;
+          const bs=[...w.querySelectorAll('button')],tops=new Set(bs.map(b=>Math.round(b.getBoundingClientRect().top)));let n=w.nextElementSibling,rows=[];while(n&&!n.matches('.section-row,section,[data-pd-group]')){if(n.matches('.entry'))rows.push(n.querySelector('strong')?.textContent||'');n=n.nextElementSibling}
+          return {chips:bs.map(b=>b.dataset.pdId+':'+b.getAttribute('aria-pressed')),oneRow:tops.size===1,minH:Math.min(...bs.map(b=>b.getBoundingClientRect().height)),scroll:document.documentElement.scrollWidth,rows}})()"""
+        tl=p.evaluate(TL)
+        ok(tl and tl['chips'][0]=='all:true' and {'visit:false','vaccine:false','test:false'}<=set(tl['chips']) and tl['oneRow'] and tl['minH']>=44 and tl['scroll']<=W,f'{W}: 醫療時間軸 has one sideways row of type chips, 44px, no page scroll {tl}')
+        p.evaluate("document.querySelector('#screen [data-pd-hk]').scrollIntoView({block:'center'})");p.wait_for_timeout(200)
+        p.locator('#screen [data-pd-hk] [data-pd-id=vaccine]').click();p.wait_for_timeout(400)
+        tl=p.evaluate(TL)
+        ok(tl and 'vaccine:true' in tl['chips'] and tl['rows'] and all(r.startswith('疫苗') for r in tl['rows']) and p.evaluate("document.activeElement?.dataset?.pdId")=='vaccine',f'{W}: 疫苗 shows only vaccine records and keeps focus on the chip {tl}')
+        p.evaluate("PD_HK.pet='another-pet';render()");p.wait_for_timeout(300)
+        ok(p.evaluate(TL)['chips'][0]=='all:true',f'{W}: switching pet resets the filter to 全部 (#27)')
+        p.evaluate("handleAction('account')");p.wait_for_timeout(600)
+        st=p.evaluate("""(()=>{const m=document.querySelector('.modal'),bs=[...m.querySelectorAll('button.button.wide.outline,button.button.wide.secondary')].filter(b=>b.offsetParent&&!b.closest('[data-pd-link]'));
+          const lefts=new Set(bs.map(b=>{const i=b.querySelector('.pd-ic');return i?Math.round(i.getBoundingClientRect().left-b.getBoundingClientRect().left):-1}));
+          const lk=m.querySelector('[data-action=anniversaryToggle]'),hd=m.querySelector('h3[data-pd-anniv-head]');const a=lk?.getBoundingClientRect(),h=hd?.getBoundingClientRect();
+          return {lefts:[...lefts],n:bs.length,lift:!!a&&!!h&&Math.abs((a.top+a.bottom)/2-(h.top+h.bottom)/2)<6&&a.left>h.left,hit:a?document.elementFromPoint(a.left+a.width/2,a.top+a.height/2)?.closest('[data-action]')?.dataset.action:null,
+            why:m.querySelector('[data-pd-login-why]')?.textContent||'',scroll:document.documentElement.scrollWidth}})()""")
+        ok(st['n']>=8 and st['lefts']==[st['lefts'][0]] and st['lefts'][0]>0,f'{W}: every settings row has its icon in the same column {st}')
+        ok(st['lift'] and st['hit']=='anniversaryToggle',f'{W}: 隱藏倒數 sits on the 紀念日與記事本 title line and still works {st}')
+        ok('本機試用不用帳號' in st['why'] and st['scroll']<=W,f'{W}: the sign-in area says what the local trial and sign-in mean in one line {st}')
+        sy=p.evaluate("""(()=>{const keep={mode:meta.mode,user:meta.user,s:PD_SYNC};meta.mode='cloud';meta.user={id:'u-r4'};PD_SYNC={uid:'u-r4',at:Date.now(),err:''};const a=pdSyncText();PD_SYNC.err='network';const b=pdSyncText();PD_SYNC={uid:'other',at:Date.now(),err:''};const c=pdSyncText();meta.mode=keep.mode;meta.user=keep.user;PD_SYNC=keep.s;return [a,b,c,pdSyncText()]})()""")
+        ok(sy[0].startswith('最後同步：今天 ') and '上次讀取沒有成功' in sy[1] and '重新讀取' in sy[1] and sy[2]=='' and sy[3]=='',f'{W}: cloud shows 最後同步 time, a failed refresh says so with a retry hint, and another account sees nothing {sy}')
+        p.evaluate("document.getElementById(\'overlay\').innerHTML=\'\';meta.modal=null;");p.wait_for_timeout(200)
         ok(not errs,f'{W}: no page errors {errs}')
         if not p.evaluate("walkSessionOpen()||!!readWalkDraft()||isMemorialPet(currentPet())"):
             p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());document.querySelectorAll('[inert]').forEach(e=>e.removeAttribute('inert'));meta.tab='walk';render();handleAction('walkToggle')");p.wait_for_timeout(2300)

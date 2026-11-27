@@ -1244,3 +1244,78 @@ function pdA11yDose(){for(const b of document.querySelectorAll('.dose-check[aria
 {let q=false;const run=()=>{q=false;try{pdA11yHeading()}catch(e){/* a11y only */}try{pdA11yDose()}catch(e){/* a11y only */}};
  new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-current']});run()}
 (()=>{const s=document.createElement('style');s.dataset.pdA11y='';s.textContent='.pd-sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}';document.head.append(s)})();
+/* ======================= 第 4 輪第 3 批（2026-11-28）=======================
+   A3＋#18 醫療時間軸依類型篩選（單列橫滑、不換行；切換毛孩自動回到「全部」= #27）；
+   A4 設定頁：沒有圖示的列補上同一格線圖示，標題、說明、箭頭三欄對齊；「隱藏倒數」併到「紀念日與記事本」標題那一行；
+   A5 首頁沒有釘選備忘或回診時，「記事本與備忘」縮成標題列上的一個圓形圖示鈕，不再自己佔一行；
+   #12 雲端模式在「重新讀取」旁顯示最後同步時間，讀取失敗會說明並可再試；#13 登入區一句話說清楚本機試用和登入的差別。
+   只改畫面，不改資料、不碰方案規則。 */
+/* A3＋#18＋#27 */
+let PD_HK={pet:'',kind:'all'};
+function pdHkKind(r){return Object.prototype.hasOwnProperty.call(labelKind,r?.kind)?r.kind:'other'}
+function pdHk(){const id=currentPet()?.id||'';if(PD_HK.pet!==id)PD_HK={pet:id,kind:'all'};return PD_HK.kind}
+{const base=pagedList;pagedList=function(key,items,fn){if(key==='health'&&meta.tab==='health'&&Array.isArray(items)){const k=pdHk();if(k!=='all'){const f=items.filter(r=>pdHkKind(r)===k);if(f.length)items=f;else PD_HK.kind='all'}}return base.call(this,key,items,fn)}}
+function pdHealthFilter(s){if(meta.tab!=='health'||!currentPet())return;
+ const head=[...s.querySelectorAll('.section-row')].find(r=>/^(醫療時間軸|Medical timeline)$/.test(r.querySelector('h3')?.textContent.trim()||''));if(!head)return;
+ if(head.nextElementSibling?.matches?.('[data-pd-hk]'))return;
+ const rs=owned('health_records'),cnt={};for(const r of rs){const k=pdHkKind(r);cnt[k]=(cnt[k]||0)+1}
+ const kinds=Object.keys(labelKind).filter(k=>cnt[k]);if(kinds.length<2)return;const cur=pdHk();
+ const chip=(k,label,n)=>'<button type="button" class="pd-hk-chip" data-pd-act="hk" data-pd-id="'+esc(k)+'" aria-pressed="'+(cur===k)+'">'+esc(label)+'<span class="pd-hk-n">'+n+'</span></button>';
+ const w=pdEl('div','pd-hk');w.dataset.pdHk='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('依類型篩選醫療時間軸','Filter the medical timeline by type'));
+ w.innerHTML=chip('all',pdT('全部','All'),rs.length)+kinds.map(k=>chip(k,pdT(labelKind[k],({visit:'Visit',weight:'Weight',vaccine:'Vaccine',test:'Test',other:'Other'})[k]||k),cnt[k])).join('');head.after(w);
+ const on=w.querySelector('[aria-pressed=true]');if(on&&on.offsetLeft+on.offsetWidth>w.clientWidth)w.scrollLeft=on.offsetLeft-16}
+{const base=pdAct;pdAct=async function(a,id){if(a==='hk'){const sc=document.getElementById('screen'),y=sc?.scrollTop||0;pdHk();PD_HK.kind=Object.prototype.hasOwnProperty.call(labelKind,id)?id:'all';render();if(sc)sc.scrollTop=y;
+  setTimeout(()=>{const t=document.querySelector('#screen [data-pd-hk] [aria-pressed=true]');if(t)t.focus({preventScroll:true})},0);return}return base.call(this,a,id)}}
+/* A4 */
+const PD_SET_IC={retentionSettings:'clock',restoreGuest:'folder',premium:'tag'};
+function pdSetAlign(m){if(!m.querySelector(':scope>[data-settings-group]'))return;
+ for(const b of m.querySelectorAll('button.button.wide.outline,button.button.wide.secondary')){if(b.querySelector('.pd-ic')||b.closest('[data-pd-link]'))continue;
+  const n=PD_SET_IC[b.dataset.action]||(/^(計畫與紀錄檢查|Plan (and|&) record check)/.test(b.textContent.trim())?'clipboard':'');if(!n)continue;
+  const i=pdEl('span','pd-ic');i.dataset.ic=n;i.setAttribute('aria-hidden','true');b.prepend(i)}
+ for(const row of m.querySelectorAll('.section-row')){const h3=row.querySelector(':scope>h3'),link=row.querySelector(':scope>.mini-link');if(!h3||!link||getComputedStyle(h3).position!=='absolute')continue;
+  let top=row;while(top.parentElement&&top.parentElement!==m)top=top.parentElement;const h=top.previousElementSibling;
+  if(!h?.matches?.('h3.settings-group')||top.firstElementChild!==row&&!top.firstElementChild?.contains(row))continue;
+  const hs=getComputedStyle(h),ts=getComputedStyle(top),gap=Math.max(parseFloat(hs.marginBottom)||0,parseFloat(ts.marginTop)||0);
+  const mt=Math.round(-(h.offsetHeight+gap)+(h.offsetHeight-row.offsetHeight)/2)+'px';if(row.style.marginTop!==mt)row.style.marginTop=mt;row.classList.add('pd-lift');
+  const pr=(link.offsetWidth+8)+'px';if(h.style.paddingRight!==pr)h.style.paddingRight=pr}}
+/* A5 */
+function pdNotesSolo(s){if(meta.tab!=='home')return;const row=s.querySelector(':scope>[data-pd-notes]'),head=s.querySelector(':scope>.heading'),sw=head?.querySelector(':scope>.pet-switch'),btn=row?.querySelector('[data-action=r18Notes]');if(!row||!btn)return;
+ const vis=e=>!!e&&e.getClientRects().length>0,others=[...s.children].filter(c=>c!==row&&c.dataset.pdBlk==='pins'&&vis(c));
+ const solo=!!head&&!!sw&&!others.length&&row.nextElementSibling===head;
+ row.classList.toggle('pd-notes-solo',solo);head?.classList.toggle('pd-notes-room',solo);
+ /* solo = round icon button, not a text link: drop .mini-link so the link-underline rule does not apply */
+ if(solo&&btn.classList.contains('mini-link')){btn.classList.remove('mini-link');btn.dataset.pdWasLink='1'}else if(!solo&&btn.dataset.pdWasLink){btn.classList.add('mini-link');delete btn.dataset.pdWasLink}
+ if(!solo){if(btn.style.cssText)btn.style.cssText='';return}
+ if(!btn.getAttribute('aria-label'))btn.setAttribute('aria-label',pdT('記事本與備忘','Notes & memos'));
+ const hr=head.getBoundingClientRect(),swr=sw.getBoundingClientRect(),rr=row.getBoundingClientRect();
+ const right=Math.round(hr.right-swr.left+8),top=Math.round(swr.top-rr.top+(swr.height-44)/2);
+ const css='right:'+right+'px;top:'+top+'px';if(btn.style.cssText.replace(/\s/g,'')!==css.replace(/\s/g,'')+';')btn.style.cssText=css}
+/* #12 */
+let PD_SYNC={uid:'',at:0,err:''};
+{const base=loadCloud;loadCloud=async function(...a){const uid=meta.user?.id||'';try{const r=await base.apply(this,a);PD_SYNC={uid:meta.user?.id||uid,at:Date.now(),err:''};return r}catch(e){PD_SYNC={uid,at:PD_SYNC.uid===uid?PD_SYNC.at:0,err:String(e?.message||e||'')};throw e}}}
+function pdSyncText(){if(meta.mode!=='cloud'||PD_SYNC.uid!==(meta.user?.id||''))return '';
+ const t=PD_SYNC.at?new Date(PD_SYNC.at):null,hm=t?String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'):'';
+ const day=t?(localDate(t)===localDate()?pdT('今天 ','Today '):localDate(t)+' '):'';
+ if(PD_SYNC.err)return pdT('上次讀取沒有成功'+(t?'（最後成功：'+day+hm+'）':'')+'，資料還在；按「重新讀取」再試一次。','The last refresh failed'+(t?' (last success: '+day+hm+')':'')+'. Your records are safe; tap Refresh to try again.');
+ return t?pdT('最後同步：'+day+hm,'Last synced: '+day+hm):''}
+function pdSyncNote(m){const b=m.querySelector('[data-action=syncNow]');if(!b)return;const txt=pdSyncText();let n=m.querySelector('[data-pd-sync]');
+ if(!txt){n?.remove();return}if(!n){n=pdEl('p','caption pd-sync');n.dataset.pdSync='';n.setAttribute('role','status');b.after(n)}
+ if(n.textContent!==txt)n.textContent=txt;n.classList.toggle('pd-sync-err',!!PD_SYNC.err)}
+/* #13 */
+function pdLoginWhy(m){if(meta.mode==='cloud'||m.querySelector('[data-pd-login-why]'))return;const h=[...m.querySelectorAll(':scope>h3[data-settings-group]')].find(x=>/^(登入與帳號|Sign-in and account)$/.test(x.textContent.trim()));if(!h)return;
+ const p=pdEl('p','caption pd-login-why');p.dataset.pdLoginWhy='';p.textContent=pdT('本機試用不用帳號；登入後才能在多台裝置看到同一份資料。','The local trial needs no account; sign in to see the same records on more than one device.');h.after(p)}
+{let q=false;const run=()=>{q=false;const s=document.getElementById('screen');
+  if(s){try{pdHealthFilter(s)}catch(e){/* layout only */}try{pdNotesSolo(s)}catch(e){/* layout only */}}
+  for(const m of document.querySelectorAll('.modal')){try{pdSetAlign(m)}catch(e){/* layout only */}try{pdSyncNote(m)}catch(e){/* layout only */}try{pdLoginWhy(m)}catch(e){/* layout only */}}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});addEventListener('resize',()=>{if(!q){q=true;queueMicrotask(run)}});run()}
+(()=>{const s=document.createElement('style');s.dataset.pdR4b3='';s.textContent=
+ '.pd-hk{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding:2px 1px;-webkit-overflow-scrolling:touch}.pd-hk::-webkit-scrollbar{display:none}'+
+ '.pd-hk-chip{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}'+
+ '.pd-hk-chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--paper)}.pd-hk-n{font-size:12px;font-weight:600;opacity:.85}'+
+ '.modal .section-row.pd-lift{position:relative;z-index:1;min-height:0}'+
+ '.pd-notes-row.pd-notes-solo{position:relative;height:0;margin:0;z-index:2}'+
+ '.pd-notes-solo>[data-action=r18Notes]{position:absolute;width:44px;height:44px;min-height:44px;padding:0;border:1.5px solid var(--green);border-radius:50%;background:var(--paper);font-size:0;display:grid;place-items:center;text-decoration:none}'+
+ '.pd-notes-solo>[data-action=r18Notes]>.pd-ic{width:20px;height:20px;margin:0;font-size:16px;color:var(--green)}'+
+ '.heading.pd-notes-room>.pet-switch{margin-inline-start:52px}'+
+ '.pd-sync{margin:6px 0 0;text-align:center}.pd-sync.pd-sync-err{color:var(--red,#b3261e)}.pd-login-why{margin:0 0 8px}';
+ document.head.append(s)})();
