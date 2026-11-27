@@ -1,6 +1,6 @@
 -- 草稿，未套用，套用前需站長核准
 -- v45 回滾：恢復 v43 的上限觸發器與接受邀請；移除訂閱表與所有限制政策。
--- 注意：會先把封存的毛孩和凍結的共享全部恢復，再移除欄位；subscriptions 表（含付款平台編號）會一起刪除，回滾前請先匯出。
+-- 注意：會先把封存的毛孩和凍結的共享全部恢復，再移除欄位；subscriptions 表（含付款平台編號）、好友邀請碼與兌換紀錄、信箱雜湊紀錄會一起刪除，回滾前請先匯出。
 begin;
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
@@ -86,6 +86,16 @@ end $$;
 revoke all on function public.pawdays_accept_invite(text, text) from public, anon;
 grant execute on function public.pawdays_accept_invite(text, text) to authenticated;
 
+drop trigger if exists pawdays_email_history on auth.users;
+drop function if exists public.pawdays_redeem_referral(text);
+drop function if exists pawdays_private.grant_referral_trial(uuid);
+drop function if exists public.pawdays_create_referral_code();
+drop function if exists public.pawdays_referral_trial_days();
+drop table if exists public.referral_redemptions;
+drop table if exists public.referral_codes;
+drop function if exists pawdays_private.record_email_history();
+drop function if exists pawdays_private.email_hash(text);
+drop table if exists pawdays_private.email_history;
 drop function if exists public.pawdays_set_active_pets(uuid[]);
 drop function if exists pawdays_private.entitlement_sweep();
 drop function if exists public.pawdays_subscription_apply();

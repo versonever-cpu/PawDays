@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 const root=new URL('..',import.meta.url),db=new PGlite(),read=f=>readFileSync(new URL(f,root),'utf8');
 await db.exec(`create role anon nologin;create role authenticated nologin;create role service_role nologin bypassrls;
-create schema auth;create table auth.users(id uuid primary key);
+create schema auth;create table auth.users(id uuid primary key,email text,created_at timestamptz default now(),email_confirmed_at timestamptz);
 create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 grant usage on schema auth to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;
 create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
@@ -160,10 +160,44 @@ await svc(`update public.subscriptions set plan='subscriber',period='monthly',st
 assert.equal((await as(F,`select count(*)::int n from public.diary_entries where pet_id='${PE}'`))[0].n,2,'resubscribe restores sync');
 await as(F,`insert into public.diary_entries(owner_id,pet_id,occurred_on,note,recorded_by) values('${E}','${PE}',current_date,'續訂後家人記','${F}')`);
 
+// 10. friend referral trial: 1 code, new verified account only, both get 14 days, no reuse, expiry archives
+const H=u(7),I=u(8),J=u(9),K='00000000-0000-0000-0005-000000000011',L='00000000-0000-0000-0005-000000000012';
+await db.exec(`update auth.users set email='old-i@example.test',created_at=now()-interval '30 days',email_confirmed_at=now()-interval '30 days' where id='${I}'`);
+const code=(await as(H,`select public.pawdays_create_referral_code()->>'code' c`))[0].c;
+assert.match(code,/^[0-9A-F]{20}$/);
+assert.equal((await as(H,`select count(*)::int n from public.referral_codes`))[0].n,1);
+await assert.rejects(as(H,`select code_hash from public.referral_codes`),'hash not readable');
+await assert.rejects(as(H,`insert into public.referral_codes(inviter_id,code_hash,expires_at) values('${H}',repeat('a',64),now()+interval '1 day')`),'no direct insert');
+await assert.rejects(as(H,`select public.pawdays_redeem_referral('${code}')`),/yourself/);
+await assert.rejects(as(I,`select public.pawdays_redeem_referral('${code}')`),/not a new account/,'existing account rejected');
+await db.exec(`delete from auth.users where id='${J}';insert into auth.users(id,email) values('${J}','new-j@example.test')`);
+await assert.rejects(as(J,`select public.pawdays_redeem_referral('${code}')`),/not verified/);
+await db.exec(`update auth.users set email_confirmed_at=now() where id='${J}'`);
+await assert.rejects(as(J,`select public.pawdays_redeem_referral('WRONGCODE0WRONGCODE0')`),/invalid code/);
+await as(J,`select public.pawdays_redeem_referral('${code.toLowerCase()}')`);
+for(const x of [H,J]){const r=(await db.query(`select plan,status,source,referral_trial_used,current_period_end>now()+interval '13 days' ok from public.subscriptions where user_id='${x}'`)).rows[0];
+  assert.deepEqual([r.plan,r.status,r.source,r.referral_trial_used,r.ok],['subscriber','trialing','referral',true,true],'both rewarded');}
+await assert.rejects(as(J,`select public.pawdays_redeem_referral('${code}')`),/invalid code/,'single use');
+await assert.rejects(as(H,`select public.pawdays_create_referral_code()`),/referral already used|free plan/,'one reward per inviter');
+await assert.rejects(as(J,`select pawdays_private.grant_referral_trial('${J}')`),'grant only by server');
+// deleted-and-recreated email is not new
+await db.exec(`insert into auth.users(id,email,email_confirmed_at) values('${K}','recycled@example.test',now());delete from auth.users where id='${K}';
+insert into auth.users(id,email,email_confirmed_at) values('${L}','Recycled@example.test',now())`);
+const code2=(await as(I,`select public.pawdays_create_referral_code()->>'code' c`))[0].c;
+await assert.rejects(as(L,`select public.pawdays_redeem_referral('${code2}')`),/not a new account/,'recycled email rejected');
+// expired code
+await db.exec(`update public.referral_codes set created_at=now()-interval '31 days',expires_at=now()-interval '1 day' where inviter_id='${I}' and used_at is null and revoked_at is null`);
+await assert.rejects(as(L,`select public.pawdays_redeem_referral('${code2}')`),/invalid code/);
+// during the trial H uses subscriber limits; at expiry extra pets are archived, read-only
+for(const i of [20,21,22])await as(H,`insert into public.pets(id,owner_id,name,species,joined_on,created_at) values('${p(i)}','${H}','試用毛孩${i}','dog','2025-01-01',now()+interval '${i} seconds')`);
+await svc(`update public.subscriptions set current_period_end=now()-interval '1 minute' where user_id='${H}'`);
+assert.equal((await db.query(`select count(*)::int n from public.pets where owner_id='${H}' and archived_at is not null`)).rows[0].n,1,'3rd pet archived after referral trial');
+assert.equal((await as(H,`select count(*)::int n from public.pets`))[0].n,3,'still viewable');
+
 // 9. rollback restores v43 behaviour and clears flags
 await db.exec(read('supabase/drafts/v45-subscription-entitlements-rollback-DRAFT.sql'));
 assert.equal((await db.query(`select to_regclass('public.subscriptions') t`)).rows[0].t,null);
 assert.equal((await db.query(`select count(*)::int n from information_schema.columns where table_name='pets' and column_name='archived_at'`)).rows[0].n,0);
 assert.match((await db.query(`select prosrc from pg_proc where proname='pawdays_accept_invite'`)).rows[0].prosrc,/>= 5/);
 assert.equal((await as(C,`select count(*)::int n from public.pets`))[0].n,1);
-console.log('v45 DRAFT PGlite ok (switch off = no change, user cannot write subscription, one trial, downgrade archive + share freeze, archived read-only, delete+re-add, free re-pick + 30-day cooldown, 100-file free storage, shared slots, grace, sweep, free family-share trial 14d, rollback)');
+console.log('v45 DRAFT PGlite ok (switch off = no change, user cannot write subscription, one trial, downgrade archive + share freeze, archived read-only, delete+re-add, free re-pick + 30-day cooldown, 100-file free storage, shared slots, grace, sweep, free family-share trial 14d, friend referral trial, rollback)');

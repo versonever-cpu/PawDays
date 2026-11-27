@@ -15,6 +15,8 @@
 --   6. 使用者自選保留哪幾隻（pawdays_set_active_pets）：降級後第一次免費，之後 30 天只能換一次。
 --   7. 每個帳號只能試用一次（trial_used 只能從 false 變 true）；試用 14 天由付款後端設定 current_period_end。
 --   8. 扣款失敗寬限 24 小時（站長 11/28 決定）。
+--  10. 好友邀請試用（站長 11/28）：免費版可產生 1 個邀請碼／連結；好友用全新帳號註冊、驗證信箱、第一次登入後兌換，
+--      雙方各得 14 天訂閱版（source='referral'，不自動續費、不需付款資料）。到期照降級規則封存。獎勵只由伺服器函式發放。
 --   9. 上限（站長 11/28）：訂閱版毛孩 10 隻、照片 5 GB；免費版毛孩 2 隻、雲端照片＋文件 100 個檔案。
 -- 不改既有資料列；可重複執行。回滾：supabase/drafts/v45-subscription-entitlements-rollback-DRAFT.sql
 begin;
@@ -32,15 +34,16 @@ create table if not exists public.subscriptions (
   status text not null default 'none' check (status in ('none', 'trialing', 'active', 'past_due', 'canceled', 'expired')),
   trial_used boolean not null default false,
   current_period_end timestamptz,
-  source text check (source in ('web', 'app_store', 'google_play', 'manual')),
+  source text check (source in ('web', 'app_store', 'google_play', 'manual', 'referral')),
+  referral_trial_used boolean not null default false,               -- 好友邀請試用（與一般試用分開，各一次）
   external_ref text check (char_length(external_ref) <= 200),      -- 付款平台的訂閱編號（不放卡號等敏感資料）
   active_pets_changed_at timestamptz,                               -- 上次自選保留毛孩的時間（冷卻 30 天）
   free_pick_pending boolean not null default false,                 -- 降級後第一次自選不算冷卻
   family_trial_started_at timestamptz,                              -- 免費版家人共享試用開始（第一位家人加入時），永不重設
   family_trial_member_id uuid,                                      -- 試用期間唯一能加入的家人
   updated_at timestamptz not null default now(),
-  constraint subscriptions_paid_has_period check (status not in ('trialing', 'active', 'past_due') or (period is not null and current_period_end is not null)),
-  constraint subscriptions_trial_flag check (status <> 'trialing' or trial_used)
+  constraint subscriptions_paid_has_period check (status not in ('trialing', 'active', 'past_due') or (current_period_end is not null and (period is not null or source = 'referral'))),
+  constraint subscriptions_trial_flag check (status <> 'trialing' or trial_used or (source = 'referral' and referral_trial_used))
 );
 alter table public.subscriptions enable row level security;
 drop policy if exists subscriptions_read_own on public.subscriptions;
@@ -55,7 +58,7 @@ create or replace function public.pawdays_subscription_guard()
 returns trigger language plpgsql set search_path = ''
 as $$
 begin
-  if tg_op = 'UPDATE' and old.trial_used and not new.trial_used then
+  if tg_op = 'UPDATE' and ((old.trial_used and not new.trial_used) or (old.referral_trial_used and not new.referral_trial_used)) then
     raise exception 'trial already used' using errcode = '22023';
   end if;
   if tg_op = 'UPDATE' and old.family_trial_started_at is not null
@@ -461,6 +464,159 @@ begin
 end $$;
 revoke all on function public.pawdays_set_active_pets(uuid[]) from public, anon;
 grant execute on function public.pawdays_set_active_pets(uuid[]) to authenticated;
+
+
+-- ===== 8. 好友邀請試用（站長 11/28；防濫用預設值待站長確認） =====
+-- 信箱紀錄：只存小寫信箱的 SHA-256，帳號刪除後仍保留，用來判斷「全新帳號」（刪掉重辦不算新）。
+create table if not exists pawdays_private.email_history (
+  email_hash text primary key check (email_hash ~ '^[0-9a-f]{64}$'),
+  first_user_id uuid not null,
+  first_seen_at timestamptz not null default now()
+);
+revoke all on pawdays_private.email_history from public, anon, authenticated;
+create or replace function pawdays_private.email_hash(e text)
+returns text language sql immutable set search_path = ''
+as $$ select encode(pg_catalog.sha256(convert_to(lower(btrim(e)), 'UTF8')), 'hex') $$;
+revoke all on function pawdays_private.email_hash(text) from public, anon, authenticated;
+create or replace function pawdays_private.record_email_history()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  if new.email is not null and btrim(new.email) <> '' then
+    insert into pawdays_private.email_history(email_hash, first_user_id)
+      values (pawdays_private.email_hash(new.email), new.id) on conflict (email_hash) do nothing;
+  end if;
+  return new;
+end $$;
+revoke all on function pawdays_private.record_email_history() from public, anon, authenticated;
+drop trigger if exists pawdays_email_history on auth.users;
+create trigger pawdays_email_history after insert or update of email on auth.users
+  for each row execute function pawdays_private.record_email_history();
+-- 既有帳號補登（現有帳號都不是「新帳號」）
+insert into pawdays_private.email_history(email_hash, first_user_id, first_seen_at)
+  select pawdays_private.email_hash(u.email), u.id, coalesce(u.created_at, now()) from auth.users u
+  where u.email is not null and btrim(u.email) <> ''
+  on conflict (email_hash) do nothing;
+
+create table if not exists public.referral_codes (
+  id uuid primary key default gen_random_uuid(),
+  inviter_id uuid not null references auth.users(id) on delete cascade,
+  code_hash text not null unique check (code_hash ~ '^[0-9a-f]{64}$'),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  used_by uuid,
+  revoked_at timestamptz,
+  constraint referral_codes_ttl check (expires_at <= created_at + interval '30 days')
+);
+create index if not exists referral_codes_inviter_idx on public.referral_codes(inviter_id);
+alter table public.referral_codes enable row level security;
+drop policy if exists referral_codes_read_own on public.referral_codes;
+create policy referral_codes_read_own on public.referral_codes for select to authenticated
+  using (inviter_id = (select auth.uid()));
+revoke all on public.referral_codes from public, anon, authenticated;
+grant select (id, inviter_id, created_at, expires_at, used_at, revoked_at) on public.referral_codes to authenticated;
+
+-- 一個邀請人、一個被邀請人都只能各出現一次（每帳號一次獎勵）
+create table if not exists public.referral_redemptions (
+  id uuid primary key default gen_random_uuid(),
+  code_id uuid not null references public.referral_codes(id) on delete restrict,
+  inviter_id uuid not null unique,
+  invitee_id uuid not null unique,
+  redeemed_at timestamptz not null default now(),
+  constraint referral_not_self check (inviter_id <> invitee_id)
+);
+alter table public.referral_redemptions enable row level security;
+drop policy if exists referral_redemptions_read_own on public.referral_redemptions;
+create policy referral_redemptions_read_own on public.referral_redemptions for select to authenticated
+  using (inviter_id = (select auth.uid()) or invitee_id = (select auth.uid()));
+revoke all on public.referral_redemptions from public, anon, authenticated;
+grant select on public.referral_redemptions to authenticated;
+
+create or replace function public.pawdays_referral_trial_days()
+returns integer language sql stable set search_path = ''
+as $$ select 14 $$;
+
+-- 產生邀請碼（只回傳一次原始碼；資料庫只存雜湊）。免費版、還沒用過邀請獎勵的人才能產生；舊的未用碼自動作廢。
+create or replace function public.pawdays_create_referral_code()
+returns jsonb language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  me uuid := (select auth.uid());
+  raw text := upper(left(replace(gen_random_uuid()::text, '-', ''), 10) || left(replace(gen_random_uuid()::text, '-', ''), 10));
+  exp timestamptz := now() + interval '30 days';
+begin
+  if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  if public.pawdays_billing_enforced() and public.pawdays_effective_plan(me) = 'subscriber' then
+    raise exception 'referral is for free plan' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.referral_redemptions where inviter_id = me) then
+    raise exception 'referral already used' using errcode = '22023';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('pawdays_referral:' || me::text, 0));
+  update public.referral_codes set revoked_at = now() where inviter_id = me and used_at is null and revoked_at is null;
+  insert into public.referral_codes(inviter_id, code_hash, expires_at)
+    values (me, encode(pg_catalog.sha256(convert_to(raw, 'UTF8')), 'hex'), exp);
+  return jsonb_build_object('code', raw, 'expires_at', exp);
+end $$;
+revoke all on function public.pawdays_create_referral_code() from public, anon;
+grant execute on function public.pawdays_create_referral_code() to authenticated;
+
+-- 發 14 天好友試用給一個帳號（內部用）。已在付費期內的人：延長 14 天，不改來源。
+create or replace function pawdays_private.grant_referral_trial(u uuid)
+returns void language plpgsql volatile security definer set search_path = ''
+as $$
+declare d interval := make_interval(days => public.pawdays_referral_trial_days());
+begin
+  insert into public.subscriptions(user_id) values (u) on conflict (user_id) do nothing;
+  update public.subscriptions s set
+    referral_trial_used = true,
+    current_period_end = case when s.status in ('trialing', 'active') and s.current_period_end > now()
+                              then s.current_period_end + d else now() + d end,
+    plan = 'subscriber',
+    source = case when s.status in ('trialing', 'active') and s.current_period_end > now() then s.source else 'referral' end,
+    status = case when s.status in ('trialing', 'active') and s.current_period_end > now() then s.status else 'trialing' end
+  where s.user_id = u;
+end $$;
+revoke all on function pawdays_private.grant_referral_trial(uuid) from public, anon, authenticated;
+
+-- 被邀請人兌換（App 在新帳號第一次登入時呼叫）。全部檢查都在伺服器：
+--   碼有效、沒用過、沒過期、沒作廢；不能邀自己；被邀請人是 7 天內新建、已驗證信箱、這個信箱第一次出現的帳號；
+--   邀請人、被邀請人各只能拿一次獎勵。
+create or replace function public.pawdays_redeem_referral(invite_code text)
+returns jsonb language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  me uuid := (select auth.uid());
+  c public.referral_codes%rowtype;
+  usr record;
+begin
+  if me is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  if invite_code is null or char_length(invite_code) <> 20 then raise exception 'invalid code' using errcode = '22023'; end if;
+  select * into c from public.referral_codes
+    where code_hash = encode(pg_catalog.sha256(convert_to(upper(invite_code), 'UTF8')), 'hex') for update;
+  if not found or c.used_at is not null or c.revoked_at is not null or c.expires_at < now() then
+    raise exception 'invalid code' using errcode = '22023';
+  end if;
+  if c.inviter_id = me then raise exception 'cannot invite yourself' using errcode = '22023'; end if;
+  select u.created_at, u.email_confirmed_at, u.email into usr from auth.users u where u.id = me;
+  if usr.email_confirmed_at is null then raise exception 'email not verified' using errcode = '22023'; end if;
+  if usr.created_at < now() - interval '7 days'
+     or not exists (select 1 from pawdays_private.email_history h
+                    where h.email_hash = pawdays_private.email_hash(usr.email) and h.first_user_id = me) then
+    raise exception 'not a new account' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.referral_redemptions where invitee_id = me or inviter_id = c.inviter_id) then
+    raise exception 'referral already used' using errcode = '22023';
+  end if;
+  insert into public.referral_redemptions(code_id, inviter_id, invitee_id) values (c.id, c.inviter_id, me);
+  update public.referral_codes set used_at = now(), used_by = me where id = c.id;
+  perform pawdays_private.grant_referral_trial(c.inviter_id);
+  perform pawdays_private.grant_referral_trial(me);
+  return jsonb_build_object('ok', true, 'trial_days', public.pawdays_referral_trial_days());
+end $$;
+revoke all on function public.pawdays_redeem_referral(text) from public, anon;
+grant execute on function public.pawdays_redeem_referral(text) to authenticated;
 
 -- 排程（只在 Supabase 執行；沒有 pg_cron 的測試環境自動略過）
 do $$
