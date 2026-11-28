@@ -63,7 +63,7 @@ with sync_playwright() as pw:
     applyAppearance();
   }""",[mode,accent,surface])
   for tab in ('home','diary','health','walk','fund'):
-   page.locator('.tabbar [data-tab="'+tab+'"]').click()
+   pd_nav(page,tab)
    # Theme/tab changes can leave WebKit between layout frames under concurrent tests.
    # Wait for paint; the original 44px assertion below remains strict.
    page.evaluate("async()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
@@ -112,12 +112,14 @@ with sync_playwright() as pw:
   persistent=page.evaluate("""()=>PawDaysControlAudit.inspect({scope:document.querySelector('#screen')}).issues
     .filter(i=>i.kind==='nontext-contrast'&&/pet-switch|panel-button|reminder-button/.test(i.element))""")
   assert not persistent,(mode,accent,surface,persistent[:5])
-  outer=page.evaluate("""()=>{
+  settings=page.evaluate("""()=>{
     const m=PawDaysControlAudit.metrics,b=document.querySelector('#account-btn');
-    return m.contrast(m.toRgb(getComputedStyle(b).borderTopColor),
-      m.toRgb(getComputedStyle(b.closest('.topbar')).backgroundColor));
+    const bg=m.composite(m.toRgb(getComputedStyle(b).backgroundColor),
+      m.toRgb(getComputedStyle(b.closest('.tabbar')).backgroundColor));
+    const label=m.toRgb(getComputedStyle(b.querySelector('small')).color);
+    return {ratio:m.contrast(m.composite(label,bg),bg),height:b.getBoundingClientRect().height};
   }""")
-  assert outer>=3,(mode,accent,surface,'account edge',outer)
+  assert settings['ratio']>=4.5 and settings['height']>=44,(mode,accent,surface,'settings tab',settings)
   page.evaluate("handleAction('appearance')")
   close_ratio=page.evaluate("""()=>{
     const m=PawDaysControlAudit.metrics,b=document.querySelector('.modal .close');
