@@ -147,9 +147,14 @@ def run_fund_original_currency_cases(pw, root):
         # Legacy fixtures represent pre-update records, not a guessed migration.
         page.locator('.modal [data-action=close]').first.click()
         page.evaluate("""()=>{meta.state.fund_transactions.push({id:'cc4-legacy',pet_id:currentPet().id,kind:'expense',amount_minor:125,occurred_on:'2026-11-16',note:'Legacy split cents'});saveGuest();render()}""")
-        expect(page.locator('[data-fc-legacy-bucket]')).to_contain_text('125')
-        open_book()
-        page.locator('[data-fc-unknown=cc4-legacy] [data-action=fcReview]').click()
+        bucket=page.locator('[data-fc-legacy-bucket]')
+        expect(bucket).to_contain_text('1 筆舊帳待核對')
+        expect(bucket.locator('[data-action=fcReview]')).to_have_count(1)
+        bucket.locator('[data-action=fcReview]').click()
+        expect(page.locator('[data-fc-review-heading]')).to_be_focused()
+        review_link=page.locator('[data-fc-unknown=cc4-legacy] [data-action=fcReview]')
+        expect(review_link).to_have_count(1)
+        review_link.click()
         expect(page.locator('[data-fc-original-minor]')).to_contain_text('125')
         form('Review').locator('[name=currency]').select_option('TWD')
         save('Review')
@@ -159,7 +164,10 @@ def run_fund_original_currency_cases(pw, root):
         assert page.evaluate("meta.state.fund_transactions.find(r=>r.id==='cc4-legacy').amount_minor") == 125
 
         # Currency-aware edit retains ID and fractional TWD; explicit currency correction.
-        page.locator('[data-fc-row=cc4-legacy] [data-action=fcEdit]').click()
+        edit_link=page.locator('[data-fc-row=cc4-legacy] [data-action=fcEdit]')
+        expect(edit_link).to_have_count(1)
+        expect(edit_link).to_have_text('更正交易')
+        edit_link.click()
         f = form('Edit')
         expect(f.locator('[name=amount]')).to_have_value('1.25')
         f.locator('[name=currency]').select_option('USD')

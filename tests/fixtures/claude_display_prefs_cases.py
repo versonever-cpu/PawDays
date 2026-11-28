@@ -112,6 +112,21 @@ with tempfile.TemporaryDirectory() as td:
             ev("close();meta.tab='fund';render()");assert '假資料飼料' in page.locator('#screen .ft-due').inner_text()
             n3=ev("meta.state.fund_transactions.length");page.locator('#screen .ft-due [data-action=ftSkip]').click()
             page.wait_for_function("!document.querySelector('#screen .ft-due')");assert ev("meta.state.fund_transactions.length")==n3
+            # A template is deleted only after confirmation on that row; earlier entries remain.
+            ft_open()
+            templates=page.locator('.modal .ft-item')
+            delete=templates.filter(has_text='假資料飼料').locator('[data-action=ftDelete]')
+            fund_before=ev('JSON.stringify(meta.state.fund_transactions)')
+            delete.click();assert delete.get_attribute('data-confirm')=='1' and templates.count()==2
+            page.keyboard.press('Escape')
+            assert delete.get_attribute('data-confirm') is None and templates.count()==2
+            delete.click();page.locator('.modal .ft-form-title').click()
+            assert delete.get_attribute('data-confirm') is None and templates.count()==2
+            delete.click();page.wait_for_timeout(5150)
+            assert delete.get_attribute('data-confirm') is None and templates.count()==2
+            delete.click();delete.click()
+            assert templates.count()==1 and ev('JSON.stringify(meta.state.fund_transactions)')==fund_before
+            ev('close()')
             # auto-record: on → exactly one expense for today's occurrence, no duplicate on later renders; switch turns it off
             f=ft_open();ft_fill(f,'假資料訂閱','99','每月',today,auto=True);page.wait_for_timeout(1500)
             if ev("meta.mode==='guest'&&meta.state.fund_transactions.some(r=>r.record_currency)") and not ev("meta.state.fund_transactions.some(r=>Number(r.amount_minor)===9900)"):

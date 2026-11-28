@@ -1354,8 +1354,8 @@ window.addEventListener('online',()=>{if(meta.mode!=='cloud')return;clearTimeout
  try{await loadCloud();toast(pdT('連線恢復，已重新讀取雲端；方案與封存狀態是最新的','Back online. Cloud records, plan and archived pets are up to date.'))}catch{toast(pdT('連線恢復，但重新讀取沒成功；請到設定按「立即重新讀取雲端紀錄」','Back online, but the refresh failed. Tap “Refresh cloud records” in Settings.'),'error')}},1200)});
 (()=>{const s=document.createElement('style');s.textContent='.pd-unsaved{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.pd-unsaved-acts{display:flex;align-items:center;gap:8px}.pd-unsaved-acts .button{min-height:44px;padding:0 16px}.pd-unsaved-acts .mini-link{min-height:44px}';document.head.append(s)})();
 /* Round 5 batch 1 (11/28) #14: every two-tap delete looks and behaves the same — armed style, spoken hint, 5 s auto-cancel, tap elsewhere or Esc cancels.
-   Existing per-action copy is kept; native confirm() deletes (supplies, fund tags) are left as they are. */
-const PD_ARM_ACTS=new Set(['recordDelete','diaryDelete','photoDelete','routineDelete','voiceDelete']);
+   Each action keeps its own confirmation wording. */
+const PD_ARM_ACTS=new Set(['recordDelete','diaryDelete','photoDelete','routineDelete','voiceDelete','ftDelete']);
 const PD_ARM_ORIG=new WeakMap();let pdArmBtn=null,pdArmTimer=0;
 function pdLive(msg){let r=document.getElementById('pd-live');if(!r){r=document.createElement('div');r.id='pd-live';r.className='pd-sr';r.setAttribute('role','status');r.setAttribute('aria-live','polite');(document.querySelector('.phone')||document.body).append(r)}
  r.textContent='';setTimeout(()=>{r.textContent=msg},40)}

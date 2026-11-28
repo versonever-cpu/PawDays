@@ -2052,7 +2052,7 @@ function ftSheet(editId){const p=currentPet();if(!p)return;const list=ftList(),e
  const item=t=>{const next=ftNext(t),pend=ftPending(t,p.id).length;return '<li class="ft-item" data-ft-item="'+esc(t.id)+'"><div class="ft-item-top"><strong>'+esc(t.name)+'</strong><strong class="money-neg">'+esc(formatMoney(ftMinor(t)))+'</strong></div>'+
   '<p class="ft-item-sub">'+esc([t.category,t.repeat==='none'?uiCopy('常用（按一下帶入）','Saved (tap to fill in)'):ftWhen(t)].filter(Boolean).join(' · '))+(t.repeat!=='none'?'<br>'+esc(next?uiCopy('下次：'+next,'Next: '+next):uiCopy('次數已用完','All occurrences passed'))+(pend?' · <b class="ft-late">'+esc(uiCopy(pend+' 次還沒記',pend+' not recorded'))+'</b>':''):'')+'</p>'+
   '<div class="ft-item-actions">'+(t.repeat!=='none'?'<button type="button" class="ft-switch" role="switch" aria-checked="'+t.auto+'" data-action="ftAuto" data-id="'+esc(t.id)+'"><span class="ft-knob" aria-hidden="true"></span>'+esc(uiCopy('自動記帳','Auto-record'))+'</button>':'')+
-  '<button type="button" class="button outline" data-action="ftEdit" data-id="'+esc(t.id)+'">'+esc(uiCopy('編輯','Edit'))+'</button><button type="button" class="button outline ft-del" data-action="ftDelete" data-id="'+esc(t.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></li>'};
+  '<button type="button" class="button outline" data-action="ftEdit" data-id="'+esc(t.id)+'">'+esc(uiCopy('編輯','Edit'))+'</button><button type="button" class="button outline ft-del" data-action="ftDelete" data-id="'+esc(t.id)+'" data-ft-scope="'+esc(fundEntryScope())+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></li>'};
  const form=(list.length<FT_MAX||e)?'<form data-form="ftAdd" data-pet="'+esc(p.id)+'"'+(e?' data-edit="'+esc(e.id)+'"':'')+'><h4 class="ft-form-title">'+esc(e?uiCopy('編輯「'+e.name+'」','Edit “'+e.name+'”'):uiCopy('新增一項','Add an item'))+'</h4>'+
   '<label class="field" for="ft-name">'+esc(uiCopy('名稱（會寫進支出備註）','Name (goes into the note)'))+'</label><input class="input" id="ft-name" name="name" maxlength="30" required value="'+esc(e?.name||'')+'" placeholder="'+esc(uiCopy('例如：寵物保險、飼料','e.g. Pet insurance, food'))+'">'+
   '<label class="field" for="ft-amount">'+esc(uiCopy('金額','Amount'))+'</label><input class="input" id="ft-amount" name="amount" inputmode="decimal" maxlength="12" data-no-quick required value="'+esc(e?.amount||'')+'" placeholder="0">'+
@@ -2107,7 +2107,16 @@ const ftBaseAction=handleAction;handleAction=async function(action,id,...rest){
  if(action==='ftAuto'){const list=ftList(),t=list.find(x=>x.id===id);if(!t||t.repeat==='none')return;
   if(!t.auto&&!confirm(uiCopy('打開「'+t.name+'」的自動記帳？\n\n從今天起，每次到期（'+ftWhen(t)+'）會自動記一筆 '+formatMoney(ftMinor(t))+' 的支出。App 打開時才會補記，不會在背景扣款；記錯可以在基金紀錄刪除。','Turn on auto-record for “'+t.name+'”?\n\nFrom today, each due date ('+ftWhen(t)+') records a '+formatMoney(ftMinor(t))+' expense when the app is open. Nothing runs in the background; you can delete a wrong entry from the fund records.')))return;
   t.auto=!t.auto;t.auto_from=t.auto?localDate():null;ftSave(list);toast(t.auto?uiCopy('已打開自動記帳','Auto-record on'):uiCopy('已關閉自動記帳，之後只提醒','Auto-record off; reminders only'),'success');ftSheet();render();if(t.auto)ftAutoSoon();return}
- if(action==='ftDelete'){const t=ftList().find(x=>x.id===id);if(t&&confirm(uiCopy('刪除「'+t.name+'」？已記的支出不會受影響。','Delete “'+t.name+'”? Recorded expenses are not affected.'))){ftSave(ftList().filter(x=>x.id!==id));toast(uiCopy('已刪除','Deleted'),'success');ftSheet();render()}return}
+ if(action==='ftDelete'){
+  const button=document.querySelector('.modal [data-action=ftDelete][data-id="'+CSS.escape(id||'')+'"]'),list=ftList(),item=list.find(x=>x.id===id);
+  if(!button?.isConnected||!item||button.dataset.ftScope!==fundEntryScope())return;
+  if(button.dataset.confirm!=='1'){
+   button.dataset.confirm='1';
+   button.textContent=uiCopy('再按一次刪除範本，已記的支出會保留','Tap again to delete the template. Saved expenses are kept.');
+   return;
+  }
+  ftSave(list.filter(x=>x.id!==id));toast(uiCopy('已刪除支出範本','Expense template deleted'),'success');ftSheet();render();return;
+ }
  return ftBaseAction(action,id,...rest)};
 const ftBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='ftAdd')return ftSubmit(form);return ftBaseSubmit(form,submitter)};
 const ftBasePaint=b13Paint;b13Paint=function(root){ftBasePaint(root);try{ftPaint();if(meta.state?.pets?.length&&Date.now()-(ftAutoRun.last||0)>60000){ftAutoRun.last=Date.now();ftAutoSoon()}}catch(e){insightReport(e)}};
