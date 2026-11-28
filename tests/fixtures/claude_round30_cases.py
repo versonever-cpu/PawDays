@@ -790,6 +790,42 @@ with sync_playwright() as pw:
         ok('本機試用不用帳號' in st['why'] and st['scroll']<=W,f'{W}: the sign-in area says what the local trial and sign-in mean in one line {st}')
         sy=p.evaluate("""(()=>{const keep={mode:meta.mode,user:meta.user,s:PD_SYNC};meta.mode='cloud';meta.user={id:'u-r4'};PD_SYNC={uid:'u-r4',at:Date.now(),err:''};const a=pdSyncText();PD_SYNC.err='network';const b=pdSyncText();PD_SYNC={uid:'other',at:Date.now(),err:''};const c=pdSyncText();meta.mode=keep.mode;meta.user=keep.user;PD_SYNC=keep.s;return [a,b,c,pdSyncText()]})()""")
         ok(sy[0].startswith('最後同步：今天 ') and '上次讀取沒有成功' in sy[1] and '重新讀取' in sy[1] and sy[2]=='' and sy[3]=='',f'{W}: cloud shows 最後同步 time, a failed refresh says so with a retry hint, and another account sees nothing {sy}')
+        # ---- Round 5 batch 1 (11/28): #14 one delete-confirm pattern, #25 tab × width × theme matrix
+        CLR5="document.getElementById('overlay').innerHTML='';meta.modal=null;document.querySelectorAll('[inert]').forEach(e=>e.removeAttribute('inert'))"
+        hid=p.evaluate(CLR5+";(()=>{const h=meta.state.health_records.find(r=>r.pet_id===currentPet().id&&r.note==='假就醫R4');return h.id})()")
+        ARM="""(()=>{const b=document.querySelector('.modal [data-action=recordDelete]');if(!b)return null;const cs=getComputedStyle(b),r=b.getBoundingClientRect();
+          return {armed:b.classList.contains('pd-armed'),confirm:b.dataset.confirm||'',text:b.textContent.trim(),label:b.getAttribute('aria-label')||'',live:document.getElementById('pd-live')?.textContent||'',
+            h:Math.round(r.height),inside:r.left>=0&&r.right<=innerWidth,bw:cs.borderTopWidth,scroll:document.documentElement.scrollWidth}})()"""
+        for th in ('light','dark'):
+            p.evaluate(CLR5+f";document.documentElement.dataset.theme='{th}';handleAction('editHealth','{hid}')");p.wait_for_timeout(400)
+            a0=p.evaluate(ARM)
+            p.locator('.modal [data-action=recordDelete]').click();p.wait_for_timeout(300)
+            a1=p.evaluate(ARM)
+            ok(a0 and not a0['armed'] and a1['armed'] and a1['confirm']=='1' and '再按一次確認刪除' in a1['text'] and a1['label']==a1['text'] and '再按一次就會刪除' in a1['live'] and a1['h']>=44 and a1['inside'] and a1['bw']=='2px' and a1['scroll']<=W,f'{W} {th}: first tap arms the delete — danger outline, label says tap again, screen reader hears it {a1}')
+            cr=p.evaluate("(()=>{const b=document.querySelector('.modal [data-action=recordDelete]'),cs=getComputedStyle(b),n=c=>c.match(/[\\d.]+/g).slice(0,3).map(Number),L=c=>{const v=n(c).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]},a=L(cs.color),z=L(cs.backgroundColor);return Math.round((Math.max(a,z)+.05)/(Math.min(a,z)+.05)*100)/100})()")
+            ok(cr>=4.5,f'{W} {th}: armed delete text contrast {cr} ≥ 4.5')
+            p.locator('.modal [name=note]').click();p.wait_for_timeout(200)
+            a2=p.evaluate(ARM)
+            ok(not a2['armed'] and a2['confirm']=='' and a2['text']==a0['text'] and a2['label']==a0['label'] and '取消' in a2['live'],f'{W} {th}: tapping elsewhere cancels and restores the button {a2}')
+        p.locator('.modal [data-action=recordDelete]').click();p.wait_for_timeout(200);p.keyboard.press('Escape');p.wait_for_timeout(200)
+        a3=p.evaluate(ARM)
+        ok(a3 and not a3['armed'] and a3['confirm']=='',f'{W}: Esc cancels an armed delete and keeps the sheet open {a3}')
+        p.locator('.modal [data-action=recordDelete]').click();p.wait_for_timeout(5400)
+        a4=p.evaluate(ARM)
+        ok(a4 and not a4['armed'] and a4['confirm']=='' and a4['text']==a0['text'] and '自動取消' in a4['live'],f'{W}: an armed delete cancels by itself after 5 s {a4}')
+        n0=p.evaluate("meta.state.health_records.length")
+        p.locator('.modal [data-action=recordDelete]').click();p.wait_for_timeout(200);p.locator('.modal [data-action=recordDelete]').click();p.wait_for_timeout(600)
+        ok(p.evaluate("meta.state.health_records.length")==n0-1 and not p.evaluate(f"meta.state.health_records.some(r=>r.id==='{hid}')"),f'{W}: two quick taps still delete the record')
+        p.evaluate("document.documentElement.removeAttribute('data-theme')")
+        # #25: five tabs × light/dark at this width — no sideways scroll, no control past the edge, screenshots kept for review
+        shots=os.environ.get('PAWDAYS_SHOTS')
+        for th in ('light','dark'):
+            for tab in ('home','health','diary','fund','account'):
+                p.evaluate(CLR5+f";document.documentElement.dataset.theme='{th}';"+("handleAction('account')" if tab=='account' else f"meta.tab='{tab}';render();document.getElementById('screen').scrollTop=0"));p.wait_for_timeout(350)
+                mx=p.evaluate("""(()=>{const root=document.querySelector('.modal')||document.getElementById('screen');const out=[...root.querySelectorAll('button,a[href],input:not([type=hidden]),select,summary')].filter(e=>{const r=e.getBoundingClientRect();if(!(r.width>0&&(r.right>innerWidth+1||r.left<-1)))return false;for(let a=e.parentElement;a;a=a.parentElement)if(/auto|scroll/.test(getComputedStyle(a).overflowX)&&a.scrollWidth>a.clientWidth)return false;return true}).map(e=>(e.dataset.action||e.tagName)+':'+e.textContent.trim().slice(0,12));return {scroll:document.documentElement.scrollWidth,out}})()""")
+                ok(mx['scroll']<=W and not mx['out'],f'{W} {th} {tab}: no sideways scroll or off-edge control {mx}')
+                if shots: Path(shots).mkdir(parents=True,exist_ok=True);p.screenshot(path=f'{shots}/{W}-{th}-{tab}.png')
+        p.evaluate(CLR5+";document.documentElement.removeAttribute('data-theme');meta.tab='home';render()");p.wait_for_timeout(300)
         p.evaluate("document.getElementById(\'overlay\').innerHTML=\'\';meta.modal=null;");p.wait_for_timeout(200)
         ok(not errs,f'{W}: no page errors {errs}')
         if not p.evaluate("walkSessionOpen()||!!readWalkDraft()||isMemorialPet(currentPet())"):

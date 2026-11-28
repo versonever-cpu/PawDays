@@ -18880,4 +18880,28 @@ window.addEventListener('online',()=>{if(meta.mode!=='cloud')return;clearTimeout
  if(meta.modal||meta.busy||document.querySelector('.modal form[data-form]')){toast(pdT('連線恢復了；表單存好後，按「立即重新讀取雲端紀錄」確認方案與封存狀態','Back online. After saving, tap “Refresh cloud records” to recheck your plan and archived pets.'));return}
  try{await loadCloud();toast(pdT('連線恢復，已重新讀取雲端；方案與封存狀態是最新的','Back online. Cloud records, plan and archived pets are up to date.'))}catch{toast(pdT('連線恢復，但重新讀取沒成功；請到設定按「立即重新讀取雲端紀錄」','Back online, but the refresh failed. Tap “Refresh cloud records” in Settings.'),'error')}},1200)});
 (()=>{const s=document.createElement('style');s.textContent='.pd-unsaved{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.pd-unsaved-acts{display:flex;align-items:center;gap:8px}.pd-unsaved-acts .button{min-height:44px;padding:0 16px}.pd-unsaved-acts .mini-link{min-height:44px}';document.head.append(s)})();
+/* Round 5 batch 1 (11/28) #14: every two-tap delete looks and behaves the same — armed style, spoken hint, 5 s auto-cancel, tap elsewhere or Esc cancels.
+   Existing per-action copy is kept; native confirm() deletes (supplies, fund tags) are left as they are. */
+const PD_ARM_ACTS=new Set(['recordDelete','diaryDelete','photoDelete','routineDelete','voiceDelete']);
+const PD_ARM_ORIG=new WeakMap();let pdArmBtn=null,pdArmTimer=0;
+function pdLive(msg){let r=document.getElementById('pd-live');if(!r){r=document.createElement('div');r.id='pd-live';r.className='pd-sr';r.setAttribute('role','status');r.setAttribute('aria-live','polite');(document.querySelector('.phone')||document.body).append(r)}
+ r.textContent='';setTimeout(()=>{r.textContent=msg},40)}
+function pdDisarm(b,say){clearTimeout(pdArmTimer);if(pdArmBtn===b)pdArmBtn=null;if(!b)return;const o=PD_ARM_ORIG.get(b);
+ if(b.dataset.confirm==='1'){delete b.dataset.confirm;if(o){b.innerHTML=o.html;o.label==null?b.removeAttribute('aria-label'):b.setAttribute('aria-label',o.label)}}
+ b.classList.remove('pd-armed');if(say&&b.isConnected)pdLive(say)}
+document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-action]');
+ if(pdArmBtn&&!(b&&b===pdArmBtn))pdDisarm(pdArmBtn,pdT('已取消刪除','Delete cancelled'));
+ if(b&&PD_ARM_ACTS.has(b.dataset.action)&&b.dataset.confirm!=='1')PD_ARM_ORIG.set(b,{html:b.innerHTML,label:b.getAttribute('aria-label')})},true);
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&pdArmBtn){pdDisarm(pdArmBtn,pdT('已取消刪除','Delete cancelled'));ev.stopPropagation()}},true);
+{const base=handleAction;handleAction=async function(action,...a){const r=await base.call(this,action,...a);
+ if(PD_ARM_ACTS.has(action)){const b=[...document.querySelectorAll('[data-action='+action+'][data-confirm="1"]')].find(x=>x.isConnected&&x.offsetParent);
+  if(b&&b!==pdArmBtn){if(pdArmBtn)pdDisarm(pdArmBtn);pdArmBtn=b;b.classList.add('pd-armed');const t=b.textContent.trim();b.setAttribute('aria-label',t);
+   pdLive(pdT('再按一次就會刪除；5 秒內沒按會自動取消','Tap again to delete. It cancels by itself in 5 seconds.'));
+   pdArmTimer=setTimeout(()=>{if(pdArmBtn===b)pdDisarm(b,pdT('已自動取消刪除','Delete cancelled'))},5000)}}
+ return r}}
+(()=>{const s=document.createElement('style');s.textContent='.pd-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;margin:-1px!important;padding:0!important;border:0!important}'+
+ ':is(.pd-armed,[data-action=memorialWordDelete][data-armed]){background:#fbe3da!important;color:#8a3f2f!important;border:2px solid #9a503f!important;font-weight:800!important;white-space:normal!important;height:auto!important;min-height:44px;line-height:1.35}'+
+ '[data-theme=dark] :is(.pd-armed,[data-action=memorialWordDelete][data-armed]){background:#5b302a!important;color:#ffd2bb!important;border-color:#ffb59a!important}'+
+ '@media (prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.pd-armed,[data-action=memorialWordDelete][data-armed]){background:#5b302a!important;color:#ffd2bb!important;border-color:#ffb59a!important}}'+
+ '@media (prefers-reduced-motion:no-preference){.pd-armed{animation:pdArm .25s ease-out}}@keyframes pdArm{from{transform:scale(.97)}to{transform:none}}';document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 30 */
