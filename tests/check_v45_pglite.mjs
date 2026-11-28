@@ -1,4 +1,4 @@
-// v45 DRAFT (subscription entitlements, downgrade without freeloading). Isolated PGlite only; never production.
+// v45 (approved 2026-11-28, switch off) (subscription entitlements, downgrade without freeloading). Isolated PGlite only; never production.
 // Base = production order through v44 (v28 sharing, v29 archive, v37 photos, v38 indexes, v39 push, v43, v44).
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ create function storage.foldername(name text) returns text[] language sql immuta
 grant usage on schema public to anon,authenticated,service_role;`);
 await db.exec(read('supabase/001_init.sql').replace(/create extension if not exists pgcrypto;/i,''));
 for(const p of ['fix-private-photo-policies-approval-required','v25-features-approval-required','v261-observations-approval-required','pet-profile-details','v27-care-routines-approval-required','routine-atomic-transactions','care-brushing-fixed-anchor','frequency-and-care-reversal','v29-record-archive-approval-required','v28-family-sharing-approval-required','v37-observation-photos-approval-required','v38-recorder-indexes-approval-required','v39-web-push-approval-required','v35-pet-documents-approval-required','v43-family-sharing-approved-20261128','v44-push-housekeeping-approved-20261128'])await db.exec(read(`supabase/patches/${p}.sql`));
-const V45=read('supabase/drafts/v45-subscription-entitlements-DRAFT.sql');
+const V45=read('supabase/patches/v45-subscription-entitlements-approved-20261128.sql');
 const as=async(u,sql)=>{await db.exec(`reset role;set role authenticated;select set_config('request.jwt.claim.sub','${u}',false);`);try{return (await db.query(sql)).rows}finally{await db.exec('reset role')}};
 const svc=async sql=>{await db.exec(`reset role;set role service_role;`);try{return (await db.query(sql)).rows}finally{await db.exec('reset role')}};
 await db.exec(`grant select,insert,update,delete on all tables in schema public to service_role;`);
@@ -339,10 +339,18 @@ assert.equal((await svc(`select public.pawdays_grant_first_paid_bonus('${RM}') n
 await svc(`insert into public.subscriptions(user_id,plan,status,trial_used,current_period_end,source) values('${u(9)}','subscriber','trialing',true,now()+interval '3 days','referral')`).catch(()=>{});
 assert.equal((await svc(`select public.pawdays_grant_first_paid_bonus('${u(9)}') n`))[0].n,0,'trials do not earn the paid bonus');
 
+// secret: generated in-db, 64 hex, private, never readable by app roles; auth triggers never block sign-up
+assert.match((await db.query(`select value from pawdays_private.config where key='hash_salt'`)).rows[0].value,/^[0-9a-f]{64}$/);
+await assert.rejects(as(A,`select value from pawdays_private.config`),'secret not readable by app');
+await assert.rejects(as(A,`select pawdays_private.identity_secret()`),'secret fn not callable by app');
+await db.exec(`alter table pawdays_private.identity_registry rename to identity_registry_x`);
+await db.exec(`insert into auth.users(id,email,email_confirmed_at) values('00000000-0000-0000-0008-000000000001','failopen@example.test',now())`);
+await db.exec(`insert into auth.identities(user_id,provider,provider_id) values('00000000-0000-0000-0008-000000000001','google','failopen-sub')`);
+await db.exec(`alter table pawdays_private.identity_registry_x rename to identity_registry`);
 // 9. rollback restores v43 behaviour and clears flags
-await db.exec(read('supabase/drafts/v45-subscription-entitlements-rollback-DRAFT.sql'));
+await db.exec(read('supabase/checks/v45-subscription-rollback.sql'));
 assert.equal((await db.query(`select to_regclass('public.subscriptions') t`)).rows[0].t,null);
 assert.equal((await db.query(`select count(*)::int n from information_schema.columns where table_name='pets' and column_name='archived_at'`)).rows[0].n,0);
 assert.match((await db.query(`select prosrc from pg_proc where proname='pawdays_accept_invite'`)).rows[0].prosrc,/>= 5/);
 assert.equal((await as(C,`select count(*)::int n from public.pets`))[0].n,1);
-console.log('v45 DRAFT PGlite ok (switch off = no change, user cannot write subscription, one trial, downgrade archive + share freeze, archived read-only, delete+re-add, free re-pick + 30-day cooldown, 100-file free storage, shared slots, grace, sweep, free family-share trial 14d, identity-bound single trial (email/Google/Apple), disposable block, device/IP limits, activation-gated referral tiers, canceled-until-period-end, HMAC identity keys, +tag allowlist, photo 100 / document 30, attachment freeze, no UUID probing, first-subscription bonus once & non-stacking, rollback)');
+console.log('v45 approved PGlite ok (switch off = no change, user cannot write subscription, one trial, downgrade archive + share freeze, archived read-only, delete+re-add, free re-pick + 30-day cooldown, 100-file free storage, shared slots, grace, sweep, free family-share trial 14d, identity-bound single trial (email/Google/Apple), disposable block, device/IP limits, activation-gated referral tiers, canceled-until-period-end, HMAC identity keys, +tag allowlist, photo 100 / document 30, attachment freeze, no UUID probing, first-subscription bonus once & non-stacking, rollback)');

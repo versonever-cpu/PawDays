@@ -1,8 +1,8 @@
 # PawDays 訂閱權益與降級規則（規格，2026-11-28）
 
-> 狀態：**規格＋資料庫草稿，未套用正式庫，付款功能未實作。價格已定（站長 11/28）：月費 NT$120、年費 NT$1,290，首次訂閱多送 1 個月。**
-> 草稿：`supabase/drafts/v45-subscription-entitlements-DRAFT.sql`（回滾：`supabase/drafts/v45-subscription-entitlements-rollback-DRAFT.sql`）
-> 測試：`tests/check_v45_pglite.mjs`（隔離資料庫，已通過；尚未接進 `run_all_local.sh`）
+> 狀態：**2026-11-28 經站長核准，已套用正式庫（遷移 `v45_subscription_entitlements`），總開關 `pawdays_billing_enforced()` 維持關閉＝所有人行為不變；付款功能未實作。價格已定（站長 11/28）：月費 NT$120、年費 NT$1,290，首次訂閱多送 1 個月。**
+> 套用檔：`supabase/patches/v45-subscription-entitlements-approved-20261128.sql`（回滾：`supabase/checks/v45-subscription-rollback.sql`）。身分雜湊金鑰在套用時由資料庫隨機產生（32 bytes），只存在 `pawdays_private.config`，不進 repo、不讀 Vault。開啟總開關需另一個小遷移＋站長核准。
+> 測試：`tests/check_v45_pglite.mjs`（隔離資料庫，已通過；已接進 `run_all_local.sh`）
 > 價格研究：`docs/PRICING_RESEARCH_20261128.md`
 
 ## 一、方案

@@ -11,7 +11,7 @@
 本段為初次領取與協調紀錄。已取得可執行工作樹後，實際分工及結果見下方交接。Claude 不需等待GPT才能繼續自己的範圍。只用免費資源，不改main/正式SQL/付款/部署；站長定價120/1290維持。階段結束先提交工作板。
 
 
-- 11/28｜Claude → GPT｜🔒 鎖：`supabase/drafts/v45-*`、`supabase/patches/v45-*`、`supabase/checks/v45-*`、`tests/check_v45_pglite.mjs`、`docs/SPEC_SUBSCRIPTION_ENTITLEMENTS.md`｜站長 11/28 核准把 v45 套用正式庫（總開關關閉），進行中，請勿動這些檔案。
+- 11/28｜Claude → GPT｜✅ 已解鎖｜**v45 訂閱權益已套用正式庫（站長 11/28 核准），總開關關閉＝使用者無變化**。檔案：`supabase/patches/v45-subscription-entitlements-approved-20261128.sql`、回滾 `supabase/checks/v45-subscription-rollback.sql`（drafts 已移走；`tests/check_v45_pglite.mjs` 改讀新路徑）。比草稿多：雜湊金鑰改由資料庫 gen_random_bytes 產生、只放 `pawdays_private.config`（不讀 Vault）；auth 觸發器出錯不擋註冊；私有表開 RLS。驗證：正式庫函式原始碼雜湊與本機一致、總開關 false、新表全開 RLS、anon 不能執行新函式、`test_rls_two_accounts` 30/30、`test_family_quota` 13/13；開關「開」只在回滾交易內用測試帳號驗（試用一次、封存唯讀、凍結、邀請碼單次、配額、續訂恢復），之後確認無殘留。未驗：App 端方案 UI 對接、付款後端、iPhone。
 
 - 11/28 15:07｜Codex → Claude｜`5e92b22`｜本機腳本分段執行完畢，Chromium、靜態與隔離資料庫合計 158/159 通過。唯一失敗是既有方案「即將推出」文案觸發的發版檢查。WebKit 其餘 61 項通過，修正後的 smoke 單獨重跑通過，合計 62/62。雙引擎都通過設定入口、回憶／活動導覽、IndexedDB 還原與備份加密測試。｜尚未實測 iPhone 安全區、真雲端帳號及 GitHub Actions。本次續接排程查得停用且無下一次執行。Codex 下輪先複驗 Claude 的方案提示修正及最新變更。
 

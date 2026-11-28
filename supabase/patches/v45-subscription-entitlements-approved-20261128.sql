@@ -1,5 +1,5 @@
--- 草稿，未套用，套用前需站長核准
--- PawDays v45｜訂閱權益（免費版／訂閱版）與降級防白嫖規則（草稿 2026-11-28；規格見 docs/SPEC_SUBSCRIPTION_ENTITLEMENTS.md）
+-- 已於 2026-11-28 經站長核准套用；總開關預設關（pawdays_billing_enforced() = false，使用者看不到任何改變）
+-- PawDays v45｜訂閱權益（免費版／訂閱版）與降級防白嫖規則（2026-11-28；規格見 docs/SPEC_SUBSCRIPTION_ENTITLEMENTS.md）
 -- 建立在 v28（家人共享）、v39（推播）、v43（毛孩上限含共享）之上。內容：
 --   1. subscriptions：每個帳號一列。使用者只能讀自己的；只有付款後端（service_role／webhook）能寫。
 --   2. pawdays_billing_enforced()：總開關，預設 false。關閉時所有人維持目前行為（毛孩 2 隻、家人 5 位、
@@ -24,8 +24,11 @@
 --  12. 價格（站長 11/28 核准，資料庫不存價格，由付款平台設定）：月費 NT$120、年費 NT$1,290；首次訂閱多送 1 個月
 --      （每個身分一生一次，與好友邀請第 5 位「付費加送 1 個月」不疊加，兩者都有時只送 1 個月），見 pawdays_grant_first_paid_bonus。
 --  13. 備份 ZIP 還原只還原紀錄與照片，不含也不能改訂閱權益、試用、邀請與獎勵（沒有任何 RPC 能從 App 寫這些表）。
---  14. 身分雜湊用伺服器端祕密金鑰的 HMAC-SHA256（金鑰在 Supabase Vault 或 pawdays_private.config，不進 repo）。
--- 不改既有資料列；可重複執行。回滾：supabase/drafts/v45-subscription-entitlements-rollback-DRAFT.sql
+--  14. 身分雜湊用伺服器端祕密金鑰的 HMAC-SHA256。金鑰在套用時由資料庫產生（pgcrypto gen_random_bytes 32 bytes；沒有 pgcrypto 時用
+--      gen_random_uuid），只存在 pawdays_private.config，App／anon／authenticated 都讀不到；不進 repo、不印出。
+--      套用版不再優先讀 Vault：之後若在 Vault 另建金鑰，所有既有雜湊會對不上，所以金鑰固定在 config（換金鑰需另寫遷移）。
+--  15. auth.users／auth.identities 上的登記觸發器出錯時只略過登記、不擋註冊或登入（沒登記的帳號拿不到試用＝安全側失敗）。
+-- 不改既有資料列；可重複執行。回滾：supabase/checks/v45-subscription-rollback.sql
 begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '60s';
@@ -513,10 +516,20 @@ create table if not exists pawdays_private.config (
   key text primary key,
   value text not null
 );
+alter table pawdays_private.config enable row level security;   -- 沒有任何政策：只有擁有者（SECURITY DEFINER 函式）讀得到
 revoke all on pawdays_private.config from public, anon, authenticated;
-insert into pawdays_private.config(key, value)
-  values ('hash_salt', replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''))
-  on conflict (key) do nothing;
+do $$
+declare v text;
+begin
+  if not exists (select 1 from pawdays_private.config where key = 'hash_salt') then
+    if to_regproc('extensions.gen_random_bytes') is not null then
+      execute 'select encode(extensions.gen_random_bytes(32), ''hex'')' into v;
+    else
+      v := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+    end if;
+    insert into pawdays_private.config(key, value) values ('hash_salt', v) on conflict (key) do nothing;
+  end if;
+end $$;
 
 -- HMAC-SHA256（RFC 2104），只用內建 sha256，不依賴 pgcrypto。
 create or replace function pawdays_private.hmac_sha256(k bytea, m bytea)
@@ -535,18 +548,10 @@ begin
 end $$;
 revoke all on function pawdays_private.hmac_sha256(bytea, bytea) from public, anon, authenticated;
 
--- 祕密金鑰：優先讀 Supabase Vault 的 'pawdays_identity_hmac_key'（站長在後台建立，不進 repo）；
--- 沒有 Vault 時用套用時隨機產生、只存在資料庫裡的 pawdays_private.config.hash_salt。
+-- 祕密金鑰：套用時隨機產生、只存在資料庫裡的 pawdays_private.config.hash_salt（固定來源，避免雜湊對不上）。
 create or replace function pawdays_private.identity_secret()
-returns text language plpgsql stable security definer set search_path = ''
-as $$
-declare v text;
-begin
-  if to_regclass('vault.decrypted_secrets') is not null then
-    execute 'select decrypted_secret from vault.decrypted_secrets where name = $1 limit 1' into v using 'pawdays_identity_hmac_key';
-  end if;
-  return coalesce(nullif(v, ''), (select value from pawdays_private.config where key = 'hash_salt'));
-end $$;
+returns text language sql stable security definer set search_path = ''
+as $$ select value from pawdays_private.config where key = 'hash_salt' $$;
 revoke all on function pawdays_private.identity_secret() from public, anon, authenticated;
 
 create or replace function pawdays_private.salted_hash(v text)
@@ -607,6 +612,7 @@ create table if not exists pawdays_private.identity_registry (
   first_paid_bonus_at timestamptz                -- 這個身分已拿過「首次訂閱多送 1 個月」
 );
 alter table pawdays_private.identity_registry add column if not exists first_paid_bonus_at timestamptz;
+alter table pawdays_private.identity_registry enable row level security;
 revoke all on pawdays_private.identity_registry from public, anon, authenticated;
 
 create or replace function pawdays_private.provider_key(provider text, sub text)
@@ -630,12 +636,17 @@ revoke all on function pawdays_private.account_keys(uuid) from public, anon, aut
 create or replace function pawdays_private.record_email()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
-declare h text := pawdays_private.email_hash(new.email);
+declare h text;
 begin
-  if h is not null and new.email_confirmed_at is not null then
-    insert into pawdays_private.identity_registry(key_hash, kind, first_user_id) values (h, 'email', new.id)
-      on conflict (key_hash) do nothing;
-  end if;
+  begin
+    h := pawdays_private.email_hash(new.email);
+    if h is not null and new.email_confirmed_at is not null then
+      insert into pawdays_private.identity_registry(key_hash, kind, first_user_id) values (h, 'email', new.id)
+        on conflict (key_hash) do nothing;
+    end if;
+  exception when others then
+    raise warning 'pawdays identity registry skipped';   -- 不擋註冊／驗證信箱；沒登記＝拿不到試用
+  end;
   return new;
 end $$;
 revoke all on function pawdays_private.record_email() from public, anon, authenticated;
@@ -648,17 +659,22 @@ create trigger pawdays_email_registry after insert or update of email, email_con
 create or replace function pawdays_private.record_identity()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
-declare h text := pawdays_private.provider_key(new.provider, new.provider_id);
+declare h text;
 begin
-  if h is not null then
-    insert into pawdays_private.identity_registry(key_hash, kind, first_user_id) values (h, new.provider, new.user_id)
-      on conflict (key_hash) do nothing;
-    -- 帳號已用過試用：新綁的身分也一併標記
-    if exists (select 1 from public.subscriptions s where s.user_id = new.user_id and s.trial_used) then
-      update pawdays_private.identity_registry set trial_used_at = coalesce(trial_used_at, now()),
-             trial_user_id = coalesce(trial_user_id, new.user_id) where key_hash = h;
+  begin
+    h := pawdays_private.provider_key(new.provider, new.provider_id);
+    if h is not null then
+      insert into pawdays_private.identity_registry(key_hash, kind, first_user_id) values (h, new.provider, new.user_id)
+        on conflict (key_hash) do nothing;
+      -- 帳號已用過試用：新綁的身分也一併標記
+      if exists (select 1 from public.subscriptions s where s.user_id = new.user_id and s.trial_used) then
+        update pawdays_private.identity_registry set trial_used_at = coalesce(trial_used_at, now()),
+               trial_user_id = coalesce(trial_user_id, new.user_id) where key_hash = h;
+      end if;
     end if;
-  end if;
+  exception when others then
+    raise warning 'pawdays identity registry skipped';   -- 不擋登入／綁定；沒登記＝拿不到試用
+  end;
   return new;
 end $$;
 revoke all on function pawdays_private.record_identity() from public, anon, authenticated;
@@ -717,6 +733,7 @@ create table if not exists pawdays_private.trial_claims (
 );
 create index if not exists trial_claims_device_idx on pawdays_private.trial_claims(device_hash, claimed_at);
 create index if not exists trial_claims_ip_idx on pawdays_private.trial_claims(ip_hash, claimed_at);
+alter table pawdays_private.trial_claims enable row level security;
 revoke all on pawdays_private.trial_claims from public, anon, authenticated;
 
 -- 邀請碼：信箱已驗證的帳號都能產生；單次使用、30 天過期；資料庫只存雜湊
