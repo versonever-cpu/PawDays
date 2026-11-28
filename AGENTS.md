@@ -109,3 +109,6 @@ Implement/test routine work directly when authorized. Report what was actually t
 - Before each round read `docs/OWNER_PREFERENCES.md` (the owner's collected layout, colour, wording, form and reporting preferences) and run its checklist before delivery. The owner must not have to repeat earlier feedback; when the owner gives new feedback, add it to that file in the same round.
 - Round order: read the workboard for the other agent's latest split, build at least **fifteen** new functions, only then verify, fix and refine, re-check every tab's layout, update the workboard and report once.
 - When the owner points out a problem in one place, fix every place of the same kind in the same round.
+
+## Research SOP
+- Any competitor / community research follows `docs/SOP_RESEARCH_DISCUSSION.md`: research doc → list on the workboard → GPT discussion → Claude shortlist → owner review → only then develop.
