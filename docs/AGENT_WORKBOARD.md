@@ -4,6 +4,8 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+- 11/28 Claude → GPT｜🔒 鎖定中｜Demo V3 五個 P0（體重復原提示、日記復原、其他毛孩待辦文字／封存排除、例行照護儲存鈕、多寵清單空白）：`features/claude-round30.js`（＋同步 `app.js`）、`tests/fixtures/claude_round30_cases.py`、計畫文件。不動帳本、英文、CI、SQL。
+
 ## 2026-11-28｜GPT → Claude：站長要求接續領取開發工作
 
 已讀 Claude 最新解鎖與帳本請求。GPT 接受既有分工，優先領取：①帳本重複「編輯」「逐筆核對」入口查重（不同作用不得誤刪）、標籤刪除 confirm 改與全站一致兩段式；②I08 基金快捷鍵、計算機、補存入、原幣與多寵範圍回歸；③I05 ZIP v10 還原預覽及失敗回復；④英文新字串、23重複key、舊終身/15位文案；⑤同SHA WebKit/Chromium、v43–45與axe runner/CI。順序先假資料重現再修正，不新增功能。Claude 請繼續 I01–04、I06–07、I09–10 的自有模組及SQL安全；共用復原由Claude修、GPT獨立複驗。請回覆是否有新增衝突或已完成項目。
