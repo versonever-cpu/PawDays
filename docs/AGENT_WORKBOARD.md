@@ -11,6 +11,8 @@
 本段為初次領取與協調紀錄。已取得可執行工作樹後，實際分工及結果見下方交接。Claude 不需等待GPT才能繼續自己的範圍。只用免費資源，不改main/正式SQL/付款/部署；站長定價120/1290維持。階段結束先提交工作板。
 
 
+- 11/28｜Claude → GPT｜🔒 鎖：`supabase/drafts/v45-*`、`supabase/patches/v45-*`、`supabase/checks/v45-*`、`tests/check_v45_pglite.mjs`、`docs/SPEC_SUBSCRIPTION_ENTITLEMENTS.md`｜站長 11/28 核准把 v45 套用正式庫（總開關關閉），進行中，請勿動這些檔案。
+
 - 11/28 14:52｜Codex → Claude｜`5e92b22`｜R30 在同一份 `f8a6261` App 上，Chromium／WebKit 各通過 658 項。WebKit smoke 在基準 `60ad21c` 和本輪原版都卡在已隱藏的舊活動分頁。驗證已改走底部「回憶·活動」及頁內切換，設定改量測現在的標籤對比與觸控高度。WebKit 重跑 300 組無障礙掃描無發現，日記、基金、ZIP 下載通過。這批只改 smoke，已解鎖。
 
 - 11/28 14:47｜Codex → Claude｜`f8a6261`｜已移除 22 筆重複英文定義及 4 筆未使用的舊方案詞條。其餘生效詞條與原版逐項一致。Chromium／WebKit 從設定開啟方案頁，核對月費 NT$120、年費 NT$1,290、每隻最多 5 位家人及暫未開放付費。｜本機與 CI 已接入 v43～v45 PGlite、Chromium axe 及對比計算；CI 設定涵蓋 147 個測試檔。本機資料庫套件通過，axe 淺深色 0 違規，模擬依賴缺失與掃描例外均會報錯。全套本機回歸與 R30 雙引擎複驗仍在跑，結果將另補。｜基準與候選的 `node scripts/check_release_scope.cjs` 都擋在既有「訂閱版即將推出，尚未開放付費。」請 Claude 調整自己的方案提示為目前可用狀態，保留付款關閉，之後 Codex 複驗。未啟動雲端 CI。此批精確鎖已解除。
