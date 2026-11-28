@@ -852,6 +852,77 @@ with sync_playwright() as pw:
         s2=p.evaluate(SK)
         ok(not s2['st'] and s2['b']=='今天先略過' and s2['routine']==s0['routine'],f'{W}: 取消略過 brings it back {s2}')
         p.evaluate(CLR5+";meta.state.care_routines=meta.state.care_routines.filter(r=>r.id!=='"+RID+"');saveGuest();render()")
+        # ---- Round 5 batch 3 (11/28): #4 supplies two-step delete, #17 5-second undo (local trial), #15 plain cloud delete errors, #22 lead days, #21 補登 prefill, #19 other pets line, #8 big text
+        p.evaluate(CLR5+";meta.tab='home';render()");p.wait_for_timeout(200)
+        p.evaluate("""(()=>{const x=currentPet(),t=localDate();x.profile_details={...(x.profile_details||{}),supplies:[...((x.profile_details||{}).supplies||[]).filter(s=>s.id!=='r5b3-sup'),{id:'r5b3-sup',name:'假資料乾飼料',kind:'food',opened_on:t,days:30,history:[]}]};saveGuest();handleAction('supplyDelete','r5b3-sup')})()""");p.wait_for_timeout(500)
+        dlg=[]
+        def _dlg(d): dlg.append(d.message);d.dismiss()
+        p.on('dialog',_dlg)
+        ok(p.evaluate("!!document.querySelector('.modal form[data-form=supply]')"),f'{W}: the old supply delete call opens the edit sheet (no system confirm)')
+        sel='.modal [data-action=r21SupDel][data-id="r5b3-sup"]'
+        p.locator(sel).click();p.wait_for_timeout(250)
+        sa=p.evaluate("(()=>{const b=document.querySelector('"+sel+"');return b?{c:b.dataset.confirm,arm:b.classList.contains('pd-armed'),t:b.textContent,l:b.getAttribute('aria-label'),h:b.getBoundingClientRect().height,in:b.getBoundingClientRect().right<=innerWidth}:null})()")
+        ok(sa and sa['c']=='1' and sa['arm'] and '再按一次' in sa['t'] and sa['l']==sa['t'] and sa['h']>=43.5 and sa['in'] and not dlg,f'{W}: supply delete arms like the other deletes (red frame, label, 44px) {sa} {dlg}')
+        p.keyboard.press('Escape');p.wait_for_timeout(200)
+        ok(p.evaluate("(()=>{const b=document.querySelector('"+sel+"');return !!b&&b.dataset.confirm!=='1'&&b.textContent.trim()==='刪除這項用品'&&r21Live.confirm===''})()"),f'{W}: Esc puts the supply delete back and one more tap does not delete')
+        p.locator(sel).click();p.wait_for_timeout(200);p.locator(sel).click();p.wait_for_timeout(500)
+        gone=p.evaluate("[!supList().some(s=>s.id==='r5b3-sup'),!!document.querySelector('#pd-undo .pd-undo-btn'),document.getElementById('toast').textContent]")
+        ok(gone[0] and gone[1] and gone[2].startswith('已刪除') and not dlg,f'{W}: second tap deletes the supply and offers 復原 {gone} {dlg}')
+        ub=p.evaluate("(()=>{const r=document.querySelector('#pd-undo .pd-undo-btn').getBoundingClientRect();const b=document.querySelector('#pd-undo .pd-undo-btn'),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return [r.height>=44,r.left>=0&&r.right<=innerWidth,!b.closest('[inert]'),b.contains(e)]})()")
+        ok(all(ub),f'{W}: 復原 is a full-size, reachable button inside the screen (not under the sheet) {ub}')
+        p.wait_for_timeout(5200);ok(p.evaluate("!document.getElementById('pd-undo')&&!supList().some(s=>s.id==='r5b3-sup')"),f'{W}: the 復原 offer goes away after 5 seconds and the delete stays')
+        p.evaluate("(()=>{const x=currentPet();x.profile_details.supplies=[...(x.profile_details.supplies||[]),{id:'r5b3-sup',name:'假資料乾飼料',kind:'food',opened_on:localDate(),days:30,history:[]}];saveGuest();handleAction('supplyEdit','r5b3-sup')})()");p.wait_for_timeout(400)
+        p.locator(sel).click();p.wait_for_timeout(150);p.locator(sel).click();p.wait_for_timeout(400)
+        p.locator('#pd-undo .pd-undo-btn').click();p.wait_for_timeout(500)
+        ok(p.evaluate("supList().some(s=>s.id==='r5b3-sup')&&!document.getElementById('pd-undo')&&JSON.parse(localStorage.getItem(STORE_KEY)).state.pets.some(x=>(x.profile_details?.supplies||[]).some(s=>s.id==='r5b3-sup'))"),f'{W}: 復原 brings the supply back and saves it on the phone')
+        p.evaluate(CLR5+";handleAction('supplyEdit','r5b3-sup')");p.wait_for_timeout(400)
+        p.locator(sel).click();p.wait_for_timeout(150);p.locator(sel).click();p.wait_for_timeout(400)
+        p.evaluate("(()=>{const x=currentPet();x.profile_details={...x.profile_details,note_r5b3:'changed'};saveGuest()})()")
+        p.locator('#pd-undo .pd-undo-btn').click();p.wait_for_timeout(300)
+        ok(p.evaluate("!supList().some(s=>s.id==='r5b3-sup')&&/無法復原/.test(document.getElementById('toast').textContent)"),f'{W}: undo refuses when data changed after the delete')
+        p.evaluate("(()=>{const x=currentPet();delete x.profile_details.note_r5b3;saveGuest()})()")
+        # #17: cloud mode is never offered undo (needs server support)
+        ok(p.evaluate("(()=>{const m=meta.mode;meta.mode='cloud';const r=PD_UNDO_ACTS.has('recordDelete')&&(meta.mode==='guest');meta.mode=m;return r===false})()"),f'{W}: undo only runs in the local trial')
+        # #15
+        em=p.evaluate("['Failed to fetch','new row violates row-level security policy','JWT expired','裝置目前離線，雲端資料尚未儲存','boom'].map(pdDelErr)")
+        ok('連不上雲端' in em[0] and '權限' in em[1] and '登入已經過期' in em[2] and '沒有網路' in em[3] and '內容都還在' in em[4] and all('沒有' in x or '沒' in x for x in em) and not any(c in ''.join(em) for c in ('JWT','row-level','fetch')),f'{W}: cloud delete errors read in plain words {em}')
+        # #22
+        ex=p.evaluate("""(()=>{const t=localDate(),s=(id,d,r,rd)=>({id,name:'假'+id,kind:'food',opened_on:t,days:60,history:[],expires_on:addDays(t,d),remind:r,remind_days:rd});
+          return supReminders({id:'pd-r5b3',name:'假',profile_details:{supplies:[s('a',20,true,30),s('b',5,true,3),s('c',2,true,3),s('d',10,false,14)]}}).map(x=>x.id)})()""")
+        ok(ex==['c','a'],f'{W}: supply reminders follow each item’s own lead days (existing; locked) {ex}')
+        # #21
+        p.evaluate(CLR5+";(()=>{const x=currentPet();meta.state.walk_sessions=meta.state.walk_sessions.filter(r=>!String(r.id).startsWith('r5b3-'));const d=new Date(Date.now()-86400000);meta.state.walk_sessions.push({id:'r5b3-w1',pet_id:x.id,activity_type:'walk',entry_mode:'manual',started_at:new Date(d-3*86400000).toISOString(),ended_at:d.toISOString(),duration_seconds:15*60,note:''},{id:'r5b3-w2',pet_id:x.id,activity_type:'walk',entry_mode:'manual',started_at:d.toISOString(),ended_at:d.toISOString(),duration_seconds:35*60,note:''});saveGuest();handleAction('addActivity')})()");p.wait_for_timeout(400)
+        pf=p.evaluate("(()=>{const f=document.querySelector('.modal form[data-form=activityManual]');return f?[f.elements.activity_type.value,f.elements.minutes.value,f.querySelector('[data-pd-prefill]')?.textContent||'',sheetHasUnsavedChanges(f.closest('.modal'))]:null})()")
+        ok(pf and (pf[0]!='walk' or (pf[1]=='35' and '35 分鐘' in pf[2])) and pf[3] is False,f'{W}: 補登 starts from the last same-kind entry and is not marked as edited {pf}')
+        p.select_option('.modal [name=activity_type]','walk');p.wait_for_timeout(150)
+        ok(p.evaluate("document.querySelector('.modal [name=minutes]').value")=='35',f'{W}: picking 散步 fills its last 35 minutes')
+        other=p.evaluate("Object.keys(ACTIVITY).find(k=>k!=='walk'&&!meta.state.walk_sessions.some(r=>r.pet_id===currentPet().id&&activityOf(r)===k))")
+        if other:
+            p.select_option('.modal [name=activity_type]',other);p.wait_for_timeout(150)
+            ok(p.evaluate("[document.querySelector('.modal [name=minutes]').value,!document.querySelector('.modal [data-pd-prefill]')]")==['20',True],f'{W}: a kind with no history goes back to 20 minutes')
+        p.fill('.modal [name=minutes]','42');p.select_option('.modal [name=activity_type]','walk');p.wait_for_timeout(150)
+        ok(p.evaluate("document.querySelector('.modal [name=minutes]').value")=='42',f'{W}: minutes the owner typed are not overwritten')
+        p.evaluate(CLR5+";meta.state.walk_sessions=meta.state.walk_sessions.filter(r=>!String(r.id).startsWith('r5b3-'));saveGuest()")
+        # #19
+        p.evaluate(CLR5+";meta.tab='home';render()");p.wait_for_timeout(400)
+        np=p.evaluate("meta.state.pets.filter(x=>!isMemorialPet(x)).length")
+        oh=p.evaluate("(()=>{const w=document.querySelector('#screen [data-pd-others]');if(!w)return null;const bs=[...w.querySelectorAll('[data-action=pdOtherPet]')];return {n:bs.length,ids:bs.map(b=>b.dataset.id),cur:currentPet().id,h:Math.min(...bs.map(b=>b.getBoundingClientRect().height)),in:bs.every(b=>b.getBoundingClientRect().right<=innerWidth+0.5),after:w.previousElementSibling?.classList.contains('pet-overview')||false,t:w.textContent}})()")
+        if np>=2:
+            ok(oh and oh['n']==np-1 and oh['cur'] not in oh['ids'] and oh['h']>=44 and oh['in'] and '其他毛孩' in oh['t'] and ('待辦' in oh['t'] or '逾時' in oh['t'] or '都好了' in oh['t']),f'{W}: home has one line for the other pets {oh}')
+            cur=oh['cur'];p.locator('#screen [data-pd-others] [data-action=pdOtherPet]').first.click();p.wait_for_timeout(500)
+            ok(p.evaluate("currentPet().id")==oh['ids'][0] and p.evaluate("!!document.querySelector('#screen [data-pd-others] [data-action=pdOtherPet][data-id=\""+cur+"\"]')"),f'{W}: tapping it switches pet and the line now lists the previous one')
+            p.evaluate(f"changePet('{cur}')");p.wait_for_timeout(400)
+        ok(p.evaluate("(()=>{const ps=meta.state.pets,keep=ps.slice();meta.state.pets=[currentPet()];render();const none=!document.querySelector('#screen [data-pd-others]');meta.state.pets=keep;render();return none})()"),f'{W}: one pet shows no others line')
+        # #8: Safari text size 125% on a 390 phone is a 312-wide layout; Home cards must not cut text off
+        if W==390:
+            p.set_viewport_size({'width':312,'height':844});p.evaluate(CLR5+";meta.tab='home';render();document.getElementById('screen').scrollTop=0");p.wait_for_timeout(500)
+            cl=p.evaluate("""(()=>{const out=[];for(const e of document.querySelectorAll('#screen *')){if(!e.offsetParent||e.closest('.pd-ic,.pd-sr'))continue;const cs=getComputedStyle(e),r=e.getBoundingClientRect(),txt=(e.textContent||'').trim();
+             if(r.width>0&&r.right>innerWidth+1)out.push(['edge',String(e.className),txt.slice(0,20)]);
+             if(txt&&/hidden|clip/.test(cs.overflowX+cs.overflow)&&e.scrollWidth>e.clientWidth+1&&cs.textOverflow!=='ellipsis')out.push(['clip',String(e.className),txt.slice(0,20)])}
+             return {sw:document.getElementById('screen').scrollWidth,cw:document.getElementById('screen').clientWidth,out:out.slice(0,8)}})()""")
+            ok(cl['sw']<=cl['cw']+1 and not cl['out'],f'{W}: Home at 125% text (312 wide) cuts nothing off {cl}')
+            p.set_viewport_size({'width':W,'height':844});p.wait_for_timeout(300)
+        p.remove_listener('dialog',_dlg)
         # #25: five tabs × light/dark at this width — no sideways scroll, no control past the edge, screenshots kept for review
         shots=os.environ.get('PAWDAYS_SHOTS')
         for th in ('light','dark'):

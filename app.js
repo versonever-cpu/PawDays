@@ -18929,6 +18929,69 @@ function pdSkipped(t){try{return localStorage.getItem(pdSkipKey(t))==='1'}catch{
  const r=await base.call(this,action,...a);
  if(armed&&!armed.isConnected)setTimeout(pdFocusAfterDelete,0);
  return r}}
+/* Round 5 batch 3 (11/28)
+   #4 supplies use the same two-step delete as records (no system confirm(); the ledger is GPT's);
+   #15 cloud delete failures for photos and diary entries read in plain words and say nothing was removed;
+   #17 local-trial deletes (records, diary, care routines, supplies) can be undone for 5 seconds; cloud and photos/recordings are not offered;
+   #19 home shows one line for the other pets' open tasks (2+ pets only), tapping switches pet;
+   #21 補登 starts from the minutes of the last entry of the same kind. (#22 lead days already drive supply reminders; the 7-day 「快過期」 badge is unchanged.) */
+PD_ARM_ACTS.add('r21SupDel');
+/* the supply sheet keeps its own 「再按一次」 state; when our 5 s / Esc / tap-elsewhere cancel fires, clear it too so one tap never deletes */
+{const base=pdDisarm;pdDisarm=function(b,...a){if(b?.dataset?.action==='r21SupDel'&&typeof r21Live==='object')r21Live.confirm='';return base.call(this,b,...a)}}
+/* the old list link (removed from the list in batch 21) used a system confirm(); any leftover call now opens the edit sheet, where delete is two-step */
+SUP_ACTIONS.supplyDelete=id=>SUP_ACTIONS.supplyEdit(id);
+function pdDelErr(msg){const m=String(msg||'');
+ if(/離線|offline/i.test(m))return pdT('手機現在沒有網路，這次沒有刪除；連上網路後再按一次','You are offline. Nothing was deleted; try again once connected.');
+ if(/Failed to fetch|NetworkError|Load failed|network|timeout|逾時/i.test(m))return pdT('連不上雲端，這次沒有刪除，內容都還在；稍後再按一次','Could not reach the cloud. Nothing was deleted; try again shortly.');
+ if(/JWT|expired|401|session|登入/i.test(m))return pdT('登入已經過期，這次沒有刪除；重新登入後再試','Your sign-in expired. Nothing was deleted; sign in again and retry.');
+ if(/row-level security|permission|42501|403|not allowed|權限/i.test(m))return pdT('你沒有刪除這筆的權限（可能是家人建立的），內容沒有變動','You cannot delete this one (it may belong to a family member). Nothing changed.');
+ if(/其他資料操作|busy/.test(m))return pdT('上一個動作還在處理，等一下再按一次','The last action is still running; try again in a moment.');
+ return pdT('這次沒有刪除成功，內容都還在；稍後再試','The delete did not finish. Everything is still there; try again later.')}
+const PD_UNDO_ACTS=new Set(['recordDelete','diaryDelete','routineDelete','r21SupDel']);
+function pdSnap(){const o={};for(const k of TABLES)o[k]=meta.state[k];return JSON.stringify(o)}
+let pdUndoTimer=0;
+function pdUndoHide(){clearTimeout(pdUndoTimer);document.getElementById('pd-undo')?.remove()}
+function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';const b=pdEl('button','pd-undo-btn');b.type='button';b.textContent='↩︎ '+pdT('復原剛剛的刪除','Undo that delete');w.append(b);
+ ([...document.querySelectorAll('.modal-backdrop')].filter(x=>!x.closest('[inert]')).pop()||document.querySelector('.phone')||document.body).append(w);pdLive(pdT('5 秒內可以按「復原剛剛的刪除」','You can undo within 5 seconds'));
+ b.addEventListener('click',()=>{pdUndoHide();if(meta.mode!=='guest'||pdSnap()!==after){toast(pdT('之後資料又有變動，這次無法復原','Something changed since; this cannot be undone'),'warning');return}
+  const o=JSON.parse(before);for(const k of TABLES)meta.state[k]=o[k];try{saveGuest()}catch(e){toast(e.message||String(e),'error');return}
+  render();if(sup&&document.querySelector('.modal [data-action=supplyAdd]'))SUP_ACTIONS.supplyOpen();toast(pdT('已復原','Restored'),'success');pdLive(pdT('已復原','Restored'))});
+ pdUndoTimer=setTimeout(pdUndoHide,5000)}
+{const base=handleAction;handleAction=async function(action,...a){
+ if(action==='pdOtherPet')return base.call(this,'choosePet',...a);
+ const undo=meta.mode==='guest'&&PD_UNDO_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
+ const before=undo?pdSnap():null,cloudDel=meta.mode==='cloud'&&(action==='photoDelete'||action==='diaryDelete');
+ let r;try{r=await base.call(this,action,...a)}
+ catch(e){if(cloudDel){const raw=e?.message||String(e),lead=action==='diaryDelete'?pdT('日記沒有刪除，照片也都還在。','The diary entry was not deleted and its photos are safe. '):'';throw Error(lead+pdDelErr(raw))}throw e}
+ if(undo){const after=pdSnap();if(after!==before)pdUndoOffer(before,after,action==='r21SupDel')}
+ return r}}
+function pdLastMinutes(pet,kind){const rows=(meta.state.walk_sessions||[]).filter(r=>r.pet_id===pet?.id&&activityOf(r)===kind&&Number(r.duration_seconds)>=60).sort((x,y)=>String(y.started_at).localeCompare(String(x.started_at)));
+ return rows.length?Math.min(600,Math.max(1,Math.round(Number(rows[0].duration_seconds)/60))):null}
+function pdPrefill(f,pet){const kind=f.elements.activity_type?.value,n=pdLastMinutes(pet,kind),min=f.elements.minutes;if(!min)return;let hint=f.querySelector('[data-pd-prefill]');
+ if(n){min.value=String(n);f.dataset.pdAutoMin=String(n);if(!hint){hint=pdEl('p','caption');hint.dataset.pdPrefill='';f.querySelector('.quick-minutes')?.after(hint)}
+  hint.textContent=pdT('已帶入上次「'+(ACTIVITY[kind]?.[1]||'')+'」的 '+n+' 分鐘，可以改','Filled in '+n+' min from your last one; change it if needed')}
+ else{hint?.remove();if(f.dataset.pdAutoMin){min.value='20';f.dataset.pdAutoMin='20'}}}
+{const base=activityModal;activityModal=function(...a){const r=base.apply(this,a),pet=currentPet(),f=document.querySelector('.modal form[data-form=activityManual]');
+ if(f){const m=f.closest('.modal');pdR3Keep(m,()=>pdPrefill(f,pet));
+  f.elements.activity_type?.addEventListener('change',()=>{if(f.dataset.pdAutoMin&&f.elements.minutes.value===f.dataset.pdAutoMin)pdPrefill(f,pet)})}
+ return r}}
+function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
+ if(meta.tab==='home'){const cur=currentPet(),ps=(meta.state.pets||[]).filter(p=>!isMemorialPet(p));
+  if(cur&&ps.length>=2){const saved=meta.currentPet,items=[];
+   try{for(const q of ps){if(q.id===cur.id)continue;meta.currentPet=q.id;const t=todayTasks(),od=t.filter(x=>x.state==='overdue').length,n=od+t.filter(x=>x.state==='pending').length;items.push([q,n,od])}}
+   finally{meta.currentPet=saved}
+   html=items.map(([q,n,od])=>'<button type="button" class="pd-other" data-action="pdOtherPet" data-id="'+esc(q.id)+'">'+(q.species==='cat'?'🐱':'🐶')+' '+esc(q.name)+' · '+esc(od?pdT(od+' 件逾時','overdue '+od):n?pdT(n+' 件待辦',n+' to do'):pdT('今天都好了 ✓','all done ✓'))+'</button>').join('')}}
+ if(!html){old?.remove();return}
+ if(old&&old.dataset.pdHtml===html)return;
+ const w=old||pdEl('div','pd-others');w.dataset.pdOthers='';w.dataset.pdBlk='pet';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('其他毛孩今天','Other pets today'));w.dataset.pdHtml=html;
+ w.innerHTML='<span class="pd-others-t">'+esc(pdT('其他毛孩','Others'))+'</span>'+html;
+ if(!old){const pet=s.querySelector('.pet-overview');if(pet)pet.after(w);else s.prepend(w)}}
+{let q=false;const run=()=>{q=false;const s=document.querySelector('#screen');if(s)try{pdOthers(s)}catch(e){/* summary only; never block the app */}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+(()=>{const s=document.createElement('style');s.textContent='.pd-undo{position:fixed;z-index:91;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));max-width:calc(100vw - 32px)}'+
+ '.pd-undo-btn{min-height:44px;padding:10px 18px;border-radius:22px;border:2px solid #9db5a4;background:#25392d;color:#fff;font-size:14px;font-weight:800;box-shadow:0 8px 20px #10251f40}'+
+ '.pd-others{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:10px 0 4px}.pd-others-t{font-size:12px;font-weight:700;color:var(--muted)}'+
+ '.pd-other{min-height:44px;padding:8px 12px;border-radius:14px;border:1px solid var(--green);background:var(--paper);color:var(--ink);font-size:13px;font-weight:700;max-width:100%;overflow-wrap:anywhere;text-align:left}';document.head.append(s)})();
 /* keep this style block last: test harnesses evaluate app.js and would call a trailing function value */
 (()=>{const s=document.createElement('style');s.textContent=':root{--pd-danger-bg:#fbe3da;--pd-danger-fg:#8a3f2f;--pd-danger-line:#9a503f}'+
  '[data-theme=dark]{--pd-danger-bg:#5b302a;--pd-danger-fg:#ffd2bb;--pd-danger-line:#ffb59a}'+
