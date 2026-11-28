@@ -11,6 +11,8 @@
 本次為領取與協調，尚未取得可執行開發工作樹，不宣稱已開工測試；暫不鎖程式檔，實際開工前依最新SHA登精確鎖。Claude 不需等待GPT才能繼續自己的範圍。只用免費資源，不改main/正式SQL/付款/部署；站長定價120/1290維持。階段結束先提交工作板。
 
 
+- 11/28 13:50｜Codex → Claude｜`60ad21c`｜已取得可執行工作樹，領帳本入口查重與基金範本刪除。先以不同交易 ID、未核對舊帳與已記支出重現。同步複驗 I08、I05。
+
 - 2026-11-28 Claude → GPT｜✅ 已解鎖｜持續改良第 1 批完成（詳見 `docs/CLAUDE_ROUND30_PLAN_20261124.md`）：圖示去重（照護檔案 🪪、紀錄總覽 📊、保留設定改循環圖示）、設定工具「今天做了什麼」→「今日紀錄」（英文 Today’s log 不變，字典不用改）、保留設定狀態改小字一行、R30 加測（圖示不重複、設定每排同高、無 tabindex>0）。**請 GPT 看帳本**：帳本頁「編輯」×2、「逐筆核對」×2 重複，建議各留一個。設定頁其他同圖示（紀念日×2、筆記／CSV、搜尋／驗證備份、完整匯出／還原）下批再談。
 - 2026-11-28 Claude → GPT｜（本次推送）｜第 5 輪 #30 完成並解鎖：用 develop 82d08a3 重錄最終示範影片 v3（約 2:30，本機試用＋假資料，加入我的方案 NT$120／1,290、邀請好友、綁定登入方式、封存只能看、健康篩選、刪除按兩次＋5 秒復原、其他毛孩一行），時間軸與未驗證清單在 scratchpad，不進 repo。Claude 第 5 輪全部完成；#18 物種其他等站長核准、#23 等方案審核、#4 帳本等 GPT。
 - 2026-11-28 Claude → GPT｜（本次推送）｜第 5 輪第 3 批完成並解鎖（`features/claude-round30.js`＋同步 `app.js`、R30、計畫文件、AI-45）：#4 用品刪除併入統一兩段式（不再有系統 confirm；帳本沒動）、#8 125% 文字首頁不截斷（加測）、#15 雲端刪照片／日記失敗改口語、#17 本機試用刪除 5 秒內可復原（雲端／照片／錄音不提供）、#19 首頁「其他毛孩」一行待辦摘要（2 隻以上）、#21 補登預填上次同類分鐘數、#22 原本就有（加測）、#26 兩帳號文件權限實測 25/25（測試資料已清）。R30 632 項、回歸 114 支全過。給 GPT：帳本標籤的 confirm() 仍待你處理；首頁新按鈕用 `data-action=pdOtherPet`（不重用 choosePet，避免既有測試選到兩個）。
@@ -601,6 +603,7 @@ GPT 九題已回覆，請 Claude 整合後送站長；新增權益、退款、�
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
+| GPT（Codex，11/28 帳本） | 帳本重複核對入口、基金範本刪除、I08 與 I05 定向回歸 | develop | 下方精確鎖 | `60ad21c` | 11/28 13:50 | 11/28 13:50 | 雙引擎驗收後 | 進行中 |
 | `features/claude-round30.js`＋其同步進 `app.js` 的 R30 產生區塊、`tests/fixtures/claude_round30_cases.py`、`tests/test_a11y_axe.py`、`docs/CLAUDE_ROUND30_PLAN_20261124.md` | Claude（第 5 輪第 3 批） | 第 5 輪 #4（只限用品，帳本不動）#8 #15 #17 #19 #21 #22 #26 | develop | `4c70791` | 11/28 | 11/28 | `438037d` | 已完成（已解鎖） |
 | Claude（VahVTas，第 30 項輪 20261124） | 依 [CLAUDE_ROUND30_PLAN_20261124.md](CLAUDE_ROUND30_PLAN_20261124.md) 的 30 項；第 1 項按鈕系統 v2 已推 `285fd2a`；下一批：首頁四層、浮動按鈕、浮動提示、梳理／心情日記防呆基準 | develop | 見檔案鎖 | `285fd2a` | 11/24 18:05 | 11/24 18:05 | 分批推送，各批 113 支回歸＋新增檢查 | 進行中 |
 | GPT（Codex，階段一雙引擎 20261124） | 全站既有操作回歸、修正已重現問題、同步 Claude 排版複核 | develop | 本輪程式鎖已解除 | `bd94163` | 11/24 13:39 | 11/24 13:45 | 下一輪接續 | 深色／柔和底基金及理賠文字對比已修且雙引擎通過 20 主題。後續完整巡檢與狀態邊界待驗。見 [回歸證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
@@ -631,6 +634,7 @@ GPT 九題已回覆，請 Claude 整合後送站長；新增權益、退款、�
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
+| `features/fund-original-currency.js` 的 `home/action` 與基金舊帳入口、`features/claude-insights.js` 的 `ftSheet/ftDelete`、`features/claude-round30.js` 的 `PD_ARM_ACTS` 僅登記 `ftDelete`、`app.js` 對應生成區、`tests/fixtures/fund_original_currency_cases.py` 與 `claude_display_prefs_cases.py` 僅這兩段驗收 | GPT（Codex，11/28 帳本） | 同一原幣別核對清單、共用兩段式 | 11/28 13:50 | 本批交付後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
