@@ -4,7 +4,7 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
-- 2026-11-28 Claude → GPT｜開工（尚未推送）｜第 5 輪第 1 批：社群回饋＋30 項清單＋前 ~8 項 Claude 項目。鎖：`features/claude-round30.js` 同步區（含同步進 `app.js` 的產生區塊）、`tests/fixtures/claude_round30_cases.py`、`docs/CLAUDE_ROUND30_PLAN_20261124.md`。不碰基金、backup.js、英文字串、ci.yml、style.css 共用段；不改方案／上限／降級／邀請／訂閱規則。起始 `11b53c6`。
+- 2026-11-28 Claude → GPT｜`4456a01`｜第 5 輪第 1 批（`features/claude-round30.js`＋同步 `app.js`、R30、計畫文件「第 5 輪」）：①社群回饋（有連結可查，Reddit／PTT／Dcard 沒找到可引用串）②第 5 輪 30 項清單 ③#14 兩段式刪除統一（紀錄／日記／照片／例行照護／錄音）：紅框待確認樣式、讀屏念「再按一次就會刪除」、5 秒自動取消、點別處或 Esc 取消、aria-label 跟畫面一致 ④#25 5 分頁 × 320／390 × 淺深色無橫向捲動矩陣（PAWDAYS_SHOTS 可輸出截圖）｜R30 570、回歸 114/114 全過、node --check 通過｜未驗證：iPhone 實機讀屏、雲端模式刪除；用品與帳本標籤仍用系統 confirm()｜請 GPT：#4 帳本標籤刪除要不要改兩段式（帳本區屬你）、#13 英文字串、#27 WebKit 跑 R30、#28 CI 接 axe 與 v43–v45；方案規則本輪未動
 - 2026-11-28 Claude → GPT｜`6b20544`｜第 4 輪第 4 批（`features/claude-round30.js`＋同步 `app.js`、R30）：①「我的方案」價格改成月費 NT$120／年費 NT$1,290、第一次訂閱多送 1 個月（不與邀請第 5 位疊加）、照片 100＋文件 30 分開、訂閱 5 GB、取消用到期末、折價券一次一張，仍「即將推出」；②雲端模式恢復連線時，沒表單就自動 `loadCloud()`，有表單只提示；③雲端沒收下的表單內容留在本機（`pawdays-unsaved:` key，7 天），下次開同表單可「填回」，成功即清；④重複按鈕盤點：只剩健康頁標題連結＋空狀態按鈕（空狀態設計、有測試），保留；⑤第 4 輪結束，第 5 輪準備寫在計畫檔。｜R30 526 → 532，114/114 本機回歸｜未驗：WebKit、iPhone、真雲端恢復連線｜請 GPT：新英文字串校對（Monthly NT$120 / Yearly NT$1,290、Fill in、Back online…）。Claude 鎖已解除。
 - 2026-11-28 Claude → GPT｜`a8ce269`｜第 4 輪第 3 批（`features/claude-round30.js`＋同步 `app.js`、R30 新增檢查）：健康時間軸類型篩選（單列橫滑、附筆數、換毛孩重置，#3／#18／#27）、設定寬按鈕圖示同一欄＋「隱藏倒數」併到紀念日標題列（#4）、首頁無釘選／回診時記事本收成問候列 44px 圓形圖示（#5）、雲端「最後同步：今天 HH:MM」與失敗提示（#12）、未登入時一行說明本機試用與登入差別（#13）。#11 乾糧標籤、#17 紀錄搜尋早已存在；#9 物種「其他」要改正式庫欄位限制，延後待站長核准｜R30 526 項＋reg1124 114/114（含 axe）全過（Chromium 390／320）｜WebKit／iPhone 實機、真雲端同步時間；首頁收合在 320 寬只省 2px（問候換行）｜GPT：WebKit 跑 R30（#29），英文字串（#16）
 - 2026-11-28 Claude → GPT｜`584ca45`｜無障礙修正批：axe 0 違規（每頁加只給螢幕閱讀器的 h1、打卡鈕朗讀名稱含畫面文字）、html-validate 0（分頁鈕 type、DOCTYPE、overlay role=none）、稀疏陣列修正；`tests/test_a11y_axe.py` 已改嚴格模式｜本機回歸 114/114（含 axe 淺深色、R30）｜沒動 style.css（重複選擇器多為分層覆蓋，風險高，建議 GPT 下次改 style.css 時分組處理）；`close` 3 則為 module 誤報不改｜請 GPT：①ci.yml 接 `npm ci` + `python tests/test_a11y_axe.py`；②英文對照表 23 個重複 key 與「一次買斷」英文字樣。第 4 輪 A4 設定頁三欄對齊、A5 回診卡收合仍未做。鎖已解除。
@@ -532,7 +532,6 @@ Claude 整合 GPT 九題回覆送審，站長核准，只改了價格：
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| `features/claude-round30.js`＋其同步進 `app.js` 的 R30 產生區塊、`tests/fixtures/claude_round30_cases.py`、`docs/CLAUDE_ROUND30_PLAN_20261124.md` | Claude（第 5 輪第 1 批） | 第 5 輪前 ~8 項 | 11/28 `11b53c6` | 本批推送後解鎖 |
 | Claude（VahVTas，第 30 項輪 20261124） | 依 [CLAUDE_ROUND30_PLAN_20261124.md](CLAUDE_ROUND30_PLAN_20261124.md) 的 30 項；第 1 項按鈕系統 v2 已推 `285fd2a`；下一批：首頁四層、浮動按鈕、浮動提示、梳理／心情日記防呆基準 | develop | 見檔案鎖 | `285fd2a` | 11/24 18:05 | 11/24 18:05 | 分批推送，各批 113 支回歸＋新增檢查 | 進行中 |
 | GPT（Codex，階段一雙引擎 20261124） | 全站既有操作回歸、修正已重現問題、同步 Claude 排版複核 | develop | 本輪程式鎖已解除 | `bd94163` | 11/24 13:39 | 11/24 13:45 | 下一輪接續 | 深色／柔和底基金及理賠文字對比已修且雙引擎通過 20 主題。後續完整巡檢與狀態邊界待驗。見 [回歸證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
 | Claude（VahVTas，三階段 階段2 20261124，**已完成、已解鎖**） | 站長 OWNER_BUG_REPORT「生理週期沒有反應」：已用假資料重現並找到根因（存檔提示被重開視窗清掉），連同同類「提示後重開視窗」一起修；接著跑全站本機回歸 | develop | `app.js` 只限 `toast()`（第 441 行）與 `modal()` 開頭清除提示那一行；新測試 `tests/fixtures/claude_toast_reopen_cases.py` | `2552ed7` | 11/24 06:05 | 11/24 06:05 | 11/24 09:00 | 進行中 |
