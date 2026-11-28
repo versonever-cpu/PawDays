@@ -1,6 +1,6 @@
 """axe-core accessibility scan (guest mode, fake data). Fails on any violation (baseline 0 since 11/28);
 set A11Y_REPORT_ONLY=1 to only write the report. A11Y_SHOTS=<dir> saves one screenshot per tab/theme.
-Scans the 5 tabs (首頁／健康／回憶·活動／基金／設定) at 390px in light and dark.
+Scans the 5 tabs (首頁／健康／回憶·活動／基金／設定) plus an armed delete (待確認刪除) at 390px in light and dark.
 Needs: npm install (axe-core in node_modules), Python Playwright + Chromium.
 Running: python tests/test_a11y_axe.py [out_dir]   (default out_dir: tests/a11y_report, git-ignored)"""
 from pathlib import Path
@@ -15,7 +15,7 @@ _src = (ROOT / 'tests' / 'sweep_all_buttons.py').read_text()
 _ns = {'__file__': str(ROOT / 'tests' / 'sweep_all_buttons.py')}
 exec(_src.split('SKIP_ACTIONS=')[0].split('with sync_playwright')[0], _ns)
 SEED = _ns['SEED']
-TABS = [('home', '首頁'), ('health', '健康'), ('diary', '回憶·活動'), ('fund', '基金'), ('settings', '設定')]
+TABS = [('home', '首頁'), ('health', '健康'), ('diary', '回憶·活動'), ('fund', '基金'), ('settings', '設定'), ('armed', '待確認刪除')]
 MOCK = """()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}});window.PAWDAYS_CONFIG={};window.open=()=>null}"""
 
 
@@ -23,6 +23,13 @@ def scan(page, tab):
     page.evaluate("""()=>{document.querySelectorAll('dialog').forEach(d=>{try{d.close()}catch{}d.remove()});document.querySelectorAll('.modal').forEach(m=>m.remove())}""")
     if tab == 'settings':
         page.locator('#account-btn').click()
+    elif tab == 'armed':  # 11/28: a record sheet with its delete button armed (待確認刪除)
+        page.evaluate("()=>{meta.tab='health';render();const h=owned('health_records')[0];handleAction('editHealth',h.id)}")
+        page.wait_for_timeout(300)
+        page.locator('.modal [data-action=recordDelete]').click()
+        page.wait_for_timeout(300)
+        if not page.locator('.modal .pd-armed').count():
+            raise RuntimeError('delete button did not arm')
     else:
         page.locator(f'.tabbar [data-tab={tab}]').first.click()
     page.wait_for_timeout(250)
@@ -74,7 +81,7 @@ def main():
             for n in v['nodes']:
                 if n not in e['examples'] and len(e['examples']) < 5: e['examples'].append(n)
     order = {'critical': 0, 'serious': 1, 'moderate': 2, 'minor': 3}
-    lines = ['# axe-core 無障礙掃描（只出報告，不擋 CI）', '', '390 寬、訪客模式假資料，5 個分頁 × 淺色／深色。', '',
+    lines = ['# axe-core 無障礙掃描（只出報告，不擋 CI）', '', '390 寬、訪客模式假資料，5 個分頁＋待確認刪除 × 淺色／深色。', '',
              f"共 {len(rules)} 條規則、{sum(e['total'] for e in rules.values())} 個節點違規。", '',
              '| 規則 | 嚴重度 | 節點數 | 出現位置 | 說明 |', '|---|---|---|---|---|']
     for k, e in sorted(rules.items(), key=lambda kv: (order.get(kv[1]['impact'], 9), -kv[1]['total'])):

@@ -18904,4 +18904,35 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&pdArmBtn){pdDisar
  '[data-theme=dark] :is(.pd-armed,[data-action=memorialWordDelete][data-armed]){background:#5b302a!important;color:#ffd2bb!important;border-color:#ffb59a!important}'+
  '@media (prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.pd-armed,[data-action=memorialWordDelete][data-armed]){background:#5b302a!important;color:#ffd2bb!important;border-color:#ffb59a!important}}'+
  '@media (prefers-reduced-motion:no-preference){.pd-armed{animation:pdArm .25s ease-out}}@keyframes pdArm{from{transform:scale(.97)}to{transform:none}}';document.head.append(s)})();
+/* Round 5 batch 2 (11/28)
+   #3 delete toasts all read 「已刪除…」; #7 danger colours are CSS variables (same look);
+   #14 after a confirmed delete, focus lands on the sheet title or page heading instead of nowhere;
+   #20 care routines in today's list can be 「今天先略過」 on this phone only — the routine itself is never changed. */
+{const base=toast;toast=function(msg,...a){if(typeof msg==='string')msg=msg.replace(/^日記已刪除/,'已刪除日記').replace(/^照片已刪除/,'已刪除照片').replace(/^錄音已刪除/,'已刪除錄音');return base.call(this,msg,...a)}}
+function pdFocusAfterDelete(){const a=document.activeElement;if(a&&a!==document.body&&a.isConnected&&a.offsetParent)return;
+ const t=document.querySelector('.modal .modal-top h3')||document.getElementById('pd-page-h1');if(!t)return;if(!t.hasAttribute('tabindex'))t.setAttribute('tabindex','-1');try{t.focus({preventScroll:true})}catch{}}
+function pdSkipKey(t){return 'pawdays-skip:'+JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id||null,t.recordId,t.slot??null,localDate()])}
+function pdSkipped(t){try{return localStorage.getItem(pdSkipKey(t))==='1'}catch{return false}}
+{const base=todayTasks;todayTasks=function(...a){const tasks=base.apply(this,a),order={overdue:0,pending:1,skipped:2,done:3};
+ for(const t of tasks)if(t.id.startsWith('routine:')&&t.state!=='done'&&pdSkipped(t)){t.state='skipped';t.pdSkip=true}
+ return tasks.sort((x,y)=>order[x.state]-order[y.state]||x.sort.localeCompare(y.sort)||x.id.localeCompare(y.id))}}
+{const base=todayTaskEntry;todayTaskEntry=function(t,...a){const html=base.call(this,t,...a);if(!t.id.startsWith('routine:')||t.state==='done')return html;
+ const on=t.state==='skipped',btn='<button type="button" class="mini-button secondary pd-skip" data-action="pdRoutineSkip" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot??'')+'" aria-pressed="'+on+'" aria-label="'+esc(t.label+(on?' 取消今天略過':' 今天先略過'))+'">'+(on?'取消略過':'今天先略過')+'</button>';
+ return html.replace(/<\/div>$/,btn+'</div>')}}
+{const base=handleAction;handleAction=async function(action,...a){
+ if(action==='pdRoutineSkip'){const id=a[0],slotRaw=a[1]==null?'':String(a[1]);if(!id)return;const b=document.activeElement,t={recordId:id,slot:slotRaw===''?null:Number(slotRaw)},k=pdSkipKey(t);
+  let on=false;try{on=localStorage.getItem(k)==='1';on?localStorage.removeItem(k):localStorage.setItem(k,'1')}catch{toast('這台手機無法記住略過狀態');return}
+  const inSheet=Boolean(b.closest?.('.modal'));render();if(inSheet&&document.querySelector('.modal .all-tasks'))refreshTodayTasksModal();
+  const msg=on?'已取消略過':'今天先略過，明天照常提醒';toast(msg);pdLive(msg);
+  const sel='[data-action=pdRoutineSkip][data-id="'+CSS.escape(id)+'"][data-slot="'+CSS.escape(slotRaw||'')+'"]',nb=(inSheet?document.querySelector('.modal '+sel):null)||document.querySelector(sel);if(nb)nb.focus({preventScroll:true});else pdFocusAfterDelete();return}
+ const armed=PD_ARM_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
+ const r=await base.call(this,action,...a);
+ if(armed&&!armed.isConnected)setTimeout(pdFocusAfterDelete,0);
+ return r}}
+/* keep this style block last: test harnesses evaluate app.js and would call a trailing function value */
+(()=>{const s=document.createElement('style');s.textContent=':root{--pd-danger-bg:#fbe3da;--pd-danger-fg:#8a3f2f;--pd-danger-line:#9a503f}'+
+ '[data-theme=dark]{--pd-danger-bg:#5b302a;--pd-danger-fg:#ffd2bb;--pd-danger-line:#ffb59a}'+
+ '@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--pd-danger-bg:#5b302a;--pd-danger-fg:#ffd2bb;--pd-danger-line:#ffb59a}}'+
+ ':is(.pd-armed,[data-action=memorialWordDelete][data-armed]),[data-theme=dark] :is(.pd-armed,[data-action=memorialWordDelete][data-armed]),:root:not([data-theme=light]) :is(.pd-armed,[data-action=memorialWordDelete][data-armed]){background:var(--pd-danger-bg)!important;color:var(--pd-danger-fg)!important;border-color:var(--pd-danger-line)!important}'+
+ '.pd-skip{min-height:44px;margin-top:6px}';document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 30 */

@@ -817,6 +817,41 @@ with sync_playwright() as pw:
         p.locator('.modal [data-action=recordDelete]').click();p.wait_for_timeout(200);p.locator('.modal [data-action=recordDelete]').click();p.wait_for_timeout(600)
         ok(p.evaluate("meta.state.health_records.length")==n0-1 and not p.evaluate(f"meta.state.health_records.some(r=>r.id==='{hid}')"),f'{W}: two quick taps still delete the record')
         p.evaluate("document.documentElement.removeAttribute('data-theme')")
+        # ---- Round 5 batch 2 (11/28): #14 focus after delete, #3 delete wording, #7 danger variables, #5 anniversary title at 320, #6 keyboard save, #20 今天先略過
+        p.wait_for_timeout(100)
+        fo=p.evaluate("(()=>{const a=document.activeElement;return {id:a?.id||'',tag:a?.tagName||'',body:a===document.body}})()")
+        ok(not fo['body'] and fo['id']=='pd-page-h1',f'{W}: after a confirmed delete, focus moves to the page title instead of being lost {fo}')
+        tw=p.evaluate("(()=>{const out=[];for(const m of ['日記已刪除，可在 30 秒內復原','照片已刪除','錄音已刪除；開場設定尚未更新'])out.push((toast(m),document.getElementById('toast').textContent));return out})()")
+        ok(all(x.startswith('已刪除') for x in tw) and '已刪除日記' in tw[0] and '已刪除照片' in tw[1] and '已刪除錄音' in tw[2],f'{W}: delete messages all start with 已刪除 {tw}')
+        dv=p.evaluate("""(()=>{const r=document.documentElement,o=r.dataset.theme,g=()=>['--pd-danger-bg','--pd-danger-fg','--pd-danger-line'].map(k=>getComputedStyle(r).getPropertyValue(k).trim());r.dataset.theme='light';const L=g();r.dataset.theme='dark';const D=g();o==null?r.removeAttribute('data-theme'):r.dataset.theme=o;return {L,D}})()""")
+        ok(dv['L']==['#fbe3da','#8a3f2f','#9a503f'] and dv['D']==['#5b302a','#ffd2bb','#ffb59a'],f'{W}: danger colours live in shared variables, light and dark {dv}')
+        if W==320:
+            p.evaluate(CLR5+";handleAction('account')");p.wait_for_timeout(600)
+            an=p.evaluate("""(()=>{const h=document.querySelector('.modal h3[data-pd-anniv-head]'),l=document.querySelector('.modal [data-action=anniversaryToggle]');if(!h||!l)return null;h.scrollIntoView({block:'center'});const a=h.getBoundingClientRect(),b=l.getBoundingClientRect(),lh=parseFloat(getComputedStyle(h).lineHeight)||a.height;
+              return {lines:Math.round(a.height/lh),mid:Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2),overlap:(()=>{const g=document.createRange();g.selectNodeContents(h);return g.getBoundingClientRect().right>b.left+1})(),lh:Math.round(b.height),scroll:document.documentElement.scrollWidth}})()""")
+            ok(an and an['lines']<=1 and an['mid']<=6 and not an['overlap'] and an['lh']>=44 and an['scroll']<=W,f'320: 紀念日與記事本 stays on one line with 隱藏倒數 centred beside it {an}')
+        for act in ('addDiary','quickWeight','addHealth','addRoutine','addMedication'):
+            p.evaluate(CLR5+f";meta.tab='home';render();handleAction('{act}')");p.wait_for_timeout(400)
+            p.set_viewport_size({'width':W,'height':400});p.wait_for_timeout(200)
+            p.locator('.modal form input[type=text], .modal form textarea, .modal form input[type=number], .modal form input:not([type])').first.focus();p.wait_for_timeout(300)
+            kv=p.evaluate("""(()=>{const m=document.querySelector('.modal');const b=m.querySelector('[data-pd-kb-save]')||[...m.querySelectorAll('.sheet-savebar button[type=submit],.med-save-actions button[type=submit],.sticky-save button[type=submit],.sheet-savebar button:not([type=button])')].find(x=>x.offsetParent);if(!b)return null;const r=b.getBoundingClientRect();return {t:b.textContent.trim().slice(0,12),top:Math.round(r.top),bottom:Math.round(r.bottom),ih:innerHeight,h:Math.round(r.height)}})()""")
+            ok(kv and kv['top']>=0 and kv['bottom']<=kv['ih']+1 and kv['h']>=44,f'{W} {act}: with the keyboard up, the save button is still on screen {kv}')
+            p.evaluate("document.activeElement?.blur()");p.set_viewport_size({'width':W,'height':844});p.wait_for_timeout(200)
+        RID='dddddddd-0000-4000-8000-0000000000aa'
+        p.evaluate(CLR5+";(()=>{const x=currentPet();meta.state.care_routines=meta.state.care_routines||[];if(!meta.state.care_routines.some(r=>r.id==='"+RID+"'))meta.state.care_routines.push({id:'"+RID+"',pet_id:x.id,kind:'custom',title:'刷牙（假）',repeat_every:1,repeat_unit:'day',repeat_times:1,anchor:'fixed',reminder_time:'00:01:00',next_due_on:localDate(),created_at:'2026-11-01T00:00:00Z'});saveGuest();meta.tab='home';render();handleAction('todayTasks')})()");p.wait_for_timeout(500)
+        SK="(()=>{const e=document.querySelector('.modal [data-task-id^=\"routine:"+RID+"\"]');if(!e)return null;const b=e.querySelector('[data-action=pdRoutineSkip]'),r=b?.getBoundingClientRect();return {st:e.classList.contains('skipped'),txt:e.innerText,b:b&&b.textContent.trim(),pressed:b?.getAttribute('aria-pressed'),h:r&&Math.round(r.height),inside:r&&r.right<=innerWidth,focus:document.activeElement?.dataset?.action||'',routine:JSON.stringify(routineRows().find(r=>r.id==='"+RID+"')),live:document.getElementById('pd-live')?.textContent||'',scroll:document.documentElement.scrollWidth}})()"
+        s0=p.evaluate(SK)
+        ok(s0 and not s0['st'] and s0['b']=='今天先略過' and s0['pressed']=='false' and s0['h']>=44 and s0['inside'] and s0['scroll']<=W,f'{W}: a due care routine offers 今天先略過 {s0}')
+        p.locator('.modal [data-action=pdRoutineSkip][data-id="'+RID+'"]').click();p.wait_for_timeout(500)
+        s1=p.evaluate(SK)
+        ok(s1['st'] and '已略過' in s1['txt'] and s1['b']=='取消略過' and s1['pressed']=='true' and s1['focus']=='pdRoutineSkip' and s1['routine']==s0['routine'] and '明天照常提醒' in s1['live'],f'{W}: 今天先略過 marks it skipped on this phone only and leaves the routine untouched {s1}')
+        hs=p.evaluate(CLR5+";meta.tab='home';render();(()=>{const b=document.querySelector('#screen [data-task-id^=\"routine:"+RID+"\"] [data-action=pdRoutineSkip]');return b?b.textContent.trim():''})()")
+        ok(hs in ('','取消略過'),f'{W}: the home list agrees it was skipped ({hs})')
+        p.evaluate("handleAction('todayTasks')");p.wait_for_timeout(400)
+        p.locator('.modal [data-action=pdRoutineSkip][data-id="'+RID+'"]').click();p.wait_for_timeout(500)
+        s2=p.evaluate(SK)
+        ok(not s2['st'] and s2['b']=='今天先略過' and s2['routine']==s0['routine'],f'{W}: 取消略過 brings it back {s2}')
+        p.evaluate(CLR5+";meta.state.care_routines=meta.state.care_routines.filter(r=>r.id!=='"+RID+"');saveGuest();render()")
         # #25: five tabs × light/dark at this width — no sideways scroll, no control past the edge, screenshots kept for review
         shots=os.environ.get('PAWDAYS_SHOTS')
         for th in ('light','dark'):
