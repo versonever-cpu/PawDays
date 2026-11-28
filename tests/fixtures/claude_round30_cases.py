@@ -964,6 +964,62 @@ with sync_playwright() as pw:
                 wo=p.evaluate("(()=>{const w=document.querySelector('#screen [data-pd-walk-obs]');if(!w)return null;const R=w.getBoundingClientRect(),c=[...w.children].map(e=>e.getBoundingClientRect());return {pad:[Math.round(c[0].left-R.left),Math.round(R.right-c[2].right)],row:Math.abs(c[1].top-c[2].top)<2,h:Math.min(c[1].height,c[2].height),inside:c.every(r=>r.left>=R.left&&r.right<=R.right+0.5),over:w.scrollWidth>w.clientWidth+1}})()")
                 ok(wo and wo['pad'][0]==wo['pad'][1] and wo['row'] and wo['h']>=44 and wo['inside'] and not wo['over'],f'{W} {th}: 順手記錄 strip is aligned {wo}')
             p.evaluate(f"(t=>t==null?document.documentElement.removeAttribute('data-theme'):document.documentElement.setAttribute('data-theme',t))({th0!r})".replace("None","null"))
+        # Demo V3 P0 (11/28): routine save bar, weight undo chip life, other-pets wording, archived pets out of batches, diary undo keeps its photo link
+        p.evaluate(CLR+";meta.tab='home';render()");p.wait_for_timeout(200)
+        p.evaluate("(()=>{if(meta.state.pets.filter(x=>!isMemorialPet(x)).length<2){meta.state.pets.push({...currentPet(),id:'p0-fake-2',name:'假阿黃',archived_at:null});saveGuest()}savePetGroups({groups:[],batches:[]});render()})()")
+        p.evaluate(CLR+";meta.tab='health';render();handleAction('addRoutine')");p.wait_for_timeout(500)
+        sb=p.evaluate("""(()=>{const f=document.querySelector('.modal form[data-form=routine]');const bar=f.querySelector('.sheet-savebar');const fs=f.querySelector('[data-pd-rmulti]');
+          const subs=[...bar.querySelectorAll('button[type=submit]')].map(b=>Math.round(b.getBoundingClientRect().height));const tops=[...bar.querySelectorAll('button[type=submit]')].map(b=>Math.round(b.getBoundingClientRect().top));
+          return {subs,tops,bar:Math.round(bar.getBoundingClientRect().height),multiInBar:!!(fs&&bar.contains(fs)),multiAbove:!!(fs&&(fs.compareDocumentPosition(bar)&4))}})()""")
+        ok(max(sb['subs'])<=56 and len(set(sb['tops']))==1 and sb['bar']<=80 and not sb['multiInBar'] and sb['multiAbove'],f'{W}: routine save bar stays two slim buttons in one row, the other-pets block sits above it {sb}')
+        # multi-pet routine: copy path puts the routine on both pets; cancelling the preview keeps only the current pet's
+        for mode in ('copy','cancel'):
+            p.evaluate(CLR+";meta.state.care_routines=meta.state.care_routines.filter(r=>r.title!=='P0 刷牙');saveGuest();meta.tab='health';render();handleAction('addRoutine')");p.wait_for_timeout(500)
+            p.locator('.modal [name=title]').fill('P0 刷牙');p.locator('.modal input[name=pd_rmulti]').first.check()
+            p.locator('.modal form[data-form=routine] button[type=submit]').first.click();p.wait_for_timeout(1000)
+            if mode=='copy':
+                p.locator('.modal [data-pd-act=routineCopyGo]').click();p.wait_for_timeout(800)
+            else:
+                p.evaluate("document.querySelector('.modal form[data-form=pdRoutineCopy]')?.closest('.modal')?.querySelector('[aria-label],.modal-close,button[data-close]')?.click()");p.wait_for_timeout(400)
+                p.evaluate(CLR)
+            owners=p.evaluate("meta.state.care_routines.filter(r=>r.title==='P0 刷牙').map(r=>r.pet_id)")
+            shown=[]
+            for pid in p.evaluate("meta.state.pets.filter(x=>!isMemorialPet(x)).map(x=>x.id)"):
+                p.evaluate(f"meta.currentPet='{pid}';meta.tab='health';render()");p.wait_for_timeout(250)
+                shown.append(p.evaluate("[...document.querySelectorAll('#screen *')].some(e=>e.children.length==0&&e.offsetParent&&/P0 刷牙/.test(e.textContent))"))
+            ok((len(owners)==2 and all(shown)) if mode=='copy' else (len(owners)==1 and shown.count(True)==1),f'{W}: multi-pet routine {mode}: stored for {len(owners)} pet(s) and each list shows its own {shown}')
+        p.evaluate(CLR+";meta.state.care_routines=meta.state.care_routines.filter(r=>r.title!=='P0 刷牙');saveGuest()")
+        # weight undo chip: shows after the save, goes 30 s later (the weight itself stays)
+        p.evaluate(CLR+";meta.currentPet=meta.state.pets.filter(x=>!isMemorialPet(x))[0].id;meta.tab='home';render();handleAction('quickWeight')");p.wait_for_timeout(400)
+        p.locator('.modal [name=weight_value]').fill('4.2');p.locator('.modal form[data-form=quickWeight] button[type=submit]').click();p.wait_for_timeout(700)
+        wid=p.evaluate("meta.quickWeightUndo?.row?.id")
+        ok(wid and p.locator('#screen .pd-snack [data-action=weightUndo]').count()==1,f'{W}: weight undo chip shows after saving')
+        p.evaluate("meta.tab='health';render()");p.wait_for_timeout(300)
+        ok(p.locator('#screen .pd-snack [data-action=weightUndo]').count()==1,f'{W}: the chip follows to the next tab only for a short time')
+        p.evaluate(f"PD_SNACK_SEEN.set('w:{wid}',Date.now()-31000);pdSnack()")
+        ok(p.locator('#screen [data-action=weightUndo]').count()==0 and p.evaluate("meta.quickWeightUndo")is None and p.evaluate(f"meta.state.health_records.some(r=>r.id==='{wid}')"),f'{W}: after 30 s the undo chip is gone and the weight stays')
+        # other-pets row wording; archived pets
+        p.evaluate(CLR+";meta.tab='home';render()");p.wait_for_timeout(500)
+        ot=p.evaluate("document.querySelector('[data-pd-others]')?.innerText||''")
+        ok(('今日待辦已完成' in ot or '今天沒有待辦' in ot or '件待辦' in ot or '逾時' in ot) and '都好了' not in ot,f'{W}: other-pets row says what is done, no 「都好了」 green wording {ot!r}')
+        p.evaluate("(()=>{const o=meta.state.pets.filter(x=>!isMemorialPet(x)).find(x=>x.id!==currentPet().id);o.archived_at=new Date().toISOString();saveGuest();render()})()");p.wait_for_timeout(500)
+        ok('已封存・只能看' in p.evaluate("document.querySelector('[data-pd-others]')?.innerText||''"),f'{W}: an archived pet shows 已封存・只能看 in the other-pets row')
+        p.evaluate(CLR+";meta.tab='health';render();handleAction('addRoutine')");p.wait_for_timeout(500)
+        ok(p.locator('.modal input[name=pd_rmulti]').count()==0 and p.locator('.modal [data-pd-rmulti]').count()==0,f'{W}: archived pets are not offered as 也幫其他毛孩建立 targets')
+        p.evaluate(CLR+";(()=>{const ps=meta.state.pets.filter(x=>!isMemorialPet(x));savePetGroups({groups:[{id:'g-p0',name:'P0 家族',members:ps.slice(0,2).map(x=>x.id)}],batches:[]});render()})()")
+        n0=p.evaluate("JSON.stringify(meta.state).length")
+        p.evaluate("handleAction('petGroupRecord','g-p0')");p.wait_for_timeout(400)
+        ok(p.locator('.modal').count()==0 and p.evaluate("JSON.stringify(meta.state).length")==n0 and '已封存' in p.evaluate("document.getElementById('toast').textContent"),f'{W}: a group with an archived member refuses group entries (nothing written)')
+        p.evaluate(CLR+";savePetGroups({groups:[],batches:[]});for(const x of meta.state.pets)x.archived_at=null;saveGuest();render()")
+        # diary delete + undo keeps the photo link, and the stored copy matches
+        p.evaluate("""(()=>{const pet=currentPet();meta.state.diary_entries.push({id:'p0-d',pet_id:pet.id,entry_date:localDate(),title:'P0 日記',body:'內容',mood:'happy',created_at:new Date().toISOString()});
+          meta.state.media_assets.push({id:'p0-m',pet_id:pet.id,diary_id:'p0-d',kind:'photo',path:'x',created_at:new Date().toISOString()});saveGuest();meta.tab='diary';render();handleAction('editDiary','p0-d')})()""");p.wait_for_timeout(400)
+        bt=p.locator('.modal [data-action=diaryDelete]').first;bt.click();p.wait_for_timeout(200);bt.click();p.wait_for_timeout(800)
+        ok(p.locator('#pd-undo .pd-undo-btn').count()==1 and p.evaluate("meta.state.media_assets.find(m=>m.id==='p0-m').diary_id")is None,f'{W}: diary deleted, its photo stays in the gallery and 復原 is offered')
+        p.locator('#pd-undo .pd-undo-btn').click();p.wait_for_timeout(500)
+        st=p.evaluate("(()=>{const o=JSON.parse(localStorage.getItem(STORE_KEY)).state;return [o.diary_entries.some(d=>d.id==='p0-d'),o.media_assets.find(m=>m.id==='p0-m')?.diary_id]})()")
+        ok(st==[True,'p0-d'] and p.evaluate("meta.state.diary_entries.some(d=>d.id==='p0-d')"),f'{W}: 復原 brings the diary and its photo link back, saved to the phone {st}')
+        p.evaluate(CLR+";meta.state.diary_entries=meta.state.diary_entries.filter(d=>d.id!=='p0-d');meta.state.media_assets=meta.state.media_assets.filter(m=>m.id!=='p0-m');saveGuest();meta.tab='home';render()")
         ctx.close()
     b.close()
 srv.shutdown()

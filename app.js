@@ -18100,7 +18100,7 @@ async function pdAct(a,id){
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-pd-act]');if(!b||b.disabled)return;e.preventDefault();
  try{await pdAct(b.dataset.pdAct,b.dataset.pdId||undefined)}catch(err){toast(String(err?.message||err),'error')}});
 /* floating save notice */
-const PD_SNACK_SEEN=new Map();let pdSnackT=0,pdSnackNew=0,pdDupText='';
+const PD_WEIGHT_UNDO_MS=30000;const PD_SNACK_SEEN=new Map();let pdSnackT=0,pdSnackNew=0,pdDupText='';
 /* the plain toast that says the same thing as a fresh save notice (「已記錄 1 項：喝水」) fades out; error and warning toasts always stay */
 function pdToastDedupe(){const tt=document.getElementById('toast');if(!tt)return;
  if(tt.classList.contains('pd-toast-dup')&&tt.textContent!==pdDupText)tt.classList.remove('pd-toast-dup');
@@ -18113,7 +18113,11 @@ function pdSnack(){const s=document.getElementById('screen');if(!s)return;pdToas
  if(box&&!notes.length&&!box.childElementCount){box.remove();box=null}if(!box){if(de.style.getPropertyValue('--pd-snack-h'))de.style.removeProperty('--pd-snack-h');return}
  for(const n of notes)box.append(n);if(box.nextElementSibling)s.append(box);
  const now=Date.now(),pref=Number((typeof r29Read==='function'&&r29Read().toastSec)||0),dur=(pref>0?pref:6)*1000;/* 提示訊息停留 (long = 6 s, custom 3–15 s) wins; 6 s otherwise */let next=Infinity;
- for(const n of box.children){const k=pdSnackKey(n);let t=PD_SNACK_SEEN.get(k);if(t==null){t=now;PD_SNACK_SEEN.set(k,t);pdSnackNew=now;pdToastDedupe()}const min=now-t>=dur;if(n.classList.contains('pd-snack-min')!==min)n.classList.toggle('pd-snack-min',min);if(!min)next=Math.min(next,t+dur-now)}
+ for(const n of [...box.children]){const k=pdSnackKey(n);let t=PD_SNACK_SEEN.get(k);if(t==null){t=now;PD_SNACK_SEEN.set(k,t);pdSnackNew=now;pdToastDedupe()}
+  /* V3-07: the weight undo chip no longer follows you from page to page for minutes — it goes 30 s after the save (the weight stays; it can still be deleted from 健康) */
+  if(k[0]==='w'&&now-t>=PD_WEIGHT_UNDO_MS){if(meta.quickWeightUndo?.row?.id===k.slice(2))meta.quickWeightUndo=null;PD_SNACK_SEEN.delete(k);n.remove();continue}
+  const min=now-t>=dur;if(n.classList.contains('pd-snack-min')!==min)n.classList.toggle('pd-snack-min',min);if(!min)next=Math.min(next,t+dur-now);if(k[0]==='w')next=Math.min(next,t+PD_WEIGHT_UNDO_MS-now)}
+ if(!box.childElementCount){box.remove();if(de.style.getPropertyValue('--pd-snack-h'))de.style.removeProperty('--pd-snack-h');return}
  const h=box.offsetHeight+'px';if(de.style.getPropertyValue('--pd-snack-h')!==h)de.style.setProperty('--pd-snack-h',h);
  if(next<Infinity){clearTimeout(pdSnackT);pdSnackT=setTimeout(pdSnack,next+30)}}
 /* 11 a sheet that opens already filled in (梳理, 心情) only asks 「放棄修改」 after a real change */
@@ -18476,12 +18480,12 @@ function pdVetDiff(m){const ta=m.querySelector('#care-handoff-text');if(!ta||!m.
   else if(ta.dataset.pdDiff&&v.includes(ta.dataset.pdDiff)){ta.value=v.replace(ta.dataset.pdDiff,ta.dataset.pdOrig||'');delete ta.dataset.pdDiff}
   ta.dispatchEvent(new Event('input',{bubbles:true}))})}
 /* 23: copy one care routine to other pets — preview first, completions are not copied, same-name routines are skipped */
-function pdCopyBtn(m){const f=m.querySelector('form[data-form=routine][data-id]');if(!f||f.querySelector('[data-pd-copy]'))return;const others=meta.state.pets.filter(x=>x.id!==currentPet()?.id&&!isMemorialPet(x));if(!others.length)return;
+function pdCopyBtn(m){const f=m.querySelector('form[data-form=routine][data-id]');if(!f||f.querySelector('[data-pd-copy]'))return;const others=meta.state.pets.filter(x=>x.id!==currentPet()?.id&&!isMemorialPet(x)&&!pdIsArchived(x));if(!others.length)return;
  const b=pdEl('button','mini-link pd-copy');b.type='button';b.dataset.pdAct='routineCopy';b.dataset.pdId=f.dataset.id;b.dataset.pdCopy='';b.textContent='⧉ '+pdT('複製到其他毛孩','Copy to another pet');
  const sub=f.querySelector('.sheet-actions,.two-buttons,button[type=submit]');(sub?.closest('.sheet-actions,.two-buttons')||sub)?.before(b)}
 function pdCopyKeys(r){const k=['schedule_anchor_on','kind','title','repeat_unit','repeat_every','anchor','next_due_on','repeat_times','end_on','reminder_time','paused','note'];const o={};for(const x of k)o[x]=r[x]??null;o.completion_log=null;o.last_done_on=null;o.paused=!!r.paused;o.note=r.note||'';o.reminder_time=r.reminder_time||'';return o}
 function pdRoutineCopy(id){const r=(meta.state.care_routines||[]).find(x=>x.id===id);if(!r)return;const from=currentPet();
- const others=meta.state.pets.filter(x=>x.id!==from?.id&&!isMemorialPet(x)),dup=p=>(meta.state.care_routines||[]).some(x=>x.pet_id===p.id&&!x.deleted_at&&x.kind===r.kind&&String(x.title).trim()===String(r.title).trim());
+ const others=meta.state.pets.filter(x=>x.id!==from?.id&&!isMemorialPet(x)&&!pdIsArchived(x)),dup=p=>(meta.state.care_routines||[]).some(x=>x.pet_id===p.id&&!x.deleted_at&&x.kind===r.kind&&String(x.title).trim()===String(r.title).trim());
  modal(pdT('複製到其他毛孩','Copy to another pet'),'<form data-form="pdRoutineCopy" data-pd-copy-id="'+esc(id)+'"><p class="caption">'+esc(pdT('會替勾選的毛孩各建立一筆相同設定的照護；完成紀錄不會複製，日期請再確認。','Each ticked pet gets the same schedule; past completions are not copied. Check the dates.'))+'</p>'+
   '<div class="pd-copy-preview" role="note"><strong>'+esc(r.title)+'</strong><span>'+esc(routineEveryText(r))+'</span><span>'+esc(pdT('下次 ','Next ')+mdText(r.next_due_on))+'</span></div>'+
   '<fieldset class="pd-copy-pets"><legend>'+esc(pdT('複製給','Copy to'))+'</legend>'+others.map(p=>'<label class="pd-copy-pet"><input type="checkbox" name="pd_pet" value="'+esc(p.id)+'"'+(dup(p)?' disabled':'')+'> <span>'+esc(p.name)+(dup(p)?'<small>'+esc(pdT('（已有同名照護，略過）','(already has it)'))+'</small>':'')+'</span></label>').join('')+'</fieldset>'+
@@ -18570,12 +18574,12 @@ function pdR3Keep(m,fn){const was=m._initial!==undefined&&m._initial===modalDraf
 /* 18: a new care routine can also be set up for other pets — after saving, the copy sheet opens with those pets ticked (preview first) */
 let PD_RMULTI=null;
 function pdR3Multi(m){const f=m.querySelector('form[data-form=routine]:not([data-id])');if(!f||f.querySelector('[data-pd-rmulti]'))return;
- const others=meta.state.pets.filter(x=>x.id!==currentPet()?.id&&!isMemorialPet(x));if(!others.length)return;
+ const others=meta.state.pets.filter(x=>x.id!==currentPet()?.id&&!isMemorialPet(x)&&!pdIsArchived(x));if(!others.length)return;
  const sub=f.querySelector('button[type=submit]');if(!sub)return;
  pdR3Keep(m,()=>{const fs=pdEl('fieldset','pd-copy-pets pd-rmulti');fs.dataset.pdRmulti='';
   fs.innerHTML='<legend>'+esc(pdT('也幫其他毛孩建立（可略過）','Also set up for (optional)'))+'</legend><p class="smallprint">'+esc(pdT('存好後會先列出預覽，確認才建立。','After saving you’ll see a preview before anything is created.'))+'</p>'+
    others.map(p=>'<label class="pd-copy-pet"><input type="checkbox" name="pd_rmulti" value="'+esc(p.id)+'"> <span>'+esc(p.name)+'</span></label>').join('');
-  (sub.closest('.sheet-actions,.two-buttons')||sub).before(fs)})}
+  (sub.closest('.sheet-savebar,.sheet-actions,.two-buttons')||sub).before(fs)})}
 document.addEventListener('submit',ev=>{const f=ev.target;if(!f?.matches?.('form[data-form=routine]:not([data-id])'))return;
  const ids=[...f.querySelectorAll('input[name=pd_rmulti]:checked')].map(c=>c.value);
  PD_RMULTI=ids.length?{ids,pet:currentPet()?.id,before:new Set((meta.state.care_routines||[]).map(r=>r.id)),at:Date.now()}:null},true);
@@ -18673,12 +18677,14 @@ function pdInviteSheet(){const e=pdEntitlement();
   '<p class="smallprint">'+esc(pdT('需要驗證 Email，每個 Email 只能領一次試用；好友要開始使用（新增毛孩並記錄 3 天）邀請才算成功。邀請碼只能用一次，30 天內有效；折扣券 90 天內有效、只能用一次。所有優惠都不能換成免費訂閱。','Email verification is required, and each email gets the trial once. An invite counts once your friend starts using PawDays (adds a pet and records on 3 days). Each code works once within 30 days; coupons last 90 days and work once. No reward turns into a free subscription.'))+'</p>')}
 /* 封存毛孩：畫面標示「已封存・只能看與匯出」，新增與編輯入口收起；匯出、看診摘要、搜尋照常 */
 const PD_ARCH_BLOCK=/^(add|edit|quick|log|walkToggle|walkSave|observationGroup|routine|med|weight|grooming|careAdd|petGroupRecord|fundExpense|fundDeposit|todayTasks|completeTask|toggleTask|doseTake)/;
+const PD_GROUP_WRITE=/^(petGroup(Record|Walk|Obs|Diary|Fund)|groupWalkStart)$/;
 function pdArchGuard(){const p=currentPet(),on=pdIsArchived(p),de=document.documentElement;if(on!==de.hasAttribute('data-pd-archived')){if(on)de.setAttribute('data-pd-archived','');else de.removeAttribute('data-pd-archived')}
  const s=document.getElementById('screen');if(!s)return;const old=s.querySelector(':scope>[data-pd-archived-note]');if(!on){old?.remove();return}if(old)return;
  const n=pdEl('div','pd-archived-note');n.dataset.pdArchivedNote='';n.dataset.pdBlk='top';n.setAttribute('role','status');
  n.innerHTML='<span>'+esc(pdT('已封存・只能看與匯出','Archived: view and export only'))+'</span><button type="button" class="mini-link" data-pd-act="planSheet">'+esc(pdT('我的方案','My plan'))+'</button>';s.prepend(n)}
 {const base=handleAction;handleAction=async function(action,...a){
  if(action==='premium')return pdPlanSheet();
+ if(PD_GROUP_WRITE.test(String(action))){const g=petGroup(a[0]);if(g&&groupPets(g).some(pdIsArchived)){toast(pdT('這個群組有已封存的毛孩，不能一起新增紀錄。請先把它移出群組。','This group has an archived pet, so group entries are off. Remove it from the group first.'),'warning');return}}
  if(typeof action==='string'&&PD_ARCH_BLOCK.test(action)&&pdIsArchived(currentPet())){toast(pdT('這隻毛孩已封存，只能看與匯出','This pet is archived: view and export only'));return}
  return base.call(this,action,...a)}}
 {const base=pdAct;pdAct=async function(a,id){
@@ -18994,9 +19000,9 @@ function pdPrefill(f,pet){const kind=f.elements.activity_type?.value,n=pdLastMin
 function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
  if(meta.tab==='home'){const cur=currentPet(),ps=(meta.state.pets||[]).filter(p=>!isMemorialPet(p));
   if(cur&&ps.length>=2){const saved=meta.currentPet,items=[];
-   try{for(const q of ps){if(q.id===cur.id)continue;meta.currentPet=q.id;const t=todayTasks(),od=t.filter(x=>x.state==='overdue').length,n=od+t.filter(x=>x.state==='pending').length;items.push([q,n,od])}}
+   try{for(const q of ps){if(q.id===cur.id)continue;meta.currentPet=q.id;const t=todayTasks(),od=t.filter(x=>x.state==='overdue').length,n=od+t.filter(x=>x.state==='pending').length;items.push([q,n,od,t.length])}}
    finally{meta.currentPet=saved}
-   html=items.map(([q,n,od])=>'<button type="button" class="pd-other" data-action="pdOtherPet" data-id="'+esc(q.id)+'">'+(q.species==='cat'?'🐱':'🐶')+' '+esc(q.name)+' · '+esc(od?pdT(od+' 件逾時','overdue '+od):n?pdT(n+' 件待辦',n+' to do'):pdT('今天都好了 ✓','all done ✓'))+'</button>').join('')}}
+   html=items.map(([q,n,od,all])=>'<button type="button" class="pd-other" data-action="pdOtherPet" data-id="'+esc(q.id)+'">'+(q.species==='cat'?'🐱':'🐶')+' '+esc(q.name)+' · '+esc(pdIsArchived(q)?pdT('已封存・只能看','archived · view only'):od?pdT(od+' 件逾時','overdue '+od):n?pdT(n+' 件待辦',n+' to do'):all?pdT('今日待辦已完成','today’s to-dos done'):pdT('今天沒有待辦','nothing due today'))+'</button>').join('')}}
  if(!html){old?.remove();return}
  if(old&&old.dataset.pdHtml===html)return;
  const w=old||pdEl('div','pd-others');w.dataset.pdOthers='';w.dataset.pdBlk='pet';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('其他毛孩今天','Other pets today'));w.dataset.pdHtml=html;
