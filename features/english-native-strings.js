@@ -1095,7 +1095,6 @@ const PAWDAYS_EN_STRINGS={
  "次數（可略過；選「沒有」會記為 0 次）":"Count (optional; “No” logs 0)",
  "共同日記：":"Group journal:",
  "共同支出：":"Shared expense:",
- "總金額 NT$":"Total NT$",
  "帳號已切換，請重新確認刪除":"The account changed. Confirm delete again.",
  "文件":"Documents",
  "健康與照護紀錄":"Health and care records",

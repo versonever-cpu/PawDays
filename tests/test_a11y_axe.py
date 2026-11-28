@@ -39,7 +39,8 @@ def scan(page, tab):
 
 def main():
     if not AXE.exists():
-        print('SKIP: node_modules/axe-core missing — run npm install'); return
+        raise SystemExit('FAIL: node_modules/axe-core missing. Run npm ci before testing.')
+    report_only = os.environ.get('A11Y_REPORT_ONLY') == '1'
     OUT.mkdir(parents=True, exist_ok=True)
     results = []
     with sync_playwright() as pw:
@@ -65,7 +66,7 @@ def main():
                         d = Path(os.environ['A11Y_SHOTS']); d.mkdir(parents=True, exist_ok=True)
                         page.screenshot(path=str(d / f'{tab}_{theme}.png'))
                     print(f'{label}/{theme}: bg={state["bg"]} theme={state["theme"]} modal={state["modal"]} h1={state["h1"]}')
-                except Exception as e:  # report-only: record and continue
+                except Exception as e:  # Record the failed scan and continue through the remaining views.
                     v = [{'id': 'scan-error', 'impact': 'n/a', 'help': str(e)[:200], 'url': '', 'nodes': [], 'count': 0}]
                 results.append({'tab': label, 'theme': theme, 'violations': v})
                 page.evaluate("(t)=>{document.documentElement.dataset.theme=t}", theme)
@@ -81,7 +82,8 @@ def main():
             for n in v['nodes']:
                 if n not in e['examples'] and len(e['examples']) < 5: e['examples'].append(n)
     order = {'critical': 0, 'serious': 1, 'moderate': 2, 'minor': 3}
-    lines = ['# axe-core 無障礙掃描（只出報告，不擋 CI）', '', '390 寬、訪客模式假資料，5 個分頁＋待確認刪除 × 淺色／深色。', '',
+    mode = '僅報告' if report_only else '驗收模式'
+    lines = [f'# axe-core 無障礙掃描（{mode}）', '', '390 寬、訪客模式假資料，5 個分頁＋待確認刪除 × 淺色／深色。', '',
              f"共 {len(rules)} 條規則、{sum(e['total'] for e in rules.values())} 個節點違規。", '',
              '| 規則 | 嚴重度 | 節點數 | 出現位置 | 說明 |', '|---|---|---|---|---|']
     for k, e in sorted(rules.items(), key=lambda kv: (order.get(kv[1]['impact'], 9), -kv[1]['total'])):
@@ -93,9 +95,9 @@ def main():
     (OUT / 'AXE_REPORT.md').write_text('\n'.join(lines) + '\n')
     total = sum(e['total'] for e in rules.values())
     print(f"axe: {len(rules)} rules, {total} nodes -> {OUT/'AXE_REPORT.md'}")
-    if total and os.environ.get('A11Y_REPORT_ONLY') != '1':
-        raise SystemExit(f'FAIL axe violations: ' + ', '.join(f"{k}×{e['total']}" for k, e in rules.items()))
-    print('PASS axe 0 violations' if not total else 'REPORT-ONLY axe violations recorded')
+    if rules and not report_only:
+        raise SystemExit('FAIL axe: ' + ', '.join(f"{k}×{e['total']}" if e['total'] else k for k, e in rules.items()))
+    print('REPORT-ONLY axe findings recorded' if rules else 'PASS axe 0 violations')
 
 
 if __name__ == '__main__':

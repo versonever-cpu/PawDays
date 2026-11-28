@@ -118,6 +118,10 @@ jobs:
           else
             python -m playwright install --with-deps chromium
           fi
+      - name: Verify accessibility math and axe on desktop Chromium
+        run: |
+          node tests/test_control_accessibility_audit.cjs
+          python tests/test_a11y_axe.py
       - name: Claude ten-item batch (dose detail, diary photos, first run, empty states, a11y, boundaries, guards, backup drill, settings)
         run: |
           for t in test_dose_actual_status test_diary_photo_management test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode test_observation_photos_cloud test_memorial_words sweep_all_buttons test_delete_account_ui test_web_push_ui test_retention_cloud test_batch8_features test_record_delete; do python tests/$t.py; done

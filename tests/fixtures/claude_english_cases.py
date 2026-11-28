@@ -83,6 +83,18 @@ with sync_playwright() as pw:
         no_chinese('sheet ' + action)
     print('PASS English UI: five tabs and eight common sheets have no Chinese copy (user data excluded)')
 
+    ev('close()')
+    page.locator('.tabbar #account-btn').click()
+    page.locator('.modal [data-action=premium]').click()
+    plan = page.locator('.modal').filter(has=page.locator('[data-pd-plan-table]'))
+    assert plan.get_by_text('NT$120/mo · NT$1,290/yr', exact=True).is_visible()
+    assert plan.get_by_role('cell', name='Up to 5 per pet', exact=True).is_visible()
+    assert 'payment isn’t open yet' in plan.locator('[data-pd-plan-soon]').inner_text()
+    assert not re.search(r'lifetime|one.time purchase|founding member', plan.inner_text(), re.I)
+    no_chinese('My plan')
+    assert ev('JSON.stringify(meta.state)')==before
+    print('PASS English plan: current prices, five people per pet and payments unavailable, with no record changes')
+
     ev("()=>{close();return handleAction('emergencySheet')}")
     empty_emergency = page.locator('.modal .card-note').first
     assert 'if your pet goes missing or needs urgent care' in empty_emergency.inner_text()
