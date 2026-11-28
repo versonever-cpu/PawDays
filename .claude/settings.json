@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git fetch *)",
+      "Bash(git rebase *)",
+      "Bash(git push -q origin HEAD:develop)",
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Bash(node --check *)",
+      "Bash(node scripts/*)",
+      "Bash(python3 tests/*)",
+      "mcp__Supabase__execute_sql",
+      "mcp__Supabase__apply_migration",
+      "mcp__Supabase__get_advisors",
+      "mcp__Supabase__list_tables",
+      "mcp__github__actions_list",
+      "mcp__github__get_job_logs",
+      "mcp__github__pull_request_read",
+      "mcp__claude-code-remote__send_later"
+    ],
+    "deny": [
+      "Bash(git push origin main*)",
+      "Bash(git push --force*)",
+      "mcp__github__merge_pull_request"
+    ]
+  }
+}
