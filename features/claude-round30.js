@@ -1077,7 +1077,7 @@ function pdR3EarFill(){const f=document.querySelector('.modal form[data-form=rou
    我的方案／邀請好友／封存毛孩只能看。權益只從 pdEntitlement() 一處讀；之後接 v45（subscriptions、effective entitlement）時只改這裡。
    本機試用與雲端在收費開關打開前一律是免費版。伺服器端的上限由 v45 擋，這裡只負責說明與隱藏新增入口。 */
 const PD_BILLING_ON=false;
-const PD_PLAN={free:{pets:2,photos:100,family:1},paid:{pets:10,family:5},trialDays:14,swapDays:30};
+const PD_PLAN={free:{pets:2,photos:100,docs:30,family:1},paid:{pets:10,storage:'5 GB',family:5},price:{month:120,year:1290},trialDays:14,swapDays:30};
 function pdEntitlement(){
  const sub=PD_BILLING_ON&&meta.mode==='cloud'?meta.subscription||null:null;
  const paid=!!sub&&['active','trialing','grace'].includes(sub.status);
@@ -1093,13 +1093,15 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
  const now='<div class="pd-plan-now" data-pd-plan-now><small>'+esc(pdT('目前方案','Current plan'))+'</small><strong>'+esc(paid?pdT('訂閱版','Subscription'):pdT('免費版','Free'))+'</strong>'+
   (e.trialLeft!=null?'<span class="pd-plan-pill">'+esc(pdT('試用剩 '+e.trialLeft+' 天・到期不自動續訂','Trial: '+e.trialLeft+' days left, no auto-renew'))+'</span>':'')+
   '<span class="pd-plan-src">'+esc(e.source==='cloud'?pdT('雲端帳號','Cloud account'):pdT('本機試用','Local trial'))+'</span></div>';
- const table='<table class="pd-plan-table" data-pd-plan-table><thead><tr><th scope="col"></th><th scope="col">'+esc(pdT('免費版','Free'))+'<br><small>NT$0</small></th><th scope="col">'+esc(pdT('訂閱版（月費／年費）','Subscription (monthly / yearly)'))+'<br><small>'+esc(pdT('金額未定','Price not set'))+'</small></th></tr></thead><tbody>'+
+ const table='<table class="pd-plan-table" data-pd-plan-table><thead><tr><th scope="col"></th><th scope="col">'+esc(pdT('免費版','Free'))+'<br><small>NT$0</small></th><th scope="col">'+esc(pdT('訂閱版（月費／年費）','Subscription (monthly / yearly)'))+'<br><small>'+esc(pdT('NT$'+PD_PLAN.price.month+'／月・NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'／年','NT$'+PD_PLAN.price.month+'/mo · NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'/yr'))+'</small></th></tr></thead><tbody>'+
   row(pdT('毛孩','Pets'),pdT(PD_PLAN.free.pets+' 隻',PD_PLAN.free.pets+' pets'),pdT(PD_PLAN.paid.pets+' 隻',PD_PLAN.paid.pets+' pets'))+
-  row(pdT('雲端照片','Cloud photos'),pdT(PD_PLAN.free.photos+' 張',PD_PLAN.free.photos+' photos'),pdT('更多','More'))+
+  row(pdT('雲端照片','Cloud photos'),pdT(PD_PLAN.free.photos+' 張',PD_PLAN.free.photos+' photos'),pdT('共 '+PD_PLAN.paid.storage,PD_PLAN.paid.storage+' total'))+
+  row(pdT('雲端文件','Cloud documents'),pdT(PD_PLAN.free.docs+' 份（和照片分開算）',PD_PLAN.free.docs+' (counted apart from photos)'),pdT('含在 '+PD_PLAN.paid.storage,'Within '+PD_PLAN.paid.storage))+
   row(pdT('家人共享','Family sharing'),pdT('1 位・試用 14 天','1 person, 14-day trial'),pdT('每隻最多 '+PD_PLAN.paid.family+' 位','Up to '+PD_PLAN.paid.family+' per pet'))+
   row(pdT('推播提醒','Push reminders'),'—','✓')+
   row(pdT('每日紀錄・走失卡・匯出','Daily records, lost-pet card, export'),'✓','✓')+'</tbody></table>';
- const soon='<p class="pd-plan-soon" data-pd-plan-soon>'+esc(pdT('訂閱版即將推出，尚未開放付費。','Subscription is coming soon; payment isn’t open yet.'))+'</p>';
+ const soon='<p class="pd-plan-soon" data-pd-plan-soon>'+esc(pdT('訂閱版即將推出，尚未開放付費。','Subscription is coming soon; payment isn’t open yet.'))+'</p>'+
+  '<p class="pd-plan-price" data-pd-plan-price><strong>'+esc(pdT('月費 NT$'+PD_PLAN.price.month+'／年費 NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'（年繳約省 10%）','Monthly NT$'+PD_PLAN.price.month+' / Yearly NT$'+PD_PLAN.price.year.toLocaleString('en-US')+' (about 10% off yearly)'))+'</strong><span>'+esc(pdT('第一次訂閱多送 1 個月','First subscription: 1 extra month free'))+'</span></p>';
  const trial='<p class="smallprint">'+esc(pdT('免費試用 '+PD_PLAN.trialDays+' 天：一般試用或好友邀請二選一，每個 Email 一次，到期不自動續訂。','Free '+PD_PLAN.trialDays+'-day trial: regular or friend invite, one or the other, once per email; no auto-renew.'))+'</p>';
  const archived=arch.length?'<h4 class="pd-plan-h" data-pd-plan-archived>'+esc(pdT('已封存的毛孩','Archived pets'))+'</h4>'+arch.map(p=>'<div class="pd-plan-pet"><span>'+esc(p.name||'')+'</span><span class="pd-badge">'+esc(pdT('只能看','View only'))+'</span></div>').join('')+
   '<button type="button" class="button outline wide" disabled data-pd-plan-repick>'+esc(pdT('重選繼續使用的 '+PD_PLAN.free.pets+' 隻（上線後開放）','Re-pick your '+PD_PLAN.free.pets+' active pets (after launch)'))+'</button><p class="smallprint">'+esc(pdT('每 '+PD_PLAN.swapDays+' 天可以換一次。','You can switch once every '+PD_PLAN.swapDays+' days.'))+'</p>':'';
@@ -1109,14 +1111,16 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
    pdT('超過 '+PD_PLAN.free.photos+' 張的照片不刪，只是不能再上傳新的。','Photos over '+PD_PLAN.free.photos+' aren’t deleted; you just can’t add new ones.'),
    pdT('共享給家人的毛孩停在降級當天：家人只能看，不能新增。重新訂閱就恢復。','Shared pets freeze on the day you go back: family can view but not add. Subscribe again to restore.'),
    pdT('推播提醒停止，App 裡的待辦照常顯示。','Push reminders stop; in-app to-dos still show.'),
-   pdT('扣款失敗有 24 小時寬限，期間功能照常。','A failed payment has a 24-hour grace period with everything working.')].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>';
+   pdT('扣款失敗有 24 小時寬限，期間功能照常。','A failed payment has a 24-hour grace period with everything working.'),
+   pdT('取消後可以用到這期結束。','After cancelling, you keep it until the end of the current period.'),
+   pdT('折價券一次只能用一張。','Only one coupon can be used at a time.')].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>';
  modal(pdT('我的方案','My plan'),now+table+soon+trial+archived+rules+
   '<button type="button" class="button secondary wide" data-pd-act="invite">'+pdIc('gift')+esc(pdT('邀請好友・各得 14 天試用','Invite a friend: 14-day trial each'))+'</button>'+
   '<p class="smallprint">'+esc(pdT('已記下的紀錄不會因為方案改變被鎖住，免費版也能隨時匯出。','Records you’ve saved are never locked by a plan change, and Free can always export.'))+'</p>')}
 function pdInviteSheet(){const e=pdEntitlement();
  const tiers=[[1,pdT('雙方各得 14 天訂閱版試用（和一般試用二選一）','14-day Subscription trial for both of you (instead of the regular trial)')],
   [2,pdT('免費版永久多 20 張照片','+20 photos on Free, for good')],[3,pdT('第一次付訂閱費打 8 折','20% off your first Subscription payment')],
-  [5,pdT('開始付費時加送 1 個月','1 extra month when you start paying')],[10,pdT('「推廣大使」徽章＋年費第一年 7 折','“Ambassador” badge + 30% off the first year')]];
+  [5,pdT('開始付費時加送 1 個月（和「第一次訂閱多送 1 個月」不能一起用，兩個都有時只送 1 個月）','1 extra month when you start paying (not combinable with the first-subscription bonus month; you get one month)')],[10,pdT('「推廣大使」徽章＋年費第一年 7 折','“Ambassador” badge + 30% off the first year')]];
  modal(pdT('邀請好友','Invite friends'),
   '<div class="pd-invite-code" data-pd-invite-code><small>'+esc(pdT('你的邀請碼','Your invite code'))+'</small><strong>'+esc(e.billingOn?'—':pdT('上線後才能產生邀請碼','Invite codes open after launch'))+'</strong>'+
   '<button type="button" class="button outline" disabled>'+esc(pdT('複製連結','Copy link'))+'</button></div>'+
@@ -1152,7 +1156,7 @@ function pdPlanSettings(m){const b=m.querySelector(':scope>[data-action=premium]
  '.pd-invite-code>.button{margin:0!important;width:auto;min-height:44px}.pd-plan-pill{font-size:12px;font-weight:700;color:var(--green)}.pd-plan-src{margin-left:auto;font-size:11px;color:var(--muted)}'+
  '.pd-plan-table{width:100%;border-collapse:collapse;font-size:12px;margin:0 0 8px;table-layout:fixed}.pd-plan-table th,.pd-plan-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;overflow-wrap:anywhere}'+
  '.pd-plan-table th[scope=row]{text-align:left;font-weight:600}.pd-plan-table thead th{font-size:12px}.pd-plan-table thead small{font-weight:400;color:var(--muted)}.pd-invite-table td{text-align:left}.pd-invite-table thead th:first-child{width:5.5em}.pd-invite-table tr.on{background:var(--green2)}'+
- '.pd-plan-soon{font-size:13px;font-weight:700;color:var(--green);margin:8px 0 0}.pd-plan-h{font-size:14px;margin:16px 0 8px}.pd-plan-pet{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}'+
+ '.pd-plan-soon{font-size:13px;font-weight:700;color:var(--green);margin:8px 0 0}.pd-plan-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:4px 0 0;font-size:14px}.pd-plan-price span{font-size:13px;color:var(--muted)}.pd-plan-h{font-size:14px;margin:16px 0 8px}.pd-plan-pet{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}'+
  '.pd-badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--peach);color:#79644f;white-space:nowrap}'+
  '.pd-plan-rules{margin:12px 0 0}.pd-plan-rules>summary{min-height:44px;display:flex;align-items:center;font-weight:700;font-size:13px;cursor:pointer}.pd-plan-rules ul{margin:0;padding-left:20px;font-size:12px;line-height:1.7}'+
  '.pd-invite-count{font-size:13px;font-weight:700;margin:0 0 8px}'+
@@ -1319,3 +1323,30 @@ function pdLoginWhy(m){if(meta.mode==='cloud'||m.querySelector('[data-pd-login-w
  '.heading.pd-notes-room>.pet-switch{margin-inline-start:52px}'+
  '.pd-sync{margin:6px 0 0;text-align:center}.pd-sync.pd-sync-err{color:var(--red,#b3261e)}.pd-login-why{margin:0 0 8px}';
  document.head.append(s)})();
+/* ======================= 連線恢復重新確認＋雲端沒收下的內容留草稿（2026-11-28，GPT 審查意見；不改產品規則） =======================
+   雲端模式：恢復連線時，若沒有開著的表單就自動重新讀取雲端（毛孩封存狀態、權益之後接 v45 也在這裡更新）；有表單開著就只提示，不打斷輸入。
+   雲端沒收下的表單內容（離線、權限或上限被擋）先存在這台手機，下次開同一張表單時可以一鍵填回；成功保存後自動清掉。不保存密碼、驗證碼與檔案。 */
+const PD_UNSAVED_SKIP=/^(login|verify|account|delete|restore|import|avatarUpload|r22Pin|password)/i;
+const PD_UNSAVED_DAYS=7;
+function pdUnsavedKey(form){return 'pawdays-unsaved:'+JSON.stringify([meta.user?.id||null,currentPet()?.id||null,form.dataset.form])}
+function pdFormValues(form){return [...form.querySelectorAll('input[name],select[name],textarea[name]')].filter(e=>!['password','file','hidden','submit','button'].includes(e.type)&&!/otp|code|token/i.test(e.name)).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?(e.checked?e.value||'on':null):e.value,e.type])}
+function pdKeepUnsaved(form){if(meta.mode!=='cloud'||!form?.dataset?.form||PD_UNSAVED_SKIP.test(form.dataset.form))return false;const v=pdFormValues(form);if(!v.some(([,x,t])=>x&&t!=='checkbox'&&t!=='radio'))return false;
+ try{localStorage.setItem(pdUnsavedKey(form),JSON.stringify({at:Date.now(),v}));return true}catch{return false}}
+function pdReadUnsaved(form){try{const k=pdUnsavedKey(form),d=JSON.parse(localStorage.getItem(k)||'null');if(!d)return null;if(Date.now()-d.at>PD_UNSAVED_DAYS*864e5){localStorage.removeItem(k);return null}return d}catch{return null}}
+function pdDropUnsaved(form){try{localStorage.removeItem(pdUnsavedKey(form))}catch{/* 只是草稿 */}}
+function pdFillUnsaved(form,d){for(const [name,val,type] of d.v){const els=[...form.querySelectorAll('[name="'+CSS.escape(name)+'"]')];for(const e of els){if(type==='checkbox'||type==='radio')e.checked=val!=null&&(e.value||'on')===val;else if(e.type===type||e.tagName!=='INPUT'){e.value=val??'';e.dispatchEvent(new Event('input',{bubbles:true}))}}}}
+function pdOfferUnsaved(form){if(meta.mode!=='cloud'||form.dataset.pdUnsavedSeen||!form.dataset.form||PD_UNSAVED_SKIP.test(form.dataset.form))return;form.dataset.pdUnsavedSeen='1';const d=pdReadUnsaved(form);if(!d)return;
+ const n=pdEl('div','card-note pd-unsaved');n.dataset.pdUnsaved='';n.setAttribute('role','status');
+ n.innerHTML='<span>'+esc(pdT('上次有一筆沒存進雲端的內容，還留在這台手機。','Something from last time didn’t reach the cloud and is still on this phone.'))+'</span><span class="pd-unsaved-acts"><button type="button" class="button secondary" data-pd-unsaved="fill">'+esc(pdT('填回','Fill in'))+'</button><button type="button" class="mini-link" data-pd-unsaved="drop">'+esc(pdT('不要了','Discard'))+'</button></span>';
+ n.addEventListener('click',ev=>{const b=ev.target.closest('[data-pd-unsaved]');if(!b)return;if(b.dataset.pdUnsaved==='fill'){pdFillUnsaved(form,d);toast(pdT('已填回，確認後再按儲存','Filled in. Check it, then save.'))}else pdDropUnsaved(form);n.remove()});
+ form.prepend(n)}
+{const base=handleSubmit;handleSubmit=async function(form,...a){
+ try{const r=await base.call(this,form,...a);if(form?.dataset?.form)pdDropUnsaved(form);return r}
+ catch(error){if(pdKeepUnsaved(form)&&error&&typeof error.message==='string'&&!error.pdKept){error.pdKept=true;error.message=pdT('這筆沒有存進雲端：','Not saved to the cloud: ')+error.message+pdT('。內容已先留在這台手機，連線或重新讀取後再按一次儲存。',' Your input is kept on this phone; reconnect or refresh, then save again.')}throw error}}}
+new MutationObserver(()=>{for(const f of document.querySelectorAll('.modal form[data-form]:not([data-pd-unsaved-seen])'))pdOfferUnsaved(f)}).observe(document.body,{childList:true,subtree:true});
+let pdOnlineTimer=0;
+window.addEventListener('online',()=>{if(meta.mode!=='cloud')return;clearTimeout(pdOnlineTimer);pdOnlineTimer=setTimeout(async()=>{
+ if(meta.mode!=='cloud'||navigator.onLine===false)return;
+ if(meta.modal||meta.busy||document.querySelector('.modal form[data-form]')){toast(pdT('連線恢復了；表單存好後，按「立即重新讀取雲端紀錄」確認方案與封存狀態','Back online. After saving, tap “Refresh cloud records” to recheck your plan and archived pets.'));return}
+ try{await loadCloud();toast(pdT('連線恢復，已重新讀取雲端；方案與封存狀態是最新的','Back online. Cloud records, plan and archived pets are up to date.'))}catch{toast(pdT('連線恢復，但重新讀取沒成功；請到設定按「立即重新讀取雲端紀錄」','Back online, but the refresh failed. Tap “Refresh cloud records” in Settings.'),'error')}},1200)});
+(()=>{const s=document.createElement('style');s.textContent='.pd-unsaved{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.pd-unsaved-acts{display:flex;align-items:center;gap:8px}.pd-unsaved-acts .button{min-height:44px;padding:0 16px}.pd-unsaved-acts .mini-link{min-height:44px}';document.head.append(s)})();

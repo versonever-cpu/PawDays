@@ -682,17 +682,28 @@ with sync_playwright() as pw:
         ok('免費版' in pr and '訂閱版（月費／年費）' in pr and '尚未開放付費' in pr and '終身' not in pr and '490' not in pr,f'{W}: plan sheet says 免費版／訂閱版 with no lifetime price')
         # 訂閱前端 (owner 11/28): 我的方案 sheet, 邀請好友, archived pet is view-only; billing switch off, nothing for sale
         pl=p.evaluate("(()=>{const m=document.querySelector('.modal');return {now:m.querySelector('[data-pd-plan-now]')?.innerText||'',rows:[...m.querySelectorAll('[data-pd-plan-table] tbody tr')].map(r=>r.innerText.replace(/\\s+/g,' ')),soon:!!m.querySelector('[data-pd-plan-soon]'),rules:m.querySelectorAll('[data-pd-plan-rules] li').length,w:document.documentElement.scrollWidth,bill:PD_BILLING_ON,ent:pdEntitlement()}})()")
-        ok('免費版' in pl['now'] and pl['soon'] and pl['rules']==6 and not pl['bill'] and pl['ent']['plan']=='free' and pl['ent']['petLimit']==2 and pl['w']<=W,f'{W}: 我的方案 shows 免費版, the coming-soon note and 6 downgrade rules {pl["now"]} {pl["rules"]}')
+        ok('免費版' in pl['now'] and pl['soon'] and pl['rules']==8 and not pl['bill'] and pl['ent']['plan']=='free' and pl['ent']['petLimit']==2 and pl['w']<=W,f'{W}: 我的方案 shows 免費版, the coming-soon note and 8 downgrade rules {pl["now"]} {pl["rules"]}')
         ok(any('2 隻' in r and '10 隻' in r for r in pl['rows']) and any('100 張' in r for r in pl['rows']) and any('每隻最多 5 位' in r for r in pl['rows']),f'{W}: plan table compares 2/10 pets, 100 photos, 5 family {pl["rows"]}')
+        pz=p.evaluate("(()=>{const m=document.querySelector('.modal');return {price:m.querySelector('[data-pd-plan-price]')?.innerText||'',head:m.querySelector('[data-pd-plan-table] thead')?.innerText||'',txt:m.textContent}})()")
+        ok('月費 NT$120' in pz['price'] and 'NT$1,290' in pz['price'] and '第一次訂閱多送 1 個月' in pz['price'] and 'NT$120' in pz['head'] and '金額未定' not in pz['txt'] and '取消後可以用到這期結束' in pz['txt'] and '折價券一次只能用一張' in pz['txt'],f'{W}: 我的方案 shows NT$120 / NT$1,290, first-sub bonus month, cancel and coupon rules {pz["price"]}')
+        ok(any('30 份' in r and '分開算' in r for r in pl['rows']) and any('5 GB' in r for r in pl['rows']),f'{W}: plan table lists 30 documents counted apart and 5 GB {pl["rows"]}')
         p.locator('.modal [data-pd-act=invite]').click();p.wait_for_timeout(300)
         iv=p.evaluate("(()=>{const m=document.querySelector('.modal');return {code:m.querySelector('[data-pd-invite-code]')?.innerText||'',n:m.querySelectorAll('[data-pd-invite-tiers] tbody tr').length,cnt:m.querySelector('[data-pd-invite-count]')?.innerText||'',copy:m.querySelector('[data-pd-invite-code] button')?.disabled,txt:m.innerText}})()")
-        ok('上線後才能產生邀請碼' in iv['code'] and iv['copy'] and iv['n']==5 and '0 位' in iv['cnt'] and '需要驗證 Email' in iv['txt'] and '記錄 3 天' in iv['txt'] and '手機' not in iv['txt'],f'{W}: 邀請好友 shows the placeholder code, 5 reward tiers and the Email / 3-day rule {iv["code"]} {iv["n"]}')
+        ok('上線後才能產生邀請碼' in iv['code'] and iv['copy'] and iv['n']==5 and '0 位' in iv['cnt'] and '需要驗證 Email' in iv['txt'] and '記錄 3 天' in iv['txt'] and '手機' not in iv['txt'] and '不能一起用' in iv['txt'],f'{W}: 邀請好友 shows the placeholder code, 5 reward tiers and the Email / 3-day rule {iv["code"]} {iv["n"]}')
         p.evaluate(CLR+";currentPet().archived_at=new Date().toISOString();meta.tab='home';render()");p.wait_for_timeout(400)
         ar=p.evaluate("(()=>{const n=document.querySelector('#screen>[data-pd-archived-note]'),f=document.getElementById('pd-fab');return {note:n?.innerText||'',top:n?[...n.parentElement.children].indexOf(n)<=1:false,fab:f?getComputedStyle(f).display:'none'}})()")
         p.evaluate("handleAction('addDiary')");p.wait_for_timeout(300)
         ok('已封存・只能看與匯出' in ar['note'] and ar['top'] and ar['fab']=='none' and not p.evaluate("!!document.querySelector('.modal form[data-form]')"),f'{W}: an archived pet says 已封存・只能看與匯出, hides ＋記一筆 and blocks adding {ar}')
         p.evaluate(CLR+";delete currentPet().archived_at;render()");p.wait_for_timeout(300)
         ok(not p.evaluate("!!document.querySelector('#screen>[data-pd-archived-note]')||document.documentElement.hasAttribute('data-pd-archived')"),f'{W}: the archived note goes away when the pet is active again')
+        # Round 4 batch 4: cloud writes the server rejects are kept on this phone and offered back next time (guest mode never stores)
+        p.evaluate(CLR+";meta.tab='home';render();handleAction('addDiary')");p.wait_for_timeout(400)
+        ud=p.evaluate("""(()=>{const f=document.querySelector('.modal form[data-form]');if(!f)return null;const t=f.querySelector('textarea,input[type=text]');t.value='離線時寫的日記';
+          const g=pdKeepUnsaved(f);const mode=meta.mode;meta.mode='cloud';const kept=pdKeepUnsaved(f);const d=pdReadUnsaved(f);t.value='';delete f.dataset.pdUnsavedSeen;pdOfferUnsaved(f);
+          const note=f.querySelector('[data-pd-unsaved]');note?.querySelector('[data-pd-unsaved=fill]')?.click();const filled=t.value;pdDropUnsaved(f);const gone=!pdReadUnsaved(f);meta.mode=mode;
+          return {g,kept,has:!!d,note:!!note,filled,gone,login:PD_UNSAVED_SKIP.test('login')}})()""")
+        ok(ud and ud['g'] is False and ud['kept'] and ud['has'] and ud['note'] and ud['filled']=='離線時寫的日記' and ud['gone'] and ud['login'],f'{W}: rejected cloud input is kept on the phone, offered back with 填回, cleared after; guest mode stores nothing {ud}')
+        p.evaluate(CLR)
         # Round 4 batch 1 (A): keyboard keeps 儲存 visible, weight chart labels + tap value, empty photo wall in one line, dark chart contrast, sheet fits 320x568
         p.evaluate(CLR+";meta.tab='home';render();handleAction('addDiary')");p.wait_for_timeout(400)
         p.set_viewport_size({'width':W,'height':400});p.wait_for_timeout(200)
