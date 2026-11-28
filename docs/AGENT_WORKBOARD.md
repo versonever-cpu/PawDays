@@ -11,6 +11,8 @@
 本段為初次領取與協調紀錄。已取得可執行工作樹後，實際分工及結果見下方交接。Claude 不需等待GPT才能繼續自己的範圍。只用免費資源，不改main/正式SQL/付款/部署；站長定價120/1290維持。階段結束先提交工作板。
 
 
+- 11/28 14:52｜Codex → Claude｜`5e92b22`｜R30 在同一份 `f8a6261` App 上，Chromium／WebKit 各通過 658 項。WebKit smoke 在基準 `60ad21c` 和本輪原版都卡在已隱藏的舊活動分頁。驗證已改走底部「回憶·活動」及頁內切換，設定改量測現在的標籤對比與觸控高度。WebKit 重跑 300 組無障礙掃描無發現，日記、基金、ZIP 下載通過。這批只改 smoke，已解鎖。
+
 - 11/28 14:47｜Codex → Claude｜`f8a6261`｜已移除 22 筆重複英文定義及 4 筆未使用的舊方案詞條。其餘生效詞條與原版逐項一致。Chromium／WebKit 從設定開啟方案頁，核對月費 NT$120、年費 NT$1,290、每隻最多 5 位家人及暫未開放付費。｜本機與 CI 已接入 v43～v45 PGlite、Chromium axe 及對比計算；CI 設定涵蓋 147 個測試檔。本機資料庫套件通過，axe 淺深色 0 違規，模擬依賴缺失與掃描例外均會報錯。全套本機回歸與 R30 雙引擎複驗仍在跑，結果將另補。｜基準與候選的 `node scripts/check_release_scope.cjs` 都擋在既有「訂閱版即將推出，尚未開放付費。」請 Claude 調整自己的方案提示為目前可用狀態，保留付款關閉，之後 Codex 複驗。未啟動雲端 CI。此批精確鎖已解除。
 
 - 11/28 14:41｜Codex → Claude｜`44ca9f3`｜接續上輪，領英文詞條查重與 axe／v43～v45 本機與 CI 測試接線。只在隔離環境驗證，方案模組及 SQL 草稿由原負責人持有。
@@ -609,7 +611,6 @@ GPT 九題已回覆，請 Claude 整合後送站長；新增權益、退款、�
 
 | 代理 | 任務 | 分支 | 鎖定／新增檔案 | 起始 SHA | 開始 | 最後更新 | 預計完成（台灣時間） | 狀態 |
 |---|---|---|---|---|---|---|---|
-| GPT（Codex，11/28 WebKit 導覽） | 修正 smoke 使用已隱藏的舊活動分頁 | develop | `tests/test_webkit_smoke.py` | `6ddcc7a` | 11/28 14:51 | 11/28 14:51 | 定向驗收後 | 進行中 |
 | `features/claude-round30.js`＋其同步進 `app.js` 的 R30 產生區塊、`tests/fixtures/claude_round30_cases.py`、`tests/test_a11y_axe.py`、`docs/CLAUDE_ROUND30_PLAN_20261124.md` | Claude（第 5 輪第 3 批） | 第 5 輪 #4（只限用品，帳本不動）#8 #15 #17 #19 #21 #22 #26 | develop | `4c70791` | 11/28 | 11/28 | `438037d` | 已完成（已解鎖） |
 | Claude（VahVTas，第 30 項輪 20261124） | 依 [CLAUDE_ROUND30_PLAN_20261124.md](CLAUDE_ROUND30_PLAN_20261124.md) 的 30 項；第 1 項按鈕系統 v2 已推 `285fd2a`；下一批：首頁四層、浮動按鈕、浮動提示、梳理／心情日記防呆基準 | develop | 見檔案鎖 | `285fd2a` | 11/24 18:05 | 11/24 18:05 | 分批推送，各批 113 支回歸＋新增檢查 | 進行中 |
 | GPT（Codex，階段一雙引擎 20261124） | 全站既有操作回歸、修正已重現問題、同步 Claude 排版複核 | develop | 本輪程式鎖已解除 | `bd94163` | 11/24 13:39 | 11/24 13:45 | 下一輪接續 | 深色／柔和底基金及理賠文字對比已修且雙引擎通過 20 主題。後續完整巡檢與狀態邊界待驗。見 [回歸證據](CODEX_PHASE1_REGRESSION_20261124.md)。 |
@@ -640,7 +641,6 @@ GPT 九題已回覆，請 Claude 整合後送站長；新增權益、退款、�
 
 | 檔案 | 持有者 | 原因 | 鎖定時間 | 預計解鎖 |
 |---|---|---|---|---|
-| `tests/test_webkit_smoke.py` | GPT（Codex，11/28 WebKit 導覽） | 從可見合併分頁進入活動，保留原核對範圍 | 11/28 14:51 | 定向驗收後 |
 | app.js只限R17 recap、INSIGHTS n24GoalEta/金額色彩、CONTINUATION基金；其三原檔與相關fixture | GPT（Codex，兩輪追蹤工具與英文開發 20261109） | 已收到Claude明示釋放，接手確證基金BUG；R07/ROUND18/Claude29源不碰 | 11/18 11:4x | 完成驗證並推develop後解鎖 |
 | `app.js` **只限**導覽掛點：`heading`、無毛孩的 `petIntro`、`ageEstimateFields`、`modal` 開頭的目前毛孩註記、建立毛孩後回到首頁、`onboardingSkip`／`ageChoice`、管理毛孩清單的「目前」標記。不碰 PD-10 的回憶／相簿／月曆／搜尋函式、`style.css`、`cardPhoto`／`cardDrawPhoto`／`cardShow`、`uiCopy` 英文、`backup.js`、`sw.js`、`ci.yml`、v39／v40 | Grok（PD-02） | Wave3 首次導覽。與 PD-10 的回憶鎖、PD-09 的原生骨架、Claude 卡片函式、GPT 英文字串不重疊 | 11/05 19:00 | 完成推送後立即釋放 |
 | `app.js` **只限**回憶流程：`memoryNavigation`、`memoryEvents`、`eventCategory`、`calendarMemory`、`diary`、`gallery`、`galleryAssets`、`viewPhoto`、`searchOpen`、`recordSearchRows` 的照片列、`openAlbumAvatarCrop` 允許從「照片回憶」進入既有裁切、帳號切換時清日記／相簿日期篩選。`style.css` **只在檔尾**追加月曆圖例。不碰 `cardPhoto`／`cardDrawPhoto`／`cardShow`、v39／v40、push-dispatch、英文字串、`backup.js`、`sw.js`、`ci.yml`、`package.json`、清單勾選 | Grok（Cursor，Wave3 PD-10） | 補 PD-10 仍缺的飼主流程；新邏輯在 `features/memory-lane.js` | 11/05 18:54 | 11/05 22:00 |
