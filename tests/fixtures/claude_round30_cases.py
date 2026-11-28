@@ -931,6 +931,17 @@ with sync_playwright() as pw:
                 mx=p.evaluate("""(()=>{const root=document.querySelector('.modal')||document.getElementById('screen');const out=[...root.querySelectorAll('button,a[href],input:not([type=hidden]),select,summary')].filter(e=>{const r=e.getBoundingClientRect();if(!(r.width>0&&(r.right>innerWidth+1||r.left<-1)))return false;for(let a=e.parentElement;a;a=a.parentElement)if(/auto|scroll/.test(getComputedStyle(a).overflowX)&&a.scrollWidth>a.clientWidth)return false;return true}).map(e=>(e.dataset.action||e.tagName)+':'+e.textContent.trim().slice(0,12));return {scroll:document.documentElement.scrollWidth,out}})()""")
                 ok(mx['scroll']<=W and not mx['out'],f'{W} {th} {tab}: no sideways scroll or off-edge control {mx}')
                 if shots: Path(shots).mkdir(parents=True,exist_ok=True);p.screenshot(path=f'{shots}/{W}-{th}-{tab}.png')
+                # 持續改良 1: no positive tabindex; icons unique per panel / settings tools grid; equal tile heights; retention status on its own line
+                ok(p.evaluate("[...document.querySelectorAll('[tabindex]')].filter(e=>e.tabIndex>0).length")==0,f'{W} {th} {tab}: no positive tabindex')
+                if tab=='health' and th=='light':
+                    du=p.evaluate("""[...document.querySelectorAll('#screen .cl-panel')].map(pn=>{const ks=[...pn.querySelectorAll('.cl-tile [data-ic]')].filter(e=>e.offsetWidth).map(e=>e.dataset.ic);return ks.filter((k,i)=>ks.indexOf(k)!==i)}).flat()""")
+                    ok(not du,f'{W}: health panel tile icons are unique {du}')
+                if tab=='account' and th=='light':
+                    ag=p.evaluate("""(()=>{const bs=[...document.querySelectorAll('.modal [data-pd-acct-tools] button')].filter(b=>b.offsetWidth);const ks=bs.map(b=>(b.querySelector('[data-ic]')||{dataset:{}}).dataset.ic);const rows={};bs.forEach(b=>{const r=b.getBoundingClientRect();(rows[Math.round(r.top)]=rows[Math.round(r.top)]||[]).push(Math.round(r.height))});
+                     const rb=document.querySelector('.modal [data-action=retentionSettings]'),st=rb&&rb.querySelector('.pd-st'),tn=rb&&[...rb.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim());let lines=0;if(tn){const rg=document.createRange();rg.selectNodeContents(tn);lines=new Set([...rg.getClientRects()].map(r=>Math.round(r.top))).size}
+                     return {n:bs.length,dup:ks.filter((k,i)=>ks.indexOf(k)!==i),uneven:Object.values(rows).filter(h=>Math.max(...h)-Math.min(...h)>1),st:st?st.textContent:null,lines,ric:rb&&(rb.querySelector('[data-ic]')||{dataset:{}}).dataset.ic,toolIc:ks}})()""")
+                    ok(ag['n']>=4 and not ag['dup'] and not ag['uneven'],f'{W}: settings tools have unique icons and even rows {ag}')
+                    if ag['st'] is not None: ok(ag['st']=='目前關閉' and ag['lines']==1 and ag['ric'] not in ag['toolIc'],f'{W}: retention row title on one line, status below, own icon {ag}')
         p.evaluate(CLR5+";document.documentElement.removeAttribute('data-theme');meta.tab='home';render()");p.wait_for_timeout(300)
         p.evaluate("document.getElementById(\'overlay\').innerHTML=\'\';meta.modal=null;");p.wait_for_timeout(200)
         ok(not errs,f'{W}: no page errors {errs}')

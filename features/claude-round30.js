@@ -515,7 +515,7 @@ function pdHomeMove(spec){const [k,dir]=String(spec||'').split('|'),p=pdHomePref
  [p.order[i],p.order[j]]=[p.order[j],p.order[i]];pdHomeSave(p);render();const m=document.querySelector('.modal');if(m)pdHsPaint(m,'[data-pd-id="'+k+'|'+dir+'"]:not([disabled]),[data-pd-id^="'+k+'|"]:not([disabled])')}
 function pdHomeReset(){pdHomeSave(pdHsDefault());render();const m=document.querySelector('.modal');if(m)pdHsPaint(m,'[data-pd-act=homeReset]');toast(pdT('首頁已恢復預設','Home reset to default'),'success')}
 /* when the summary block is hidden its tools stay one tap away in 設定 */
-const PD_ACCT_TOOLS=[['mcNext','📅','近期待辦','Coming up'],['mcTodayLog','🕒','今天做了什麼','Today’s log'],['mcAllPets','🐾','所有毛孩','All pets'],['r17Tools','🧰','照護工具箱','Care toolbox'],['insightOverview','📋','紀錄總覽','Records overview']];
+const PD_ACCT_TOOLS=[['mcNext','📅','近期待辦','Coming up'],['mcTodayLog','🕒','今日紀錄','Today’s log'],['mcAllPets','🐾','所有毛孩','All pets'],['r17Tools','🧰','照護工具箱','Care toolbox'],['insightOverview','📊','紀錄總覽','Records overview']];
 function pdAcctTools(m,ap){if(m.querySelector('[data-pd-acct-tools]')||pdHomePrefs().show.summary||!currentPet())return;
  const w=pdEl('div','cl-panel fi-panel pd-acct-tools');w.dataset.pdAcctTools='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('工具與總覽','Tools and overview'));
  /* its own tile panel under the display tiles (11/24 D: it used to sit inside that grid as one squeezed cell) */
@@ -1271,11 +1271,14 @@ function pdHealthFilter(s){if(meta.tab!=='health'||!currentPet())return;
 {const base=pdAct;pdAct=async function(a,id){if(a==='hk'){const sc=document.getElementById('screen'),y=sc?.scrollTop||0;pdHk();PD_HK.kind=Object.prototype.hasOwnProperty.call(labelKind,id)?id:'all';render();if(sc)sc.scrollTop=y;
   setTimeout(()=>{const t=document.querySelector('#screen [data-pd-hk] [aria-pressed=true]');if(t)t.focus({preventScroll:true})},0);return}return base.call(this,a,id)}}
 /* A4 */
-const PD_SET_IC={retentionSettings:'clock',restoreGuest:'folder',premium:'tag'};
+const PD_SET_IC={retentionSettings:'repeat',restoreGuest:'folder',premium:'tag'};
 function pdSetAlign(m){if(!m.querySelector(':scope>[data-settings-group]'))return;
  for(const b of m.querySelectorAll('button.button.wide.outline,button.button.wide.secondary')){if(b.querySelector('.pd-ic')||b.closest('[data-pd-link]'))continue;
   const n=PD_SET_IC[b.dataset.action]||(/^(計畫與紀錄檢查|Plan (and|&) record check)/.test(b.textContent.trim())?'clipboard':'');if(!n)continue;
   const i=pdEl('span','pd-ic');i.dataset.ic=n;i.setAttribute('aria-hidden','true');b.prepend(i)}
+ /* 持續改良 1: 「完成紀錄保留設定（目前關閉）」 broke mid-word at 320 (「設／定（目前關閉）」); the status becomes its own small line. */
+ for(const b of m.querySelectorAll('[data-action=retentionSettings]:not([data-pd-st])')){const t=[...b.childNodes].find(n=>n.nodeType===3&&/（[^（）]+）\s*$/.test(n.nodeValue));if(!t)continue;
+  const mm=t.nodeValue.match(/^(.*?)（([^（）]+)）\s*$/);t.nodeValue=mm[1];const sub=pdEl('span','pd-st');sub.textContent=mm[2];b.append(sub);b.dataset.pdSt=''}
  for(const row of m.querySelectorAll('.section-row')){const h3=row.querySelector(':scope>h3'),link=row.querySelector(':scope>.mini-link');if(!h3||!link||getComputedStyle(h3).position!=='absolute')continue;
   let top=row;while(top.parentElement&&top.parentElement!==m)top=top.parentElement;const h=top.previousElementSibling;
   if(!h?.matches?.('h3.settings-group')||top.firstElementChild!==row&&!top.firstElementChild?.contains(row))continue;
@@ -1467,4 +1470,5 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
  '[data-theme=dark]{--pd-danger-bg:#5b302a;--pd-danger-fg:#ffd2bb;--pd-danger-line:#ffb59a}'+
  '@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--pd-danger-bg:#5b302a;--pd-danger-fg:#ffd2bb;--pd-danger-line:#ffb59a}}'+
  ':is(.pd-armed,[data-action=memorialWordDelete][data-armed]),[data-theme=dark] :is(.pd-armed,[data-action=memorialWordDelete][data-armed]),:root:not([data-theme=light]) :is(.pd-armed,[data-action=memorialWordDelete][data-armed]){background:var(--pd-danger-bg)!important;color:var(--pd-danger-fg)!important;border-color:var(--pd-danger-line)!important}'+
- '.pd-skip{min-height:44px;margin-top:6px}';document.head.append(s)})();
+ '.pd-skip{min-height:44px;margin-top:6px}'+
+ '[data-pd-st]{flex-wrap:wrap}[data-pd-st] .pd-st{display:block;flex-basis:100%;font-size:.82em;font-weight:500;margin-top:2px;padding-inline-start:var(--pd-st-in,29px)}';document.head.append(s)})();

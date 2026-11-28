@@ -256,7 +256,7 @@ function insightOverview(){
  return modal(uiCopy(p.name+' 的紀錄總覽',p.name+' — record overview'),'<div data-insight-overview>'+counts.map(([e,l,n])=>row(e,l,uiCopy(n+' 筆',n+' entries'))).join('')+
   '<p class="caption">'+esc(dates.length?uiCopy('第一筆紀錄 '+dates[0]+'，最近一筆 '+dates.at(-1)+'。','First record '+dates[0]+', latest '+dates.at(-1)+'.'):uiCopy('還沒有任何紀錄。','No records yet.'))+(together>0?' '+esc(uiCopy('一起生活第 '+together+' 天。','Day '+together+' together.')):'')+'</p></div>');
 }
-function insightHomeButton(){return '<button type="button" class="button outline wide" data-action="insightOverview" data-insight-panel="home">📋 '+esc(uiCopy('紀錄總覽','Record overview'))+'</button>'}
+function insightHomeButton(){return '<button type="button" class="button outline wide" data-action="insightOverview" data-insight-panel="home">📊 '+esc(uiCopy('紀錄總覽','Record overview'))+'</button>'}
 
 /* 14–16. Field shortcuts inside sheets: today/yesterday chips, amount chips, live character counts. */
 /* In-form shortcuts are role=button spans, not <button>: forms keep exactly their own buttons (submit
@@ -2194,7 +2194,7 @@ function cpAddToShare(sheet){const ta=sheet?.querySelector('#care-handoff-text')
 const cpfBaseEnhance=enhanceShareSheet;enhanceShareSheet=function(sheet,...rest){try{cpAddToShare(sheet)}catch(e){insightReport(e)}return cpfBaseEnhance(sheet,...rest)};
 function cpPaintTile(){const s=document.getElementById('screen'),p=currentPet();if(!s||meta.tab!=='health'||!p)return;const grid=s.querySelector('[data-cl-tools=top] .cl-tools');if(!grid||grid.querySelector('[data-action=careProfile]'))return;
  const c=cpGet(p),total=CP_DEF.reduce((n,[,,qs])=>n+qs.length,0),b=document.createElement('button');b.type='button';b.className='button outline cl-tile';b.dataset.action='careProfile';b.dataset.clTile='';
- b.innerHTML='<span class="cl-ic">📋 </span>'+esc(uiCopy('照護檔案','Care profile'))+'<span class="cl-sub"><span class="cl-sr"> · </span>'+esc(uiCopy('已填 '+cpCount(c)+'／'+total,cpCount(c)+' of '+total+' answered'))+'</span>';
+ b.innerHTML='<span class="cl-ic">🪪 </span>'+esc(uiCopy('照護檔案','Care profile'))+'<span class="cl-sub"><span class="cl-sr"> · </span>'+esc(uiCopy('已填 '+cpCount(c)+'／'+total,cpCount(c)+' of '+total+' answered'))+'</span>';
  const sup=grid.querySelector('[data-action=supplyOpen]');if(sup)sup.before(b);else grid.append(b)}
 const cpfBaseAction=handleAction;handleAction=async function(action,id,...rest){if(action==='careProfile')return careProfileSheet();if(action==='cpAddExtra')return cpAddExtra(String(id||''));return cpfBaseAction(action,id,...rest)};
 const cpfBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='careProfile')return careProfileSubmit(form);return cpfBaseSubmit(form,submitter)};

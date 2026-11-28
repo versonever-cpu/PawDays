@@ -181,7 +181,7 @@ function mcTodayLog(){
  for(const t of todayTasks().filter(t=>t.state==='done'&&t.id.startsWith('routine:')))rows.push({t:'',e:'🧼',label:t.label,state:uiCopy('已完成','Done'),who:''});
  for(const w of (meta.state.walk_sessions||[]).filter(w=>w.pet_id===pet.id&&w.started_at&&localDate(new Date(w.started_at))===today))rows.push({t:w.started_at,e:'🐾',label:uiCopy('活動 '+Math.round(Number(w.duration_seconds||0)/60)+' 分鐘','Activity '+Math.round(Number(w.duration_seconds||0)/60)+' min'),state:'',who:''});
  rows.sort((a,b)=>String(a.t).localeCompare(String(b.t)));
- return modal(uiCopy('今天做了什麼','Today’s log'),'<p class="smallprint">'+esc(uiCopy(pet.name+'・'+today+'。時間是記錄的時間；家人共享時會顯示記錄者。',pet.name+' · '+today+'. Times are when each item was recorded; shared pets also show who recorded it.'))+'</p>'+
+ return modal(uiCopy('今日紀錄','Today’s log'),'<p class="smallprint">'+esc(uiCopy(pet.name+'・'+today+'。時間是記錄的時間；家人共享時會顯示記錄者。',pet.name+' · '+today+'. Times are when each item was recorded; shared pets also show who recorded it.'))+'</p>'+
   (rows.length?'<ol class="mc-log" data-mc-log>'+rows.map(r=>'<li><span class="mc-log-time">'+esc(mcHHMM(r.t)||'—')+'</span><span>'+r.e+' '+esc(r.label)+(r.state?' · '+esc(r.state):'')+(r.who?' · '+esc(uiCopy('記錄者：','by ')+r.who):'')+'</span></li>').join('')+'</ol>':empty(esc(uiCopy('今天還沒有紀錄。','Nothing recorded yet today.')))));
 }
 
@@ -275,7 +275,7 @@ function mcDecorateHome(){
  if(meta.mode==='cloud'&&meta.user&&!mcNotMine(pet)){const key=mcScope()+'|'+pet.id;if(!mcState.docs.has(key)&&!mcState.loading.has(key)&&!mcState.failed.has(key)){const origin=mcOrigin(pet);mcState.loading.add(key);mcLoadDocs(pet).then(()=>{if(mcSameIdentity(origin)&&meta.tab==='home')render()}).catch(()=>{if(mcSameIdentity(origin))mcState.failed.add(key)}).finally(()=>{if(origin.epoch===mcState.epoch)mcState.loading.delete(key)})}}
  const exp=isMemorialPet(pet)?[]:mcExpiring(pet),box=document.createElement('div');box.dataset.mcHome='';box.className='mc-home';
  box.innerHTML=(exp.length?'<div class="card-note mc-expiry" role="status" data-mc-expiring="'+exp.length+'">📄 '+esc(exp.slice(0,2).map(d=>d.title+'：'+mcDueText(d.expires_on)).join('；')+(exp.length>2?uiCopy('；還有 '+(exp.length-2)+' 份',' ; '+(exp.length-2)+' more'):''))+' <button type="button" class="mini-link" data-action="petDocuments">'+esc(uiCopy('查看文件','View documents'))+'</button></div>':'')+
-  '<div class="mc-shortcuts"><button type="button" class="mini-button" data-action="mcNext">📅 '+esc(uiCopy('近期待辦','Coming up'))+'</button><button type="button" class="mini-button" data-action="mcTodayLog">🕒 '+esc(uiCopy('今天做了什麼','Today’s log'))+'</button>'+(meta.state.pets.length>1?'<button type="button" class="mini-button" data-action="mcAllPets">🐾 '+esc(uiCopy('所有毛孩','All pets'))+'</button>':'')+'</div>';
+  '<div class="mc-shortcuts"><button type="button" class="mini-button" data-action="mcNext">📅 '+esc(uiCopy('近期待辦','Coming up'))+'</button><button type="button" class="mini-button" data-action="mcTodayLog">🕒 '+esc(uiCopy('今日紀錄','Today’s log'))+'</button>'+(meta.state.pets.length>1?'<button type="button" class="mini-button" data-action="mcAllPets">🐾 '+esc(uiCopy('所有毛孩','All pets'))+'</button>':'')+'</div>';
  const anchor=screen.querySelector('.today-overview');if(anchor)anchor.before(box);else screen.prepend(box);
 }
 function mcEnhanceSheet(action){

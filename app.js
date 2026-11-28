@@ -7189,7 +7189,7 @@ function insightOverview(){
  return modal(uiCopy(p.name+' 的紀錄總覽',p.name+' — record overview'),'<div data-insight-overview>'+counts.map(([e,l,n])=>row(e,l,uiCopy(n+' 筆',n+' entries'))).join('')+
   '<p class="caption">'+esc(dates.length?uiCopy('第一筆紀錄 '+dates[0]+'，最近一筆 '+dates.at(-1)+'。','First record '+dates[0]+', latest '+dates.at(-1)+'.'):uiCopy('還沒有任何紀錄。','No records yet.'))+(together>0?' '+esc(uiCopy('一起生活第 '+together+' 天。','Day '+together+' together.')):'')+'</p></div>');
 }
-function insightHomeButton(){return '<button type="button" class="button outline wide" data-action="insightOverview" data-insight-panel="home">📋 '+esc(uiCopy('紀錄總覽','Record overview'))+'</button>'}
+function insightHomeButton(){return '<button type="button" class="button outline wide" data-action="insightOverview" data-insight-panel="home">📊 '+esc(uiCopy('紀錄總覽','Record overview'))+'</button>'}
 
 /* 14–16. Field shortcuts inside sheets: today/yesterday chips, amount chips, live character counts. */
 /* In-form shortcuts are role=button spans, not <button>: forms keep exactly their own buttons (submit
@@ -9127,7 +9127,7 @@ function cpAddToShare(sheet){const ta=sheet?.querySelector('#care-handoff-text')
 const cpfBaseEnhance=enhanceShareSheet;enhanceShareSheet=function(sheet,...rest){try{cpAddToShare(sheet)}catch(e){insightReport(e)}return cpfBaseEnhance(sheet,...rest)};
 function cpPaintTile(){const s=document.getElementById('screen'),p=currentPet();if(!s||meta.tab!=='health'||!p)return;const grid=s.querySelector('[data-cl-tools=top] .cl-tools');if(!grid||grid.querySelector('[data-action=careProfile]'))return;
  const c=cpGet(p),total=CP_DEF.reduce((n,[,,qs])=>n+qs.length,0),b=document.createElement('button');b.type='button';b.className='button outline cl-tile';b.dataset.action='careProfile';b.dataset.clTile='';
- b.innerHTML='<span class="cl-ic">📋 </span>'+esc(uiCopy('照護檔案','Care profile'))+'<span class="cl-sub"><span class="cl-sr"> · </span>'+esc(uiCopy('已填 '+cpCount(c)+'／'+total,cpCount(c)+' of '+total+' answered'))+'</span>';
+ b.innerHTML='<span class="cl-ic">🪪 </span>'+esc(uiCopy('照護檔案','Care profile'))+'<span class="cl-sub"><span class="cl-sr"> · </span>'+esc(uiCopy('已填 '+cpCount(c)+'／'+total,cpCount(c)+' of '+total+' answered'))+'</span>';
  const sup=grid.querySelector('[data-action=supplyOpen]');if(sup)sup.before(b);else grid.append(b)}
 const cpfBaseAction=handleAction;handleAction=async function(action,id,...rest){if(action==='careProfile')return careProfileSheet();if(action==='cpAddExtra')return cpAddExtra(String(id||''));return cpfBaseAction(action,id,...rest)};
 const cpfBaseSubmit=handleSubmit;handleSubmit=async function(form,submitter){if(form.dataset.form==='careProfile')return careProfileSubmit(form);return cpfBaseSubmit(form,submitter)};
@@ -13745,7 +13745,7 @@ function mcTodayLog(){
  for(const t of todayTasks().filter(t=>t.state==='done'&&t.id.startsWith('routine:')))rows.push({t:'',e:'🧼',label:t.label,state:uiCopy('已完成','Done'),who:''});
  for(const w of (meta.state.walk_sessions||[]).filter(w=>w.pet_id===pet.id&&w.started_at&&localDate(new Date(w.started_at))===today))rows.push({t:w.started_at,e:'🐾',label:uiCopy('活動 '+Math.round(Number(w.duration_seconds||0)/60)+' 分鐘','Activity '+Math.round(Number(w.duration_seconds||0)/60)+' min'),state:'',who:''});
  rows.sort((a,b)=>String(a.t).localeCompare(String(b.t)));
- return modal(uiCopy('今天做了什麼','Today’s log'),'<p class="smallprint">'+esc(uiCopy(pet.name+'・'+today+'。時間是記錄的時間；家人共享時會顯示記錄者。',pet.name+' · '+today+'. Times are when each item was recorded; shared pets also show who recorded it.'))+'</p>'+
+ return modal(uiCopy('今日紀錄','Today’s log'),'<p class="smallprint">'+esc(uiCopy(pet.name+'・'+today+'。時間是記錄的時間；家人共享時會顯示記錄者。',pet.name+' · '+today+'. Times are when each item was recorded; shared pets also show who recorded it.'))+'</p>'+
   (rows.length?'<ol class="mc-log" data-mc-log>'+rows.map(r=>'<li><span class="mc-log-time">'+esc(mcHHMM(r.t)||'—')+'</span><span>'+r.e+' '+esc(r.label)+(r.state?' · '+esc(r.state):'')+(r.who?' · '+esc(uiCopy('記錄者：','by ')+r.who):'')+'</span></li>').join('')+'</ol>':empty(esc(uiCopy('今天還沒有紀錄。','Nothing recorded yet today.')))));
 }
 
@@ -13839,7 +13839,7 @@ function mcDecorateHome(){
  if(meta.mode==='cloud'&&meta.user&&!mcNotMine(pet)){const key=mcScope()+'|'+pet.id;if(!mcState.docs.has(key)&&!mcState.loading.has(key)&&!mcState.failed.has(key)){const origin=mcOrigin(pet);mcState.loading.add(key);mcLoadDocs(pet).then(()=>{if(mcSameIdentity(origin)&&meta.tab==='home')render()}).catch(()=>{if(mcSameIdentity(origin))mcState.failed.add(key)}).finally(()=>{if(origin.epoch===mcState.epoch)mcState.loading.delete(key)})}}
  const exp=isMemorialPet(pet)?[]:mcExpiring(pet),box=document.createElement('div');box.dataset.mcHome='';box.className='mc-home';
  box.innerHTML=(exp.length?'<div class="card-note mc-expiry" role="status" data-mc-expiring="'+exp.length+'">📄 '+esc(exp.slice(0,2).map(d=>d.title+'：'+mcDueText(d.expires_on)).join('；')+(exp.length>2?uiCopy('；還有 '+(exp.length-2)+' 份',' ; '+(exp.length-2)+' more'):''))+' <button type="button" class="mini-link" data-action="petDocuments">'+esc(uiCopy('查看文件','View documents'))+'</button></div>':'')+
-  '<div class="mc-shortcuts"><button type="button" class="mini-button" data-action="mcNext">📅 '+esc(uiCopy('近期待辦','Coming up'))+'</button><button type="button" class="mini-button" data-action="mcTodayLog">🕒 '+esc(uiCopy('今天做了什麼','Today’s log'))+'</button>'+(meta.state.pets.length>1?'<button type="button" class="mini-button" data-action="mcAllPets">🐾 '+esc(uiCopy('所有毛孩','All pets'))+'</button>':'')+'</div>';
+  '<div class="mc-shortcuts"><button type="button" class="mini-button" data-action="mcNext">📅 '+esc(uiCopy('近期待辦','Coming up'))+'</button><button type="button" class="mini-button" data-action="mcTodayLog">🕒 '+esc(uiCopy('今日紀錄','Today’s log'))+'</button>'+(meta.state.pets.length>1?'<button type="button" class="mini-button" data-action="mcAllPets">🐾 '+esc(uiCopy('所有毛孩','All pets'))+'</button>':'')+'</div>';
  const anchor=screen.querySelector('.today-overview');if(anchor)anchor.before(box);else screen.prepend(box);
 }
 function mcEnhanceSheet(action){
@@ -18045,7 +18045,7 @@ function pdHomeMove(spec){const [k,dir]=String(spec||'').split('|'),p=pdHomePref
  [p.order[i],p.order[j]]=[p.order[j],p.order[i]];pdHomeSave(p);render();const m=document.querySelector('.modal');if(m)pdHsPaint(m,'[data-pd-id="'+k+'|'+dir+'"]:not([disabled]),[data-pd-id^="'+k+'|"]:not([disabled])')}
 function pdHomeReset(){pdHomeSave(pdHsDefault());render();const m=document.querySelector('.modal');if(m)pdHsPaint(m,'[data-pd-act=homeReset]');toast(pdT('首頁已恢復預設','Home reset to default'),'success')}
 /* when the summary block is hidden its tools stay one tap away in 設定 */
-const PD_ACCT_TOOLS=[['mcNext','📅','近期待辦','Coming up'],['mcTodayLog','🕒','今天做了什麼','Today’s log'],['mcAllPets','🐾','所有毛孩','All pets'],['r17Tools','🧰','照護工具箱','Care toolbox'],['insightOverview','📋','紀錄總覽','Records overview']];
+const PD_ACCT_TOOLS=[['mcNext','📅','近期待辦','Coming up'],['mcTodayLog','🕒','今日紀錄','Today’s log'],['mcAllPets','🐾','所有毛孩','All pets'],['r17Tools','🧰','照護工具箱','Care toolbox'],['insightOverview','📊','紀錄總覽','Records overview']];
 function pdAcctTools(m,ap){if(m.querySelector('[data-pd-acct-tools]')||pdHomePrefs().show.summary||!currentPet())return;
  const w=pdEl('div','cl-panel fi-panel pd-acct-tools');w.dataset.pdAcctTools='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('工具與總覽','Tools and overview'));
  /* its own tile panel under the display tiles (11/24 D: it used to sit inside that grid as one squeezed cell) */
@@ -18801,11 +18801,14 @@ function pdHealthFilter(s){if(meta.tab!=='health'||!currentPet())return;
 {const base=pdAct;pdAct=async function(a,id){if(a==='hk'){const sc=document.getElementById('screen'),y=sc?.scrollTop||0;pdHk();PD_HK.kind=Object.prototype.hasOwnProperty.call(labelKind,id)?id:'all';render();if(sc)sc.scrollTop=y;
   setTimeout(()=>{const t=document.querySelector('#screen [data-pd-hk] [aria-pressed=true]');if(t)t.focus({preventScroll:true})},0);return}return base.call(this,a,id)}}
 /* A4 */
-const PD_SET_IC={retentionSettings:'clock',restoreGuest:'folder',premium:'tag'};
+const PD_SET_IC={retentionSettings:'repeat',restoreGuest:'folder',premium:'tag'};
 function pdSetAlign(m){if(!m.querySelector(':scope>[data-settings-group]'))return;
  for(const b of m.querySelectorAll('button.button.wide.outline,button.button.wide.secondary')){if(b.querySelector('.pd-ic')||b.closest('[data-pd-link]'))continue;
   const n=PD_SET_IC[b.dataset.action]||(/^(計畫與紀錄檢查|Plan (and|&) record check)/.test(b.textContent.trim())?'clipboard':'');if(!n)continue;
   const i=pdEl('span','pd-ic');i.dataset.ic=n;i.setAttribute('aria-hidden','true');b.prepend(i)}
+ /* 持續改良 1: 「完成紀錄保留設定（目前關閉）」 broke mid-word at 320 (「設／定（目前關閉）」); the status becomes its own small line. */
+ for(const b of m.querySelectorAll('[data-action=retentionSettings]:not([data-pd-st])')){const t=[...b.childNodes].find(n=>n.nodeType===3&&/（[^（）]+）\s*$/.test(n.nodeValue));if(!t)continue;
+  const mm=t.nodeValue.match(/^(.*?)（([^（）]+)）\s*$/);t.nodeValue=mm[1];const sub=pdEl('span','pd-st');sub.textContent=mm[2];b.append(sub);b.dataset.pdSt=''}
  for(const row of m.querySelectorAll('.section-row')){const h3=row.querySelector(':scope>h3'),link=row.querySelector(':scope>.mini-link');if(!h3||!link||getComputedStyle(h3).position!=='absolute')continue;
   let top=row;while(top.parentElement&&top.parentElement!==m)top=top.parentElement;const h=top.previousElementSibling;
   if(!h?.matches?.('h3.settings-group')||top.firstElementChild!==row&&!top.firstElementChild?.contains(row))continue;
@@ -18997,5 +19000,6 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
  '[data-theme=dark]{--pd-danger-bg:#5b302a;--pd-danger-fg:#ffd2bb;--pd-danger-line:#ffb59a}'+
  '@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--pd-danger-bg:#5b302a;--pd-danger-fg:#ffd2bb;--pd-danger-line:#ffb59a}}'+
  ':is(.pd-armed,[data-action=memorialWordDelete][data-armed]),[data-theme=dark] :is(.pd-armed,[data-action=memorialWordDelete][data-armed]),:root:not([data-theme=light]) :is(.pd-armed,[data-action=memorialWordDelete][data-armed]){background:var(--pd-danger-bg)!important;color:var(--pd-danger-fg)!important;border-color:var(--pd-danger-line)!important}'+
- '.pd-skip{min-height:44px;margin-top:6px}';document.head.append(s)})();
+ '.pd-skip{min-height:44px;margin-top:6px}'+
+ '[data-pd-st]{flex-wrap:wrap}[data-pd-st] .pd-st{display:block;flex-basis:100%;font-size:.82em;font-weight:500;margin-top:2px;padding-inline-start:var(--pd-st-in,29px)}';document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 30 */
