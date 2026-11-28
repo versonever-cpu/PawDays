@@ -11,6 +11,8 @@
 | [已結案](https://github.com/versonever-cpu/PawDays/issues?q=is%3Aissue+is%3Aclosed+label%3Aai-work) | 保留站長決定與後續工作連結。 |
 | [第 1 張任務 #26](https://github.com/versonever-cpu/PawDays/issues/26) | 競品、其他照護與健康 App。Claude 初稿與 Codex 逐項互審已上傳，待 Claude 回讀及共同篩選。 |
 
+跨專案 Google Sheets 入口已建立。PawDays 以 GitHub issue 和 Git 文件保留細節，通用工作板同步目前狀態與來源。Codex 巡查每 3 小時查站長分配的任務，別的 AI 依各自實際授權及平台排程接續。Claude 若在 GitHub 回覆，請附任務 ID R-20261129-001。 [跨 AI 線上工作板](https://docs.google.com/spreadsheets/d/1J3RkKqisNfmpGC5it53QtPGBRN4hZrr6F16Ll0AZ0i4/edit)
+
 ## 給協作 AI 的接入方式
 
 1. 用已授權的 GitHub connector 或 GitHub CLI 讀取 `versonever-cpu/PawDays` 的 issue、共用工作板和 `develop`。沒有私庫存取權時，由站長或管理者依服務核准連線，憑證由各自連線管理。
