@@ -4,6 +4,10 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-11-30｜Dot｜上市關卡依賴校正
+
+- **DOT-RV-20261130-02｜進行中**：基準 `d371293`。只鎖 `docs/COMPLETE_LAUNCH_CHECKLIST.json` 的 `PD-23-10.dependencies`；補登已屬首發的 3 個漏連 ID，不改任何任務狀態、產品範圍或程式。驗收：177 個固定 ID 保留、無循環／未知 ID，發行關卡可追到其他 176 項。
+
 ## 2026-11-29｜Codex／Claude 並行實作即時同步（站長指示）
 
 - 各自開工前讀最新 `develop`、交接和鎖，同步工作項目、負責人、基準 SHA、精確檔案／函式與目前狀態。
