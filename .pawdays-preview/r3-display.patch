@@ -1,0 +1,216 @@
+--- a/app.js
++++ b/app.js
+@@ -1023,9 +1023,26 @@
+ const ACCENTS=[['forest','accent.forest','#416b54'],['blue','accent.blue','#315d86'],['plum','accent.plum','#6b4b78'],['clay','accent.clay','#7a4032'],['tide','accent.tide','#1e5c64']];
+ const SURFACES=[['soft','appearance.surface.soft'],['black','appearance.surface.black'],['warm','appearance.surface.warm']];
+ const APPEARANCE_MODES=['system','light','dark'];
++const APPEARANCE_LAYOUTS=['classic','playful'];
++function appearanceLayoutKey(scope=appearanceScope()){return 'pawdays-layout-style:'+scope}
++function appearanceLayout(){try{const v=localStorage.getItem(appearanceLayoutKey());if(APPEARANCE_LAYOUTS.includes(v))return v}catch{}return 'classic'}
++function previewAppearanceLayout(form){
++ const layout=form.querySelector('[name=appearance_layout]:checked')?.value;
++ if(APPEARANCE_LAYOUTS.includes(layout))document.documentElement.dataset.layoutStyle=layout;
++}
++function appearanceLayoutChoices(layout){
++ const choices=[['classic','經典版','Classic','讓主要操作、文字與數字更容易掃讀。','Make actions, text and numbers easier to scan.'],['playful','活潑寵物版','Playful pet','放大毛孩焦點，加強圖示與卡片層次。','Emphasize your pet, icons and card groups.']];
++ return '<fieldset class="appearance-layout-options"><legend>'+esc(uiCopy('版面風格','Layout style'))+'</legend>'+choices.map(([id,zh,en,noteZh,noteEn])=>'<label><input type="radio" name="appearance_layout" value="'+id+'"'+(id===layout?' checked':'')+'><span><strong>'+esc(uiCopy(zh,en))+'</strong><small>'+esc(uiCopy(noteZh,noteEn))+'</small></span></label>').join('')+'</fieldset><p class="smallprint">'+esc(uiCopy('只改這台裝置的排版，不移動功能或改動紀錄。','Changes this device’s layout only. Features and records stay in place.'))+'</p>';
++}
++function saveAppearanceOnDevice(scope,value,layout,storage=localStorage){
++ const main='pawdays-appearance:'+scope,key=appearanceLayoutKey(scope),previous=storage.getItem(main);
++ const saved=JSON.stringify(value);storage.setItem(main,saved);
++ try{if(storage.getItem(key)!==layout)storage.setItem(key,layout)}
++ catch(error){try{if(storage.getItem(main)===saved){if(previous===null)storage.removeItem(main);else storage.setItem(main,previous)}}catch{}throw error}
++}
+ function appearancePrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-appearance:'+appearanceScope())||'null');if(APPEARANCE_MODES.includes(p?.mode)&&ACCENTS.some(([k])=>k===p.accent))return {mode:p.mode,accent:p.accent,surface:SURFACES.some(([k])=>k===p.surface)?p.surface:'soft'}}catch{}return {mode:'system',accent:'forest',surface:'soft'}}
+-function applyAppearance(){const p=appearancePrefs(),dark=p.mode==='dark'||p.mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.accent=p.accent;document.documentElement.dataset.surface=p.surface;document.documentElement.style.colorScheme=dark?'dark':'light';const colors={light:'#f7f4ed',soft:'#2c3832',black:'#000000',warm:'#1c1612'};document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?(colors[p.surface]||colors.soft):colors.light)}
+-function appearanceModal(){const p=appearancePrefs();return modal(t('appearance.title'),'<p class="caption">'+esc(t('appearance.note'))+'</p><form data-form="appearance"><input type="hidden" name="appearance_scope" value="'+esc(appearanceScope())+'"><label class="field">'+esc(t('appearance.mode'))+'</label><select class="input" name="appearance_mode">'+editOptions(APPEARANCE_MODES.map(k=>[k,t('appearance.mode.'+k)]),p.mode)+'</select><fieldset class="appearance-accents"><legend>'+esc(t('appearance.surface'))+'</legend>'+SURFACES.map(([k,label])=>'<label><input type="radio" name="appearance_surface" value="'+k+'"'+(p.surface===k?' checked':'')+'>'+esc(t(label))+'</label>').join('')+'</fieldset><p class="smallprint">'+esc(t('appearance.surface.hint'))+'</p><fieldset class="appearance-accents"><legend>'+esc(t('appearance.accent'))+'</legend>'+ACCENTS.map(([k,label,color])=>'<label><input type="radio" name="appearance_accent" value="'+k+'"'+(p.accent===k?' checked':'')+'><span class="accent-swatch" style="background:'+color+'" aria-hidden="true"></span>'+esc(t(label))+'</label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('appearance.save'))+'</button></form>')}
++function applyAppearance(){const p=appearancePrefs(),dark=p.mode==='dark'||p.mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.accent=p.accent;document.documentElement.dataset.surface=p.surface;document.documentElement.dataset.layoutStyle=appearanceLayout();document.documentElement.style.colorScheme=dark?'dark':'light';const colors={light:'#f7f4ed',soft:'#2c3832',black:'#000000',warm:'#1c1612'};document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?(colors[p.surface]||colors.soft):colors.light)}
++function appearanceModal(){const p=appearancePrefs();return modal(t('appearance.title'),'<p class="caption">'+esc(t('appearance.note'))+'</p><form data-form="appearance"><input type="hidden" name="appearance_scope" value="'+esc(appearanceScope())+'">'+appearanceLayoutChoices(appearanceLayout())+'<label class="field">'+esc(t('appearance.mode'))+'</label><select class="input" name="appearance_mode">'+editOptions(APPEARANCE_MODES.map(k=>[k,t('appearance.mode.'+k)]),p.mode)+'</select><fieldset class="appearance-accents"><legend>'+esc(t('appearance.surface'))+'</legend>'+SURFACES.map(([k,label])=>'<label><input type="radio" name="appearance_surface" value="'+k+'"'+(p.surface===k?' checked':'')+'>'+esc(t(label))+'</label>').join('')+'</fieldset><p class="smallprint">'+esc(t('appearance.surface.hint'))+'</p><fieldset class="appearance-accents"><legend>'+esc(t('appearance.accent'))+'</legend>'+ACCENTS.map(([k,label,color])=>'<label><input type="radio" name="appearance_accent" value="'+k+'"'+(p.accent===k?' checked':'')+'><span class="accent-swatch" style="background:'+color+'" aria-hidden="true"></span>'+esc(t(label))+'</label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('appearance.save'))+'</button></form>')}
+ function languageModal(){const id=currentLocale();return modal(t('locale.title'),'<p class="caption">'+esc(t('locale.note'))+'</p><p class="smallprint">'+esc(t('locale.cantonese'))+'</p><form data-form="locale"><input type="hidden" name="locale_scope" value="'+esc(appearanceScope())+'"><fieldset class="locale-choices"><legend>'+esc(t('locale.legend'))+'</legend>'+Object.entries(LOCALES).map(([k,pack])=>'<label><input type="radio" name="locale_id" value="'+k+'"'+(k===id?' checked':'')+'><span>'+esc(pack.autonym)+'</span><small>'+esc(pack.badge)+'</small></label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('locale.save'))+'</button></form>')}
+ // Front-end plan only. No retention executor or database API is connected here.
+ // A saved request must never become active merely because a future backend appears.
+@@ -3251,15 +3268,36 @@
+  return '<details data-fund-contributors><summary>'+esc(uiCopy('查看各毛孩的餘額','See each pet’s balance'))+'</summary>'+
+   pets.map(p=>{const balance=balances.get(p.id);return '<div class="stat"><small>'+esc(p.name)+'</small><strong class="'+(balance<0?'money-neg':balance>0?'money-pos':'')+'">'+esc(formatMoney(balance,cur))+'</strong></div>'}).join('')+'</details>';
+ }
+-function fundSavingsOptions(p,savings){
+- const {prefs,combined,pets,cur}=savings;
++function fundSavingsOptions({prefs,combined}){
+  const mode=key=>prefs.mode===key?' class="on" aria-pressed="true"':' aria-pressed="false"';
+- const note=combined?uiCopy('合併 '+pets.length+' 隻同幣別毛孩的餘額（'+moneySymbol(cur)+'），包含紀念毛孩。','Balances from '+pets.length+' pets in '+moneySymbol(cur)+', including memorial pets.')
+-  :prefs.mode==='combined'?uiCopy('這隻毛孩的基金獨立顯示。','This pet’s fund is shown separately.'):'';
+- return '<div class="segmented fund-savings-mode" role="group" aria-label="'+esc(uiCopy('儲蓄方式','Savings mode'))+'">'+
++ const fallback=prefs.mode==='combined'&&!combined,description=fallback?' aria-describedby="fund-view-fallback"':'';
++ return '<div class="segmented fund-savings-mode" role="group" aria-label="'+esc(uiCopy('餘額顯示偏好','Balance view preference'))+'"'+description+'>'+
+   '<button type="button" data-action="fundSavingsMode" data-id="separate"'+mode('separate')+'>'+esc(uiCopy('分開儲蓄','Save separately'))+'</button>'+
+-  '<button type="button" data-action="fundSavingsMode" data-id="combined"'+mode('combined')+'>'+esc(uiCopy('合併儲蓄','Save together'))+'</button></div>'+
+-  (note?'<p class="caption">'+esc(note)+'</p>':'')+'<p class="caption">'+esc(uiCopy('存入、支出和流水帳歸 '+p.name+'。儲蓄方式及合併目標保存在這台裝置。','Deposits, expenses and ledger for '+p.name+'. Savings mode and combined goals are saved on this device.'))+'</p>';
++  '<button type="button" data-action="fundSavingsMode" data-id="combined"'+mode('combined')+description+'>'+esc(uiCopy('合併儲蓄','Save together'))+'</button></div>'+
++  (fallback?'<p id="fund-view-fallback" class="fund-view-fallback">'+esc(uiCopy('這隻毛孩不納入合計；以下是牠自己的餘額。','This pet is not included in the combined view. Only its own balance is shown below.'))+'</p>':'');
++}
++function fundSavingsScope(p,{combined,pets,cur}){
++ const scope=combined?uiCopy('合計 '+pets.length+' 隻同幣別毛孩（'+cur+'，含紀念毛孩）。','Combines '+pets.length+' '+(pets.length===1?'pet':'pets')+' using '+cur+', including memorial pets.'):'';
++ return '<div class="fund-savings-scope">'+(scope?'<p>'+esc(scope)+'</p>':'')+
++  '<p>'+esc(uiCopy('新增收支與流水帳：','New entries and ledger: '))+'<b>'+esc(p.name)+'</b></p>'+
++  '<p>'+esc(uiCopy('顯示方式與合併目標只存在這台裝置。','Balance view and combined goals are saved only on this device.'))+'</p></div>';
++}
++function fundSavingsPanel(p,savings){
++ const {goal,balance,combined,cur,rows}=savings;
++ const target=combined?uiCopy('合併儲蓄目標','Combined savings goal'):uiCopy('儲蓄目標','Savings goal');
++ const label=combined?uiCopy('合併記帳餘額','Combined balance'):uiCopy(p.name+' 的記帳餘額',p.name+'’s balance');
++ const pct=goal>0?balance>=goal?100:Math.max(0,Math.min(99,Math.round(balance/goal*100))):0;
++ const status=balance>=goal?uiCopy('已達標','Goal reached'):uiCopy('還差 '+formatMoney(goal-balance,cur),formatMoney(goal-balance,cur)+' to go');
++ return '<section class="panel fund-savings-overview" data-fund-savings="'+(combined?'combined':'separate')+'" aria-label="'+esc(uiCopy('儲蓄總覽','Savings overview'))+'">'+
++  fundSavingsOptions(savings)+
++  '<div class="fund-balance"><p class="fund-balance-label">'+esc(label)+'</p>'+
++  '<div class="figure" data-fund-balance-empty="'+(!rows.length)+'">'+esc(formatMoney(balance,cur))+'</div></div>'+
++  '<div class="fund-goal-box">'+(goal>0?
++   '<div class="fund-goal-target"><b>'+esc(target)+'</b><b>'+esc(formatMoney(goal,cur))+'</b></div>'+
++   '<p class="fund-goal-status">'+esc(status)+'</p><div class="progress" role="progressbar" aria-label="'+esc(target)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>':
++   '<p class="fund-goal-status">'+esc(combined?uiCopy('尚未設定合併儲蓄目標。','No combined savings goal yet.'):uiCopy('尚未設定儲蓄目標。','No savings goal yet.'))+'</p>')+
++   '<button type="button" class="button secondary wide" data-action="fundGoal">'+esc(goal>0?uiCopy('調整目標','Edit goal'):uiCopy('設定儲蓄目標','Set a savings goal'))+'</button></div>'+
++  fundContributors(savings)+fundSavingsScope(p,savings)+'</section>';
+ }
+ /* Weekly fund activity. Filters are temporary and scoped to the active account, pet and currency. */
+ let fundWeekView;
+@@ -3455,7 +3493,7 @@
+  fundWeekRefresh(section);
+ }
+ 
+-function fund(){const p=currentPet();if(!p)return home();const savings=fundSavings(p),{goal,balance,combined}=savings,pct=goal?Math.max(0,Math.min(100,balance/goal*100)):0,rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id))),limit=fundPageLimit(),visible=rs.slice(0,limit);return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。','pets')+`<div class="two-buttons" data-fund-entry-actions><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div>${fundWeekOverview()}<div class="panel" data-fund-savings="${combined?'combined':'separate'}">${fundSavingsOptions(p,savings)}<p class="caption">${esc(combined?uiCopy('合併記帳餘額','Combined balance'):uiCopy(p.name+' 的記帳餘額',p.name+'’s balance'))}</p><div class="figure">${formatMoney(balance)}</div><div class="stat" style="margin-top:11px"><small>${esc(combined?uiCopy('合併儲蓄目標','Combined savings goal'):uiCopy('儲蓄目標','Savings goal'))} ${formatMoney(goal)}</small><small>${pct.toFixed(0)}%</small></div><div class="progress"><span style="width:${pct}%"></span></div><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button>${fundContributors(savings)}</div><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button><button type="button" class="button outline wide" data-action="fundCategoryManage">⚙️ 管理支出分類</button>${section('基金流水帳')}`+(rs.length?'<p class="caption">共 '+rs.length+' 筆，顯示 '+visible.length+' 筆；餘額和統計包含全部紀錄。</p>'+visible.map(x=>{const f=fundParts(x);return row(x.kind==='deposit'?'💚':fundCatEmoji(f.cat),f.cat?(f.cat+(f.note?' · '+f.note:'')):f.note||'支出',x.occurred_on,`<span class="fund-amount ${x.kind==='deposit'?'deposit':'expense'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)}).join('')+(visible.length<rs.length?'<button type="button" class="button secondary wide" data-action="fundMore">查看更多（目前 '+visible.length+' / '+rs.length+' 筆）</button>':''):empty(uiCopy('尚無收支紀錄。','No transactions yet.')+'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="fundDeposit">'+uiCopy('＋ 存入第一筆基金','+ Add your first deposit')+'</button>'))+fsSummary()+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
++function fund(){const p=currentPet();if(!p)return home();const savings=fundSavings(p),rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id))),limit=fundPageLimit(),visible=rs.slice(0,limit);return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。','pets')+`<div class="two-buttons" data-fund-entry-actions><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div>${fundSavingsPanel(p,savings)}${fundWeekOverview()}<div class="fund-page-tools"><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button><button type="button" class="button outline wide" data-action="fundCategoryManage">⚙️ 管理支出分類</button></div>${section('基金流水帳')}`+(rs.length?'<p class="caption">共 '+rs.length+' 筆，顯示 '+visible.length+' 筆；餘額和統計包含全部紀錄。</p>'+visible.map(x=>{const f=fundParts(x);return row(x.kind==='deposit'?'💚':fundCatEmoji(f.cat),f.cat?(f.cat+(f.note?' · '+f.note:'')):f.note||'支出',x.occurred_on,`<span class="fund-amount ${x.kind==='deposit'?'deposit':'expense'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)}).join('')+(visible.length<rs.length?'<button type="button" class="button secondary wide" data-action="fundMore">查看更多（目前 '+visible.length+' / '+rs.length+' 筆）</button>':''):empty(uiCopy('尚無收支紀錄。','No transactions yet.')+'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="fundDeposit">'+uiCopy('＋ 存入第一筆基金','+ Add your first deposit')+'</button>'))+fsSummary()+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
+ function timerString(s){return [Math.floor(s/3600),Math.floor(s%3600/60),Math.floor(s%60)].map(x=>String(x).padStart(2,'0')).join(':')}
+ function walkElapsed(){return meta.walkSeconds+(meta.activeWalk?Math.max(0,Math.floor((Date.now()-meta.activeWalk)/1000)):0)}
+ function walkSessionOpen(){return Boolean(meta.walkScope||meta.activeWalk||meta.walkSeconds||meta.walkSaveAttempt)}
+@@ -5840,7 +5878,7 @@
+  close();render();toast(t('locale.saved'));return;
+ }
+ if(type==='appearance'){
+- if(v.appearance_scope!==appearanceScope())throw Error(t('appearance.scope'));if(!APPEARANCE_MODES.includes(v.appearance_mode)||!ACCENTS.some(([k])=>k===v.appearance_accent)||!SURFACES.some(([k])=>k===v.appearance_surface))throw Error(t('appearance.invalid'));try{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:v.appearance_mode,accent:v.appearance_accent,surface:v.appearance_surface}))}catch{throw Error(t('appearance.quota'))};close();render();toast(t('appearance.saved'));return;
++ if(v.appearance_scope!==appearanceScope())throw Error(t('appearance.scope'));const layout=v.appearance_layout??appearanceLayout();if(!APPEARANCE_MODES.includes(v.appearance_mode)||!ACCENTS.some(([k])=>k===v.appearance_accent)||!SURFACES.some(([k])=>k===v.appearance_surface)||!APPEARANCE_LAYOUTS.includes(layout))throw Error(t('appearance.invalid'));try{saveAppearanceOnDevice(v.appearance_scope,{mode:v.appearance_mode,accent:v.appearance_accent,surface:v.appearance_surface},layout)}catch{throw Error(t('appearance.quota'))};close();render();toast(t('appearance.saved'));return;
+ }
+ if(type==='weightAxis'){
+  if(v.scope!==trackerKey())throw Error(uiCopy('帳號或毛孩已切換','The account or pet has changed. Reopen the chart settings.'));
+@@ -6907,6 +6945,7 @@
+ setInterval(()=>{const day=localDate();if(day!==renderedLocalDay&&!meta.modal){renderedLocalDay=day;render()}const n=$('timer');if(n)n.textContent=timerString(walkElapsed())},500);
+ window.addEventListener('offline',()=>{if(meta.mode==='cloud'){meta.cloudStale=true;render()}updateConnectionUI();toast('目前離線；雲端資料不會自動保存')});
+ window.addEventListener('online',()=>{if(meta.mode==='cloud')render();updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
++document.addEventListener('change',event=>{const form=event.target.closest?.('form[data-form=appearance]');if(form&&event.target.name==='appearance_layout')previewAppearanceLayout(form)});
+ window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(appearancePrefs().mode==='system')applyAppearance()});
+ window.addEventListener('pagehide',checkpointWalk);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')checkpointWalk()});setInterval(()=>{if(meta.activeWalk)checkpointWalk()},10000);
+ captureJoinCode();loadGuest();render();loadLocalAvatars();if(configured)initializeCloud();
+@@ -14543,7 +14582,7 @@
+     const entry=document.createElement('div');entry.className='fc-entry';entry.innerHTML=button('Open','原幣別帳本','Original-currency ledger')+'<p class="caption">'+label('逐筆保存原幣別，未知舊帳需另外核對。','Save each original currency; legacy unknown currencies need separate review.')+'</p>';screen.prepend(entry);
+     if(meta.mode==='guest'){
+      const current=currentPet(),unknown=meta.state.fund_transactions.filter(r=>r.pet_id===current.id&&!Object.hasOwn(r,'record_currency')),tagged=reviewedMode(),notice=document.createElement('p');notice.className='card-note';notice.dataset.fcLegacyNotice='';notice.textContent=tagged?copy('本頁金額只包含已核對、且與目前顯示幣別相同的交易；舊帳未計入。所有原幣別請開啟原幣別帳本。','Amounts on this page include only reviewed transactions in the current display currency. Unknown legacy records are excluded. Open the original-currency ledger for every currency.'):copy('舊版顯示尚未核對原幣別；這些數值不是已驗證的原幣餘額。請逐筆核對舊帳。','This legacy display has unreviewed original currencies. These numbers are not verified original-currency balances. Review the legacy records individually.');entry.append(notice);
+-     const savings=screen.querySelector('[data-fund-savings]');if(tagged&&savings){const caption=savings.querySelector('.caption');if(caption)caption.textContent=copy('已核對的同幣別小計（舊帳未計入）','Reviewed subtotal in one currency (unknown records excluded)');if(!known(meta.state.fund_transactions,current.id,petCurrency()).length){const figure=savings.querySelector('.figure');if(figure)figure.textContent=copy('尚無已核對紀錄','No reviewed entries');}}
++     const savings=screen.querySelector('[data-fund-savings]');if(tagged&&savings){const label=savings.querySelector('.fund-balance-label');if(label){const note=document.createElement('p');note.className='caption';note.textContent=copy('只計已核對的同幣別紀錄。','Reviewed records in this currency only.');label.parentNode.append(note);}const emptyFigure=savings.querySelector('[data-fund-balance-empty="true"]');if(emptyFigure){emptyFigure.classList.add('fund-empty-balance');emptyFigure.textContent=copy('尚無已核對紀錄','No reviewed entries');}}
+      if(unknown.length){const bucket=document.createElement('section');bucket.dataset.fcLegacyBucket='';bucket.innerHTML='<h3>'+label('舊帳原幣別待核對','Legacy currencies to review')+'</h3><p>'+label('有 '+unknown.length+' 筆舊帳待核對，請在原幣別帳本查看原始金額。',unknown.length+' legacy transactions need review. See their original amounts in the ledger.')+'</p>'+button('Review','前往核對舊帳','Review legacy transactions');entry.append(bucket);}
+     }
+    }
+--- a/style.css
++++ b/style.css
+@@ -655,6 +655,24 @@
+ .fw-actions:empty{display:none}
+ .fw-group ul,.fw-tools ul{padding:0;margin:0 0 8px;list-style:none}
+ .fw-tools li,.fw-record{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
++/* Fund overview: scope these controls so other cards keep their existing layout. */
++#screen .fund-savings-overview{display:grid;gap:12px;margin-block:12px}
++#screen .fund-savings-mode{margin:0;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
++#screen .fund-savings-mode button{min-width:0;line-height:1.3;padding-inline:8px;overflow-wrap:anywhere}
++#screen .fund-balance{display:grid;gap:3px;min-width:0}
++#screen :is(.fund-balance-label,.fund-goal-status,.fund-savings-scope,.fund-view-fallback){color:var(--ink);font-size:.875rem;line-height:1.5;overflow-wrap:anywhere}
++#screen .fund-balance .figure{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
++#screen .fund-balance .figure.fund-empty-balance{font-size:1.15rem;letter-spacing:0}
++#screen .fund-goal-box{display:grid;gap:8px;min-width:0;border-top:1px solid var(--line);padding-top:10px}
++#screen .fund-goal-target{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;overflow-wrap:anywhere}
++#screen .fund-goal-box .progress{margin:0}
++#screen .fund-savings-overview :is([data-action=fundGoal],[data-fund-contributors]>summary),#screen .fund-page-tools>.button{min-height:44px;margin:0}
++#screen .fund-savings-overview [data-fund-contributors]>summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
++#screen .fund-savings-overview [data-fund-contributors]>summary::before{content:"";display:block;width:.48em;height:.48em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin-inline-end:2px;flex:none}
++#screen .fund-savings-overview [data-fund-contributors][open]>summary::before{transform:rotate(45deg)}
++#screen .fund-savings-overview [data-fund-contributors]>.stat{padding:8px 4px;gap:8px;overflow-wrap:anywhere}
++#screen .fund-savings-scope{display:grid;gap:3px;color:var(--ink);font-size:.8125rem}
++#screen .fund-page-tools{display:grid;gap:10px;margin-block:12px}
+ .fw-record>div{min-width:0}
+ .fw-record>div:last-child{text-align:end;max-width:55%}
+ .fw-record button{display:block;margin-top:6px}
+@@ -671,3 +689,78 @@
+    1px edge and a drawn check instead of an emoji; every state keeps >=4.5:1 text and >=3:1 edge contrast. */
+ :root:root:root :is(.dose-check,.routine-check,.task-state){display:inline-flex;align-items:center;justify-content:center;gap:0;border-radius:999px;font-weight:700;letter-spacing:.01em;padding-inline:14px;box-shadow:none!important}
+ :root :is(.dose-check,.routine-check,.task-state).done::before{content:"";display:inline-block;width:.42em;height:.78em;margin:0 .5em .14em 0;border:solid currentColor;border-width:0 .16em .16em 0;transform:rotate(45deg);vertical-align:middle}
++
++/* Owner UI review: separate primary actions from secondary disclosures and keep
++   emergency entry recognizable independently of the pet or appearance accent. */
++:root{
++ --pd-emergency-fill:#a71f2c;
++ --pd-emergency-text:#fff;
++ --pd-emergency-edge:#801722;
++ --pd-emergency-focus:#7b1522;
++}
++:root[data-theme=dark]{
++ --pd-emergency-fill:#ffcf5c;
++ --pd-emergency-text:#301500;
++ --pd-emergency-edge:#ffdf85;
++ --pd-emergency-focus:#ffe4a3;
++}
++:root:root:root .pet-overview .hero button[data-action="emergencySheet"]{
++ color:var(--pd-emergency-text)!important;
++ background:var(--pd-emergency-fill)!important;
++ border-color:var(--pd-emergency-edge)!important;
++ font-weight:800;
++}
++:root:root:root .pet-overview .hero button[data-action="emergencySheet"]:focus-visible{
++ outline:2px solid var(--pd-emergency-focus);
++ outline-offset:3px;
++}
++:root:root:root:root .pet-overview .pd-hero-actions{
++ gap:10px;
++}
++:root:root:root:root .pd-hero-actions>.mini-button{
++ min-height:48px;
++ white-space:normal;
++ overflow-wrap:anywhere;
++ text-align:center;
++}
++:root:root #screen>:is(button.button.wide,.pd-pair)+:is(details.pd-more,button.button.wide){
++ margin-block-start:12px;
++}
++:root:root .modal :is(button.button.wide,a.button.wide)+:is(button.button.wide,a.button.wide){
++ margin-block-start:10px;
++}
++
++/* Layout style is distinct from color, contrast and light/dark. No controls are
++   added to tabs, moved, or hidden; both styles use the same inputs and records. */
++.appearance-layout-options{
++ display:grid;gap:8px;min-width:0;margin:0 0 10px;padding:0;border:0;
++}
++.appearance-layout-options legend{font-weight:750;margin-bottom:8px}
++.appearance-layout-options label{
++ display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;
++ min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
++}
++.appearance-layout-options label input{margin-top:2px}
++.appearance-layout-options label:has(input:checked){border-color:var(--green);background:var(--green2)}
++.appearance-layout-options strong,.appearance-layout-options small{display:block;overflow-wrap:anywhere}
++.appearance-layout-options small{color:var(--muted);margin-top:3px}
++:root[data-layout-style=classic] #screen>.heading{padding-block-end:10px;border-block-end:1px solid var(--line)}
++:root[data-layout-style=classic] #screen :is(.balance,.balance-value,.fund-balance,.fw-amount,.fund-goal-amount){
++ font-variant-numeric:tabular-nums;
++}
++:root[data-layout-style=playful] #screen>.heading{
++ padding-block:9px;padding-inline-start:12px;
++ border-inline-start:4px solid var(--action-bg);border-radius:9px;
++ background:color-mix(in srgb,var(--green2) 68%,var(--paper));
++}
++:root:root[data-layout-style=playful] #screen>.pet-overview{border-radius:24px}
++:root:root[data-layout-style=playful] #screen>.pet-overview>.hero{
++ box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--action-bg) 31%,transparent);
++}
++:root:root[data-layout-style=playful] #screen>.pet-overview .avatar-button{
++ box-shadow:0 0 0 4px var(--paper),0 0 0 6px var(--action-bg);
++}
++:root[data-layout-style=playful] #screen .cl-tools .pd-chip:not(.pd-chip-sm){
++ border-radius:14px;
++ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 32%,transparent);
++}

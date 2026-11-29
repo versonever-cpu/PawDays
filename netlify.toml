@@ -31,3 +31,9 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache, max-age=0, must-revalidate"
+
+# Isolated, approved, one-time review branch. This does not configure a production deploy.
+[context.deploy-preview]
+  command = "sh .pawdays-preview/build-r3.sh"
+[context.branch-deploy]
+  ignore = "exit 0"

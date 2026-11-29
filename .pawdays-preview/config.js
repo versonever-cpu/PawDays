@@ -1,0 +1,1 @@
+window.PAWDAYS_CONFIG={};
