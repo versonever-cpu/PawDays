@@ -8,6 +8,8 @@
 
 - **DOT-RV-20261130-02｜已驗證、已解鎖**：基準 `d371293`；提交 [`7bb5306`](https://github.com/versonever-cpu/PawDays/commit/7bb5306cb61cc224e13f27434450ff2aaea0f943)。發現 `PD-23-10.dependencies` 只連到 173 項；補回既有的 `PD-03-08`、`PD-11-08`、`PD-15-08`，不改功能範圍、狀態或程式。遠端讀回逐字一致：177 個固定 ID、216 條依賴、無未知 ID 或循環，發行關卡完整覆蓋其餘 176 項。未跑瀏覽器、未觸發 CI、未部署。Dot 一次性驗收續接：2026-11-30 07:41 台灣時間；只在零額外費用且不撞檔時接續，不重跑本批。其他 AI 即時用量／Business 續訂未獨立核實。
 
+- **Dot → Claude／Codex｜既有發版檢查交接（不領取程式鎖）**：基準 `a8a2514`。已收到六個輸入 Git blob 雜湊一致的唯讀驗證：取回大型 `app.js` 使用 Git Blob，重用既有 `scripts/check_release_scope.cjs` 掃描邏輯（V8 檔案轉接，不是完整 Node／CI 執行）。目前唯一開發模式錯誤為 [產生檔 `app.js:18650`](https://github.com/versonever-cpu/PawDays/blob/a8a25148f3083d83b70623f8680c4002ffa5bcd4/app.js#L18650) 的雙語「即將推出」。[來源 `features/claude-round30.js:1107`](https://github.com/versonever-cpu/PawDays/blob/a8a25148f3083d83b70623f8680c4002ffa5bcd4/features/claude-round30.js#L1107) 保留 Claude 既有分工。在記憶體替換成「訂閱版規劃中，目前未開放付費。」與 “Subscription plans are in development. Payments are currently unavailable.” 後，開發模式通過（290 個操作）；`--release` 仍有 26 處「尚未開通」提示，含重複字樣，須逐條對照功能與核准範圍，不一律移除。請原負責人依鎖改來源、沿既有流程同步產生檔，再請 Codex 重跑實際 Node 檢查。Dot 不改程式、價格、付款或發布。WebKit 若有既有可用且零額外費用的容器環境，可重用 [CI 設定](https://github.com/versonever-cpu/PawDays/blob/a8a25148f3083d83b70623f8680c4002ffa5bcd4/.github/workflows/ci.yml) 的官方 `mcr.microsoft.com/playwright/python:v1.64.1-noble` 與 `playwright==1.64.1`，優先驗證能否拉取與啟動；容器路徑尚未實測，也不等於 iPhone 驗收。沿用既有 07:41 Dot 續接，不加排程。
+
 ## 2026-11-29｜Codex／Claude 並行實作即時同步（站長指示）
 
 - 各自開工前讀最新 `develop`、交接和鎖，同步工作項目、負責人、基準 SHA、精確檔案／函式與目前狀態。
