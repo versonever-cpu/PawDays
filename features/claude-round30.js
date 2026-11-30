@@ -1681,14 +1681,16 @@ function pdAddMade(text){const t=String(text);if(/^(製作|Made)：|^Made: /m.te
 /* C200-065..067: 【今天】 also lists today's daily observations (time, item, status, oldest first, at most 8),
    so a sitter sees e.g. "19:00 便便：偏軟" without opening the app. Only what was recorded; nothing is judged. */
 function pdHm12(hm){if(!pdIsEn())return hm;const [H,M]=hm.split(':').map(Number);return ((H%12)||12)+':'+String(M).padStart(2,'0')+(H<12?' AM':' PM')}/* English times read 8:00 AM, like the rest of the English card */
+/* C200-142: then 「還沒記：乾糧、尿尿」 — the quick-log items with nothing today, so the carer knows what is still open (a record list, not a judgement). */
+function pdObsOpenLine(pet){let o=[];try{o=pdQlOpen(pet,pdQlRows())}catch{return ''}return o.length?'• '+pdT('還沒記：','Not logged yet: ')+o.map(r=>pdT(r.zh,r.en)).join(pdT('、',', ')):''}
 function pdObsHandoff(){const pet=currentPet();let rows=[];try{rows=observationRows('',pet,localDate()).filter(observationKnown)}catch{return []}
- if(!rows.length)return [];const en=pdIsEn(),tr=x=>en&&typeof dataLabel==='function'?dataLabel(x):x;
+ if(!rows.length){const ol=pdObsOpenLine(pet);return ol?[pdT('今天的觀察：','Observations today:'),ol]:[]}const en=pdIsEn(),tr=x=>en&&typeof dataLabel==='function'?dataLabel(x):x;
  const line=o=>{const d=new Date(o.occurred_at),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),O=OBSERVATIONS[o.kind]||{};
   const q=PD_QL.find(r=>r.kind===o.kind&&(o.kind!=='appetite'||r.food===o.food_type)),name=q?pdT(q.zh,q.en):tr(O.label||o.kind)+(o.food_type?pdT('（'+o.food_type+'）',' ('+tr(o.food_type)+')'):'');
   const st=q?.ch.find(([k])=>k===o.status),stl=st?pdT(st[1],st[2]):tr((O.choices||[]).find(([k])=>k===o.status)?.[1]||o.status);
   return '• '+pdHm12(hm)+' '+name+pdT('：',': ')+stl+(Number(o.event_count)>1?pdT(' '+o.event_count+' 次',' ×'+o.event_count):'')};
  const list=rows.slice().reverse(),more=list.length-8;
- return [pdT('今天的觀察：','Observations today:'),...list.slice(0,8).map(line),...(more>0?[pdT('（還有 '+more+' 筆，見 App）','('+more+' more in the app)')]:[])]}
+ return [pdT('今天的觀察：','Observations today:'),...list.slice(0,8).map(line),...(more>0?[pdT('（還有 '+more+' 筆，見 App）','('+more+' more in the app)')]:[]),pdObsOpenLine(pet)].filter(Boolean)}
 function pdTodayHandoff(){let ts=[];try{ts=todayTasks()}catch{return []}
  const st=t=>t.state==='done'?(t.id.startsWith('med:')?pdT('已記吃藥','logged as given'):pdT('已完成','done')):t.state==='skipped'?pdT('已記略過','logged as skipped'):pdT('還沒記錄','not logged yet');
  const rows=ts.filter(t=>t.id.startsWith('med:')||t.id.startsWith('routine:')).sort((a,b)=>String(a.sort).localeCompare(String(b.sort)));
