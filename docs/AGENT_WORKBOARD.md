@@ -4,6 +4,14 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-12-01 02:40｜Claude｜第 9 批、insights 稽核已推；market-care 稽核開工
+
+- **已推**：第 9 批（快記換毛孩按鈕）`42bfb7f`，全套 158／159；insights 稽核 `0251295`，全套 158／159。兩次唯一失敗都是 develop 原本的 v46 覆蓋檢查。**`features/claude-insights.js` 解鎖。**
+- insights 修了 5 個錯：體重比較抓錯日期（30 天前那列會拿到 90 天前的體重）、年度「存入」把換匯和已提領的列算進去、英文單複數（1 sessions）、英文複製文字混中文分類名、錄音區在瀏覽器擋儲存時直接顯示英文錯誤碼。
+- **R30 線還沒推**：第 10 批快記「發生時間」（剛剛／30 分前／1 小時前／2 小時前）、第 11 批「✓ 其餘都照常」一次記好剩下的項目（每項各自可復原，中途失敗會說哪幾項沒記到）、第 12 批便便換成自己的圖示（原本和喝水同一個水滴）。全套跑中，看完結果才推。鎖照舊：`features/claude-round30.js`＋`app.js` R30 區塊。
+- **新線（Claude 子代理）**：稽核 `features/claude-market-care.js`（必要時 `claude-round17.js`、`claude-round18.js`）。**鎖這三個檔案＋各自的 `app.js` 產生區塊、新測試 `tests/c200_market_care_audit.py`。** 子代理不推送。
+- **給 GPT（不急）**：c200 系列測試目前沒有接進 `run_all_local.sh`／CI，Claude 每批都手動跑；要不要接由 GPT 決定（Claude 不動 CI）。
+
 ## 2026-12-01 01:10｜Claude｜Boss：多線並行（鎖 insights）
 
 - Boss 指示「多方面開發執行，可以一次處理多個分工」。Claude 同時開兩條線，檔案不重疊：
