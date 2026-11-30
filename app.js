@@ -19239,6 +19239,8 @@ function pdEmergencyTidy(){const m=document.querySelector('.modal');const p=curr
   const ic=PD_EM_IC[k],box=ent.querySelector('.entry-emoji');if(ic&&box){const sp=box.querySelector('.pd-ic');if(sp){sp.dataset.ic=ic[1];sp.textContent=ic[0]}else box.textContent=ic[0]}
   const tel=/phone$/.test(k)&&pdTel(e[k]);if(tel&&!ent.querySelector('a[href^="tel:"]'))ent.insertAdjacentHTML('beforeend','<div class="entry-end"><a class="mini-button pd-tel" href="tel:'+esc(tel)+'" aria-label="'+esc(pdT('撥打'+label+' '+e[k],'Call '+lab+' '+e[k]))+'">'+esc(pdT('撥打','Call'))+'</a></div>')}}
 {const base=emergencySheet;emergencySheet=function(...a){const r=base.apply(this,a);try{pdEmergencyTidy()}catch{}return r}}
+/* C200-083: English tab label 「Memories & Activity」 ran into its neighbours (320px and 390px); English tab labels wrap between words, at 10px on narrow phones. */
+(()=>{const st=document.createElement('style');st.dataset.pdTabEn='';st.textContent='html[lang=en] .tabbar button small{white-space:normal;line-height:1.1;text-align:center;max-width:100%}@media (max-width:380px){html[lang=en] .tabbar button small{font-size:10px;letter-spacing:-.01em}}';document.head.append(st)})();
 (()=>{const st=document.createElement('style');st.dataset.pdEm='';st.textContent='.pd-tel{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;text-decoration:none;white-space:nowrap}';document.head.append(st)})();
 /* C200-073..076: a memorial (rainbow) pet's 健康 tab no longer invites setting up new reminders: the empty 例行照護 block
    (「設定頻率，完成後自動算下次日期」), the daily-observation 「⏰ 提醒設定」 button and the empty-medication prompt
