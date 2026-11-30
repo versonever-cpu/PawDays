@@ -19499,5 +19499,5 @@ function pdHomeQl(){const card=document.querySelector('#screen>.pd-today-card,#s
 (()=>{const s=document.createElement('style');s.dataset.pdHomeQlCss='';s.textContent=
  ':root:root .pd-home-ql{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}'+
  '.pd-home-ql-t{flex:1;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}.pd-home-ql.done .pd-home-ql-t{color:var(--success-ink,var(--green))}'+
- ':root:root .pd-home-ql-b{flex:none;min-height:44px;min-width:64px;margin:0!important}';document.head.append(s)})();
+ ':root:root .pd-home-ql-b{flex:none;min-height:44px;min-width:64px;margin:0!important}'+/* the line sits at the card's bottom right, where the floating 「＋記一筆」 rests: keep its button clear of it */'html[data-pd-fab] #screen .pd-home-ql{width:calc(100% - 68px)}';document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 30 */

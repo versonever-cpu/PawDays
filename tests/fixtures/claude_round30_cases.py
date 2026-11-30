@@ -256,7 +256,8 @@ with sync_playwright() as pw:
         p.evaluate('render()');p.wait_for_timeout(300)
         ok(p.evaluate("document.querySelector('.pd-feed-body').dataset.view")=='memory',f'{W}: 近期動態 remembers 回憶')
         p.locator('.pd-feed [data-pd-feed=health]').click()
-        # 「＋記一筆」
+        # 「＋記一筆」 (measured at rest: at the very end of the page it tucks away by design, C200-134 made home longer)
+        p.evaluate("document.getElementById('screen').scrollTop=0");p.wait_for_timeout(250)
         F=p.evaluate("""(()=>{const f=document.getElementById('pd-fab'),r=f.getBoundingClientRect(),tb=document.querySelector('.tabbar').getBoundingClientRect();
           const old=[...document.querySelectorAll('.b19-top')].filter(e=>e.getClientRects().length).length,up=document.getElementById('r29-top'),ur=up&&up.getClientRects().length?up.getBoundingClientRect():null;
           const tops=old+(ur&&ur.bottom>r.top-4?1:0);/* the opt-in 回到頂端 button may show, stacked above 「＋記一筆」 */
