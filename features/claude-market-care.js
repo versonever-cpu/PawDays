@@ -184,7 +184,7 @@ function mcTodayLog(){
  for(const t of todayTasks().filter(t=>t.state==='done'&&t.id.startsWith('routine:'))){const [,rid,slot]=t.id.split(':'),r=(meta.state.care_routines||[]).find(x=>x.id===rid),en=(r?.completion_log?.entries||[]).find(e=>e?.on===today&&Number(e.slot||0)===Number(slot||0));rows.push({t:en?.record?.created_at||'',e:'🧼',label:t.label,state:uiCopy('已完成','Done'),who:''})}
  for(const w of (meta.state.walk_sessions||[]).filter(w=>w.pet_id===pet.id&&w.started_at&&localDate(new Date(w.started_at))===today))rows.push({t:w.started_at,e:'🐾',label:uiCopy('活動 '+Math.round(Number(w.duration_seconds||0)/60)+' 分鐘','Activity '+Math.round(Number(w.duration_seconds||0)/60)+' min'),state:'',who:''});
  rows.sort((a,b)=>(!mcHHMM(a.t))-(!mcHHMM(b.t))||String(a.t).localeCompare(String(b.t)));
- return modal(uiCopy('今日紀錄','Today’s log'),'<p class="smallprint">'+esc(uiCopy(pet.name+'・'+today+'。時間是記錄的時間；家人共享時會顯示記錄者。',pet.name+' · '+today+'. Times are when each item was recorded; shared pets also show who recorded it.'))+'</p>'+
+ return modal(uiCopy('今日紀錄','Today’s log'),'<p class="smallprint">'+esc(uiCopy(pet.name+'・'+(typeof pdDay==='function'?pdDay(today):today)+'。時間是記錄的時間；家人共享時會顯示記錄者。',pet.name+' · '+(typeof pdDay==='function'?pdDay(today):today)+'. Times are when each item was recorded; shared pets also show who recorded it.'))+'</p>'+
   (rows.length?'<ol class="mc-log" data-mc-log>'+rows.map(r=>'<li><span class="mc-log-time">'+esc(mcHHMM(r.t)||'—')+'</span><span>'+r.e+' '+esc(r.label)+(r.state?' · '+esc(r.state):'')+(r.who?' · '+esc(uiCopy('記錄者：','by ')+r.who):'')+'</span></li>').join('')+'</ol>':empty(esc(uiCopy('今天還沒有紀錄。','Nothing recorded yet today.')))));
 }
 

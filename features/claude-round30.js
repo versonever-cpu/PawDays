@@ -1711,15 +1711,19 @@ function pdTasksCap(){const c=document.querySelector('.modal .all-tasks')?.previ
    this device's zone, so a record logged abroad is still marked. Display only: stored records are not touched. */
 const PD_EN_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],PD_EN_WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 function pdDay(d){if(!pdIsEn())return b11Md(d)+'（'+WEEKDAY_LABELS[isoWeekday(d)-1]+'）';const [y,m,n]=d.split('-').map(Number);return PD_EN_WD[isoWeekday(d)-1]+', '+PD_EN_MON[m-1]+' '+n+(y===Number(localDate().slice(0,4))?'':', '+y)}
+function pdMdL(d){if(!pdIsEn())return b11Md(d);const [y,m,n]=d.split('-').map(Number);return PD_EN_MON[m-1]+' '+n+(y===Number(localDate().slice(0,4))?'':', '+y)}
 function pdDateTidy(){const local=observationZone(-new Date().getTimezoneOffset()),en=pdIsEn();
- document.querySelectorAll('#screen .entry-text small, #screen li[data-since] small').forEach(n=>{if(n.children.length||n.dataset.pdDt===n.textContent)return;const t=n.textContent;let m,out=null;
+ document.querySelectorAll('#screen .entry-text small, #screen li[data-since] small, .modal .entry-text small').forEach(n=>{if(n.children.length||n.dataset.pdDt===n.textContent)return;const t=n.textContent;let m,out=null;
   if(!en&&(m=t.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d) \((UTC[+−]\d\d:\d\d)\)(.*)$/)))out=pdDay(m[1])+' '+m[2]+(m[3]===local?'':' ('+m[3]+')')+m[4];
   else if(en&&(m=t.match(/^([A-Z][a-z]{2}) (\d{1,2}), (\d{4}) (\d{1,2}:\d\d [AP]M) \(UTC([+−])(\d{1,2}):(\d\d)(?: ([AP]M))?\)(.*)$/))&&PD_EN_MON.includes(m[1])){
    let H=Number(m[6]);if(m[8])H=m[8]==='PM'?(H%12)+12:H%12;const zone='UTC'+m[5]+String(H).padStart(2,'0')+':'+m[7],d=m[3]+'-'+String(PD_EN_MON.indexOf(m[1])+1).padStart(2,'0')+'-'+m[2].padStart(2,'0');
    out=pdDay(d)+', '+m[4]+(zone===local?'':' ('+zone+')')+m[9]}
   else if((m=t.match(/^(\d{4}-\d\d-\d\d)( · .*|)$/)))out=pdDay(m[1])+m[2];
+  else if((m=t.match(/^(最近一次|Latest) (\d{4}-\d\d-\d\d)$/)))out=m[1]+' '+pdDay(m[2]);
   if(out!=null&&!en)out=out.replace(/） /g,'）');if(out!=null&&out!==t){n.textContent=out;n.dataset.pdDt=out}})}
-{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}try{pdDateTidy()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+/* C200-096: the English pet list said 「🌈 紀念模式 · Together (4292 days)」 for a pet in memory. */
+function pdPetsEn(){if(!pdIsEn())return;document.querySelectorAll('.modal .pet-meta small').forEach(n=>{const m=n.textContent.match(/^🌈 紀念模式 · (?:Together \((\d[\d,]*) days?\)|相伴 (\d+) 天)$/);if(m){const d=Number((m[1]||m[2]).replace(/,/g,''));n.textContent='🌈 In memory · '+d.toLocaleString('en-US')+(d===1?' day':' days')+' together'}})}
+{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdPetsEn()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}try{pdDateTidy()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 /* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
    stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
    dose toggle as the completed button (same record, same cloud path); nothing new is written. */

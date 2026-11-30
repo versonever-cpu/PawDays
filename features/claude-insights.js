@@ -7,6 +7,8 @@
 const INSIGHT_KINDS=[['visit','🩺','就醫','Vet visit'],['vaccine','💉','疫苗','Vaccine'],['test','🔬','檢查','Test'],['weight','⚖️','體重','Weight'],['other','📝','其他','Other']];
 const INSIGHT_DATE_FIELDS=new Set(['occurred_on','done_on','lost_on','doc_date','custom_day']);
 const INSIGHT_BUDGET_MAX_MINOR=999999900;
+/* C200-098: overview and vet-pack chips read 11/30（一） / Mon, Nov 30 instead of ISO (pdDay lives in claude-round30.js). */
+function insDay(d){return typeof pdDay==='function'?pdDay(d):d}
 function insightPrefKey(p=currentPet()){return 'pawdays-insights:'+JSON.stringify([meta.mode,meta.user?.id||'guest',p?.id||''])}
 function insightStoredBudget(value){return Number.isSafeInteger(value)&&value>0&&value<=INSIGHT_BUDGET_MAX_MINOR?value:0}
 function insightPrefs(p=currentPet()){
@@ -262,7 +264,7 @@ function insightOverview(){
  const dates=[...owned('health_records').map(r=>r.occurred_on),...(meta.state.diary_entries||[]).filter(r=>r.pet_id===p.id).map(r=>r.occurred_on),...owned('fund_transactions').map(r=>r.occurred_on),...insightSessions().map(x=>x.day)].map(String).filter(validDate).sort();
  const together=p.joined_on&&validDate(p.joined_on)?dayNumber(isMemorialPet(p)?p.profile_details.stopped_on:localDate())-dayNumber(p.joined_on)+1:0;
  return modal(uiCopy(p.name+' 的紀錄總覽',p.name+' — record overview'),'<div data-insight-overview>'+counts.map(([e,l,n])=>row(e,l,uiCopy(n+' 筆',insightPlural(n,'entry','entries')))).join('')+
-  '<p class="caption">'+esc(dates.length?uiCopy('第一筆紀錄 '+dates[0]+'，最近一筆 '+dates.at(-1)+'。','First record '+dates[0]+', latest '+dates.at(-1)+'.'):uiCopy('還沒有任何紀錄。','No records yet.'))+(together>0?' '+esc(uiCopy('一起生活第 '+together+' 天。','Day '+together+' together.')):'')+'</p></div>');
+  '<p class="caption">'+esc(dates.length?uiCopy('第一筆紀錄 '+insDay(dates[0])+'，最近一筆 '+insDay(dates.at(-1))+'。','First record '+insDay(dates[0])+', latest '+insDay(dates.at(-1))+'.'):uiCopy('還沒有任何紀錄。','No records yet.'))+(together>0?' '+esc(uiCopy('一起生活第 '+together+' 天。','Day '+together+' together.')):'')+'</p></div>');
 }
 function insightHomeButton(){return '<button type="button" class="button outline wide" data-action="insightOverview" data-insight-panel="home">📊 '+esc(uiCopy('紀錄總覽','Record overview'))+'</button>'}
 
@@ -1580,7 +1582,7 @@ function b21VetUi(modalEl){const ta=modalEl.querySelector('#care-handoff-text');
  const q=document.createElement('p');q.className='field';q.textContent=uiCopy('想問獸醫的問題（點一下加入）','Questions for the vet (tap to add)');
  const qs=document.createElement('div');qs.className='insight-chips';B21_QUESTIONS.forEach((x,i)=>qs.append(b20Span(uiCopy(x[0],x[1]),{b21Question:String(i)})));
  const first=b21FirstUnusual();if(first){const d=first.occurred_on,what=OBSERVATIONS[first.kind].label+' '+observationStatus(first);const since=modalEl.querySelector('[data-b20-vet=since]')?.parentElement;
-  const ch=b20Span(uiCopy('依紀錄：'+b20Weekday(d)+' '+shortMd(d)+'（'+what+'）','From records: '+d),{b21Since:d,b21What:what});ch.title=uiCopy('最近 14 天第一次和平常不同的紀錄','First record in 14 days that differed from usual');if(since)since.append(ch);else box.append(ch)}
+  const ch=b20Span(uiCopy('依紀錄：'+b20Weekday(d)+' '+shortMd(d)+'（'+what+'）','From records: '+insDay(d)),{b21Since:d,b21What:what});ch.title=uiCopy('最近 14 天第一次和平常不同的紀錄','First record in 14 days that differed from usual');if(since)since.append(ch);else box.append(ch)}
  box.append(big,q,qs);ta.after(box)}
 function b21Big(text){document.querySelector('[data-b21-big-view]')?.remove();const v=document.createElement('div');v.className='b21-big';v.dataset.b21BigView='';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label',uiCopy('大字檢視','Large text view'));
  const bar=document.createElement('div');bar.className='b21-big-bar';const close=b20Span(uiCopy('✕ 關閉','✕ Close'),{b21BigClose:'1'},'button secondary b21-big-close');bar.append(close);

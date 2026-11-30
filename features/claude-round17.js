@@ -25,6 +25,9 @@ function r17Num(v,min,max,label,decimals=0){
 function r17Date(v,label){const s=String(v||'').trim();if(!validDate(s)||s<'1990-01-01'||s>localDate())throw Error(r17T(label+'不正確，也不能是未來的日期',label+' is not valid or is in the future'));return s}
 function r17NeedPet(){const p=currentPet();if(!p)throw Error(r17T('請先建立毛孩','Add a pet first'));return p}
 /* C200 audit: English counts say "1 day", and English text uses ' · ' and '• ' instead of the Chinese 「・」 and 「～」. */
+/* C200-097: dates in the recap and 那年今日 read 11/30（一） / Mon, Nov 30 instead of ISO (pdDay/pdMdL live in claude-round30.js). */
+function r17Day(d){return typeof pdDay==='function'?pdDay(d):d}
+function r17Md(d){return typeof pdMdL==='function'?pdMdL(d):d}
 function r17DayN(n){return n+(Number(n)===1?' day':' days')}
 function r17Dot(){return isEnglishUI()?' · ':'・'}
 function r17Bullet(){return isEnglishUI()?'• ':'・'}
@@ -210,7 +213,7 @@ function r17OnDayGroups(pet,today=localDate()){
  return {groups,first:first||''}}
 function r17OnDaySheet(){
  const pet=r17NeedPet(),{groups,first}=r17OnDayGroups(pet);
- return r17Modal(r17T('那年今日','On this day'),'<p class="caption">'+esc(r17T(pet.name+'・今天 '+localDate(),pet.name+' · today is '+localDate()))+'</p>'+
+ return r17Modal(r17T('那年今日','On this day'),'<p class="caption">'+esc(r17T(pet.name+'・今天 '+r17Day(localDate()),pet.name+' · today is '+r17Day(localDate())))+'</p>'+
   (groups.length?'<div data-r17-onday>'+groups.map(g=>'<h4 class="r17-h">'+esc(g.label+'（'+g.date+'）')+'</h4><div class="r17-list">'+g.list.slice(0,12).map(e=>'<div class="entry"><div class="entry-emoji">'+e.e+'</div><div class="entry-text"><strong>'+esc([...e.text].slice(0,90).join('')+([...e.text].length>90?'…':''))+'</strong></div></div>').join('')+'</div>').join('')+'</div>'
 +'<button type="button" class="button outline wide" data-action="r17OnDayCopy">📋 '+esc(r17T('複製成文字','Copy as text'))+'</button>'
    :'<p class="caption" data-r17-empty>'+esc(first?r17T('一個月前、半年前和往年的今天都沒有紀錄。最早的一筆紀錄是 '+first+'。','Nothing was recorded one month, six months or earlier years ago today. The earliest record is '+first+'.'):r17T('還沒有以前的紀錄。記得越久，這裡越精彩。','No earlier records yet. The longer you keep records, the richer this gets.'))+'</p>')+r17Back())}
@@ -231,7 +234,7 @@ function r17RecapData(pet,kind){
  return {from,to,diary:diary.length,moods:R17_MOODS.map(([k,e])=>[e,diary.filter(r=>r.mood===k).length]).filter(x=>x[1]),walks:walks.length,minutes:Math.round(walks.reduce((n,r)=>n+Number(r.duration_seconds||0),0)/60),
   health:health.length,visits:health.filter(r=>r.kind==='visit').length,vaccines:health.filter(r=>r.kind==='vaccine').length,weightFrom:weights[0]?Number(weights[0].weight_kg):null,weightTo:weights.length>1?Number(weights.at(-1).weight_kg):null,deposit:sum('deposit'),expense:sum('expense'),cur:petCurrency(pet)}}
 function r17RecapText(pet,d){
- const lines=[r17T(pet.name+' 的回顧（'+d.from+'～'+d.to+'）',pet.name+' recap ('+d.from+' to '+d.to+')'),r17T('日記 '+d.diary+' 篇','Diary entries: '+d.diary)+(d.moods.length?'　'+d.moods.map(m=>m[0]+'×'+m[1]).join(' '):''),
+ const lines=[r17T(pet.name+' 的回顧（'+r17Md(d.from)+'～'+r17Md(d.to)+'）',pet.name+' recap ('+r17Md(d.from)+' to '+r17Md(d.to)+')'),r17T('日記 '+d.diary+' 篇','Diary entries: '+d.diary)+(d.moods.length?'　'+d.moods.map(m=>m[0]+'×'+m[1]).join(' '):''),
   r17T('活動 '+d.walks+' 次，共 '+d.minutes+' 分鐘','Activities: '+d.walks+', '+d.minutes+' min in total'),r17T('健康紀錄 '+d.health+' 筆（看診 '+d.visits+'、疫苗 '+d.vaccines+'）','Health records: '+d.health+' (visits '+d.visits+', vaccines '+d.vaccines+')')];
  if(d.weightFrom!==null)lines.push(d.weightTo!==null?r17T('體重 '+d.weightFrom.toFixed(2)+' → '+d.weightTo.toFixed(2)+' kg','Weight '+d.weightFrom.toFixed(2)+' → '+d.weightTo.toFixed(2)+' kg'):r17T('體重 '+d.weightFrom.toFixed(2)+' kg','Weight '+d.weightFrom.toFixed(2)+' kg'));
  lines.push(r17T('基金存入 +'+formatMoney(d.deposit,d.cur)+'，支出 −'+formatMoney(d.expense,d.cur),'Fund deposits +'+formatMoney(d.deposit,d.cur)+', spending −'+formatMoney(d.expense,d.cur)));return lines.join('\n')}
@@ -239,7 +242,7 @@ function r17RecapSheet(kind){
  if(['week','month','last','year'].includes(kind))r17Live.recap=kind;const pet=r17NeedPet(),k=r17Live.recap,d=r17RecapData(pet,k),tabs=[['week',r17T('本週','This week')],['month',r17T('本月','This month')],['last',r17T('上個月','Last month')],['year',r17T('今年','This year')]];
  const stat=(e,label,value,cls='')=>'<div class="r17-stat"><span aria-hidden="true">'+e+'</span><small>'+esc(label)+'</small><strong class="'+cls+'">'+esc(value)+'</strong></div>';
  return r17Modal(r17T('期間回顧','Recap'),'<div class="r17-seg" role="group" aria-label="'+esc(r17T('期間','Period'))+'">'+tabs.map(([id,label])=>'<button type="button" data-action="r17Recap" data-id="'+id+'" class="'+(id===k?'on':'')+'" aria-pressed="'+(id===k)+'">'+esc(label)+'</button>').join('')+'</div>'+
-  '<p class="caption" data-r17-recap-range>'+esc(pet.name+r17Dot()+d.from+r17T(' ～ ',' to ')+d.to)+'</p><div class="r17-stats" data-r17-recap>'+
+  '<p class="caption" data-r17-recap-range>'+esc(pet.name+r17Dot()+r17Md(d.from)+r17T(' ～ ',' to ')+r17Md(d.to))+'</p><div class="r17-stats" data-r17-recap>'+
   stat('📔',r17T('日記','Diary'),r17T(d.diary+' 篇',String(d.diary)))+stat('🐾',r17T('活動','Activity'),r17T(d.walks+' 次・'+d.minutes+' 分鐘',d.walks+' · '+d.minutes+' min'))+
   stat('🩺',r17T('健康紀錄','Health records'),r17T(d.health+' 筆',String(d.health)))+stat('⚖️',r17T('體重','Weight'),d.weightFrom===null?r17T('沒有紀錄','No records'):d.weightTo===null?d.weightFrom.toFixed(2)+' kg':d.weightFrom.toFixed(2)+' → '+d.weightTo.toFixed(2)+' kg')+
   stat('💰',r17T('基金存入','Fund deposits'),(d.deposit?'+':'')+formatMoney(d.deposit,d.cur),d.deposit?'r17-pos':'')+stat('🧾',r17T('基金支出','Fund spending'),(d.expense?'−':'')+formatMoney(d.expense,d.cur),d.expense?'r17-neg':'')+'</div>'+

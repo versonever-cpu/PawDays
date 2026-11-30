@@ -68,7 +68,7 @@ with sync_playwright() as pw:
         h.layout(p,f'{L} B1 heat');h.close(p)
         # B2 recap range and mood month: English separators
         p.evaluate("handleAction('r17Recap')");p.wait_for_timeout(200);rg=p.evaluate("document.querySelector('[data-r17-recap-range]').textContent")
-        ok(rg==('假犬阿福 · 2026-11-01 to 2026-11-30' if en else '假犬阿福・2026-11-01 ～ 2026-11-30'),f'{L} B2 recap range {rg!r}');h.close(p)
+        ok(rg==('假犬阿福 · Nov 1 to Nov 30' if en else '假犬阿福・11/1 ～ 11/30'),f'{L} B2 recap range {rg!r}');h.close(p)
         p.evaluate("handleAction('r17Moods')");p.wait_for_timeout(200);mo=p.evaluate("document.querySelector('[data-r17-cal-month]').textContent")
         ok(mo==('假犬阿福 · 2026-11' if en else '假犬阿福・2026-11'),f'{L} B2 mood month {mo!r}');h.close(p)
         # B3 number message: "1 decimal place"
