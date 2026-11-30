@@ -19326,9 +19326,13 @@ function pdDateTidy(){const local=observationZone(-new Date().getTimezoneOffset(
 function pdYmd(d){const [y,m,n]=d.split('-').map(Number);return pdIsEn()?PD_EN_MON[m-1]+' '+n+', '+y:y+'/'+m+'/'+n}
 function pdGridTidy(){document.querySelectorAll('#screen .pet-date-grid > div').forEach(c=>{const v=c.querySelector('strong'),k=c.querySelector('small');if(!v)return;
  if(/^\d{4}-\d\d-\d\d$/.test(v.textContent))v.textContent=pdYmd(v.textContent);if(k&&k.textContent==='Together since'&&/^[\d,]+ days?$/.test(v.textContent))k.textContent='Together'})}
+/* C200-109: an anniversary with no date (birthday not filled in) still offered 「⏰ 提醒」, which only opened a sheet saying to go and
+   edit the pet. The button now says 「填日期」 and opens the pet profile directly. */
+function pdAnnivNoDate(){const p=currentPet();if(!p)return;document.querySelectorAll('.modal button[data-action=anniversarySettings]').forEach(b=>{const t=b.parentElement.querySelector('.entry-text small')?.textContent;
+ if(t!=='尚未填寫日期'&&t!=='No date yet')return;const kind=b.dataset.id;b.dataset.action='editPet';b.dataset.id=p.id;b.dataset.pdAnniv=kind;b.textContent=pdT('✎ 填日期','✎ Add date');b.setAttribute('aria-label',pdT((kind==='birthday'?'生日':'收編日')+'：填日期',(kind==='birthday'?'Birthday':'Gotcha day')+': add date'))})}
 /* C200-096: the English pet list said 「🌈 紀念模式 · Together (4292 days)」 for a pet in memory. */
 function pdPetsEn(){if(!pdIsEn())return;document.querySelectorAll('.modal .pet-meta small').forEach(n=>{const m=n.textContent.match(/^🌈 紀念模式 · (?:Together \((\d[\d,]*) days?\)|相伴 (\d+) 天)$/);if(m){const d=Number((m[1]||m[2]).replace(/,/g,''));n.textContent='🌈 In memory · '+d.toLocaleString('en-US')+(d===1?' day':' days')+' together'}})}
-{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdPetsEn()}catch{}try{pdGridTidy()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}try{pdDateTidy()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdPetsEn()}catch{}try{pdAnnivNoDate()}catch{}try{pdGridTidy()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}try{pdDateTidy()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 /* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
    stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
    dose toggle as the completed button (same record, same cloud path); nothing new is written. */
