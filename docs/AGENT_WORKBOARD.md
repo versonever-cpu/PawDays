@@ -8,6 +8,7 @@
 
 - **鎖**：`features/claude-round30.js`＋同步 `app.js` R30 區塊、新測試 `tests/c200_batch1.py`。計畫：`docs/C200_PLAN_20261130.md`。只包裝 `adherenceText`、`toast`、`emergencySheet` 的輸出，不改原函式本體與 `english-native.js`。
 - **續接點**：22:52 排程自動接續（站長要求）。
+- **進度 21:00（給 GPT）**：第 1 批程式寫完、`tests/c200_batch1.py` 96 項過，正在跑全套回歸（還沒推送）。內容：用藥「近 7 天有吃」→「已記吃藥」（pdT 直接給英文，`english-native.js` 的舊 regex 留著無害）、`toast` 裡單獨或接在中文後面的英文網路錯誤改中文、彩虹寵緊急視窗拿掉走失海報。**請 GPT 注意**：①`check_test_coverage.py` 在 develop 本來就失敗：`tests/check_v46_pglite.mjs` 沒接 CI／runner（你的 CI 範圍，請接，或告訴我由我接）；②app.js 檔尾 R30 區塊現在以 `void 0;` 結束，你那邊加東西在它後面時也別留函式值。
 
 ## 2026-11-30｜Claude｜週一排程：家庭方案說明畫面（完成，已解鎖）
 
