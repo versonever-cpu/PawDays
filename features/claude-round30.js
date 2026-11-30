@@ -1700,7 +1700,13 @@ function pdMemHealth(){const s=document.getElementById('screen'),p=currentPet();
 function pdProgLine(){for(const c of document.querySelectorAll('#screen .today-tasks progress + p.caption')){const t=c.textContent;let m=t.match(/^(\d+) 項待完成 · (\d+) 項已到時間$/);
   if(m&&!pdIsEn()){c.textContent=m[1]+' 項待完成（'+(m[1]===m[2]?(m[1]==='1'?'':'都'):'其中 '+m[2]+' 項')+'已到時間）';continue}
   m=t.match(/^(\d+) to do · (\d+) due now$/);if(m)c.textContent=m[1]+' to do ('+(m[1]===m[2]?(m[1]==='1'?'':'all '):m[2]+' ')+'due now)'}}
-{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdProgLine()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+/* C200-091..092: the 今日待辦 sheet subtitle used an ISO date (「假犬阿福 · 2026-11-30 · 0 項待完成」); it now reads like the rest of the
+   app (「假犬阿福 · 11/30（一）· 1 項待完成」), and with nothing left says 「都完成了 ✅」 / "All done ✅". */
+function pdTasksCap(){const c=document.querySelector('.modal .all-tasks')?.previousElementSibling;if(!c?.matches('p.caption')||c.dataset.pdCap)return;const t=c.textContent,day=localDate();
+ let m=t.match(/^(.*) · (\d{4}-\d\d-\d\d) · (\d+) 項待完成$/);
+ if(m&&!pdIsEn()&&m[2]===day){c.textContent=m[1]+' · '+b11Md(day)+'（'+WEEKDAY_LABELS[isoWeekday(day)-1]+'）· '+(m[3]==='0'?'都完成了 ✅':m[3]+' 項待完成');c.dataset.pdCap='';return}
+ m=t.match(/^(.*) · (.+) · 0 to do$/);if(m){c.textContent=m[1]+' · '+m[2]+' · All done ✅';c.dataset.pdCap=''}}
+{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 /* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
    stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
    dose toggle as the completed button (same record, same cloud path); nothing new is written. */
