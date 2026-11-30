@@ -411,7 +411,7 @@ function pdFeedHealth(){const t=localDate(),from=addDays(t,-6),w=weightRecords()
  else if(lw)wHtml='<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('scale')+esc(pdT('體重','Weight'))+'</span><strong>'+weightNumber(lw.weight_kg)+' kg</strong></div><p class="pd-feed-hint">'+esc(week.length===1?pdT('再記 1 筆就能看到這週的變化','Log one more to see this week’s trend'):pdT('上次記錄在 '+pdMd(lw.occurred_on)+'，這週還沒量','Last logged '+pdMd(lw.occurred_on)+'; none this week yet'))+'</p>';
  else wHtml='<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('scale')+esc(pdT('體重','Weight'))+'</span><button type="button" class="mini-link" data-pd-act="quickWeight">'+esc(pdT('記第一筆','Log the first one'))+'</button></div>';
  const r=routineRows().find(x=>!x.paused),v=upcomingVisits()[0];
- const care=r?'<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('calendar')+esc(pdT('下次照護','Next care'))+'</span><span class="pd-feed-v">'+esc(r.title)+'・'+esc(routineDueText(r))+'</span></div>':'';
+ const care=r?'<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('calendar')+esc(pdT('下次照護','Next care'))+'</span><span class="pd-feed-v">'+esc(r.title)+pdT('・',' · ')+esc(routineDueText(r))+'</span></div>':'';
  const visit=v?'<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('hospital')+esc(pdT('回診','Vet visit'))+'</span><span class="pd-feed-v">'+esc(pdMd(localDate(new Date(v.next_visit_at))))+'</span></div>':'';
  return wHtml+care+visit+'<div class="pd-feed-more"><button type="button" class="mini-link" data-pd-act="goTab" data-pd-id="health">'+esc(pdT('看健康頁','Open Health'))+' ›</button></div>'}
 function pdFeedMemory(){const d=owned('diary_entries').slice().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
@@ -902,10 +902,11 @@ document.addEventListener('click',e=>{const t=e.target.closest?.('[data-pd-tier]
    暫停開關 state text, search on health and in settings, 距離上次排泄, 看診準備包「只列和平常不同」, 例行照護「複製到其他毛孩」,
    and one 「最近用過」 row in the medicine sheet instead of two. Fake data only; nothing is written without the owner tapping save. */
 const PD_OBS_DIFF={appetite:['left','refused'],water:['less','more','none'],stool:['soft','liquid','hard','none'],urine:['less','more','none'],vomit:['happened'],energy:['tired']};
-function pdAgo(iso){const ms=Date.now()-Date.parse(iso);if(!(ms>=0))return '';const m=Math.floor(ms/60000);if(m<60)return pdT(Math.max(1,m)+' 分鐘前',Math.max(1,m)+' min ago');const h=Math.floor(m/60);if(h<24)return pdT(h+' 小時前',h+' h ago');const d=Math.floor(h/24);return pdT(d+' 天前',d+' d ago')}
+function pdAgo(iso){const ms=Date.now()-Date.parse(iso);if(!(ms>=0))return '';const m=Math.floor(ms/60000);if(m<60)return pdT(Math.max(1,m)+' 分鐘前',Math.max(1,m)+' min ago');const h=Math.floor(m/60);if(h<24)return pdT(h+' 小時前',h+' h ago');const d=Math.floor(h/24);return pdT(d+' 天前',d===1?'1 day ago':d+' days ago')}
+/* C200-121: English names match the rest of the app (Poop / Pee, not Stool / Urine) and days are spelled out ("2 days ago"). */
 function pdLastOf(kind){return observationRows(kind,currentPet()).find(r=>!['none','unobserved','unknown'].includes(r.status))||null}
 /* 21: how long since the last 便便／尿尿 — shown only, never a reminder */
-function pdSinceText(){const st=pdLastOf('stool'),ur=pdLastOf('urine'),parts=[];if(st)parts.push(pdT('便便 ','Stool ')+pdAgo(st.occurred_at));if(ur)parts.push(pdT('尿尿 ','Urine ')+pdAgo(ur.occurred_at));return parts.length?pdT('上次：','Last: ')+parts.join(pdT('・',' · ')):''}
+function pdSinceText(){const st=pdLastOf('stool'),ur=pdLastOf('urine'),parts=[];if(st)parts.push(pdT('便便 ','Poop ')+pdAgo(st.occurred_at));if(ur)parts.push(pdT('尿尿 ','Pee ')+pdAgo(ur.occurred_at));return parts.length?pdT('上次：','Last: ')+parts.join(pdT('・',' · ')):''}
 function pdSince(root){for(const t of root.querySelectorAll('.observation-group.elimination,[data-pd-stat=elim]')){const txt=pdSinceText();let el=t.querySelector(':scope>[data-pd-since]');
  const lb=t.getAttribute('aria-label');if(lb!=null){if(t.dataset.pdBaseLabel==null||t.dataset.pdLastLabel!==lb)t.dataset.pdBaseLabel=lb;const bl=t.dataset.pdBaseLabel,mm=/：|: /.exec(bl),i=mm?mm.index:-1;t.setAttribute('aria-label',txt&&i>0?bl.slice(0,i)+' '+txt+mm[0]+bl.slice(i+mm[0].length):bl);t.dataset.pdLastLabel=t.getAttribute('aria-label')}/* C200-013: the spoken name includes the 上次 line shown on the button */
  if(!txt){el?.remove();continue}if(!el){el=pdEl('small','pd-since');el.dataset.pdSince='';t.append(el)}if(el.textContent!==txt)el.textContent=txt}}
@@ -1531,7 +1532,7 @@ function pdQlLast(r,pet){const x=observationRows(r.kind,pet).find(o=>observation
  /* C200-084..085: logged today → say the time (「今天 10:00 已記：少」) so a second person doesn't log it again; in a shared cloud pet, also who logged it. */
  let who='';try{who=recorderSuffix(x)}catch{}
  if(x.occurred_on===localDate()){const d=new Date(x.occurred_at),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return pdT('今天 '+hm+'：','Today '+(typeof pdHm12==='function'?pdHm12(hm):hm)+': ')+st+who}
- return pdT('上次：','Last: ')+st+'・'+pdAgo(x.occurred_at)+who}
+ return pdT('上次：','Last: ')+st+pdT('・',' · ')+pdAgo(x.occurred_at)+who}
 function pdIsEn(){try{return currentLocale()==='en'}catch{return false}}
 function pdQlHtml(){const pet=currentPet();if(!pet||isMemorialPet(pet))return '';let ready=true;try{ready=observationsReady()}catch{}if(!ready)return '';
  const rows=pdQlRows();if(!rows.length)return '';
@@ -1692,7 +1693,7 @@ function pdGlanceEn(kind){const sheet=document.querySelector('.modal'),p=current
 /* C200-112: the sitter card said "Every day 8:00 AM" while the vet pack and health page say "Every day at 8:00 AM". */
 const PD_SHARE_EN_FIX=[[/[（(]長期[）)]/g,'(ongoing)'],[/\bEvery day (\d{1,2}:\d\d [AP]M)/g,'Every day at $1']];
 function pdShareEnSync(sheet){const st=sheet?._share,box=sheet?.querySelector('#care-handoff-text');if(!st||st.pdEn||!box||!pdIsEn()||box.value===st.generated)return;
- {let v=box.value;for(const [re,to] of PD_SHARE_EN_FIX)v=v.replace(re,to);if(meta.modal==='看診準備包')v=pdVetEnTidy(v);if(v!==box.value)box.value=v}
+ {let v=box.value;for(const [re,to] of PD_SHARE_EN_FIX)v=v.replace(re,to);if(meta.modal==='看診準備包')v=pdVetEnTidy(v);else if(meta.modal==='照護交接卡')v=pdEnNoYear(v);if(v!==box.value)box.value=v}
  const G=st.generated.split('\n'),V=box.value.split('\n');if(G.length!==V.length)return;let k=0;
  const parts=st.parts.map(p=>({...p,lines:p.lines.map(l=>{if(k>=0&&G[k]===l)return V[k++];k=-1;return l})}));if(k<0)return;
  const rest=G.slice(k);if(rest.some(l=>l.trim()&&l!==sheet._c07))return;
@@ -1704,8 +1705,10 @@ function pdShareEnSync(sheet){const st=sheet?._share,box=sheet?.querySelector('#
    health row is named once in the section title instead of on each row. Line counts stay the same after translation. */
 function pdVetEnAct(secs){const s=secs.find(x=>x.head==='【活動統計】');if(!s)return;
  if(s.body.some(l=>l.includes('這段期間尚無活動紀錄')))tidySet(s,['未記錄（沒有紀錄不代表沒有活動）']);else s.body=s.body.filter(l=>!/^\d{4}-\d\d-\d\d ～ /.test(l)&&!l.startsWith('依活動開始'))}
-function pdVetEnTidy(v){const y=String(new Date().getFullYear());
- v=v.replace(new RegExp('\\b((?:'+PD_EN_MON.join('|')+') \\d{1,2}), '+y+'(?= \\d)','g'),'$1,').replace(new RegExp('\\b((?:'+PD_EN_MON.join('|')+') \\d{1,2}), '+y+'\\b','g'),'$1');
+/* C200-120: the English sitter card drops this year too ("Made: Nov 30, 7:00 PM", "— Today, Nov 30 —"). */
+function pdEnNoYear(v){const y=String(new Date().getFullYear());
+ return v.replace(/^— Today (?=[A-Z][a-z]{2} \d)/m,'— Today, ').replace(new RegExp('\\b((?:'+PD_EN_MON.join('|')+') \\d{1,2}), '+y+'(?= \\d)','g'),'$1,').replace(new RegExp('\\b((?:'+PD_EN_MON.join('|')+') \\d{1,2}), '+y+'\\b','g'),'$1')}
+function pdVetEnTidy(v){v=pdEnNoYear(v);
  const L=v.split('\n'),h=L.findIndex(l=>/^— Recent health records/.test(l));if(h<0)return v;let e=h+1;while(e<L.length&&L[e].startsWith('• '))e++;
  const rows=L.slice(h+1,e),last=rows.map(l=>{const m=l.match(/ \| ([^|]+)$/);return m?m[1]:''}),cnt=new Map();last.forEach(x=>x&&cnt.set(x,(cnt.get(x)||0)+1));
  const main=[...cnt].sort((a,b)=>b[1]-a[1])[0];if(!main||main[1]<2||/\d/.test(main[0]))return v;
