@@ -1706,7 +1706,20 @@ function pdTasksCap(){const c=document.querySelector('.modal .all-tasks')?.previ
  let m=t.match(/^(.*) · (\d{4}-\d\d-\d\d) · (\d+) 項待完成$/);
  if(m&&!pdIsEn()&&m[2]===day){c.textContent=m[1]+' · '+b11Md(day)+'（'+WEEKDAY_LABELS[isoWeekday(day)-1]+'）· '+(m[3]==='0'?'都完成了 ✅':m[3]+' 項待完成');c.dataset.pdCap='';return}
  m=t.match(/^(.*) · (.+) · 0 to do$/);if(m){c.textContent=m[1]+' · '+m[2]+' · All done ✅';c.dataset.pdCap=''}}
-{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+/* C200-093..095: health lists showed raw ISO dates and every observation carried 「(UTC+08:00)」 even in the phone's own zone
+   (English made it worse: "(UTC+8:00 AM)"). Dates now read 11/30（一） / Mon, Nov 30; the zone stays only when it differs from
+   this device's zone, so a record logged abroad is still marked. Display only: stored records are not touched. */
+const PD_EN_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],PD_EN_WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function pdDay(d){if(!pdIsEn())return b11Md(d)+'（'+WEEKDAY_LABELS[isoWeekday(d)-1]+'）';const [y,m,n]=d.split('-').map(Number);return PD_EN_WD[isoWeekday(d)-1]+', '+PD_EN_MON[m-1]+' '+n+(y===Number(localDate().slice(0,4))?'':', '+y)}
+function pdDateTidy(){const local=observationZone(-new Date().getTimezoneOffset()),en=pdIsEn();
+ document.querySelectorAll('#screen .entry-text small, #screen li[data-since] small').forEach(n=>{if(n.children.length||n.dataset.pdDt===n.textContent)return;const t=n.textContent;let m,out=null;
+  if(!en&&(m=t.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d) \((UTC[+−]\d\d:\d\d)\)(.*)$/)))out=pdDay(m[1])+' '+m[2]+(m[3]===local?'':' ('+m[3]+')')+m[4];
+  else if(en&&(m=t.match(/^([A-Z][a-z]{2}) (\d{1,2}), (\d{4}) (\d{1,2}:\d\d [AP]M) \(UTC([+−])(\d{1,2}):(\d\d)(?: ([AP]M))?\)(.*)$/))&&PD_EN_MON.includes(m[1])){
+   let H=Number(m[6]);if(m[8])H=m[8]==='PM'?(H%12)+12:H%12;const zone='UTC'+m[5]+String(H).padStart(2,'0')+':'+m[7],d=m[3]+'-'+String(PD_EN_MON.indexOf(m[1])+1).padStart(2,'0')+'-'+m[2].padStart(2,'0');
+   out=pdDay(d)+', '+m[4]+(zone===local?'':' ('+zone+')')+m[9]}
+  else if((m=t.match(/^(\d{4}-\d\d-\d\d)( · .*|)$/)))out=pdDay(m[1])+m[2];
+  if(out!=null&&!en)out=out.replace(/） /g,'）');if(out!=null&&out!==t){n.textContent=out;n.dataset.pdDt=out}})}
+{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}try{pdDateTidy()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 /* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
    stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
    dose toggle as the completed button (same record, same cloud path); nothing new is written. */
