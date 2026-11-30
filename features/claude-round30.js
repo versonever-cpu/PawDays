@@ -1308,7 +1308,10 @@ function pdSetAlign(m){if(!m.querySelector(':scope>[data-settings-group]'))retur
   if(!h?.matches?.('h3.settings-group')||top.firstElementChild!==row&&!top.firstElementChild?.contains(row))continue;
   const hs=getComputedStyle(h),ts=getComputedStyle(top),gap=Math.max(parseFloat(hs.marginBottom)||0,parseFloat(ts.marginTop)||0);
   const mt=Math.round(-(h.offsetHeight+gap)+(h.offsetHeight-row.offsetHeight)/2)+'px';if(row.style.marginTop!==mt)row.style.marginTop=mt;row.classList.add('pd-lift');
-  const pr=(link.offsetWidth+8)+'px';if(h.style.paddingRight!==pr)h.style.paddingRight=pr}}
+  const pr=(link.offsetWidth+8)+'px';if(h.style.paddingRight!==pr)h.style.paddingRight=pr;
+  /* C200-135: the lifted link keeps a 44px tap box, so it reaches above the heading; keep 8px from the button above (Boss 12/01) */
+  const prev=h.previousElementSibling,lr=link.getBoundingClientRect();if(prev&&lr.height>0&&prev.getBoundingClientRect().height>0){const need=prev.getBoundingClientRect().bottom+8-lr.top;
+   if(need>0.5)h.style.marginTop=((parseFloat(getComputedStyle(h).marginTop)||0)+Math.ceil(need))+'px'}}}
 /* A5 */
 function pdNotesSolo(s){if(meta.tab!=='home')return;const row=s.querySelector(':scope>[data-pd-notes]'),head=s.querySelector(':scope>.heading'),sw=head?.querySelector(':scope>.pet-switch'),btn=row?.querySelector('[data-action=r18Notes]');if(!row||!btn)return;
  const vis=e=>!!e&&e.getClientRects().length>0,others=[...s.children].filter(c=>c!==row&&c.dataset.pdBlk==='pins'&&vis(c));

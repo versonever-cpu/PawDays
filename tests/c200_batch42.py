@@ -14,6 +14,7 @@ const R=els.map(e=>e.getBoundingClientRect()),out=[];const nm=e=>(e.innerText||e
 for(let i=0;i<els.length;i++)for(let j=i+1;j<els.length;j++){const a=R[i],b=R[j],x=els[i],y=els[j];if(x.contains(y)||y.contains(x))continue;
  const gx=x.closest(ONE);if(gx&&gx===y.closest(ONE))continue;
  if(x.classList.contains('cl-tile')&&y.classList.contains('cl-tile'))continue; /* tile panel: one box split by 1px lines */
+ if(x.parentElement===y.parentElement&&x.matches('.button.wide')&&y.matches('.button.wide')&&Math.abs(Math.max(a.top,b.top)-Math.min(a.bottom,b.bottom))<=1.5&&Math.min(a.bottom,b.bottom)===(a.bottom<b.bottom?a:b).bottom&&parseFloat(getComputedStyle(a.bottom<b.bottom?x:y).borderBottomLeftRadius)===0)continue; /* grouped list: one rounded box split by 1px lines */
  const vo=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top),ho=Math.min(a.right,b.right)-Math.max(a.left,b.left);let g=null;
  if(vo>4)g=Math.max(a.left,b.left)-Math.min(a.right,b.right);else if(ho>4)g=Math.max(a.top,b.top)-Math.min(a.bottom,b.bottom);
  if(g!==null&&g<7.5&&g>-30)out.push([Math.round(g),nm(x),nm(y)])}return out}"""
