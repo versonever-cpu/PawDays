@@ -1410,13 +1410,13 @@ function pdSkipped(t){try{return localStorage.getItem(pdSkipKey(t))==='1'}catch{
  for(const t of tasks)if(t.id.startsWith('routine:')&&t.state!=='done'&&pdSkipped(t)){t.state='skipped';t.pdSkip=true}
  return tasks.sort((x,y)=>order[x.state]-order[y.state]||x.sort.localeCompare(y.sort)||x.id.localeCompare(y.id))}}
 {const base=todayTaskEntry;todayTaskEntry=function(t,...a){const html=base.call(this,t,...a);if(!t.id.startsWith('routine:')||t.state==='done')return html;
- const on=t.state==='skipped',btn='<button type="button" class="mini-button secondary pd-skip" data-action="pdRoutineSkip" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot??'')+'" aria-pressed="'+on+'" aria-label="'+esc(t.label+(on?' 取消今天略過':' 今天先略過'))+'">'+(on?'取消略過':'今天先略過')+'</button>';
+ const on=t.state==='skipped',btn='<button type="button" class="mini-button secondary pd-skip" data-action="pdRoutineSkip" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot??'')+'" aria-pressed="'+on+'" aria-label="'+esc(t.label+pdT(on?' 取消今天略過':' 今天先略過',on?': undo skip for today':': skip for today'))+'">'+esc(on?pdT('取消略過','Undo skip'):pdT('今天先略過','Skip today'))+'</button>';
  return html.replace(/<\/div>$/,btn+'</div>')}}
 {const base=handleAction;handleAction=async function(action,...a){
  if(action==='pdRoutineSkip'){const id=a[0],slotRaw=a[1]==null?'':String(a[1]);if(!id)return;const b=document.activeElement,t={recordId:id,slot:slotRaw===''?null:Number(slotRaw)},k=pdSkipKey(t);
-  let on=false;try{on=localStorage.getItem(k)==='1';on?localStorage.removeItem(k):localStorage.setItem(k,'1')}catch{toast('這台手機無法記住略過狀態');return}
+  let on=false;try{on=localStorage.getItem(k)==='1';on?localStorage.removeItem(k):localStorage.setItem(k,'1')}catch{toast(pdT('這台手機無法記住略過狀態','This phone can’t remember the skip'));return}
   const inSheet=Boolean(b.closest?.('.modal'));render();if(inSheet&&document.querySelector('.modal .all-tasks'))refreshTodayTasksModal();
-  const msg=on?'已取消略過':'今天先略過，明天照常提醒';toast(msg);pdLive(msg);
+  const msg=on?pdT('已取消略過，回到待辦','Skip undone — back on the list'):pdT('今天先略過，日期不變，明天會再列在待辦','Skipped for today. The date stays the same; it’ll be on the list again tomorrow');toast(msg);pdLive(msg);
   const sel='[data-action=pdRoutineSkip][data-id="'+CSS.escape(id)+'"][data-slot="'+CSS.escape(slotRaw||'')+'"]',nb=(inSheet?document.querySelector('.modal '+sel):null)||document.querySelector(sel);if(nb)nb.focus({preventScroll:true});else pdFocusAfterDelete();return}
  const armed=PD_ARM_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
  const r=await base.call(this,action,...a);
@@ -1567,4 +1567,16 @@ function pdForPetMark(){try{if((meta.state?.pets||[]).length<2)return;const shee
 {const base=modal;modal=function(...a){const r=base.apply(this,a);pdForPetMark();return r}}
 (()=>{const st=document.createElement('style');st.dataset.pdForPet='';st.textContent='.pd-for-pet{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--green2);font-size:15px;line-height:1.35}'+
  '.pd-for-pet-k{font-size:13px;color:var(--muted);font-weight:600}.pd-for-pet strong{overflow-wrap:anywhere}.pd-for-pet small{font-size:12px;color:var(--muted)}';document.head.append(st)})();
+/* C200-035..038 (11/30, Boss approved E 例行照護文案): overdue care reads 「已過 2 天」 alone (no extra 「· 已到時間」);
+   English gets 「2 days overdue」/「in 3 days」/「Skipped」 instead of Chinese. Dates and schedules are untouched. */
+{const base=routineDueText;routineDueText=function(...a){const t=base.apply(this,a);let m;
+ if((m=/^已過 (\d+) 天$/.exec(t)))return pdT(t,m[1]+' day'+(m[1]==='1'?'':'s')+' overdue');
+ if((m=/^還有 (\d+) 天$/.exec(t)))return pdT(t,'in '+m[1]+' days');
+ return ({'今天':pdT(t,'today'),'明天':pdT(t,'tomorrow'),'已暫停':pdT(t,'paused'),'已完成':pdT(t,'done')})[t]||t}}
+{const base=todayTaskEntry;todayTaskEntry=function(t,...a){let html=base.call(this,t,...a);if(!t?.id?.startsWith('routine:'))return html;
+ const over=/(已過 \d+ 天|\d+ days? overdue)/;
+ if(t.state==='overdue'&&over.test(html))html=html.replace(/ · (已到時間|due now)(<\/small>)/,'$2');
+ if(t.state==='overdue')html=html.replace(/ · 已到時間(<\/small>)/,esc(pdT(' · 已到時間',' · due now'))+'$1');
+ if(t.state==='skipped')html=html.replace(/ · 已略過(<\/small>)/,esc(pdT(' · 已略過',' · skipped'))+'$1');
+ return html}}
 void 0; /* keep the file's last value a non-function: tests that page.evaluate(app.js) would otherwise call it */
