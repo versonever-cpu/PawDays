@@ -18172,6 +18172,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(()=>{
   ':root:root #screen>.pd-compact .pet-date-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:'+G+';padding:10px 16px 12px}'+
   ':root:root #screen>.pd-compact .pet-date-grid small{margin-bottom:2px;font-size:11px}:root:root #screen>.pd-compact .pet-date-grid strong{font-size:12px;overflow-wrap:normal;white-space:nowrap}'+
   ':root:root #screen>.pd-compact [data-human-age]{margin:0;font-size:12px}'+
+  /* C200-101: English values ("Not filled in yet", "Birthday unknown") were cut off by nowrap; they wrap now. */
+  'html[lang=en]:root #screen>.pd-compact .pet-date-grid strong{white-space:normal;overflow-wrap:break-word;line-height:1.2}'+
   '@media (max-width:379px){:root:root #screen>.pd-compact .pet-date-grid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:6px}}'+
   /* 2 今日照護: four status cells under today's tasks */
   ':root:root #screen>.pd-today{margin-bottom:'+SEC+'}'+
@@ -19293,9 +19295,14 @@ function pdDateTidy(){const local=observationZone(-new Date().getTimezoneOffset(
   else if((m=t.match(/^(\d{4}-\d\d-\d\d)( · .*|)$/)))out=pdDay(m[1])+m[2];
   else if((m=t.match(/^(最近一次|Latest) (\d{4}-\d\d-\d\d)$/)))out=m[1]+' '+pdDay(m[2]);
   if(out!=null&&!en)out=out.replace(/） /g,'）');if(out!=null&&out!==t){n.textContent=out;n.dataset.pdDt=out}})}
+/* C200-099..100: the home date strip showed 2026-11-30; it now reads 2026/11/30 / Nov 30, 2026, and the English label
+   "Together since" (over a day count) reads "Together". */
+function pdYmd(d){const [y,m,n]=d.split('-').map(Number);return pdIsEn()?PD_EN_MON[m-1]+' '+n+', '+y:y+'/'+m+'/'+n}
+function pdGridTidy(){document.querySelectorAll('#screen .pet-date-grid > div').forEach(c=>{const v=c.querySelector('strong'),k=c.querySelector('small');if(!v)return;
+ if(/^\d{4}-\d\d-\d\d$/.test(v.textContent))v.textContent=pdYmd(v.textContent);if(k&&k.textContent==='Together since'&&/^[\d,]+ days?$/.test(v.textContent))k.textContent='Together'})}
 /* C200-096: the English pet list said 「🌈 紀念模式 · Together (4292 days)」 for a pet in memory. */
 function pdPetsEn(){if(!pdIsEn())return;document.querySelectorAll('.modal .pet-meta small').forEach(n=>{const m=n.textContent.match(/^🌈 紀念模式 · (?:Together \((\d[\d,]*) days?\)|相伴 (\d+) 天)$/);if(m){const d=Number((m[1]||m[2]).replace(/,/g,''));n.textContent='🌈 In memory · '+d.toLocaleString('en-US')+(d===1?' day':' days')+' together'}})}
-{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdPetsEn()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}try{pdDateTidy()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdPetsEn()}catch{}try{pdGridTidy()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}try{pdDateTidy()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 /* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
    stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
    dose toggle as the completed button (same record, same cloud path); nothing new is written. */
