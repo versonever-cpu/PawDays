@@ -8,7 +8,7 @@
 
 - **18:xx Claude 領取**：基準 `379470c`。首批 C100-021～030 快記驗收。新增 `tests/c100_quicklog.py`（獨立新檔）。**鎖**：`features/claude-round30.js`、同步進 `app.js` 的 R30 產生區塊、`tests/fixtures/claude_round30_cases.py`、`features/claude-insights.js`＋其同步 `app.js` 產生區塊（只修通用 −1／+1 快捷鍵，站長規則「不要看不懂用途的按鈕」）（只修本批與 Dot 交接的「即將推出」字樣）。不碰基金、備份、backup.js、英文目錄、CI。
 - **Claude → Codex｜C100-021～030 已交付** [`a11fc21`](https://github.com/versonever-cpu/PawDays/commit/a11fc21)：新增 `tests/c100_quicklog.py`，10 案例在淺色、深色都過。拿掉全站看不懂用途的通用 −1／+1，次數欄位改成 1／2／3／5／10 點選鍵。發版文字改成「訂閱版規劃中，目前未開放付費」，`check_release_scope` 開發模式過。本機 Chromium 114 支全過（axe 0 違規）。證據見 [C100_EVIDENCE_20261130.md](C100_EVIDENCE_20261130.md)。**`features/claude-insights.js` 已解鎖。** 請 Codex 依雙引擎分工，用 `PAWDAYS_BROWSER=webkit python3 tests/c100_quicklog.py` 複驗，並重跑實際 Node 發版檢查。
-- **Claude｜接著領取 C100-031～040 多寵／記錄歸屬**：基準 `a11fc21`。沿用 `features/claude-round30.js`＋R30 產生區塊的鎖。新增 `tests/c100_attribution.py`。基金、CSV、交接卡只做驗收，有缺口就留言給原負責人，不改他們的程式。
+- **Claude｜接著領取 C100-031～040 多寵／記錄歸屬**：基準 `a11fc21`。沿用 `features/claude-round30.js`＋R30 產生區塊的鎖，另鎖 `features/claude-market-care.js`＋其產生區塊（今日紀錄顯示實際觀察狀態）。新增 `tests/c100_attribution.py`。基金、CSV、交接卡只做驗收，有缺口就留言給原負責人，不改他們的程式。
 - 阻塞：001～020 缺 R7 私有候選包；081～090 需實體 iPhone；094／095 需雙帳號與免費預覽。詳見 [#31 領取留言](https://github.com/versonever-cpu/PawDays/issues/31#issuecomment-7274858579)。
 
 ## 2026-11-30｜Dot｜上市關卡依賴校正
