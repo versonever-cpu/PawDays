@@ -112,7 +112,10 @@ for dark in (False,True):
         # 069 lost poster preview: says it is not uploaded or saved; the typed place and phone are stored nowhere
         close(p);p.evaluate("handleAction('lostPoster')");p.wait_for_timeout(200);f=p.locator('form[data-form=lostPoster]')
         ok('不會保存' in p.locator('.modal').last.inner_text(),f'{T} 069 the form says the details are not saved')
-        f.locator('[name=lost_place]').fill('假公園東側入口');f.locator('[name=lost_phone]').fill('0911-111-111');f.locator('button[type=submit]').click()
+        f.locator('[name=lost_place]').fill('假公園東側入口');f.locator('[name=lost_phone]').fill('abc');f.locator('button[type=submit]').click();p.wait_for_timeout(250)
+        t=p.evaluate("document.getElementById('toast')?.textContent||''")
+        ok(t.startswith('操作失敗：') and '電話' in t and '未能儲存' not in t,f'{T} 069 fix: a bad phone says 操作失敗, not 未能儲存 — the poster saves nothing ({t})')
+        f.locator('[name=lost_phone]').fill('0911-111-111');f.locator('button[type=submit]').click()
         p.wait_for_function("!!document.querySelector('.card-preview')",timeout=10000);info=p.evaluate(PIX);pv=p.locator('.modal').last.inner_text()
         ok(info['type']=='image/png' and info['colors']>=4 and info['dark']>20,f'{T} 066 lost poster PNG has drawn content {info["w"]}×{info["h"]}')
         ok('不會上傳' in pv and '不會保存' in pv,f'{T} 069 preview says the image is made on this phone, not uploaded, phone not saved')

@@ -19021,4 +19021,10 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
  ':is(.pd-armed,[data-action=memorialWordDelete][data-armed]),[data-theme=dark] :is(.pd-armed,[data-action=memorialWordDelete][data-armed]),:root:not([data-theme=light]) :is(.pd-armed,[data-action=memorialWordDelete][data-armed]){background:var(--pd-danger-bg)!important;color:var(--pd-danger-fg)!important;border-color:var(--pd-danger-line)!important}'+
  '.pd-skip{min-height:44px;margin-top:6px}'+
  '[data-pd-st]{flex-wrap:wrap}[data-pd-st] .pd-st{display:block;flex-basis:100%;font-size:.82em;font-weight:500;margin-top:2px;padding-inline-start:var(--pd-st-in,29px)}';document.head.append(s)})();
+/* C100-092 (11/30): forms that save nothing no longer report 「未能儲存」 when they fail — same class as the 11/17 tool fix.
+   The email sign-in form reads like the other sign-in forms (登入未完成); the lost poster, period summaries, trends and
+   search read 操作失敗. Both prefixes already have English. Nothing else about the error changes. */
+{const PD_NOSAVE={login:'登入未完成：',lostPoster:'操作失敗：',fundPeriod:'操作失敗：',activityPeriod:'操作失敗：',observationTrends:'操作失敗：',recordSearch:'操作失敗：'};let pdLastForm=null;
+ document.addEventListener('submit',e=>{pdLastForm=e.target?.dataset?.form||null},true);
+ const base=toast;toast=function(msg,...a){if(typeof msg==='string'&&msg.startsWith('未能儲存：')&&PD_NOSAVE[pdLastForm])msg=PD_NOSAVE[pdLastForm]+msg.slice(5);return base.call(this,msg,...a)}}
 /* END GENERATED CLAUDE ROUND 30 */
