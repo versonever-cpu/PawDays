@@ -18624,7 +18624,7 @@ function pdR3EarFill(){const f=document.querySelector('.modal form[data-form=rou
    我的方案／邀請好友／封存毛孩只能看。權益只從 pdEntitlement() 一處讀；之後接 v45（subscriptions、effective entitlement）時只改這裡。
    本機試用與雲端在收費開關打開前一律是免費版。伺服器端的上限由 v45 擋，這裡只負責說明與隱藏新增入口。 */
 const PD_BILLING_ON=false;
-const PD_PLAN={free:{pets:2,photos:100,docs:30,family:1},paid:{pets:10,storage:'5 GB',family:5},price:{month:120,year:1290},trialDays:14,swapDays:30};
+const PD_PLAN={free:{pets:2,photos:100,docs:30,family:1},paid:{pets:10,storage:'5 GB',family:5},price:{month:120,year:1290},familyPlan:{month:180,year:1890,seats:5,storage:'10 GB'},trialDays:14,swapDays:30};
 function pdEntitlement(){
  const sub=PD_BILLING_ON&&meta.mode==='cloud'?meta.subscription||null:null;
  const paid=!!sub&&['active','trialing','grace'].includes(sub.status);
@@ -18661,7 +18661,20 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
    pdT('扣款失敗有 24 小時寬限，期間功能照常。','A failed payment has a 24-hour grace period with everything working.'),
    pdT('取消後可以用到這期結束。','After cancelling, you keep it until the end of the current period.'),
    pdT('折價券一次只能用一張。','Only one coupon can be used at a time.')].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>';
- modal(pdT('我的方案','My plan'),now+table+soon+trial+archived+rules+
+ /* 家庭方案（站長 11/28 核准的規則）：只說明、規劃中，沒有購買按鈕；v46 未套用 */
+ const fam='<details class="pd-plan-rules" data-pd-plan-family><summary>'+esc(pdT('家庭方案（規劃中）','Family plan (coming later)'))+'</summary>'+
+  '<p class="pd-plan-price" data-pd-plan-family-price><strong>'+esc(pdT('月費 NT$'+PD_PLAN.familyPlan.month+'／年費 NT$'+PD_PLAN.familyPlan.year.toLocaleString('en-US'),'Monthly NT$'+PD_PLAN.familyPlan.month+' / Yearly NT$'+PD_PLAN.familyPlan.year.toLocaleString('en-US')))+'</strong><span>'+esc(pdT('一人付費，全家一起用','One person pays, the whole family uses it'))+'</span></p><ul>'+
+  [pdT('最多 '+PD_PLAN.familyPlan.seats+' 個帳號，含付費的管理者。','Up to '+PD_PLAN.familyPlan.seats+' accounts, including the paying manager.'),
+   pdT('全家共用 '+PD_PLAN.familyPlan.storage+'。','The family shares '+PD_PLAN.familyPlan.storage+'.'),
+   pdT('家庭裡共享的毛孩，不佔成員自己的毛孩名額。','Pets shared inside the family don’t count toward a member’s own pet limit.'),
+   pdT('管理者自動有訂閱版的權益，不用另外買。','The manager gets Subscription features without buying it separately.'),
+   pdT('成員自己的毛孩照自己的方案（免費版 '+PD_PLAN.free.pets+' 隻）。','A member’s own pets follow their own plan ('+PD_PLAN.free.pets+' on Free).'),
+   pdT('邀請 7 天內有效；一個人同時只能在一個家庭。','Invites last 7 days; each person can be in one family at a time.'),
+   pdT('退出或被移除，家庭給的權限立刻收回。','Leaving or being removed ends family access right away.'),
+   pdT('到期有 24 小時寬限，之後只能看、能匯出。','After it ends there’s a 24-hour grace period, then view and export only.'),
+   pdT('管理者看得到成員名單，看不到成員自己的毛孩。','The manager sees the member list, not members’ own pets.')].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+
+  '<p class="smallprint">'+esc(pdT('家庭方案規劃中，目前不能購買。','The family plan is still being planned and can’t be bought yet.'))+'</p></details>';
+ modal(pdT('我的方案','My plan'),now+table+soon+trial+archived+rules+fam+
   '<button type="button" class="button secondary wide" data-pd-act="invite">'+pdIc('gift')+esc(pdT('邀請好友・各得 14 天試用','Invite a friend: 14-day trial each'))+'</button>'+
   '<p class="smallprint">'+esc(pdT('已記下的紀錄不會因為方案改變被鎖住，免費版也能隨時匯出。','Records you’ve saved are never locked by a plan change, and Free can always export.'))+'</p>')}
 function pdInviteSheet(){const e=pdEntitlement();
