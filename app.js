@@ -19409,5 +19409,11 @@ void 0; /* keep the file's last value a non-function: tests that page.evaluate(a
 (()=>{const st=document.createElement('style');st.dataset.pdGap8='';st.textContent=
  ':root:root .pd-ql-ago,:root:root .pd-ql-ch,:root:root .pd-ql-pets{gap:8px}'+
  ':root:root .pd-more{margin-top:8px}'+
- ':root:root .observation-history>select+.segmented{margin-top:8px}';document.head.append(st)})();
+ ':root:root .observation-history>select+.segmented{margin-top:8px}'+
+ /* C200-126: the same 8px in Claude's sheets: amount/goal chips under their field, 期間回顧 switches, home order ↑↓ */
+ ':root:root .modal .insight-chips.quick-chips,:root:root .modal .insight-goal-presets{margin-top:8px}:root:root .r17-seg,:root:root .home-order-btns{gap:8px}'+
+ /* date/time quick chips under every field, 自訂項目 rows, 計時 presets, 技能 chips, 出門清單 rows */
+ ':root:root .r29-quick{gap:8px;margin-top:8px}:root:root .cp-extra-row,:root:root .r18-presets,:root:root .r17-chips,:root:root .r17-list{gap:8px}'+
+ /* a form's last button directly above a two-button row (觀察趨勢「更新趨勢」 over 近 7／30 天) touched at 0px */
+ ':root:root .modal form+.two-buttons{margin-top:8px}';document.head.append(st)})();
 /* END GENERATED CLAUDE ROUND 30 */
