@@ -1528,10 +1528,14 @@ function pdQlLast(r,pet){const x=observationRows(r.kind,pet).find(o=>observation
 function pdIsEn(){try{return currentLocale()==='en'}catch{return false}}
 function pdQlHtml(){const pet=currentPet();if(!pet||isMemorialPet(pet))return '';let ready=true;try{ready=observationsReady()}catch{}if(!ready)return '';
  const rows=pdQlRows();if(!rows.length)return '';
- return '<section class="pd-ql" data-pd-ql data-pd-ql-pet="'+esc(pet.id)+'" aria-label="'+esc(pdT('快記','Quick log'))+'"><div class="pd-ql-h"><strong>'+esc(pdT('快記','Quick log'))+'</strong><small>'+esc(pdT('點一下就記給「'+pet.name+'」','One tap logs for “'+pet.name+'”'))+'</small></div>'+
+ return '<section class="pd-ql" data-pd-ql data-pd-ql-pet="'+esc(pet.id)+'" aria-label="'+esc(pdT('快記','Quick log'))+'"><div class="pd-ql-h"><strong>'+esc(pdT('快記','Quick log'))+'</strong><small>'+esc(pdT('點一下就記給「'+pet.name+'」','One tap logs for “'+pet.name+'”'))+'</small></div>'+pdQlPets(pet)+
   rows.map(r=>{let d=pdQlDone[pet.id+':'+r.key];if(d&&(d.day!==localDate()||!observationRows(d.kind,pet).some(o=>o.id===d.id))){delete pdQlDone[pet.id+':'+r.key];d=null}return '<div class="pd-ql-row" data-pd-ql-row="'+r.key+'"><div class="pd-ql-k"><b><span aria-hidden="true">'+r.ic+'</span> '+esc(pdT(r.zh,r.en))+'</b><small data-pd-ql-last>'+esc(d?pdT('已記：','Logged: ')+(r.ch.find(([k])=>k===d.status)?.[pdIsEn()?2:1]||''):pdQlLast(r,pet))+'</small></div><div class="pd-ql-ch">'+
    (d?'<button type="button" class="mini-button pd-ql-undo" data-pd-act="qlUndo" data-pd-id="'+r.key+'">'+esc(pdT('復原','Undo'))+'</button>':
    r.ch.map(([k,z,e])=>'<button type="button" class="mini-button pd-ql-b" data-pd-act="ql" data-pd-id="'+r.key+':'+k+'">'+esc(pdT(z,e))+'</button>').join(''))+'</div></div>'}).join('')+'</section>'}
+/* C200-051..054: with 2+ living pets, name chips under 快記 switch the pet without leaving 「記一筆」. Switching goes through
+   changePet (so an open activity timer still blocks it) and rebuilds the sheet for the new pet; nothing is saved by switching. */
+function pdQlPets(pet){const ps=(meta.state.pets||[]).filter(x=>!isMemorialPet(x));if(ps.length<2)return '';
+ return '<div class="pd-ql-pets" role="group" aria-label="'+esc(pdT('換毛孩','Switch pet'))+'">'+ps.map(x=>'<button type="button" class="mini-button pd-ql-pet'+(x.id===pet.id?' on':'')+'" data-pd-act="qlPet" data-pd-id="'+esc(x.id)+'" aria-pressed="'+(x.id===pet.id)+'">'+esc(x.name)+'</button>').join('')+'</div>'}
 function pdQlRefresh(){const m=document.querySelector('.modal [data-pd-ql]');if(!m)return;const h=pdQlHtml();if(!h){m.remove();return}const t=document.createElement('div');t.innerHTML=h;m.replaceWith(t.firstElementChild)}
 async function pdQlSave(id){const [key,status]=String(id).split(':'),r=pdQlRows().find(x=>x.key===key),pet=currentPet(),box=document.querySelector('.modal [data-pd-ql]');
  if(!r||!r.ch.some(([k])=>k===status))throw Error(pdT('快記項目不正確','Unknown quick log item'));
@@ -1560,11 +1564,11 @@ async function pdQlUndo(key){const pet=currentPet(),d=pet&&pdQlDone[pet.id+':'+k
  if(d.mode==='cloud'){try{await loadCloud()}catch{}}
  render();pdQlRefresh();toast(pdT('已復原這筆快記','Quick log undone'))}
 {const base=pdFabSheet;pdFabSheet=function(...a){const r=base.apply(this,a),l=document.querySelector('.modal .pd-fab-list');if(l&&!document.querySelector('.modal [data-pd-ql]')){const h=pdQlHtml();if(h)l.insertAdjacentHTML('beforebegin',h)}return r}}
-{const base=pdAct;pdAct=async function(a,id){if(a==='ql')return pdQlSave(id);if(a==='qlUndo')return pdQlUndo(id);return base.call(this,a,id)}}
+{const base=pdAct;pdAct=async function(a,id){if(a==='qlPet'){if(id===currentPet()?.id)return;const p=(meta.state.pets||[]).find(x=>x.id===id);if(!p||isMemorialPet(p))return;changePet(id);if(currentPet()?.id!==id)return;pdFabSheet();document.querySelector('.modal [data-pd-act=qlPet][aria-pressed=true]')?.focus({preventScroll:true});pdLive(pdT('現在記給 '+p.name,'Now logging for '+p.name));return}if(a==='ql')return pdQlSave(id);if(a==='qlUndo')return pdQlUndo(id);return base.call(this,a,id)}}
 (()=>{const st=document.createElement('style');st.dataset.pdQl='';st.textContent='.pd-ql{margin:0 0 14px;padding:12px;border-radius:16px;background:var(--green2)}.pd-ql-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}.pd-ql-h small{font-size:12px;color:var(--muted)}'+
  '.pd-ql-row{display:grid;grid-template-columns:minmax(0,5.5em) minmax(0,1fr);gap:6px 8px;align-items:center;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}.pd-ql-row:first-of-type{border-top:0}'+
  '.pd-ql-k{display:flex;flex-direction:column;font-weight:700;font-size:14px;line-height:1.3;overflow-wrap:anywhere}.pd-ql-k b{font-weight:700}.pd-ql-k small{font-weight:500;font-size:11px;color:var(--muted)}'+
- '.pd-ql-ch{display:flex;flex-wrap:wrap;gap:6px}.pd-ql-ch .mini-button{min-height:44px;min-width:44px;padding:0 10px;flex:1 1 auto}';document.head.append(st)})();
+ '.pd-ql-pets{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}.pd-ql-pet{min-height:44px;padding:0 14px}.pd-ql-pet.on{border-width:2px;border-color:currentColor;font-weight:800}.pd-ql-pet.on::before{content:"✓ "}.pd-ql-ch{display:flex;flex-wrap:wrap;gap:6px}.pd-ql-ch .mini-button{min-height:44px;min-width:44px;padding:0 10px;flex:1 1 auto}';document.head.append(st)})();
 /* C200-031..034 (11/30, Boss approved C 多寵與記錄者): with two or more pets, every sheet that writes for one pet says which pet
    at the top (「記給：🐶 阿福」), so nobody logs for the wrong one. Only sheets that don't already name the pet get the line;
    it is text, not colour. One pet: nothing changes. The quick log toast names the pet too (in pdQlSave). */
