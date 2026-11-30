@@ -1510,4 +1510,47 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
   else if(/[一-鿿]/.test(head)&&PD_NET2.test(tail))msg=head+pdT('網路連不上，請稍後再試','can’t reach the network, try again later')}
   return base.call(this,msg,...a)}}
 {const base=emergencySheet;emergencySheet=function(...a){const r=base.apply(this,a),p=currentPet();if(p?.profile_details?.stopped_on)document.querySelectorAll('.modal [data-action=lostPoster]').forEach(b=>b.remove());return r}}
+/* C200-021..030 (11/30, Boss approved B 今日快記少步驟): the 「記一筆」 sheet starts with 快記 rows — 喝水, 乾糧, 便便, 尿尿.
+   One tap on a status saves it for the pet named at the top (now, this phone's time zone) through writeObservation, the same
+   path as the full form (guest and cloud). Each row shows the same pet's last known entry. Nothing is saved for rows not tapped,
+   so 未觀察 never turns into 0. A saved row offers 復原 in place. If the pet or account changed since the sheet opened, nothing is saved. */
+const PD_QL=[{key:'water',kind:'water',ic:'💧',zh:'喝水',en:'Water',ch:[['usual','正常','Usual'],['less','少','Less'],['more','多','More'],['none','沒喝','None']]},
+ {key:'dry',kind:'appetite',food:'乾糧',ic:'🥣',zh:'乾糧',en:'Dry food',ch:[['finished','吃完','Finished'],['left','剩一些','Some left'],['refused','沒吃','Didn’t eat']]},
+ {key:'stool',kind:'stool',ic:'💩',zh:'便便',en:'Poop',ch:[['formed','成形','Formed'],['soft','偏軟','Soft'],['liquid','水狀','Watery'],['hard','偏硬','Hard']]},
+ {key:'urine',kind:'urine',ic:'🐾',zh:'尿尿',en:'Pee',ch:[['usual','正常','Usual'],['less','少','Less'],['more','多','More']]}];
+const pdQlDone={};
+function pdQlRows(){let hidden=[];try{hidden=trackerPrefs().hidden||[]}catch{}return PD_QL.filter(r=>!hidden.includes(r.kind))}
+function pdQlLast(r,pet){const x=observationRows(r.kind,pet).find(o=>observationKnown(o)&&(r.kind!=='appetite'||o.food_type===r.food));if(!x)return pdT('還沒有紀錄','No entry yet');
+ const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status);return pdT('上次：','Last: ')+(r.ch.find(([k])=>k===x.status)?.[pdIsEn()?2:1]||c?.[1]||x.status)+'・'+pdAgo(x.occurred_at)}
+function pdIsEn(){try{return currentLocale()==='en'}catch{return false}}
+function pdQlHtml(){const pet=currentPet();if(!pet||isMemorialPet(pet))return '';let ready=true;try{ready=observationsReady()}catch{}if(!ready)return '';
+ const rows=pdQlRows();if(!rows.length)return '';
+ return '<section class="pd-ql" data-pd-ql data-pd-ql-pet="'+esc(pet.id)+'" aria-label="'+esc(pdT('快記','Quick log'))+'"><div class="pd-ql-h"><strong>'+esc(pdT('快記','Quick log'))+'</strong><small>'+esc(pdT('點一下就記給「'+pet.name+'」','One tap logs for “'+pet.name+'”'))+'</small></div>'+
+  rows.map(r=>{let d=pdQlDone[pet.id+':'+r.key];if(d&&(d.day!==localDate()||!observationRows(d.kind,pet).some(o=>o.id===d.id))){delete pdQlDone[pet.id+':'+r.key];d=null}return '<div class="pd-ql-row" data-pd-ql-row="'+r.key+'"><div class="pd-ql-k"><span aria-hidden="true">'+r.ic+'</span>'+esc(pdT(r.zh,r.en))+'<small data-pd-ql-last>'+esc(d?pdT('已記：','Logged: ')+(r.ch.find(([k])=>k===d.status)?.[pdIsEn()?2:1]||''):pdQlLast(r,pet))+'</small></div><div class="pd-ql-ch">'+
+   (d?'<button type="button" class="mini-button pd-ql-undo" data-pd-act="qlUndo" data-pd-id="'+r.key+'">'+esc(pdT('復原','Undo'))+'</button>':
+   r.ch.map(([k,z,e])=>'<button type="button" class="mini-button pd-ql-b" data-pd-act="ql" data-pd-id="'+r.key+':'+k+'">'+esc(pdT(z,e))+'</button>').join(''))+'</div></div>'}).join('')+'</section>'}
+function pdQlRefresh(){const m=document.querySelector('.modal [data-pd-ql]');if(!m)return;const h=pdQlHtml();if(!h){m.remove();return}const t=document.createElement('div');t.innerHTML=h;m.replaceWith(t.firstElementChild)}
+async function pdQlSave(id){const [key,status]=String(id).split(':'),r=pdQlRows().find(x=>x.key===key),pet=currentPet(),box=document.querySelector('.modal [data-pd-ql]');
+ if(!r||!r.ch.some(([k])=>k===status))throw Error(pdT('快記項目不正確','Unknown quick log item'));
+ if(!pet||!box||box.dataset.pdQlPet!==pet.id)throw Error(pdT('毛孩已切換，這筆沒有記；請重新打開「記一筆」','The pet changed, so nothing was logged. Open “Log something” again.'));
+ if(isMemorialPet(pet))throw Error(pdT('紀念模式不記新的日常觀察','Memorial pets don’t take new daily entries'));
+ const d=new Date(),c={mode:meta.mode,owner:meta.user?.id||null,petId:pet.id,id:uuid(),original:null,kind:r.kind};
+ const v=validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:null,unit:null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',note:'',revision:1});
+ box.querySelectorAll('[data-pd-act=ql]').forEach(b=>b.disabled=true);
+ try{const row=await writeObservation(c,v,'insert');c.original={...row}}finally{box.querySelectorAll('[data-pd-act=ql]').forEach(b=>b.disabled=false)}
+ pdQlDone[pet.id+':'+key]={...c,status,day:localDate(d)};meta.observationUndo={...c,batch:[c]};
+ if(c.mode==='cloud'){try{await loadCloud()}catch{}}
+ const label=pdT(r.zh,r.en)+' '+(r.ch.find(([k])=>k===status)?.[pdIsEn()?2:1]||'');
+ render();pdQlRefresh();toast(pdT('已記：'+label,'Logged: '+label),'success')}
+async function pdQlUndo(key){const pet=currentPet(),d=pet&&pdQlDone[pet.id+':'+key];if(!d)throw Error(pdT('找不到要復原的快記','Nothing to undo'));
+ if(!observationContextAlive(d))throw Error(pdT('帳號或毛孩已切換','The account or pet changed'));
+ if(observationRows().some(o=>o.id===d.id))await writeObservation(d,{},'delete');delete pdQlDone[pet.id+':'+key];if(meta.observationUndo?.id===d.id)meta.observationUndo=null;
+ if(d.mode==='cloud'){try{await loadCloud()}catch{}}
+ render();pdQlRefresh();toast(pdT('已復原這筆快記','Quick log undone'))}
+{const base=pdFabSheet;pdFabSheet=function(...a){const r=base.apply(this,a),l=document.querySelector('.modal .pd-fab-list');if(l&&!document.querySelector('.modal [data-pd-ql]')){const h=pdQlHtml();if(h)l.insertAdjacentHTML('beforebegin',h)}return r}}
+{const base=pdAct;pdAct=async function(a,id){if(a==='ql')return pdQlSave(id);if(a==='qlUndo')return pdQlUndo(id);return base.call(this,a,id)}}
+(()=>{const st=document.createElement('style');st.dataset.pdQl='';st.textContent='.pd-ql{margin:0 0 14px;padding:12px;border-radius:16px;background:var(--green2)}.pd-ql-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}.pd-ql-h small{font-size:12px;color:var(--muted)}'+
+ '.pd-ql-row{display:grid;grid-template-columns:minmax(0,5.5em) minmax(0,1fr);gap:6px 8px;align-items:center;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}.pd-ql-row:first-of-type{border-top:0}'+
+ '.pd-ql-k{display:flex;flex-direction:column;font-weight:700;font-size:14px;line-height:1.3;overflow-wrap:anywhere}.pd-ql-k>span{display:inline}.pd-ql-k small{font-weight:500;font-size:11px;color:var(--muted)}'+
+ '.pd-ql-ch{display:flex;flex-wrap:wrap;gap:6px}.pd-ql-ch .mini-button{min-height:44px;min-width:44px;padding:0 10px;flex:1 1 auto}';document.head.append(st)})();
 void 0; /* keep the file's last value a non-function: tests that page.evaluate(app.js) would otherwise call it */
