@@ -195,7 +195,8 @@ function insightWeightSeries(){
 function insightPlural(n,one,many){return n+' '+(Number(n)===1?one:many)}
 function insightWeight(){
  const s=insightWeightSeries();
- if(!s.length)return modal(uiCopy('體重變化','Weight change'),empty(esc(uiCopy('還沒有體重紀錄','No weight records yet'))));
+ /* C200-124: the empty sheet looked like a blank screen (R7 report 02:38); it now explains and offers the first weight. */
+ if(!s.length)return modal(uiCopy('體重變化','Weight change'),empty(esc(uiCopy('還沒有體重紀錄。記兩筆以上就能看到變化。','No weight records yet. Log two or more to see the change.')))+'<div class="actions"><button type="button" class="button" data-action="quickWeight">'+esc(uiCopy('記第一筆體重','Record the first weight'))+'</button></div>');
  const [lastDay,lastW]=s.at(-1);
  const rows=[[30,'30 天','30 days'],[90,'90 天','90 days'],[365,'一年','1 year']].map(([n,zh,en])=>{
   /* Compare with the record nearest the target date (within a tolerance), not merely the latest one before it:
