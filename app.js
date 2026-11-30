@@ -19069,7 +19069,7 @@ function pdIsEn(){try{return currentLocale()==='en'}catch{return false}}
 function pdQlHtml(){const pet=currentPet();if(!pet||isMemorialPet(pet))return '';let ready=true;try{ready=observationsReady()}catch{}if(!ready)return '';
  const rows=pdQlRows();if(!rows.length)return '';
  return '<section class="pd-ql" data-pd-ql data-pd-ql-pet="'+esc(pet.id)+'" aria-label="'+esc(pdT('快記','Quick log'))+'"><div class="pd-ql-h"><strong>'+esc(pdT('快記','Quick log'))+'</strong><small>'+esc(pdT('點一下就記給「'+pet.name+'」','One tap logs for “'+pet.name+'”'))+'</small></div>'+
-  rows.map(r=>{let d=pdQlDone[pet.id+':'+r.key];if(d&&(d.day!==localDate()||!observationRows(d.kind,pet).some(o=>o.id===d.id))){delete pdQlDone[pet.id+':'+r.key];d=null}return '<div class="pd-ql-row" data-pd-ql-row="'+r.key+'"><div class="pd-ql-k"><span aria-hidden="true">'+r.ic+'</span>'+esc(pdT(r.zh,r.en))+'<small data-pd-ql-last>'+esc(d?pdT('已記：','Logged: ')+(r.ch.find(([k])=>k===d.status)?.[pdIsEn()?2:1]||''):pdQlLast(r,pet))+'</small></div><div class="pd-ql-ch">'+
+  rows.map(r=>{let d=pdQlDone[pet.id+':'+r.key];if(d&&(d.day!==localDate()||!observationRows(d.kind,pet).some(o=>o.id===d.id))){delete pdQlDone[pet.id+':'+r.key];d=null}return '<div class="pd-ql-row" data-pd-ql-row="'+r.key+'"><div class="pd-ql-k"><b><span aria-hidden="true">'+r.ic+'</span> '+esc(pdT(r.zh,r.en))+'</b><small data-pd-ql-last>'+esc(d?pdT('已記：','Logged: ')+(r.ch.find(([k])=>k===d.status)?.[pdIsEn()?2:1]||''):pdQlLast(r,pet))+'</small></div><div class="pd-ql-ch">'+
    (d?'<button type="button" class="mini-button pd-ql-undo" data-pd-act="qlUndo" data-pd-id="'+r.key+'">'+esc(pdT('復原','Undo'))+'</button>':
    r.ch.map(([k,z,e])=>'<button type="button" class="mini-button pd-ql-b" data-pd-act="ql" data-pd-id="'+r.key+':'+k+'">'+esc(pdT(z,e))+'</button>').join(''))+'</div></div>'}).join('')+'</section>'}
 function pdQlRefresh(){const m=document.querySelector('.modal [data-pd-ql]');if(!m)return;const h=pdQlHtml();if(!h){m.remove();return}const t=document.createElement('div');t.innerHTML=h;m.replaceWith(t.firstElementChild)}
@@ -19084,7 +19084,7 @@ async function pdQlSave(id){const [key,status]=String(id).split(':'),r=pdQlRows(
  pdQlDone[pet.id+':'+key]={...c,status,day:localDate(d)};meta.observationUndo={...c,batch:[c]};
  if(c.mode==='cloud'){try{await loadCloud()}catch{}}
  const label=pdT(r.zh,r.en)+' '+(r.ch.find(([k])=>k===status)?.[pdIsEn()?2:1]||'');
- render();pdQlRefresh();toast(pdT('已記：'+label,'Logged: '+label),'success')}
+ const who=(meta.state.pets||[]).length>=2?pet.name:'';render();pdQlRefresh();toast(pdT('已記'+(who?'給 '+who:'')+'：'+label,'Logged'+(who?' for '+who:'')+': '+label),'success')}
 async function pdQlUndo(key){const pet=currentPet(),d=pet&&pdQlDone[pet.id+':'+key];if(!d)throw Error(pdT('找不到要復原的快記','Nothing to undo'));
  if(!observationContextAlive(d))throw Error(pdT('帳號或毛孩已切換','The account or pet changed'));
  if(observationRows().some(o=>o.id===d.id))await writeObservation(d,{},'delete');delete pdQlDone[pet.id+':'+key];if(meta.observationUndo?.id===d.id)meta.observationUndo=null;
@@ -19094,7 +19094,21 @@ async function pdQlUndo(key){const pet=currentPet(),d=pet&&pdQlDone[pet.id+':'+k
 {const base=pdAct;pdAct=async function(a,id){if(a==='ql')return pdQlSave(id);if(a==='qlUndo')return pdQlUndo(id);return base.call(this,a,id)}}
 (()=>{const st=document.createElement('style');st.dataset.pdQl='';st.textContent='.pd-ql{margin:0 0 14px;padding:12px;border-radius:16px;background:var(--green2)}.pd-ql-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}.pd-ql-h small{font-size:12px;color:var(--muted)}'+
  '.pd-ql-row{display:grid;grid-template-columns:minmax(0,5.5em) minmax(0,1fr);gap:6px 8px;align-items:center;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}.pd-ql-row:first-of-type{border-top:0}'+
- '.pd-ql-k{display:flex;flex-direction:column;font-weight:700;font-size:14px;line-height:1.3;overflow-wrap:anywhere}.pd-ql-k>span{display:inline}.pd-ql-k small{font-weight:500;font-size:11px;color:var(--muted)}'+
+ '.pd-ql-k{display:flex;flex-direction:column;font-weight:700;font-size:14px;line-height:1.3;overflow-wrap:anywhere}.pd-ql-k b{font-weight:700}.pd-ql-k small{font-weight:500;font-size:11px;color:var(--muted)}'+
  '.pd-ql-ch{display:flex;flex-wrap:wrap;gap:6px}.pd-ql-ch .mini-button{min-height:44px;min-width:44px;padding:0 10px;flex:1 1 auto}';document.head.append(st)})();
+/* C200-031..034 (11/30, Boss approved C 多寵與記錄者): with two or more pets, every sheet that writes for one pet says which pet
+   at the top (「記給：🐶 阿福」), so nobody logs for the wrong one. Only sheets that don't already name the pet get the line;
+   it is text, not colour. One pet: nothing changes. The quick log toast names the pet too (in pdQlSave). */
+const PD_FOR_FORMS=['diary','diaryEdit','fund','fundEdit','health','healthEdit','medication','medicationEdit','routine','routineDone','observation','observationBatch','customRecord','customDay','activityManual','activityEdit','quickWeight','doseDetail'];
+function pdForPetNeeded(sheet){if(!sheet||sheet.querySelector('[data-pd-for-pet]'))return false;
+ return PD_FOR_FORMS.some(f=>sheet.querySelector('form[data-form="'+f+'"]'))||!!sheet.querySelector('[data-pd-act=abnPick],[data-action=groomingDiary],[data-pd-act=obsGroup]')}
+function pdForPetMark(){try{if((meta.state?.pets||[]).length<2)return;const sheet=document.querySelector('.modal'),pet=currentPet();if(!pet||!pdForPetNeeded(sheet))return;
+ const body=[...sheet.children].filter(n=>!n.classList.contains('modal-top')).map(n=>n.innerText||n.textContent||'').join(' ');if(body.includes(pet.name))return;
+ const top=sheet.querySelector('.modal-top');if(!top)return;const n=document.createElement('p');n.className='pd-for-pet';n.dataset.pdForPet=pet.id;
+ n.innerHTML='<span class="pd-for-pet-k">'+esc(pdT('記給','For'))+'</span><span class="pd-for-pet-face" aria-hidden="true">'+(typeof petEmoji==='function'?petEmoji(pet):'🐾')+'</span><strong>'+esc(pet.name)+'</strong>'+(isMemorialPet(pet)?'<small>'+esc(pdT('紀念模式','Memorial'))+'</small>':'');
+ top.after(n)}catch{}}
+{const base=modal;modal=function(...a){const r=base.apply(this,a);pdForPetMark();return r}}
+(()=>{const st=document.createElement('style');st.dataset.pdForPet='';st.textContent='.pd-for-pet{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--green2);font-size:15px;line-height:1.35}'+
+ '.pd-for-pet-k{font-size:13px;color:var(--muted);font-weight:600}.pd-for-pet strong{overflow-wrap:anywhere}.pd-for-pet small{font-size:12px;color:var(--muted)}';document.head.append(st)})();
 void 0; /* keep the file's last value a non-function: tests that page.evaluate(app.js) would otherwise call it */
 /* END GENERATED CLAUDE ROUND 30 */
