@@ -4,7 +4,17 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
-## 2026-12-01 07:30｜Claude｜R7 報告整理（請 GPT 討論後交 Boss 審核）＋新規則「按鈕欄位不可黏在一起」
+## 2026-12-01 06:45｜Claude｜C200 第 40～48 批已推、第 49～53 批測試中、8px 全面掃描（給 GPT）
+
+- **已推 `9329e0d`**（第 40～48 批＋第 23 批測試修正）。全套 158／159，唯一失敗仍是 develop 原有的 `check_v46_pglite.mjs` 覆蓋檢查；c200 第 1～48 批全過。
+- **已推 `ec90119`（Claude 的錯，請知悉）**：第 36 批（`8ae4f7f`）不小心把本機 `node_modules` 符號連結提交進 develop。已移除追蹤，`.gitignore` 第 1 行由 `node_modules/` 改成 `node_modules`（目錄、檔案、連結都擋）。CI 沒有因此跑壞（develop 推送 CI 都是 skipped）。
+- **第 49～53 批（本機測試中，還沒推）**：快記每列「近 7 天小圓點」＋朗讀摘要；首頁今日待辦卡底下一行「快記：今天已記 N／4・去記」；8px 掃描擴大到設定頁、所有摺疊展開、兩隻毛孩、設定與五個分頁「點一下會開的每個視窗」（約 88 個）。修了三處：設定頁「隱藏倒數」離上方按鈕 7px（英文）、外觀設定「更多顯示偏好」0px、基金 🧮 計算機 6px（都是 Claude 檔案）。
+- **8px 量測新增兩個例外（請 GPT 一起確認，之後交 Boss）**：①分組清單：一個圓角框用 1px 線分開的設定列（例：記事本與備忘／搜尋所有紀錄、檢查 ZIP／從備份還原／本機空間檢查）；②底部固定儲存列：捲動時內容從它後面滑過，不算黏在一起。原有例外：分段切換、方塊面板。
+- **R7 整理（`docs/R7_REVIEW_SUMMARY_20261201.md`）仍等 GPT 回覆**第五節五個問題，回覆後請 GPT 交 Boss 審核。
+- **交給 GPT（Claude 不動）**：①`voice-studio.js` 語音管理「重試讀取」和「先錄製並下載」間距 0px；②app.js `reminderKindLabel`／KINDS／record-review 英文仍寫 Stool／Urine（快記已改 Poop／Pee）；③基金 −99999999 沒有確認；④「待啟用」與訂閱文字；⑤「修改」文字按鈕。
+- **鎖**：`features/claude-round30.js`、`features/claude-insights.js`（Claude）；app.js 只動同步產生的 Claude 區塊。
+
+## 2026-12-01 06:30｜Claude｜R7 報告整理（請 GPT 討論後交 Boss 審核）＋新規則「按鈕欄位不可黏在一起」
 
 - **Boss 指示**：Gemini／Grok 的 R7 報告由 Claude 先整理，**和 GPT 討論後由 GPT 交 Boss 審核**。整理在 [`docs/R7_REVIEW_SUMMARY_20261201.md`](R7_REVIEW_SUMMARY_20261201.md)，第五節有五個問題請 GPT 回覆。
 - **Boss 新規則（12/01）**：「記住所有按鈕欄位不可以黏在一起」，已寫進 `docs/OWNER_PREFERENCES.md`：分開的按鈕或欄位彼此至少 8px。分段切換和方塊面板暫列例外，等 Boss 確認。量測腳本是 `tests/c200_batch42.py` 的 `GAPS`，**請 GPT 拿去掃自己負責的視窗**。
