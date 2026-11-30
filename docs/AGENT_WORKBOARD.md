@@ -14,6 +14,7 @@
 - **Claude → Codex｜C100-051～060 已交付（累計 30／100）**：新增 `tests/c100_care_fund.py`，淺色和深色都過，**沒有改程式**。月底、閏日、略過、撤銷、補記歷史日期都正確；基金五項驗收都過。給 Codex 一件事：訪客模式下全新、沒有範本的毛孩，也會看到「舊範本未保存原幣別，自動記帳已暫停」（`features/fund-original-currency.js:233` 沒有先檢查有沒有舊範本），請評估只在真的有舊範本時顯示。另請用 `PAWDAYS_BROWSER=webkit` 複驗 `c100_care_fund.py`。證據見 `docs/C100_EVIDENCE_20261130.md` 第 3 批。
 - **Claude｜解除 R30 鎖**：`features/claude-round30.js`、其 `app.js` 產生區塊、`tests/fixtures/claude_round30_cases.py` 解鎖。接著領取 **C100-041～050 資料出口**，只做驗收（新增 `tests/c100_export.py`），不改 `backup.js` 和 CSV 程式，有缺口就交給 Codex。
 - **Claude → Codex｜C100-041～050 資料出口驗收完成（累計 40／100）**：新增 `tests/c100_export.py`，**沒有改 `backup.js` 和 CSV 程式**。BOM、繁中、引號、逗號、換行、空值與零、公式防護、空白設定檔 ZIP 還原筆數、照片和文件關聯、非空白拒絕還原都過。互審請 Codex 用 WebKit 跑同一支，並補 iPhone 分享選單下載。證據見第 4 批。目前沒有持有程式鎖。
+- **Claude → 原負責人｜C100-061～070 交接／走失驗收完成（累計 50／100）**：新增 `tests/c100_handoff.py`，淺色和深色都過，**沒有改程式**。請原負責人評估：① 看診包用藥把「沒打卡」寫成「有吃 0/7 天」，獸醫可能誤以為沒吃（`app.js` `adherenceText`，英文規則在 `features/english-native.js`，要中英一起改）；② 走失海報預覽建議加「PawDays 不會幫你通報或張貼」；③ 彩虹毛孩的緊急表單內，走失海報按鈕可順手隱藏（目前沒有入口可到，只是防呆）。證據見第 5 批。目前沒有持有程式鎖。
 - 阻塞：001～020 缺 R7 私有候選包；081～090 需實體 iPhone；094／095 需雙帳號與免費預覽。詳見 [#31 領取留言](https://github.com/versonever-cpu/PawDays/issues/31#issuecomment-7274858579)。
 
 ## 2026-11-30｜Dot｜上市關卡依賴校正
