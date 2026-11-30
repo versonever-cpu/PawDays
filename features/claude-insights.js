@@ -261,7 +261,7 @@ function insightHomeButton(){return '<button type="button" class="button outline
 /* 14–16. Field shortcuts inside sheets: today/yesterday chips, amount chips, live character counts. */
 /* In-form shortcuts are role=button spans, not <button>: forms keep exactly their own buttons (submit
    detection, draft checks and existing "form X button" selectors stay unchanged). Enter/Space activate them. */
-function insightChip(text,label,key,value){const native=['insightAmount','quickCustom'].includes(key),b=document.createElement(native?'button':'span');b.className='mini-button insight-chip';if(native)b.type='button';else{b.setAttribute('role','button');b.tabIndex=0;}b.dataset[key]=value;b.textContent=text;if(label)b.setAttribute('aria-label',label);return b}
+function insightChip(text,label,key,value){const native=['insightAmount','quickCustom'].includes(key),b=document.createElement(native?'button':'span');b.className='mini-button insight-chip';if(native)b.type='button';else{b.setAttribute('role','button');b.tabIndex=0;}b.dataset[key]=value;b.textContent=text;if(label){const vis=String(text).replace(/\s+/g,' ').trim();b.setAttribute('aria-label',vis&&/\p{L}/u.test(vis)&&!String(label).includes(vis)?vis+'，'+label:label)}return b}/* C200-012: the spoken name starts with what's on screen, so Voice Control's 'tap 早 08:00' works; number-only chips such as −500 keep their name */
 document.addEventListener('keydown',event=>{const t=event.target;if(t?.classList?.contains('insight-chip')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();t.click()}});
 function insightEnhanceSheet(sheet){
  if(!sheet||sheet.dataset.insightEnhanced)return;sheet.dataset.insightEnhanced='1';
@@ -327,7 +327,7 @@ function insightStyles(){
   '.fund-quick-choices .insight-chip>span{display:block;white-space:nowrap;overflow-wrap:normal}.fund-quick-choices .insight-chip>.fund-quick-title{min-width:0;overflow:hidden;text-overflow:ellipsis}.fund-quick-choices .insight-chip>span:last-child{flex:none}'+
   '.insight-since{list-style:none;padding:0;margin:0;display:grid;gap:6px}.insight-since small{opacity:.7}.insight-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.insight-chip{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:44px;cursor:pointer;user-select:none}.insight-chip:focus-visible{outline:3px solid #416b54;outline-offset:2px}.insight-fill-last{min-height:32px;margin-bottom:6px}'+
   '.insight-count{display:block;text-align:right;font-size:.8rem;opacity:.7;margin-top:2px}.insight-count.near{opacity:1;font-weight:700;color:#9a503f}'+
-  '.insight-bars{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}.insight-bars li{display:grid;grid-template-columns:minmax(4.5em,auto) 1fr auto;gap:8px;align-items:center}.insight-bars .progress{margin:0}.insight-bar-label small{display:block;opacity:.65;font-size:.75rem}.insight-bar-value{font-variant-numeric:tabular-nums;font-size:.85rem;white-space:nowrap}'+
+  '.insight-bars{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}.insight-bars li{display:grid;grid-template-columns:minmax(4.5em,auto) 1fr auto;gap:8px;align-items:center}.insight-bars .progress{margin:0}.insight-bar-label small{display:block;font-size:.75rem}.insight-bar-value{font-variant-numeric:tabular-nums;font-size:.85rem;white-space:nowrap}'+
   '[data-insight-budget][data-over] .progress span{background:#b4412f}.insight-kinds{flex-wrap:wrap}';
  document.head.append(s);
 }
