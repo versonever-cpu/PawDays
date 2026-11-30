@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     p.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()")
     p.click('#pd-fab');p.wait_for_timeout(200);p.click('.modal [data-pd-id="urine:more"]');p.wait_for_timeout(300);h.close(p)
     t=p.evaluate(CARD);h.close(p)
-    ok('Observations today:' in t and '• 7:00 PM Pee: More' in t and '• 11:00 AM Water: Usual' in t and '• 8:00 AM 假藥一號: not logged yet' in t,f'{tag} 067 English lines\n{t}')
+    ok('Observations today:' in t and '• 7:00 PM Pee: More' in t and '• 11:00 AM Drinking: Usual' in t and '• 8:00 AM 假藥一號: not logged yet' in t,f'{tag} 067 English lines\n{t}')
     ok('Microchip number: 900000000000001' in t and '假動物醫院 02-0000-0000' in t and 'Backup contact: 假媽媽 0900-000-000' in t,f'{tag} 068 English card keeps chip, clinic phone and backup contact')
     ok(t.count('Made:')==1 and t.count('— Today')==1,f'{tag} 068 made line and Today once')
     p.evaluate("meta.state.health_observations=meta.state.health_observations.filter(o=>o.occurred_on!=='2026-11-30');saveGuest();render()")

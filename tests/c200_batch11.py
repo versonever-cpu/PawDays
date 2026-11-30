@@ -55,7 +55,7 @@ with sync_playwright() as pw:
       ok(p.inner_text('.modal .pd-ql-all').strip()=='✓ Rest as usual',f'{tag} 062 English label')
       h.layout(p,f'{tag} 062 English header')
       p.click('.modal .pd-ql-all');p.wait_for_timeout(500)
-      t=p.evaluate(TOAST);ok('Logged 4 as usual for 假犬阿福: Water, Dry food, Poop, Pee' in t,f'{tag} 062 English toast {t}')
+      t=p.evaluate(TOAST);ok('Logged 4 as usual for 假犬阿福: Drinking, Dry food, Poop, Pee' in t,f'{tag} 062 English toast {t}')
       h.close(p)
       ok(not errs,f'{tag} no page errors {errs[:2]}')
       b.close()

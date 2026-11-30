@@ -70,7 +70,7 @@ with sync_playwright() as pw:
       p.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()")
       p.click('#pd-fab');p.wait_for_timeout(250)
       t=p.inner_text('.modal [data-pd-ql]')
-      ok('Quick log' in t and 'Water' in t and 'Poop' in t and '喝水' not in t,f'{tag} 030 English quick log: {t[:60]!r}')
+      ok('Quick log' in t and 'Drinking' in t and 'Poop' in t and '喝水' not in t,f'{tag} 030 English quick log: {t[:60]!r}')
       p.click('.modal [data-pd-id="urine:more"]');p.wait_for_timeout(250)
       ok('Logged' in toast(p) and 'Pee' in toast(p),f'{tag} 030 English toast')
       h.layout(p,f'{tag} 030 English quick log');h.close(p)
