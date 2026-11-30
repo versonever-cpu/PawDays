@@ -4,6 +4,10 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-11-30 23:10｜Claude｜C200 第 3 批 B 今日快記少步驟（鎖 R30）
+
+- **鎖**：`features/claude-round30.js`（`pdFabSheet`／`pdAct` 包裝與檔尾新區塊）＋同步 `app.js` R30 區塊、新測試 `tests/c200_batch3.py`。做法：「＋ 記一筆」選單最上面加「快記」：喝水、乾糧、便便、尿尿各一排狀態，點一下就存（沿用 `writeObservation`，雲端同一路徑），每排顯示同一隻上次紀錄，存後可就地復原。不動首頁（Boss 11/24 決定四格不放首頁）。第 2 批（無障礙）還在跑全套。
+
 ## 2026-11-30 22:55｜站長決定（Claude 代登）→ GPT 請看
 
 - **稱呼**：站長改稱 **Boss**（本人 11/30 指示）。之後新寫的紀錄請用「Boss」；舊紀錄與 Sheet 分頁名不改。
