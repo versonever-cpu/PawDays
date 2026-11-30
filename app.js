@@ -19092,7 +19092,11 @@ function pdQlLabel(r,st){return r.ch.find(([k])=>k===st)?.[pdIsEn()?2:1]||st}
 function pdQlMark(pk,c,row,day){const x={mode:c.mode,owner:c.owner,petId:c.petId,id:c.id,kind:c.kind,original:{...row},status:c.status,day:day||row?.occurred_on||localDate()};pdQlDone[pk]=x;meta.observationUndo={...x,batch:[x]}}
 function pdQlRows(){let hidden=[];try{hidden=trackerPrefs().hidden||[]}catch{}return PD_QL.filter(r=>!hidden.includes(r.kind))}
 function pdQlLast(r,pet){const x=observationRows(r.kind,pet).find(o=>observationKnown(o)&&(r.kind!=='appetite'||o.food_type===r.food));if(!x)return pdT('還沒有紀錄','No entry yet');
- const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status);return pdT('上次：','Last: ')+(r.ch.find(([k])=>k===x.status)?.[pdIsEn()?2:1]||c?.[1]||x.status)+'・'+pdAgo(x.occurred_at)}
+ const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status),st=r.ch.find(([k])=>k===x.status)?.[pdIsEn()?2:1]||c?.[1]||x.status;
+ /* C200-084..085: logged today → say the time (「今天 10:00 已記：少」) so a second person doesn't log it again; in a shared cloud pet, also who logged it. */
+ let who='';try{who=recorderSuffix(x)}catch{}
+ if(x.occurred_on===localDate()){const d=new Date(x.occurred_at),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return pdT('今天 '+hm+' 已記：','Today '+(typeof pdHm12==='function'?pdHm12(hm):hm)+': ')+st+who}
+ return pdT('上次：','Last: ')+st+'・'+pdAgo(x.occurred_at)+who}
 function pdIsEn(){try{return currentLocale()==='en'}catch{return false}}
 function pdQlHtml(){const pet=currentPet();if(!pet||isMemorialPet(pet))return '';let ready=true;try{ready=observationsReady()}catch{}if(!ready)return '';
  const rows=pdQlRows();if(!rows.length)return '';
