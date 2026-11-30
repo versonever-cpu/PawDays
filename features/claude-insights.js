@@ -454,7 +454,9 @@ function tidyHandoffText(text){
 }
 function tidyGlance(kind){
  const p=currentPet(),meds=owned('medications').filter(m=>m.active),ws=owned('health_records').filter(h=>Number(h.weight_kg)>0).sort((a,b)=>String(a.occurred_on).localeCompare(String(b.occurred_on))),lastVisit=owned('health_records').filter(h=>h.kind==='visit').map(h=>h.occurred_on).sort().at(-1),e=p.profile_details?.emergency||{};
- const cell=(icon,label,value)=>'<div class="glance-cell"><span>'+icon+' '+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
+ /* C200-104: a phone number never breaks in the middle (「0900-000-0／00」); the name and number may still wrap between them. */
+ const nw=v=>esc(v).replace(/(\+?\d[\d\- ]{5,}\d)/g,'<span class="glance-nw">$1</span>');
+ const cell=(icon,label,value)=>'<div class="glance-cell"><span>'+icon+' '+esc(label)+'</span><strong>'+nw(value)+'</strong></div>';
  const cells=kind==='vet'?[cell('🩺','上次就醫',lastVisit?b11Md(lastVisit)+'・'+insightDaysAgo(lastVisit):'無紀錄'),cell('💊','使用中用藥',meds.length+' 項'),cell('⚖️','最新體重',ws.length?Number(ws.at(-1).weight_kg)+' kg':'無紀錄'),cell('⚠️','過敏',p.allergies?'有，見內容':'未填')]
   :[cell('💊','使用中用藥',meds.length+' 項'),cell('🏥','醫院電話',e.clinic_phone||latestClinic(p)?.clinic_phone||'未填'),cell('📞','緊急聯絡人',e.contact_name||e.contact_phone?[e.contact_name,e.contact_phone].filter(Boolean).join(' '):'未填'),cell('⚠️','過敏',p.allergies?'有，見內容':'未填')];
  return '<div class="glance" data-glance="'+kind+'" aria-label="重點一覽">'+cells.join('')+'</div>';
@@ -669,7 +671,7 @@ handleSubmit=async function(form,submitter){
 const b11InsightPanel=insightFundPanel;insightFundPanel=function(){return b11InsightPanel().replace(/<\/div>$/,goalHistoryLine()+'</div>')};
 const b11HomeButton=insightHomeButton;insightHomeButton=function(){return '<div class="insight-actions home-tools" data-insight-panel="home">'+b11HomeButton().replace(' data-insight-panel="home"','')+'<button type="button" class="button outline" data-action="homeLayout">⇅ '+esc(uiCopy('首頁排序與開啟提示','Home order & prompt'))+'</button><button type="button" class="button outline" data-action="voiceManage">🎙 '+esc(uiCopy('毛孩的聲音','Pet voice'))+'</button></div>'};
 function b11Styles(){if(document.getElementById('b11-styles'))return;const s=document.createElement('style');s.id='b11-styles';
- s.textContent='.goal-big{font-size:1.25rem;font-weight:800}.goal-history{margin-top:8px}.glance{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.glance-cell{border:1px solid #d9e2dc;border-radius:12px;padding:8px 10px;display:grid;gap:2px}.glance-cell span{font-size:.8rem;opacity:.75}.glance-cell strong{font-size:.95rem;word-break:break-all}'+
+ s.textContent='.goal-big{font-size:1.25rem;font-weight:800}.goal-history{margin-top:8px}.glance{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.glance-nw{white-space:nowrap}.glance-cell{border:1px solid #d9e2dc;border-radius:12px;padding:8px 10px;display:grid;gap:2px}.glance-cell span{font-size:.8rem;opacity:.75}.glance-cell strong{font-size:.95rem;word-break:break-all}'+
  '.home-order{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.home-order li{display:flex;justify-content:space-between;align-items:center;border:1px solid #d9e2dc;border-radius:12px;padding:6px 10px}.home-order-btns{display:flex;gap:6px}.home-order-btns .mini-button{min-width:44px;min-height:40px}'+
  '.check-row{display:flex;gap:8px;align-items:center;min-height:44px}.launch-tasks{padding-left:1.1em}.voice-row .voice-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.voice-row .mini-button{min-height:40px;min-width:44px}.voice-splash-face{font-size:3rem;text-align:center;margin:8px 0}.home-tools{margin-top:12px}';document.head.append(s)}
 /* Startup: optional pet voice first, then the optional open-app prompt. Both are off until the owner turns them on. */

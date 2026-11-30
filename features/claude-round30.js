@@ -1657,7 +1657,18 @@ function pdTodayHandoff(){let ts=[];try{ts=todayTasks()}catch{return []}
    before, the English sitter card and vet pack left them out. */
 {const base=shareTextModal;shareTextModal=function(title,text,...r){try{if(currentLocale()==='en'&&(title==='照護交接卡'||title==='看診準備包')){
  if(title==='照護交接卡')text=tidyHandoffText(text);else{const secs=tidySections(text);tidyChip(secs);text=tidyJoin(secs)}}}catch{}
- return base.call(this,title,text,...r)}}
+ const out=base.call(this,title,text,...r);try{if(pdIsEn()&&(title==='照護交接卡'||title==='看診準備包'))pdGlanceEn(title==='看診準備包'?'vet':'care')}catch{}return out}}
+/* C200-105: the four "at a glance" tiles (medications, clinic phone, contact, allergies / last visit, weight) were Chinese-only;
+   the English sitter card and vet pack get the same tiles in English, above "Choose what to share". */
+function pdGlanceEn(kind){const sheet=document.querySelector('.modal'),p=currentPet();if(!sheet||!p||sheet.querySelector('[data-glance]'))return;
+ const meds=owned('medications').filter(m=>m.active),ws=owned('health_records').filter(h=>Number(h.weight_kg)>0).sort((a,b)=>String(a.occurred_on).localeCompare(String(b.occurred_on))),
+  lastVisit=owned('health_records').filter(h=>h.kind==='visit').map(h=>h.occurred_on).sort().at(-1),e=p.profile_details?.emergency||{},
+  nw=v=>esc(v).replace(/(\+?\d[\d\- ]{5,}\d)/g,'<span class="glance-nw">$1</span>'),
+  cell=(ic,l,v)=>'<div class="glance-cell"><span>'+ic+' '+esc(l)+'</span><strong>'+nw(v)+'</strong></div>',none='Not filled in',
+  ago=d=>{const n=Math.round((new Date(localDate()+'T00:00:00Z')-new Date(d+'T00:00:00Z'))/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'};
+ const cells=kind==='vet'?[cell('🩺','Last vet visit',lastVisit?pdMdL(lastVisit)+' · '+ago(lastVisit):'No record'),cell('💊','Medications in use',String(meds.length)),cell('⚖️','Latest weight',ws.length?Number(ws.at(-1).weight_kg)+' kg':'No record'),cell('⚠️','Allergies',p.allergies?'Yes, see below':none)]
+  :[cell('💊','Medications in use',String(meds.length)),cell('🏥','Clinic phone',e.clinic_phone||latestClinic(p)?.clinic_phone||none),cell('📞','Emergency contact',e.contact_name||e.contact_phone?[e.contact_name,e.contact_phone].filter(Boolean).join(' '):none),cell('⚠️','Allergies',p.allergies?'Yes, see below':none)];
+ const at=sheet.querySelector('.share-options')||sheet.querySelector('#care-handoff-text');at?.insertAdjacentHTML('beforebegin','<div class="glance" data-glance="'+kind+'" aria-label="At a glance">'+cells.join('')+'</div>')}
 /* C200-079..080: the English sitter card now carries the chip line (batch 13), so the share option must work in English too:
    unticking 「包含晶片號碼」 removes "Microchip number: …" (the base filter only knew the Chinese prefix), and the option reads in English. */
 {const base=applyShareSelection;applyShareSelection=function(sheet,...a){const r=base.call(this,sheet,...a);try{if(!shareSelection(sheet).includes('chip')){const box=sheet.querySelector('#care-handoff-text'),t=box.value.split('\n').filter(l=>!/^Microchip number[：:]/.test(l)).join('\n');if(t!==box.value){box.value=t;sheet._share.generated=t;fitSharePreview(sheet)}}}catch{}return r}}
@@ -1677,7 +1688,7 @@ function pdShareEnSync(sheet){const st=sheet?._share,box=sheet?.querySelector('#
 function pdVetEnPrep(sheet){const box=sheet?.querySelector('#care-handoff-text');if(!box||!pdIsEn()||meta.modal!=='看診準備包'||!currentPet())return;
  let t=box.value;if(/^【看診準備包】/.test(t)===false||/^(製作|Made)[：:]/m.test(t))return;const secs=tidySections(t);tidyChip(secs);t=pdAddMade(tidyJoin(secs));
  if(t!==box.value){box.textContent=t;box.value=t}}
-{const base=enhanceShareSheet;enhanceShareSheet=function(sheet,...a){try{pdVetEnPrep(sheet)}catch{}const r=base.call(this,sheet,...a);try{if(pdIsEn()&&sheet){for(const ms of [0,250])setTimeout(()=>{try{pdShareEnSync(sheet)}catch{}},ms)}}catch{}try{if(pdIsEn()){const c=sheet?.querySelector('[data-share-part=chip]'),l=c?.closest('label');if(l&&/晶片/.test(l.textContent)){l.replaceChildren(c,document.createTextNode(' Include microchip number (sensitive)'))}
+{const base=enhanceShareSheet;enhanceShareSheet=function(sheet,...a){try{pdVetEnPrep(sheet)}catch{}const r=base.call(this,sheet,...a);try{if(pdIsEn()&&sheet?.querySelector('#care-handoff-text')&&meta.modal==='看診準備包')pdGlanceEn('vet')}catch{}try{if(pdIsEn()&&sheet){for(const ms of [0,250])setTimeout(()=>{try{pdShareEnSync(sheet)}catch{}},ms)}}catch{}try{if(pdIsEn()){const c=sheet?.querySelector('[data-share-part=chip]'),l=c?.closest('label');if(l&&/晶片/.test(l.textContent)){l.replaceChildren(c,document.createTextNode(' Include microchip number (sensitive)'))}
   if(!c&&sheet?.querySelector('#care-handoff-text')?.value.split('\n').some(l=>/^Microchip number[：:]/.test(l))){const fs=sheet.querySelector('.share-options fieldset');if(fs){const lab=document.createElement('label');lab.innerHTML='<input type="checkbox" data-share-part="chip" checked> Include microchip number (sensitive)';fs.append(lab)}}}}catch{}return r}}
 /* C200-069..072: 緊急與走失 — each saved phone number gets a 「撥打」 tel: link (one tap to call the clinic or contact in an emergency),
    and each row its own icon instead of five identical 🆘. Only digits, +, # and * go into the link; the shown text is what was entered. */
