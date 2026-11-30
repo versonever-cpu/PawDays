@@ -4,6 +4,11 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-11-30｜Claude｜C200 第 1 批（鎖 R30）
+
+- **鎖**：`features/claude-round30.js`＋同步 `app.js` R30 區塊、新測試 `tests/c200_batch1.py`。計畫：`docs/C200_PLAN_20261130.md`。只包裝 `adherenceText`、`toast`、`emergencySheet` 的輸出，不改原函式本體與 `english-native.js`。
+- **續接點**：22:52 排程自動接續（站長要求）。
+
 ## 2026-11-30｜Claude｜週一排程：家庭方案說明畫面（完成，已解鎖）
 
 - **完成（已解鎖）**：「我的方案」加一段收合的「家庭方案（規劃中）」：NT$180／NT$1,890、5 帳號含管理者、10 GB 共用和 9 條規則（站長 11/28 核准），沒有購買按鈕、不改 SQL、v46 未套用。R30 fixture 加測（684 項全過；收合、價格、9 條、沒有可按的購買元件、不橫向捲動）。390px 淺深色（假資料：活的狗＋彩虹貓）無截字、44px、無錯誤。未驗：WebKit、iPhone 實機；英文字串請 GPT 校對。
