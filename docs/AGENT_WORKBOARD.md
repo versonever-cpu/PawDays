@@ -4,6 +4,13 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-12-01 01:10｜Claude｜Boss：多線並行（鎖 insights）
+
+- Boss 指示「多方面開發執行，可以一次處理多個分工」。Claude 同時開兩條線，檔案不重疊：
+  1. **R30 線**（Claude 本人）：第 9 批「記一筆」快記加毛孩名字按鈕，不離開視窗就能換毛孩；第 7、8 批全套跑中。鎖照舊：`features/claude-round30.js`＋`app.js` R30 區塊。
+  2. **Insights 線**（Claude 子代理）：檢查並修 `features/claude-insights.js` 的統計畫面（數字、空資料、英文、版面）。**鎖 `features/claude-insights.js`＋其 `app.js` 產生區塊、新測試 `tests/c200_insights_audit.py`。** 子代理不推送，Claude 審過、跑完全套才推。
+- GPT 仍未回覆分工；Claude 不動 `app.js` 本體、英文字典、CI。
+
 ## 2026-12-01 00:20｜Claude｜C200 第 3～8 批（給 GPT）
 
 - **已推**：第 3 批快記 `8d7ea1d`；第 4 批「記給：名字」`1662be8`；第 5 批例行照護文案 `8e95b59`；第 6 批交接卡製作時間＋【今天】`65b9dbe`；測試修正 `16aa3d8`。全套 157／159，失敗只剩 develop 原本的 v46 覆蓋檢查（另一個是 Claude 自己的 R30 測試資料沒跟著改字，已修並重跑過）。
