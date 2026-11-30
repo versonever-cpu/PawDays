@@ -7016,7 +7016,7 @@ function insightBudgetAmount(raw){
 /* 2. Yearly spending: per-month bars, total, monthly average and category split. */
 function insightFundYear(year){
  const thisYear=Number(localDate().slice(0,4));year=Number(year)||thisYear;if(year<1990||year>thisYear)year=thisYear;
- const rows=insightExpenses().filter(r=>String(r.occurred_on).startsWith(year+'-')),deposits=owned('fund_transactions').filter(r=>r.kind==='deposit'&&String(r.occurred_on).startsWith(year+'-')).reduce((s,r)=>s+Number(r.amount_minor||0),0);
+ const rows=insightExpenses().filter(r=>String(r.occurred_on).startsWith(year+'-')),deposits=fundInsightTransactions('deposit').filter(r=>String(r.occurred_on).startsWith(year+'-')).reduce((s,r)=>s+Number(r.amount_minor||0),0);
  const months=Array.from({length:12},(_,i)=>rows.filter(r=>Number(r.occurred_on.slice(5,7))===i+1).reduce((s,r)=>s+Number(r.amount_minor||0),0));
  const total=months.reduce((a,b)=>a+b,0),elapsed=year===thisYear?Number(localDate().slice(5,7)):12,max=Math.max(...months,1);
  const cats={};for(const r of rows){const c=fundParts(r).cat||uiCopy('未分類','Uncategorised');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)}
@@ -7026,7 +7026,7 @@ function insightFundYear(year){
  return modal(uiCopy(year+' 年花費',year+' spending'),'<div data-insight-year="'+year+'">'+
   '<div class="grid2"><div class="panel"><span class="desc">'+esc(uiCopy('全年支出','Total spent'))+'</span><strong data-insight-total>'+esc(formatMoney(total))+'</strong></div><div class="panel"><span class="desc">'+esc(uiCopy('每月平均（'+elapsed+' 個月）','Monthly average ('+elapsed+' months)'))+'</span><strong>'+esc(formatMoney(Math.round(total/elapsed/100)*100))/* whole dollars, as the batch-24 estimate */+'</strong></div></div>'+
   '<p class="caption">'+esc(uiCopy('同年存入 '+formatMoney(deposits)+'；共 '+rows.length+' 筆支出。','Deposited '+formatMoney(deposits)+' this year; '+rows.length+' expenses.'))+'</p>'+
-  (total?'<ol class="insight-bars">'+months.map((m,i)=>'<li><span class="insight-bar-label">'+esc(uiCopy((i+1)+' 月','M'+(i+1)))+'</span>'+insightBar(m/max*100,uiCopy((i+1)+' 月 ','Month '+(i+1)+' ')+formatMoney(m))+'<span class="insight-bar-value">'+esc(formatMoney(m))+'</span></li>').join('')+'</ol>'+
+  (total?'<ol class="insight-bars">'+months.map((m,i)=>'<li><span class="insight-bar-label">'+esc(uiCopy((i+1)+' 月',['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]))+'</span>'+insightBar(m/max*100,uiCopy((i+1)+' 月 ','Month '+(i+1)+' ')+formatMoney(m))+'<span class="insight-bar-value">'+esc(formatMoney(m))+'</span></li>').join('')+'</ol>'+
    '<h4>'+esc(uiCopy('依分類','By category'))+'</h4>'+catRows.map(([c,v])=>row(fundCatEmoji(c),c,(v/total*100).toFixed(0)+'%',esc(formatMoney(v)))).join(''):empty(esc(uiCopy('這一年還沒有支出紀錄','No expenses recorded this year'))))+
   nav+'<p class="smallprint">'+esc(uiCopy('只計算目前毛孩的支出；群組共同支出以這隻的分攤金額計。','Counts this pet only; shared group expenses use this pet\'s share.'))+'</p></div>');
 }
@@ -7122,18 +7122,26 @@ function insightWeightSeries(){
  const byDay=new Map();for(const r of owned('health_records')){const w=Number(r.weight_kg),d=String(r.occurred_on);if(w>0&&validDate(d))byDay.set(d,w)}
  return [...byDay.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
 }
+/* English count with the right singular/plural noun ("1 session", "2 sessions"). */
+function insightPlural(n,one,many){return n+' '+(Number(n)===1?one:many)}
 function insightWeight(){
  const s=insightWeightSeries();
  if(!s.length)return modal(uiCopy('體重變化','Weight change'),empty(esc(uiCopy('還沒有體重紀錄','No weight records yet'))));
  const [lastDay,lastW]=s.at(-1);
  const rows=[[30,'30 天','30 days'],[90,'90 天','90 days'],[365,'一年','1 year']].map(([n,zh,en])=>{
-  const cutoff=addDays(lastDay,-n),past=s.filter(([d])=>d<=cutoff).at(-1);
-  if(!past)return '<li data-weight-span="'+n+'">'+esc(uiCopy(zh+'前：沒有足夠早的紀錄',en+' ago: no record that early'))+'</li>';
+  /* Compare with the record nearest the target date (within a tolerance), not merely the latest one before it:
+     with records 90 and 2 days before the target, "30 days ago" must not silently use the 90-day-old weight. */
+  const target=addDays(lastDay,-n),tol=Math.max(7,Math.round(n/3)),gap=d=>Math.abs(dayNumber(d)-dayNumber(target)),older=s.filter(([d])=>d<lastDay);
+  if(!older.some(([d])=>d<=addDays(target,tol)))return '<li data-weight-span="'+n+'">'+esc(uiCopy(zh+'前：沒有足夠早的紀錄',en+' ago: no record that early'))+'</li>';
+  const past=older.filter(([d])=>gap(d)<=tol).sort((a,b)=>gap(a[0])-gap(b[0])||a[0].localeCompare(b[0]))[0];
+  if(!past)return '<li data-weight-span="'+n+'" data-weight-gap>'+esc(uiCopy(zh+'前（'+target+'）前後 '+tol+' 天內沒有紀錄',en+' ago ('+target+'): no record within '+tol+' days of then'))+'</li>';
   const diff=Math.round((lastW-past[1])*100)/100,pct=past[1]?diff/past[1]*100:0,sign=diff>0?'+':diff<0?'−':'±';
-  return '<li data-weight-span="'+n+'">'+esc(uiCopy('與 '+zh+'前（'+past[0]+'，'+past[1]+' kg）相比：','Versus '+en+' ago ('+past[0]+', '+past[1]+' kg): '))+'<strong>'+sign+Math.abs(diff).toFixed(2)+' kg（'+sign+Math.abs(pct).toFixed(1)+'%）</strong></li>';
+  return '<li data-weight-span="'+n+'">'+esc(uiCopy('與 '+zh+'前（'+past[0]+'，'+past[1]+' kg）相比：','Versus '+en+' ago ('+past[0]+', '+past[1]+' kg): '))+'<strong>'+sign+Math.abs(diff).toFixed(2)+' kg'+uiCopy('（',' (')+sign+Math.abs(pct).toFixed(1)+'%'+uiCopy('）',')')+'</strong></li>';
  }).join('');
  return modal(uiCopy('體重變化','Weight change'),'<div data-insight-weight><p>'+esc(uiCopy('最新：'+lastW+' kg（'+lastDay+'）','Latest: '+lastW+' kg ('+lastDay+')'))+'</p><ul class="insight-since">'+rows+'</ul><p class="smallprint">'+esc(uiCopy('只是把你記錄的數字相減，不代表健康判斷；體重變化有疑問請詢問獸醫。','This only subtracts the numbers you recorded and is not a health judgement; ask your vet about any concern.'))+'</p></div>');
 }
+/* fundText for copied text: the DOM English layer never sees the clipboard, so translate default category names here. */
+function insightFundCopyText(r){const f=fundParts(r),c=f.cat&&typeof dataLabel==='function'?dataLabel(f.cat):f.cat;return c?c+(f.note?' · '+f.note:''):(f.note||r.note)}
 async function insightHealthCopy(id){
  const p=currentPet(),h=meta.state.health_records.find(x=>x.id===id&&x.pet_id===p?.id);if(!h)throw Error(uiCopy('健康紀錄不存在或不屬於目前毛孩','Health record not found for this pet'));
  const sheet=document.querySelector('.modal');if(sheet&&sheetHasUnsavedChanges(sheet))throw Error(uiCopy('請先儲存或取消目前的修改，再用它當範本','Save or discard your edits before using this as a template'));
@@ -7171,12 +7179,12 @@ function insightGoalSheet(){
 function insightActivityWeeks(){
  const today=localDate(),ss=insightSessions(),weeks=[0,1,2,3].map(i=>{const end=addDays(today,-7*i),start=addDays(end,-6),rows=ss.filter(x=>x.day>=start&&x.day<=end);return {start,end,count:rows.length,min:insightMinutes(rows.reduce((s,x)=>s+Number(x.duration_seconds||0),0))}});
  const max=Math.max(...weeks.map(w=>w.min),1),goal=insightPrefs().weekly_goal_min;
- return modal(uiCopy('近 4 週活動','Last 4 weeks'),'<ol class="insight-bars" data-insight-weeks>'+weeks.map((w,i)=>'<li><span class="insight-bar-label">'+esc(i?uiCopy(i+' 週前',i+'w ago'):uiCopy('最近 7 天','Last 7 days'))+'<small>'+esc(w.start.slice(5)+'–'+w.end.slice(5))+'</small></span>'+insightBar(w.min/max*100,w.min+' '+uiCopy('分','min'))+'<span class="insight-bar-value">'+esc(uiCopy(w.min+' 分・'+w.count+' 次',w.min+' min · '+w.count))+(goal&&w.min>=goal?' ✅':'')+'</span></li>').join('')+'</ol>'+(goal?'<p class="caption">'+esc(uiCopy('✅ 代表達成每週 '+goal+' 分目標','✅ means the '+goal+'-minute weekly goal was met'))+'</p>':''));
+ return modal(uiCopy('近 4 週活動','Last 4 weeks'),'<ol class="insight-bars" data-insight-weeks>'+weeks.map((w,i)=>'<li><span class="insight-bar-label">'+esc(i?uiCopy(i+' 週前',i+'w ago'):uiCopy('最近 7 天','Last 7 days'))+'<small>'+esc(w.start.slice(5)+'–'+w.end.slice(5))+'</small></span>'+insightBar(w.min/max*100,w.min+' '+uiCopy('分','min'))+'<span class="insight-bar-value">'+esc(uiCopy(w.min+' 分・'+w.count+' 次',w.min+' min · '+insightPlural(w.count,'session','sessions')))+(goal&&w.min>=goal?' ✅':'')+'</span></li>').join('')+'</ol>'+(goal?'<p class="caption">'+esc(uiCopy('✅ 代表達成每週 '+goal+' 分目標','✅ means the '+goal+'-minute weekly goal was met'))+'</p>':''));
 }
 function insightActivityHours(){
  const from=addDays(localDate(),-89),ss=insightSessions().filter(x=>x.day>=from),slots=[['🌅','清晨 5–9 點','Early 5–9',h=>h>=5&&h<9],['☀️','白天 9–17 點','Daytime 9–17',h=>h>=9&&h<17],['🌇','傍晚 17–21 點','Evening 17–21',h=>h>=17&&h<21],['🌙','夜間 21–5 點','Night 21–5',h=>h>=21||h<5]];
  const counts=slots.map(s=>ss.filter(x=>s[3](x.hour)).length),max=Math.max(...counts,1);
- return modal(uiCopy('活動時段（近 90 天）','Time of day (last 90 days)'),ss.length?'<ol class="insight-bars" data-insight-hours>'+slots.map((s,i)=>'<li><span class="insight-bar-label">'+s[0]+' '+esc(uiCopy(s[1],s[2]))+'</span>'+insightBar(counts[i]/max*100,counts[i]+'')+'<span class="insight-bar-value">'+esc(uiCopy(counts[i]+' 次',counts[i]+' times'))+'</span></li>').join('')+'</ol><p class="caption">'+esc(uiCopy('依開始時間計算，共 '+ss.length+' 次。','By start time; '+ss.length+' sessions.'))+'</p>':empty(esc(uiCopy('近 90 天還沒有活動紀錄','No activity in the last 90 days'))));
+ return modal(uiCopy('活動時段（近 90 天）','Time of day (last 90 days)'),ss.length?'<ol class="insight-bars" data-insight-hours>'+slots.map((s,i)=>'<li><span class="insight-bar-label">'+s[0]+' '+esc(uiCopy(s[1],s[2]))+'</span>'+insightBar(counts[i]/max*100,counts[i]+'')+'<span class="insight-bar-value">'+esc(uiCopy(counts[i]+' 次',insightPlural(counts[i],'time','times')))+'</span></li>').join('')+'</ol><p class="caption">'+esc(uiCopy('依開始時間計算，共 '+ss.length+' 次。','By start time; '+insightPlural(ss.length,'session','sessions')+'.'))+'</p>':empty(esc(uiCopy('近 90 天還沒有活動紀錄','No activity in the last 90 days'))));
 }
 
 /* 13. Record overview for the current pet (home tab). */
@@ -7186,7 +7194,7 @@ function insightOverview(){
  const counts=tables.map(([t,e,zh,en])=>[e,uiCopy(zh,en),Array.isArray(meta.state[t])?meta.state[t].filter(r=>r.pet_id===p.id).length:0]);
  const dates=[...owned('health_records').map(r=>r.occurred_on),...(meta.state.diary_entries||[]).filter(r=>r.pet_id===p.id).map(r=>r.occurred_on),...owned('fund_transactions').map(r=>r.occurred_on),...insightSessions().map(x=>x.day)].map(String).filter(validDate).sort();
  const together=p.joined_on&&validDate(p.joined_on)?dayNumber(isMemorialPet(p)?p.profile_details.stopped_on:localDate())-dayNumber(p.joined_on)+1:0;
- return modal(uiCopy(p.name+' 的紀錄總覽',p.name+' — record overview'),'<div data-insight-overview>'+counts.map(([e,l,n])=>row(e,l,uiCopy(n+' 筆',n+' entries'))).join('')+
+ return modal(uiCopy(p.name+' 的紀錄總覽',p.name+' — record overview'),'<div data-insight-overview>'+counts.map(([e,l,n])=>row(e,l,uiCopy(n+' 筆',insightPlural(n,'entry','entries')))).join('')+
   '<p class="caption">'+esc(dates.length?uiCopy('第一筆紀錄 '+dates[0]+'，最近一筆 '+dates.at(-1)+'。','First record '+dates[0]+', latest '+dates.at(-1)+'.'):uiCopy('還沒有任何紀錄。','No records yet.'))+(together>0?' '+esc(uiCopy('一起生活第 '+together+' 天。','Day '+together+' together.')):'')+'</p></div>');
 }
 function insightHomeButton(){return '<button type="button" class="button outline wide" data-action="insightOverview" data-insight-panel="home">📊 '+esc(uiCopy('紀錄總覽','Record overview'))+'</button>'}
@@ -7452,7 +7460,7 @@ function voicePlan(){return 'free'}/* No purchase flow exists (PD-22-06/07 undec
 function voiceLimit(){return VOICE_PLANS[voicePlan()].limit}
 function voicePrefsKey(){return 'pawdays-voice:'+b11Scope()}
 function voicePrefs(){const v=b11Read(voicePrefsKey(),{});return {launch_id:typeof v.launch_id==='string'?v.launch_id:'',play_on_open:v.play_on_open===true}}
-function voiceDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error(uiCopy('這個瀏覽器不支援本機儲存錄音','This browser cannot store recordings')));const r=indexedDB.open(VOICE_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('clips'))r.result.createObjectStore('clips',{keyPath:'id'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function voiceDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error(uiCopy('這個瀏覽器不支援本機儲存錄音','This browser cannot store recordings')));const fail=()=>reject(Error(uiCopy('這個瀏覽器目前無法使用本機錄音儲存（可能是私密瀏覽或儲存空間被封鎖）','This browser cannot store recordings here right now (private browsing or blocked storage?)')));let r;try{r=indexedDB.open(VOICE_DB,1)}catch{return fail()}r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('clips'))r.result.createObjectStore('clips',{keyPath:'id'})};r.onsuccess=()=>resolve(r.result);r.onerror=fail;r.onblocked=fail})}
 async function voiceTx(mode,work){const db=await voiceDb();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('clips',mode),st=tx.objectStore('clips');let out;Promise.resolve(work(st)).then(v=>out=v,reject);tx.oncomplete=()=>resolve(out);tx.onerror=tx.onabort=()=>reject(tx.error||Error('IndexedDB'))})}finally{db.close()}}
 function voiceReq(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function voiceList(){const all=await voiceTx('readonly',st=>voiceReq(st.getAll()));return (all||[]).filter(c=>c.scope===b11Scope()).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)))}
@@ -8667,8 +8675,8 @@ function supRow(s){const st=supState(s),ex=supExpState(s),k=SUP_KINDS[s.kind],pc
   '<button type="button" class="mini-link danger-link" data-action="supplyDelete" data-id="'+esc(s.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></li>'}
 let supFilter='all';
 function supSummary(list){const ex=list.filter(s=>supExpState(s)==='expired').length,so=list.filter(s=>supExpState(s)==='soon').length,low=list.filter(s=>supState(s)!=='ok').length;
- const parts=[ex&&'<span data-exp="expired">⛔ '+esc(uiCopy(ex+' 項已過期',ex+' expired'))+'</span>',so&&'<span data-exp="soon">⚠️ '+esc(uiCopy(so+' 項 7 天內到期',so+' expire within 7 days'))+'</span>',low&&'<span>🛒 '+esc(uiCopy(low+' 項快用完',low+' running low'))+'</span>'].filter(Boolean);
- return parts.length?'<p class="sup-summary" data-sup-summary>'+parts.join('<span aria-hidden="true">・</span>')+'</p>':''}
+ const parts=[ex&&'<span data-exp="expired">⛔ '+esc(uiCopy(ex+' 項已過期',ex+' expired'))+'</span>',so&&'<span data-exp="soon">⚠️ '+esc(uiCopy(so+' 項 7 天內到期',(so===1?'1 expires':so+' expire')+' within 7 days'))+'</span>',low&&'<span>🛒 '+esc(uiCopy(low+' 項快用完',low+' running low'))+'</span>'].filter(Boolean);
+ return parts.length?'<p class="sup-summary" data-sup-summary>'+parts.join('<span aria-hidden="true">'+uiCopy('・',' · ')+'</span>')+'</p>':''}
 function supplyOpen(){const p=currentPet();if(!p)return;const all=supList(p).sort((a,b)=>supRank(a)-supRank(b)||a.name.localeCompare(b.name)),due=supAttention(p);
  const pick={all:()=>true,exp:s=>['expired','soon'].includes(supExpState(s)),low:s=>supState(s)!=='ok'};if(!pick[supFilter])supFilter='all';const list=all.filter(pick[supFilter]);
  const filter=all.length>=2?'<div class="segmented sup-filter" role="group" aria-label="'+esc(uiCopy('篩選','Filter'))+'">'+[['all','全部','All'],['exp','快過期','Expiring'],['low','快用完','Running low']].map(([k,z,e])=>'<button type="button" data-action="supplyFilter" data-id="'+k+'" aria-pressed="'+(supFilter===k)+'">'+esc(uiCopy(z,e))+'</button>').join('')+'</div>':'';
@@ -9270,8 +9278,8 @@ let n24Act={pet:null,kind:'all'};
 function n24WalkPaint(s){const p=currentPet();if(!p)return;const ss=insightSessions(),streak=s.querySelector('[data-insight-panel=walk] [data-insight-streak]');
  if(streak&&!s.querySelector('[data-act-total]')&&ss.length){const mk=insightMonthKey(localDate()),pk=fsPrevMonth(mk),mins=k=>insightMinutes(ss.filter(x=>insightMonthKey(x.day)===k).reduce((t,x)=>t+Number(x.duration_seconds||0),0)),cnt=k=>ss.filter(x=>insightMonthKey(x.day)===k).length,now=mins(mk),prev=mins(pk),d=now-prev;
   const all=insightMinutes(ss.reduce((t,x)=>t+Number(x.duration_seconds||0),0)),long=ss.slice().sort((x,y)=>Number(y.duration_seconds||0)-Number(x.duration_seconds||0))[0],h=Math.floor(all/60),m=all%60;
-  streak.insertAdjacentHTML('afterend',(cnt(mk)||cnt(pk)?'<p data-act-month>'+esc(uiCopy('本月 '+cnt(mk)+' 次・'+now+' 分','This month: '+cnt(mk)+' sessions, '+now+' min'))+' <small data-fs-vs="'+(!cnt(pk)?'none':d>0?'up':d<0?'down':'same')+'">'+esc(!cnt(pk)?uiCopy('上個月沒有活動','No activity last month'):d===0?uiCopy('和上月一樣','Same as last month'):uiCopy('較上月 '+(d>0?'+':'−')+Math.abs(d)+' 分',(d>0?'+':'−')+Math.abs(d)+' min vs last month'))+'</small></p>':'')+
-   '<p class="caption" data-act-total>'+esc(uiCopy('累計 '+ss.length+' 次・共 '+(h?h+' 小時 ':'')+m+' 分','All time: '+ss.length+' sessions, '+(h?h+' h ':'')+m+' min')+' · '+uiCopy('最長一次 '+insightMinutes(long.duration_seconds)+' 分（'+shortMd(long.day)+'）','longest '+insightMinutes(long.duration_seconds)+' min ('+shortMd(long.day)+')'))+'</p>')}
+  streak.insertAdjacentHTML('afterend',(cnt(mk)||cnt(pk)?'<p data-act-month>'+esc(uiCopy('本月 '+cnt(mk)+' 次・'+now+' 分','This month: '+insightPlural(cnt(mk),'session','sessions')+', '+now+' min'))+' <small data-fs-vs="'+(!cnt(pk)?'none':d>0?'up':d<0?'down':'same')+'">'+esc(!cnt(pk)?uiCopy('上個月沒有活動','No activity last month'):d===0?uiCopy('和上月一樣','Same as last month'):uiCopy('較上月 '+(d>0?'+':'−')+Math.abs(d)+' 分',(d>0?'+':'−')+Math.abs(d)+' min vs last month'))+'</small></p>':'')+
+   '<p class="caption" data-act-total>'+esc(uiCopy('累計 '+ss.length+' 次・共 '+(h?h+' 小時 ':'')+m+' 分','All time: '+insightPlural(ss.length,'session','sessions')+', '+(h?h+' h ':'')+m+' min')+' · '+uiCopy('最長一次 '+insightMinutes(long.duration_seconds)+' 分（'+shortMd(long.day)+'）','longest '+insightMinutes(long.duration_seconds)+' min ('+shortMd(long.day)+')'))+'</p>')}
  if(n24Act.pet!==p.id)n24Act={pet:p.id,kind:'all'};
  const kinds=[...new Set(owned('walk_sessions').map(activityOf))],head=s.querySelector('[data-action=activityPeriod]')?.closest('.section-row');
  if(head&&kinds.length>1&&!s.querySelector('[data-act-filter]')){head.insertAdjacentHTML('afterend','<div class="segmented act-filter" data-act-filter role="group" aria-label="'+esc(uiCopy('只看哪一種活動','Show which activity'))+'">'+[['all','全部','All'],...Object.entries(ACTIVITY).filter(([k])=>kinds.includes(k)).map(([k,[em,l]])=>[k,em+' '+(typeof dataLabel==='function'?dataLabel(l):l),em+' '+(typeof dataLabel==='function'?dataLabel(l):l)])].map(([k,z,e])=>'<button type="button" data-action="actFilter" data-id="'+k+'" aria-pressed="'+(n24Act.kind===k)+'">'+esc(uiCopy(z,e))+'</button>').join('')+'</div><p class="caption" data-act-filter-count hidden></p>')}
@@ -9440,7 +9448,7 @@ function p25HumanAge(p){if(!p||!validDate(String(p.birthday||''))||isMemorialPet
 /* P12 P13 */
 function p25Range(){const t=localDate(),m=insightMonthKey(t);return {all:null,month:[m+'-01',t],last:[fsPrevMonth(m)+'-01',fsPrevMonth(m)+'-31'],year:[t.slice(0,4)+'-01-01',t]}}
 async function fundSearchCopy(){const box=document.querySelector('.modal [data-fund-search]');if(!box||!box._rows?.length)return;const cur=petCurrency(currentPet());
- const text=[uiCopy((currentPet()?.name||'')+' 基金紀錄',(currentPet()?.name||'')+' fund records'),...box._rows.slice(0,200).map(r=>r.occurred_on+' '+(fundText(r)||(r.kind==='deposit'?uiCopy('存入','Deposit'):uiCopy('支出','Expense')))+' '+(r.kind==='deposit'?'+':'−')+formatMoney(r.amount_minor,cur)),box.querySelector('[data-fq-count]')?.textContent||''].join('\n');
+ const text=[uiCopy((currentPet()?.name||'')+' 基金紀錄',(currentPet()?.name||'')+' fund records'),...box._rows.slice(0,200).map(r=>r.occurred_on+' '+(insightFundCopyText(r)||(r.kind==='deposit'?uiCopy('存入','Deposit'):uiCopy('支出','Expense')))+' '+(r.kind==='deposit'?'+':'−')+formatMoney(r.amount_minor,cur)),box.querySelector('[data-fq-count]')?.textContent||''].join('\n');
  try{if(!navigator.clipboard?.writeText)throw Error('no clipboard');await navigator.clipboard.writeText(text);toast(uiCopy('已複製 '+Math.min(200,box._rows.length)+' 筆','Copied '+Math.min(200,box._rows.length)+' records'),'success')}
  catch{toast(uiCopy('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'),'error')}}
 /* P15 */
@@ -9452,7 +9460,7 @@ function p25Paint(){const s=document.getElementById('screen'),p=currentPet();if(
  if(meta.tab==='health'){/* P2 */const tile=s.querySelector('[data-cl-tools=top] [data-action=careProfile] .cl-sub');if(tile&&!tile.querySelector('[data-cp-age]')){const at=cpGet(p).as_of;if(validDate(String(at||''))){const n=dayNumber(today)-dayNumber(at);if(n>=180)tile.insertAdjacentHTML('beforeend','<span data-cp-age> · '+esc(uiCopy(Math.floor(n/30)+' 個月沒更新','not updated for '+Math.floor(n/30)+' months'))+'</span>')}}}
  else if(meta.tab==='home'){/* P8 */const grid=s.querySelector('.pet-date-grid');if(grid&&!s.querySelector('[data-human-age]')){const n=p25HumanAge(p);if(n)grid.insertAdjacentHTML('beforeend','<p class="caption" data-human-age><span class="ha-main"><span>'+esc(uiCopy('🎈 趣味換算：','🎈 For fun:'))+'</span>'+uiCopy('<wbr>',' ')+'<span>'+esc(uiCopy('約等於人類 '+n+' 歲','about '+n+' in human years'))+'</span></span><span class="ha-note">'+esc(uiCopy('常見算法，僅供參考','A common rule of thumb only'))+'</span></p>')}}
  else if(meta.tab==='walk'){const ss=insightSessions(),streak=s.querySelector('[data-insight-panel=walk] [data-insight-streak]');
-  /* P9 */if(streak&&!s.querySelector('[data-act-today]')){const t=ss.filter(x=>x.day===today);if(t.length)streak.insertAdjacentHTML('afterend','<p class="caption" data-act-today>'+esc(uiCopy('今天 '+t.length+' 次・'+insightMinutes(t.reduce((a,x)=>a+Number(x.duration_seconds||0),0))+' 分','Today: '+t.length+' sessions, '+insightMinutes(t.reduce((a,x)=>a+Number(x.duration_seconds||0),0))+' min'))+'</p>')}
+  /* P9 */if(streak&&!s.querySelector('[data-act-today]')){const t=ss.filter(x=>x.day===today);if(t.length)streak.insertAdjacentHTML('afterend','<p class="caption" data-act-today>'+esc(uiCopy('今天 '+t.length+' 次・'+insightMinutes(t.reduce((a,x)=>a+Number(x.duration_seconds||0),0))+' 分','Today: '+insightPlural(t.length,'session','sessions')+', '+insightMinutes(t.reduce((a,x)=>a+Number(x.duration_seconds||0),0))+' min'))+'</p>')}
   /* P10 */const goal=insightPrefs().weekly_goal_min,gbox=s.querySelector('[data-insight-panel=walk] [data-insight-goal]');if(goal&&gbox&&!s.querySelector('[data-goal-weeks]')&&ss.length){let hit=0;for(let i=0;i<8;i++){const to=addDays(today,-7*i),from=addDays(to,-6);if(insightMinutes(ss.filter(x=>x.day>=from&&x.day<=to).reduce((a,x)=>a+Number(x.duration_seconds||0),0))>=goal)hit++}
    gbox.insertAdjacentHTML('beforeend','<p class="caption" data-goal-weeks>'+esc(uiCopy('過去 8 週有 '+hit+' 週達標','Goal reached in '+hit+' of the last 8 weeks'))+'</p>')}}
  else if(meta.tab==='diary'){const items=owned('diary_entries').filter(d=>validDate(String(d.occurred_on))),heads=[...s.querySelectorAll('.section-row')].filter(r=>!r.closest('[data-on-this-day]')),head=heads.find(r=>/回憶時間軸|Memory timeline/.test(r.textContent))||heads.at(-1);if(!head||!items.length)return;
@@ -9500,7 +9508,7 @@ function p26Paint(){const s=document.getElementById('screen'),p=currentPet();if(
   /* A1 A2 */if(!s.querySelector('[data-act-week]')){const w=p26WeekStart(today),lw=addDays(w,-7),now=p26Mins(ss.filter(x=>x.day>=w&&x.day<=today)),last=p26Mins(ss.filter(x=>x.day>=lw&&x.day<w)),m30=ss.filter(x=>x.day>addDays(today,-30));
    const parts=[uiCopy('本週 '+now+' 分（上週 '+last+' 分）','This week '+now+' min (last week '+last+')')];if(m30.length)parts.push(uiCopy('近 30 天平均每次 '+Math.round(p26Mins(m30)/m30.length)+' 分','30-day average '+Math.round(p26Mins(m30)/m30.length)+' min per session'));
    (s.querySelector('[data-act-today]')||streak).insertAdjacentHTML('afterend','<p class="caption" data-act-week>'+esc(parts.join(' · '))+'</p>')}
-  /* A4 */const y=today.slice(0,4),yr=ss.filter(x=>x.day.startsWith(y+'-'));if(!s.querySelector('[data-act-year]')&&yr.length&&yr.length<ss.length){const tot=s.querySelector('[data-act-total]')||s.querySelector('[data-act-week]');tot?.insertAdjacentHTML('afterend','<p class="caption" data-act-year>'+esc(uiCopy('今年 '+yr.length+' 次・共 '+p26HM(p26Mins(yr)),'This year: '+yr.length+' sessions, '+p26HM(p26Mins(yr))))+'</p>')}}
+  /* A4 */const y=today.slice(0,4),yr=ss.filter(x=>x.day.startsWith(y+'-'));if(!s.querySelector('[data-act-year]')&&yr.length&&yr.length<ss.length){const tot=s.querySelector('[data-act-total]')||s.querySelector('[data-act-week]');tot?.insertAdjacentHTML('afterend','<p class="caption" data-act-year>'+esc(uiCopy('今年 '+yr.length+' 次・共 '+p26HM(p26Mins(yr)),'This year: '+insightPlural(yr.length,'session','sessions')+', '+p26HM(p26Mins(yr))))+'</p>')}}
  else if(meta.tab==='diary'){/* D1 */const st=s.querySelector('[data-diary-streak]');if(st&&!s.querySelector('[data-diary-year]')){const items=owned('diary_entries').filter(d=>validDate(String(d.occurred_on))),y=today.slice(0,4),n=items.filter(d=>d.occurred_on.startsWith(y+'-')).length,best=p26Longest(new Set(items.map(d=>d.occurred_on)));
    st.insertAdjacentHTML('afterend','<p class="caption" data-diary-year>'+esc(uiCopy('今年 '+n+' 篇・最長連續 '+best+' 天','This year: '+n+' entries · longest streak '+best+' days'))+'</p>')}}}
 function p26ModalPaint(){const m=document.querySelector('.modal');if(!m)return;const p=currentPet();if(!p)return;
@@ -9524,7 +9532,7 @@ function insightYearCopy(){const yr=document.querySelector('.modal [data-insight
  ex.forEach(r=>{const c=fundParts(r).cat||uiCopy('未分類','Uncategorised');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)});
  const lines=[uiCopy((p?.name||'')+' '+y+' 年花費',(p?.name||'')+' — '+y+' spending'),uiCopy('全年支出 −','Total spent −')+formatMoney(n24Sum(ex),cur)];
  for(let i=1;i<=12;i++){const v=n24Sum(ex.filter(r=>Number(r.occurred_on.slice(5,7))===i));if(v)lines.push(uiCopy('• '+i+' 月 −','• Month '+i+' −')+formatMoney(v,cur))}
- Object.entries(cats).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>lines.push('• '+c+' −'+formatMoney(v,cur)));return p26Copy(lines.join('\n'))}
+ Object.entries(cats).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>lines.push('• '+(typeof dataLabel==='function'?dataLabel(c):c)+' −'+formatMoney(v,cur)));return p26Copy(lines.join('\n'))}
 function vqCopy(){const p=currentPet(),list=vqList(p);if(!list.length)return;return p26Copy([uiCopy('想問獸醫的事（'+(p?.name||'')+'）','Questions for the vet ('+(p?.name||'')+')'),...list.map((q,i)=>(i+1)+'. '+q)].join('\n'))}
 function diaryCopy(id){const d=owned('diary_entries').find(x=>x.id===id);if(!d)return;return p26Copy(d.occurred_on+' '+(moodIcon[d.mood]||'🐾')+'\n'+(d.note||''))}
 const p26BaseAction=handleAction;handleAction=async function(action,id,...rest){
