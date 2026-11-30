@@ -19261,7 +19261,8 @@ function pdGlanceEn(kind){const sheet=document.querySelector('.modal'),p=current
    the saved copy and the lifted closing line stayed Chinese: every tick showed 「預覽有手動修改」 and regenerating put Chinese back.
    Once the translation lands, map it back line by line (only when every line lines up; otherwise nothing changes). */
 /* C200-088: words the line translator leaves in Chinese in these cards (the sitter card's medication line ends in 「（長期）」). */
-const PD_SHARE_EN_FIX=[[/[（(]長期[）)]/g,'(ongoing)']];
+/* C200-112: the sitter card said "Every day 8:00 AM" while the vet pack and health page say "Every day at 8:00 AM". */
+const PD_SHARE_EN_FIX=[[/[（(]長期[）)]/g,'(ongoing)'],[/\bEvery day (\d{1,2}:\d\d [AP]M)/g,'Every day at $1']];
 function pdShareEnSync(sheet){const st=sheet?._share,box=sheet?.querySelector('#care-handoff-text');if(!st||st.pdEn||!box||!pdIsEn()||box.value===st.generated)return;
  {let v=box.value;for(const [re,to] of PD_SHARE_EN_FIX)v=v.replace(re,to);if(v!==box.value)box.value=v}
  const G=st.generated.split('\n'),V=box.value.split('\n');if(G.length!==V.length)return;let k=0;
