@@ -1833,3 +1833,23 @@ void 0; /* keep the file's last value a non-function: tests that page.evaluate(a
  ':root:root .r29-quick{gap:8px;margin-top:8px}:root:root .cp-extra-row,:root:root .r18-presets,:root:root .r17-chips,:root:root .r17-list{gap:8px}'+
  /* a form's last button directly above a two-button row (觀察趨勢「更新趨勢」 over 近 7／30 天) touched at 0px */
  ':root:root .modal form+.two-buttons{margin-top:8px}';document.head.append(st)})();
+/* C200-129: with two or more living pets, the sitter card and the vet pack open with the same pet chips as 快記, so the owner
+   can switch pets without leaving and reopening. Switching goes through changePet (an open activity timer still blocks
+   it) and rebuilds the sheet for that pet; if the text was edited, the first tap warns that the edits stay behind. */
+const PD_SH_KIND={'照護交接卡':'careHandoff','看診準備包':'vetSummary'};
+function pdShPets(sheet){const kind=PD_SH_KIND[meta.modal],pet=currentPet();if(!kind||!sheet||!pet||sheet.querySelector('[data-pd-shpets]'))return;
+ const ps=(meta.state.pets||[]).filter(x=>!isMemorialPet(x));if(ps.length<2||isMemorialPet(pet))return;
+ const top=sheet.querySelector('.modal-top');if(!top)return;const box=document.createElement('div');box.className='pd-ql-pets pd-sh-pets';box.dataset.pdShpets='';box.setAttribute('role','group');box.setAttribute('aria-label',pdT('換毛孩','Switch pet'));
+ box.innerHTML=ps.map(x=>'<button type="button" class="mini-button pd-ql-pet'+(x.id===pet.id?' on':'')+'" data-pd-act="shPet" data-pd-id="'+esc(x.id)+'" aria-pressed="'+(x.id===pet.id)+'">'+esc(x.name)+'</button>').join('');top.after(box)}
+{const base=enhanceShareSheet;enhanceShareSheet=function(sheet,...a){const r=base.call(this,sheet,...a);try{pdShPets(sheet)}catch{}return r}}
+{const base=pdAct;pdAct=async function(a,id){if(a!=='shPet')return base.call(this,a,id);
+ const kind=PD_SH_KIND[meta.modal],p=(meta.state.pets||[]).find(x=>x.id===id);if(!kind||!p||isMemorialPet(p)||id===currentPet()?.id)return;
+ const sheet=document.querySelector('.modal'),box=sheet?.querySelector('#care-handoff-text'),st=sheet?._share,b=sheet?.querySelector('[data-pd-act=shPet][data-pd-id="'+id+'"]');
+ const dirty=box&&st&&box.value!==st.generated;if(dirty&&b&&!b.dataset.pdArmed){b.dataset.pdArmed='1';toast(pdT('改過的文字不會帶過去；再按一次換成「'+p.name+'」','Your edits won’t carry over. Tap again to switch to “'+p.name+'”'));return}
+ close();changePet(id);if(currentPet()?.id!==id)return;handleAction(kind);
+ document.querySelector('.modal [data-pd-act=shPet][aria-pressed=true]')?.focus({preventScroll:true});pdLive(pdT('現在是「'+p.name+'」的'+meta.modal,'Now showing '+p.name))}}
+/* C200-130: in the vet pack, 「從什麼時候開始」's four short picks (今天／昨天／3 天前／1 週前) share one row in equal widths and the long
+   「依紀錄：…」 pick takes its own row; before, the long one made every pick full width (five stacked rows). */
+(()=>{const st=document.createElement('style');st.dataset.pdShPets='';st.textContent='.modal .pd-sh-pets{margin:0 0 12px}'+
+ ':root:root .modal .insight-chips:has(>[data-b20-vet=since]){display:grid;grid-template-columns:repeat(auto-fit,minmax(4.6em,1fr));gap:8px}'+
+ ':root:root .modal .insight-chips:has(>[data-b20-vet=since])>*{width:auto;min-width:0;margin:0}:root:root .modal .insight-chips:has(>[data-b20-vet=since])>[data-b21-since]{grid-column:1/-1}';document.head.append(st)})();
