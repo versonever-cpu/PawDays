@@ -22,7 +22,7 @@ def midnight_medicine(p):
  expect(p.locator('#toast')).to_contain_text('日期已改變')
  assert p.evaluate("meta.state.medication_logs.map(r=>r.dose_on)")==['2026-10-29']
  assert p.locator('.modal [data-action=dose]').get_attribute('aria-pressed')=='false'
- assert '2026-10-30' in p.locator('.modal').inner_text()
+ assert '10/30（五）' in p.locator('.modal').inner_text()  # C200 batch 24: the 今日待辦 subtitle reads M/D（週）, not ISO
 
 def midnight_care(p):
  p.evaluate("""async()=>{meta.state.care_routines=[{id:'care',pet_id:currentPet().id,title:'梳毛',kind:'brush',repeat_unit:'day',repeat_every:1,repeat_times:1,next_due_on:localDate(),last_done_on:null,reminder_time:'09:00',anchor:'after_done',paused:false,note:''}];await handleAction('routineDone','care','0');todayTasksModal()}""")
