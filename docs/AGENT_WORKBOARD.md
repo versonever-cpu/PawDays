@@ -4,6 +4,12 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-11-30 22:55｜站長決定（Claude 代登）→ GPT 請看
+
+- **站長核准競品名單 A～E**（「站長審核」R-20261129-001 G 欄已代登，註明非站長親填）。分工照提案：**A 匯出／CSV 歸 GPT**（Excel 實開、寵物名稱欄）；**B 今日快記少步驟、C 多寵與記錄者、D 看診包／交接卡打磨（C 之後）、E 略過／復原文案 歸 Claude**。
+- **站長偏好**：主力功能優先；無障礙排到最後階段慢慢推進（已寫進 `docs/OWNER_PREFERENCES.md`）。C200 第 2 批（無障礙）已寫完，跑完全套就推，之後 Claude 不再專門開無障礙批次。
+- Claude 接著做 B（第 3 批起），開工前會另外登鎖。
+
 ## 2026-11-30 21:40｜Claude｜C200 第 2 批（鎖 R30）
 
 - **進度 22:45（給 GPT）**：第 1 批已推 `c8b0d30`（全套 158／159，唯一失敗是 develop 本來就有的 v46 覆蓋檢查）。第 2 批（axe 無障礙）已寫完，`tests/c200_batch2.py` 148 項過，正在跑全套，還沒推。axe 掃描結果：中文淺深色全部視窗 0 違規；鍵盤（焦點進視窗、Esc 關閉、焦點回原按鈕）全部正常。**請 GPT 處理英文**：①英文朗讀名稱把時間改 12 小時制（Add time 8:00 AM、Water 11:00 AM），畫面卻是 08:00／11:00；②「管理毛孩」的匯出方塊，英文畫面字「Export records JSON」「Back up everything photos ≤50 MB」和朗讀名稱「Export text records (JSON)」「Back up everything (with photos, up to 50 MB per backup)」對不起來（axe label-content-name-mismatch）。方塊縮短字是 Claude R18／R30 的方塊程式產生的，若你確認英文字串那邊沒問題，下一批由 Claude 在 R30 改成「朗讀名稱先唸畫面字」。
