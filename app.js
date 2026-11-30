@@ -19216,6 +19216,19 @@ function pdTodayHandoff(){let ts=[];try{ts=todayTasks()}catch{return []}
 {const base=shareTextModal;shareTextModal=function(title,text,...r){try{if(currentLocale()==='en'&&(title==='照護交接卡'||title==='看診準備包')){
  if(title==='照護交接卡')text=tidyHandoffText(text);else{const secs=tidySections(text);tidyChip(secs);text=tidyJoin(secs)}}}catch{}
  return base.call(this,title,text,...r)}}
+/* C200-079..080: the English sitter card now carries the chip line (batch 13), so the share option must work in English too:
+   unticking 「包含晶片號碼」 removes "Microchip number: …" (the base filter only knew the Chinese prefix), and the option reads in English. */
+{const base=applyShareSelection;applyShareSelection=function(sheet,...a){const r=base.call(this,sheet,...a);try{if(!shareSelection(sheet).includes('chip')){const box=sheet.querySelector('#care-handoff-text'),t=box.value.split('\n').filter(l=>!/^Microchip number[：:]/.test(l)).join('\n');if(t!==box.value){box.value=t;sheet._share.generated=t;fitSharePreview(sheet)}}}catch{}return r}}
+/* In English the preview is translated line by line after the share sections were built from the Chinese text, so the sections,
+   the saved copy and the lifted closing line stayed Chinese: every tick showed 「預覽有手動修改」 and regenerating put Chinese back.
+   Once the translation lands, map it back line by line (only when every line lines up; otherwise nothing changes). */
+function pdShareEnSync(sheet){const st=sheet?._share,box=sheet?.querySelector('#care-handoff-text');if(!st||st.pdEn||!box||!pdIsEn()||box.value===st.generated)return;
+ const G=st.generated.split('\n'),V=box.value.split('\n');if(G.length!==V.length)return;let k=0;
+ const parts=st.parts.map(p=>({...p,lines:p.lines.map(l=>{if(k>=0&&G[k]===l)return V[k++];k=-1;return l})}));if(k<0)return;
+ const rest=G.slice(k);if(rest.some(l=>l.trim()&&l!==sheet._c07))return;
+ if(sheet._c07&&G.at(-1)===sheet._c07)sheet._c07=V.at(-1);st.parts=parts;st.generated=box.value;st.pdEn=true}
+{const base=enhanceShareSheet;enhanceShareSheet=function(sheet,...a){const r=base.call(this,sheet,...a);try{if(pdIsEn()&&sheet){for(const ms of [0,250])setTimeout(()=>{try{pdShareEnSync(sheet)}catch{}},ms)}}catch{}try{if(pdIsEn()){const c=sheet?.querySelector('[data-share-part=chip]'),l=c?.closest('label');if(l&&/晶片/.test(l.textContent)){l.replaceChildren(c,document.createTextNode(' Include microchip number (sensitive)'))}
+  if(!c&&sheet?.querySelector('#care-handoff-text')?.value.split('\n').some(l=>/^Microchip number[：:]/.test(l))){const fs=sheet.querySelector('.share-options fieldset');if(fs){const lab=document.createElement('label');lab.innerHTML='<input type="checkbox" data-share-part="chip" checked> Include microchip number (sensitive)';fs.append(lab)}}}}catch{}return r}}
 /* C200-069..072: 緊急與走失 — each saved phone number gets a 「撥打」 tel: link (one tap to call the clinic or contact in an emergency),
    and each row its own icon instead of five identical 🆘. Only digits, +, # and * go into the link; the shown text is what was entered. */
 const PD_EM_IC={chip:['🪪','id'],clinic:['🏥','hospital'],clinic_phone:['☎️','phone'],contact_name:['💗','heart'],contact_phone:['☎️','phone']};
