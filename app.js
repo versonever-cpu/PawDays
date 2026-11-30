@@ -19156,5 +19156,32 @@ function pdTodayHandoff(){let ts=[];try{ts=todayTasks()}catch{return []}
 {const base=shareTextModal;shareTextModal=function(title,text,...r){try{if(currentLocale()==='en'&&(title==='照護交接卡'||title==='看診準備包')){if(title==='照護交接卡')text=pdAddMade(text);
  if(title==='照護交接卡'&&!/^【Today /m.test(text)){const add=pdTodayHandoff().join('\n'),k=text.search(/^【獸醫診所】/m);text=k<0?text+'\n\n'+add:text.slice(0,k)+add+'\n'+text.slice(k)}}}catch{}
  return base.call(this,title,text,...r)}}
+/* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
+   stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
+   dose toggle as the completed button (same record, same cloud path); nothing new is written. */
+function pdDoseUndoLive(){const u=meta.pdDoseUndo;if(!u)return null;
+ if(u.mode!==meta.mode||u.owner!==(meta.user?.id||null)||u.petId!==currentPet()?.id||u.day!==localDate()||Date.now()-u.at>600000)return null;
+ const m=(meta.state.medications||[]).find(x=>x.id===u.id);if(!m||doseLog(m,u.day,u.slot)?.status!=='taken')return null;return u}
+function pdDoseUndoHtml(u){return '<p class="card-note pd-dose-undo" role="status" data-pd-dose-undo>'+esc(pdT('剛記：'+u.label+' 已吃藥','Just logged: '+u.label+' given'))+
+ ' <button type="button" class="mini-button" data-pd-act="doseUndo">'+esc(pdT('復原','Undo'))+'</button></p>'}
+function pdDoseUndoPaint(){const md=document.querySelector('.modal'),top=md?.scrollTop;try{pdDoseUndoPaint0(!!md)}finally{if(md&&md.isConnected&&md.scrollTop!==top)md.scrollTop=top}}
+function pdDoseUndoPaint0(sheetOpen){const u=pdDoseUndoLive(),html=u?pdDoseUndoHtml(u):'',key=u?u.id+'|'+u.slot+'|'+u.at+'|'+currentLocale():'';
+ const spots=[sheetOpen?null:(document.querySelector('.pd-today .pd-sec-head')||document.querySelector('.pd-today .dose-head')),(()=>{const l=document.querySelector('.modal .all-tasks'),m=l?.closest('.modal');return l&&m&&m.scrollTop<=0?l:null})() /* a scrolled long list keeps its place */].filter(Boolean);
+ for(const n of document.querySelectorAll('[data-pd-dose-undo]'))if(sheetOpen&&!n.closest('.modal'))continue;else if(!u||n.dataset.pdDoseUndo!==key||!spots.some(t=>t===n.previousElementSibling||t===n.parentElement))n.remove();
+ if(!u)return;for(const t of spots){const inSheet=t.matches('.all-tasks'),have=inSheet?t.firstElementChild:t.nextElementSibling;if(have?.dataset?.pdDoseUndo===key)continue;
+  t.insertAdjacentHTML(inSheet?'afterbegin':'afterend',html.replace('data-pd-dose-undo','data-pd-dose-undo="'+esc(key)+'"'))}}
+{const base=pdHome3;pdHome3=function(...a){const r=base.apply(this,a);try{pdDoseUndoPaint()}catch{}return r}}
+{const base=handleAction;handleAction=async function(action,id,slot,...rest){
+ if(action!=='dose')return base.call(this,action,id,slot,...rest);
+ const m=(meta.state.medications||[]).find(x=>x.id===id),day=localDate();let sl=slot;
+ try{if(m&&sl===undefined){const ss=medSlots(m,day);if(ss.length===1)sl=ss[0]}}catch{}
+ const was=m?doseLog(m,day,sl)?.status:null,r=await base.call(this,action,id,slot,...rest),now=m?doseLog(m,day,sl)?.status:null;
+ if(m&&was!=='taken'&&now==='taken')meta.pdDoseUndo={id:m.id,slot:sl,day,petId:m.pet_id,mode:meta.mode,owner:meta.user?.id||null,at:Date.now(),label:m.name+(sl?' '+sl:'')};
+ else if(now!=='taken'&&meta.pdDoseUndo?.id===id&&meta.pdDoseUndo?.slot===sl)meta.pdDoseUndo=null;
+ try{pdDoseUndoPaint()}catch{}return r}}
+{const base=pdAct;pdAct=async function(a,id){if(a!=='doseUndo')return base.call(this,a,id);const u=pdDoseUndoLive();
+ if(!u){document.querySelectorAll('[data-pd-dose-undo]').forEach(n=>n.remove());throw Error(pdT('這筆已經變更，請在「查看已完成」裡調整','This entry has changed; adjust it under the completed list'))}
+ await handleAction('dose',u.id,u.slot);if(!pdDoseUndoLive())toast(pdT('已復原：'+u.label+' 回到待吃藥','Undone: '+u.label+' is pending again'))}}
+(()=>{const st=document.createElement('style');st.dataset.pdDoseUndo='';st.textContent='.pd-dose-undo{font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0}.pd-dose-undo .mini-button{min-height:44px;min-width:64px}';document.head.append(st)})();
 void 0; /* keep the file's last value a non-function: tests that page.evaluate(app.js) would otherwise call it */
 /* END GENERATED CLAUDE ROUND 30 */
