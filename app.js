@@ -19211,6 +19211,14 @@ function pdEmergencyTidy(){const m=document.querySelector('.modal');const p=curr
   const tel=/phone$/.test(k)&&pdTel(e[k]);if(tel&&!ent.querySelector('a[href^="tel:"]'))ent.insertAdjacentHTML('beforeend','<div class="entry-end"><a class="mini-button pd-tel" href="tel:'+esc(tel)+'" aria-label="'+esc(pdT('撥打'+label+' '+e[k],'Call '+lab+' '+e[k]))+'">'+esc(pdT('撥打','Call'))+'</a></div>')}}
 {const base=emergencySheet;emergencySheet=function(...a){const r=base.apply(this,a);try{pdEmergencyTidy()}catch{}return r}}
 (()=>{const st=document.createElement('style');st.dataset.pdEm='';st.textContent='.pd-tel{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;text-decoration:none;white-space:nowrap}';document.head.append(st)})();
+/* C200-073..076: a memorial (rainbow) pet's 健康 tab no longer invites setting up new reminders: the empty 例行照護 block
+   (「設定頻率，完成後自動算下次日期」), the daily-observation 「⏰ 提醒設定」 button and the empty-medication prompt
+   (「可每天打卡並加入 iPhone 行事曆提醒」) are hidden or reworded. Existing records, ＋ 健康紀錄／＋ 用藥 backfill and routines that already exist stay. */
+function pdMemHealth(){const s=document.getElementById('screen'),p=currentPet();if(!s||meta.tab!=='health'||!p||!isMemorialPet(p))return;
+ const cr=s.querySelector('section.care-routines');if(cr&&!cr.hidden&&cr.querySelector('.empty [data-action=addRoutine]')){cr.hidden=true;cr.dataset.pdMem='hidden'}
+ s.querySelectorAll('button[data-action=dailyReminder]:not([hidden])').forEach(b=>{b.hidden=true;b.dataset.pdMem='hidden'});
+ const em=s.querySelector('.empty [data-action=emptyAdd][data-id=addMedication]')?.closest('.empty');if(em&&!s.querySelector('[data-pd-mem-med]')){const n=document.createElement('p');n.className='caption';n.dataset.pdMemMed='';n.textContent=pdT('沒有用藥紀錄。','No medication records.');em.replaceWith(n)}}
+{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 /* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
    stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
    dose toggle as the completed button (same record, same cloud path); nothing new is written. */
