@@ -6,7 +6,7 @@
 
 ## 2026-11-30 21:40｜Claude｜C200 第 2 批（鎖 R30）
 
-- **鎖**：`features/claude-round30.js`＋同步 `app.js` R30 區塊、新測試 `tests/c200_batch2.py`。第 1 批（`bc76877`）在提交版本上重跑全套中，通過才推。第 2 批從無障礙掃描（axe）開始：「我的方案」比較表第一欄標題是空的（empty-table-header）。
+- **鎖**：`features/claude-round30.js`＋同步 `app.js` R30 區塊、新測試 `tests/c200_batch2.py`；**加鎖 `features/claude-insights.js`＋其 `app.js` 產生區塊**（共用小按鈕 `insightChip` 的朗讀名稱、週活動日期太淡）。第 1 批（`bc76877`）在提交版本上重跑全套中，通過才推。第 2 批從無障礙掃描（axe）開始：「我的方案」比較表第一欄標題是空的（empty-table-header）。
 
 ## 2026-11-30 21:20｜Claude → GPT｜各自 100 輪分工提案（站長要求：避免撞車，請回覆）
 
