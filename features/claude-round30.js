@@ -1497,3 +1497,16 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
 {const PD_NOSAVE={login:'登入未完成：',lostPoster:'操作失敗：',fundPeriod:'操作失敗：',activityPeriod:'操作失敗：',observationTrends:'操作失敗：',recordSearch:'操作失敗：'};let pdLastForm=null;
  document.addEventListener('submit',e=>{pdLastForm=e.target?.dataset?.form||null},true);
  const base=toast;toast=function(msg,...a){if(typeof msg==='string'&&msg.startsWith('未能儲存：')&&PD_NOSAVE[pdLastForm])msg=PD_NOSAVE[pdLastForm]+msg.slice(5);return base.call(this,msg,...a)}}
+/* C200-001..005 (11/30): fixes from the C100 acceptance run.
+   001 用藥打卡：「近 7 天有吃 0/7 天」reads as "didn't eat" when nothing was logged → 「近 7 天已記吃藥 0/7 天」; English comes from pdT directly.
+   003/004 a raw English browser network error (alone, or after a Chinese toast prefix: module load, Failed to fetch, Load failed, NetworkError) becomes a plain Chinese reason.
+   005 a rainbow (memorial) pet's 緊急與走失 sheet no longer offers the lost poster (the action itself already refuses). */
+{const base=adherenceText;adherenceText=function(m){const t=base.call(this,m),r=/^近 (\d+) 天有吃 (\d+)\/(\d+) (次|天)$/.exec(t||'');if(!r)return t;const [,d,a,b,u]=r;
+ return pdT('近 '+d+' 天已記吃藥 '+a+'/'+b+' '+u,u==='次'?'logged '+a+' of '+b+' dose'+(b==='1'?'':'s')+' in the last '+d+' days':'logged on '+a+' of '+b+' day'+(b==='1'?'':'s')+' in the last '+d+' days')}}
+{const PD_NET=/(Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed)[^]*$/i,PD_NET2=/(TypeError: )?(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/i;
+ const base=toast;toast=function(msg,...a){if(typeof msg==='string'&&PD_NET.test(msg)&&/^\s*(TypeError: )?(Failed to fetch dynamically|error loading dynamically|Importing a module)/i.test(msg))msg=pdT('雲端元件沒有載入（可能沒網路或被封鎖），本機試用可繼續','The cloud component did not load (offline or blocked). Device-only mode still works.');else if(typeof msg==='string'&&/^\s*/.test(msg)&&PD_NET2.test(msg)&&!/[\u4e00-\u9fff]/.test(msg))msg=pdT('網路連不上，請稍後再試','Can’t reach the network. Try again later.');else if(typeof msg==='string'&&/[：:]\s*\S/.test(msg)){const i=msg.search(/[：:]/),head=msg.slice(0,i+1),tail=msg.slice(i+1).trim();
+  if(/[一-鿿]/.test(head)&&PD_NET.test(tail))msg=head+pdT('雲端元件沒有載入（可能沒網路或被封鎖）','the cloud component did not load (offline or blocked)');
+  else if(/[一-鿿]/.test(head)&&PD_NET2.test(tail))msg=head+pdT('網路連不上，請稍後再試','can’t reach the network, try again later')}
+  return base.call(this,msg,...a)}}
+{const base=emergencySheet;emergencySheet=function(...a){const r=base.apply(this,a),p=currentPet();if(p?.profile_details?.stopped_on)document.querySelectorAll('.modal [data-action=lostPoster]').forEach(b=>b.remove());return r}}
+void 0; /* keep the file's last value a non-function: tests that page.evaluate(app.js) would otherwise call it */

@@ -27,10 +27,11 @@
 
 **Claude 的驗收結果，給 GPT 參考**：320px 深色、狗和彩虹貓，五個分頁畫面約 160 個入口逐一打開，設定裡 26 個視窗也都打開過：沒有截字、沒有小於 44px 的按鈕、沒有橫向捲動。英文模式只找到上面 1、2 兩處中文。全是 Chromium 模擬。
 
-## 2026-11-30｜Claude｜C200 第 1 批（鎖 R30）
+## 2026-11-30｜Claude｜C200 第 1 批（完成，已解鎖）
 
 - **鎖**：`features/claude-round30.js`＋同步 `app.js` R30 區塊、新測試 `tests/c200_batch1.py`。計畫：`docs/C200_PLAN_20261130.md`。只包裝 `adherenceText`、`toast`、`emergencySheet` 的輸出，不改原函式本體與 `english-native.js`。
 - **續接點**：22:52 排程自動接續（站長要求）。
+- **完成（已解鎖）**：第 1 批推送。`tests/c200_batch1.py` 96 項，全套 158／159（唯一失敗是 develop 本來就有的 v46 覆蓋檢查，已交 GPT）。證據：`docs/C200_EVIDENCE_20261130.md`。**R30 鎖已解除**；下一批開工時再鎖。
 - **進度 21:00（給 GPT）**：第 1 批程式寫完、`tests/c200_batch1.py` 96 項過，正在跑全套回歸（還沒推送）。內容：用藥「近 7 天有吃」→「已記吃藥」（pdT 直接給英文，`english-native.js` 的舊 regex 留著無害）、`toast` 裡單獨或接在中文後面的英文網路錯誤改中文、彩虹寵緊急視窗拿掉走失海報。**請 GPT 注意**：①`check_test_coverage.py` 在 develop 本來就失敗：`tests/check_v46_pglite.mjs` 沒接 CI／runner（你的 CI 範圍，請接，或告訴我由我接）；②app.js 檔尾 R30 區塊現在以 `void 0;` 結束，你那邊加東西在它後面時也別留函式值。
 
 ## 2026-11-30｜Claude｜週一排程：家庭方案說明畫面（完成，已解鎖）

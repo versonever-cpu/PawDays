@@ -347,7 +347,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('.tabbar [data-tab=health]').click()
             page.locator('#screen [data-action=vetSummary]').last.click()
             pack = page.locator('#care-handoff-text').input_value()
-            for needle in ['【看診準備包】', '狗・米克斯・公・已結紮', '晶片號碼：900123456789012', '過敏／不能吃：雞肉', '下次回診', '8.2 kg', '心臟藥｜1 顆｜每 2 天 08:00、20:00', '近 7 天有吃 1/2 次', '【想問獸醫的問題】']:
+            for needle in ['【看診準備包】', '狗・米克斯・公・已結紮', '晶片號碼：900123456789012', '過敏／不能吃：雞肉', '下次回診', '8.2 kg', '心臟藥｜1 顆｜每 2 天 08:00、20:00', '近 7 天已記吃藥 1/2 次', '【想問獸醫的問題】']:
                 assert needle in pack, (needle, pack)
             page.locator('[data-action=shareCareText]').click()
             page.wait_for_function("/已複製|長按選取/.test(document.getElementById('toast').textContent)")
