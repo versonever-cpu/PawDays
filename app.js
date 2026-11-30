@@ -8285,6 +8285,10 @@ function b20DayLine(kind,rows){
  if(spec.count){const withCount=known.filter(r=>r.event_count!=null&&r.event_count!=='');const n=withCount.length?withCount.reduce((s,r)=>s+Number(r.event_count||0),0):known.filter(r=>!['none'].includes(r.status)).length;tail=n+' 次'}
  if(spec.unit){const a=known.filter(r=>r.amount!=null&&r.amount!=='');if(a.length)tail=Number(a.reduce((s,r)=>s+Number(r.amount),0).toFixed(2))+' '+spec.unit}
  const all=known.flatMap(r=>Object.entries(observationAttributes(r).attrs).map(([k,x])=>x&&x!=='不確定'?(k==='severity'?uiCopy('程度','severity ')+x:x):'')).filter(Boolean),looks=[...new Set(all)].map(x=>rows.length>1?x+' '+all.filter(y=>y===x).length:x);
+ /* C200-077: English writes the whole day line in English; the line translator missed lines that end in a count (「1 次」). */
+ if(typeof currentLocale==='function'&&currentLocale()==='en'){const tr=x=>typeof dataLabel==='function'?dataLabel(x):x,[y,m,dd]=d.split('-').map(Number);
+  const day=new Date(y,m-1,dd,12).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),et=tail.replace(/^(\d+) 次$/,(x,n)=>n==='1'?'1 time':n+' times');
+  return '　'+day+' ('+states.map(x=>x.split(' ').map(tr).join(' ')).join(', ')+')'+([et,...looks.map(tr)].filter(Boolean).length?' '+[et,...looks.map(tr)].filter(Boolean).join(', '):'')}
  return '　'+b20Weekday(d)+' '+shortMd(d)+'（'+states.join('、')+'）'+[tail,...looks].filter(Boolean).join('、')}
 const b20BaseBrief=observationBriefLines;
 observationBriefLines=function(from=addDays(localDate(),-6),to=localDate()){
@@ -8295,7 +8299,7 @@ observationBriefLines=function(from=addDays(localDate(),-6),to=localDate()){
   Object.entries(OBSERVATIONS).forEach(([kind,spec])=>{const rows=all.filter(r=>r.kind===kind);if(!rows.length)return;
    const days=[...new Set(rows.map(r=>r.occurred_on))].sort();
    const known=rows.filter(observationKnown),cnt=spec.count?known.filter(r=>r.event_count!=null&&r.event_count!==''):[];
-   out.push('• '+spec.label+'（'+uiCopy(total+' 天中 '+days.length+' 天有記錄',days.length+' of '+total+' days recorded')+(cnt.length?'，共 '+cnt.reduce((s,r)=>s+Number(r.event_count||0),0)+' 次':'')+'）');
+   out.push('• '+spec.label+'（'+uiCopy(total+' 天中 '+days.length+' 天有記錄',days.length+' of '+total+' days recorded')+(cnt.length?(n=>uiCopy('，共 '+n+' 次',', '+n+(n===1?' time':' times')))(cnt.reduce((s,r)=>s+Number(r.event_count||0),0)):'')+'）');
    days.forEach(d=>out.push(b20DayLine(kind,rows.filter(r=>r.occurred_on===d))))});
   /* keep the original summary lines that follow the per-item lines (empty items, changed days, notes, footer) */
   base.slice(1).filter(l=>!/^• (食慾|喝水|便便|尿尿|嘔吐|精神)：/.test(l)).forEach(l=>out.push(l));
