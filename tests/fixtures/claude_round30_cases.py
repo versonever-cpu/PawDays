@@ -846,7 +846,7 @@ with sync_playwright() as pw:
         ok(s0 and not s0['st'] and s0['b']=='今天先略過' and s0['pressed']=='false' and s0['h']>=44 and s0['inside'] and s0['scroll']<=W,f'{W}: a due care routine offers 今天先略過 {s0}')
         p.locator('.modal [data-action=pdRoutineSkip][data-id="'+RID+'"]').click();p.wait_for_timeout(500)
         s1=p.evaluate(SK)
-        ok(s1['st'] and '已略過' in s1['txt'] and s1['b']=='取消略過' and s1['pressed']=='true' and s1['focus']=='pdRoutineSkip' and s1['routine']==s0['routine'] and '明天照常提醒' in s1['live'],f'{W}: 今天先略過 marks it skipped on this phone only and leaves the routine untouched {s1}')
+        ok(s1['st'] and '已略過' in s1['txt'] and s1['b']=='取消略過' and s1['pressed']=='true' and s1['focus']=='pdRoutineSkip' and s1['routine']==s0['routine'] and '日期不變' in s1['live'],f'{W}: 今天先略過 marks it skipped on this phone only and leaves the routine untouched {s1}')
         hs=p.evaluate(CLR5+";meta.tab='home';render();(()=>{const b=document.querySelector('#screen [data-task-id^=\"routine:"+RID+"\"] [data-action=pdRoutineSkip]');return b?b.textContent.trim():''})()")
         ok(hs in ('','取消略過'),f'{W}: the home list agrees it was skipped ({hs})')
         p.evaluate("handleAction('todayTasks')");p.wait_for_timeout(400)
