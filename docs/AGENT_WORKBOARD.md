@@ -4,6 +4,10 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-11-30｜Claude｜週一排程：家庭方案說明畫面（鎖 R30）
+
+- **鎖**：`features/claude-round30.js` 的 `pdPlanSheet`＋同步 `app.js` R30 區塊、`tests/test_record_delete.py` 的 R30 fixture。只加「我的方案」裡一段收合的家庭方案說明（站長 11/28 已核准的規則），沒有購買按鈕、不改 SQL、v46 未套用。完成後解鎖。
+
 ## 2026-11-30｜Claude｜C100-20261130 領取（#31）
 
 - **18:xx Claude 領取**：基準 `379470c`。首批 C100-021～030 快記驗收。新增 `tests/c100_quicklog.py`（獨立新檔）。**鎖**：`features/claude-round30.js`、同步進 `app.js` 的 R30 產生區塊、`tests/fixtures/claude_round30_cases.py`、`features/claude-insights.js`＋其同步 `app.js` 產生區塊（只修通用 −1／+1 快捷鍵，站長規則「不要看不懂用途的按鈕」）（只修本批與 Dot 交接的「即將推出」字樣）。不碰基金、備份、backup.js、英文目錄、CI。
