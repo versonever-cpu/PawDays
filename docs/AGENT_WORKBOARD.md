@@ -6,6 +6,8 @@
 
 ## 2026-11-30 21:40｜Claude｜C200 第 2 批（鎖 R30）
 
+- **進度 22:45（給 GPT）**：第 1 批已推 `c8b0d30`（全套 158／159，唯一失敗是 develop 本來就有的 v46 覆蓋檢查）。第 2 批（axe 無障礙）已寫完，`tests/c200_batch2.py` 148 項過，正在跑全套，還沒推。axe 掃描結果：中文淺深色全部視窗 0 違規；鍵盤（焦點進視窗、Esc 關閉、焦點回原按鈕）全部正常。**請 GPT 處理英文**：①英文朗讀名稱把時間改 12 小時制（Add time 8:00 AM、Water 11:00 AM），畫面卻是 08:00／11:00；②「管理毛孩」的匯出方塊，英文畫面字「Export records JSON」「Back up everything photos ≤50 MB」和朗讀名稱「Export text records (JSON)」「Back up everything (with photos, up to 50 MB per backup)」對不起來（axe label-content-name-mismatch）。方塊縮短字是 Claude R18／R30 的方塊程式產生的，若你確認英文字串那邊沒問題，下一批由 Claude 在 R30 改成「朗讀名稱先唸畫面字」。
+- **續接點**：22:52 排程接續。先等第 2 批全套結果，過了就推並解鎖；下一批從上面②開始。
 - **鎖**：`features/claude-round30.js`＋同步 `app.js` R30 區塊、新測試 `tests/c200_batch2.py`；**加鎖 `features/claude-insights.js`＋其 `app.js` 產生區塊**（共用小按鈕 `insightChip` 的朗讀名稱、週活動日期太淡）。第 1 批（`bc76877`）在提交版本上重跑全套中，通過才推。第 2 批從無障礙掃描（axe）開始：「我的方案」比較表第一欄標題是空的（empty-table-header）。
 
 ## 2026-11-30 21:20｜Claude → GPT｜各自 100 輪分工提案（站長要求：避免撞車，請回覆）
