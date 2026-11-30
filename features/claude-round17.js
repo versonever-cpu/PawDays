@@ -20,10 +20,14 @@ function r17Text(v,max,label,required=true){
  if([...s].length>max)throw Error(r17T(label+'最多 '+max+' 個字',label+': at most '+max+' characters'));return s}
 function r17Num(v,min,max,label,decimals=0){
  const s=String(v??'').normalize('NFKC').trim();
- if(!(decimals?new RegExp('^\\d+(?:\\.\\d{1,'+decimals+'})?$'):/^\d+$/).test(s))throw Error(r17T(label+'請填數字'+(decimals?'（最多 '+decimals+' 位小數）':'（整數）'),label+' must be a number'+(decimals?' (up to '+decimals+' decimals)':' (whole number)')));
+ if(!(decimals?new RegExp('^\\d+(?:\\.\\d{1,'+decimals+'})?$'):/^\d+$/).test(s))throw Error(r17T(label+'請填數字'+(decimals?'（最多 '+decimals+' 位小數）':'（整數）'),label+' must be a number'+(decimals?' (up to '+decimals+(decimals===1?' decimal place)':' decimal places)'):' (whole number)')));
  const n=Number(s);if(n<min||n>max)throw Error(r17T(label+'要在 '+min+'～'+max+' 之間',label+' must be between '+min+' and '+max));return n}
 function r17Date(v,label){const s=String(v||'').trim();if(!validDate(s)||s<'1990-01-01'||s>localDate())throw Error(r17T(label+'不正確，也不能是未來的日期',label+' is not valid or is in the future'));return s}
 function r17NeedPet(){const p=currentPet();if(!p)throw Error(r17T('請先建立毛孩','Add a pet first'));return p}
+/* C200 audit: English counts say "1 day", and English text uses ' · ' and '• ' instead of the Chinese 「・」 and 「～」. */
+function r17DayN(n){return n+(Number(n)===1?' day':' days')}
+function r17Dot(){return isEnglishUI()?' · ':'・'}
+function r17Bullet(){return isEnglishUI()?'• ':'・'}
 function r17Sep(){return isEnglishUI()?' | ':'｜'}
 function r17Parts(note){return String(note).split(/\s*[｜|]\s*/)}
 
@@ -148,10 +152,10 @@ function r17HeatCycles(pet){
 function r17HeatSheet(){
  const pet=r17NeedPet(),cycles=r17HeatCycles(pet),open=cycles[0]&&!cycles[0].end;
  return r17Modal(r17T('生理週期紀錄','Heat cycle log'),r17Note('記下每次開始和結束的日期，這裡會列出持續幾天、和上一次相隔幾天。只列出你記的日期，不預測下一次。','Record when each cycle starts and ends; this lists how many days it lasted and the gap since the previous one. It only shows the dates you entered and does not predict the next one.')+
-  (cycles.length?'<p class="caption" data-r17-heat-since>'+esc(r17T('距離最近一次開始：'+(dayNumber(localDate())-dayNumber(cycles[0].start.occurred_on))+' 天',(dayNumber(localDate())-dayNumber(cycles[0].start.occurred_on))+' days since the most recent start'))+'</p>':'')+
+  (cycles.length?'<p class="caption" data-r17-heat-since>'+esc(r17T('距離最近一次開始：'+(dayNumber(localDate())-dayNumber(cycles[0].start.occurred_on))+' 天',r17DayN(dayNumber(localDate())-dayNumber(cycles[0].start.occurred_on))+' since the most recent start'))+'</p>':'')+
   '<form data-form="r17Heat"><div class="r17-chips" role="radiogroup"><label class="r17-chip"><input type="radio" name="phase" value="start"'+(open?'':' checked')+'><span>'+esc(r17T('開始了','Started'))+'</span></label><label class="r17-chip"><input type="radio" name="phase" value="end"'+(open?' checked':'')+'><span>'+esc(r17T('結束了','Ended'))+'</span></label></div>'+
   r17DateField(r17T('日期','Date'))+r17NoteField()+'<button type="submit" class="button wide">'+esc(r17T('儲存到健康紀錄','Save to health records'))+'</button></form>'+
-  '<h4 class="r17-h">'+esc(r17T('每一次的紀錄','Each cycle'))+'</h4>'+(cycles.length?'<div class="r17-list" data-r17-history>'+cycles.map(c=>'<div class="entry"><div class="entry-text"><strong>'+esc(c.start.occurred_on+' → '+(c.end?c.end.occurred_on:r17T('還沒記結束','no end yet')))+'</strong><small>'+esc([c.days?r17T('持續 '+c.days+' 天','lasted '+c.days+' days'):'',c.gap?r17T('和上一次相隔 '+c.gap+' 天',c.gap+' days after the previous start'):''].filter(Boolean).join(' · ')||r17T('第一筆紀錄','first record'))+'</small></div>'+
+  '<h4 class="r17-h">'+esc(r17T('每一次的紀錄','Each cycle'))+'</h4>'+(cycles.length?'<div class="r17-list" data-r17-history>'+cycles.map(c=>'<div class="entry"><div class="entry-text"><strong>'+esc(c.start.occurred_on+' → '+(c.end?c.end.occurred_on:r17T('還沒記結束','no end yet')))+'</strong><small>'+esc([c.days?r17T('持續 '+c.days+' 天','lasted '+r17DayN(c.days)):'',c.gap?r17T('和上一次相隔 '+c.gap+' 天',r17DayN(c.gap)+' after the previous start'):''].filter(Boolean).join(' · ')||r17T('第一筆紀錄','first record'))+'</small></div>'+
    '<button type="button" class="mini-button" data-action="editHealth" data-id="'+esc(c.start.id)+'">'+esc(r17T('編輯開始','Edit start'))+'</button>'+(c.end?'<button type="button" class="mini-button" data-action="editHealth" data-id="'+esc(c.end.id)+'">'+esc(r17T('編輯結束','Edit end'))+'</button>':'')+'</div>').join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有紀錄。','No records yet.'))+'</p>')+r17Back())}
 async function r17HeatSave(v){
  const pet=r17NeedPet(),phase=v.phase==='end'?'end':v.phase==='start'?'start':'',date=r17Date(v.occurred_on,r17T('日期','The date')),note=r17Text(v.note,200,r17T('備註','The note'),false),cycles=r17HeatCycles(pet),s=r17Sep();
@@ -235,7 +239,7 @@ function r17RecapSheet(kind){
  if(['week','month','last','year'].includes(kind))r17Live.recap=kind;const pet=r17NeedPet(),k=r17Live.recap,d=r17RecapData(pet,k),tabs=[['week',r17T('本週','This week')],['month',r17T('本月','This month')],['last',r17T('上個月','Last month')],['year',r17T('今年','This year')]];
  const stat=(e,label,value,cls='')=>'<div class="r17-stat"><span aria-hidden="true">'+e+'</span><small>'+esc(label)+'</small><strong class="'+cls+'">'+esc(value)+'</strong></div>';
  return r17Modal(r17T('期間回顧','Recap'),'<div class="r17-seg" role="group" aria-label="'+esc(r17T('期間','Period'))+'">'+tabs.map(([id,label])=>'<button type="button" data-action="r17Recap" data-id="'+id+'" class="'+(id===k?'on':'')+'" aria-pressed="'+(id===k)+'">'+esc(label)+'</button>').join('')+'</div>'+
-  '<p class="caption" data-r17-recap-range>'+esc(pet.name+'・'+d.from+' ～ '+d.to)+'</p><div class="r17-stats" data-r17-recap>'+
+  '<p class="caption" data-r17-recap-range>'+esc(pet.name+r17Dot()+d.from+r17T(' ～ ',' to ')+d.to)+'</p><div class="r17-stats" data-r17-recap>'+
   stat('📔',r17T('日記','Diary'),r17T(d.diary+' 篇',String(d.diary)))+stat('🐾',r17T('活動','Activity'),r17T(d.walks+' 次・'+d.minutes+' 分鐘',d.walks+' · '+d.minutes+' min'))+
   stat('🩺',r17T('健康紀錄','Health records'),r17T(d.health+' 筆',String(d.health)))+stat('⚖️',r17T('體重','Weight'),d.weightFrom===null?r17T('沒有紀錄','No records'):d.weightTo===null?d.weightFrom.toFixed(2)+' kg':d.weightFrom.toFixed(2)+' → '+d.weightTo.toFixed(2)+' kg')+
   stat('💰',r17T('基金存入','Fund deposits'),(d.deposit?'+':'')+formatMoney(d.deposit,d.cur),d.deposit?'r17-pos':'')+stat('🧾',r17T('基金支出','Fund spending'),(d.expense?'−':'')+formatMoney(d.expense,d.cur),d.expense?'r17-neg':'')+'</div>'+
@@ -253,7 +257,7 @@ function r17MoodSheet(month){
  for(let d=1;d<=days;d++){const date=m+'-'+String(d).padStart(2,'0'),list=byDay.get(date);cells.push(list?'<button type="button" class="r17-cal-day has" data-action="r17CalDay" data-id="'+date+'" aria-label="'+esc(date+' '+r17T(list.length+' 篇日記',list.length+' diary entries'))+'"><span>'+d+'</span><b aria-hidden="true">'+emoji(list.at(-1).mood)+'</b></button>':'<span class="r17-cal-day"><span>'+d+'</span></span>')}
  const counts=R17_MOODS.map(([k,e,zh,en])=>[e,r17T(zh,en),[...byDay.values()].flat().filter(r=>r.mood===k).length]);
  if(r17Live.day.slice(0,7)!==m)r17Live.day='';const picked=byDay.get(r17Live.day)||[];
- return r17Modal(r17T('心情月曆','Mood calendar'),'<div class="r17-cal-nav"><button type="button" class="button outline" data-action="r17Moods" data-id="'+r17ShiftMonths(m+'-01',-1).slice(0,7)+'"'+(m<='1990-01'?' disabled':'')+'>← '+esc(r17T('上個月','Previous'))+'</button><strong data-r17-cal-month>'+esc(pet.name+'・'+m)+'</strong><button type="button" class="button outline" data-action="r17Moods" data-id="'+r17ShiftMonths(m+'-01',1).slice(0,7)+'"'+(m>=now?' disabled':'')+'>'+esc(r17T('下個月','Next'))+' →</button></div>'+
+ return r17Modal(r17T('心情月曆','Mood calendar'),'<div class="r17-cal-nav"><button type="button" class="button outline" data-action="r17Moods" data-id="'+r17ShiftMonths(m+'-01',-1).slice(0,7)+'"'+(m<='1990-01'?' disabled':'')+'>← '+esc(r17T('上個月','Previous'))+'</button><strong data-r17-cal-month>'+esc(pet.name+r17Dot()+m)+'</strong><button type="button" class="button outline" data-action="r17Moods" data-id="'+r17ShiftMonths(m+'-01',1).slice(0,7)+'"'+(m>=now?' disabled':'')+'>'+esc(r17T('下個月','Next'))+' →</button></div>'+
   '<div class="r17-cal" data-r17-cal>'+week.map(w=>'<span class="r17-cal-head">'+w+'</span>').join('')+cells.join('')+'</div>'+
   '<p class="caption" data-r17-mood-counts>'+esc(counts.map(c=>c[0]+' '+c[1]+' '+c[2]).join('　'))+'</p>'+
   (picked.length?'<h4 class="r17-h">'+esc(r17Live.day)+'</h4><div class="r17-list" data-r17-day>'+picked.map(r=>'<div class="entry"><div class="entry-emoji">'+emoji(r.mood)+'</div><div class="entry-text"><strong>'+esc([...String(r.note)].slice(0,120).join(''))+'</strong></div><button type="button" class="mini-button" data-action="editDiary" data-id="'+esc(r.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>').join('')+'</div>':'<p class="smallprint">'+esc(r17T('有表情的日子可以點開看當天的日記。表情是那天最後一篇日記選的心情。','Tap a day with a face to read that day’s diary. The face is the mood of that day’s latest entry.'))+'</p>')+r17Back())}
@@ -290,7 +294,7 @@ function r17ContactSave(v){
  if(c)Object.assign(c,next);else d.contacts.push(next);r17Save(d);toast(r17T('已儲存聯絡人','Contact saved'),'success');return r17ContactsSheet()}
 function r17ContactFromProfile(){const pet=r17NeedPet(),clinic=r17ProfileClinic(pet),d=r17Read();if(!clinic)throw Error(r17T('毛孩檔案裡沒有醫院名稱和電話','The pet profile has no clinic name and phone'));if(d.contacts.length>=R17_MAX.contacts)throw Error(r17T('聯絡人已達上限','The contact limit has been reached'));
  if(!d.contacts.some(x=>x.name===clinic.name&&x.phone.replace(/\D/g,'')===clinic.phone.replace(/\D/g,'')))d.contacts.push({id:r17Id(),kind:r17T('動物醫院','Vet clinic'),name:clinic.name,phone:clinic.phone,address:'',note:'',h24:false,star:false});r17Save(d);toast(r17T('已帶入','Added'),'success');return r17ContactsSheet()}
-async function r17ContactsCopyAll(){const list=r17Read().contacts.slice().sort((a,b)=>Number(b.star)-Number(a.star)||a.name.localeCompare(b.name));if(!list.length)return;const text=list.map(c=>(c.star?'⭐ ':'')+c.name+(c.kind?'（'+c.kind+'）':'')+(c.h24?r17T('・24 小時',' · 24 hours'):'')+'\n'+c.phone+(c.address?'\n'+c.address:'')+(c.note?'\n'+c.note:'')).join('\n\n');
+async function r17ContactsCopyAll(){const list=r17Read().contacts.slice().sort((a,b)=>Number(b.star)-Number(a.star)||a.name.localeCompare(b.name));if(!list.length)return;const text=list.map(c=>(c.star?'⭐ ':'')+c.name+(c.kind?r17T('（'+c.kind+'）',' ('+c.kind+')'):'')+(c.h24?r17T('・24 小時',' · 24 hours'):'')+'\n'+c.phone+(c.address?'\n'+c.address:'')+(c.note?'\n'+c.note:'')).join('\n\n');
  try{await navigator.clipboard.writeText(text);toast(r17T('已複製全部聯絡資訊，可以貼給家人','All contacts copied; paste them to your family'),'success')}catch{throw Error(r17T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'))}}
 async function r17ContactCopy(id){const c=r17Read().contacts.find(x=>x.id===id);if(!c?.address)return;try{await navigator.clipboard.writeText(c.address);toast(r17T('已複製地址，可以貼到地圖','Address copied; paste it into a map app'),'success')}catch{throw Error(r17T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'))}}
 function r17ContactDelNow(id){const d=r17Read(),c=d.contacts.find(x=>x.id===id);if(!c||r17Live.confirm!=='contact:'+id)return r17ContactsSheet();d.contacts=d.contacts.filter(x=>x.id!==id);r17Live.confirm='';r17Save(d);toast(r17T('已刪除聯絡人','Contact deleted'),'success');return r17ContactsSheet()}
@@ -449,7 +453,7 @@ r17EpisodeSheet=r20Wrap(r17EpisodeSheet,()=>{
   form.before(r20Html('<p class="caption" data-r20-ep-month>'+esc(r17T('最近 30 天：','Last 30 days: ')+counts.map(([w,n])=>r17T(w+' '+n+' 次',w+' ×'+n)).join(r17T('、',', ')))+'</p>'))}
  const list=host.querySelector('[data-r17-history]');if(list&&all.length)list.after(r20Html('<button type="button" class="button outline wide" data-action="r20EpCopy">📋 '+esc(r17T('複製最近紀錄（給獸醫看）','Copy recent records (for the vet)'))+'</button>'))});
 async function r20EpCopy(){const pet=r17NeedPet(),all=r20Episodes(pet).slice(0,10);if(!all.length)return;
- const text=r17T(pet.name+' 的事件計時紀錄',pet.name+'’s timed episodes')+'\n'+all.map(x=>'・'+x.on+' '+x.what+' '+x.dur+(x.rest?' '+x.rest:'')).join('\n');
+ const text=r17T(pet.name+' 的事件計時紀錄',pet.name+'’s timed episodes')+'\n'+all.map(x=>r17Bullet()+x.on+' '+x.what+' '+x.dur+(x.rest?' '+x.rest:'')).join('\n');
  try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼給獸醫或家人','Copied; paste it to your vet or family'),'success')}catch{throw Error(r17T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically; please select the text yourself'))}}
 
 /* F04 the average length of the cycles the owner closed; dates only, no forecast. */
