@@ -19122,5 +19122,27 @@ function pdForPetMark(){try{if((meta.state?.pets||[]).length<2)return;const shee
  if(t.state==='overdue')html=html.replace(/ · 已到時間(<\/small>)/,esc(pdT(' · 已到時間',' · due now'))+'$1');
  if(t.state==='skipped')html=html.replace(/ · 已略過(<\/small>)/,esc(pdT(' · 已略過',' · skipped'))+'$1');
  return html}}
+/* C200-039..042 (11/30, Boss approved D 看診包／交接卡): both texts say when they were made, so an old copy reads as old;
+   the handoff card adds 【今天】 — each of today's medicine slots and due care as 已記吃藥／已記略過／還沒記錄 (records only,
+   never "given" or "missed"). Nothing is inferred; the owner can still edit the text before sharing. */
+function pdMadeLine(){const d=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ return pdT('製作：'+b11Md(localDate(d))+' '+hm+'（之後的變化不會更新到這份文字）','Made: '+localDate(d)+' '+hm+' (later changes won’t appear in this text)')}
+function pdAddMade(text){const t=String(text);if(/^(製作|Made)：|^Made: /m.test(t))return t;const lines=t.split('\n'),j=lines.findIndex((l,k)=>k>0&&l.trim()==='');
+ if(j<0)return t+'\n'+pdMadeLine();lines.splice(j,0,pdMadeLine());return lines.join('\n')}
+function pdTodayHandoff(){let ts=[];try{ts=todayTasks()}catch{return []}
+ const st=t=>t.state==='done'?(t.id.startsWith('med:')?pdT('已記吃藥','logged as given'):pdT('已完成','done')):t.state==='skipped'?pdT('已記略過','logged as skipped'):pdT('還沒記錄','not logged yet');
+ const rows=ts.filter(t=>t.id.startsWith('med:')||t.id.startsWith('routine:')).sort((a,b)=>String(a.sort).localeCompare(String(b.sort)));
+ const head=pdT('【今天 '+b11Md(localDate())+'】','【Today '+localDate()+'】');
+ if(!rows.length)return [head,pdT('今天沒有排定的用藥或照護。','No medicine or care scheduled today.'),''];
+ return [head,...rows.map(t=>'• '+(t.slot&&/^\d\d:\d\d$/.test(t.slot)?t.slot+' ':'')+t.label+pdT('：',': ')+st(t)),pdT('（依 App 紀錄；請照顧者記下實際時間）','(From the app’s records; ask the carer to note the actual times.)'),'']}
+{const base=tidyHandoffText;tidyHandoffText=function(...a){let t=pdAddMade(base.apply(this,a));if(/^【(今天|Today) /m.test(t))return t;
+ const add=pdTodayHandoff().join('\n'),k=t.search(/^【(獸醫診所|Vet clinic)/m);return k<0?t+'\n\n'+add:t.slice(0,k)+add+'\n'+t.slice(k)}}
+/* vet pack: same fact on the existing 毛孩 line, so the pack stays as short as before */
+{const base=tidyVetText;tidyVetText=function(...a){const t=String(base.apply(this,a));if(/｜製作 \d/.test(t))return t;const d=new Date();
+ return t.replace(/^(毛孩：.*)$/m,'$1｜製作 '+b11Md(localDate(d))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))}}
+/* English skips tidyApply, so add the same lines to the raw text before the line-by-line translation runs. */
+{const base=shareTextModal;shareTextModal=function(title,text,...r){try{if(currentLocale()==='en'&&(title==='照護交接卡'||title==='看診準備包')){if(title==='照護交接卡')text=pdAddMade(text);
+ if(title==='照護交接卡'&&!/^【Today /m.test(text)){const add=pdTodayHandoff().join('\n'),k=text.search(/^【獸醫診所】/m);text=k<0?text+'\n\n'+add:text.slice(0,k)+add+'\n'+text.slice(k)}}}catch{}
+ return base.call(this,title,text,...r)}}
 void 0; /* keep the file's last value a non-function: tests that page.evaluate(app.js) would otherwise call it */
 /* END GENERATED CLAUDE ROUND 30 */
