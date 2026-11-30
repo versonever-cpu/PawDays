@@ -254,6 +254,10 @@ function mcDayLine(pending,late,done,skip){const todo=pending+late,en=currentLoc
  else if(done||skip)parts.push(en?'All done ✅':'都完成了 ✅');
  if(done)parts.push(en?done+' done':'已完成 '+done);if(skip)parts.push(en?skip+' skipped':'略過 '+skip);
  return parts.length?parts.join(' · '):(en?'Nothing due today':'今天沒有待辦')}
+/* C200-128: each living pet's row also says how much of today's 快記 is logged (「快記：今天已記 1／4」), so with several pets
+   you can see who still needs logging without switching. Uses the quick-log rows the owner has not hidden. */
+function mcQlLine(p){try{if(typeof pdQlRows!=='function'||typeof pdQlOpen!=='function')return '';const rows=pdQlRows();if(!rows.length)return '';const n=rows.length-pdQlOpen(p,rows).length;
+ return '<small class="mc-ql">'+esc(n===rows.length?uiCopy('快記：今天都記了 ✅','Quick log: all logged today ✅'):uiCopy('快記：今天已記 '+n+'／'+rows.length,'Quick log: '+n+' of '+rows.length+' today'))+'</small>'}catch{return ''}}
 function mcAllPets(){
  const keep=meta.currentPet,rows=[];
  try{for(const p of meta.state.pets){meta.currentPet=p.id;const t=isMemorialPet(p)?[]:todayTasks();rows.push({p,pending:t.filter(x=>x.state==='pending').length,late:t.filter(x=>x.state==='overdue').length,done:t.filter(x=>x.state==='done').length,skip:t.filter(x=>x.state==='skipped').length})}}
@@ -261,7 +265,7 @@ function mcAllPets(){
  /* C200 audit: living pets first, pets in memory last; skipped doses are counted so a pet with only skipped items does not read "0 done · 0 pending". */
  rows.sort((a,b)=>Number(isMemorialPet(a.p))-Number(isMemorialPet(b.p)));
  return modal(uiCopy('所有毛孩今天','All pets today'),'<div data-mc-all>'+rows.map(({p,pending,late,done,skip})=>'<div class="entry" data-mc-pet="'+esc(p.id)+'"><div class="entry-emoji pet-face">'+petFace(p)+'</div><div class="entry-text"><strong>'+esc(p.name)+'</strong><small>'+
-  esc(isMemorialPet(p)?uiCopy('🌈 紀念模式','🌈 In memory'):mcDayLine(pending,late,done,skip))+'</small></div>'+
+  esc(isMemorialPet(p)?uiCopy('🌈 紀念模式','🌈 In memory'):mcDayLine(pending,late,done,skip))+'</small>'+(isMemorialPet(p)?'':mcQlLine(p))+'</div>'+
   (p.id===keep?'<span class="mc-current">'+esc(uiCopy('目前','Current'))+'</span>':'<button type="button" class="mini-button" data-action="mcSwitch" data-id="'+esc(p.id)+'">'+esc(uiCopy('切換','Switch'))+'</button>')+'</div>').join('')+'</div>');
 }
 
