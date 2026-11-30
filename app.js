@@ -19231,7 +19231,12 @@ function pdShareEnSync(sheet){const st=sheet?._share,box=sheet?.querySelector('#
  const parts=st.parts.map(p=>({...p,lines:p.lines.map(l=>{if(k>=0&&G[k]===l)return V[k++];k=-1;return l})}));if(k<0)return;
  const rest=G.slice(k);if(rest.some(l=>l.trim()&&l!==sheet._c07))return;
  if(sheet._c07&&G.at(-1)===sheet._c07)sheet._c07=V.at(-1);st.parts=parts;st.generated=box.value;st.pdEn=true}
-{const base=enhanceShareSheet;enhanceShareSheet=function(sheet,...a){const r=base.call(this,sheet,...a);try{if(pdIsEn()&&sheet){for(const ms of [0,250])setTimeout(()=>{try{pdShareEnSync(sheet)}catch{}},ms)}}catch{}try{if(pdIsEn()){const c=sheet?.querySelector('[data-share-part=chip]'),l=c?.closest('label');if(l&&/晶片/.test(l.textContent)){l.replaceChildren(c,document.createTextNode(' Include microchip number (sensitive)'))}
+/* C200-086..087: the English vet pack skips the Chinese tidy, so it had no microchip line and no "made" time. Add both to the
+   text before the sections are built and the line translator runs (text node and value together, so the translation still lands). */
+function pdVetEnPrep(sheet){const box=sheet?.querySelector('#care-handoff-text');if(!box||!pdIsEn()||meta.modal!=='看診準備包'||!currentPet())return;
+ let t=box.value;if(/^【看診準備包】/.test(t)===false||/^(製作|Made)[：:]/m.test(t))return;const secs=tidySections(t);tidyChip(secs);t=pdAddMade(tidyJoin(secs));
+ if(t!==box.value){box.textContent=t;box.value=t}}
+{const base=enhanceShareSheet;enhanceShareSheet=function(sheet,...a){try{pdVetEnPrep(sheet)}catch{}const r=base.call(this,sheet,...a);try{if(pdIsEn()&&sheet){for(const ms of [0,250])setTimeout(()=>{try{pdShareEnSync(sheet)}catch{}},ms)}}catch{}try{if(pdIsEn()){const c=sheet?.querySelector('[data-share-part=chip]'),l=c?.closest('label');if(l&&/晶片/.test(l.textContent)){l.replaceChildren(c,document.createTextNode(' Include microchip number (sensitive)'))}
   if(!c&&sheet?.querySelector('#care-handoff-text')?.value.split('\n').some(l=>/^Microchip number[：:]/.test(l))){const fs=sheet.querySelector('.share-options fieldset');if(fs){const lab=document.createElement('label');lab.innerHTML='<input type="checkbox" data-share-part="chip" checked> Include microchip number (sensitive)';fs.append(lab)}}}}catch{}return r}}
 /* C200-069..072: 緊急與走失 — each saved phone number gets a 「撥打」 tel: link (one tap to call the clinic or contact in an emergency),
    and each row its own icon instead of five identical 🆘. Only digits, +, # and * go into the link; the shown text is what was entered. */
