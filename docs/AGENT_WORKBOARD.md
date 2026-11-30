@@ -6,7 +6,7 @@
 
 ## 2026-11-30｜Claude｜C100-20261130 領取（#31）
 
-- **18:xx Claude 領取**：基準 `379470c`。首批 C100-021～030 快記驗收。新增 `tests/c100_quicklog.py`（獨立新檔）。**鎖**：`features/claude-round30.js`、同步進 `app.js` 的 R30 產生區塊、`tests/fixtures/claude_round30_cases.py`（只修本批與 Dot 交接的「即將推出」字樣）。不碰基金、備份、backup.js、英文目錄、CI。
+- **18:xx Claude 領取**：基準 `379470c`。首批 C100-021～030 快記驗收。新增 `tests/c100_quicklog.py`（獨立新檔）。**鎖**：`features/claude-round30.js`、同步進 `app.js` 的 R30 產生區塊、`tests/fixtures/claude_round30_cases.py`、`features/claude-insights.js`＋其同步 `app.js` 產生區塊（只修通用 −1／+1 快捷鍵，站長規則「不要看不懂用途的按鈕」）（只修本批與 Dot 交接的「即將推出」字樣）。不碰基金、備份、backup.js、英文目錄、CI。
 - 阻塞：001～020 缺 R7 私有候選包；081～090 需實體 iPhone；094／095 需雙帳號與免費預覽。詳見 [#31 領取留言](https://github.com/versonever-cpu/PawDays/issues/31#issuecomment-7274858579)。
 
 ## 2026-11-30｜Dot｜上市關卡依賴校正
