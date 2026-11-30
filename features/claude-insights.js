@@ -1371,7 +1371,8 @@ observationBriefLines=function(from=addDays(localDate(),-6),to=localDate()){
    const days=[...new Set(rows.map(r=>r.occurred_on))].sort();
    const known=rows.filter(observationKnown),cnt=spec.count?known.filter(r=>r.event_count!=null&&r.event_count!==''):[];
    out.push('• '+spec.label+'（'+uiCopy(total+' 天中 '+days.length+' 天有記錄',days.length+' of '+total+' days recorded')+(cnt.length?(n=>uiCopy('，共 '+n+' 次',', '+n+(n===1?' time':' times')))(cnt.reduce((s,r)=>s+Number(r.event_count||0),0)):'')+'）');
-   days.forEach(d=>out.push(b20DayLine(kind,rows.filter(r=>r.occurred_on===d))))});
+   /* C200-116: within one day, states read in the order they happened (morning first), as a vet would read them. */
+   days.forEach(d=>out.push(b20DayLine(kind,rows.filter(r=>r.occurred_on===d).reverse())))});
   /* keep the original summary lines that follow the per-item lines (empty items, changed days, notes, footer) */
   base.slice(1).filter(l=>!/^• (食慾|喝水|便便|尿尿|嘔吐|精神)：/.test(l)).forEach(l=>out.push(l));
   return out}catch(e){insightReport(e);return base}};

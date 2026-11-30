@@ -19,7 +19,7 @@ with sync_playwright() as pw:
       p.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()")
       p.evaluate("handleAction('vetSummary')");p.wait_for_timeout(500);t=p.evaluate(TXT)
       head=t.split('\n')[:4]
-      ok(head[2]=='Microchip number: 900000000000001' and head[3].startswith('Made: Nov 30, 2026 7:00 PM'),f'{tag} 086 English chip and made lines {head}')
+      ok(head[2]=='Microchip number: 900000000000001' and head[3].startswith('Made: Nov 30, 7:00 PM'),f'{tag} 086 English chip and made lines {head}')
       ok(not re.search(r'[【】]|製作|晶片',t),f'{tag} 086 nothing left in Chinese structure')
       p.evaluate("document.querySelector('.modal details.share-options').open=true");p.click('.modal [data-share-part=chip]');p.wait_for_timeout(300)
       ok('Microchip number' not in p.evaluate(TXT) and not p.evaluate(WARN),f'{tag} 087 chip option works in the English vet pack')

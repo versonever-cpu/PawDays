@@ -1692,15 +1692,26 @@ function pdGlanceEn(kind){const sheet=document.querySelector('.modal'),p=current
 /* C200-112: the sitter card said "Every day 8:00 AM" while the vet pack and health page say "Every day at 8:00 AM". */
 const PD_SHARE_EN_FIX=[[/[（(]長期[）)]/g,'(ongoing)'],[/\bEvery day (\d{1,2}:\d\d [AP]M)/g,'Every day at $1']];
 function pdShareEnSync(sheet){const st=sheet?._share,box=sheet?.querySelector('#care-handoff-text');if(!st||st.pdEn||!box||!pdIsEn()||box.value===st.generated)return;
- {let v=box.value;for(const [re,to] of PD_SHARE_EN_FIX)v=v.replace(re,to);if(v!==box.value)box.value=v}
+ {let v=box.value;for(const [re,to] of PD_SHARE_EN_FIX)v=v.replace(re,to);if(meta.modal==='看診準備包')v=pdVetEnTidy(v);if(v!==box.value)box.value=v}
  const G=st.generated.split('\n'),V=box.value.split('\n');if(G.length!==V.length)return;let k=0;
  const parts=st.parts.map(p=>({...p,lines:p.lines.map(l=>{if(k>=0&&G[k]===l)return V[k++];k=-1;return l})}));if(k<0)return;
  const rest=G.slice(k);if(rest.some(l=>l.trim()&&l!==sheet._c07))return;
  if(sheet._c07&&G.at(-1)===sheet._c07)sheet._c07=V.at(-1);st.parts=parts;st.generated=box.value;st.pdEn=true}
 /* C200-086..087: the English vet pack skips the Chinese tidy, so it had no microchip line and no "made" time. Add both to the
    text before the sections are built and the line translator runs (text node and value together, so the translation still lands). */
+/* C200-117..119: the English vet pack gets the same tidy as the Chinese one: an empty activity section is one line (and a
+   filled one loses the date-range and "counted by" lines), this year's dates lose ", 2026", and the clinic shared by every
+   health row is named once in the section title instead of on each row. Line counts stay the same after translation. */
+function pdVetEnAct(secs){const s=secs.find(x=>x.head==='【活動統計】');if(!s)return;
+ if(s.body.some(l=>l.includes('這段期間尚無活動紀錄')))tidySet(s,['未記錄（沒有紀錄不代表沒有活動）']);else s.body=s.body.filter(l=>!/^\d{4}-\d\d-\d\d ～ /.test(l)&&!l.startsWith('依活動開始'))}
+function pdVetEnTidy(v){const y=String(new Date().getFullYear());
+ v=v.replace(new RegExp('\\b((?:'+PD_EN_MON.join('|')+') \\d{1,2}), '+y+'(?= \\d)','g'),'$1,').replace(new RegExp('\\b((?:'+PD_EN_MON.join('|')+') \\d{1,2}), '+y+'\\b','g'),'$1');
+ const L=v.split('\n'),h=L.findIndex(l=>/^— Recent health records/.test(l));if(h<0)return v;let e=h+1;while(e<L.length&&L[e].startsWith('• '))e++;
+ const rows=L.slice(h+1,e),last=rows.map(l=>{const m=l.match(/ \| ([^|]+)$/);return m?m[1]:''}),cnt=new Map();last.forEach(x=>x&&cnt.set(x,(cnt.get(x)||0)+1));
+ const main=[...cnt].sort((a,b)=>b[1]-a[1])[0];if(!main||main[1]<2||/\d/.test(main[0]))return v;
+ rows.forEach((l,i)=>{if(last[i]===main[0])L[h+1+i]=l.slice(0,-(' | '+main[0]).length)});L[h]=L[h].replace(/ —$/,' · '+main[0]+' —');return L.join('\n')}
 function pdVetEnPrep(sheet){const box=sheet?.querySelector('#care-handoff-text');if(!box||!pdIsEn()||meta.modal!=='看診準備包'||!currentPet())return;
- let t=box.value;if(/^【看診準備包】/.test(t)===false||/^(製作|Made)[：:]/m.test(t))return;const secs=tidySections(t);tidyChip(secs);t=pdAddMade(tidyJoin(secs));
+ let t=box.value;if(/^【看診準備包】/.test(t)===false||/^(製作|Made)[：:]/m.test(t))return;const secs=tidySections(t);tidyChip(secs);pdVetEnAct(secs);t=pdAddMade(tidyJoin(secs));
  if(t!==box.value){box.textContent=t;box.value=t}}
 {const base=enhanceShareSheet;enhanceShareSheet=function(sheet,...a){try{pdVetEnPrep(sheet)}catch{}const r=base.call(this,sheet,...a);try{if(pdIsEn()&&sheet?.querySelector('#care-handoff-text')&&meta.modal==='看診準備包')pdGlanceEn('vet')}catch{}try{if(pdIsEn()&&sheet){for(const ms of [0,250])setTimeout(()=>{try{pdShareEnSync(sheet)}catch{}},ms)}}catch{}try{if(pdIsEn()){const c=sheet?.querySelector('[data-share-part=chip]'),l=c?.closest('label');if(l&&/晶片/.test(l.textContent)){l.replaceChildren(c,document.createTextNode(' Include microchip number (sensitive)'))}
   if(!c&&sheet?.querySelector('#care-handoff-text')?.value.split('\n').some(l=>/^Microchip number[：:]/.test(l))){const fs=sheet.querySelector('.share-options fieldset');if(fs){const lab=document.createElement('label');lab.innerHTML='<input type="checkbox" data-share-part="chip" checked> Include microchip number (sensitive)';fs.append(lab)}}}}catch{}return r}}
