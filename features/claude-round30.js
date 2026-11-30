@@ -1862,3 +1862,20 @@ function pdShPets(sheet){const kind=PD_SH_KIND[meta.modal],pet=currentPet();if(!
 (()=>{const st=document.createElement('style');st.dataset.pdShPets='';st.textContent='.modal .pd-sh-pets{margin:0 0 12px}'+
  ':root:root .modal .insight-chips:has(>[data-b20-vet=since]){display:grid;grid-template-columns:repeat(auto-fit,minmax(4.6em,1fr));gap:8px}'+
  ':root:root .modal .insight-chips:has(>[data-b20-vet=since])>*{width:auto;min-width:0;margin:0}:root:root .modal .insight-chips:has(>[data-b20-vet=since])>[data-b21-since]{grid-column:1/-1}';document.head.append(st)})();
+/* C200-134: home's 今日待辦 card ends with one quick-log line for the current pet — 「📝 快記：今天已記 1／4」 plus a 「去記」
+   button that opens 記一筆 at 快記. When everything is logged it says so and the button reads 「看看」. Nothing is saved here. */
+function pdHomeQl(){const card=document.querySelector('#screen>.pd-today-card,#screen>.today-tasks');const old=document.querySelector('#screen [data-pd-home-ql]');
+ const pet=currentPet();let ready=true;try{ready=observationsReady()}catch{}
+ if(!card||!pet||isMemorialPet(pet)||!ready||!pdQlRows().length){old?.remove();return}
+ const rows=pdQlRows(),n=rows.length-pdQlOpen(pet,rows).length,all=n===rows.length;
+ const txt=all?pdT('快記：今天都記了 ✅','Quick log: all done today ✅'):pdT('快記：今天已記 '+n+'／'+rows.length,'Quick log: '+n+' of '+rows.length+' today'),btn=all?pdT('看看','View'):pdT('去記','Log');
+ const key=pet.id+'|'+txt+'|'+btn;if(old&&old.parentElement===card&&old.dataset.pdHomeQl===key&&card.lastElementChild===old)return;old?.remove();
+ const w=pdEl('div','pd-home-ql'+(all?' done':''));w.dataset.pdHomeQl=key;const s=pdEl('span','pd-home-ql-t');s.textContent='📝 '+txt;
+ const b=pdEl('button','mini-button pd-home-ql-b');b.type='button';b.dataset.pdAct='homeQl';b.textContent=btn;b.setAttribute('aria-label',btn+pdT('（快記）',' (quick log)'));w.append(s,b);card.append(w)}
+{const base=pdAct;pdAct=async function(a,id){if(a==='homeQl'){pdFabSheet();setTimeout(()=>document.querySelector('.modal [data-pd-ql]')?.scrollIntoView({block:'start'}),60);return}return base.call(this,a,id)}}
+{let q=false;const run=()=>{q=false;try{pdHomeQl()}catch(e){/* home line only */}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+(()=>{const s=document.createElement('style');s.dataset.pdHomeQlCss='';s.textContent=
+ ':root:root .pd-home-ql{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}'+
+ '.pd-home-ql-t{flex:1;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}.pd-home-ql.done .pd-home-ql-t{color:var(--success-ink,var(--green))}'+
+ ':root:root .pd-home-ql-b{flex:none;min-height:44px;min-width:64px;margin:0!important}';document.head.append(s)})();
