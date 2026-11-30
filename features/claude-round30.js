@@ -1749,9 +1749,14 @@ function pdGridTidy(){document.querySelectorAll('#screen .pet-date-grid > div').
    edit the pet. The button now says 「填日期」 and opens the pet profile directly. */
 function pdAnnivNoDate(){const p=currentPet();if(!p)return;document.querySelectorAll('.modal button[data-action=anniversarySettings]').forEach(b=>{const t=b.parentElement.querySelector('.entry-text small')?.textContent;
  if(t!=='尚未填寫日期'&&t!=='No date yet')return;const kind=b.dataset.id;b.dataset.action='editPet';b.dataset.id=p.id;b.dataset.pdAnniv=kind;b.textContent=pdT('✎ 填日期','✎ Add date');b.setAttribute('aria-label',pdT((kind==='birthday'?'生日':'收編日')+'：填日期',(kind==='birthday'?'Birthday':'Gotcha day')+': add date'))})}
+/* C200-111: period captions in Chinese sheets (本週回顧, 健康評估, 活動期間, 疫苗與回診總覽) still read 「2026-11-24 ～ 2026-11-30」 and
+   「最近一次就醫：2026-11-29」; they now read 「11/24 ～ 11/30」 and 「最近一次就醫：11/29（日）」. Text nodes only, so links and
+   buttons inside are untouched; English already shows month names. */
+function pdRangeTidy(){if(pdIsEn())return;document.querySelectorAll('.modal :is(p.caption,caption,label)').forEach(el=>{for(const n of el.childNodes){if(n.nodeType!==3||!/\d{4}-\d\d-\d\d/.test(n.nodeValue))continue;
+ const v=n.nodeValue.replace(/(\d{4}-\d\d-\d\d) ～ (\d{4}-\d\d-\d\d)/g,(_,a,b)=>b11Md(a)+' ～ '+b11Md(b)).replace(/^最近一次就醫：(\d{4}-\d\d-\d\d)$/,(_,d)=>'最近一次就醫：'+pdDay(d));if(v!==n.nodeValue)n.nodeValue=v}})}
 /* C200-096: the English pet list said 「🌈 紀念模式 · Together (4292 days)」 for a pet in memory. */
 function pdPetsEn(){if(!pdIsEn())return;document.querySelectorAll('.modal .pet-meta small').forEach(n=>{const m=n.textContent.match(/^🌈 紀念模式 · (?:Together \((\d[\d,]*) days?\)|相伴 (\d+) 天)$/);if(m){const d=Number((m[1]||m[2]).replace(/,/g,''));n.textContent='🌈 In memory · '+d.toLocaleString('en-US')+(d===1?' day':' days')+' together'}})}
-{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdPetsEn()}catch{}try{pdAnnivNoDate()}catch{}try{pdGridTidy()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}try{pdDateTidy()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdPetsEn()}catch{}try{pdRangeTidy()}catch{}try{pdAnnivNoDate()}catch{}try{pdGridTidy()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}try{pdDateTidy()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 /* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
    stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
    dose toggle as the completed button (same record, same cloud path); nothing new is written. */

@@ -96,7 +96,7 @@ with sync_playwright() as pw:
     ev("close()");page.locator('[data-action=weeklyReview]').click();page.wait_for_function("meta.modal==='本週回顧'")
     d=ev("weeklyReviewData(meta.state.pets[0])")
     assert d['diary']==1 and d['walks']==1 and d['minutes']==30 and d['observations']==2 and d['observationDays']==1 and d['spend']==500 and d['health']==1,d
-    t=sheet();assert '2026-10-30 ～ 2026-11-05' in t and '不代表健康狀態' in t,t
+    t=sheet();assert '10/30 ～ 11/5' in t and '不代表健康狀態' in t,t
     print('ok   vaccine & revisit overview and weekly review counts from fake records')
     # ---- batch 9: card avatar uses the pet photo instead of falling back to the emoji
     def png(rgb):
