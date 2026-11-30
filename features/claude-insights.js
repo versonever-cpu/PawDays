@@ -2381,7 +2381,9 @@ function vetQuestionsSubmit(form){const p=currentPet();if(!p||p.id!==form.datase
  try{if(out.length)localStorage.setItem(vqKey(p),JSON.stringify(out.slice(0,VQ_MAX)));else localStorage.removeItem(vqKey(p))}catch{throw Error(uiCopy('這台裝置無法保存設定','This device cannot save settings'))}
  close();toast(out.length?uiCopy('已保存 '+out.length+' 題，看診準備包會自動帶入','Saved '+out.length+'; they will appear in the vet pack'):uiCopy('已清空想問的事','Questions cleared'),'success');render()}
 function vqAddToShare(sheet){const ta=sheet?.querySelector('#care-handoff-text');if(!ta)return;const list=vqList();if(!list.length)return;const lines=ta.value.split('\n'),h=lines.findIndex(l=>/^【(想問獸醫的問題|Questions for the vet)/.test(l));if(h<0)return;
- const add=list.map(q=>'• '+q).filter(l=>!lines.includes(l));if(add.length){lines.splice(h+1,0,...add);ta.value=lines.join('\n')}}
+ const add=list.map(q=>'• '+q).filter(l=>!lines.includes(l));if(add.length){lines.splice(h+1,0,...add);const t=lines.join('\n');ta.textContent=t;ta.value=t}}
+/* C200-127: the text node changes together with the value; with only .value changed the English line translator saw a
+   mismatch and left the whole English vet pack in Chinese whenever the owner had saved vet questions. */
 /* English mode: the two batch-21 labels also appear in the health check sheet text; translate them there too (found by GPT's 11/10 sweep). */
 function n24SheetEnglish(sheet){if(!isEnglishUI()||!sheet)return;const fix=t=>t.replace(/^(\s*(?:[•·\-]\s*)?)(主人感覺的程度|和進食的關係)(?=\s*(?:[:：]|\(|$))/gm,(m,pre,k)=>pre+B21_EN[k]);const ta=sheet.querySelector('#care-handoff-text');if(ta&&/主人感覺的程度|和進食的關係/.test(ta.value))ta.value=fix(ta.value);
  const w=document.createTreeWalker(sheet,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(/主人感覺的程度|和進食的關係/.test(n.nodeValue))n.nodeValue=fix(n.nodeValue)}
@@ -2473,7 +2475,7 @@ const n24BasePaint=b13Paint;b13Paint=function(root){n24BasePaint(root);try{n24Pa
    Done in wrappers only (enhanceShareSheet / applyShareSelection bodies are untouched): the closing line is lifted out before the
    sections are built and put back after every regeneration. Manual edits still go through the existing keep / regenerate choice. */
 function c07Closing(text){const L=String(text).replace(/\s+$/,'').split('\n'),last=L.at(-1)||'';return L.length>2&&L.at(-2).trim()===''&&last.trim()&&!/^[\s　]*[•·\-【]/.test(last)?last:''}
-function c07Put(sheet){const ta=sheet?.querySelector('#care-handoff-text'),c=sheet?._c07;if(!ta||!c||!ta.value.trim())return;const body=ta.value.replace(/\s+$/,'');if(body.split('\n').at(-1)===c)return;ta.value=body+'\n\n'+c;if(sheet._share)sheet._share.generated=ta.value;try{fitSharePreview(sheet)}catch{}}
+function c07Put(sheet){const ta=sheet?.querySelector('#care-handoff-text'),c=sheet?._c07;if(!ta||!c||!ta.value.trim())return;const body=ta.value.replace(/\s+$/,'');if(body.split('\n').at(-1)===c)return;const t=body+'\n\n'+c;if(ta.textContent===ta.value)ta.textContent=t;ta.value=t;if(sheet._share)sheet._share.generated=ta.value;try{fitSharePreview(sheet)}catch{}}
 const c07BaseEnhance=enhanceShareSheet;enhanceShareSheet=function(sheet,...rest){const ta=sheet?.querySelector('#care-handoff-text'),orig=ta?.value;let lifted=null;
  try{if(ta&&sheet.querySelector('[data-action=shareCareText]')&&!sheet.querySelector('.assessment-table')){const c=c07Closing(orig);if(c){sheet._c07=c;lifted=ta.value=orig.replace(/\s+$/,'').split('\n').slice(0,-1).join('\n').replace(/\s+$/,'')}}}catch(e){insightReport(e)}
  const r=c07BaseEnhance(sheet,...rest);
