@@ -1659,7 +1659,10 @@ function pdTodayHandoff(){let ts=[];try{ts=todayTasks()}catch{return []}
 /* In English the preview is translated line by line after the share sections were built from the Chinese text, so the sections,
    the saved copy and the lifted closing line stayed Chinese: every tick showed 「預覽有手動修改」 and regenerating put Chinese back.
    Once the translation lands, map it back line by line (only when every line lines up; otherwise nothing changes). */
+/* C200-088: words the line translator leaves in Chinese in these cards (the sitter card's medication line ends in 「（長期）」). */
+const PD_SHARE_EN_FIX=[[/[（(]長期[）)]/g,'(ongoing)']];
 function pdShareEnSync(sheet){const st=sheet?._share,box=sheet?.querySelector('#care-handoff-text');if(!st||st.pdEn||!box||!pdIsEn()||box.value===st.generated)return;
+ {let v=box.value;for(const [re,to] of PD_SHARE_EN_FIX)v=v.replace(re,to);if(v!==box.value)box.value=v}
  const G=st.generated.split('\n'),V=box.value.split('\n');if(G.length!==V.length)return;let k=0;
  const parts=st.parts.map(p=>({...p,lines:p.lines.map(l=>{if(k>=0&&G[k]===l)return V[k++];k=-1;return l})}));if(k<0)return;
  const rest=G.slice(k);if(rest.some(l=>l.trim()&&l!==sheet._c07))return;

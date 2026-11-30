@@ -1,4 +1,4 @@
-"""C200 batch 17 (079-082): English share sheets (sitter card, vet pack). The preview is translated after its sections were built,
+"""C200 batch 17 (079-082, 088): English share sheets (sitter card, vet pack). The preview is translated after its sections were built,
 so every tick showed the Chinese 「預覽有手動修改」 warning and regenerating put Chinese text back; and unticking
 「包含晶片號碼」 kept "Microchip number: …". Now sections follow the translation, the chip filter knows the English line and the
 option reads in English. Chinese is unchanged; manual edits still get the keep/regenerate choice. Fake data; Chromium only."""
@@ -26,6 +26,7 @@ with sync_playwright() as pw:
       opn(p,'careHandoff')
       lab=p.evaluate("document.querySelector('.modal [data-share-part=chip]').closest('label').textContent.trim()")
       ok(lab=='Include microchip number (sensitive)',f'{tag} 080 English option label: {lab}')
+      ok('(ongoing)' in p.evaluate(TXT) and '長期' not in p.evaluate(TXT),f'{tag} 088 (長期) shows as (ongoing)')
       tick(p,'[data-share-part=chip]');t=p.evaluate(TXT)
       ok('Microchip number' not in t and not p.evaluate(WARN),f'{tag} 079 English: chip removed, no manual-edit warning')
       ok(not re.search(r'【|毛孩：|製作：',t),f'{tag} 081 regenerated text stays English')
