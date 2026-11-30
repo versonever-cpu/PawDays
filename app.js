@@ -19200,6 +19200,17 @@ function pdTodayHandoff(){let ts=[];try{ts=todayTasks()}catch{return []}
 {const base=shareTextModal;shareTextModal=function(title,text,...r){try{if(currentLocale()==='en'&&(title==='照護交接卡'||title==='看診準備包')){
  if(title==='照護交接卡')text=tidyHandoffText(text);else{const secs=tidySections(text);tidyChip(secs);text=tidyJoin(secs)}}}catch{}
  return base.call(this,title,text,...r)}}
+/* C200-069..072: 緊急與走失 — each saved phone number gets a 「撥打」 tel: link (one tap to call the clinic or contact in an emergency),
+   and each row its own icon instead of five identical 🆘. Only digits, +, # and * go into the link; the shown text is what was entered. */
+const PD_EM_IC={chip:['🪪','id'],clinic:['🏥','hospital'],clinic_phone:['☎️','phone'],contact_name:['💗','heart'],contact_phone:['☎️','phone']};
+function pdTel(v){const d=String(v||'').replace(/[^0-9+#*]/g,'');return d.replace(/\D/g,'').length>=3?d:''}
+function pdEmergencyTidy(){const m=document.querySelector('.modal');const p=currentPet();if(!m||!p)return;const e=p.profile_details?.emergency||{};
+ for(const [k,label] of EMERGENCY_FIELDS){if(!e[k])continue;const lab=uiCopy(label,typeof dataLabel==='function'?dataLabel(label):label);
+  const ent=[...m.querySelectorAll('.entry')].find(x=>{const t=x.querySelector('.entry-text strong')?.textContent.trim();return t===label||t===lab});if(!ent||ent.dataset.pdEm)continue;ent.dataset.pdEm=k;
+  const ic=PD_EM_IC[k],box=ent.querySelector('.entry-emoji');if(ic&&box){const sp=box.querySelector('.pd-ic');if(sp){sp.dataset.ic=ic[1];sp.textContent=ic[0]}else box.textContent=ic[0]}
+  const tel=/phone$/.test(k)&&pdTel(e[k]);if(tel&&!ent.querySelector('a[href^="tel:"]'))ent.insertAdjacentHTML('beforeend','<div class="entry-end"><a class="mini-button pd-tel" href="tel:'+esc(tel)+'" aria-label="'+esc(pdT('撥打'+label+' '+e[k],'Call '+lab+' '+e[k]))+'">'+esc(pdT('撥打','Call'))+'</a></div>')}}
+{const base=emergencySheet;emergencySheet=function(...a){const r=base.apply(this,a);try{pdEmergencyTidy()}catch{}return r}}
+(()=>{const st=document.createElement('style');st.dataset.pdEm='';st.textContent='.pd-tel{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;text-decoration:none;white-space:nowrap}';document.head.append(st)})();
 /* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
    stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
    dose toggle as the completed button (same record, same cloud path); nothing new is written. */
