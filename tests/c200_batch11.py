@@ -12,7 +12,7 @@ with sync_playwright() as pw:
   for dark in (False,True):
     for W in (390,320):
       tag=('dark' if dark else 'light')+f' {W}'
-      b,p,errs=h.boot(pw,dark);p.set_viewport_size({'width':W,'height':844})
+      b,p,errs=h.boot(pw,dark);p.set_viewport_size({'width':W,'height':844});p.evaluate("(()=>{meta.state.health_observations=meta.state.health_observations.filter(o=>o.id!=='o1');saveGuest();render()})()");  # batch 36: start with nothing logged today
       p.click('#pd-fab');p.wait_for_timeout(200)
       ok(p.locator('.modal .pd-ql-all').count()==1,f'{tag} 059 button shown')
       h.layout(p,f'{tag} 059 header with button')
@@ -27,7 +27,7 @@ with sync_playwright() as pw:
       ok(p.locator('.modal .pd-ql-all').count()==0,f'{tag} 059 one open row: no button (just tap the row)')
       h.close(p)
       # 061 only rows not yet logged; a logged "less" stays
-      b.close();b,p,errs2=h.boot(pw,dark);errs+=errs2;p.set_viewport_size({'width':W,'height':844})
+      b.close();b,p,errs2=h.boot(pw,dark);errs+=errs2;p.set_viewport_size({'width':W,'height':844});p.evaluate("(()=>{meta.state.health_observations=meta.state.health_observations.filter(o=>o.id!=='o1');saveGuest();render()})()");  # batch 36: start with nothing logged today
       p.click('#pd-fab');p.wait_for_timeout(200);n0=p.evaluate("meta.state.health_observations.length")
       p.click('.modal [data-pd-id="water:less"]');p.wait_for_timeout(300)
       p.click('.modal [data-pd-act=qlAgo][data-pd-id="30"]');p.click('.modal .pd-ql-all');p.wait_for_timeout(500)
@@ -37,7 +37,7 @@ with sync_playwright() as pw:
       ok(p.evaluate("new Date(meta.state.health_observations.at(-1).occurred_at).getHours()+':'+new Date(meta.state.health_observations.at(-1).occurred_at).getMinutes()")=='18:30',f'{tag} 061 uses the chosen time row')
       h.close(p)
       # 061 a failure mid-way keeps earlier rows and names the rest
-      b.close();b,p,errs2=h.boot(pw,dark);errs+=errs2;p.set_viewport_size({'width':W,'height':844})
+      b.close();b,p,errs2=h.boot(pw,dark);errs+=errs2;p.set_viewport_size({'width':W,'height':844});p.evaluate("(()=>{meta.state.health_observations=meta.state.health_observations.filter(o=>o.id!=='o1');saveGuest();render()})()");  # batch 36: start with nothing logged today
       p.evaluate("(()=>{const base=writeObservation;let n=0;writeObservation=async(...a)=>{if(a[2]==='insert'&&++n===3)throw Error('模擬失敗');return base(...a)}})()")
       p.click('#pd-fab');p.wait_for_timeout(200);n0=p.evaluate("meta.state.health_observations.length")
       p.click('.modal .pd-ql-all');p.wait_for_timeout(500)
@@ -49,7 +49,7 @@ with sync_playwright() as pw:
       h.close(p)
       # 062 English, memorial none
       p.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()")
-      b.close();b,p,errs2=h.boot(pw,dark);errs+=errs2;p.set_viewport_size({'width':W,'height':844})
+      b.close();b,p,errs2=h.boot(pw,dark);errs+=errs2;p.set_viewport_size({'width':W,'height':844});p.evaluate("(()=>{meta.state.health_observations=meta.state.health_observations.filter(o=>o.id!=='o1');saveGuest();render()})()");  # batch 36: start with nothing logged today
       p.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()")
       p.click('#pd-fab');p.wait_for_timeout(200)
       ok(p.inner_text('.modal .pd-ql-all').strip()=='✓ Rest as usual',f'{tag} 062 English label')
