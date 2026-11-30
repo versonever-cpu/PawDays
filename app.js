@@ -9707,6 +9707,21 @@ const eqBasePaint=b13Paint;b13Paint=function(root){eqBasePaint(root);try{eqPaint
  '[data-insight-panel=health] .insight-since>li{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding:10px 6px;border:1px solid var(--line,#e2ddd5);border-radius:12px;min-width:0;word-break:keep-all;overflow-wrap:anywhere}'+
  '[data-insight-panel=health] .insight-since>li:last-child:nth-child(odd){grid-column:1/-1}'+
  '[data-insight-panel=health] .insight-since .since-k{font-size:14px}[data-insight-panel=health] .insight-since strong{font-size:17px}[data-insight-panel=health] .insight-since small{font-size:12px}';document.head.append(s)})();
+/* C200-140: under 「和平常不同的天數」 the vet pack names the latest run of two or more different days in a row per item
+   (「連續和平常不同：便便 11/28–11/30（3 天）」). It only restates the owner's records; no reading of what it means. */
+const C140_CHANGES={appetite:['left','refused'],water:['less','more','none'],stool:['soft','liquid','hard','none'],urine:['less','more','none'],vomit:['happened'],energy:['tired']};
+const c140BaseBrief=observationBriefLines;
+observationBriefLines=function(from=addDays(localDate(),-6),to=localDate()){const lines=c140BaseBrief.call(this,from,to);
+ try{const i=lines.findIndex(l=>/^和平常不同的天數：/.test(l));if(i<0||!observationsReady())return lines;const runs=[];
+  for(const [kind,bad] of Object.entries(C140_CHANGES)){if(!OBSERVATIONS[kind])continue;
+   const days=new Set(observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&observationKnown(r)&&bad.includes(r.status)).map(r=>r.occurred_on));
+   let best=null;for(let d=to;d>=from;d=addDays(d,-1)){if(!days.has(d))continue;let s=d,n=1;while(days.has(addDays(s,-1))&&addDays(s,-1)>=from){s=addDays(s,-1);n++}if(n>=2){best=[s,d,n];break}d=s}
+   if(best)runs.push([OBSERVATIONS[kind].label,kind,...best])}
+  if(runs.length)lines.splice(i+1,0,uiCopy('連續和平常不同：'+runs.map(([l,,s,e,n])=>l+' '+shortMd(s)+'–'+shortMd(e)+'（'+n+' 天）').join('、'),
+   'Different from usual, days in a row: '+runs.map(([,k,s,e,n])=>(C140_EN[k]||k)+' '+c140EnRange(s,e)+' ('+n+' days)').join(', ')))}catch(e){/* the brief stays as it was */}
+ return lines};
+function c140EnRange(s,e){const f=d=>typeof pdMdL==='function'?pdMdL(d):d;return s.slice(0,7)===e.slice(0,7)?f(s)+'–'+Number(e.slice(8)):f(s)+'–'+f(e)}
+const C140_EN={appetite:'Appetite',water:'Drinking',stool:'Poop',urine:'Pee',vomit:'Vomiting',energy:'Energy'};
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;
