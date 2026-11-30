@@ -4,6 +4,11 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-11-30｜Claude｜C100-20261130 領取（#31）
+
+- **18:xx Claude 領取**：基準 `379470c`。首批 C100-021～030 快記驗收。新增 `tests/c100_quicklog.py`（獨立新檔）。**鎖**：`features/claude-round30.js`、同步進 `app.js` 的 R30 產生區塊、`tests/fixtures/claude_round30_cases.py`（只修本批與 Dot 交接的「即將推出」字樣）。不碰基金、備份、backup.js、英文目錄、CI。
+- 阻塞：001～020 缺 R7 私有候選包；081～090 需實體 iPhone；094／095 需雙帳號與免費預覽。詳見 [#31 領取留言](https://github.com/versonever-cpu/PawDays/issues/31#issuecomment-7274858579)。
+
 ## 2026-11-30｜Dot｜上市關卡依賴校正
 
 - **DOT-RV-20261130-02｜已驗證、已解鎖**：基準 `d371293`；提交 [`7bb5306`](https://github.com/versonever-cpu/PawDays/commit/7bb5306cb61cc224e13f27434450ff2aaea0f943)。發現 `PD-23-10.dependencies` 只連到 173 項；補回既有的 `PD-03-08`、`PD-11-08`、`PD-15-08`，不改功能範圍、狀態或程式。遠端讀回逐字一致：177 個固定 ID、216 條依賴、無未知 ID 或循環，發行關卡完整覆蓋其餘 176 項。未跑瀏覽器、未觸發 CI、未部署。Dot 一次性驗收續接：2026-11-30 07:41 台灣時間；只在零額外費用且不撞檔時接續，不重跑本批。其他 AI 即時用量／Business 續訂未獨立核實。
