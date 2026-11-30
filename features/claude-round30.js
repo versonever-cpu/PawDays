@@ -1694,7 +1694,12 @@ function pdMemHealth(){const s=document.getElementById('screen'),p=currentPet();
  const cr=s.querySelector('section.care-routines');if(cr&&!cr.hidden&&cr.querySelector('.empty [data-action=addRoutine]')){cr.hidden=true;cr.dataset.pdMem='hidden'}
  s.querySelectorAll('button[data-action=dailyReminder]:not([hidden])').forEach(b=>{b.hidden=true;b.dataset.pdMem='hidden'});
  const em=s.querySelector('.empty [data-action=emptyAdd][data-id=addMedication]')?.closest('.empty');if(em&&!s.querySelector('[data-pd-mem-med]')){const n=document.createElement('p');n.className='caption';n.dataset.pdMemMed='';n.textContent=pdT('沒有用藥紀錄。','No medication records.');em.replaceWith(n)}}
-{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+/* C200-089: the home 今日待辦 line 「1 項待完成 · 1 項已到時間」 read like two items when it was one; it now says
+   「1 項待完成（已到時間）」, 「3 項待完成（其中 1 項已到時間）」 / "1 to do (due now)", "3 to do (1 due now)". */
+function pdProgLine(){for(const c of document.querySelectorAll('#screen .today-tasks progress + p.caption')){const t=c.textContent;let m=t.match(/^(\d+) 項待完成 · (\d+) 項已到時間$/);
+  if(m&&!pdIsEn()){c.textContent=m[1]+' 項待完成（'+(m[1]===m[2]?(m[1]==='1'?'':'都'):'其中 '+m[2]+' 項')+'已到時間）';continue}
+  m=t.match(/^(\d+) to do · (\d+) due now$/);if(m)c.textContent=m[1]+' to do ('+(m[1]===m[2]?(m[1]==='1'?'':'all '):m[2]+' ')+'due now)'}}
+{let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdProgLine()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 /* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
    stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
    dose toggle as the completed button (same record, same cloud path); nothing new is written. */
