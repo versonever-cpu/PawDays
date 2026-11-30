@@ -179,7 +179,7 @@ with tempfile.TemporaryDirectory() as td:
             # English interface.
             cjk=re.compile(r'[㐀-鿿]')
             page.evaluate("close()");page.evaluate("handleAction('language')");M.locator('input[name=locale_id][value=en]').check(force=True);submit('locale');page.wait_for_function("isEnglishUI()");page.evaluate("close()")
-            tool('r17Breath');ok(txt('[data-r17-breath-stats]').startswith(f'Last 3 counts ({plus(-5)} to {today}): lowest 20'),'English F01')
+            tool('r17Breath');ok(txt('[data-r17-breath-stats]').startswith(f'Last 3 counts ({state("pdMdL(addDays(localDate(),-5))")} to {state("pdMdL(localDate())")}): lowest 20'),'English F01')
             tool('r17Episode');e=txt('[data-r20-ep-month]');ok(e.startswith('Last 30 days: 咳嗽 ×2'),'English F02 keeps the owner’s Chinese choice: '+e);ok('Copy recent records' in txt('[data-action=r20EpCopy]'),'English F03')
             tool('r17Heat');ok(txt('[data-r20-heat-avg]').startswith('Your 2 recorded cycles lasted 5 days on average'),'English F04')
             tool('r17Hold');F('r17Hold','total').fill('64.5');F('r17Hold','self').fill('60');ok(txt('[data-r20-hold-diff]')==f'Compared with the last 4.30 kg ({today}): 0.20 kg more','English F05')
