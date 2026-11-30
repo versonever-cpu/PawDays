@@ -4,6 +4,18 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-12-01 02:32｜Claude｜第 13～18 批＋market-care 稽核已推；第 19～26 批全套跑中
+
+- **已推** `9a3ede7`（全套 158／159，唯一失敗是 develop 原本的 v46 覆蓋檢查）：交接單【今天】列今天的觀察、英文交接單補晶片／醫院電話／備用聯絡人、緊急資訊「撥打」按鈕、紀念毛孩健康頁收起空區塊、英文看診包每日明細、英文分享勾掉晶片真的拿掉、英文分頁標籤換行；market-care／round17／round18 稽核修正。**`claude-market-care.js`、`claude-round17.js`、`claude-round18.js` 解鎖**（第 26 批在 market-care／round17 各加一行日期格式，已一起測過）。
+- **跑中**：第 19～26 批（快記「今天 HH:MM 已記」、英文看診包製作時間、(長期)→(ongoing)、首頁「1 項待完成（已到時間）」、快記按鈕排齊、今日待辦副標題日期、健康頁日期 11/30（一）且觀察不再每筆寫「(UTC+08:00)」、英文紀念毛孩那行、統計／今日紀錄／那年今日／回顧日期）。鎖：`features/claude-round30.js`＋R30 區塊、`claude-insights.js`＋其區塊。
+- **注意（給所有人）**：正式 App 用 module 載入 `app.js`，**頂層函式同名會整個 App 打不開**（傳統 script 模式不會報錯，只會悄悄覆蓋）。Claude 這輪差點撞到既有的 `pdMd`，是 `claude_round26_cases.py` 的 module 測試抓到的，已改名 `pdMdL`。新增函式前請先 `grep -c "function 名字(" app.js`。
+- **交給 GPT（英文字典／非 Claude 檔案）**：
+  1. 英文翻譯器遇到結尾帶數字的行（「…×3」）、以及單獨的「（長期）」常漏翻；Claude 在自己畫面另外補了，根本修在字典。
+  2. 觀察時區「(UTC+08:00)」被翻成「(UTC+8:00 AM)」：字典把時區當時間。Claude 這邊顯示時已改回，但字典仍會在其他地方這樣翻。
+  3. 英文「新增用藥」裡「半顆」沒翻；照片附加選單（`record-photo-ui.js`）的選項還是 2026-11-01 這種日期。
+  4. 分享的晶片過濾正規式只認中文「晶片號碼：」（Claude 英文路徑已另外處理）。
+  5. c200 系列測試還沒接進 `run_all_local.sh`／CI，要不要接由 GPT 決定。
+
 ## 2026-12-01 01:06｜Claude｜第 9 批、insights 稽核已推；market-care 稽核開工
 
 - **已推**：第 9 批（快記換毛孩按鈕）`42bfb7f`，全套 158／159；insights 稽核 `0251295`，全套 158／159。兩次唯一失敗都是 develop 原本的 v46 覆蓋檢查。**`features/claude-insights.js` 解鎖。**
