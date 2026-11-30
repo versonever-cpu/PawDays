@@ -679,7 +679,7 @@ with sync_playwright() as pw:
         # pricing (owner 11/28): Free / Subscription, no lifetime plan, nothing for sale yet
         p.evaluate(CLR+";handleAction('premium')");p.wait_for_timeout(300)
         pr=p.evaluate("document.querySelector('.modal')?.innerText||''")
-        ok('免費版' in pr and '訂閱版（月費／年費）' in pr and '尚未開放付費' in pr and '終身' not in pr and '490' not in pr,f'{W}: plan sheet says 免費版／訂閱版 with no lifetime price')
+        ok('免費版' in pr and '訂閱版（月費／年費）' in pr and '未開放付費' in pr and '終身' not in pr and '490' not in pr,f'{W}: plan sheet says 免費版／訂閱版 with no lifetime price')
         # 訂閱前端 (owner 11/28): 我的方案 sheet, 邀請好友, archived pet is view-only; billing switch off, nothing for sale
         pl=p.evaluate("(()=>{const m=document.querySelector('.modal');return {now:m.querySelector('[data-pd-plan-now]')?.innerText||'',rows:[...m.querySelectorAll('[data-pd-plan-table] tbody tr')].map(r=>r.innerText.replace(/\\s+/g,' ')),soon:!!m.querySelector('[data-pd-plan-soon]'),rules:m.querySelectorAll('[data-pd-plan-rules] li').length,w:document.documentElement.scrollWidth,bill:PD_BILLING_ON,ent:pdEntitlement()}})()")
         ok('免費版' in pl['now'] and pl['soon'] and pl['rules']==8 and not pl['bill'] and pl['ent']['plan']=='free' and pl['ent']['petLimit']==2 and pl['w']<=W,f'{W}: 我的方案 shows 免費版, the coming-soon note and 8 downgrade rules {pl["now"]} {pl["rules"]}')

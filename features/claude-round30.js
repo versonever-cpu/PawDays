@@ -1104,7 +1104,7 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
   row(pdT('家人共享','Family sharing'),pdT('1 位・試用 14 天','1 person, 14-day trial'),pdT('每隻最多 '+PD_PLAN.paid.family+' 位','Up to '+PD_PLAN.paid.family+' per pet'))+
   row(pdT('推播提醒','Push reminders'),'—','✓')+
   row(pdT('每日紀錄・走失卡・匯出','Daily records, lost-pet card, export'),'✓','✓')+'</tbody></table>';
- const soon='<p class="pd-plan-soon" data-pd-plan-soon>'+esc(pdT('訂閱版即將推出，尚未開放付費。','Subscription is coming soon; payment isn’t open yet.'))+'</p>'+
+ const soon='<p class="pd-plan-soon" data-pd-plan-soon>'+esc(pdT('訂閱版規劃中，目前未開放付費。','Subscription plans are in development. Payments are currently unavailable.'))+'</p>'+
   '<p class="pd-plan-price" data-pd-plan-price><strong>'+esc(pdT('月費 NT$'+PD_PLAN.price.month+'／年費 NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'（年繳約省 10%）','Monthly NT$'+PD_PLAN.price.month+' / Yearly NT$'+PD_PLAN.price.year.toLocaleString('en-US')+' (about 10% off yearly)'))+'</strong><span>'+esc(pdT('第一次訂閱多送 1 個月','First subscription: 1 extra month free'))+'</span></p>';
  const trial='<p class="smallprint">'+esc(pdT('免費試用 '+PD_PLAN.trialDays+' 天：一般試用或好友邀請二選一，每個 Email 一次，到期不自動續訂。','Free '+PD_PLAN.trialDays+'-day trial: regular or friend invite, one or the other, once per email; no auto-renew.'))+'</p>';
  const archived=arch.length?'<h4 class="pd-plan-h" data-pd-plan-archived>'+esc(pdT('已封存的毛孩','Archived pets'))+'</h4>'+arch.map(p=>'<div class="pd-plan-pet"><span>'+esc(p.name||'')+'</span><span class="pd-badge">'+esc(pdT('只能看','View only'))+'</span></div>').join('')+

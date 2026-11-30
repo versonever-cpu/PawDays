@@ -89,7 +89,7 @@ with sync_playwright() as pw:
     plan = page.locator('.modal').filter(has=page.locator('[data-pd-plan-table]'))
     assert plan.get_by_text('NT$120/mo · NT$1,290/yr', exact=True).is_visible()
     assert plan.get_by_role('cell', name='Up to 5 per pet', exact=True).is_visible()
-    assert 'payment isn’t open yet' in plan.locator('[data-pd-plan-soon]').inner_text()
+    assert 'Payments are currently unavailable' in plan.locator('[data-pd-plan-soon]').inner_text()
     assert not re.search(r'lifetime|one.time purchase|founding member', plan.inner_text(), re.I)
     no_chinese('My plan')
     assert ev('JSON.stringify(meta.state)')==before

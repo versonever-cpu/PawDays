@@ -860,8 +860,8 @@ function b15Enhance(root){
    const numeric=input.type==='number'||['numeric','decimal'].includes(input.inputMode);if(!numeric)continue;
    let box=null;
    if(money&&input.name===money)box=b15MoneyBox(input);
-   else if(B15_SETS[input.name]){const vals=B15_SETS[input.name].filter(n=>b15Within(input,n));if(vals.length)box=b15Box(input,vals.map(n=>insightChip(String(n),uiCopy('設為 '+n,'Set to '+n),'quickSet',String(n))))}
-   else{const steps=B15_STEPS[input.name]||[1],br=document.createElement('span');br.className='quick-break';br.setAttribute('aria-hidden','true');box=b15Box(input,[...steps.slice().reverse().map(n=>insightChip('−'+n,uiCopy('減 '+n,'Minus '+n),'quickStep',String(-n))),...(steps.length>1?[br]:[]),...steps.map(n=>insightChip('+'+n,uiCopy('加 '+n,'Plus '+n),'quickStep',String(n)))])}
+   else if(B15_SETS[input.name]||/^cnt_/.test(input.name)){const vals=(B15_SETS[input.name]||B15_SETS.event_count).filter(n=>b15Within(input,n));if(vals.length)box=b15Box(input,vals.map(n=>insightChip(String(n),uiCopy('設為 '+n,'Set to '+n),'quickSet',String(n))))}
+   else if(B15_STEPS[input.name]){/* C100-021: no generic −1／+1 — the owner rule bans steppers whose purpose is unclear; only fields with real steps (weight) keep them */const steps=B15_STEPS[input.name],br=document.createElement('span');br.className='quick-break';br.setAttribute('aria-hidden','true');box=b15Box(input,[...steps.slice().reverse().map(n=>insightChip('−'+n,uiCopy('減 '+n,'Minus '+n),'quickStep',String(-n))),...(steps.length>1?[br]:[]),...steps.map(n=>insightChip('+'+n,uiCopy('加 '+n,'Plus '+n),'quickStep',String(n)))])}
    if(box)input.after(box);
   }
  })}
