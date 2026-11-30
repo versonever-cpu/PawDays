@@ -1620,20 +1620,34 @@ function pdMadeLine(){const d=new Date(),hm=String(d.getHours()).padStart(2,'0')
  return pdT('製作：'+b11Md(localDate(d))+' '+hm+'（之後的變化不會更新到這份文字）','Made: '+localDate(d)+' '+hm+' (later changes won’t appear in this text)')}
 function pdAddMade(text){const t=String(text);if(/^(製作|Made)：|^Made: /m.test(t))return t;const lines=t.split('\n'),j=lines.findIndex((l,k)=>k>0&&l.trim()==='');
  if(j<0)return t+'\n'+pdMadeLine();lines.splice(j,0,pdMadeLine());return lines.join('\n')}
+/* C200-065..067: 【今天】 also lists today's daily observations (time, item, status, oldest first, at most 8),
+   so a sitter sees e.g. "19:00 便便：偏軟" without opening the app. Only what was recorded; nothing is judged. */
+function pdHm12(hm){if(!pdIsEn())return hm;const [H,M]=hm.split(':').map(Number);return ((H%12)||12)+':'+String(M).padStart(2,'0')+(H<12?' AM':' PM')}/* English times read 8:00 AM, like the rest of the English card */
+function pdObsHandoff(){const pet=currentPet();let rows=[];try{rows=observationRows('',pet,localDate()).filter(observationKnown)}catch{return []}
+ if(!rows.length)return [];const en=pdIsEn(),tr=x=>en&&typeof dataLabel==='function'?dataLabel(x):x;
+ const line=o=>{const d=new Date(o.occurred_at),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),O=OBSERVATIONS[o.kind]||{};
+  const q=PD_QL.find(r=>r.kind===o.kind&&(o.kind!=='appetite'||r.food===o.food_type)),name=q?pdT(q.zh,q.en):tr(O.label||o.kind)+(o.food_type?pdT('（'+o.food_type+'）',' ('+tr(o.food_type)+')'):'');
+  const st=q?.ch.find(([k])=>k===o.status),stl=st?pdT(st[1],st[2]):tr((O.choices||[]).find(([k])=>k===o.status)?.[1]||o.status);
+  return '• '+pdHm12(hm)+' '+name+pdT('：',': ')+stl+(Number(o.event_count)>1?pdT(' '+o.event_count+' 次',' ×'+o.event_count):'')};
+ const list=rows.slice().reverse(),more=list.length-8;
+ return [pdT('今天的觀察：','Observations today:'),...list.slice(0,8).map(line),...(more>0?[pdT('（還有 '+more+' 筆，見 App）','('+more+' more in the app)')]:[])]}
 function pdTodayHandoff(){let ts=[];try{ts=todayTasks()}catch{return []}
  const st=t=>t.state==='done'?(t.id.startsWith('med:')?pdT('已記吃藥','logged as given'):pdT('已完成','done')):t.state==='skipped'?pdT('已記略過','logged as skipped'):pdT('還沒記錄','not logged yet');
  const rows=ts.filter(t=>t.id.startsWith('med:')||t.id.startsWith('routine:')).sort((a,b)=>String(a.sort).localeCompare(String(b.sort)));
  const head=pdT('【今天 '+b11Md(localDate())+'】','【Today '+localDate()+'】');
- if(!rows.length)return [head,pdT('今天沒有排定的用藥或照護。','No medicine or care scheduled today.'),''];
- return [head,...rows.map(t=>'• '+(t.slot&&/^\d\d:\d\d$/.test(t.slot)?t.slot+' ':'')+t.label+pdT('：',': ')+st(t)),pdT('（依 App 紀錄；請照顧者記下實際時間）','(From the app’s records; ask the carer to note the actual times.)'),'']}
+ const obs=pdObsHandoff();
+ if(!rows.length)return [head,pdT('今天沒有排定的用藥或照護。','No medicine or care scheduled today.'),...obs,''];
+ return [head,...rows.map(t=>'• '+(t.slot&&/^\d\d:\d\d$/.test(t.slot)?pdHm12(t.slot)+' ':'')+t.label+pdT('：',': ')+st(t)),...obs,pdT('（依 App 紀錄；請照顧者記下實際時間）','(From the app’s records; ask the carer to note the actual times.)'),'']}
 {const base=tidyHandoffText;tidyHandoffText=function(...a){let t=pdAddMade(base.apply(this,a));if(/^【(今天|Today) /m.test(t))return t;
  const add=pdTodayHandoff().join('\n'),k=t.search(/^【(獸醫診所|Vet clinic)/m);return k<0?t+'\n\n'+add:t.slice(0,k)+add+'\n'+t.slice(k)}}
 /* vet pack: same fact on the existing 毛孩 line, so the pack stays as short as before */
 {const base=tidyVetText;tidyVetText=function(...a){const t=String(base.apply(this,a));if(/｜製作 \d/.test(t))return t;const d=new Date();
  return t.replace(/^(毛孩：.*)$/m,'$1｜製作 '+b11Md(localDate(d))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))}}
 /* English skips tidyApply, so add the same lines to the raw text before the line-by-line translation runs. */
-{const base=shareTextModal;shareTextModal=function(title,text,...r){try{if(currentLocale()==='en'&&(title==='照護交接卡'||title==='看診準備包')){if(title==='照護交接卡')text=pdAddMade(text);
- if(title==='照護交接卡'&&!/^【Today /m.test(text)){const add=pdTodayHandoff().join('\n'),k=text.search(/^【獸醫診所】/m);text=k<0?text+'\n\n'+add:text.slice(0,k)+add+'\n'+text.slice(k)}}}catch{}
+/* C200-068: English also gets the emergency-info lines the Chinese tidy adds (chip number, clinic phone, backup contact);
+   before, the English sitter card and vet pack left them out. */
+{const base=shareTextModal;shareTextModal=function(title,text,...r){try{if(currentLocale()==='en'&&(title==='照護交接卡'||title==='看診準備包')){
+ if(title==='照護交接卡')text=tidyHandoffText(text);else{const secs=tidySections(text);tidyChip(secs);text=tidyJoin(secs)}}}catch{}
  return base.call(this,title,text,...r)}}
 /* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
    stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
