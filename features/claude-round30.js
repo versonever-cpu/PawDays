@@ -1518,7 +1518,10 @@ const PD_QL=[{key:'water',kind:'water',ic:'💧',zh:'喝水',en:'Water',ch:[['us
  {key:'dry',kind:'appetite',food:'乾糧',ic:'🥣',zh:'乾糧',en:'Dry food',ch:[['finished','吃完','Finished'],['left','剩一些','Some left'],['refused','沒吃','Didn’t eat']]},
  {key:'stool',kind:'stool',ic:'💩',zh:'便便',en:'Poop',ch:[['formed','成形','Formed'],['soft','偏軟','Soft'],['liquid','水狀','Watery'],['hard','偏硬','Hard']]},
  {key:'urine',kind:'urine',ic:'🐾',zh:'尿尿',en:'Pee',ch:[['usual','正常','Usual'],['less','少','Less'],['more','多','More']]}];
-const pdQlDone={};
+const pdQlDone={},pdQlPend={};
+function pdQlRetryErr(e){const m=String(e?.message||e);if(/重試|retry/i.test(m))return Error(m);return Error(m+pdT('（再點同一個狀態會重試同一筆，不會重複）',' (Tap the same choice again to retry the same entry; it won’t be duplicated.)'))}
+function pdQlLabel(r,st){return r.ch.find(([k])=>k===st)?.[pdIsEn()?2:1]||st}
+function pdQlMark(pk,c,row,day){const x={mode:c.mode,owner:c.owner,petId:c.petId,id:c.id,kind:c.kind,original:{...row},status:c.status,day:day||row?.occurred_on||localDate()};pdQlDone[pk]=x;meta.observationUndo={...x,batch:[x]}}
 function pdQlRows(){let hidden=[];try{hidden=trackerPrefs().hidden||[]}catch{}return PD_QL.filter(r=>!hidden.includes(r.kind))}
 function pdQlLast(r,pet){const x=observationRows(r.kind,pet).find(o=>observationKnown(o)&&(r.kind!=='appetite'||o.food_type===r.food));if(!x)return pdT('還沒有紀錄','No entry yet');
  const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status);return pdT('上次：','Last: ')+(r.ch.find(([k])=>k===x.status)?.[pdIsEn()?2:1]||c?.[1]||x.status)+'・'+pdAgo(x.occurred_at)}
@@ -1534,11 +1537,20 @@ async function pdQlSave(id){const [key,status]=String(id).split(':'),r=pdQlRows(
  if(!r||!r.ch.some(([k])=>k===status))throw Error(pdT('快記項目不正確','Unknown quick log item'));
  if(!pet||!box||box.dataset.pdQlPet!==pet.id)throw Error(pdT('毛孩已切換，這筆沒有記；請重新打開「記一筆」','The pet changed, so nothing was logged. Open “Log something” again.'));
  if(isMemorialPet(pet))throw Error(pdT('紀念模式不記新的日常觀察','Memorial pets don’t take new daily entries'));
- const d=new Date(),c={mode:meta.mode,owner:meta.user?.id||null,petId:pet.id,id:uuid(),original:null,kind:r.kind};
- const v=validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:null,unit:null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',note:'',revision:1});
+ /* C200-043: an unconfirmed cloud save keeps its ID and values; the next tap replays them exactly (no duplicate row).
+    A different status first reloads and checks whether the earlier tap landed. */
+ const pk=pet.id+':'+key,landed=id=>observationRows(r.kind,pet).find(o=>o.id===id);let pend=pdQlPend[pk];if(pend&&(pend.mode!==meta.mode||pend.owner!==(meta.user?.id||null))){delete pdQlPend[pk];pend=null}
+ if(pend&&pend.status!==status){if(meta.mode==='cloud'){try{await loadCloud()}catch{}}
+  const row=landed(pend.id);if(row){pdQlMark(pk,pend,row);pdQlRefresh();throw Error(pdT('剛才那筆「'+pdQlLabel(r,pend.status)+'」已經存好了；要改請先按復原','Your earlier “'+pdQlLabel(r,pend.status)+'” was saved. Undo it first to change it'))}
+  delete pdQlPend[pk];pend=null}
+ const d=pend?new Date(pend.v.occurred_at):new Date(),c={mode:meta.mode,owner:meta.user?.id||null,petId:pet.id,id:pend?pend.id:uuid(),original:null,kind:r.kind};
+ const v=pend?pend.v:validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:null,unit:null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',note:'',revision:1});
  box.querySelectorAll('[data-pd-act=ql]').forEach(b=>b.disabled=true);
- try{const row=await writeObservation(c,v,'insert');c.original={...row}}finally{box.querySelectorAll('[data-pd-act=ql]').forEach(b=>b.disabled=false)}
- pdQlDone[pet.id+':'+key]={...c,status,day:localDate(d)};meta.observationUndo={...c,batch:[c]};
+ try{const row=await writeObservation(c,v,'insert');c.original={...row};delete pdQlPend[pk]}
+ catch(e){pdQlPend[pk]={id:c.id,v,status,mode:c.mode,owner:c.owner};
+  if(c.mode==='cloud'){try{await loadCloud()}catch{}const row=landed(c.id);if(row){delete pdQlPend[pk];c.original={...row}}else throw pdQlRetryErr(e)}else throw pdQlRetryErr(e)}
+ finally{box.querySelectorAll('[data-pd-act=ql]').forEach(b=>b.disabled=false)}
+ pdQlMark(pk,{...c,status},c.original,localDate(d));
  if(c.mode==='cloud'){try{await loadCloud()}catch{}}
  const label=pdT(r.zh,r.en)+' '+(r.ch.find(([k])=>k===status)?.[pdIsEn()?2:1]||'');
  const who=(meta.state.pets||[]).length>=2?pet.name:'';render();pdQlRefresh();toast(pdT('已記'+(who?'給 '+who:'')+'：'+label,'Logged'+(who?' for '+who:'')+': '+label),'success')}
