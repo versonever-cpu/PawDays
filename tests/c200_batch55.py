@@ -1,6 +1,7 @@
 """C200 batch 55 (R7 補測「健康｜全部」): the 體重趨勢 range 7 天／30 天／全部 with 0, 1 and 5 weights (spanning 70 days), zh/en at
 390/320: the pressed state follows the tap, 全部 shows every weight while 30 天 hides the older ones, nothing is blank or clipped,
-no page errors. Verification only (no code change). Fake data only; Chromium only."""
+no page errors. Also 「健康｜記第一筆體重」: tap it with no weights, type 5.2 kg, save → the card shows 5.2 and the empty
+note is gone. Verification only (no code change). Fake data only; Chromium only."""
 import sys,types,pathlib,re
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1]
@@ -30,6 +31,16 @@ with sync_playwright() as pw:
             if lab=='30':ok(not has_old,f'{L} {w} 30 天 leaves out the 9/21 weight')
           g=p.evaluate(GAPS.replace("document.querySelector('.modal')||",''));ok(not g,f'{L} {w} n={n} {lab} no stuck controls {g[:3]}')
         h.layout(p,f'{L} {w} weight n={n}')
+    for w in (390,320):
+      p.set_viewport_size({'width':w,'height':844});p.evaluate(SETW,[]);p.evaluate("meta.tab='health';render()");p.wait_for_timeout(300)
+      first='Record the first weight' if en else '記第一筆體重'
+      p.click(f'#screen .weight-trend button:has-text("{first}")');p.wait_for_timeout(400)
+      ok(p.evaluate("meta.modal")==('快速記體重') or p.evaluate("!!document.querySelector('.modal [name=weight_value]')"),f'{L} {w} first weight opens the weight form')
+      h.layout(p,f'{L} {w} first weight form')
+      p.fill('.modal [name=weight_value]','5.2');p.click('.modal button[type=submit]');p.wait_for_timeout(600)
+      pr,txt,hgt=p.evaluate(CARD)
+      ok('5.2' in txt and first not in txt,f'{L} {w} after saving the card shows 5.2 and the empty note is gone')
+      ok(p.evaluate("meta.state.health_records.filter(r=>r.pet_id===currentPet().id&&Number(r.weight_kg)===5.2).length")==1,f'{L} {w} exactly one 5.2 kg record saved')
     ok(not errs,f'{L} no page errors {errs[:2]}')
     b.close()
 print('C200 batch 55:',('FAIL '+str(len(h.fails))) if h.fails else 'PASS')
