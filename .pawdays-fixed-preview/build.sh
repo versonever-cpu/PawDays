@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+test "${CONTEXT:-}" = deploy-preview
+test "${HEAD:-}" = review/pawdays-unified
+rm -rf dist
+mkdir -p dist/icons
+for f in app.js backup.js index.html manifest.webmanifest style.css sw.js; do cp "$f" dist/; done
+for f in apple-touch-icon.png icon-192.png icon-512.png; do cp "icons/$f" dist/icons/; done
+for f in config.js _headers preview-build.json robots.txt; do cp ".pawdays-fixed-preview/$f" dist/; done
+for f in app.js.patch index.html.patch style.css.patch; do
+ git apply --check --directory=dist ".pawdays-fixed-preview/$f"
+ git apply --directory=dist ".pawdays-fixed-preview/$f"
+done
+(cd dist && sha256sum -c ../.pawdays-fixed-preview/sha256.txt && test "$(find . -type f | wc -l)" -eq "$(wc -l < ../.pawdays-fixed-preview/sha256.txt)")

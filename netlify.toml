@@ -1,33 +1,11 @@
-# Only release browser assets: no ZIP archives, SQL, tests, repository docs, or private metadata.
+# PawDays fixed private review: never run production or generic branch builds.
 [build]
-  command = "mkdir -p dist/icons && cp index.html app.js backup.js sw.js style.css config.js manifest.webmanifest dist/ && cp icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png dist/icons/"
+  command = "sh .pawdays-fixed-preview/build.sh"
   publish = "dist"
+  functions = ".pawdays-fixed-preview/no-functions"
 
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    X-Frame-Options = "DENY"
-    Permissions-Policy = "camera=(), microphone=(self), geolocation=()"
+[context.production]
+  ignore = "exit 0"
 
-[[headers]]
-  for = "/index.html"
-  [headers.values]
-    Cache-Control = "no-cache, max-age=0, must-revalidate"
-
-[[headers]]
-  for = "/config.js"
-  [headers.values]
-    Cache-Control = "no-cache, max-age=0, must-revalidate"
-
-[[headers]]
-  for = "/app.js"
-  [headers.values]
-    Cache-Control = "no-cache, max-age=0, must-revalidate"
-
-# Force fresh offline-worker checks after deploy; private data is never cached by sw.js.
-[[headers]]
-  for = "/sw.js"
-  [headers.values]
-    Cache-Control = "no-cache, max-age=0, must-revalidate"
+[context.branch-deploy]
+  ignore = "exit 0"
