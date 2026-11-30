@@ -1749,7 +1749,7 @@ function pdGridTidy(){document.querySelectorAll('#screen .pet-date-grid > div').
 /* C200-109: an anniversary with no date (birthday not filled in) still offered 「⏰ 提醒」, which only opened a sheet saying to go and
    edit the pet. The button now says 「填日期」 and opens the pet profile directly. */
 function pdAnnivNoDate(){const p=currentPet();if(!p)return;document.querySelectorAll('.modal button[data-action=anniversarySettings]').forEach(b=>{const t=b.parentElement.querySelector('.entry-text small')?.textContent;
- if(t!=='尚未填寫日期'&&t!=='No date yet')return;const kind=b.dataset.id;b.dataset.action='editPet';b.dataset.id=p.id;b.dataset.pdAnniv=kind;b.textContent=pdT('✎ 填日期','✎ Add date');b.setAttribute('aria-label',pdT((kind==='birthday'?'生日':'收編日')+'：填日期',(kind==='birthday'?'Birthday':'Gotcha day')+': add date'))})}
+ if(t!=='尚未填寫日期'&&t!=='No date yet')return;const kind=b.dataset.id;b.dataset.action='editPet';b.dataset.id=p.id;b.dataset.pdAnnivNodate=kind;b.textContent=pdT('✎ 填日期','✎ Add date');b.setAttribute('aria-label',pdT((kind==='birthday'?'生日':'收編日')+'：填日期',(kind==='birthday'?'Birthday':'Gotcha day')+': add date'))})}
 /* C200-111: period captions in Chinese sheets (本週回顧, 健康評估, 活動期間, 疫苗與回診總覽) still read 「2026-11-24 ～ 2026-11-30」 and
    「最近一次就醫：2026-11-29」; they now read 「11/24 ～ 11/30」 and 「最近一次就醫：11/29（日）」. Text nodes only, so links and
    buttons inside are untouched; English already shows month names. */
