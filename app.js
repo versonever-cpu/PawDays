@@ -19433,7 +19433,7 @@ void 0; /* keep the file's last value a non-function: tests that page.evaluate(a
  /* date/time quick chips under every field, 自訂項目 rows, 計時 presets, 技能 chips, 出門清單 rows */
  ':root:root .r29-quick{gap:8px;margin-top:8px}:root:root .cp-extra-row,:root:root .r18-presets,:root:root .r17-chips,:root:root .r17-list{gap:8px}'+
  /* a form's last button directly above a two-button row (觀察趨勢「更新趨勢」 over 近 7／30 天) touched at 0px */
- ':root:root .modal form+.two-buttons{margin-top:8px}';document.head.append(st)})();
+ ':root:root .modal form+.two-buttons{margin-top:8px}'+/* C200-136 */':root:root .modal form[data-form=appearance]+[data-action=displayPrefs]{margin-top:8px}';document.head.append(st)})();
 /* C200-129: with two or more living pets, the sitter card and the vet pack open with the same pet chips as 快記, so the owner
    can switch pets without leaving and reopening. Switching goes through changePet (an open activity timer still blocks
    it) and rebuilds the sheet for that pet; if the text was edited, the first tap warns that the edits stay behind. */
