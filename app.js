@@ -13835,6 +13835,13 @@ function mcPromiseSheet(){
 }
 
 /* 10. All pets today: pending and overdue counts for every pet, without switching first. */
+/* C200-107..108: 「待完成 0 · 已到時間 1」 read as if nothing was left. Due-now items are to-dos too, so the line now reads like the
+   home card: 「1 項待完成（已到時間）· 已完成 2」, 「都完成了 ✅ · 已完成 3」, or 「今天沒有待辦」 when nothing was scheduled. */
+function mcDayLine(pending,late,done,skip){const todo=pending+late,en=currentLocale()==='en',parts=[];
+ if(todo)parts.push(en?todo+' to do'+(late?' ('+(late===todo?(todo===1?'due now':'all due now'):late+' due now')+')':''):todo+' 項待完成'+(late?'（'+(late===todo?(todo===1?'已到時間':'都已到時間'):'其中 '+late+' 項已到時間')+'）':''));
+ else if(done||skip)parts.push(en?'All done ✅':'都完成了 ✅');
+ if(done)parts.push(en?done+' done':'已完成 '+done);if(skip)parts.push(en?skip+' skipped':'略過 '+skip);
+ return parts.length?parts.join(' · '):(en?'Nothing due today':'今天沒有待辦')}
 function mcAllPets(){
  const keep=meta.currentPet,rows=[];
  try{for(const p of meta.state.pets){meta.currentPet=p.id;const t=isMemorialPet(p)?[]:todayTasks();rows.push({p,pending:t.filter(x=>x.state==='pending').length,late:t.filter(x=>x.state==='overdue').length,done:t.filter(x=>x.state==='done').length,skip:t.filter(x=>x.state==='skipped').length})}}
@@ -13842,7 +13849,7 @@ function mcAllPets(){
  /* C200 audit: living pets first, pets in memory last; skipped doses are counted so a pet with only skipped items does not read "0 done · 0 pending". */
  rows.sort((a,b)=>Number(isMemorialPet(a.p))-Number(isMemorialPet(b.p)));
  return modal(uiCopy('所有毛孩今天','All pets today'),'<div data-mc-all>'+rows.map(({p,pending,late,done,skip})=>'<div class="entry" data-mc-pet="'+esc(p.id)+'"><div class="entry-emoji pet-face">'+petFace(p)+'</div><div class="entry-text"><strong>'+esc(p.name)+'</strong><small>'+
-  esc(isMemorialPet(p)?uiCopy('🌈 紀念模式','🌈 In memory'):uiCopy('已完成 '+done+' · 待完成 '+pending+(late?' · 已到時間 '+late:'')+(skip?' · 略過 '+skip:''),done+' done · '+pending+' pending'+(late?' · '+late+' due now':'')+(skip?' · '+skip+' skipped':'')))+'</small></div>'+
+  esc(isMemorialPet(p)?uiCopy('🌈 紀念模式','🌈 In memory'):mcDayLine(pending,late,done,skip))+'</small></div>'+
   (p.id===keep?'<span class="mc-current">'+esc(uiCopy('目前','Current'))+'</span>':'<button type="button" class="mini-button" data-action="mcSwitch" data-id="'+esc(p.id)+'">'+esc(uiCopy('切換','Switch'))+'</button>')+'</div>').join('')+'</div>');
 }
 
