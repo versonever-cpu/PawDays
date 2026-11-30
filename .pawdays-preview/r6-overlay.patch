@@ -1,0 +1,839 @@
+--- a/app.js
++++ b/app.js
+@@ -1024,7 +1024,24 @@
+ const SURFACES=[['soft','appearance.surface.soft'],['black','appearance.surface.black'],['warm','appearance.surface.warm']];
+ const APPEARANCE_MODES=['system','light','dark'];
++const APPEARANCE_LAYOUTS=['classic','playful'];
++function appearanceLayoutKey(scope=appearanceScope()){return 'pawdays-layout-style:'+scope}
++function appearanceLayout(){try{const v=localStorage.getItem(appearanceLayoutKey());if(APPEARANCE_LAYOUTS.includes(v))return v}catch{}return 'classic'}
++function previewAppearanceLayout(form){
++ const layout=form.querySelector('[name=appearance_layout]:checked')?.value;
++ if(APPEARANCE_LAYOUTS.includes(layout))document.documentElement.dataset.layoutStyle=layout;
++}
++function appearanceLayoutChoices(layout){
++ const choices=[['classic','經典版','Classic','讓主要操作、文字與數字更容易掃讀。','Make actions, text and numbers easier to scan.'],['playful','活潑寵物版','Playful pet','置中的毛孩名片、彩色貼圖和分開的操作卡。','A centered pet profile, colorful stickers and distinct action cards.']];
++ return '<fieldset class="appearance-layout-options"><legend>'+esc(uiCopy('版面風格','Layout style'))+'</legend>'+choices.map(([id,zh,en,noteZh,noteEn])=>'<label><input type="radio" name="appearance_layout" value="'+id+'"'+(id===layout?' checked':'')+'><span><strong>'+esc(uiCopy(zh,en))+'</strong><small>'+esc(uiCopy(noteZh,noteEn))+'</small></span></label>').join('')+'</fieldset><p class="smallprint">'+esc(uiCopy('只改這台裝置的版面與圖案；功能、設定與紀錄不變。','Changes this device’s layout and icons; features, settings and records stay the same.'))+'</p>';
++}
++function saveAppearanceOnDevice(scope,value,layout,storage=localStorage){
++ const main='pawdays-appearance:'+scope,key=appearanceLayoutKey(scope),previous=storage.getItem(main);
++ const saved=JSON.stringify(value);storage.setItem(main,saved);
++ try{if(storage.getItem(key)!==layout)storage.setItem(key,layout)}
++ catch(error){try{if(storage.getItem(main)===saved){if(previous===null)storage.removeItem(main);else storage.setItem(main,previous)}}catch{}throw error}
++}
+ function appearancePrefs(){try{const p=JSON.parse(localStorage.getItem('pawdays-appearance:'+appearanceScope())||'null');if(APPEARANCE_MODES.includes(p?.mode)&&ACCENTS.some(([k])=>k===p.accent))return {mode:p.mode,accent:p.accent,surface:SURFACES.some(([k])=>k===p.surface)?p.surface:'soft'}}catch{}return {mode:'system',accent:'forest',surface:'soft'}}
+-function applyAppearance(){const p=appearancePrefs(),dark=p.mode==='dark'||p.mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.accent=p.accent;document.documentElement.dataset.surface=p.surface;document.documentElement.style.colorScheme=dark?'dark':'light';const colors={light:'#f7f4ed',soft:'#2c3832',black:'#000000',warm:'#1c1612'};document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?(colors[p.surface]||colors.soft):colors.light)}
+-function appearanceModal(){const p=appearancePrefs();return modal(t('appearance.title'),'<p class="caption">'+esc(t('appearance.note'))+'</p><form data-form="appearance"><input type="hidden" name="appearance_scope" value="'+esc(appearanceScope())+'"><label class="field">'+esc(t('appearance.mode'))+'</label><select class="input" name="appearance_mode">'+editOptions(APPEARANCE_MODES.map(k=>[k,t('appearance.mode.'+k)]),p.mode)+'</select><fieldset class="appearance-accents"><legend>'+esc(t('appearance.surface'))+'</legend>'+SURFACES.map(([k,label])=>'<label><input type="radio" name="appearance_surface" value="'+k+'"'+(p.surface===k?' checked':'')+'>'+esc(t(label))+'</label>').join('')+'</fieldset><p class="smallprint">'+esc(t('appearance.surface.hint'))+'</p><fieldset class="appearance-accents"><legend>'+esc(t('appearance.accent'))+'</legend>'+ACCENTS.map(([k,label,color])=>'<label><input type="radio" name="appearance_accent" value="'+k+'"'+(p.accent===k?' checked':'')+'><span class="accent-swatch" style="background:'+color+'" aria-hidden="true"></span>'+esc(t(label))+'</label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('appearance.save'))+'</button></form>')}
++function applyAppearance(){const p=appearancePrefs(),dark=p.mode==='dark'||p.mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.accent=p.accent;document.documentElement.dataset.surface=p.surface;document.documentElement.dataset.layoutStyle=appearanceLayout();document.documentElement.style.colorScheme=dark?'dark':'light';const colors={light:'#f7f4ed',soft:'#2c3832',black:'#000000',warm:'#1c1612'};document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?(colors[p.surface]||colors.soft):colors.light)}
++function appearanceModal(){const p=appearancePrefs();return modal(t('appearance.title'),'<p class="caption">'+esc(t('appearance.note'))+'</p><form data-form="appearance"><input type="hidden" name="appearance_scope" value="'+esc(appearanceScope())+'">'+appearanceLayoutChoices(appearanceLayout())+'<label class="field">'+esc(t('appearance.mode'))+'</label><select class="input" name="appearance_mode">'+editOptions(APPEARANCE_MODES.map(k=>[k,t('appearance.mode.'+k)]),p.mode)+'</select><fieldset class="appearance-accents"><legend>'+esc(t('appearance.surface'))+'</legend>'+SURFACES.map(([k,label])=>'<label><input type="radio" name="appearance_surface" value="'+k+'"'+(p.surface===k?' checked':'')+'>'+esc(t(label))+'</label>').join('')+'</fieldset><p class="smallprint">'+esc(t('appearance.surface.hint'))+'</p><fieldset class="appearance-accents"><legend>'+esc(t('appearance.accent'))+'</legend>'+ACCENTS.map(([k,label,color])=>'<label><input type="radio" name="appearance_accent" value="'+k+'"'+(p.accent===k?' checked':'')+'><span class="accent-swatch" style="background:'+color+'" aria-hidden="true"></span>'+esc(t(label))+'</label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('appearance.save'))+'</button></form>')}
+ function languageModal(){const id=currentLocale();return modal(t('locale.title'),'<p class="caption">'+esc(t('locale.note'))+'</p><p class="smallprint">'+esc(t('locale.cantonese'))+'</p><form data-form="locale"><input type="hidden" name="locale_scope" value="'+esc(appearanceScope())+'"><fieldset class="locale-choices"><legend>'+esc(t('locale.legend'))+'</legend>'+Object.entries(LOCALES).map(([k,pack])=>'<label><input type="radio" name="locale_id" value="'+k+'"'+(k===id?' checked':'')+'><span>'+esc(pack.autonym)+'</span><small>'+esc(pack.badge)+'</small></label>').join('')+'</fieldset><button type="submit" class="button wide">'+esc(t('locale.save'))+'</button></form>')}
+ // Front-end plan only. No retention executor or database API is connected here.
+@@ -1513,5 +1530,5 @@
+ }
+ function routineQuickError(r){const a=routineQuickAttempts.get(routineQuickKey(r));return a?.error?'<p class="smallprint form-error routine-error" role="alert">'+esc(r.title+'（原本 '+mdText(a.done)+' 第 '+(Number(a.context.slot||0)+1)+' 次）：'+a.error)+'。按「重試完成」會沿用同一筆紀錄。</p>':''}
+-function routineUndoNotice(){const u=meta.routineUndo;if(!u||u.mode!==meta.mode||u.owner!==(meta.user?.id||null)||u.petId!==currentPet()?.id||!routineRows().some(r=>r.id===u.routineId&&sameRoutine(r,u.after)))return '';return '<div class="card-note observation-saved" role="status">'+esc(u.title)+' 已記錄完成。<button type="button" class="mini-button" data-action="routineUndo">復原這次完成</button></div>'}
++function routineUndoNotice(){const u=meta.routineUndo;if(!u||u.mode!==meta.mode||u.owner!==(meta.user?.id||null)||u.petId!==currentPet()?.id||!routineRows().some(r=>r.id===u.routineId&&sameRoutine(r,u.after)))return '';return '<div class="card-note routine-undo-inline"><span role="status">'+esc(u.title)+' 已記錄完成。</span><button type="button" class="mini-button" data-action="routineUndo">復原這次完成</button></div>'}
+ function routineToday(){
+  if(!routinesReady())return '';const due=routineDueSoon(3).filter(r=>r.next_due_on>localDate()&&r.last_done_on!==localDate());if(!due.length)return '';
+@@ -1526,9 +1543,11 @@
+   (r?'':routinePresetChips(kind))+
+   (r?'<label class="field">照護項目（可更換）</label><select class="input" name="kind" data-routine-kind>'+editOptions(Object.entries(ROUTINE_KINDS).map(([k,[em,l]])=>[k,em+' '+l]),kind)+'</select>':'<input type="hidden" name="kind" value="'+esc(kind)+'">')+field('名稱','title','text','required maxlength="40" value="'+esc(title)+'"')+
+-  '<label class="field">多久一個週期</label><div class="time-row two"><div><input class="input" type="number" name="repeat_every" inputmode="numeric" min="1" max="90" step="1" required value="'+esc(r?.repeat_every||every)+'" aria-label="間隔數字"></div><div><select class="input" name="repeat_unit" aria-label="間隔單位">'+editOptions(Object.entries(ROUTINE_UNITS).map(([k,l])=>[k,l]),r?.repeat_unit||unit)+'</select></div></div>'+field('每個週期完成幾次','repeat_times','number','min="1" max="12" step="1" inputmode="numeric" required value="'+Number(r?.repeat_times||1)+'"')+'<p class="caption">例如每 1 天 2 次、每 3 天 4 次。每次分開勾選，全部完成後才排下期；時間由你安排。</p>'+
+-  field(r?'下次日期':'第一次（下次）日期','next_due_on','date','required value="'+esc(r?.next_due_on||localDate())+'"')+
++  '<label class="field">多久做一次</label><div class="time-row two"><div><input class="input" type="number" name="repeat_every" inputmode="numeric" min="1" max="90" step="1" required value="'+esc(r?.repeat_every||every)+'" aria-label="間隔數字"></div><div><select class="input" name="repeat_unit" aria-label="間隔單位">'+editOptions(Object.entries(ROUTINE_UNITS).map(([k,l])=>[k,l]),r?.repeat_unit||unit)+'</select></div></div>'+
++  field(r?'下次日期':'第一次從哪天開始','next_due_on','date','required value="'+esc(r?.next_due_on||localDate())+'"')+
++  '<details class="batch-more routine-advanced"'+(r&&(r.repeat_times>1||r.anchor==='fixed'||String(r.reminder_time||'09:00').slice(0,5)!=='09:00'||r.end_on||r.note||r.paused)?' open':'')+'><summary>'+esc(uiCopy('進階設定：次數、提醒與備註','Advanced: repetitions, reminder and notes'))+'</summary>'+
++  field('每次排程要做幾次','repeat_times','number','min="1" max="12" step="1" inputmode="numeric" required value="'+Number(r?.repeat_times||1)+'"')+'<p class="caption">例如每 1 天 2 次、每 3 天 4 次。每次分開勾選，全部完成後才排下期；時間由你安排。</p>'+
+   '<label class="field">下次日期怎麼算</label><select class="input" name="anchor">'+editOptions([['after_done','從完成那天往後算（晚做就順延）'],['fixed','固定日期（例如每月 1 號）']],r?.anchor||'after_done')+'</select>'+
+   field('提醒時間（加入 iPhone 行事曆時使用）','reminder_time','time','required value="'+esc(String(r?.reminder_time||'09:00').slice(0,5))+'"')+
+-  '<details class="batch-more"'+(r?.end_on||r?.note||r?.paused?' open':'')+'><summary>結束日期、暫停、備註（可略過）</summary>'+field('結束日期','end_on','date','value="'+esc(r?.end_on||'')+'"')+
++  field('結束日期','end_on','date','value="'+esc(r?.end_on||'')+'"')+
+   '<label class="reminder-toggle"><span>暫停這個提醒</span><input type="checkbox" role="switch" name="paused"'+(r?.paused?' checked':'')+'></label>'+field('備註','note','text','maxlength="500" value="'+esc(r?.note||'')+'"')+'</details>'+
+   '<details class="batch-more routine-preview"><summary>預覽接下來的日期</summary><div data-routine-preview role="status"></div></details><p class="smallprint">照護頻率可自行調整；醫療項目請依獸醫建議。</p><div class="sheet-savebar"><button type="submit" class="button wide">只儲存</button><button type="submit" class="button outline wide" data-with-calendar="1">儲存並加入行事曆</button></div>'+
+@@ -1869,6 +1888,9 @@
+ }
+ function observationUndoNotice(){
+- const u=meta.observationUndo,list=u?.batch||(u?[u]:[]);if(!u||!observationContextAlive(u)||!list.some(x=>observationRows().some(r=>r.id===x.id)))return '';
+- return '<div class="card-note observation-saved" role="status">'+esc(list.map(x=>x.original?.food_type||OBSERVATIONS[x.kind].label).join('、'))+' 已記錄。<button class="mini-button" data-action="observationUndo">'+(list.length>1?'復原這次 '+list.length+' 項':'復原這筆觀察')+'</button></div>';
++ const u=meta.observationUndo;if(!u||!observationContextAlive(u))return '';
++ const existing=new Set(observationRows().map(r=>r.id)),list=(u.batch||[u]).filter(x=>existing.has(x.id));if(!list.length)return '';
++ const names=list.map(x=>x.original?.food_type||reminderKindLabel(x.kind)).join(uiCopy('、',', '));
++ const undo=list.length>1?uiCopy('復原這次 '+list.length+' 項','Undo these '+list.length+' records'):uiCopy('復原這筆觀察','Undo this record');
++ return '<div class="card-note observation-undo-inline" data-observation-undo-inline><span role="status">'+esc(uiCopy(names+' 已記錄。','Recorded: '+names))+'</span><button type="button" class="mini-button" data-action="observationUndo">'+esc(undo)+'</button></div>';
+ }
+ /* Device-local reminders are separate from cloud records and system notifications. */
+@@ -1917,5 +1939,5 @@
+  };
+  const rows=observationRows('',currentPet(),localDate()),filled=new Set(rows.map(r=>r.kind)),prefs=trackerPrefs(),groups=Object.entries(OBS_GROUPS).filter(([,g])=>g.kinds.some(k=>!prefs.hidden.includes(k))).sort((a,b)=>Math.min(...a[1].kinds.map(k=>prefs.order.indexOf(k)))-Math.min(...b[1].kinds.map(k=>prefs.order.indexOf(k))));
+- return '<section class="daily-observations" aria-label="今日觀察">'+section('日常觀察','dailyReminder',uiCopy('⏰ 提醒設定','⏰ Reminder settings'))+dailyReminderBanner()+'<p class="caption">今天已有填報 '+filled.size+' / 6 項</p><div class="observation-grid">'+groups.map(([key,g])=>{const latest=rows.find(r=>g.kinds.includes(r.kind));return '<button type="button" class="panel panel-button observation-group '+key+'" data-action="observationGroup" data-id="'+key+'"><strong>'+g.emoji+' '+g.label+' <span class="record-plus" aria-hidden="true">＋</span></strong><span class="desc">'+esc(latest?OBSERVATIONS[latest.kind].label+' · '+observationStatus(latest)+' · '+observationTime(latest):'今日尚未記錄')+'</span>'+descriptions[key]+'</button>'}).join('')+groomingTile()+'</div><button type="button" class="button outline wide" data-action="recordRecommendations">＋ 新增紀錄 · 常用推薦</button><div class="two-buttons"><button type="button" class="button outline" data-action="trackerSettings">'+uiCopy('⚙️ 管理追蹤','⚙️ Manage tracking')+'</button><button type="button" class="button outline" data-action="healthAssessment">📋 健康評估表</button></div>'+'<button type="button" class="button outline wide" data-action="observationTrends">📊 日常觀察趨勢</button>'+observationUndoNotice()+'</section>';
++ return '<section class="daily-observations" aria-label="今日觀察">'+section('日常觀察','dailyReminder',uiCopy('⏰ 提醒設定','⏰ Reminder settings'))+dailyReminderBanner()+'<p class="caption">今天已有填報 '+filled.size+' / 6 項</p>'+observationUndoNotice()+'<div class="observation-grid">'+groups.map(([key,g])=>{const latest=rows.find(r=>g.kinds.includes(r.kind));return '<button type="button" class="panel panel-button observation-group '+key+'" data-action="observationGroup" data-id="'+key+'"><strong>'+g.emoji+' '+g.label+' <span class="record-plus" aria-hidden="true">＋</span></strong><span class="desc">'+esc(latest?OBSERVATIONS[latest.kind].label+' · '+observationStatus(latest)+' · '+observationTime(latest):'今日尚未記錄')+'</span>'+descriptions[key]+'</button>'}).join('')+groomingTile()+'</div><button type="button" class="button outline wide" data-action="recordRecommendations">＋ 新增紀錄 · 常用推薦</button><div class="two-buttons"><button type="button" class="button outline" data-action="trackerSettings">'+uiCopy('⚙️ 管理追蹤','⚙️ Manage tracking')+'</button><button type="button" class="button outline" data-action="healthAssessment">📋 健康評估表</button></div>'+'<button type="button" class="button outline wide" data-action="observationTrends">📊 日常觀察趨勢</button></section>';
+ }
+ 
+@@ -3252,13 +3274,34 @@
+   pets.map(p=>{const balance=balances.get(p.id);return '<div class="stat"><small>'+esc(p.name)+'</small><strong class="'+(balance<0?'money-neg':balance>0?'money-pos':'')+'">'+esc(formatMoney(balance,cur))+'</strong></div>'}).join('')+'</details>';
+ }
+-function fundSavingsOptions(p,savings){
+- const {prefs,combined,pets,cur}=savings;
++function fundSavingsOptions({prefs,combined}){
+  const mode=key=>prefs.mode===key?' class="on" aria-pressed="true"':' aria-pressed="false"';
+- const note=combined?uiCopy('合併 '+pets.length+' 隻同幣別毛孩的餘額（'+moneySymbol(cur)+'），包含紀念毛孩。','Balances from '+pets.length+' pets in '+moneySymbol(cur)+', including memorial pets.')
+-  :prefs.mode==='combined'?uiCopy('這隻毛孩的基金獨立顯示。','This pet’s fund is shown separately.'):'';
+- return '<div class="segmented fund-savings-mode" role="group" aria-label="'+esc(uiCopy('儲蓄方式','Savings mode'))+'">'+
++ const fallback=prefs.mode==='combined'&&!combined,description=fallback?' aria-describedby="fund-view-fallback"':'';
++ return '<div class="segmented fund-savings-mode" role="group" aria-label="'+esc(uiCopy('餘額顯示偏好','Balance view preference'))+'"'+description+'>'+
+   '<button type="button" data-action="fundSavingsMode" data-id="separate"'+mode('separate')+'>'+esc(uiCopy('分開儲蓄','Save separately'))+'</button>'+
+-  '<button type="button" data-action="fundSavingsMode" data-id="combined"'+mode('combined')+'>'+esc(uiCopy('合併儲蓄','Save together'))+'</button></div>'+
+-  (note?'<p class="caption">'+esc(note)+'</p>':'')+'<p class="caption">'+esc(uiCopy('存入、支出和流水帳歸 '+p.name+'。儲蓄方式及合併目標保存在這台裝置。','Deposits, expenses and ledger for '+p.name+'. Savings mode and combined goals are saved on this device.'))+'</p>';
++  '<button type="button" data-action="fundSavingsMode" data-id="combined"'+mode('combined')+description+'>'+esc(uiCopy('合併儲蓄','Save together'))+'</button></div>'+
++  (fallback?'<p id="fund-view-fallback" class="fund-view-fallback">'+esc(uiCopy('這隻毛孩不納入合計；以下是牠自己的餘額。','This pet is not included in the combined view. Only its own balance is shown below.'))+'</p>':'');
++}
++function fundSavingsScope(p,{combined,pets,cur}){
++ const scope=combined?uiCopy('合計 '+pets.length+' 隻同幣別毛孩（'+cur+'，含紀念毛孩）。','Combines '+pets.length+' '+(pets.length===1?'pet':'pets')+' using '+cur+', including memorial pets.'):'';
++ return '<div class="fund-savings-scope">'+(scope?'<p>'+esc(scope)+'</p>':'')+
++  '<p>'+esc(uiCopy('新增收支與流水帳：','New entries and ledger: '))+'<b>'+esc(p.name)+'</b></p>'+
++  '<p>'+esc(uiCopy('顯示方式與合併目標只存在這台裝置。','Balance view and combined goals are saved only on this device.'))+'</p></div>';
++}
++function fundSavingsPanel(p,savings){
++ const {goal,balance,combined,cur,rows}=savings;
++ const target=combined?uiCopy('合併儲蓄目標','Combined savings goal'):uiCopy('儲蓄目標','Savings goal');
++ const label=combined?uiCopy('合併記帳餘額','Combined balance'):uiCopy(p.name+' 的記帳餘額',p.name+'’s balance');
++ const pct=goal>0?balance>=goal?100:Math.max(0,Math.min(99,Math.round(balance/goal*100))):0;
++ const status=balance>=goal?uiCopy('已達標','Goal reached'):uiCopy('還差 '+formatMoney(goal-balance,cur),formatMoney(goal-balance,cur)+' to go');
++ return '<section class="panel fund-savings-overview" data-fund-savings="'+(combined?'combined':'separate')+'" aria-label="'+esc(uiCopy('儲蓄總覽','Savings overview'))+'">'+
++  fundSavingsOptions(savings)+
++  '<div class="fund-balance"><p class="fund-balance-label">'+esc(label)+'</p>'+
++  '<div class="figure" data-fund-balance-empty="'+(!rows.length)+'">'+esc(formatMoney(balance,cur))+'</div></div>'+
++  '<div class="fund-goal-box">'+(goal>0?
++   '<div class="fund-goal-target"><b>'+esc(target)+'</b><b>'+esc(formatMoney(goal,cur))+'</b></div>'+
++   '<p class="fund-goal-status">'+esc(status)+'</p><div class="progress" role="progressbar" aria-label="'+esc(target)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>':
++   '<p class="fund-goal-status">'+esc(combined?uiCopy('尚未設定合併儲蓄目標。','No combined savings goal yet.'):uiCopy('尚未設定儲蓄目標。','No savings goal yet.'))+'</p>')+
++   '<button type="button" class="button secondary wide" data-action="fundGoal">'+esc(goal>0?uiCopy('調整目標','Edit goal'):uiCopy('設定儲蓄目標','Set a savings goal'))+'</button></div>'+
++  fundContributors(savings)+fundSavingsScope(p,savings)+'</section>';
+ }
+ /* Weekly fund activity. Filters are temporary and scoped to the active account, pet and currency. */
+@@ -3456,5 +3499,7 @@
+ }
+ 
+-function fund(){const p=currentPet();if(!p)return home();const savings=fundSavings(p),{goal,balance,combined}=savings,pct=goal?Math.max(0,Math.min(100,balance/goal*100)):0,rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id))),limit=fundPageLimit(),visible=rs.slice(0,limit);return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。','pets')+`<div class="two-buttons" data-fund-entry-actions><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div>${fundWeekOverview()}<div class="panel" data-fund-savings="${combined?'combined':'separate'}">${fundSavingsOptions(p,savings)}<p class="caption">${esc(combined?uiCopy('合併記帳餘額','Combined balance'):uiCopy(p.name+' 的記帳餘額',p.name+'’s balance'))}</p><div class="figure">${formatMoney(balance)}</div><div class="stat" style="margin-top:11px"><small>${esc(combined?uiCopy('合併儲蓄目標','Combined savings goal'):uiCopy('儲蓄目標','Savings goal'))} ${formatMoney(goal)}</small><small>${pct.toFixed(0)}%</small></div><div class="progress"><span style="width:${pct}%"></span></div><button class="button secondary wide" data-action="fundGoal">調整儲蓄目標</button>${fundContributors(savings)}</div><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button><button type="button" class="button outline wide" data-action="fundCategoryManage">⚙️ 管理支出分類</button>${section('基金流水帳')}`+(rs.length?'<p class="caption">共 '+rs.length+' 筆，顯示 '+visible.length+' 筆；餘額和統計包含全部紀錄。</p>'+visible.map(x=>{const f=fundParts(x);return row(x.kind==='deposit'?'💚':fundCatEmoji(f.cat),f.cat?(f.cat+(f.note?' · '+f.note:'')):f.note||'支出',x.occurred_on,`<span class="fund-amount ${x.kind==='deposit'?'deposit':'expense'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)}).join('')+(visible.length<rs.length?'<button type="button" class="button secondary wide" data-action="fundMore">查看更多（目前 '+visible.length+' / '+rs.length+' 筆）</button>':''):empty(uiCopy('尚無收支紀錄。','No transactions yet.')+'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="fundDeposit">'+uiCopy('＋ 存入第一筆基金','+ Add your first deposit')+'</button>'))+fsSummary()+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
++function fund(){const p=currentPet();if(!p)return home();const savings=fundSavings(p),rs=owned('fund_transactions').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id))),limit=fundPageLimit(),visible=rs.slice(0,limit);return heading('寵物基金','把未來的醫療與照護費用慢慢準備起來。','pets')+
++ '<section class="pd-fund-now" aria-label="'+esc(uiCopy('這次入帳','This transaction'))+'"><h3>'+esc(uiCopy('記一筆收支','Record income or spending'))+'</h3><p class="caption">'+esc(uiCopy('記給：'+p.name+' · 預設幣別：'+petCurrency(p),'For: '+p.name+' · default currency: '+petCurrency(p)))+'</p></section>'+
++ `<div class="two-buttons" data-fund-entry-actions><button class="button" data-action="fundDeposit">＋ 存入基金</button><button class="button outline" data-action="fundExpense">－ 記錄支出</button></div>${fundSavingsPanel(p,savings)}${fundWeekOverview()}<div class="fund-page-tools"><button type="button" class="button outline wide" data-action="fundPeriod">查看期間收支摘要</button><button type="button" class="button outline wide" data-action="fundCategoryManage">⚙️ 管理支出分類</button></div>${section('基金流水帳')}`+(rs.length?'<p class="caption">共 '+rs.length+' 筆，顯示 '+visible.length+' 筆；餘額和統計包含全部紀錄。</p>'+visible.map(x=>{const f=fundParts(x);return row(x.kind==='deposit'?'💚':fundCatEmoji(f.cat),f.cat?(f.cat+(f.note?' · '+f.note:'')):f.note||'支出',x.occurred_on,`<span class="fund-amount ${x.kind==='deposit'?'deposit':'expense'}">${x.kind==='deposit'?'+':'−'}${formatMoney(x.amount_minor)}</span>${editButton('editFund',x.id)}`)}).join('')+(visible.length<rs.length?'<button type="button" class="button secondary wide" data-action="fundMore">查看更多（目前 '+visible.length+' / '+rs.length+' 筆）</button>':''):empty(uiCopy('尚無收支紀錄。','No transactions yet.')+'<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="fundDeposit">'+uiCopy('＋ 存入第一筆基金','+ Add your first deposit')+'</button>'))+fsSummary()+`<p class="caption">基金是手動帳本，不會代你保管資金或連結銀行帳戶。</p>`}
+ function timerString(s){return [Math.floor(s/3600),Math.floor(s%3600/60),Math.floor(s%60)].map(x=>String(x).padStart(2,'0')).join(':')}
+ function walkElapsed(){return meta.walkSeconds+(meta.activeWalk?Math.max(0,Math.floor((Date.now()-meta.activeWalk)/1000)):0)}
+@@ -4377,5 +4422,5 @@
+ }
+ function modalDraftSnapshot(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))}
+-function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','doseDetail','activityManual','trackerSettings','customDefinition','customRecord','dailyReminder','anniversaryReminder','weightAxis','appearance','locale','retention'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
++function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','doseDetail','activityManual','trackerSettings','customDefinition','customRecord','dailyReminder','anniversaryReminder','weightAxis','appearance','locale','retention','careProfile','ftAdd','supply'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
+ function requestModalClose(pendingAction=null){
+  const sheet=$('overlay').querySelector('.modal');if(!sheet)return;
+@@ -5841,5 +5886,5 @@
+ }
+ if(type==='appearance'){
+- if(v.appearance_scope!==appearanceScope())throw Error(t('appearance.scope'));if(!APPEARANCE_MODES.includes(v.appearance_mode)||!ACCENTS.some(([k])=>k===v.appearance_accent)||!SURFACES.some(([k])=>k===v.appearance_surface))throw Error(t('appearance.invalid'));try{localStorage.setItem('pawdays-appearance:'+appearanceScope(),JSON.stringify({mode:v.appearance_mode,accent:v.appearance_accent,surface:v.appearance_surface}))}catch{throw Error(t('appearance.quota'))};close();render();toast(t('appearance.saved'));return;
++ if(v.appearance_scope!==appearanceScope())throw Error(t('appearance.scope'));const layout=v.appearance_layout??appearanceLayout();if(!APPEARANCE_MODES.includes(v.appearance_mode)||!ACCENTS.some(([k])=>k===v.appearance_accent)||!SURFACES.some(([k])=>k===v.appearance_surface)||!APPEARANCE_LAYOUTS.includes(layout))throw Error(t('appearance.invalid'));try{saveAppearanceOnDevice(v.appearance_scope,{mode:v.appearance_mode,accent:v.appearance_accent,surface:v.appearance_surface},layout)}catch{throw Error(t('appearance.quota'))};close();render();toast(t('appearance.saved'));return;
+ }
+ if(type==='weightAxis'){
+@@ -6908,4 +6953,5 @@
+ window.addEventListener('offline',()=>{if(meta.mode==='cloud'){meta.cloudStale=true;render()}updateConnectionUI();toast('目前離線；雲端資料不會自動保存')});
+ window.addEventListener('online',()=>{if(meta.mode==='cloud')render();updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
++document.addEventListener('change',event=>{const form=event.target.closest?.('form[data-form=appearance]');if(form&&event.target.name==='appearance_layout')previewAppearanceLayout(form)});
+ window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(appearancePrefs().mode==='system')applyAppearance()});
+ window.addEventListener('pagehide',checkpointWalk);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')checkpointWalk()});setInterval(()=>{if(meta.activeWalk)checkpointWalk()},10000);
+@@ -7865,8 +7911,9 @@
+ const B16_NAME_FORMS=new Set(['medication','medicationEdit']);
+ function b16Stamp(r){return String(r?.updated_at||r?.created_at||r?.occurred_on||'')}
++function b16FundMemo(row){const note=fundParts(row).note;const fallback=row.kind==='deposit'?'存入':row.kind==='expense'?'支出':null;return fallback&&noteForLocale(note)===defaultNote(fallback)?'':note}
+ function b16Values(field,form){
+  const out=[],seen=new Set(),rows=[];
+  if(field==='name'&&B16_NAME_FORMS.has(form.dataset.form))for(const r of meta.state.medications||[])rows.push([b16Stamp(r),r.name]);
+- else if(field==='note'&&(form.dataset.form==='fund'||form.dataset.form==='fundEdit')){const kind=form.elements.kind?.value;if(form.dataset.form==='fund'&&kind==='expense')return out;for(const r of fundInsightTransactions(kind))rows.push([b16Stamp(r),fundParts(r).note])}
++ else if(field==='note'&&(form.dataset.form==='fund'||form.dataset.form==='fundEdit')){const kind=form.elements.kind?.value;if(form.dataset.form==='fund'&&kind==='expense')return out;for(const r of fundInsightTransactions(kind))rows.push([b16Stamp(r),b16FundMemo(r)])}
+  else if(B16_COLS[field])for(const [k,list] of Object.entries(meta.state||{})){if(!Array.isArray(list)||k==='pets'&&field!=='breed')continue;for(const r of list)for(const c of B16_COLS[field])if(r&&typeof r[c]==='string')rows.push([b16Stamp(r),r[c]])}
+  else return out;
+@@ -7881,5 +7928,5 @@
+    const vals=b16Values(input.name,form).filter(v=>v!==input.value.trim());if(!vals.length)continue;
+    const box=document.createElement('div');box.className='insight-chips recent-chips';box.dataset.recentFor=input.name;
+-   const cap=document.createElement('small');cap.className='recent-label';cap.textContent=uiCopy('最近：','Recent:');box.append(cap);
++   const cap=document.createElement('small');cap.className='recent-label';cap.textContent=input.name==='note'&&['fund','fundEdit'].includes(form.dataset.form)?uiCopy('帶入最近的備註（不會儲存）','Fill from a recent note (does not save)'):uiCopy('最近：','Recent:');box.append(cap);
+    for(const v of vals)box.append(insightChip(v,uiCopy('填入 '+v,'Fill in '+v),'recentValue',v));
+    input.after(box);
+@@ -8679,10 +8726,48 @@
+   (due.length?'<button type="button" class="button outline wide" data-action="supplyCopy">'+esc(uiCopy('複製購物清單（'+due.length+' 項）','Copy shopping list ('+due.length+')'))+'</button>':'')+'</div></div>';
+  modal(uiCopy(p.name+' 用品補貨',p.name+': supplies'),body)}
++const SUP_SHORT_MAX=4;
++function supShortKey(p){return 'pawdays-supply-shortcuts:'+JSON.stringify([appearanceScope(),p.id])}
++function supShortDefault(p){return (p.species==='cat'?[0,1,2]:[0,1,6]).map(i=>({preset:i}))}
++function supShortValid(x){return x&&typeof x==='object'&&(Number.isInteger(x.preset)&&!!SUP_PRESETS[x.preset]||typeof x.name==='string'&&x.name.trim().length>0&&x.name.trim().length<=40&&Object.hasOwn(SUP_KINDS,x.kind)&&Number.isInteger(x.days)&&x.days>=1&&x.days<=365)}
++function supShortRead(p){try{const v=JSON.parse(localStorage.getItem(supShortKey(p)));if(Array.isArray(v))return v.filter(supShortValid).slice(0,SUP_SHORT_MAX)}catch{}return supShortDefault(p)}
++function supShortData(x){const p=SUP_PRESETS[x.preset];return p?{name:uiCopy(p[0],p[1]),kind:p[2],days:p[3]}:{name:x.name,kind:x.kind,days:x.days}}
++function supShortMarkup(list,edit=false){
++ if(!list.length)return '<p class="caption">'+esc(uiCopy('還沒有常用捷徑。','No pinned shortcuts yet.'))+'</p>';
++ return list.map((x,i)=>{const {name}=supShortData(x);return edit?
++  '<button type="button" class="chip" data-sup-unpin="'+i+'">'+esc(uiCopy('移除：'+name,'Remove: '+name))+'</button>':
++  '<button type="button" class="chip" data-sup-shortcut="'+i+'">'+esc(name)+'</button>'}).join('')
++}
++function supEditShortcuts(f,p,op){
++ if(currentPet()?.id!==p.id||f.dataset.pet!==p.id||isMemorialPet(p))return;
++ const list=supShortRead(p);let next=list;const el=f.elements;
++ if(op.kind==='pin'){
++  const name=el.name.value.trim().replace(/\s+/g,' '),kind=el.kind.value,days=Number(el.days.value);
++  if(!name||!supShortValid({name,kind,days})){toast(uiCopy('先填用品名稱、類別和有效的可用天數。','First enter a name, type and valid number of days.'),'warning');return}
++  if(list.length>=SUP_SHORT_MAX){toast(uiCopy('最多釘選 4 個，請先移除一個。','Pin up to 4 shortcuts; remove one first.'),'warning');return}
++  if(list.some(x=>supShortData(x).name.toLowerCase()===name.toLowerCase())){toast(uiCopy('這個用品已在常用捷徑。','This item is already pinned.'),'info');return}
++  next=[...list,{name,kind,days}];
++ }else if(op.kind==='unpin'&&Number.isInteger(op.index)&&list[op.index])next=list.filter((_,i)=>i!==op.index);
++ else if(op.kind==='reset')next=supShortDefault(p);
++ else return;
++ try{localStorage.setItem(supShortKey(p),JSON.stringify(next))}catch{toast(uiCopy('這台裝置存不了捷徑，用品資料沒有變更。','This device could not save the shortcuts. Supplies were not changed.'),'error');return}
++ f.querySelector('[data-sup-shortcuts]').innerHTML=supShortMarkup(next);f.querySelector('[data-sup-unpins]').innerHTML=supShortMarkup(next,true);
++ if(op.kind==='unpin')f.querySelector('[data-sup-pin-current]')?.focus();
++ toast(uiCopy('已更新這隻毛孩在此裝置的捷徑。','Updated shortcuts on this device for this pet.'),'success')
++}
+ function supplyForm(id){const p=currentPet();if(!p||isMemorialPet(p))return;const s=id?supList(p).find(x=>x.id===id):null;if(id&&!s){toast(uiCopy('找不到這項用品，可能已刪除','That item no longer exists'),'warning');return supplyOpen()}
+  const kinds=Object.entries(SUP_KINDS).map(([k,v])=>'<option value="'+k+'"'+((s?.kind||'food')===k?' selected':'')+'>'+v[0]+' '+esc(uiCopy(v[1],v[2]))+'</option>').join('');
+- const chips=s?'':'<div class="sup-presets" role="group" aria-label="'+esc(uiCopy('常用品名','Common items'))+'">'+SUP_PRESETS.map((x,i)=>'<button type="button" class="chip" data-sup-preset="'+i+'">'+esc(uiCopy(x[0],x[1]))+'</button>').join('')+'</div>';
+- modal(uiCopy(s?'編輯用品':'新增用品',s?'Edit supply':'Add supply'),'<form data-form="supply" data-pet="'+esc(p.id)+'" data-id="'+esc(s?.id||'')+'">'+chips+
+-  '<label>'+esc(uiCopy('名稱','Name'))+'<input name="name" maxlength="40" required value="'+esc(s?.name||'')+'" placeholder="'+esc(uiCopy('例如：雞肉乾飼料 2kg','e.g. Chicken kibble 2 kg'))+'"></label>'+(s?'':'<p class="sup-supp-head">'+esc(uiCopy('🌿 保健品','🌿 Supplements'))+'</p>'+s28Box('sup-supp',''))+
++ const shortcuts=()=>supShortRead(p);
++ const chips=s?'':'<div class="sup-presets" data-sup-shortcuts role="group" aria-label="'+esc(uiCopy('常用捷徑','Pinned shortcuts'))+'">'+supShortMarkup(shortcuts())+'</div>'+
++  '<details class="sup-shortcut-more"><summary>'+esc(uiCopy('更多範本與管理捷徑','More templates and shortcut settings'))+'</summary>'+
++  '<div class="sup-presets" role="group" aria-label="'+esc(uiCopy('其他用品範本','Other supply templates'))+'">'+SUP_PRESETS.map((x,i)=>'<button type="button" class="chip" data-sup-preset="'+i+'">'+esc(uiCopy(x[0],x[1]))+'</button>').join('')+'</div>'+
++  '<p class="caption">'+esc(uiCopy('捷徑只帶入名稱、類別和可用天數，不會新增用品。每隻毛孩各自設定，只存在這台裝置。','Shortcuts fill the name, type and estimated days. They do not add a supply. They are per pet and stay on this device.'))+'</p>'+
++  '<button type="button" class="button outline wide" data-sup-pin-current>'+esc(uiCopy('＋ 把目前填的用品釘為捷徑','＋ Pin the current item'))+'</button>'+
++  '<div class="sup-presets" data-sup-unpins>'+supShortMarkup(shortcuts(),true)+'</div>'+
++  '<button type="button" class="button outline wide" data-sup-reset-shortcuts>'+esc(uiCopy('還原預設捷徑','Restore default shortcuts'))+'</button></details>';
++ modal(uiCopy(s?'編輯用品':'新增用品',s?'Edit supply':'Add supply'),'<form data-form="supply" data-pet="'+esc(p.id)+'" data-id="'+esc(s?.id||'')+'">'+
++  '<label>'+esc(uiCopy('用品名稱','Item name'))+'<input name="name" maxlength="40" required value="'+esc(s?.name||'')+'" placeholder="'+esc(uiCopy('例如：雞肉乾飼料 2kg','e.g. Chicken kibble 2 kg'))+'"></label>'+chips+
+   '<label>'+esc(uiCopy('類別','Type'))+'<select name="kind">'+kinds+'</select></label>'+
++  (s?'':'<details class="sup-optional"><summary>'+esc(uiCopy('🌿 選用保健品範本','🌿 Choose a supplement template'))+'</summary>'+s28Box('sup-supp','')+'</details>')+
++  '<details class="sup-detail"'+(s?' open':'')+'><summary>'+esc(uiCopy('開封日、可用天數與效期','Opened date, estimated days and expiry'))+'</summary>'+
+   '<label>'+esc(uiCopy('開封日','Opened on'))+'<input type="date" name="opened_on" required min="1990-01-01" max="'+localDate()+'" value="'+esc(s?.opened_on||localDate())+'"></label>'+
+   '<label>'+esc(uiCopy('大約可用幾天','About how many days it lasts'))+'<input name="days" inputmode="numeric" pattern="[0-9]*" maxlength="3" required value="'+esc(String(s?.days||30))+'"></label>'+
+@@ -8694,11 +8779,25 @@
+   '<label>'+esc(uiCopy('提前多久提醒','How early'))+'<select name="remind_days">'+SUP_REMIND.map(n=>'<option value="'+n+'"'+(supRemindDays(s)===n?' selected':'')+'>'+esc(n?uiCopy('提前 '+n+' 天','Ahead '+n+(n===1?' day':' days')):uiCopy('到期當天','On the day'))+'</option>').join('')+'</select></label>'+
+   '<p class="caption">'+esc(uiCopy('提醒會出現在首頁和「近期待辦」，也可以把到期日加到行事曆。只是紀錄，不判斷能不能使用。','Reminders show on Home and in Coming up; you can also add the expiry date to your calendar. Records only; it does not judge whether something is still usable.'))+'</p>'+
+-  '<div class="form-actions"><button type="submit" class="button">'+esc(uiCopy('保存','Save'))+'</button><button type="button" class="button outline" data-action="supplyOpen">'+esc(uiCopy('返回清單','Back to list'))+'</button></div></form>');
+- const f=document.querySelector('form[data-form=supply]');f?.addEventListener('click',e=>{const pre=e.target.closest('[data-sup-preset]'),d=e.target.closest('[data-sup-days]');
+-  if(pre){const x=SUP_PRESETS[Number(pre.dataset.supPreset)];f.elements.name.value=uiCopy(x[0],x[1]);s28Sync(f.querySelector('[data-supp-box]'),f.elements.name.value);f.elements.kind.value=x[2];f.elements.days.value=x[3];f.elements.name.focus()}
+-  if(d)f.elements.days.value=d.dataset.supDays;
++  '</details><p class="caption" data-sup-timing-summary></p><div class="form-actions"><button type="submit" class="button">'+esc(uiCopy('保存','Save'))+'</button><button type="button" class="button outline" data-action="supplyOpen">'+esc(uiCopy('返回清單','Back to list'))+'</button></div></form>');
++ const f=document.querySelector('form[data-form=supply]');f?.addEventListener('click',e=>{const pre=e.target.closest('[data-sup-preset]'),shortcut=e.target.closest('[data-sup-shortcut]'),d=e.target.closest('[data-sup-days]');
++  const unpin=e.target.closest('[data-sup-unpin]');
++  if(e.target.closest('[data-action=supplyOpen]')&&sheetHasUnsavedChanges(f.closest('.modal'))){e.preventDefault();e.stopPropagation();requestModalClose(['supplyOpen']);return}
++  if(unpin){supEditShortcuts(f,p,{kind:'unpin',index:Number(unpin.dataset.supUnpin)});return}
++  if(e.target.closest('[data-sup-pin-current]')){supEditShortcuts(f,p,{kind:'pin'});return}
++  if(e.target.closest('[data-sup-reset-shortcuts]')){supEditShortcuts(f,p,{kind:'reset'});return}
++  const x=pre?{preset:Number(pre.dataset.supPreset)}:shortcut?shortcuts()[Number(shortcut.dataset.supShortcut)]:null;
++  if(x&&supShortValid(x)){const row=supShortData(x);f.elements.name.value=row.name;f.elements.kind.value=row.kind;f.elements.days.value=row.days;const templates=f.querySelector('.sup-optional');if(templates)templates.open=false;s28Sync(f.querySelector('[data-supp-box]'),f.elements.name.value);supTimingSummary(f)}
++  if(d){f.elements.days.value=d.dataset.supDays;supTimingSummary(f)}
+   const q=e.target.closest('[data-sup-exp]');if(q){const m=Number(q.dataset.supExp),base=validDate(f.elements.opened_on.value)?f.elements.opened_on.value:localDate();
+    if(!m){f.elements.expires_on.value='';f.elements.remind.checked=false}else{const [y,mo,da]=base.split('-').map(Number),t=new Date(y,mo-1+m,1),last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(da,last));f.elements.expires_on.value=localDate(t)}supExpHint(f)}});
+- if(f){f.addEventListener('input',e=>{if(['expires_on','opened_on'].includes(e.target.name))supExpHint(f);if(e.target.name==='name')s28Sync(f.querySelector('[data-supp-box]'),e.target.value.trim())});supExpHint(f)}}
++ if(f){const sync=()=>s28Sync(f.querySelector('[data-supp-box]'),f.elements.name.value.trim());f.addEventListener('invalid',e=>{const section=e.target.closest('.sup-detail');if(section)section.open=true},true);
++ f.addEventListener('input',e=>{if(['expires_on','opened_on'].includes(e.target.name))supExpHint(f);if(['opened_on','days'].includes(e.target.name))supTimingSummary(f);if(e.target.name==='name')sync()});f.elements.kind.addEventListener('change',()=>{const templates=f.querySelector('.sup-optional');if(templates)templates.open=f.elements.kind.value==='supp';sync()});supExpHint(f);supTimingSummary(f)}}
++function supTimingSummary(f){
++ const node=f.querySelector('[data-sup-timing-summary]');if(!node)return;
++ const day=f.elements.opened_on.value,days=f.elements.days.value;
++ node.textContent=validDate(day)&&/^\d{1,3}$/.test(days)&&Number(days)>0&&Number(days)<=365?
++  uiCopy('開封：'+(day===localDate()?'今天':day)+' · 約可用 '+days+' 天','Opened: '+(day===localDate()?'Today':day)+' · about '+days+' days'):
++  uiCopy('請確認開封日與可用天數。','Check the opened date and estimated days.')
++}
+ /* Shows the countdown right under the date field while the owner picks it. */
+ function supExpHint(f){const h=f?.querySelector('[data-sup-exp-hint]');if(!h)return;const v=f.elements.expires_on.value,o=f.elements.opened_on.value;let t='',st='none';
+@@ -8982,5 +9081,5 @@
+ function ftCats(){return [...new Set([...FUND_CATS.map(([c])=>c),...insightExpenses().map(r=>fundParts(r).cat).filter(Boolean)])].slice(0,16)}
+ function ftSheet(editId){const p=currentPet();if(!p)return;const list=ftList(),e=list.find(x=>x.id===editId)||null,rep=e?.repeat||'none',cats=ftCats(),cat=e?.category||'';
+- const radio=(name,val,label,on)=>'<label class="cp-opt"><input type="radio" name="'+name+'" value="'+esc(val)+'"'+(on?' checked':'')+'><span>'+esc(label)+'</span></label>';
++ const radio=(name,val,label,on,icon='')=>'<label class="cp-opt"><input type="radio" name="'+name+'" value="'+esc(val)+'"'+(on?' checked':'')+'><span>'+(icon?'<span class="ft-choice-glyph" aria-hidden="true">'+esc(icon)+'</span>':'')+'<span class="ft-choice-text">'+esc(label)+'</span></span></label>';
+  const item=t=>{const next=ftNext(t),pend=ftPending(t,p.id).length;return '<li class="ft-item" data-ft-item="'+esc(t.id)+'"><div class="ft-item-top"><strong>'+esc(t.name)+'</strong><strong class="money-neg">'+esc(formatMoney(ftMinor(t)))+'</strong></div>'+
+   '<p class="ft-item-sub">'+esc([t.category,t.repeat==='none'?uiCopy('常用（按一下帶入）','Saved (tap to fill in)'):ftWhen(t)].filter(Boolean).join(' · '))+(t.repeat!=='none'?'<br>'+esc(next?uiCopy('下次：'+next,'Next: '+next):uiCopy('次數已用完','All occurrences passed'))+(pend?' · <b class="ft-late">'+esc(uiCopy(pend+' 次還沒記',pend+' not recorded'))+'</b>':''):'')+'</p>'+
+@@ -8990,11 +9089,11 @@
+   '<label class="field" for="ft-name">'+esc(uiCopy('名稱（會寫進支出備註）','Name (goes into the note)'))+'</label><input class="input" id="ft-name" name="name" maxlength="30" required value="'+esc(e?.name||'')+'" placeholder="'+esc(uiCopy('例如：寵物保險、飼料','e.g. Pet insurance, food'))+'">'+
+   '<label class="field" for="ft-amount">'+esc(uiCopy('金額','Amount'))+'</label><input class="input" id="ft-amount" name="amount" inputmode="decimal" maxlength="12" data-no-quick required value="'+esc(e?.amount||'')+'" placeholder="0">'+
+-  '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('分類（可不選）','Category (optional)'))+'</legend><div class="cp-opts">'+radio('category','',uiCopy('不指定','None'),!cat)+cats.map(c=>radio('category',c,((FUND_CATS.find(([n])=>n===c)||[])[1]||'🏷️')+' '+(typeof dataLabel==='function'?dataLabel(c):c),cat===c)).join('')+'</div></fieldset>'+
+-  '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('多久一次','How often'))+'</legend><div class="cp-opts ft-grid">'+[['none',uiCopy('不重複（只當常用按鈕）','No repeat (quick button only)')],['week',uiCopy('每週','Weekly')],['month',uiCopy('每月','Monthly')],['year',uiCopy('每年','Yearly')]].map(([v,l])=>radio('repeat',v,l,rep===v)).join('')+'</div></fieldset>'+
++  '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('分類（可不選）','Category (optional)'))+'</legend><div class="cp-opts ft-choices ft-categories">'+radio('category','',uiCopy('不指定','None'),!cat)+cats.map(c=>radio('category',c,typeof dataLabel==='function'?dataLabel(c):c,cat===c,(FUND_CATS.find(([n])=>n===c)||[])[1]||'🏷️')).join('')+'</div></fieldset>'+
++  '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('多久一次','How often'))+'</legend><div class="cp-opts ft-choices ft-repeat">'+[['none',uiCopy('不重複','No repeat')],['week',uiCopy('每週','Weekly')],['month',uiCopy('每月','Monthly')],['year',uiCopy('每年','Yearly')]].map(([v,l])=>radio('repeat',v,l,rep===v)).join('')+'</div><p class="caption ft-choice-hint">'+esc(uiCopy('不重複：只存成快捷按鈕，不安排固定日期。','No repeat: save a shortcut without scheduling it.'))+'</p></fieldset>'+
+   '<div class="ft-sched" data-ft-sched'+(rep==='none'?' hidden':'')+'><div class="time-row two"><div><label class="field" for="ft-start">'+esc(uiCopy('第一次日期','First date'))+'</label><input class="input" type="date" id="ft-start" name="start" value="'+esc(e?.start||localDate())+'"></div><div><label class="field" for="ft-time">'+esc(uiCopy('時間','Time'))+'</label><input class="input" type="time" id="ft-time" name="time" value="'+esc(e?.time||'09:00')+'"></div></div>'+
+   '<p class="caption" data-ft-when></p>'+
+-  '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('重複次數','How many times'))+'</legend><div class="cp-opts">'+radio('count_mode','none',uiCopy('不限次數','No end'),!e?.count)+radio('count_mode','n',uiCopy('指定次數','Set a number'),!!e?.count)+'</div><input class="input ft-count" name="count" inputmode="numeric" data-no-quick maxlength="3" value="'+esc(e?.count||'')+'" aria-label="'+esc(uiCopy('重複幾次（1～120）','Number of times (1–120)'))+'" placeholder="'+esc(uiCopy('幾次（1～120），例如 12','Times (1–120), e.g. 12'))+'"></fieldset>'+
++  '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('重複次數','How many times'))+'</legend><div class="cp-opts ft-choices ft-count-mode">'+radio('count_mode','none',uiCopy('不限次數','No end'),!e?.count)+radio('count_mode','n',uiCopy('指定次數','Set a number'),!!e?.count)+'</div><input class="input ft-count" name="count" inputmode="numeric" data-no-quick maxlength="3" value="'+esc(e?.count||'')+'" aria-label="'+esc(uiCopy('重複幾次（1～120）','Number of times (1–120)'))+'" placeholder="'+esc(uiCopy('幾次（1～120），例如 12','Times (1–120), e.g. 12'))+'"></fieldset>'+
+   '<label class="ft-auto-row"><input type="checkbox" name="auto"'+(e?.auto?' checked':'')+'><span><strong>'+esc(uiCopy('自動記帳','Auto-record'))+'</strong><small>'+esc(uiCopy('打開後，從今天起每次到期會自動記一筆支出（App 打開時才補記，不會在背景扣款）；關閉時只在基金頁提醒。','When on, each occurrence from today is recorded for you when the app is open (nothing runs in the background). When off, the fund page only reminds you.'))+'</small></span></label></div>'+
+-  '<button type="submit" class="button wide">'+esc(e?uiCopy('保存修改','Save changes'):uiCopy('加入','Add'))+'</button>'+(e?'<button type="button" class="button outline wide" data-action="ftManage">'+esc(uiCopy('取消編輯','Cancel'))+'</button>':'')+'</form>':'<p class="caption">'+esc(uiCopy('最多 '+FT_MAX+' 項','Up to '+FT_MAX+' items'))+'</p>';
++  '<div class="ft-form-actions"><button type="submit" class="button wide">'+esc(e?uiCopy('保存修改','Save changes'):uiCopy('加入','Add'))+'</button>'+(e?'<button type="button" class="button outline wide" data-action="ftManage">'+esc(uiCopy('取消編輯','Cancel'))+'</button>':'')+'</div></form>':'<p class="caption">'+esc(uiCopy('最多 '+FT_MAX+' 項','Up to '+FT_MAX+' items'))+'</p>';
+  modal(uiCopy('常用與固定支出','Saved and recurring expenses'),'<div class="card-note ft-help"><p>'+esc(uiCopy('🔘 常用：基金頁按一下，就帶入支出表單，確認後保存。','🔘 Saved: one tap on the fund page fills in the expense form; check it and save.'))+'</p><p>'+esc(uiCopy('🔁 固定：設定日期與重複方式，到期會提醒；也可以打開「自動記帳」。','🔁 Recurring: set the date and how often; you are reminded when due, or turn on Auto-record.'))+'</p><p>'+esc(uiCopy('只存在這台裝置、這隻毛孩。','Saved on this device, for this pet only.'))+'</p></div>'+
+   (list.length&&!e?'<ul class="ft-list">'+list.map(item).join('')+'</ul>':'')+form);
+@@ -9034,5 +9133,5 @@
+ function ftPaint(){const box=document.querySelector('#screen [data-fund-savings]');if(!box||box.nextElementSibling?.matches('[data-ft]'))return;const list=ftList(),due=ftDue();
+  const el=document.createElement('section');el.className='panel fund-recurring';el.dataset.ft='';el.innerHTML=(due.length?'<div class="ft-due" role="status">'+due.map(({t,pend})=>{const [d]=pend.at(-1);return '<div class="ft-due-row"><p>📅 '+esc(uiCopy('「'+t.name+'」'+d.slice(5).replace('-','/')+' 到期還沒記'+(pend.length>1?'（共 '+pend.length+' 次）':''),'“'+t.name+'” due '+d.slice(5).replace('-','/')+', not recorded'+(pend.length>1?' ('+pend.length+' times)':'')))+'</p><div class="ft-due-actions"><button type="button" class="button" data-action="ftUse" data-id="'+esc(t.id+'|'+d)+'">'+esc(uiCopy('記這筆','Record it'))+'</button><button type="button" class="button outline" data-action="ftSkip" data-id="'+esc(t.id+'|'+d)+'">'+esc(uiCopy('這次略過','Skip this one'))+'</button></div></div>'}).join('')+'</div>':'')+
+-  '<h4 class="fs-sub">'+esc(uiCopy('常用與固定支出','Saved and recurring'))+'</h4><button type="button" class="button outline wide ft-manage" data-action="ftManage">'+esc(list.length?uiCopy('⚙️ 管理常用與固定支出','⚙️ Manage saved and recurring'):uiCopy('＋ 新增常用或固定支出','＋ Add a saved or recurring expense'))+'</button>';box.after(el)}
++  '<h4 class="fs-sub">'+esc(uiCopy('常用與固定支出','Saved and recurring'))+'</h4><p class="caption pd-fund-template-hint">'+esc(uiCopy('常用範本只帶入表單；固定支出可安排下次日期。','Saved templates fill in the form. Recurring expenses can be scheduled.'))+'</p><button type="button" class="button outline wide ft-manage" data-action="ftManage">'+esc(list.length?uiCopy('⚙️ 管理常用與固定支出','⚙️ Manage saved and recurring'):uiCopy('＋ 新增常用或固定支出','＋ Add a saved or recurring expense'))+'</button>';box.after(el)}
+ const ftBaseAction=handleAction;handleAction=async function(action,id,...rest){
+  if(action==='ftManage')return ftSheet();if(action==='ftEdit')return ftSheet(id);if(action==='ftUse')return ftUse(id);
+@@ -9058,5 +9157,5 @@
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){ftAutoRun.last=Date.now();ftAutoSoon()}});
+ (function(){if(document.getElementById('ft-css'))return;const s=document.createElement('style');s.id='ft-css';s.textContent=
+- '.ft-grid{display:grid!important;grid-template-columns:1fr 1fr 1fr}.ft-grid .cp-opt:first-child{grid-column:1/-1}.ft-grid .cp-opt span{width:100%;justify-content:center}.ft-manage{margin-top:10px}'+
++ '.ft-grid{display:grid!important;grid-template-columns:1fr 1fr 1fr}.ft-grid .cp-opt:first-child{grid-column:1/-1}.ft-grid .cp-opt>input+span{width:100%;justify-content:center}.ft-manage{margin-top:10px}'+
+  '.ft-due{border:1.5px solid #8a5300;border-radius:14px;padding:10px 12px;margin-top:10px;display:grid;gap:10px}.ft-due p{margin:0;font-weight:700;line-height:1.5}.ft-due-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.ft-due-actions .button{min-height:44px;margin:0}'+
+  '.ft-help p{margin:2px 0}.ft-list{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}.ft-item{border:1.5px solid var(--line);border-radius:14px;padding:12px;background:var(--paper)}.ft-item-top{display:flex;justify-content:space-between;gap:8px;font-size:16px}.ft-item-sub{margin:6px 0 10px;color:var(--muted);font-size:13px;line-height:1.6}.ft-late{color:#a8321e}[data-theme=dark] .ft-late{color:#ffb4a3}'+
+@@ -9109,9 +9208,9 @@
+ function careProfileSheet(){const p=currentPet();if(!p)return;const c=cpGet(p),total=CP_DEF.reduce((n,[,,qs])=>n+qs.length,0);
+  const lab=(zh,en)=>uiCopy(zh,en);
+- const body=CP_DEF.map(([sec,[tz,te],qs])=>{const ex=c[sec]?._extra||[];return '<details class="cp-sec"'+(sec==='baseline'?' open':'')+'><summary>'+esc(lab(tz,te))+'</summary>'+qs.map(([k,[qz,qe],opts,multi])=>{const other=c[sec]?.[k+'_other']||'';return '<fieldset class="cp-q"><legend>'+esc(lab(qz,qe))+'</legend><div class="cp-opts">'+opts.map(([oz,oe])=>{const on=multi?(c[sec]?.[k]||[]).includes(oz):c[sec]?.[k]===oz;return '<label class="cp-opt"><input type="'+(multi?'checkbox':'radio')+'" name="'+sec+'.'+k+'" value="'+esc(oz)+'"'+(on?' checked':'')+'><span>'+esc(lab(oz,oe))+'</span></label>'}).join('')+
++ const body=CP_DEF.map(([sec,[tz,te],qs])=>{const ex=c[sec]?._extra||[];const answered=cpCount({[sec]:c[sec]});return '<details class="cp-sec"><summary><span>'+esc(lab(tz,te))+'</span><small class="cp-answered">'+esc(lab('已填 '+answered+'／'+qs.length,answered+' / '+qs.length+' filled'))+'</small></summary>'+qs.map(([k,[qz,qe],opts,multi])=>{const other=c[sec]?.[k+'_other']||'';return '<fieldset class="cp-q"><legend>'+esc(lab(qz,qe))+'</legend><div class="cp-opts">'+opts.map(([oz,oe])=>{const on=multi?(c[sec]?.[k]||[]).includes(oz):c[sec]?.[k]===oz;return '<label class="cp-opt"><input type="'+(multi?'checkbox':'radio')+'" name="'+sec+'.'+k+'" value="'+esc(oz)+'"'+(on?' checked':'')+'><span>'+esc(lab(oz,oe))+'</span></label>'}).join('')+
+    '<label class="cp-opt cp-opt-other"><input type="'+(multi?'checkbox':'radio')+'" name="'+sec+'.'+k+'" value="'+CP_OTHER+'"'+(other?' checked':'')+'><span>✏️ '+esc(lab('自填','Write my own'))+'</span></label></div>'+
+    '<input class="input cp-other" name="'+sec+'.'+k+'._other" maxlength="'+CP_OTHER_MAX+'" value="'+esc(other)+'" aria-label="'+esc(lab(qz+'：自己填寫',qe+': your own words'))+'" placeholder="'+esc(lab('自己寫（最多 '+CP_OTHER_MAX+' 字）','Your own words (up to '+CP_OTHER_MAX+' characters)'))+'"></fieldset>'}).join('')+
+-  '<div class="cp-extra"><p class="cp-extra-title">'+esc(lab('自己新增項目（可留空）','Your own items (optional)'))+'</p>'+'<div class="cp-extra-head" aria-hidden="true"><span>'+esc(lab('名稱','Name'))+'</span><span>'+esc(lab('內容','Details'))+'</span></div><div class="cp-extra-rows" data-cp-rows="'+sec+'">'+Array.from({length:Math.max(1,Math.min(CP_EXTRA_MAX,ex.length))},(_,i)=>cpExtraRow(sec,i,ex[i])).join('')+'</div><button type="button" class="button outline cp-extra-add" data-action="cpAddExtra" data-id="'+sec+'"'+(ex.length>=CP_EXTRA_MAX?' hidden':'')+'>'+esc(lab('＋ 再新增一項','＋ Add another'))+'</button></div></details>'}).join('');
+- modal(uiCopy(p.name+' 照護檔案',p.name+': care profile'),'<form data-form="careProfile" data-pet="'+esc(p.id)+'"><p class="caption">'+esc(uiCopy('點選就好，不知道可以略過；沒有合適的選項就按「✏️ 自填」。已填 '+cpCount(c)+'／'+total+' 題。只是紀錄，會帶入看診準備包和照護交接卡，不做任何判斷。','Just tap; skip anything you are unsure of, or use “✏️ Write my own”. '+cpCount(c)+' of '+total+' answered. Records only; added to the vet pack and handoff card, never assessed.'))+'</p>'+body+
++  '<details class="cp-extra"'+(ex.length?' open':'')+'><summary>'+esc(lab('自己新增項目（可留空）','Your own items (optional)'))+'</summary>'+'<div class="cp-extra-head" aria-hidden="true"><span>'+esc(lab('名稱','Name'))+'</span><span>'+esc(lab('內容','Details'))+'</span></div><div class="cp-extra-rows" data-cp-rows="'+sec+'">'+Array.from({length:Math.max(1,Math.min(CP_EXTRA_MAX,ex.length))},(_,i)=>cpExtraRow(sec,i,ex[i])).join('')+'</div><button type="button" class="button outline cp-extra-add" data-action="cpAddExtra" data-id="'+sec+'"'+(ex.length>=CP_EXTRA_MAX?' hidden':'')+'>'+esc(lab('＋ 再新增一項','＋ Add another'))+'</button></details></details>'}).join('');
++ modal(uiCopy(p.name+' 照護檔案',p.name+': care profile'),'<form data-form="careProfile" data-pet="'+esc(p.id)+'"><p class="caption">'+esc(uiCopy('可只填照顧者現在需要知道的事，不用全填。各區可按開；沒有合適的選項就按「自填」。已填 '+cpCount(c)+'／'+total+' 題。只是紀錄，會帶入看診準備包和照護交接卡，不做任何判斷。','Fill only what a carer needs now. Expand a section to start or use “Write my own”. '+cpCount(c)+' of '+total+' answered. Records only; added to the vet pack and handoff card, never assessed.'))+'</p>'+body+
+   '<label class="field" for="cp-note">'+esc(uiCopy('補充（例如：過敏食材、不良反應的藥名）','Notes (e.g. allergy foods, medicine that caused a reaction)'))+'</label><textarea class="input" id="cp-note" name="note" maxlength="'+CP_NOTE_MAX+'" rows="3">'+esc(c.note||'')+'</textarea>'+
+   '<button type="submit" class="button wide">'+esc(uiCopy('保存照護檔案','Save care profile'))+'</button></form>')}
+@@ -9144,7 +9243,7 @@
+ (function(){if(document.getElementById('cpf-css'))return;const s=document.createElement('style');s.id='cpf-css';s.textContent=
+  '.cp-sec{border:1.5px solid var(--btn-edge,var(--green));border-radius:14px;padding:4px 14px 10px;margin:12px 0}.modal .cp-sec>summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:19px;font-weight:900;color:var(--ink);border:0;background:none;box-shadow:none;padding:6px 0;margin:0;border-radius:0;list-style:none}:root:root .modal .cp-sec>summary{border:0!important;background:none!important;box-shadow:none!important;padding:6px 0!important}.modal .cp-sec>summary::-webkit-details-marker{display:none}.modal .cp-sec>summary::after{content:"▾";font-size:16px;color:var(--muted);transition:transform .15s}.modal .cp-sec[open]>summary::after{transform:rotate(180deg)}'+
+- '.cp-other{display:none;margin-top:8px}.cp-q:has(input[value="__other"]:checked) .cp-other{display:block}.cp-opt-other span{border-style:dashed}.cp-extra{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.cp-extra-title{font-weight:700;font-size:14px;margin:0 0 6px}.cp-extra-row,.cp-extra-head{display:grid;grid-template-columns:2fr 3fr;gap:6px;margin-bottom:6px}.cp-extra-head{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}:root:root .modal .cp-extra-add{width:100%;margin:2px 0 0;min-height:44px}'+
++ '.cp-other{display:none;margin-top:8px}.cp-q:has(input[value="__other"]:checked) .cp-other{display:block}.cp-opt-other>input+span{border-style:dashed}.cp-extra{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.cp-extra-title{font-weight:700;font-size:14px;margin:0 0 6px}.cp-extra-row,.cp-extra-head{display:grid;grid-template-columns:2fr 3fr;gap:6px;margin-bottom:6px}.cp-extra-head{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}:root:root .modal .cp-extra-add{width:100%;margin:2px 0 0;min-height:44px}'+
+  '.cp-q{border:0;padding:0;margin:8px 0}.cp-q legend{font-weight:700;font-size:14px;margin-bottom:4px}.cp-opts{display:flex;flex-wrap:wrap;gap:6px}'+
+- '.cp-opt{position:relative}.cp-opt input{position:absolute;opacity:0;inset:0;margin:0}.cp-opt span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--btn-edge,var(--green));color:var(--green);background:var(--paper);font-weight:700}'+
++ '.cp-opt{position:relative}.cp-opt input{position:absolute;opacity:0;inset:0;margin:0}.cp-opt>input+span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--btn-edge,var(--green));color:var(--green);background:var(--paper);font-weight:700}'+
+  '.cp-opt input:checked+span{background:var(--green);color:var(--action-ink,#fff)}.cp-opt input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}';document.head.append(s)})();
+ /* ======================= Claude batch 23h: owner feedback 11/10 (layout, colours, activity editing) =======================
+@@ -9596,5 +9695,5 @@
+  return '<div class="supp-mine-wrap"><p class="supp-box-title">'+esc(uiCopy('⭐ 我的常用（自己填過的）','⭐ My usual (ones you typed)'))+'</p><div class="supp-mine" role="group" aria-label="'+esc(uiCopy('我的常用','My usual'))+'">'+
+   list.map(n=>'<div class="supp-mine-item">'+s28Btn([n,n],value)+'<button type="button" class="chip-button supp-mine-del" data-action="suppForget" data-id="'+esc(n)+'" aria-label="'+esc(uiCopy('移除「'+n+'」','Remove “'+n+'”'))+'">×</button></div>').join('')+'</div></div>'}
+-function s28Hint(box,v){const h=box?.querySelector('[data-supp-hint]');if(!h)return;const ids=[...box.querySelectorAll('[data-action=suppPick]')].map(b=>b.dataset.id),multi=!box.classList.contains('sup-supp'),names=multi?s28Names(v):(v?[v]:[]),fresh=names.filter(n=>!ids.includes(n));
++function s28Hint(box,v){const h=box?.querySelector('[data-supp-hint]');if(!h)return;const ids=[...box.querySelectorAll('[data-action=suppPick]')].map(b=>b.dataset.id),multi=!box.classList.contains('sup-supp'),kind=box.closest('form')?.elements.kind?.value,names=multi?s28Names(v):(v&&kind==='supp'?[v]:[]),fresh=names.filter(n=>!ids.includes(n));
+  h.hidden=!fresh.length;h.textContent=fresh.length?uiCopy('✨ 存檔後「'+fresh.join('、')+'」會變成按鈕，下次點一下就好','✨ After saving, “'+fresh.join(', ')+'” becomes a button for next time'):''}
+ function s28Box(cls,value){const sp=s28Species(),own=SUPP_SPECIES[sp],pid=currentPet()?.id||'',multi=cls!=='sup-supp';
+@@ -9606,5 +9705,5 @@
+   '<p class="caption supp-note">'+esc(uiCopy('網友分享整理，只是幫你快速填名稱，不是醫療建議。要不要吃、吃多少，請先問獸醫；有不舒服請先就醫。','Tidied from what other owners share. It only fills in a name and is not medical advice. Ask your vet whether and how much to give, and see a vet first if your pet seems unwell.'))+'</p>'+
+   (own?s28Cat(own,value):'')+SUPP_GUIDE.map(c=>s28Cat(c,value)).join('')+'</details></div>'}
+-function s28Sync(box,v){const multi=!box?.classList.contains('sup-supp'),names=multi?s28Names(v):[v];box?.querySelectorAll('[data-action=suppPick]').forEach(b=>b.setAttribute('aria-pressed',String(!!v&&names.includes(b.dataset.id))));s28Hint(box,v)}
++function s28Sync(box,v){const multi=!box?.classList.contains('sup-supp'),names=multi?s28Names(v):box.closest('form')?.elements.kind?.value==='supp'?[v]:[];box?.querySelectorAll('[data-action=suppPick]').forEach(b=>b.setAttribute('aria-pressed',String(!!v&&names.includes(b.dataset.id))));s28Hint(box,v)}
+ function s28Paint(){const row=document.querySelector('.modal form[data-form=observationBatch] [data-batch-row=supp]');if(!row||row.querySelector('[data-supp-box]'))return;const inp=row.querySelector('input[name=food_supp]');if(!inp)return;
+  inp.placeholder=uiCopy('保健品名稱（可略過），例如 益生菌','Supplement name (optional), e.g. probiotics');inp.setAttribute('aria-label',uiCopy('保健品名稱（可略過）','Supplement name (optional)'));inp.insertAdjacentHTML('afterend',s28Box('batch-supp',inp.value.trim()));
+@@ -9614,8 +9713,8 @@
+  if(action==='suppPick'){const box=document.querySelector('.modal [data-supp-box]'),n=String(id||'');if(!box||!n)return;const f=box.closest('form'),sup=f?.dataset.form==='supply';
+   const inp=sup?f.elements.name:box.closest('[data-batch-row]')?.querySelector('input[name=food_supp]');if(!inp)return;let on;
+-  if(sup){on=inp.value.trim()!==n;inp.value=on?n:''}
++  if(sup){on=f.elements.kind.value!=='supp'||inp.value.trim()!==n;inp.value=on?n:''}
+   else{const list=s28Names(inp.value);on=!list.includes(n);const next=on?[...list,n]:list.filter(x=>x!==n),joined=s28Join(next);
+    if(joined.length>(Number(inp.maxLength)>0?inp.maxLength:80)){toast(uiCopy('保健品名稱太長，最多 80 個字；請先取消一項','Too many names (80 characters max); untick one first'),'warning');return}inp.value=joined}
+-  if(sup&&on){f.elements.kind.value='supp';f.elements.days.value='30'}s28Sync(box,inp.value.trim());
++  if(sup&&on){f.elements.kind.value='supp';f.elements.days.value='30';supTimingSummary(f)}s28Sync(box,inp.value.trim());
+   /* a pick from the long list folds it back up so the filled field is in view */
+   const g=box.querySelector('details.supp-guide');if(on&&g?.open&&g.querySelector('[data-id="'+CSS.escape(n)+'"]')){g.open=false;inp.scrollIntoView?.({block:'nearest'})}return}
+@@ -14544,5 +14643,5 @@
+     if(meta.mode==='guest'){
+      const current=currentPet(),unknown=meta.state.fund_transactions.filter(r=>r.pet_id===current.id&&!Object.hasOwn(r,'record_currency')),tagged=reviewedMode(),notice=document.createElement('p');notice.className='card-note';notice.dataset.fcLegacyNotice='';notice.textContent=tagged?copy('本頁金額只包含已核對、且與目前顯示幣別相同的交易；舊帳未計入。所有原幣別請開啟原幣別帳本。','Amounts on this page include only reviewed transactions in the current display currency. Unknown legacy records are excluded. Open the original-currency ledger for every currency.'):copy('舊版顯示尚未核對原幣別；這些數值不是已驗證的原幣餘額。請逐筆核對舊帳。','This legacy display has unreviewed original currencies. These numbers are not verified original-currency balances. Review the legacy records individually.');entry.append(notice);
+-     const savings=screen.querySelector('[data-fund-savings]');if(tagged&&savings){const caption=savings.querySelector('.caption');if(caption)caption.textContent=copy('已核對的同幣別小計（舊帳未計入）','Reviewed subtotal in one currency (unknown records excluded)');if(!known(meta.state.fund_transactions,current.id,petCurrency()).length){const figure=savings.querySelector('.figure');if(figure)figure.textContent=copy('尚無已核對紀錄','No reviewed entries');}}
++     const savings=screen.querySelector('[data-fund-savings]');if(tagged&&savings){const label=savings.querySelector('.fund-balance-label');if(label){const note=document.createElement('p');note.className='caption';note.textContent=copy('只計已核對的同幣別紀錄。','Reviewed records in this currency only.');label.parentNode.append(note);}const emptyFigure=savings.querySelector('[data-fund-balance-empty="true"]');if(emptyFigure){emptyFigure.classList.add('fund-empty-balance');emptyFigure.textContent=copy('尚無已核對紀錄','No reviewed entries');}}
+      if(unknown.length){const bucket=document.createElement('section');bucket.dataset.fcLegacyBucket='';bucket.innerHTML='<h3>'+label('舊帳原幣別待核對','Legacy currencies to review')+'</h3><p>'+label('有 '+unknown.length+' 筆舊帳待核對，請在原幣別帳本查看原始金額。',unknown.length+' legacy transactions need review. See their original amounts in the ledger.')+'</p>'+button('Review','前往核對舊帳','Review legacy transactions');entry.append(bucket);}
+     }
+@@ -16102,5 +16201,5 @@
+ function r21DecorateForm(id){const f=document.querySelector('form[data-form=supply]');if(!f||f.querySelector('[data-r21-more]'))return;
+  const p=currentPet(),s=id?supList(p).find(x=>x.id===id):null,o=r21Of(s);
+- const html='<div data-r21-more data-no-translate><p class="sup-supp-head">'+esc(r21T('📦 包裝與備品（都可以留空）','📦 Packs and spares (all optional)'))+'</p>'+
++ const html='<details data-r21-more data-no-translate'+(s&&(o.paused||o.spare||o.lot||o.open_days)?' open':'')+'><summary>'+esc(r21T('📦 包裝與備品（都可以留空）','📦 Packs and spares (all optional)'))+'</summary>'+
+   '<label>'+esc(r21T('家裡還有幾包沒開封（備品）','Unopened spare packs at home'))+'<input name="r21_spare" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick value="'+(o.spare||'')+'" placeholder="0"></label>'+
+   '<label>'+esc(r21T('這包的批號（包裝上的 Lot／批次號）','This pack’s lot number (from the pack)'))+'<input name="r21_lot" maxlength="40" autocomplete="off" value="'+esc(o.lot)+'" placeholder="'+esc(r21T('例如：L2611A','e.g. L2611A'))+'"></label>'+
+@@ -16109,6 +16208,6 @@
+   '<label class="reminder-toggle"><span>'+esc(r21T('暫停追蹤（暫時沒在用）','Pause tracking (not using it for now)'))+'</span><input type="checkbox" role="switch" name="r21_paused"'+(o.paused?' checked':'')+'></label>'+
+   '<p class="caption">'+esc(r21T('暫停後：不提醒、不算快用完或快過期、不放進購物清單；資料都保留，關掉就恢復。','While paused: no reminders, not counted as low or expiring, left off the shopping list. Nothing is deleted; switch it off to resume.'))+'</p>'+
+-  (s?'<div class="r21-danger"><button type="button" class="button outline wide r21-del" data-action="r21SupDel" data-id="'+esc(s.id)+'">'+esc(r21T('刪除這項用品','Delete this item'))+'</button></div>':'')+'</div>';
+- const at=f.querySelector('.form-actions');if(at)at.insertAdjacentHTML('beforebegin',html);else f.insertAdjacentHTML('beforeend',html);
++  (s?'<div class="r21-danger"><button type="button" class="button outline wide r21-del" data-action="r21SupDel" data-id="'+esc(s.id)+'">'+esc(r21T('刪除這項用品','Delete this item'))+'</button></div>':'')+'</details>';
++ const at=f.querySelector('.form-actions');if(at)at.insertAdjacentHTML('beforebegin',html);else f.insertAdjacentHTML('beforeend',html);const sheet=f.closest('.modal');if(sheet)sheet._initial=modalDraftSnapshot(sheet);
+  f.addEventListener('click',e=>{const c=e.target.closest('[data-r21-open-days]');if(!c)return;const n=Number(c.dataset.r21OpenDays);f.elements.r21_open.value=n?String(n):''})}
+ const r21BaseSubmit=supplySubmit;
+@@ -17670,5 +17769,6 @@
+  for(const ic of root.querySelectorAll('.pd-ic:not(.pd-chip>.pd-ic)')){const host=ic.closest('button,[role=button]');if(host&&pdTile(host))pdChip(ic,host);else if(ic.closest('[data-b19-pick=mood],label:has(>input[name=category])'))pdChipSm(ic)}}
+ (function(){if(document.getElementById('pd-polish'))return;const s=document.createElement('style');s.id='pd-polish';
+- s.textContent=Object.keys(PD_IC).map(k=>'.pd-ic[data-ic='+k+']{-webkit-mask-image:'+pdMask(k)+';mask-image:'+pdMask(k)+'}').join('')+
++ const stickers={home:'🏡',heart:'💜',book:'📔',coin:'🪙',gear:'🧩',note:'🗒️',camera:'📸',steth:'🩺',shield:'🛡️',cart:'🛒',broom:'🧹'};
++ s.textContent=Object.keys(PD_IC).map(k=>'.pd-ic[data-ic='+k+']{-webkit-mask-image:'+pdMask(k)+';mask-image:'+pdMask(k)+';--pd-sticker:'+JSON.stringify(stickers[k]||Object.keys(PD_EMOJI).find(emoji=>PD_EMOJI[emoji]===k&&/\p{Extended_Pictographic}/u.test(emoji))||'✦')+'}').join('')+
+   '.pd-ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin-inline-end:.3em;background:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;overflow:hidden;text-indent:2em;white-space:nowrap;color:inherit;flex-shrink:0}'+
+   '.pd-ic-extra{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.pd-ic-solo{margin:0;width:1.1em;height:1.1em;color:var(--green)}'+'.cl-ic>.pd-ic,.cl-ic.pd-ic{width:22px;height:22px;margin:0 auto}.cl-tile .cl-ic{color:var(--green)}'+
+@@ -17930,16 +18030,33 @@
+ function pdIc(n){return '<span class="pd-ic" data-ic="'+n+'" aria-hidden="true">'+(PD_IC_TXT[n]||'•')+'</span>'}
+ const PD_REAL=r=>!['unobserved','unknown'].includes(r.status);
+-/* 2 today's status: what has been logged today, each cell opening the form that logs it */
+-function pdTodayStatus(){const t=localDate(),p=currentPet(),rows=k=>observationRows(k,p,t).filter(PD_REAL);
+- const food=rows('appetite'),water=rows('water'),stool=rows('stool').filter(r=>r.status!=='none'),urine=rows('urine').filter(r=>r.status!=='none');
+- const elimDone=rows('stool').length||rows('urine').length,w=weightRecords(),lw=w.at(-1),wToday=lw&&lw.occurred_on===t;
++/* Today's status only summarizes what was reported; missing counts are not zero. */
++function pdEliminationText(rows){
++ if(!rows.length)return '';
++ let count=0,missing=false;
++ for(const r of rows){
++  if(r.status==='none')continue;
++  const n=r.event_count;
++  if(Number.isInteger(n)&&n>=1&&n<=100)count+=n;else missing=true;
++ }
++ if(missing&&!count)return pdT('有記錄，未填次數','Logged, no count');
++ if(missing)return pdT('至少 '+count+' 次',count===1?'At least 1 event':'At least '+count+' events');
++ return pdT(count+' 次',count===1?'1 event':count+' events');
++}
++function pdTodayStatus(informational=false){const t=localDate(),p=currentPet(),rows=k=>observationRows(k,p,t).filter(PD_REAL);
++ const food=rows('appetite'),water=rows('water'),stool=rows('stool'),urine=rows('urine');
++ const w=weightRecords(),lw=w.at(-1),wToday=lw&&lw.occurred_on===t;
+  const cells=[['food','bowl',pdT('飲食','Food'),food.length?pdHm(food[0].occurred_at):'','obsGroup','diet'],
+   ['water','drop',pdT('喝水','Water'),water.length?pdHm(water[0].occurred_at):'','obsGroup','diet'],
+-  ['elim','paw',pdT('排泄','Toilet'),elimDone?pdT((stool.length+urine.length)+' 次',(stool.length+urine.length)+'×'):'','obsGroup','elimination'],
++  ['elim','paw',pdT('排泄','Toilet'),pdEliminationText([...stool,...urine]),'obsGroup','elimination'],
+   ['weight','scale',pdT('體重','Weight'),wToday?weightNumber(lw.weight_kg)+' kg':'','quickWeight','']];
+  const g=pdEl('div','pd-status');g.dataset.pdStatus='';g.setAttribute('role','group');g.setAttribute('aria-label',pdT('今天的狀態','Today so far'));
+  const ready=observationsReady();
++ if(informational){
++  g.classList.add('pd-status-overview');g.removeAttribute('role');g.removeAttribute('aria-label');
++  g.innerHTML=cells.map(([k,ic,label,value,act,id])=>'<div class="pd-today-value" data-pd-stat="'+k+'">'+pdIc(ic)+'<span>'+esc(label)+'</span><strong>'+esc(value||(id&&!ready?pdT('暫不可用','Unavailable'):pdT('尚未記','Not logged')))+'</strong></div>').join('');
++  return g;
++ }
+  g.innerHTML=cells.map(([k,ic,label,v,act,id])=>'<button type="button" class="pd-stat'+(v?' is-done':'')+'" data-pd-stat="'+k+'" data-pd-act="'+act+'"'+(id?' data-pd-id="'+id+'"':'')+(id&&!ready?' disabled':'')+
+-  ' aria-label="'+esc(label+'：'+(v?(k==='elim'?pdT('便便 '+stool.length+'、尿尿 '+urine.length,'poop '+stool.length+', pee '+urine.length):pdT('已記錄 ','logged ')+v):pdT('還沒記錄，點一下記錄','not logged yet, tap to log')))+'"><span class="pd-stat-k">'+pdIc(ic)+esc(label)+'</span><span class="pd-stat-v">'+(v?'<span class="pd-stat-ok" aria-hidden="true">✓</span>'+esc(v):esc(pdT('＋ 記錄','＋ Log')))+'</span></button>').join('');
++  ' aria-label="'+esc(label+'：'+(v?(k==='elim'?v:pdT('已記錄 ','logged ')+v):pdT('還沒記錄，點一下記錄','not logged yet, tap to log')))+'"><span class="pd-stat-k">'+pdIc(ic)+esc(label)+'</span><span class="pd-stat-v">'+(v?'<span class="pd-stat-ok" aria-hidden="true">✓</span>'+esc(v):esc(pdT('＋ 記錄','＋ Log')))+'</span></button>').join('');
+  return g}
+ /* 4 近期動態: this week's health or the latest memory */
+@@ -17976,5 +18093,5 @@
+    chosen in 設定 →「首頁顯示與排序」; a hidden block is not drawn on home but keeps its features (they stay in the DOM, hidden, and in other pages) */
+ const PD_HS_IDS=['tasks','quick','feed','summary','shortcuts'];
+-const PD_HS_NAME={pins:['下次回診與釘選備忘','Next visit and pinned notes'],tasks:['今日待辦','Today’s to-dos'],quick:['今日快記','Quick log'],feed:['近期動態','Recently'],summary:['今天的摘要與工具','Today summary and tools'],shortcuts:['快速記錄','Quick records']};
++const PD_HS_NAME={pins:['下次回診與釘選備忘','Next visit and pinned notes'],tasks:['今天的狀態與待辦','Today’s status and to-dos'],quick:['今日快記','Quick log'],feed:['近期動態','Recently'],summary:['今天的摘要與工具','Today summary and tools'],shortcuts:['快速記錄','Quick records']};
+ function pdHsKey(){return 'pawdays-home-show:'+b11Scope()}
+ function pdHsDefault(){return {show:{pins:true,tasks:true,quick:false,feed:false,summary:false,shortcuts:false},order:PD_HS_IDS.slice()}}
+@@ -17993,8 +18110,11 @@
+  let tasks=s.querySelector(':scope>.today-tasks');
+  if(!tasks){tasks=pdEl('section','pd-today-card');tasks.setAttribute('aria-label',pdT('今日待辦','Today’s to-dos'));
+-  tasks.innerHTML='<div class="pd-sec-head"><h3>'+esc(pdT('今日待辦','Today’s to-dos'))+'</h3><button type="button" class="mini-button" data-pd-act="careAdd">'+esc(pdT('＋ 新增照護','＋ Add care'))+'</button></div><p class="pd-empty">'+esc(pdT('今天沒有待辦','Nothing due today'))+'</p>';
++  tasks.innerHTML='<div class="pd-sec-head"><h3>'+esc(pdT('今日待辦','Today’s to-dos'))+'</h3><button type="button" class="mini-button" data-pd-act="careAdd">'+esc(pdT('＋ 安排照護','＋ Schedule care'))+'</button></div><p class="pd-empty">'+esc(pdT('今天沒有待辦','Nothing due today'))+'</p>';
+   pet.after(tasks)}
+  tasks.classList.add('pd-today');
+- const add=tasks.querySelector('.dose-head [data-action=addRoutine]');if(add){add.removeAttribute('data-action');add.dataset.pdAct='careAdd';add.setAttribute('aria-haspopup','dialog')}
++ const add=tasks.querySelector('.dose-head [data-action=addRoutine]');if(add){add.removeAttribute('data-action');add.dataset.pdAct='careAdd';add.setAttribute('aria-haspopup','dialog');add.textContent=pdT('＋ 安排照護','＋ Schedule care')}
++ const log=pdEl('section','pd-home-log');log.setAttribute('aria-label',pdT('今天的狀態','Today so far'));
++ log.innerHTML='<div class="pd-home-log-head"><h3>'+esc(pdT('今天的狀態','Today so far'))+'</h3><button type="button" class="button pd-home-log-button" data-pd-act="homeLog" aria-haspopup="dialog">'+pdIc('note')+esc(pdT('記一筆','Quick log'))+'</button></div>';
++ log.append(pdTodayStatus(true));tasks.before(log);
+  /* 今日快記: the observation cards with 梳理｜美容 in the fourth place */
+  if(obs){const row=obs.querySelector(':scope>.section-row'),rem=row?.querySelector('[data-action=dailyReminder]');
+@@ -18008,5 +18128,5 @@
+  else if(c.matches('[data-r17-home-pins],.visit-card,.r25-banner,[data-b19-birthday],.mc-expiry'))k='pins';
+  else if(c.matches('.pet-overview'))k='pet';
+- else if(c.matches('.today-tasks,.pd-today-card,.routine-today'))k='tasks';
++ else if(c.matches('.today-tasks,.pd-today-card,.routine-today,.pd-home-log'))k='tasks';
+  else if(c.matches('.daily-observations'))k='quick';
+  else if(c.matches('.pd-feed'))k='feed';
+@@ -18028,8 +18148,16 @@
+  if(!s.querySelector('.pd-feed'))pdHomeBuild(s,pet,s.querySelector(':scope>.daily-observations'));
+  /* documents about to expire are an important reminder: they join the pinned strip */
+- for(const e of s.querySelectorAll('[data-mc-home]>.mc-expiry'))s.append(e);pdHomePlace(s)}
++ for(const e of s.querySelectorAll('[data-mc-home]>.mc-expiry'))s.append(e);pdHomePlace(s);
++ pdObservationUndoHome(s)}
++function pdObservationUndoHome(s){
++ const off=s.querySelector(':scope>.pd-home-off'),hiddenObs=off?.querySelector(':scope>.daily-observations');
++ const note=hiddenObs?.querySelector(':scope>[data-observation-undo-inline]');
++ if(!note)return;
++ const tasks=s.querySelector(':scope>.today-tasks,:scope>.pd-today-card');
++ if(tasks){const head=tasks.querySelector(':scope>.dose-head,:scope>.pd-sec-head');if(head)head.after(note);else tasks.prepend(note)}
++ else s.querySelector(':scope>.pet-overview')?.append(note)
++}
+ /* 「＋新增照護」: the four quick records, then a new care routine */
+-function pdCareAdd(){modal(pdT('新增照護','Add care'),'<p class="caption">'+esc(pdT('記下今天的狀態，或建立新的例行照護。','Log today’s basics, or set up a new care routine.'))+'</p>'+pdTodayStatus().outerHTML+
+- '<button type="button" class="button outline wide pd-care-routine" data-action="addRoutine">'+esc(pdT('新增例行照護（洗澡、驅蟲、剪指甲…）','New care routine (bath, deworming, nail trim…)'))+'</button>')}
++function pdCareAdd(){if(pdHomeOn())return handleAction('addRoutine')}
+ /* one weight sheet: the 體重工具 tile opens the same quick weight form; 抱著秤量、目標、圖表界線 sit in a row inside it */
+ document.addEventListener('click',e=>{const b=e.target.closest?.('#screen [data-action=r17Hold]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();handleAction('quickWeight')},true);
+@@ -18047,5 +18175,5 @@
+  return '<h4>'+esc(pdT('首頁顯示項目與排序','What home shows, and in what order'))+'</h4><p class="caption">'+esc(pdT('關掉的項目不會出現在首頁，功能和資料都還在。','Hidden items leave home only; their features and records stay.'))+'</p>'+
+   '<ol class="pd-home-order">'+pdHsRow(p,'pins',-1,0)+'<li class="pd-hs-lock"><span>🔒 '+esc(pdT('毛孩名片（一定顯示）','Pet card (always shown)'))+'</span></li>'+p.order.map((k,i)=>pdHsRow(p,k,i,p.order.length)).join('')+'</ol>'+
+-  '<button type="button" class="button secondary wide" data-pd-act="homeReset">'+esc(pdT('恢復預設（只顯示釘選、名片、今日待辦）','Reset (pinned, pet card, to-dos only)'))+'</button>'}
++  '<button type="button" class="button secondary wide" data-pd-act="homeReset">'+esc(pdT('恢復預設（釘選、名片、狀態與待辦）','Reset (pinned, pet card, status and to-dos)'))+'</button>'}
+ function pdHsPaint(m,focus){const box=m.querySelector('[data-pd-home-set]');if(!box)return;box.innerHTML=pdHsHtml();if(focus)box.querySelector(focus)?.focus()}
+ function pdHsSheet(m){const ol=m.querySelector('ol[data-home-order]');if(!ol||m.querySelector('[data-pd-home-set]'))return;
+@@ -18066,5 +18194,5 @@
+  const hl=m.querySelector('[data-pd-home-layout]')||ap;(hl.closest('.cl-panel')||hl).after(w);pdRelay(w.querySelector('.cl-tools'))}
+ /* 「＋記一筆」 */
+-function pdFabShow(){return pdHomeOn()&&!!document.querySelector('#screen')?.childElementCount&&!document.querySelector('#overlay .modal')&&!document.querySelector('.modal')&&!document.documentElement.hasAttribute('data-pd-typing')}
++function pdFabShow(){return pdHomeOn()&&!(meta.tab==='home'&&document.querySelector('#screen>.pd-home-log'))&&!!document.querySelector('#screen')?.childElementCount&&!document.querySelector('#overlay .modal')&&!document.querySelector('.modal')&&!document.documentElement.hasAttribute('data-pd-typing')}
+ /* while a text field on the page has focus (the iPhone keyboard is up) 「＋記一筆」 steps aside and the save notice moves to the top of the visible area */
+ const PD_TYPING='input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=range]):not([type=file]):not([type=color]):not([type=hidden]),textarea,select,[contenteditable=""],[contenteditable=true]';
+@@ -18086,6 +18214,9 @@
+ function pdFabSheet(){const g=pdFabGroup();const n=g?groupPets(g).length:0;
+  const items=g?[PD_FAB_ITEMS[0],['groupLog','paw','多隻一起記','Log for several pets','「'+g.name+'」'+n+' 隻各記一筆','“'+g.name+'”: one entry for each of '+n+' pets',g.id],...PD_FAB_ITEMS.slice(1)]:PD_FAB_ITEMS;
+- modal(pdT('記一筆','Log something'),'<div class="pd-fab-list" role="list">'+items.map(([a,ic,z,e,hz,he,gid])=>'<button type="button" role="listitem" class="button outline wide pd-fab-item" data-pd-act="'+a+'"'+(gid?' data-pd-id="'+esc(gid)+'"':'')+'>'+pdIc(ic)+'<span class="pd-fab-t">'+esc(pdT(z,e))+(hz?'<small>'+esc(pdT(hz,he))+'</small>':'')+'</span></button>').join('')+'</div>')}
++ const pet=currentPet();if(!pet||isMemorialPet(pet))return;
++ modal(pdT('記一筆','Log something'),'<p class="caption pd-log-pet">'+esc(pdT('記給：'+pet.name,'Logging for: '+pet.name))+'</p>'+pdTodayStatus().outerHTML+
++ '<details class="pd-log-more"><summary>'+esc(pdT('更多紀錄：日記、支出、活動…','More: diary, expenses, activity…'))+'</summary><div class="pd-fab-list">'+items.filter(x=>x[0]!=='quickWeight').map(([a,ic,z,e,hz,he,gid])=>'<button type="button" class="button outline wide pd-fab-item" data-pd-act="'+a+'"'+(gid?' data-pd-id="'+esc(gid)+'"':'')+'>'+pdIc(ic)+'<span class="pd-fab-t">'+esc(pdT(z,e))+(hz?'<small>'+esc(pdT(hz,he))+'</small>':'')+'</span></button>').join('')+'</div></details>')}
+ async function pdAct(a,id){
++ if(a==='homeLog')return pdFabSheet();
+  if(a==='fab'){const fb=document.getElementById('pd-fab');if(fb)fb._pdRefocus=true;return pdFabSheet()}
+  if(a==='homeMove')return pdHomeMove(id);if(a==='homeReset')return pdHomeReset();
+@@ -18106,8 +18237,7 @@
+  if(tt.classList.contains('pd-toast-dup')&&tt.textContent!==pdDupText)tt.classList.remove('pd-toast-dup');
+  if(Date.now()-pdSnackNew<1500&&tt.classList.contains('show')&&!['error','warning'].includes(tt.dataset.tone)&&!tt.classList.contains('pd-toast-dup')&&/已記錄|已儲存|recorded|saved/i.test(tt.textContent)){pdDupText=tt.textContent;tt.classList.add('pd-toast-dup')}}
+-function pdSnackKey(n){if(n.querySelector('[data-action=observationUndo]')){const u=meta.observationUndo;return 'o:'+(u?.batch||[u]).map(x=>x?.id).join()}
+- if(n.querySelector('[data-action=weightUndo]'))return 'w:'+(meta.quickWeightUndo?.row?.id||'');if(n.querySelector('[data-action=routineUndo]'))return 'r:'+(meta.routineUndo?.recordId||'');return 't:'+n.textContent}
++function pdSnackKey(n){if(n.querySelector('[data-action=weightUndo]'))return 'w:'+(meta.quickWeightUndo?.row?.id||'');return 't:'+n.textContent}
+ function pdSnack(){const s=document.getElementById('screen');if(!s)return;pdToastDedupe();
+- const notes=[...s.querySelectorAll('.observation-saved,.quick-weight-saved')].filter(n=>!n.parentElement.matches('.pd-snack'));let box=s.querySelector(':scope>.pd-snack');
++ const notes=[...s.querySelectorAll('.quick-weight-saved')].filter(n=>!n.parentElement.matches('.pd-snack'));let box=s.querySelector(':scope>.pd-snack');
+  if(notes.length&&!box){box=pdEl('div','pd-snack');s.append(box)}const de=document.documentElement;
+  if(box&&!notes.length&&!box.childElementCount){box.remove();box=null}if(!box){if(de.style.getPropertyValue('--pd-snack-h'))de.style.removeProperty('--pd-snack-h');return}
+@@ -18294,4 +18424,8 @@
+   acc.innerHTML='<span aria-hidden="true">⚙︎</span><small></small>';bar.append(acc)}
+  const want=[home,health,diary,fund,acc,walk].filter(Boolean);want.forEach((n,i)=>{if(bar.children[i]!==n)bar.insertBefore(n,bar.children[i]||null)});
++ for(const [button,sticker] of [[home,'🏡'],[health,'💜'],[diary,'📔'],[fund,'🪙'],[acc,'🧩'],[walk,'🐾']]){
++  const icon=button?.querySelector(':scope>span[aria-hidden=true]');
++  if(icon&&icon.dataset.pdNavSticker!==sticker)icon.dataset.pdNavSticker=sticker;
++ }
+  if(!walk.hidden){walk.hidden=true;walk.setAttribute('aria-hidden','true');walk.tabIndex=-1}
+  const lab=(b,zh,en)=>{const sm=b?.querySelector('small'),t=pdT(zh,en);if(sm&&sm.textContent!==t)sm.textContent=t};
+@@ -18836,15 +18970,7 @@
+   const pr=(link.offsetWidth+8)+'px';if(h.style.paddingRight!==pr)h.style.paddingRight=pr}}
+ /* A5 */
+-function pdNotesSolo(s){if(meta.tab!=='home')return;const row=s.querySelector(':scope>[data-pd-notes]'),head=s.querySelector(':scope>.heading'),sw=head?.querySelector(':scope>.pet-switch'),btn=row?.querySelector('[data-action=r18Notes]');if(!row||!btn)return;
+- const vis=e=>!!e&&e.getClientRects().length>0,others=[...s.children].filter(c=>c!==row&&c.dataset.pdBlk==='pins'&&vis(c));
+- const solo=!!head&&!!sw&&!others.length&&row.nextElementSibling===head;
+- row.classList.toggle('pd-notes-solo',solo);head?.classList.toggle('pd-notes-room',solo);
+- /* solo = round icon button, not a text link: drop .mini-link so the link-underline rule does not apply */
+- if(solo&&btn.classList.contains('mini-link')){btn.classList.remove('mini-link');btn.dataset.pdWasLink='1'}else if(!solo&&btn.dataset.pdWasLink){btn.classList.add('mini-link');delete btn.dataset.pdWasLink}
+- if(!solo){if(btn.style.cssText)btn.style.cssText='';return}
+- if(!btn.getAttribute('aria-label'))btn.setAttribute('aria-label',pdT('記事本與備忘','Notes & memos'));
+- const hr=head.getBoundingClientRect(),swr=sw.getBoundingClientRect(),rr=row.getBoundingClientRect();
+- const right=Math.round(hr.right-swr.left+8),top=Math.round(swr.top-rr.top+(swr.height-44)/2);
+- const css='right:'+right+'px;top:'+top+'px';if(btn.style.cssText.replace(/\s/g,'')!==css.replace(/\s/g,'')+';')btn.style.cssText=css}
++function pdNotesSolo(s){if(meta.tab!=='home')return;const row=s.querySelector(':scope>[data-pd-notes]'),head=s.querySelector(':scope>.heading'),btn=row?.querySelector('[data-action=r18Notes]');if(!row||!head||!btn)return;
++ head.classList.add('pd-home-greeting');if(!btn.classList.contains('button')){btn.classList.remove('mini-link');btn.classList.add('button','outline')}
++}
+ /* #12 */
+ let PD_SYNC={uid:'',at:0,err:''};
+--- a/style.css
++++ b/style.css
+@@ -656,4 +656,22 @@
+ .fw-group ul,.fw-tools ul{padding:0;margin:0 0 8px;list-style:none}
+ .fw-tools li,.fw-record{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
++/* Fund overview: scope these controls so other cards keep their existing layout. */
++#screen .fund-savings-overview{display:grid;gap:12px;margin-block:12px}
++#screen .fund-savings-mode{margin:0;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
++#screen .fund-savings-mode button{min-width:0;line-height:1.3;padding-inline:8px;overflow-wrap:anywhere}
++#screen .fund-balance{display:grid;gap:3px;min-width:0}
++#screen :is(.fund-balance-label,.fund-goal-status,.fund-savings-scope,.fund-view-fallback){color:var(--ink);font-size:.875rem;line-height:1.5;overflow-wrap:anywhere}
++#screen .fund-balance .figure{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
++#screen .fund-balance .figure.fund-empty-balance{font-size:1.15rem;letter-spacing:0}
++#screen .fund-goal-box{display:grid;gap:8px;min-width:0;border-top:1px solid var(--line);padding-top:10px}
++#screen .fund-goal-target{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;overflow-wrap:anywhere}
++#screen .fund-goal-box .progress{margin:0}
++#screen .fund-savings-overview :is([data-action=fundGoal],[data-fund-contributors]>summary),#screen .fund-page-tools>.button{min-height:44px;margin:0}
++#screen .fund-savings-overview [data-fund-contributors]>summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
++#screen .fund-savings-overview [data-fund-contributors]>summary::before{content:"";display:block;width:.48em;height:.48em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin-inline-end:2px;flex:none}
++#screen .fund-savings-overview [data-fund-contributors][open]>summary::before{transform:rotate(45deg)}
++#screen .fund-savings-overview [data-fund-contributors]>.stat{padding:8px 4px;gap:8px;overflow-wrap:anywhere}
++#screen .fund-savings-scope{display:grid;gap:3px;color:var(--ink);font-size:.8125rem}
++#screen .fund-page-tools{display:grid;gap:10px;margin-block:12px}
+ .fw-record>div{min-width:0}
+ .fw-record>div:last-child{text-align:end;max-width:55%}
+@@ -672,2 +690,303 @@
+ :root:root:root :is(.dose-check,.routine-check,.task-state){display:inline-flex;align-items:center;justify-content:center;gap:0;border-radius:999px;font-weight:700;letter-spacing:.01em;padding-inline:14px;box-shadow:none!important}
+ :root :is(.dose-check,.routine-check,.task-state).done::before{content:"";display:inline-block;width:.42em;height:.78em;margin:0 .5em .14em 0;border:solid currentColor;border-width:0 .16em .16em 0;transform:rotate(45deg);vertical-align:middle}
++
++/* Owner UI review: separate primary actions from secondary disclosures and keep
++   emergency entry recognizable independently of the pet or appearance accent. */
++:root{
++ --pd-emergency-fill:#a71f2c;
++ --pd-emergency-text:#fff;
++ --pd-emergency-edge:#801722;
++ --pd-emergency-focus:#7b1522;
++}
++:root[data-theme=dark]{
++ --pd-emergency-fill:#ffcf5c;
++ --pd-emergency-text:#301500;
++ --pd-emergency-edge:#ffdf85;
++ --pd-emergency-focus:#ffe4a3;
++}
++:root:root:root .pet-overview .hero button[data-action="emergencySheet"]{
++ color:var(--pd-emergency-text)!important;
++ background:var(--pd-emergency-fill)!important;
++ border-color:var(--pd-emergency-edge)!important;
++ font-weight:800;
++}
++:root:root:root .pet-overview .hero button[data-action="emergencySheet"]:focus-visible{
++ outline:2px solid var(--pd-emergency-focus);
++ outline-offset:3px;
++}
++:root:root:root:root .pet-overview .pd-hero-actions{
++ gap:10px;
++}
++:root:root:root:root .pd-hero-actions>.mini-button{
++ min-height:48px;
++ white-space:normal;
++ overflow-wrap:anywhere;
++ text-align:center;
++}
++:root:root #screen>:is(button.button.wide,.pd-pair)+:is(details.pd-more,button.button.wide){
++ margin-block-start:12px;
++}
++:root:root .modal :is(button.button.wide,a.button.wide)+:is(button.button.wide,a.button.wide){
++ margin-block-start:10px;
++}
++
++/* Layout style is distinct from color, contrast and light/dark. No controls are
++   added to tabs, moved, or hidden; both styles use the same inputs and records. */
++.appearance-layout-options{
++ display:grid;gap:8px;min-width:0;margin:0 0 10px;padding:0;border:0;
++}
++.appearance-layout-options legend{font-weight:750;margin-bottom:8px}
++.appearance-layout-options label{
++ display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;
++ min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
++}
++.appearance-layout-options label input{margin-top:2px}
++.appearance-layout-options label:has(input:checked){border-color:var(--green);background:var(--green2)}
++.appearance-layout-options strong,.appearance-layout-options small{display:block;overflow-wrap:anywhere}
++.appearance-layout-options small{color:var(--muted);margin-top:3px}
++:root[data-layout-style=classic] #screen>.heading{padding-block-end:10px;border-block-end:1px solid var(--line)}
++:root[data-layout-style=classic] #screen :is(.balance,.balance-value,.fund-balance,.fw-amount,.fund-goal-amount){
++ font-variant-numeric:tabular-nums;
++}
++:root[data-layout-style=playful] #screen>.heading{
++ padding-block:9px;padding-inline-start:12px;
++ border-inline-start:4px solid var(--action-bg);border-radius:9px;
++ background:color-mix(in srgb,var(--green2) 68%,var(--paper));
++}
++:root:root[data-layout-style=playful] #screen>.pet-overview{border-radius:24px}
++:root:root[data-layout-style=playful] #screen>.pet-overview>.hero{
++ box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--action-bg) 31%,transparent);
++}
++:root:root[data-layout-style=playful] #screen>.pet-overview .avatar-button{
++ box-shadow:0 0 0 4px var(--paper),0 0 0 6px var(--action-bg);
++}
++:root[data-layout-style=playful] #screen .cl-tools .pd-chip:not(.pd-chip-sm){
++ border-radius:14px;
++ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 32%,transparent);
++}
++
++/* Phone feedback: put restore in layout and keep Home and supply actions legible. */
++#screen .routine-undo-inline,.modal .routine-undo-inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
++:is(#screen,.modal) .routine-undo-inline>[data-action=routineUndo]{min-height:44px;margin:0}
++#screen [data-pd-notes] [data-action=r18Notes]{min-height:44px;max-inline-size:100%;white-space:normal;margin:0}
++@media(max-width:480px){
++ :root:root #screen>.heading.pd-home-greeting{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-items:start;gap:10px}
++ :root:root #screen>.heading.pd-home-greeting>div{width:100%;max-width:none;min-width:0}
++ :root:root #screen>.heading.pd-home-greeting :is(h2,p){white-space:normal;overflow-wrap:anywhere;max-width:none}
++ :root:root #screen>.heading.pd-home-greeting>.pet-switch{margin:0;min-height:44px}
++}
++.modal form[data-form=supply] .sup-optional{margin-block:4px 12px}
++.modal form[data-form=supply] .sup-optional>summary{min-height:44px;align-content:center;cursor:pointer}
++
++/* Fund memos are prefill shortcuts, not actions that save a transaction. */
++:root:root .modal :is(form[data-form=fund],form[data-form=fundEdit]) [data-recent-for=note]>.insight-chip{
++ display:flex;align-items:center;justify-content:center;min-height:44px;height:auto;
++ line-height:1.35;padding:8px 10px;white-space:normal;overflow-wrap:anywhere;
++}
++
++/* A batch undo is part of the observation or to-do section, not an overlay. */
++#screen .observation-undo-inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
++#screen .observation-undo-inline>[role=status]{min-width:0;overflow-wrap:anywhere}
++#screen .observation-undo-inline>[data-action=observationUndo]{min-height:44px;margin:0}
++
++/* Saved and recurring expenses: one sheet-specific rhythm, independent from other choice controls. */
++:root:root .modal:has(.ft-help){--ft-gap:12px;--ft-control:48px}
++:root:root .modal form[data-form=ftAdd] .cp-q{min-inline-size:0;margin-block:16px 0;padding:0}
++:root:root .modal form[data-form=ftAdd] .cp-q>legend{margin-block:0 8px}
++:root:root .modal form[data-form=ftAdd] .ft-choices{
++ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ft-gap);
++ grid-auto-rows:1fr;align-items:stretch;
++}
++:root:root .modal form[data-form=ftAdd] .ft-choices>.cp-opt{display:block;min-inline-size:0;margin:0;grid-column:auto}
++:root:root .modal form[data-form=ftAdd] .ft-choices>.cp-opt>input+span{
++ display:flex;box-sizing:border-box;inline-size:100%;block-size:100%;min-block-size:var(--ft-control);
++ align-items:center;justify-content:center;gap:8px;padding:8px 10px;line-height:1.35;
++ text-align:center;white-space:normal;overflow:visible;text-overflow:clip;
++}
++:root:root .modal form[data-form=ftAdd] .ft-choice-text{
++ min-inline-size:0;max-inline-size:100%;white-space:normal;line-break:strict;
++ word-break:normal;overflow-wrap:anywhere;
++}
++:root:root .modal form[data-form=ftAdd] .ft-choice-glyph{
++ display:inline-grid;place-items:center;flex:0 0 24px;inline-size:24px;block-size:24px;
++}
++:root:root .modal form[data-form=ftAdd] .ft-categories .pd-chip.pd-chip-sm{
++ flex:0 0 24px;inline-size:24px;block-size:24px;margin:0;
++}
++:root:root .modal form[data-form=ftAdd] .ft-choice-hint{margin-block:8px 0}
++:root:root .modal form[data-form=ftAdd] .ft-sched{margin-block:16px 0}
++:root:root .modal form[data-form=ftAdd] .ft-auto-row{min-block-size:var(--ft-control);gap:var(--ft-gap);padding:12px}
++:root:root .modal form[data-form=ftAdd] .ft-form-actions{
++ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ft-gap);margin-block:20px 0;
++}
++:root:root .modal form[data-form=ftAdd] .ft-form-actions>.button:only-child{grid-column:1/-1}
++:root:root .modal:has(.ft-help) .ft-item-actions{
++ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ft-gap);align-items:stretch;
++}
++:root:root .modal:has(.ft-help) .ft-item-actions>.ft-switch{grid-column:1/-1}
++:root:root .modal:has(.ft-help) :is(.ft-item-actions,.ft-form-actions)>:is(.button,.ft-switch){
++ min-block-size:var(--ft-control);block-size:auto;margin:0;min-inline-size:0;white-space:normal;overflow:visible;overflow-wrap:anywhere;line-break:strict;
++}
++:root:root .modal:has(.ft-help) .ft-list{gap:var(--ft-gap)}
++/* Fall back to one column when the sheet is extremely narrow or browser zoom makes it so. */
++:root:root .modal form[data-form=ftAdd]{container-type:inline-size}
++@container (max-width: 15rem){
++ :root:root .modal form[data-form=ftAdd] :is(.ft-choices,.ft-form-actions){grid-template-columns:minmax(0,1fr)}
++}
++
++/* Two design systems share native controls, reading order and data, not their visual grammar. */
++:root:root #screen :is(input:not([type=radio],[type=checkbox],[type=file],[type=range]),select,textarea),
++:root:root .modal :is(input:not([type=radio],[type=checkbox],[type=file],[type=range]),select,textarea){
++ text-align:center;text-align-last:center;
++}
++:root:root :is(#screen,.modal) input::-webkit-date-and-time-value{text-align:center}
++:root[data-layout-style=classic]{
++ --pd-style-heading:var(--ink);--pd-style-radius:12px;
++}
++:root[data-layout-style=playful]{
++ --pd-style-heading:#243047;--pd-style-action:#543895;--pd-style-on-action:#fff;
++ --pd-style-tint:#eee6ff;--pd-style-tint-ink:#35225f;--pd-style-radius:18px;
++}
++:root[data-layout-style=playful][data-theme=dark]{
++ --pd-style-heading:#f3eaff;--pd-style-action:#d7bdff;--pd-style-on-action:#29134a;
++ --pd-style-tint:#392b52;--pd-style-tint-ink:#f1e5ff;
++}
++:root:root[data-layout-style=classic] :is(#screen,.modal) .pd-chip{
++ background:transparent;color:var(--ink);box-shadow:none;border-radius:0;
++}
++:root:root[data-layout-style=classic] .modal .ft-categories .ft-choice-glyph{background:transparent}
++:root:root[data-layout-style=classic] :is(#screen,.modal) .button:not(.danger,[data-action=emergencySheet]){
++ border-radius:var(--pd-style-radius);box-shadow:none;
++}
++:root:root[data-layout-style=playful] :is(#screen,#overlay,.tabbar,#pd-fab) .pd-ic,
++:root:root[data-layout-style=playful] #pd-fab.pd-ic{
++ -webkit-mask:none;mask:none;background:none;position:relative;
++ font-size:0;text-indent:0;overflow:visible;inline-size:23px;block-size:23px;
++}
++:root:root[data-layout-style=playful] :is(#screen,#overlay,.tabbar,#pd-fab) .pd-ic::before,
++:root:root[data-layout-style=playful] #pd-fab.pd-ic::before{
++ position:absolute;inset:0;display:grid;place-items:center;
++ content:var(--pd-sticker,'✦');font:18px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
++}
++:root:root[data-layout-style=playful] .pd-chip-sm .pd-ic::before{font-size:14px}
++:root:root[data-layout-style=playful] #screen>.heading{
++ justify-items:center;text-align:center;padding:16px 12px;border:none;border-radius:24px;
++ color:var(--pd-style-tint-ink);
++ background:linear-gradient(145deg,var(--pd-style-tint) 25%,var(--paper));
++}
++:root:root[data-layout-style=playful] #screen>.heading h2{color:var(--pd-style-heading);letter-spacing:.005em}
++:root:root[data-layout-style=playful] #screen>.pd-compact .hero{
++ flex-direction:column;align-items:center;text-align:center;gap:12px;padding-block:20px;
++}
++:root:root[data-layout-style=playful] #screen>.pd-compact .hero>div:not(.avatar){
++ inline-size:100%;min-inline-size:0;
++}
++:root:root[data-layout-style=playful] #screen>.pd-compact .pd-hero-actions{
++ display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
++}
++:root:root:root[data-layout-style=playful] #screen>.pd-compact .pd-hero-actions>button{
++ inline-size:100%;white-space:normal;line-height:1.3;
++}
++:root:root[data-layout-style=playful] #screen>.pd-compact .pet-date-grid{
++ grid-template-columns:repeat(2,minmax(0,1fr));text-align:center;row-gap:12px;
++}
++:root:root[data-layout-style=playful] :is(#screen,.modal) .button:not(.danger,.outline,.secondary,[data-action=emergencySheet],[data-action=fundDeposit],[data-action=fundExpense]){
++ border-radius:var(--pd-style-radius);background:var(--pd-style-action);color:var(--pd-style-on-action);
++ border-color:var(--pd-style-action);box-shadow:0 3px 0 color-mix(in srgb,var(--pd-style-action) 55%,var(--ink));
++}
++:root:root[data-layout-style=playful] #screen .cl-tools{
++ gap:10px;padding:10px;
++}
++:root:root[data-layout-style=playful] #screen .cl-tools .cl-tile{
++ border:1px solid var(--line);border-radius:16px;
++}
++:root:root[data-layout-style=playful] .tabbar button.selected{
++ background:var(--pd-style-tint);color:var(--pd-style-tint-ink);border-radius:18px 18px 10px 10px;
++}
++:root:root[data-layout-style=playful] .modal form[data-form=ftAdd] .ft-categories .cp-opt>input+span{
++ flex-direction:column;gap:4px;border-radius:18px;min-block-size:66px;
++}
++:root:root[data-layout-style=playful] .modal form[data-form=ftAdd] .ft-repeat .cp-opt>input+span{
++ border-radius:14px;
++}
++:root:root[data-layout-style=playful] .modal form[data-form=ftAdd] .ft-form-actions{
++ grid-template-columns:minmax(0,1fr);gap:14px;
++}
++/* The fixed tab bar has its own original glyphs, separate from inline line icons. */
++:root:root[data-layout-style=playful] .tabbar [data-pd-nav-sticker]{
++ display:grid;place-items:center;position:relative;inline-size:32px;block-size:28px;
++ background:none;-webkit-mask:none;mask:none;font-size:0;overflow:visible;
++}
++:root:root[data-layout-style=playful] .tabbar [data-pd-nav-sticker]::before{
++ position:absolute;inset:0;display:grid;place-items:center;
++ content:attr(data-pd-nav-sticker);font:21px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
++}
++@media(max-width:480px){
++ :root:root[data-layout-style=playful] #screen>.heading :is(.pet-switch,h2,p){justify-self:center}
++}
++
++/* Keep the familiar path short; optional depth stays available without a second form. */
++:root:root .modal form[data-form=routine] .routine-advanced,
++:root:root .modal form[data-form=careProfile] .cp-extra{margin-block:14px;padding-block:4px}
++:root:root .modal form[data-form=routine] .routine-advanced>summary,
++:root:root .modal form[data-form=careProfile] .cp-extra>summary{
++ min-block-size:44px;align-content:center;line-height:1.4;white-space:normal;overflow-wrap:anywhere;
++}
++:root:root .modal form[data-form=careProfile] .cp-sec>summary>span{min-inline-size:0;overflow-wrap:anywhere}
++:root:root .modal form[data-form=careProfile] .cp-sec>summary .cp-answered{
++ font-size:.78em;font-weight:600;color:var(--muted);margin-inline-start:auto;text-align:center;overflow-wrap:anywhere;
++}
++:root:root .modal form[data-form=careProfile] .cp-opts{gap:8px;padding-block:4px}
++:root:root .modal form[data-form=careProfile] .cp-opt>input+span{
++ text-align:center;justify-content:center;white-space:normal;overflow-wrap:anywhere;min-block-size:44px;
++}
++
++/* Adding one supply should expose the shortest useful path before optional detail. */
++:root:root .modal form[data-form=supply] :is(.sup-shortcut-more,.sup-detail,[data-r21-more]){margin-block:12px}
++:root:root .modal form[data-form=supply] :is(.sup-shortcut-more,.sup-detail,[data-r21-more])>summary{
++ min-block-size:46px;line-height:1.4;align-content:center;white-space:normal;overflow-wrap:anywhere
++}
++:root:root .modal form[data-form=supply] .sup-presets{gap:10px}
++:root:root .modal form[data-form=supply] .sup-presets>.chip{
++ min-block-size:46px;block-size:auto;white-space:normal;word-break:normal;overflow-wrap:anywhere
++}
++:root:root .modal form[data-form=supply] [data-sup-timing-summary]{margin-block:12px;text-align:center}
++
++/* Start at the pet’s day, then pick a single job: record it or schedule care. */
++:root:root #screen>.pd-home-log{border:1px solid var(--line);border-radius:16px;padding:14px;margin-block:0 16px;background:var(--paper)}
++#screen .pd-home-log-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
++#screen .pd-home-log-head h3{font-size:1.0625rem;line-height:1.35}
++:root:root #screen .pd-home-log-button{min-block-size:48px;min-inline-size:44px;display:inline-flex;align-items:center;gap:6px}
++:root:root #screen .pd-status.pd-status-overview{grid-template-columns:repeat(2,minmax(0,1fr));margin-block:12px 0;gap:8px}
++#screen .pd-today-value{
++ min-inline-size:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 8px;
++ border-top:1px solid var(--line);padding:8px 0;color:var(--muted);line-height:1.4;overflow-wrap:anywhere;
++}
++#screen .pd-today-value strong{grid-column:2;color:var(--ink);font-size:.925em}
++:root:root .modal .pd-log-pet{margin-block:0 10px}
++:root:root .modal .pd-log-more{margin-block:12px}
++:root:root .modal .pd-log-more>summary{min-block-size:44px;align-content:center;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
++:root:root .modal .pd-log-more .pd-fab-list{margin-block:8px 0}
++:root:root[data-layout-style=playful] #screen>.pd-home-log{border-style:none;border-radius:24px;background:var(--pd-style-tint);color:var(--pd-style-tint-ink);padding:16px}
++:root:root[data-layout-style=playful] #screen .pd-home-log-head{display:grid;justify-items:center;text-align:center;gap:12px}
++:root:root[data-layout-style=playful] #screen .pd-today-value{
++ grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;
++ padding:10px 6px;border:0;border-radius:16px;background:var(--paper);
++}
++:root:root[data-layout-style=playful] #screen .pd-today-value strong{grid-column:auto}
++#screen .pd-fund-now{margin-block:6px 10px;min-inline-size:0;overflow-wrap:anywhere}
++#screen .pd-fund-now h3{margin-block-end:4px;font-size:1.05rem}
++#screen .pd-fund-template-hint{margin-block:4px 10px}
++:root:root[data-layout-style=playful] #screen .pd-fund-now{
++ text-align:center;padding:12px;border:1px solid var(--line);border-radius:18px;
++ color:var(--pd-style-tint-ink);background:var(--pd-style-tint)
++}
++
++/* The quick-log sheet must show long status labels at narrow widths and larger text. */
++:root:root .modal .pd-status{grid-template-columns:repeat(2,minmax(0,1fr))}
++:root:root:root .modal .pd-status>.pd-stat{align-items:stretch}
++:root:root:root .modal .pd-status :is(.pd-stat-k,.pd-stat-v){
++ white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;
++ font-size:.875rem;line-height:1.35;
++}
++@media (max-width:345px){:root:root .modal .pd-status{grid-template-columns:minmax(0,1fr)}}
