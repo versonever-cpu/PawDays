@@ -2,8 +2,10 @@
   "mode": "guest-only-unified-demo",
   "github_develop": "2bdc6aa5989fd2cf373244b39eb1f746a23f1392",
   "github_app_blob": "9634f599f1c1bbbff7dccb5101ffe09747e5e7eb",
-  "app_sha256": "303f018b1b67d1d1be7efdf4e703b32fd00763773e4e1fb0fd488b580223f612",
+  "app_sha256": "f6262a599bf9cab37ed964b19acd2e8acdabc28b6ea42937d6cd3a9ad0233da0",
   "css_sha256": "585f8c83a6f74c376243bee88b605656133b6cc9344a0931a7aba71f4c41e097",
   "sw_sha256": "655bfe6bf0eaa1f8f6c635ff1046d3d32c573c991c8d060d4edbce022d5a37a9",
-  "noindex": true
+  "noindex": true,
+  "base_private_pr": "948d10d1c51c0321141b6eb58d56bc9ad44c4490",
+  "local_revision": "p0-cloud-copy-only"
 }
