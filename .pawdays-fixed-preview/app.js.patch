@@ -45,14 +45,15 @@
 + '<div class="card-note">'+esc(uiCopy('請選擇 PawDays 完整 ZIP。會先唯讀檢查，再讓你確認。只能寫入空白本機，檔案不會上傳。','Select a PawDays full ZIP. Inspect it first, then confirm. Only a blank device can be written to, and the file is never uploaded.'))+'</div>'+
   '<form data-form="restoreGuest"><label class="field" for="restore-archive">選擇之前下載的 ZIP</label>'+
   '<input class="input" id="restore-archive" type="file" name="archive" accept=".zip,application/zip" required>'+backupPasswordField('restore')+
-+ '<label class="field"><input type="checkbox" name="cloud_local_copy" value="yes"> '+esc(uiCopy('建立雲端備份的本機副本','Create an on-device copy of a cloud backup'))+'</label>'+
-  '<label class="field"><input type="checkbox" name="accept" value="yes" required> 我確認本機沒有要保留的紀錄，並已自行安全保存此 ZIP。</label>'+
+- '<label class="field"><input type="checkbox" name="accept" value="yes" required> 我確認本機沒有要保留的紀錄，並已自行安全保存此 ZIP。</label>'+
 - '<button class="button wide" type="submit">驗證並還原本機資料</button></form>');
++ '<label class="field" for="restore-cloud-local-copy"><input type="checkbox" id="restore-cloud-local-copy" name="cloud_local_copy" value="yes"> <span>'+esc(uiCopy('建立雲端備份的本機副本','Create an on-device copy of a cloud backup'))+'</span></label>'+
++ '<label class="field" for="restore-accept"><input type="checkbox" id="restore-accept" name="accept" value="yes" required> <span>'+esc(uiCopy('我確認本機沒有要保留的紀錄，並已自行安全保存此 ZIP。','I confirm there are no device records to keep and that I have kept the ZIP somewhere safe.'))+'</span></label>'+
 + '<button class="button wide" type="submit">'+esc(uiCopy('檢查並預覽還原內容','Check ZIP and preview restore'))+'</button></form>');
  }
  
  if(action==='editPet'){
-@@ -5285,25 +5292,45 @@
+@@ -5285,25 +5292,48 @@
  }
  function backupStorageSnapshot(keys){return new Map([...keys].map(key=>[key,localStorage.getItem(key)]))}
  function backupStorageMatches(snapshot){return [...snapshot].every(([key,value])=>localStorage.getItem(key)===value)}
@@ -88,13 +89,16 @@
 + const localCopyNotice=cloudLocalCopy?'<p class="smallprint" data-cloud-copy-review>'+esc(uiCopy(
 +  '這是唯讀預覽。副本保留記錄、照片及可保留的記錄者欄位；雲端帳號和共用關係不會搬入。原 ZIP 不會改動。',
 +  'This is a read-only preview. The copy retains records, photos and supported recorder fields. It does not move the cloud account or sharing relationships. The ZIP is unchanged.'))+'</p>'+
++  (checked.deviceOwnerObservations?'<p class="smallprint" data-cloud-observation-copy>'+esc(uiCopy(
++   '雲端帳號本人填寫的觀察會以本機本人紀錄保存；內容、日期與毛孩歸屬照原樣保留，雲端身分不會搬入。',
++   'Observations written by the cloud account owner will be saved as your own on-device records. Content, dates and pets are preserved; the cloud identity is not copied.'))+'</p>':'')+
 +  '<ul data-cloud-copy-pets>'+checked.data.pets.map(pet=>{
 +   const diaries=checked.data.diary_entries.filter(row=>row.pet_id===pet.id).length;
 +   const photos=checked.data.media_assets.filter(row=>row.pet_id===pet.id).length;
 +   return '<li><strong>'+esc(pet.name)+'</strong> · '+esc(uiCopy(diaries+' 筆日記、'+photos+' 張照片',diaries+' diary entries, '+photos+' photos'))+'</li>';
 +  }).join('')+'</ul>'+
 +  (preferences?'<p class="smallprint">'+esc(uiCopy('確認後會套用備份列出的本機偏好；未列出的設定會保留。','Confirmation applies the on-device preferences listed in the backup. Other settings stay in place.'))+'</p>':'')+
-+  '<label class="field"><input type="checkbox" name="confirm_cloud_copy" value="yes" required> '+esc(uiCopy('我確認建立僅存在這台裝置的副本','Confirm creating a copy on this device only'))+'</label>':'';
++  '<label class="field" for="restore-confirm-cloud-copy"><input type="checkbox" id="restore-confirm-cloud-copy" name="confirm_cloud_copy" value="yes" required> <span>'+esc(uiCopy('我確認建立僅存在這台裝置的副本','Confirm creating a copy on this device only'))+'</span></label>':'';
 + review.innerHTML='<h4>先確認這次還原內容</h4><p>'+checked.data.pets.length+' 隻毛孩、'+count+' 筆紀錄、'+checked.restorePhotos.length+' 張照片、'+checked.restoreDocs.length+' 份文件、'+checked.groups.length+' 個群組。</p>'+customBackupSummary(checked.customTrackers)+backupToolboxSummary(toolbox,checked.data.pets)+toolNote+backupPreferencesSummary(preferences,checked.data.pets)+choice+localCopyNotice;
   form.querySelector('[data-restore-review]')?.remove();form.querySelector('button[type=submit]').before(review);
 - form._restoreReview={file,customRaw,customEpoch,scope:JSON.stringify([meta.mode,meta.user?.id||null]),storage};
@@ -104,7 +108,7 @@
  }
  
  async function exportPhotosAndRecords(){
-@@ -5314,6 +5341,8 @@
+@@ -5314,6 +5344,8 @@
   meta.exporting=true;
   toast('正在整理紀錄與照片，請保留此頁面開啟…');
   const trigger=document.querySelector('[data-action=exportFull]');if(trigger)trigger.disabled=true;
@@ -113,7 +117,7 @@
   try{
    const encoder=new TextEncoder(),photoFiles=[],entries=[],limit=50*1024*1024;
    let total=0;
-@@ -5330,6 +5359,7 @@
+@@ -5330,6 +5362,7 @@
    let customTrackers=null;
    if(sourceMode==='guest'){
     await withCustomTrackerLock(async()=>{const canonical=await customStoredState();if(canonical.deleted.some(id=>snapshot.pets.some(p=>p.id===id)))throw Error('毛孩資料已在其他分頁刪除，請重新載入後再備份');try{customCache(CUSTOM_GUEST_KEY,canonical.raw,canonical.epoch)}catch{throw Error('本機自訂追蹤無法讀取，請先到「自訂追蹤」下載原始資料救援；原資料未更動')}});
@@ -121,7 +125,7 @@
     if(!stillOriginal())throw Error('帳號在讀取追蹤資料時已切換，已停止備份');customTrackers=captureCustomTrackers(sourceMode,ownerId,snapshot.pets);
    }
    const c=sourceMode==='cloud'?await getClient():null;
-@@ -5364,26 +5394,36 @@
+@@ -5364,26 +5397,36 @@
      if(error)throw Error('照片下載失敗：'+error.message);
      blob=data;
     }
@@ -160,7 +164,7 @@
    }
    if(!stillOriginal())throw Error('帳號已切換，已停止備份');
    const baseVersion=snapshot.medications.some(m=>m.dose_pattern)||snapshot.care_routines.some(r=>r.completion_log||Number(r.repeat_times||1)>1)?4:3;
-@@ -5399,6 +5439,7 @@
+@@ -5399,6 +5442,7 @@
    const recordBytes=encoder.encode(JSON.stringify(manifest,null,2));
    if(recordBytes.length>2*1024*1024)throw Error('文字紀錄超過目前 ZIP 還原的 2 MB 上限，未產生無法還原的備份；請先匯出純文字 JSON');
    entries.unshift({name:'records.json',data:recordBytes});
@@ -168,7 +172,7 @@
    if(!stillOriginal())throw Error('帳號在準備備份時已改變，請重新執行');
    const archive=window.PawDaysBackup.zip(entries);
    const filename='pawdays-full-'+localDate()+'.zip';
-@@ -5419,6 +5460,8 @@
+@@ -5419,6 +5463,8 @@
     '<p class="smallprint">iPhone 可用內建「檔案」App 查看 ZIP。需要還原時，直接在 PawDays 選取 ZIP，不必先解壓縮。<strong>請確認檔案確實出現在「檔案」或下載項目，備份才算完成。</strong></p>'+
     '<p class="smallprint">備份含私人日記與照片，請勿公開分享；目前只支援還原到沒有任何紀錄的本機試用模式，雲端帳號暫不支援匯入。</p>');
    toast('備份已準備好，請點選儲存按鈕');
@@ -177,7 +181,7 @@
   }finally{meta.exporting=false;if(trigger?.isConnected)trigger.disabled=false}
  }
  
-@@ -5427,6 +5470,9 @@
+@@ -5427,6 +5473,9 @@
   if(!bytes)throw Error('備份缺少 records.json');
   let manifest;
   try{manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw Error('無法讀取備份紀錄 JSON')}
@@ -187,7 +191,7 @@
   if(!manifest||manifest.schema!=='pawdays-v2-full-backup'||![1,2,3,4,5,6,7,8,9,10].includes(manifest.version)||manifest.mode!=='guest')throw Error('目前只能還原 PawDays 本機試用模式的完整 ZIP 備份');
   if(manifest.archive!==undefined){
    const a=manifest.archive;
-@@ -5564,7 +5610,7 @@
+@@ -5564,7 +5613,7 @@
  // PD-20-09: optional password encryption for full backups. AES-256-GCM, key from PBKDF2-SHA256 (600,000 rounds,
  // random 16-byte salt, random 12-byte IV). The password is never stored in the file, the app or any storage;
  // a lost password cannot be recovered. The outer file stays a ZIP so the Files app shows a README.
@@ -196,7 +200,7 @@
  const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s)},unb64=text=>Uint8Array.from(atob(String(text)),c=>c.charCodeAt(0));
  function checkBackupPassword(pw){pw=String(pw||'');if(pw.length<8||pw.length>128)throw Error(uiCopy('備份密碼需要 8 到 128 個字元','Backup password must be 8 to 128 characters.'));return pw}
  async function backupKey(pw,salt,rounds,usage){
-@@ -5625,14 +5671,117 @@
+@@ -5625,14 +5674,152 @@
    toast(uiCopy('加密備份已準備好，請點選儲存按鈕','Encrypted backup ready; tap the save button.'),'success');
   }finally{meta.exporting=false}
  }
@@ -223,8 +227,37 @@
 +};
 +const CLOUD_COPY_PROFILE_FIELDS=new Set([
 + 'color','joined_label','memo','stopped_on','age_estimate','emergency','memorial_words','currency',
-+ 'record_photos','visit_agenda','lab_reports','fund_currency_v1'
++ 'record_photos','visit_agenda','lab_reports','fund_currency_v1','supplies','care_profile'
 +]);
++const CLOUD_COPY_SUPPLY_FIELDS=new Set(['id','name','kind','opened_on','days','history','expires_on','remind','remind_days','r21']);
++function cloudCopySuppliesValid(list){
++ if(!Array.isArray(list)||list.length>SUP_MAX||!list.every(supValid)||new Set(list.map(s=>s.id)).size!==list.length)return false;
++ return list.every(s=>Object.keys(s).every(k=>CLOUD_COPY_SUPPLY_FIELDS.has(k))&&
++  (!Object.hasOwn(s,'history')||Array.isArray(s.history)&&s.history.length<=6&&s.history.every(validDate))&&
++  (!Object.hasOwn(s,'r21')||sameToolboxValue(s.r21,r21Pack(r21Of(s)))));
++}
++function cloudCopyCareProfileValid(profile){
++ if(!profile||typeof profile!=='object'||Array.isArray(profile))return false;
++ // The writer keeps line breaks in the note. cpGet flattens them only when displaying it.
++ const {note,...fields}=profile;
++ const readFields=cpGet({profile_details:{care_profile:profile}});
++ delete readFields.note;
++ return (!Object.hasOwn(profile,'note')||typeof note==='string'&&note.length<=CP_NOTE_MAX)&&sameToolboxValue(fields,readFields);
++}
++function cloudCopyProfileIssues(profile){
++ if(profile==null)return [];
++ if(typeof profile!=='object'||Array.isArray(profile))return ['profile_details_shape'];
++ const codes=new Set();
++ for(const key of Object.keys(profile)){
++  if(!CLOUD_COPY_PROFILE_FIELDS.has(key)){
++   // ZIP keys are untrusted and may contain private text or identifiers. Emit only fixed codes.
++   codes.add(key==='claims'||key==='temporary_care'?key:'unknown_key');
++  }
++ }
++ if(Object.hasOwn(profile,'supplies')&&!cloudCopySuppliesValid(profile.supplies))codes.add('supplies');
++ if(Object.hasOwn(profile,'care_profile')&&!cloudCopyCareProfileValid(profile.care_profile))codes.add('care_profile');
++ return [...codes];
++}
 +function cloudBackupForGuest(files){
 + let manifest;
 + try{manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(files.get('records.json')))}
@@ -259,7 +292,8 @@
 +  '本機副本需要一至兩隻毛孩；整份備份不會拆開匯入。','A device copy requires one or two pets. The backup will not be split.');
 + if(typeof owner!=='string'||!idPattern.test(owner))fail(
 +  '找不到這份雲端備份的單一擁有者。','The cloud backup does not identify a single owner.');
-+ const tables={},ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
++ const tables={},ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'},profileIssues=new Set();
++ let deviceOwnerObservations=false;
 + for(const table of TABLES){
 +  const rows=manifest.tables[table],fields=new Set(CLOUD_COPY_FIELDS[table].split(' '));
 +  if(!Array.isArray(rows)||rows.length>5000)fail(
@@ -272,20 +306,20 @@
 +   if(row.recorded_by!=null&&row.recorded_by!==owner)fail(
 +    '備份有其他帳號的記錄者，無法保留共享歸屬：'+table,
 +    'Another account recorded an entry. Its shared attribution cannot be retained: '+table);
-+   if(table==='health_observations'&&row.recorded_by!=null)fail(
-+    '本機觀察無法保留雲端記錄者。這份備份含有此欄位，未建立副本。',
-+    'Device observations cannot retain a cloud recorder. No copy was created.');
 +   if(Object.keys(row).some(k=>!fields.has(k)))fail(
 +    '備份含有本機尚未驗證可保留的欄位，未建立副本：'+table,
 +    'This table has a field that the device copy cannot safely retain: '+table);
 +   if(table==='pets'){
 +    if([row.archived_at,row.archived_reason,row.share_frozen_at].some(v=>v!=null))fail(
 +     '毛孩有雲端封存或共享凍結狀態，本機無法保留。','A pet has cloud archive or frozen-sharing status that cannot be retained.');
-+    if(row.profile_details!=null&&(typeof row.profile_details!=='object'||Array.isArray(row.profile_details)||
-+     Object.keys(row.profile_details).some(k=>!CLOUD_COPY_PROFILE_FIELDS.has(k))))fail(
-+     '毛孩檔案含有本機副本尚不支援的資料。','A pet profile has data that device copies do not yet support.');
++    for(const code of cloudCopyProfileIssues(row.profile_details))profileIssues.add(code);
 +   }
 +   const {owner_id,...copy}=row;
++   if(table==='health_observations'&&row.recorded_by===owner){
++    // A native device observation has recorded_by:null. Any other cloud author was refused above.
++    copy.recorded_by=null;
++    deviceOwnerObservations=true;
++   }
 +   if(table==='media_assets'){
 +    if(typeof row.id!=='string'||!idPattern.test(row.id)||typeof row.pet_id!=='string'||!idPattern.test(row.pet_id)||
 +     !Object.hasOwn(ext,row.mime_type)||row.object_path!==owner+'/'+row.pet_id+'/'+row.id+'.'+ext[row.mime_type]||
@@ -296,12 +330,17 @@
 +   return copy;
 +  });
 + }
++ if(profileIssues.size){
++  const codes=[...profileIssues].sort().join(', ');
++  fail('毛孩檔案有無法安全保留的欄位。未建立本機副本。欄位代碼：'+codes,
++   'A pet profile has fields that cannot be retained safely. No device copy was created. Field codes: '+codes);
++ }
 + const local=new Map(files);
 + local.set('records.json',new TextEncoder().encode(JSON.stringify({...manifest,mode:'guest',tables})));
 + const checked=inspectGuestArchive(local);
 + if(checked.preferences&&!sameToolboxValue(manifest.preferences,checked.preferences))fail(
 +  '這份雲端備份的偏好需要改寫才能還原，未建立副本。','These preferences cannot be copied without rewriting them. No copy was created.');
-+ return {...checked,cloudLocalCopy:true};
++ return {...checked,cloudLocalCopy:true,deviceOwnerObservations};
 +}
 +
 +async function readGuestBackupFile(file,password,cloudLocalCopy=false){
@@ -317,7 +356,7 @@
  }
  
  function restoreDocumentFiles(rows){
-@@ -5640,44 +5789,63 @@
+@@ -5640,44 +5827,63 @@
   return docTx('readwrite',store=>{for(const row of rows)store.add({type:row.mime,bytes:row.bytes},row.id)});
  }
  
@@ -386,7 +425,7 @@
     if(!scopeAlive()||!backupStorageMatches(writes))throw Error('保存期間帳號或本機資料已變更');
    }catch(error){
     let rollbackFailed=false;
-@@ -5686,6 +5854,7 @@
+@@ -5686,6 +5892,7 @@
     if(docsSaved)try{await docDeleteMany(restoreDocs.map(d=>d.id))}catch{rollbackFailed=true}
     if(photosSaved)try{await photosTransaction(restorePhotos,'delete')}catch{rollbackFailed=true}
     if(rollbackFailed)throw Error('還原中斷，部分本機資料未能復原或已被其他操作更改。請保留 ZIP，勿清除原始資料。');
@@ -394,7 +433,7 @@
     const message=error.name==='ConstraintError'?'本機已有同編號的附件，為避免覆蓋已停止。請保留 ZIP，改用另一個全新的本機環境':error.name==='QuotaExceededError'?'本機儲存空間不足，請保留 ZIP 並先整理裝置空間':error.message||'本機保存失敗';
     throw Error(message+'；整份備份未還原');
    }
-@@ -5903,8 +6072,7 @@
+@@ -5903,8 +6110,7 @@
  if(type==='familyJoin')return familyJoin(form,v);
  if(type==='verifyBackup'){
    if(meta.mode!=='guest'||meta.user)throw Error('僅限本機試用模式檢查這類備份');
@@ -404,7 +443,7 @@
    if(meta.mode!=='guest'||meta.user)throw Error('帳號已切換，請重新檢查備份');
    const count=backupRecordCount(data,customTrackers);
    modal('備份檔案檢查通過',
-@@ -5919,17 +6087,32 @@
+@@ -5919,17 +6125,32 @@
    return;
   }
  if(type==='restoreGuest'){
@@ -447,7 +486,7 @@
  }
  if(type==='diaryEdit'||type==='healthEdit'){
   const table=type==='diaryEdit'?'diary_entries':'health_records';
-@@ -6780,11 +6963,14 @@
+@@ -6780,11 +7001,14 @@
   const backup=meta.preparedBackup;
   if(!backup?.shareable||!backup.file)throw Error('尚未準備好手機備份，請重新執行');
   if(meta.mode!==backup.mode||(meta.user?.id||null)!==backup.ownerId){discardPreparedBackup();throw Error('帳號已變更，請重新準備備份')}
@@ -464,7 +503,7 @@
   }
   return;
  }
-@@ -6846,7 +7032,10 @@
+@@ -6846,7 +7070,10 @@
  if(t.form?.dataset.form==='weightAxis'&&t.name==='axis_mode')syncWeightAxis(t.form);
  if(t.form?.dataset.form==='observationTrends'&&t.name==='trend_kind'){const select=t.form.elements.trend_metric,options=trendMetrics(t.value);select.innerHTML=editOptions(options,options.some(([k])=>k===select.value)?select.value:'records')}
  if(t.form?.dataset.form==='routine'){if(t.matches('[data-routine-kind]'))handleAction('routinePreset',t.value);else syncRoutineForm(t.form)}
@@ -476,7 +515,7 @@
  if(t.form?.dataset.form==='customDefinition')syncCustomDefinition(t.form);
  if(t?.matches?.('[data-file-label]')){const f=t.files?.[0],lab=t.closest('label');if(lab&&lab.firstChild?.nodeType===3)lab.firstChild.textContent=f?'📷 已選：'+(f.name.length>18?f.name.slice(0,16)+'…':f.name):'📷 加入照片（可略過）'}
  if(t?.matches?.('[data-batch-chip],[name^=amt_],[name^=cnt_]'))syncObservationBatch(t.form);
-@@ -8999,7 +9188,7 @@
+@@ -8999,7 +9226,7 @@
  function ftSheet(editId){const p=currentPet();if(!p)return;const list=ftList(),e=list.find(x=>x.id===editId)||null,rep=e?.repeat||'none',cats=ftCats(),cat=e?.category||'';
   const radio=(name,val,label,on)=>'<label class="cp-opt"><input type="radio" name="'+name+'" value="'+esc(val)+'"'+(on?' checked':'')+'><span>'+esc(label)+'</span></label>';
   const item=t=>{const next=ftNext(t),pend=ftPending(t,p.id).length;return '<li class="ft-item" data-ft-item="'+esc(t.id)+'"><div class="ft-item-top"><strong>'+esc(t.name)+'</strong><strong class="money-neg">'+esc(formatMoney(ftMinor(t)))+'</strong></div>'+
@@ -485,7 +524,7 @@
    '<div class="ft-item-actions">'+(t.repeat!=='none'?'<button type="button" class="ft-switch" role="switch" aria-checked="'+t.auto+'" data-action="ftAuto" data-id="'+esc(t.id)+'"><span class="ft-knob" aria-hidden="true"></span>'+esc(uiCopy('自動記帳','Auto-record'))+'</button>':'')+
    '<button type="button" class="button outline" data-action="ftEdit" data-id="'+esc(t.id)+'">'+esc(uiCopy('編輯','Edit'))+'</button><button type="button" class="button outline ft-del" data-action="ftDelete" data-id="'+esc(t.id)+'" data-ft-scope="'+esc(fundEntryScope())+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></li>'};
   const form=(list.length<FT_MAX||e)?'<form data-form="ftAdd" data-pet="'+esc(p.id)+'"'+(e?' data-edit="'+esc(e.id)+'"':'')+'><h4 class="ft-form-title">'+esc(e?uiCopy('編輯「'+e.name+'」','Edit “'+e.name+'”'):uiCopy('新增一項','Add an item'))+'</h4>'+
-@@ -9012,7 +9201,7 @@
+@@ -9012,7 +9239,7 @@
    '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('重複次數','How many times'))+'</legend><div class="cp-opts">'+radio('count_mode','none',uiCopy('不限次數','No end'),!e?.count)+radio('count_mode','n',uiCopy('指定次數','Set a number'),!!e?.count)+'</div><input class="input ft-count" name="count" inputmode="numeric" data-no-quick maxlength="3" value="'+esc(e?.count||'')+'" aria-label="'+esc(uiCopy('重複幾次（1～120）','Number of times (1–120)'))+'" placeholder="'+esc(uiCopy('幾次（1～120），例如 12','Times (1–120), e.g. 12'))+'"></fieldset>'+
    '<label class="ft-auto-row"><input type="checkbox" name="auto"'+(e?.auto?' checked':'')+'><span><strong>'+esc(uiCopy('自動記帳','Auto-record'))+'</strong><small>'+esc(uiCopy('打開後，從今天起每次到期會自動記一筆支出（App 打開時才補記，不會在背景扣款）；關閉時只在基金頁提醒。','When on, each occurrence from today is recorded for you when the app is open (nothing runs in the background). When off, the fund page only reminds you.'))+'</small></span></label></div>'+
    '<button type="submit" class="button wide">'+esc(e?uiCopy('保存修改','Save changes'):uiCopy('加入','Add'))+'</button>'+(e?'<button type="button" class="button outline wide" data-action="ftManage">'+esc(uiCopy('取消編輯','Cancel'))+'</button>':'')+'</form>':'<p class="caption">'+esc(uiCopy('最多 '+FT_MAX+' 項','Up to '+FT_MAX+' items'))+'</p>';
@@ -494,7 +533,7 @@
    (list.length&&!e?'<ul class="ft-list">'+list.map(item).join('')+'</ul>':'')+form);
   const f=document.querySelector('.modal form[data-form=ftAdd]');if(f)ftFormSync(f)}
  function ftFormSync(f){const rep=f.querySelector('input[name=repeat]:checked')?.value||'none',box=f.querySelector('[data-ft-sched]');if(box)box.hidden=rep==='none';
-@@ -14538,7 +14727,22 @@
+@@ -14538,7 +14765,22 @@
    // Untagged old templates have no historical currency fact. Keep them readable,
    // and require a new pinned template before any further guest auto-recording.
    if(typeof ftAutoRun==='function'){const oldAuto=ftAutoRun;ftAutoRun=async function(...args){if(meta.mode==='guest')return;return oldAuto.apply(this,args);};}
