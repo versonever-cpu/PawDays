@@ -19502,4 +19502,26 @@ function pdHomeQl(){const card=document.querySelector('#screen>.pd-today-card,#s
  ':root:root .pd-home-ql{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}'+
  '.pd-home-ql-t{flex:1;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}.pd-home-ql.done .pd-home-ql-t{color:var(--success-ink,var(--green))}'+
  ':root:root .pd-home-ql-b{flex:none;min-height:44px;min-width:64px;margin:0!important}'+/* the line sits at the card's bottom right, where the floating 「＋記一筆」 rests: keep its button clear of it */'html[data-pd-fab] #screen .pd-home-ql{width:calc(100% - 68px)}';document.head.append(s)})();
+/* ===== UX consolidation (Boss 12/01: 以使用者角度合併重複、冗長的區塊；按鈕不刪，只換位置) =====
+   U1 （不做）健康頁「照護跟進」維持獨立一張：三個入口是 GPT 功能的固定入口，收進摺疊會讓它們找不到，改提給 GPT 討論
+   U2 基金頁「帳本工具」併入「基金小工具」，基金頁少一張工具卡；「原幣別帳本」補上圖示
+   U3 「舊範本未保存原幣別…」只在真的有舊範本時出現（新使用者不會看到看不懂的提示）
+   U4 （不做）活動歷史空白時的「補記活動」保留：和基金頁「存入第一筆基金」一樣是捲到下方時的就近捷徑
+   U5 「活動統計」標題與「活動節奏」之間的空白收緊
+   U6 基金頁「花費洞察」放進「本月統計」同一張卡；U7「逐筆保存原幣別…」說明跟著基金小工具卡 */
+function pdUxMerge(s){
+ if(meta.tab==='fund'){const to=s.querySelector(':scope>[data-pd-group=fund-tools] .pd-grid'),from=s.querySelector(':scope>[data-pd-group=fund-more]');
+  if(to&&from){for(const n of [...from.querySelectorAll(':scope>.pd-grid>*')])to.append(n);from.remove();
+   const btns=[...to.querySelectorAll('button')].filter(b=>!b.hidden);let i=0;for(const per of pdRows(btns.length))for(let k=0;k<per;k++){const b=btns[i++];if(b)b.style.gridColumn='span '+(6/per)}}
+  const fc=s.querySelector('[data-action=fcOpen]');if(fc&&!fc.querySelector('.pd-chip')){const c=pdEl('span','pd-chip');c.dataset.tone='amber';c.setAttribute('aria-hidden','true');c.innerHTML=pdIc('coin');fc.prepend(c,' ')}
+  /* U6 「花費洞察」 sits inside the 「本月統計」 card (one card about this month's money); U7 the original-currency caption follows its tile's card */
+  const sum=s.querySelector(':scope>[data-fund-summary]'),ins=s.querySelector(':scope>[data-insight-panel=fund]');if(sum&&ins&&sum.nextElementSibling===ins){const w=pdEl('div','pd-ux-card');w.dataset.pdUxCard='fund-month';sum.before(w);w.append(sum,ins);ins.classList.add('pd-ux-sub')}
+  const cap=s.querySelector(':scope>.fc-entry'),tools=s.querySelector(':scope>[data-pd-group=fund-tools]');if(cap&&tools&&!cap.querySelector('button:not([hidden])')&&tools.nextElementSibling!==cap){cap.classList.add('pd-ux-cap');tools.after(cap)}
+  const note=s.querySelector('[data-ft] [data-fc-template-paused]');if(note){let old=[];try{old=typeof ftList==='function'?ftList():[]}catch(e){old=[]}const hide=!old.length;if(note.hidden!==hide)note.hidden=hide}}
+}
+{let q=false;const run=()=>{q=false;const s=document.getElementById('screen');if(s){try{pdUxMerge(s)}catch(e){/* layout only */}}};
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+(()=>{const s=document.createElement('style');s.dataset.pdUxMerge='';s.textContent=
+ ':root:root .pd-stats>.insight-panel{padding-top:4px}:root:root .pd-ux-card{margin:0 0 var(--pd-gap,12px);padding:0;border:1px solid var(--line);border-radius:20px;background:var(--paper,#fff);overflow:hidden}:root:root .pd-ux-card>.insight-panel{margin:0;border:0;border-radius:0;box-shadow:none;background:none}:root:root .pd-ux-card>.pd-ux-sub{border-top:1px solid var(--line)}:root:root .pd-ux-cap{margin:-4px 4px var(--pd-gap,12px)}:root:root [data-pd-group=fund-tools] [data-action=fcOpen]{flex-direction:column}';
+ document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 30 */

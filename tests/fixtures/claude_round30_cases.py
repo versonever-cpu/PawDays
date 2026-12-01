@@ -59,7 +59,7 @@ with sync_playwright() as pw:
         p.goto(f'http://127.0.0.1:{srv.server_port}/index.html');p.wait_for_timeout(700)
         p.locator('[data-action=addPet]').first.tap();p.locator('.modal [name=name]').fill('假資料小花')
         p.locator('.modal form[data-form=pet] button[type=submit]').tap();p.wait_for_timeout(500)
-        want={'home':'home-today','health':'health-more','fund':'fund-more'}
+        want={'home':'home-today','health':'health-more','fund':'fund-tools'}  # 12/01 UX merge: 帳本工具 joins 基金小工具
         for tab in ['home','diary','health','walk','fund']:
             p.evaluate(f"meta.tab='{tab}';render()");p.wait_for_timeout(500)
             ok(p.evaluate('document.documentElement.scrollWidth')<=W,f'{W} {tab}: no sideways scroll')
