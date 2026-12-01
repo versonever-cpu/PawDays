@@ -19487,7 +19487,8 @@ function pdShPets(sheet){const kind=PD_SH_KIND[meta.modal],pet=currentPet();if(!
    button that opens 記一筆 at 快記. When everything is logged it says so and the button reads 「看看」. Nothing is saved here. */
 function pdHomeQl(){const card=document.querySelector('#screen>.pd-today-card,#screen>.today-tasks');const old=document.querySelector('#screen [data-pd-home-ql]');
  const pet=currentPet();let ready=true;try{ready=observationsReady()}catch{}
- if(!card||!pet||isMemorialPet(pet)||!ready||!pdQlRows().length){old?.remove();return}
+ /* home that already shows the 今日快記 tiles needs no second entry (and stays where it was, clear of 「＋記一筆」) */
+ if(!card||!pet||isMemorialPet(pet)||!ready||!pdQlRows().length||[...document.querySelectorAll('#screen .daily-observations,#screen .daily-shortcuts')].some(e=>e.getClientRects().length)){old?.remove();return}
  const rows=pdQlRows(),n=rows.length-pdQlOpen(pet,rows).length,all=n===rows.length;
  const txt=all?pdT('快記：今天都記了 ✅','Quick log: all done today ✅'):pdT('快記：今天已記 '+n+'／'+rows.length,'Quick log: '+n+' of '+rows.length+' today'),btn=all?pdT('看看','View'):pdT('去記','Log');
  const key=pet.id+'|'+txt+'|'+btn;if(old&&old.parentElement===card&&old.dataset.pdHomeQl===key&&card.lastElementChild===old)return;old?.remove();
