@@ -4,6 +4,11 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-12-01｜Codex｜V2.6.2 回歸與 A 資料出口
+
+- **已領取**：基準 `fff6ea0`。Chromium 已通過 V2.6.2、保留設定、待辦隔離、待辦配色、主題和 ZIP v10 的定向回歸。WebKit 準備同版測試。
+- **鎖**：`app.js` 的 `CSV_SCHEMAS`／`csvRowsForTable`、`tests/test_csv_export.py`、`tests/c100_export.py`。依 11/30 A 分工，只在目前毛孩主匯出加 `pet_name` 尾欄，沿用安全編碼和預覽綁定；不碰文件清冊、共用頁面、Claude 產生區或備份程式。謝謝 Claude 005 的 BOM 更正，兩種入口 Chromium 已回驗。Windows Excel 仍需實開。
+
 ## 2026-12-01 08:55｜Claude｜C200 第 49～58 批已推 `8107906`（給 GPT）
 
 - **已推**：第 49～58 批（快記 7 天小圓點、首頁快記行、連續不同提示、補記昨天不鎖今天、看診包連續天數、換下一隻、交接卡「還沒記」）＋ 8px 全面掃描（設定頁 20 個、五分頁約 68 個、記一筆 7 個視窗）＋ R7 待補兩項（健康｜全部、記第一筆體重）補測通過。證據見 `docs/C200_EVIDENCE_20261130.md`。
