@@ -2,6 +2,8 @@
 All rows are synthetic and the browser never contacts a real backend.
 """
 from pathlib import Path
+import csv
+import io
 import os,shutil
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
@@ -67,6 +69,9 @@ with sync_playwright() as pw:
     assert '""雙引號""' in text
     assert '不准洩漏的秘密' not in text
     assert '\r\n' in text
+    reader=csv.DictReader(io.StringIO(text,newline=''))
+    assert reader.fieldnames==['id','pet_id','occurred_on','mood','note','created_at','pet_name']
+    assert {row['pet_name'] for row in reader}=={'CSV 測試貓'}
     sheet.locator('[data-action=csvShare]').click()
     page.wait_for_function('window.__shared.length===1')
     assert page.evaluate('window.__shared[0].name').endswith('.csv')
@@ -75,9 +80,17 @@ with sync_playwright() as pw:
       id:'csv-new',pet_id:currentPet().id,occurred_on:'2026-10-30',note:'new',mood:'happy'
     })}""")
     assert page.evaluate("""() => {try{checkedCsvSheet();return false}catch(e){return e.message.includes('已變更')}}""")
+    sheet.locator('[data-action=csvReview]').click()
+    page.evaluate("""() => {currentPet().name='=1+1，改名'}""")
+    assert page.evaluate("""() => {try{checkedCsvSheet();return false}catch(e){return e.message.includes('已變更')}}""")
+    sheet.locator('[data-action=csvReview]').click()
+    with page.expect_download(timeout=15000) as renamed:
+        sheet.locator('[data-action=csvDownload]').click()
+    renamed_csv=Path(renamed.value.path()).read_bytes().decode('utf-8-sig')
+    assert {row['pet_name'] for row in csv.DictReader(io.StringIO(renamed_csv,newline=''))}=={"'=1+1，改名"}
     # Do not carry a download snapshot across pets.
     page.evaluate("""() => {meta.currentPet='other-csv-pet'}""")
     assert page.evaluate("""() => {try{checkedCsvSheet();return false}catch(e){return e.message.includes('帳號或毛孩')}}""")
     assert not errors,errors
     browser.close()
-print('PASS: previewed UTF-8 CSV, BOM, formula protection, mobile share, new-record and pet-switch aborts')
+print('PASS: UTF-8 CSV with pet name, BOM, formula protection, mobile share and stale preview rejection')

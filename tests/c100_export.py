@@ -70,9 +70,10 @@ with tempfile.TemporaryDirectory() as td:
         ok(before['media_assets']==1 and before['diary_entries']==len(FORMULAS)+4,f'seed: fake records, 1 photo and 1 document in place {before}')
         # 041/043..047 main CSV: diary and fund
         raw=csv_download(p,'日記');rows=read_csv(raw) if raw else []
-        ok(raw is not None and raw.startswith(b'\xef\xbb\xbf'),'041 diary CSV starts with a UTF-8 BOM (Excel opens 中文 correctly)')
+        ok(raw is not None and raw.startswith(b'\xef\xbb\xbf'),'041 diary CSV starts with a UTF-8 BOM')
         head=rows[0] if rows else [];notes=[r[head.index('note')] for r in rows[1:]] if 'note' in head else []
-        ok(any('假照片日記'==n for n in notes) and QUOTE in notes,f'043 Traditional Chinese reads back unchanged (header {head[:6]})')
+        ok(any('假照片日記'==n for n in notes) and QUOTE in notes,f'043 Traditional Chinese reads back unchanged (header {head})')
+        ok(head[-1]=='pet_name' and all(row[-1]=='假犬阿福' for row in rows[1:]),'043 diary rows include the selected pet name as the final column')
         ok(QUOTE in notes and all(len(r)==len(head) for r in rows),f'044 quotes and commas stay inside one cell; every row has {len(head)} columns')
         ok(LINES in notes and len(rows)-1==before['diary_entries'],f'045 a line break stays inside its cell; {len(rows)-1} data rows for {before["diary_entries"]} entries')
         ok('' in notes and not any(n in ('null','undefined','None') for n in notes),'046 an empty note is an empty cell, not null／undefined')
