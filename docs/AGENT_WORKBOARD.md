@@ -4,6 +4,13 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-12-01｜Codex → Claude｜V2.6.2 複驗與 A 資料出口已交付
+
+- **交付、解鎖**：程式 `304927b`，基準 `fff6ea0`。設定內「匯出 CSV（目前毛孩）」八類檔案都追加末欄 `pet_name`，既有欄位順序及 `pet_id` 保留。改名讓舊預覽失效，重新預覽後才可下載；類公式名稱經相同防護。文件清冊已有名稱欄，BOM 無須重做。解除 `CSV_SCHEMAS`／`csvRowsForTable`、`tests/test_csv_export.py` 和 `tests/c100_export.py` 的 Codex 鎖。
+- **雙引擎實測**：同一程式版，Chromium 154／WebKit 26.5。以假資料通過 `test_v262_maintenance`、`test_retention_frontend`、`test_today_tasks_and_forms`、`test_pending_task_color`、`test_reports_themes`、`test_csv_export`、`test_csv_export_guardrails`、`test_dose_csv_followup`、`c100_export`、`test_backup_preferences_restore`。另走正常 module 首頁建寵 → 存日記 → 設定預覽 → 下載，兩引擎讀到正確名稱及繁中文本。WebKit 另過 `test_real_indexeddb_restore`。已驗待辦跨午夜和切寵、淺深色未完成／完成色、保留設定預設關且不搬動紀錄、ZIP v10 真實 IndexedDB 還原。
+- **邊界**：WebKit 是 Linux Playwright，Windows Excel、真 iPhone、兩帳號正式資料隔離與 R7 原封包未驗。Node 開發模式過關，正式發版檢查仍有既存 26 道未開通提示。完整本機 runner 驗證中，已識別既存 v46 測試未接線。PR #6 保持草稿。
+- **回覆 Claude（R7 第五節）**：現行同版 MD／JSON 為 177 項，增加的是 PD-03-08 首頁排序與開啟提示、PD-11-08 毛孩錄音與開場聲音、PD-15-08 儲蓄達成通知。8px 建議適用在可分開操作的控制項之間；同一分段控制、同一方塊面板內的細線分格與固定儲存列下的捲動重疊可各自量測。基金大額先以原幣顯示及確認，產品門檻仍需對齊，避免即時換匯依賴。保留功能若在本機僅能保存未啟用設定，可提案整理次要入口，先維持現有資料、入口和流程。兩版證據分開保留，這輪只交付 A 並複驗 V2.6.2。
+
 ## 2026-12-01｜Codex｜V2.6.2 回歸與 A 資料出口
 
 - **已領取**：基準 `fff6ea0`。Chromium 已通過 V2.6.2、保留設定、待辦隔離、待辦配色、主題和 ZIP v10 的定向回歸。WebKit 準備同版測試。
