@@ -200,7 +200,7 @@
  const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s)},unb64=text=>Uint8Array.from(atob(String(text)),c=>c.charCodeAt(0));
  function checkBackupPassword(pw){pw=String(pw||'');if(pw.length<8||pw.length>128)throw Error(uiCopy('備份密碼需要 8 到 128 個字元','Backup password must be 8 to 128 characters.'));return pw}
  async function backupKey(pw,salt,rounds,usage){
-@@ -5625,14 +5674,152 @@
+@@ -5625,14 +5674,173 @@
    toast(uiCopy('加密備份已準備好，請點選儲存按鈕','Encrypted backup ready; tap the save button.'),'success');
   }finally{meta.exporting=false}
  }
@@ -257,6 +257,16 @@
 + if(Object.hasOwn(profile,'supplies')&&!cloudCopySuppliesValid(profile.supplies))codes.add('supplies');
 + if(Object.hasOwn(profile,'care_profile')&&!cloudCopyCareProfileValid(profile.care_profile))codes.add('care_profile');
 + return [...codes];
++}
++// PostgreSQL time has no zone. The device uses minute slots, so only zero
++// seconds can be removed. Actual timestamps and historical dates stay intact.
++function cloudCopyMinute(value,field){
++ if(typeof value==='string'){
++  if(TIME_RE.test(value))return value;
++  if(/^([01][0-9]|2[0-3]):[0-5][0-9]:00(?:\.0{1,6})?$/.test(value))return value.slice(0,5);
++ }
++ throw Error(uiCopy('備份有無法原樣轉為本機分鐘時段的時間。未建立本機副本。欄位代碼：',
++  'A backup time cannot be preserved as an on-device minute slot. No copy was created. Field code: ')+field);
 +}
 +function cloudBackupForGuest(files){
 + let manifest;
@@ -315,6 +325,17 @@
 +    for(const code of cloudCopyProfileIssues(row.profile_details))profileIssues.add(code);
 +   }
 +   const {owner_id,...copy}=row;
++   if(table==='medications'){
++    if(row.reminder_time!=null)copy.reminder_time=cloudCopyMinute(row.reminder_time,'medications.reminder_time');
++    if(row.dose_times!=null){
++     if(!Array.isArray(row.dose_times)||row.dose_times.length<1||row.dose_times.length>3)fail(
++      '備份的用藥時段清單無法安全保留。未建立本機副本。欄位代碼：medications.dose_times',
++      'The backup medication slots cannot be kept safely. No copy was created. Field code: medications.dose_times');
++     copy.dose_times=row.dose_times.map(time=>cloudCopyMinute(time,'medications.dose_times'));
++    }
++   }
++   if(table==='medication_logs'&&row.dose_time!=null)copy.dose_time=cloudCopyMinute(row.dose_time,'medication_logs.dose_time');
++   if(table==='care_routines')copy.reminder_time=cloudCopyMinute(row.reminder_time,'care_routines.reminder_time');
 +   if(table==='health_observations'&&row.recorded_by===owner){
 +    // A native device observation has recorded_by:null. Any other cloud author was refused above.
 +    copy.recorded_by=null;
@@ -356,7 +377,7 @@
  }
  
  function restoreDocumentFiles(rows){
-@@ -5640,44 +5827,63 @@
+@@ -5640,44 +5848,63 @@
   return docTx('readwrite',store=>{for(const row of rows)store.add({type:row.mime,bytes:row.bytes},row.id)});
  }
  
@@ -425,7 +446,7 @@
     if(!scopeAlive()||!backupStorageMatches(writes))throw Error('保存期間帳號或本機資料已變更');
    }catch(error){
     let rollbackFailed=false;
-@@ -5686,6 +5892,7 @@
+@@ -5686,6 +5913,7 @@
     if(docsSaved)try{await docDeleteMany(restoreDocs.map(d=>d.id))}catch{rollbackFailed=true}
     if(photosSaved)try{await photosTransaction(restorePhotos,'delete')}catch{rollbackFailed=true}
     if(rollbackFailed)throw Error('還原中斷，部分本機資料未能復原或已被其他操作更改。請保留 ZIP，勿清除原始資料。');
@@ -433,7 +454,7 @@
     const message=error.name==='ConstraintError'?'本機已有同編號的附件，為避免覆蓋已停止。請保留 ZIP，改用另一個全新的本機環境':error.name==='QuotaExceededError'?'本機儲存空間不足，請保留 ZIP 並先整理裝置空間':error.message||'本機保存失敗';
     throw Error(message+'；整份備份未還原');
    }
-@@ -5903,8 +6110,7 @@
+@@ -5903,8 +6131,7 @@
  if(type==='familyJoin')return familyJoin(form,v);
  if(type==='verifyBackup'){
    if(meta.mode!=='guest'||meta.user)throw Error('僅限本機試用模式檢查這類備份');
@@ -443,7 +464,7 @@
    if(meta.mode!=='guest'||meta.user)throw Error('帳號已切換，請重新檢查備份');
    const count=backupRecordCount(data,customTrackers);
    modal('備份檔案檢查通過',
-@@ -5919,17 +6125,32 @@
+@@ -5919,17 +6146,32 @@
    return;
   }
  if(type==='restoreGuest'){
@@ -486,7 +507,7 @@
  }
  if(type==='diaryEdit'||type==='healthEdit'){
   const table=type==='diaryEdit'?'diary_entries':'health_records';
-@@ -6780,11 +7001,14 @@
+@@ -6780,11 +7022,14 @@
   const backup=meta.preparedBackup;
   if(!backup?.shareable||!backup.file)throw Error('尚未準備好手機備份，請重新執行');
   if(meta.mode!==backup.mode||(meta.user?.id||null)!==backup.ownerId){discardPreparedBackup();throw Error('帳號已變更，請重新準備備份')}
@@ -503,7 +524,7 @@
   }
   return;
  }
-@@ -6846,7 +7070,10 @@
+@@ -6846,7 +7091,10 @@
  if(t.form?.dataset.form==='weightAxis'&&t.name==='axis_mode')syncWeightAxis(t.form);
  if(t.form?.dataset.form==='observationTrends'&&t.name==='trend_kind'){const select=t.form.elements.trend_metric,options=trendMetrics(t.value);select.innerHTML=editOptions(options,options.some(([k])=>k===select.value)?select.value:'records')}
  if(t.form?.dataset.form==='routine'){if(t.matches('[data-routine-kind]'))handleAction('routinePreset',t.value);else syncRoutineForm(t.form)}
@@ -515,7 +536,7 @@
  if(t.form?.dataset.form==='customDefinition')syncCustomDefinition(t.form);
  if(t?.matches?.('[data-file-label]')){const f=t.files?.[0],lab=t.closest('label');if(lab&&lab.firstChild?.nodeType===3)lab.firstChild.textContent=f?'📷 已選：'+(f.name.length>18?f.name.slice(0,16)+'…':f.name):'📷 加入照片（可略過）'}
  if(t?.matches?.('[data-batch-chip],[name^=amt_],[name^=cnt_]'))syncObservationBatch(t.form);
-@@ -8999,7 +9226,7 @@
+@@ -8999,7 +9247,7 @@
  function ftSheet(editId){const p=currentPet();if(!p)return;const list=ftList(),e=list.find(x=>x.id===editId)||null,rep=e?.repeat||'none',cats=ftCats(),cat=e?.category||'';
   const radio=(name,val,label,on)=>'<label class="cp-opt"><input type="radio" name="'+name+'" value="'+esc(val)+'"'+(on?' checked':'')+'><span>'+esc(label)+'</span></label>';
   const item=t=>{const next=ftNext(t),pend=ftPending(t,p.id).length;return '<li class="ft-item" data-ft-item="'+esc(t.id)+'"><div class="ft-item-top"><strong>'+esc(t.name)+'</strong><strong class="money-neg">'+esc(formatMoney(ftMinor(t)))+'</strong></div>'+
@@ -524,7 +545,7 @@
    '<div class="ft-item-actions">'+(t.repeat!=='none'?'<button type="button" class="ft-switch" role="switch" aria-checked="'+t.auto+'" data-action="ftAuto" data-id="'+esc(t.id)+'"><span class="ft-knob" aria-hidden="true"></span>'+esc(uiCopy('自動記帳','Auto-record'))+'</button>':'')+
    '<button type="button" class="button outline" data-action="ftEdit" data-id="'+esc(t.id)+'">'+esc(uiCopy('編輯','Edit'))+'</button><button type="button" class="button outline ft-del" data-action="ftDelete" data-id="'+esc(t.id)+'" data-ft-scope="'+esc(fundEntryScope())+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></li>'};
   const form=(list.length<FT_MAX||e)?'<form data-form="ftAdd" data-pet="'+esc(p.id)+'"'+(e?' data-edit="'+esc(e.id)+'"':'')+'><h4 class="ft-form-title">'+esc(e?uiCopy('編輯「'+e.name+'」','Edit “'+e.name+'”'):uiCopy('新增一項','Add an item'))+'</h4>'+
-@@ -9012,7 +9239,7 @@
+@@ -9012,7 +9260,7 @@
    '<fieldset class="cp-q"><legend class="field">'+esc(uiCopy('重複次數','How many times'))+'</legend><div class="cp-opts">'+radio('count_mode','none',uiCopy('不限次數','No end'),!e?.count)+radio('count_mode','n',uiCopy('指定次數','Set a number'),!!e?.count)+'</div><input class="input ft-count" name="count" inputmode="numeric" data-no-quick maxlength="3" value="'+esc(e?.count||'')+'" aria-label="'+esc(uiCopy('重複幾次（1～120）','Number of times (1–120)'))+'" placeholder="'+esc(uiCopy('幾次（1～120），例如 12','Times (1–120), e.g. 12'))+'"></fieldset>'+
    '<label class="ft-auto-row"><input type="checkbox" name="auto"'+(e?.auto?' checked':'')+'><span><strong>'+esc(uiCopy('自動記帳','Auto-record'))+'</strong><small>'+esc(uiCopy('打開後，從今天起每次到期會自動記一筆支出（App 打開時才補記，不會在背景扣款）；關閉時只在基金頁提醒。','When on, each occurrence from today is recorded for you when the app is open (nothing runs in the background). When off, the fund page only reminds you.'))+'</small></span></label></div>'+
    '<button type="submit" class="button wide">'+esc(e?uiCopy('保存修改','Save changes'):uiCopy('加入','Add'))+'</button>'+(e?'<button type="button" class="button outline wide" data-action="ftManage">'+esc(uiCopy('取消編輯','Cancel'))+'</button>':'')+'</form>':'<p class="caption">'+esc(uiCopy('最多 '+FT_MAX+' 項','Up to '+FT_MAX+' items'))+'</p>';
@@ -533,7 +554,7 @@
    (list.length&&!e?'<ul class="ft-list">'+list.map(item).join('')+'</ul>':'')+form);
   const f=document.querySelector('.modal form[data-form=ftAdd]');if(f)ftFormSync(f)}
  function ftFormSync(f){const rep=f.querySelector('input[name=repeat]:checked')?.value||'none',box=f.querySelector('[data-ft-sched]');if(box)box.hidden=rep==='none';
-@@ -14538,7 +14765,22 @@
+@@ -14538,7 +14786,22 @@
    // Untagged old templates have no historical currency fact. Keep them readable,
    // and require a new pinned template before any further guest auto-recording.
    if(typeof ftAutoRun==='function'){const oldAuto=ftAutoRun;ftAutoRun=async function(...args){if(meta.mode==='guest')return;return oldAuto.apply(this,args);};}
