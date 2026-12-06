@@ -55,6 +55,12 @@ with sync_playwright() as pw:
         assert red>green,'Open boxes stay warm, not green'
         assert contrast(colors['fg'], colors['bg'])>=4.5,(label,colors)
         assert contrast(colors['border'], colors['bg'])>=3,(label,colors)
+        row = node.locator('xpath=ancestor::*[@data-task-id]')
+        if row.count():
+            frame = paint(row)
+            red, green, blue = channels(frame['border'])
+            assert red > green > blue,(label,frame)
+            assert contrast(frame['border'], frame['bg'])>=3,(label,frame)
 
     def expect_done(node, label):
         colors=paint(node)

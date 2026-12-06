@@ -1084,7 +1084,7 @@ function reviewRetentionPlan(form){
  box.innerHTML='<div class="card-note retention-review"><h4 tabindex="-1">確認待啟用設定</h4><p>毛孩：'+esc(currentPet().name)+'<br>方式：'+(selection.method==='archive'?'封存到長期資料庫':'永久刪除')+'<br>範圍：'+esc(selection.kinds.map(k=>k==='medication'?'已吃藥':'已完成例行照護').join('、'))+'<br>只處理超過 '+selection.keep_days+' 天的紀錄；以今天預覽為 '+esc(cutoff)+' 之前（不含當日）。</p>'+
  '<p><strong>影響筆數：功能開通前需先核對。目前只儲存設定，自動處理仍為關閉。</strong>不會開始封存或刪除。啟用時會再次顯示實際範圍、筆數並確認。</p>'+
  (selection.method==='delete'?'<p>依目前方案會先封存，保留 30 天供還原，期滿後在下次處理時才永久刪除。永久刪除可能影響歷史統計，且無法再還原。這項功能仍未開通；正式啟用前需再次確認並先完成備份。</p>':'<p>封存的目標是保留長期歷史，並減少日常清單顯示。封存的查閱與同步方式會在功能開通時說明。</p>')+
- '<label class="retention-check"><input type="checkbox" name="retention_ack"> 我了解這是待啟用設定，目前不會處理資料；正式啟用前還需確認'+(selection.method==='delete'?'刪除範圍與備份':'封存範圍')+'。</label><button type="button" class="button wide" data-action="confirmRetentionPlan">確認儲存待啟用設定</button><button type="button" class="button outline wide" data-action="editRetentionPlan">返回修改</button></div>';
+ '<label class="retention-check"><input type="checkbox" name="retention_ack"> 我了解這是待啟用設定，目前不會處理資料；正式啟用前還需確認'+(selection.method==='delete'?'刪除範圍與備份':'封存範圍')+'。</label><div data-retention-actions><button type="button" class="button outline wide" data-action="editRetentionPlan">返回修改</button><button type="button" class="button wide" data-action="confirmRetentionPlan">確認儲存待啟用設定</button></div></div>';
  form.querySelector('[data-retention-review]').hidden=true;box.querySelector('h4').focus();
 }
 function confirmRetentionPlan(){
@@ -1094,7 +1094,7 @@ function confirmRetentionPlan(){
   if(pending.scope!==retentionScope()||pending.day!==localDate()||JSON.stringify(pending.selection)!==JSON.stringify(retentionSelection(form)))throw Error('日期、帳號或設定已改變，請返回修改後重新核對');
   if(!form.elements.retention_ack?.checked)throw Error('請先勾選說明，再儲存待啟用設定');
   return saveRetentionPlan(form,pending.selection);
- }catch(error){if(form?.isConnected){const feedback=document.createElement('p');feedback.dataset.retentionError='';feedback.className='form-error card-note';feedback.setAttribute('role','alert');feedback.tabIndex=-1;feedback.textContent=error.message;form.querySelector('[data-action=confirmRetentionPlan]')?.before(feedback);feedback.focus()}throw error}
+ }catch(error){if(form?.isConnected){const feedback=document.createElement('p');feedback.dataset.retentionError='';feedback.className='form-error card-note';feedback.setAttribute('role','alert');feedback.tabIndex=-1;feedback.textContent=error.message;form.querySelector('[data-retention-actions]')?.before(feedback);feedback.focus()}throw error}
 }
 /* Cloud completed-record retention (owner approved 2026-11-05), wired to the v29 RPCs already in production.
    Preview shows the real count from the server; enabling needs the v40 consistent backup snapshot so ZIP backups
@@ -1163,8 +1163,8 @@ async function retentionCloudReview(form){
  box.innerHTML='<div class="card-note retention-review"><h4 tabindex="-1">確認'+(del?'刪除':'封存')+'範圍</h4><p>毛孩：'+esc(pet.name)+'<br>處理 '+esc(preview.cutoff)+' 以前（不含當日）的'+esc(selection.kinds.map(k=>k==='medication'?'已吃藥':'已完成例行照護').join('、'))+'紀錄。</p>'+
   '<p data-retention-count><strong>目前符合：'+Number(preview.count)+' 筆</strong>（已吃藥 '+Number(preview.medication)+'、例行照護 '+Number(preview.care)+'）'+(preview.oldest?'，最早 '+esc(preview.oldest):'')+'。'+(Number(preview.protected)?'另有 '+Number(preview.protected)+' 筆仍可按綠色按鈕還原，會保留。':'')+'</p>'+
   (del?'<p>先封存並保留 30 天可還原，期滿後下次處理時永久刪除，之後無法復原，歷史統計也會少掉這些紀錄。</p>':'<p>封存後日常清單不再顯示，可在「查看封存紀錄」隨時還原。</p>')+
-  (st.snapshot?'<label class="retention-check"><input type="checkbox" name="retention_ack"> 我已確認上面的範圍與筆數</label>'+(del?'<label class="retention-check"><input type="checkbox" name="retention_backup"> 我已下載完整備份（帳號與資料安全 › 備份全部資料）</label>':'')+'<button type="button" class="button wide" data-action="retentionCloudConfirm">啟用並立即處理</button>':'<p class="form-error">一致備份快照（v40）尚未開通，現在只能預覽，不能啟用。</p>')+
-  '<button type="button" class="button outline wide" data-action="editRetentionPlan">返回修改</button></div>';
+  (st.snapshot?'<label class="retention-check"><input type="checkbox" name="retention_ack"> 我已確認上面的範圍與筆數</label>'+(del?'<label class="retention-check"><input type="checkbox" name="retention_backup"> 我已下載完整備份（帳號與資料安全 › 備份全部資料）</label>':''):'<p class="form-error">一致備份快照（v40）尚未開通，現在只能預覽，不能啟用。</p>')+
+  (st.snapshot?'<div data-retention-actions><button type="button" class="button outline wide" data-action="editRetentionPlan">返回修改</button><button type="button" class="button wide" data-action="retentionCloudConfirm">啟用並立即處理</button></div>':'<button type="button" class="button outline wide" data-action="editRetentionPlan">返回修改</button>')+'</div>';
  form.querySelector('[data-retention-review]').hidden=true;box.querySelector('h4').focus();
 }
 async function retentionRun(c,petId,revision){
