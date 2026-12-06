@@ -11,4 +11,6 @@ for f in app.js.patch index.html.patch style.css.patch; do
  git apply --check --directory=dist ".pawdays-fixed-preview/$f"
  git apply --directory=dist ".pawdays-fixed-preview/$f"
 done
+git apply --check --directory=dist ".pawdays-fixed-preview/work-order-ab.patch"
+git apply --directory=dist ".pawdays-fixed-preview/work-order-ab.patch"
 (cd dist && sha256sum -c ../.pawdays-fixed-preview/sha256.txt && test "$(find . -type f | wc -l)" -eq "$(wc -l < ../.pawdays-fixed-preview/sha256.txt)")

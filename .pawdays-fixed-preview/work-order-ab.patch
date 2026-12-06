@@ -1,0 +1,392 @@
+diff --git a/app.js b/app.js
+index 5af6dc8..42a06d9 100644
+--- a/app.js
++++ b/app.js
+@@ -2174,17 +2174,70 @@ function parseWeight(value,unit='kg'){
+  if(Math.abs(kg*100-ticks)>1e-7)throw Error(t('weight.precisionError'));
+  return ticks/100;
+ }
+-function convertWeightUnit(value,toGrams){
+- const raw=String(value).trim();if(!/^\d+(?:\.\d*)?$/.test(raw))return raw;
+- const [whole,fraction='']=raw.split('.'),digits=whole+fraction,index=whole.length+(toGrams?3:-3);
+- let left=index<=0?'0':digits.slice(0,index).padEnd(index,'0'),right=index<=0?'0'.repeat(-index)+digits:digits.slice(index);
+- left=left.replace(/^0+(?=\d)/,'');right=right.replace(/0+$/,'');return left+(right?'.'+right:'');
++const quickWeightDrafts=new WeakMap();
++const quickWeightUnits={
++ kg:{min:'0.01',max:'499.99',step:'0.01',hint:'4.25'},
++ g:{min:'10',max:'499990',step:'10',hint:'4250'},
++ lb:{min:'0.1',max:'1102.3',step:'0.1',hint:'9.4'}
++};
++function quickWeightInputText(input,unit){
++ return b12NumericText(input?.value||'',unit==='g'?'numeric':'decimal');
++}
++function quickWeightDraftKg(input,unit,raw=quickWeightInputText(input,unit)){
++ const draft=quickWeightDrafts.get(input);
++ if(draft?.unit===unit&&draft.raw===raw)return draft.kg;
++ return parseWeight(raw,unit);
++}
++function quickWeightShowKg(input,kg,unit){
++ const display=unit==='g'?Math.round(kg*1000):unit==='lb'?Math.round(kg/0.45359237*10)/10:kg;
++ if(display<Number(quickWeightUnits[unit].min)||display>Number(quickWeightUnits[unit].max))throw Error(uiCopy('這個體重無法以此單位的精度顯示，請保留原單位。','This weight cannot be shown precisely in that unit. Keep the original unit.'));
++ input.value=String(display);
++ quickWeightDrafts.set(input,{unit,raw:input.value,kg});
++}
++function quickWeightAdjustStep(unit){return unit==='g'?100:0.1}
++function quickWeightAdjustLabel(unit,dir){
++ const step=quickWeightAdjustStep(unit);
++ return {short:(dir>0?'+':'−')+step+' '+unit,full:uiCopy((dir>0?'增加 ':'減少 ')+step+' '+unit,(dir>0?'Increase ':'Decrease ')+step+' '+unit)};
++}
++function quickWeightAdjustHTML(){
++ return '<div class="two-buttons quick-weight-adjust" role="group" aria-label="'+esc(uiCopy('微調體重','Adjust weight'))+'">'+[-1,1].map(dir=>{const l=quickWeightAdjustLabel('kg',dir);return '<button type="button" class="button outline" data-quick-weight-adjust="'+dir+'" aria-label="'+esc(l.full)+'">'+esc(l.short)+'</button>'}).join('')+'</div>';
++}
++function syncQuickWeightAdjust(form,unit){
++ for(const button of form.querySelectorAll('[data-quick-weight-adjust]')){
++  const l=quickWeightAdjustLabel(unit,Number(button.dataset.quickWeightAdjust));button.textContent=l.short;button.setAttribute('aria-label',l.full);
++ }
++}
++document.addEventListener('click',event=>{
++ const button=event.target.closest?.('[data-quick-weight-adjust]'),f=button?.closest('form[data-form=quickWeight]'),input=f?.elements.weight_value;
++ if(!input)return;const unit=f.elements.weight_unit.value,range=quickWeightUnits[unit],dir=Number(button.dataset.quickWeightAdjust);
++ if(!range||![-1,1].includes(dir))return;
++ const raw=quickWeightInputText(input,unit);
++ if(!raw){toast(uiCopy('先填入體重，再用加減微調。','Enter a weight before adjusting it.'),'warning');input.focus({preventScroll:true});return}
++ try{quickWeightDraftKg(input,unit,raw)}catch(error){toast(error.message,'warning');input.focus({preventScroll:true});return}
++ const next=Math.round((Number(raw)+dir*quickWeightAdjustStep(unit))*100)/100;
++ if(next<Number(range.min)||next>Number(range.max)){toast(uiCopy('已達此單位的可輸入範圍，原值未變更。','This adjustment is outside the range. Your entry is unchanged.'),'warning');return}
++ quickWeightDrafts.delete(input);input.value=String(next);input.setCustomValidity?.('');
++ input.dispatchEvent(new Event('input',{bubbles:true}));f.querySelector('[data-weight-confirmation]')?.remove();
++});
++function syncQuickWeightUnit(select){
++ const f=select.form,input=f?.elements.weight_value;if(!input)return;
++ const previous=input.dataset.entryWeightUnit||'kg',next=select.value,range=quickWeightUnits[next];
++ if(!range){select.value=previous;return}
++ if(input.value&&next!==previous){
++  try{quickWeightShowKg(input,quickWeightDraftKg(input,previous),next)}
++  catch(error){select.value=previous;toast(error.message,'warning');return}
++ }
++ input.dataset.entryWeightUnit=next;input.dataset.numStep=range.step;
++ for(const key of ['min','max','step'])input.setAttribute(key,range[key]);
++ input.placeholder=next==='lb'?range.hint:tr(next==='g'?'weight.placeholder.g':'weight.placeholder.kg');
++ f.querySelector('[data-weight-confirmation]')?.remove();syncQuickWeightAdjust(f,next);syncWeightPreview(f);refreshNumericInputs(f.closest('.modal'));
+ }
+ function syncWeightPreview(form){
+  const slot=form?.querySelector('[data-weight-preview]');if(!slot)return;
+- const value=String(form.elements.weight_value?.value||'').trim(),unit=form.elements.weight_unit?.value||'kg';
+- if(!value||/^\d+\.$/.test(value)){slot.textContent='';return}
+- try{const kg=parseWeight(value,unit);slot.textContent=t('weight.preview.ok',{kg:weightNumber(kg),g:String(Math.round(kg*1000))})}catch(error){slot.textContent=error.message||''}
++ const input=form.elements.weight_value,unit=form.elements.weight_unit?.value||'kg';
++ const value=quickWeightInputText(input,unit);
++ if(!value||/^\d+[.,]$/.test(value)){slot.textContent='';return}
++ try{const kg=quickWeightDraftKg(input,unit,value);slot.textContent=t('weight.preview.ok',{kg:weightNumber(kg),g:String(Math.round(kg*1000))})}catch(error){slot.textContent=error.message||''}
+ }
+ function confirmWeightDifference(form,kg,date,excludeId){
+  const previous=weightRecords().filter(r=>r.id!==excludeId&&r.occurred_on<=date).at(-1);
+@@ -2208,6 +2261,7 @@ function quickWeightForm(){
+  '<input type="hidden" name="petId" value="'+esc(pet.id)+'"><div class="time-row two weight-date-unit"><div>'+field(t('weight.date'),'occurred_on','date','required max="'+localDate()+'" value="'+localDate()+'"')+'</div><div>'+
+  '<label class="field" for="weight-unit">'+esc(t('weight.unit'))+'</label><select class="input" id="weight-unit" name="weight_unit" data-weight-unit><option value="kg">'+esc(t('weight.unit.kg'))+'</option><option value="g">'+esc(t('weight.unit.g'))+'</option></select></div></div>'+
+  field(t('weight.value'),'weight_value','number','required inputmode="decimal" min="0.01" max="499.99" step="0.01" autocomplete="off" placeholder="'+esc(t('weight.placeholder.kg'))+'"')+
++ quickWeightAdjustHTML()+
+  '<p class="smallprint" data-weight-preview></p>'+
+  (last?'<button type="button" class="button secondary wide" data-action="weightRepeat">'+esc(t('weight.repeat',{kg:weightNumber(last.weight_kg)}))+'</button>':'')+
+  '<p class="smallprint">'+esc(t('weight.precision'))+'</p><button type="submit" class="button wide">'+esc(t('weight.save'))+'</button></form>');
+@@ -3818,11 +3872,15 @@ function profileMissing(p){
+  return list;
+ }
+ function profileMissingNote(p){const list=profileMissing(p);return list.length?'<p class="card-note profile-missing" data-profile-missing>還沒填：'+esc(list.join('、'))+'。都可以略過，之後想到再回來補；不會再跳出提醒。</p>':''}
++function petSexField(p={}){
++ return '<label class="field" for="field-sex">'+esc(uiCopy('性別','Sex'))+'</label><select class="input" id="field-sex" name="sex">'+
++  editOptions([['',uiCopy('未填','Not specified')],['male',uiCopy('公','Male')],['female',uiCopy('母','Female')]],p.sex||'')+'</select>';
++}
+ function petProfileFields(p){
+  if(!v25Ready())return cloudUpgradeNote();
+  const tri=(value)=>value===true?'yes':value===false?'no':'';
+  return '<details class="visit-extra" open'+'><summary>🩺 健康基本資料與照護備註（可略過）</summary>'+
+-  '<div class="time-row two"><div><label class="field" for="field-sex">性別</label><select class="input" id="field-sex" name="sex">'+editOptions([['','未填'],['male','公'],['female','母']],p.sex||'')+'</select></div>'+
++  '<div class="time-row two"><div>'+petSexField(p)+'</div>'+
+   '<div><label class="field" for="field-neutered">結紮</label><select class="input" id="field-neutered" name="neutered">'+editOptions([['','未填'],['yes','已結紮'],['no','未結紮']],tri(p.neutered))+'</select></div></div>'+
+   field('晶片號碼','microchip_no','text','maxlength="15" inputmode="numeric" pattern="[0-9]{10,15}" value="'+esc(p.microchip_no||'')+'" placeholder="10–15 位數字"')+
+   field('過敏／不能吃的東西','allergies','text','maxlength="500" value="'+esc(p.allergies||'')+'"')+
+@@ -4393,6 +4451,15 @@ function requestModalClose(pendingAction=null){
+  }close();
+ }
+ function close(){meta.customViewSeq=(meta.customViewSeq||0)+1;const customURL=document.querySelector('.modal')?._customExportURL;if(customURL)URL.revokeObjectURL(customURL);clearCareDocument();document.querySelector('.app-layout').inert=false;const focus=modalReturnFocus;modalReturnFocus=null;discardAvatarCrop();discardCalendarDraft();discardPreparedBackup();googleIntentSeq++;if(googleFlow)googleFlow.rawNonce=null;googleFlow=null;meta.modal='';$('overlay').innerHTML='';if(focus?.isConnected)focus.focus({preventScroll:true})}
++function petCreateExtras(){
++ const sex=v25Ready()?petSexField():'';
++ if(meta.mode!=='guest')return sex+'<p class="smallprint">'+esc(uiCopy(
++  '建立後可在毛孩檔案設定大頭照，並在健康頁記錄體重。','After creating the pet, set its avatar in the pet profile and log its weight under Health.'))+'</p>';
++ return sex+field(uiCopy('初始體重 kg（可略過）','Initial weight in kg (optional)'),'initial_weight','number','min="0.01" max="499.99" step="0.01" inputmode="decimal"')+
++  '<label class="field" for="new-pet-photo">'+esc(uiCopy('大頭照（可略過）','Avatar (optional)'))+'</label>'+
++  '<input class="input" id="new-pet-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp">'+
++  '<p class="smallprint">'+esc(uiCopy('JPG、PNG 或 WebP，最多 5 MB。體重會以今天的日期記錄。','JPG, PNG or WebP, up to 5 MB. The weight is logged for today.'))+'</p>';
++}
+ function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji pet-face">${petFace(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>${isMemorialPet(x)?'🌈 紀念模式 · 相伴 '+memorialDays(x)+' 天':'相伴第 '+daysTogether(x.joined_on)+' 天'}</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button>${meta.mode==='cloud'?`<button class="mini-button" data-action="family" data-id="${x.id}">${isSharedPet(x)?'👨‍👩‍👧 '+esc(uiCopy('共享','Shared')):esc(uiCopy('家人','Family'))}</button>`:''}</div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>${petGroupsSection()}`);
+ if(action==='verifyBackup')return modal('檢查已下載的 ZIP 備份',
+  '<div class="card-note">此功能只在手機本機讀取 ZIP，檢查紀錄、照片、大小與完整性；不會上傳、還原或覆寫目前任何資料。請選擇 PawDays 原始 ZIP，不要選解壓縮後的資料夾。</div>'+
+@@ -4431,7 +4498,7 @@ if(action==='editPet'){
+  (meta.mode==='guest'?'<div class="line"></div><button type="button" class="button danger wide" data-action="deletePetStart" data-id="'+esc(e.id)+'">刪除這隻毛孩…</button>':'<p class="smallprint">雲端帳號刪除毛孩尚未開通：需要先完成照片清理與資料庫刪除流程（PD-21-04）。</p>'));
+ }
+ if(action==='addPet'&&walkSessionOpen())throw Error(uiCopy('請先完成或取消目前的活動計時，再新增毛孩','Finish or cancel the current activity before adding a pet'));
+-if(action==='addPet')return modal('新增毛孩',`<form data-form="pet">${field('毛孩名字','name','text','maxlength="60" required placeholder="例如：麻糬"')}<label class="field">種類</label><select class="input" name="species"><option value="dog">🐕 狗狗</option><option value="cat">🐈 貓咪</option></select>${breedField({species:'dog'})}${field('收編日','joined_on','date',`value="${localDate()}" required`)}${field('生日（可略過）','birthday','date')}${ageEstimateFields({})}<button class="button wide" type="submit">建立毛孩檔案</button><p class="smallprint">免費測試版最多先建立兩隻；正式付費權限尚未開通。</p></form>`);
++if(action==='addPet')return modal('新增毛孩',`<form data-form="pet">${field('毛孩名字','name','text','maxlength="60" required placeholder="例如：麻糬"')}<label class="field">種類</label><select class="input" name="species"><option value="dog">🐕 狗狗</option><option value="cat">🐈 貓咪</option></select>${breedField({species:'dog'})}${field('收編日','joined_on','date','required')}${field('生日（可略過）','birthday','date')}${ageEstimateFields({})}${petCreateExtras()}<button class="button wide" type="submit">建立毛孩檔案</button><p class="smallprint">免費測試版最多先建立兩隻；正式付費權限尚未開通。</p></form>`);
+ if(action==='editDiary'){
+  const d=meta.state.diary_entries.find(x=>x.id===id&&x.pet_id===p?.id);
+  if(!d)throw Error('日記不存在或不屬於目前毛孩');
+@@ -4939,13 +5006,17 @@ function imageFromStorage(value){
+  }
+  return null;
+ }
+-async function idbPut(id,blob){
++async function idbPut(id,blob,beforeCommit){
+  const image=await imageForStorage(blob),db=await idb();
+  return new Promise((resolve,reject)=>{
+-  const tx=db.transaction('images','readwrite');
+-  tx.objectStore('images').put(image,id);
++  const tx=db.transaction('images','readwrite'),store=tx.objectStore('images');
++  const request=beforeCommit?store.add(image,id):store.put(image,id);
++  let saveError;
++  if(beforeCommit)request.onsuccess=()=>{
++   try{beforeCommit()}catch(error){saveError=error;tx.abort()}
++  };
+   tx.oncomplete=()=>{db.close();resolve()};
+-  tx.onabort=()=>{const error=tx.error;db.close();reject(error||Error('照片未能寫入本機資料庫'))};
++  tx.onabort=()=>{const error=saveError||tx.error;db.close();reject(error||Error('照片未能寫入本機資料庫'))};
+   tx.onerror=()=>{};
+  });
+ }
+@@ -6038,6 +6109,49 @@ async function deleteGuestPetWithCustomData(form,v){return withCustomTrackerLock
+  if(meta.mode==='guest'&&!meta.user){if(form.isConnected)close();meta.tab='home';render();toast('已刪除「'+pet.name+'」'+(leftover?'；有 '+leftover+' 張照片檔未能清除，不影響其他資料':'')+(docLeft?'；有 '+docLeft+' 份文件原檔未能清除，不會再顯示':''),leftover||docLeft?'warning':'success')}
+ });}
+ 
++async function createGuestPet(values,kg,photo){
++ if(meta.busy||meta.restoring||meta.exporting)throw Error('目前有其他資料操作進行中，請稍後再試');
++ const previous=meta.state,selected=meta.currentPet,initial=localStorage.getItem(STORE_KEY);
++ const now=new Date().toISOString(),today=localDate();
++ const pet={...values,id:uuid(),created_at:now};
++ const next={...previous,pets:[...previous.pets,pet]};
++ let saved=false;
++ const save=()=>{
++  if(meta.mode!=='guest'||meta.user||meta.state!==previous||meta.currentPet!==selected||
++     walkSessionOpen()||localStorage.getItem(STORE_KEY)!==initial)
++   throw Error(uiCopy('本機資料已變更，請重新開啟新增毛孩表單','Device data changed. Reopen the new pet form.'));
++  meta.state=next;meta.currentPet=pet.id;
++  try{saveGuest();saved=true}catch(error){meta.state=previous;meta.currentPet=selected;throw error}
++ };
++ meta.busy=true;
++ try{
++  if(kg!==null)next.health_records=[...previous.health_records,{
++   id:uuid(),pet_id:pet.id,kind:'weight',occurred_on:today,note:defaultNote('體重'),weight_kg:kg,created_at:now
++  }];
++  if(!photo){save();return pet}
++  if(!['image/jpeg','image/png','image/webp'].includes(photo.type)||photo.size>5*1024*1024)
++   throw Error(uiCopy('請選擇 JPG、PNG 或 WebP，且檔案不超過 5 MB','Select a JPG, PNG or WebP up to 5 MB.'));
++  await verifyImageHeader(photo);
++  // Re-encode the image with the avatar pipeline to validate decoding and remove metadata.
++  const avatar=await avatarJpeg(await avatarSource(photo),'avatar.jpg');
++  const id=uuid();
++  pet.avatar_media_id=id;
++  next.media_assets=[...previous.media_assets,{id,pet_id:pet.id,diary_id:null,object_path:'local:'+id,
++   mime_type:avatar.type,size_bytes:avatar.size,created_at:now}];
++  // A rejected record save aborts the photo transaction before bytes are committed.
++  await idbPut(id,avatar,save);
++  return pet;
++ }catch(error){
++  if(saved&&meta.state===next){
++   meta.state=previous;meta.currentPet=selected;
++   if(localStorage.getItem(STORE_KEY)===JSON.stringify({state:next,currentPet:pet.id})){
++    if(initial===null)localStorage.removeItem(STORE_KEY);
++    else localStorage.setItem(STORE_KEY,initial);
++   }
++  }
++  throw error;
++ }finally{meta.busy=false}
++}
+ async function handleSubmit(form,submitter=null){const v=Object.fromEntries(new FormData(form));const type=form.dataset.form,p=currentPet();const clean=(k)=>String(v[k]||'').trim();const owner_id=meta.user?.id;const inject=(r)=>owner_id?{...r,owner_id}:r;
+ if(['customDefinition','customRecord','customState','customHistory','customDay'].includes(type))return handleCustomSubmit(form,v);
+ const saveCalendar=submitter?.name==='save_intent'&&submitter.value==='calendar';
+@@ -6052,7 +6166,7 @@ if(type==='memorialShare')return memorialShare(form);
+ if(type==='quickWeight'){
+  if(!p||v.petId!==p.id)throw Error(uiCopy("毛孩已切換，請重新開啟體重輸入","The pet has changed. Reopen the weight form."));
+  if(!validRecordDate(v.occurred_on))throw Error(uiCopy("請輸入今天或之前的有效日期","Enter a valid date that is today or earlier."));
+- const kg=parseWeight(clean('weight_value'),v.weight_unit);
++ const kg=quickWeightDraftKg(form.elements.weight_value,v.weight_unit);
+  confirmWeightDifference(form,kg,v.occurred_on);
+  const origin={mode:meta.mode,owner:meta.user?.id||null,petId:p.id};
+  const row=await write('health_records',inject({pet_id:p.id,kind:'weight',occurred_on:v.occurred_on,note:defaultNote('體重'),weight_kg:kg}));
+@@ -6297,7 +6411,21 @@ if(type==='petEdit'){
+  await write('pets',{name,species:v.species,joined_on:joined,birthday,...parsePetProfile(v)},'update',editing.id);
+  await afterWrite('毛孩檔案已更新');return;
+ }
+-if(type==='pet'){if(walkSessionOpen())throw Error(uiCopy('請先完成或取消目前的活動計時，再新增毛孩','Finish or cancel the current activity before adding a pet'));if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');if(!validRecordDate(joined))throw Error('收編日不可晚於今天');if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於收編日');const row=await write('pets',inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000,...parsePetProfile(v)}));if(row){meta.currentPet=row.id;await afterWrite('毛孩檔案已建立')}return}
++if(type==='pet'){
++ if(walkSessionOpen())throw Error(uiCopy('請先完成或取消目前的活動計時，再新增毛孩','Finish or cancel the current activity before adding a pet'));
++ if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}
++ const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;
++ if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');
++ if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');
++ if(!validRecordDate(joined))throw Error('收編日不可晚於今天');
++ if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於收編日');
++ const values=inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000,...parsePetProfile(v)});
++ const row=meta.mode==='guest'
++  ?await createGuestPet(values,clean('initial_weight')?parseWeight(clean('initial_weight')):null,form.elements.photo.files[0])
++  :await write('pets',values);
++ if(row){meta.currentPet=row.id;await afterWrite('毛孩檔案已建立');if(row.avatar_media_id)await loadLocalAvatars()}
++ return;
++}
+ function pawDaysMagicToken(link){
+  // Paste-only workaround for Supabase's redirect allowlist or cross-browser iOS
+  // handoff. The pasted secret never goes into a URL, storage, log or analytics.
+@@ -6501,7 +6629,7 @@ if(action==='weightRange'){if(!['7','30','all'].includes(id))throw Error('日期
+ if(action==='weightRepeat'){
+  const form=document.querySelector('form[data-form=quickWeight]'),last=weightRecords().at(-1);
+  if(!form||!last||form.elements.petId.value!==currentPet()?.id)throw Error('找不到上次體重');
+- const kg=Number(last.weight_kg);form.elements.weight_value.value=form.elements.weight_unit.value==='g'?String(Math.round(kg*1000)):String(kg);syncWeightPreview(form);
++ const kg=Number(last.weight_kg);quickWeightShowKg(form.elements.weight_value,kg,form.elements.weight_unit.value);syncWeightPreview(form);
+  form.querySelector('[data-weight-confirmation]')?.remove();return;
+ }
+ if(action==='weightUndo')return undoQuickWeight();
+@@ -7082,7 +7210,7 @@ document.addEventListener('keydown',event=>{
+ });
+ document.addEventListener('focusin',event=>{const sheet=event.target.closest?.('.modal');if(sheet)enhanceNumericInputs(sheet)});
+ document.addEventListener('click',async event=>{const t=event.target.closest('[data-action],[data-tab]');if(!t)return;if(t.dataset.tab){meta.tab=t.dataset.tab;$('screen').scrollTop=0;render();if(meta.tab==='gallery'){if(meta.mode==='guest')await renderLocalPhotos();else await refreshGalleryPhotos()}else if(meta.mode==='cloud')refreshAvatarUrls().catch(()=>{});return}if(t.dataset.action==='backdrop'&&event.target!==t)return;const savedFocus=rememberTaskControl(),taskRoot=document.querySelector('.modal .all-tasks'),savedSheetFocus=taskRoot?rememberTaskControl(taskRoot,taskViewKey(),meta.tab):null;try{const sheet=document.querySelector('.modal');if(sheetHasUnsavedChanges(sheet)&&['observation','foodObservation','observationGroup','addDiary','addHealth','addMedication','quickWeight','addActivity','fundExpense','fundDeposit','pets','editPet','editHealth','editMedication','editFund','editDiary','addRoutine','editRoutine','routineBackfill','recordSearch','retentionSettings','appearance','language'].includes(t.dataset.action)){requestModalClose([t.dataset.action,t.dataset.id,t.dataset.slot]);return}await handleAction(t.dataset.action,t.dataset.id,t.dataset.slot,t.dataset.viewDay)}catch(e){console.error(e);toast('操作失敗：'+(e.message||'未知錯誤'),'error')}finally{restoreTaskControl(savedFocus);const taskRoot=document.querySelector('.modal .all-tasks');if(taskRoot)restoreTaskControl(savedSheetFocus,taskRoot)}});
+-document.addEventListener('input',event=>{const input=event.target;if(input.form?.dataset.form==='quickWeight'&&input.name==='weight_value')syncWeightPreview(input.form);resumeDraftEditing(input.form||input);if(input.matches?.('[data-retention-choice]')&&input.form?.dataset.form==='retention')syncRetentionForm(input.form);if(input.id==='care-handoff-text'){const sheet=input.closest('.modal');fitSharePreview(sheet);clearCareDocument(sheet);if(sheet?._share)lockShareButtons(sheet,sheet._share.pending||!input.value.trim())}if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);if(input.form?.dataset.form==='petGroupFund')syncGroupFundPreview(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
++document.addEventListener('input',event=>{const input=event.target;if(input.form?.dataset.form==='quickWeight'&&input.name==='weight_value'){if(event.isTrusted)quickWeightDrafts.delete(input);syncWeightPreview(input.form)};resumeDraftEditing(input.form||input);if(input.matches?.('[data-retention-choice]')&&input.form?.dataset.form==='retention')syncRetentionForm(input.form);if(input.id==='care-handoff-text'){const sheet=input.closest('.modal');fitSharePreview(sheet);clearCareDocument(sheet);if(sheet?._share)lockShareButtons(sheet,sheet._share.pending||!input.value.trim())}if(input.form?.dataset.form==='routine')syncRoutineForm(input.form);if(input.form?.dataset.form==='petGroupFund')syncGroupFundPreview(input.form);const dialog=input.closest?.('dialog[data-profile-editor=color]');if(!dialog)return;if(input.matches('[data-profile-rgb]')){syncProfileColor('#'+[...dialog.querySelectorAll('[data-profile-rgb]')].map(i=>Number(i.value).toString(16).padStart(2,'0')).join(''))}else if(input.id==='profile-color-hex'&&/^#[0-9a-f]{6}$/i.test(input.value))syncProfileColor(input.value)});
+ document.addEventListener('click',event=>{const t=event.target;if(!t?.matches?.('input[data-batch-chip]'))return;const form=t.form,b=form?._batch;if(!b)return;
+  // Tapping the selected chip again clears that item, so one sheet can be corrected without reopening.
+  if(b.chips[t.name]===t.value){t.checked=false;b.chips[t.name]=''}else b.chips[t.name]=t.value;syncObservationBatch(form)});
+@@ -7104,11 +7232,7 @@ if(t?.matches?.('[data-memory-month]')){
+  const date=t.value+'-01';if(!validDate(date)||date<'1900-01-01'||date>'2199-12-31'){toast('請選擇 1900 至 2199 年的有效月份');return}
+  meta.memoryMonth=t.value;meta.memoryDate=date;render();return;
+ }
+-if(t?.matches?.('[data-weight-unit]')){
+- const input=t.form?.elements.weight_value;
+- if(input){const toGrams=t.value==='g',before=Number(input.value);if(input.value&&Number.isFinite(before))input.value=convertWeightUnit(input.value,toGrams);const step=toGrams?'10':'0.01';input.dataset.numStep=step;input.setAttribute('min',toGrams?'10':'0.01');input.setAttribute('max',toGrams?'499990':'499.99');input.setAttribute('step',step);input.placeholder=toGrams?tr('weight.placeholder.g'):tr('weight.placeholder.kg')}
+- t.form?.querySelector('[data-weight-confirmation]')?.remove();if(t.form)syncWeightPreview(t.form);refreshNumericInputs(t.form?.closest('.modal'));
+-}
++if(t?.matches?.('[data-weight-unit]'))syncQuickWeightUnit(t);
+ if(t?.matches?.('[data-observation-filter]')){meta.observationKindFilter=t.value;meta.observationLimit=20;render()}
+  if(t?.matches?.('[data-observation-date]')){if(!validDate(t.value)||t.value>localDate())throw Error('請選擇有效的觀察日期');observationHistoryContext();meta.observationHistoryDate=t.value;meta.observationHistoryHour='';meta.observationLimit=20;render()}
+  if(t?.matches?.('[data-observation-hour]')){if(t.value!==''&&!/^(?:[01][0-9]|2[0-3])$/.test(t.value))throw Error('時段不正確');observationHistoryContext();meta.observationHistoryHour=t.value;meta.observationLimit=20;render()}
+@@ -7879,12 +8003,71 @@ function b12Styles(){if(document.getElementById('b12-styles'))return;const s=doc
+  s.textContent='.insight-chip.insight-chip{min-height:44px}.insight-fill-last.insight-fill-last{min-height:44px;display:inline-flex;align-items:center}.home-order-btns.home-order-btns .mini-button,.voice-row.voice-row .mini-button{min-height:44px}';
+  document.head.appendChild(s)}
+ function b12Digits(v){return String(v).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[．。]/g,'.').replace(/[，]/g,',').replace(/[－−]/g,'-').trim()}
++const WEIGHT_INPUT_SELECTOR='form[data-form="quickWeight"] [name="weight_value"],form:is([data-form="health"],[data-form="healthEdit"]) [name="weight_kg"]';
++const weightInputDrafts=new WeakMap();
++function weightInputText(input,value){
++ const text=b12Digits(value);
++ const format=input.inputMode==='numeric'?/^(?:\d*(?:\.\d*)?|\d{1,3}(?:,\d{3})*,\d{0,3})$/:/^\d*(?:[.,]\d*)?$/;
++ return format.test(text)?text:null;
++}
++function rememberWeightInput(input){
++ weightInputDrafts.set(input,{value:input.value,start:input.selectionStart,end:input.selectionEnd});
++}
++function guardWeightInsertion(event){
++ const input=event.target;
++ if(!input.matches?.(WEIGHT_INPUT_SELECTOR)||event.isComposing)return;
++ const start=input.selectionStart,end=input.selectionEnd;
++ if(start===null||end===null)return;
++ rememberWeightInput(input);
++ const text=event.type==='paste'?event.clipboardData?.getData('text/plain'):
++  event.inputType?.startsWith('insert')?event.data:null;
++ if(text==null||weightInputText(input,input.value.slice(0,start)+text+input.value.slice(end))!==null)return;
++ if(event.cancelable){
++  event.preventDefault();
++  event.stopImmediatePropagation();
++ }
++}
++function commitWeightInput(input){
++ const raw=input.value,normalized=weightInputText(input,raw);
++ if(normalized===null){
++  const previous=weightInputDrafts.get(input);
++  if(previous){
++   input.value=previous.value;
++   input.setSelectionRange(previous.start,previous.end);
++  }
++ }else if(raw!==normalized){
++  const leading=raw.length-raw.trimStart().length,start=input.selectionStart,end=input.selectionEnd;
++  input.value=normalized;
++  input.setSelectionRange(Math.max(0,start-leading),Math.max(0,end-leading));
++ }
++ rememberWeightInput(input);
++}
++for(const type of ['focusin','compositionstart'])document.addEventListener(type,event=>{
++ const input=event.target;
++ if(input.matches?.(WEIGHT_INPUT_SELECTOR))rememberWeightInput(input);
++},true);
++for(const type of ['beforeinput','paste'])document.addEventListener(type,guardWeightInsertion,true);
++document.addEventListener('input',event=>{
++ const input=event.target;
++ if(input.matches?.(WEIGHT_INPUT_SELECTOR)&&!event.isComposing)commitWeightInput(input);
++},true);
++document.addEventListener('compositionend',event=>{
++ const input=event.target;
++ if(!input.matches?.(WEIGHT_INPUT_SELECTOR))return;
++ const before=input.value;
++ commitWeightInput(input);
++ if(before!==input.value)input.dispatchEvent(new Event('input',{bubbles:true}));
++},true);
++function b12NumericText(raw,mode){
++ const value=b12Digits(raw);
++ if(mode==='decimal'&&/^\d+,\d{1,2}$/.test(value))return value.replace(',','.');
++ if(mode==='numeric'&&/^\d{1,3}(,\d{3})+$/.test(value))return value.replace(/,/g,'');
++ return value;
++}
+ function b12Normalize(form){
+  for(const el of form.querySelectorAll('input')){if(el.disabled||el.type==='number'||el.type==='hidden')continue;
+   const mode=el.inputMode||el.getAttribute('inputmode')||'';if(!['numeric','decimal'].includes(mode)&&el.type!=='tel')continue;
+-  let v=b12Digits(el.value);
+-  if(mode==='decimal'&&/^\d+,\d{1,2}$/.test(v))v=v.replace(',','.');
+-  if(mode==='numeric'&&/^\d{1,3}(,\d{3})+$/.test(v))v=v.replace(/,/g,'');
++  const v=b12NumericText(el.value,mode);
+   if(v!==el.value)el.value=v}
+ }
+ function b12Amount(form,type){
+@@ -8078,7 +8261,9 @@ document.addEventListener('click',event=>{
+  const box=t.closest('[data-quick-for]'),form=t.closest('form'),input=form?.elements?.[box?.dataset.quickFor];if(!input)return;
+  if(t.dataset.quickCustom!==undefined){b15QuickEditor(form,box);return}
+  if(t.dataset.quickSet!==undefined)input.value=t.dataset.quickSet;
+- else{const step=Number(t.dataset.quickStep),dec=(String(t.dataset.quickStep).split('.')[1]||'').length,cur=Number(b12Digits(input.value));
++ else{const step=Number(t.dataset.quickStep),dec=(String(t.dataset.quickStep).split('.')[1]||'').length;
++  const raw=b12Digits(input.value),weight=input.name==='weight_kg',normalized=weight&&/^\d+,\d{1,2}$/.test(raw)?raw.replace(',','.'):raw,cur=Number(normalized);
++  if(weight&&raw&&!/^\d+(?:\.\d{0,2})?$/.test(normalized)){toast(uiCopy('請先更正體重數字，原本輸入未變更。','Correct the weight first. Your original entry is unchanged.'),'warning');input.focus({preventScroll:true});return}
+   const min=input.min!==''?Number(input.min):0,has=input.value!==''&&Number.isFinite(cur);
+   let next=has?cur+step:(step>0?Math.max(step,min):min);
+   next=Math.round(next*Math.pow(10,Math.max(dec,2)))/Math.pow(10,Math.max(dec,2));
+@@ -8317,7 +8502,8 @@ function b19WeightNote(form){
+  const out=form.querySelector('[data-b19-weight]');if(!out)return;
+  const rows=weightRecords(),last=rows[rows.length-1];
+  if(!last){out.textContent=uiCopy('這是第一筆體重紀錄。','This is the first weight entry.');out.dataset.trend='';return}
+- let now=null;try{const v=String(form.elements.weight_value.value||'').trim();if(v)now=parseWeight(b12Digits(v),form.elements.weight_unit?.value||'kg')}catch(e){now=null}
++ const input=form.elements.weight_value;
++ let now=null;try{if(input.value)now=quickWeightDraftKg(input,form.elements.weight_unit?.value||'kg')}catch(e){now=null}
+  const base=uiCopy('上次 '+weightNumber(last.weight_kg)+' kg（'+last.occurred_on+'）','Last '+weightNumber(last.weight_kg)+' kg ('+last.occurred_on+')');
+  if(!(now>0)){out.textContent=base;out.dataset.trend='';return}
+  const diff=Math.round((now-Number(last.weight_kg))*100)/100;
+diff --git a/preview-build.json b/preview-build.json
+index 413a928..fb3fd23 100644
+--- a/preview-build.json
++++ b/preview-build.json
+@@ -2,10 +2,10 @@
+   "mode": "guest-only-unified-demo",
+   "github_develop": "2bdc6aa5989fd2cf373244b39eb1f746a23f1392",
+   "github_app_blob": "9634f599f1c1bbbff7dccb5101ffe09747e5e7eb",
+-  "app_sha256": "8333b5ef6d64038080f1b3c14205639d6d1ba1954545eb6ae6d5c0927a4fa1f6",
+-  "css_sha256": "585f8c83a6f74c376243bee88b605656133b6cc9344a0931a7aba71f4c41e097",
++  "app_sha256": "8206102ebc8a3197eb2afa318b618d754259d790b4d6af291c1dbe06e3d59cec",
++  "css_sha256": "b1c35557287aa6d3c1553404daeb75399eb08b93fcb73d4c9a8e77c37d1f2f2d",
+   "sw_sha256": "655bfe6bf0eaa1f8f6c635ff1046d3d32c573c991c8d060d4edbce022d5a37a9",
+   "noindex": true,
+   "base_private_pr": "e826f3c3416e385f9f77e7ea408fddcce86b29b3",
+-  "local_revision": "p0-cloud-lossless-minute-slots"
++  "local_revision": "private-work-order-a-b"
+ }
+diff --git a/style.css b/style.css
+index 328ab27..9a68406 100644
+--- a/style.css
++++ b/style.css
+@@ -688,3 +688,5 @@ fieldset{min-width:0;max-width:100%}
+  border:1px solid var(--line)!important;border-radius:8px;
+  text-wrap:pretty;line-break:strict;min-inline-size:0;
+ }
++
++.quick-weight-adjust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quick-weight-adjust button{min-height:44px;min-width:0;white-space:normal}
