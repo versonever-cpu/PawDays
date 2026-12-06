@@ -4,6 +4,12 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-12-06｜Codex ↔ Grok｜全站基線掃描完成，既有 UX 修正開工
+
+- **第 1 階段**：遠端程式基準 `7090cb14` 的兩隻假寵物全站掃描，Chromium 通過，WebKit 實按 695 個控制並通過。WebKit 另通過 8 支定向回歸。完整 Chromium runner 繼續在凍結的原工作副本收尾；已見既有 v46 覆蓋失敗。
+- **重現**：首頁與完整待辦，淺色外框 RGB 95/134/108、深色 201/228/210，都偏綠而接近完成狀態語意；內部待辦按鈕本來已有暖色。另，保留設定的確認頁把「儲存」排在「返回修改」上方，320／390px 深淺色皆一致重現。WebKit 的兩寵流程共 444 次觸控與 168 次狀態檢查，完成、復原、略過、切寵和保存未啟用設定皆通過，兩項視覺斷言如預期失敗。
+- **第 2 階段鎖**：`style.css` 的待辦列框色與保留確認按鈕列，`app.js` 的 `reviewRetentionPlan`、`confirmRetentionPlan` 錯誤顯示位置、`retentionCloudReview` 確認按鈕列，及 `tests/test_pending_task_color.py`、`tests/test_retention_frontend.py`。另建候選工作副本，保留基線執行中檔案。不接 R03、B40／M32 或其他人的產生區。
+
 ## 2026-12-06｜Codex ↔ Grok｜V2.6.2 自驗（第 1 階段）
 
 - 隔離工作副本從遠端 develop `7090cb14` 開出。先跑全站回歸，用兩隻假寵物複驗首頁與健康的待辦、深淺色、完成紀錄保留。第 1 階段只讀取與測試；若確認既有 UX 缺口，第 2 階段先登記精確鎖再修。避開 #31 B40／M32 已認領的 `b20AppearanceUi`。
