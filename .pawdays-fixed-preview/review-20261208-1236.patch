@@ -1,0 +1,98 @@
+--- a/app.js
++++ b/app.js
+@@ -3284,7 +3284,7 @@
+ function diary(){if(!currentPet())return home();const items=owned('diary_entries').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));return heading('回憶日記','每天都有值得留下的一個瞬間。','',currentPet())+memoryNavigation('diary')+`<button class="button wide" data-action="addDiary">＋ 記錄今天的故事</button>`+'<button type="button" class="button outline wide" data-action="recordSearch">⌕ 搜尋所有紀錄</button>'+anniversaries()+section('回憶時間軸')+(items.length?pagedList('diary',items,d=>row(moodIcon[d.mood]||'🐾',d.note,d.occurred_on+recorderSuffix(d),editButton('editDiary',d.id))):empty('還沒有日記。<br>從今天的第一個小故事開始，也可以補登過去的日子。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addDiary">＋ 寫第一篇日記</button>'))}
+ function health(){if(!currentPet())return home();const rs=owned('health_records').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));const ms=owned('medications').slice().sort((a,b)=>medicationPriority(a)-medicationPriority(b)||String(a.id).localeCompare(String(b.id)));const logs=owned('medication_logs');const today=localDate();const visits=upcomingVisits();
+ return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。','',currentPet())+(isMemorialPet(currentPet())?'<div class="card-note" role="status" data-memorial-health>🌈 紀念模式：紀錄都保留，也可以補記；新的照護提醒不再加入行事曆。仍在進行的用藥可按「結束療程」。</div>':'')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div><button class="button outline wide" data-action="petDocuments">📁 毛孩文件${meta.mode==='guest'&&petDocs(currentPet().id).length?'（'+petDocs(currentPet().id).length+'）':''}</button><div class="two-buttons"><button class="button outline" data-action="visitOverview">💉 疫苗與回診</button><button class="button outline" data-action="weeklyReview">📊 本週回顧</button></div>${section('用藥與提醒')}`+
+-(ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong>${esc(m.name)}${m.dose?` <span class="dose">${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'✔ 療程已結束'}${m.instructions?' · '+esc(m.instructions):''}</small><button type="button" class="mini-link dose-history-link" data-action="medDoseHistory" data-id="${esc(m.id)}">用藥紀錄明細</button></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>依獸醫處方新增後，可每天打卡並加入 iPhone 行事曆提醒。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addMedication">＋ 新增用藥</button>'))+
++(ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong class="medication-card-title"><span class="medication-card-name" data-no-translate>${esc(m.name)}</span>${m.dose?` <span class="dose medication-card-dose" data-no-translate>${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'✔ 療程已結束'}${m.instructions?' · '+esc(m.instructions):''}</small><button type="button" class="mini-link dose-history-link" data-action="medDoseHistory" data-id="${esc(m.id)}">用藥紀錄明細</button></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>依獸醫處方新增後，可每天打卡並加入 iPhone 行事曆提醒。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addMedication">＋ 新增用藥</button>'))+
+ `<p class="caption">提醒由 iPhone 行事曆發出；打卡按鈕只用來保存紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?pagedList('health',rs,r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${weightLabel(r.weight_kg)}`:'')+(r.clinic_name?` · ${r.clinic_name}`:'')+recorderSuffix(r),editButton('editHealth',r.id))):empty('還沒有健康紀錄。<br>就醫、疫苗、檢查和體重都能記在這裡，之後會排成時間軸並帶入看診準備包。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addHealth">＋ 新增第一筆健康紀錄</button>'))}
+ /* Expense categories ride in a controlled first note line ("分類：醫療") so no schema change is needed. */
+ const FUND_CATS=[['醫療','🩺'],['飼料零食','🥣'],['用品','🧺'],['美容','✂️'],['保險','🛡️'],['寄宿保母','🏠'],['其他','🧾']];
+@@ -5587,6 +5587,10 @@
+  form.querySelector('button[type=submit]').textContent=cloudLocalCopy?uiCopy('建立已確認的本機副本','Create the confirmed device copy'):'還原已確認的資料';review.scrollIntoView({block:'nearest'});
+ }
+ 
++function preparedBackupDownloadLink(url,filename,label){
++ return '<a class="button wide backup-save-link" href="'+esc(url)+'" download="'+esc(filename)+'" aria-describedby="prepared-backup-filename">⬇️ '+esc(label)+'</a>'+
++  '<p id="prepared-backup-filename" class="smallprint backup-filename">'+esc(uiCopy('檔名：','File name: '))+'<span data-no-translate data-backup-filename>'+esc(filename)+'</span></p>';
++}
+ async function exportPhotosAndRecords(){
+  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端紀錄尚未讀取完整，請先重新同步');
+  if(meta.mode==='guest'&&meta.guestError)throw Error('本機資料無法正常讀取；請先救援原始紀錄，避免匯出空白備份');
+@@ -5710,7 +5714,7 @@
+    (preferences?backupPreferencesSummary(preferences,snapshot.pets):'<p class="smallprint" data-backup-preferences>尚未自訂本機偏好；紀錄與附件已包含。</p>')+
+    (archived?'<p class="smallprint" data-archive-backup="'+archived.status+'">'+(archived.status==='included'?'封存區：已包含 '+archived.rows.length+' 筆封存紀錄。':'封存區：此帳號的雲端尚未啟用封存功能，沒有封存紀錄可備份。')+'</p>':'')+
+    (shareable?'<button class="button wide" data-action="sharePreparedBackup">📱 用 iPhone 分享功能儲存到「檔案」</button>':'')+
+-   '<a class="button wide backup-save-link" href="'+esc(url)+'" download="'+esc(filename)+'">⬇️ 下載完整備份 ZIP</a>'+backupEncryptSection()+
++   preparedBackupDownloadLink(url,filename,uiCopy('下載完整備份 ZIP','Download full backup ZIP'))+backupEncryptSection()+
+    '<p class="smallprint">iPhone 可用內建「檔案」App 查看 ZIP。需要還原時，直接在 PawDays 選取 ZIP，不必先解壓縮。<strong>請確認檔案確實出現在「檔案」或下載項目，備份才算完成。</strong></p>'+
+    '<p class="smallprint">備份含私人日記與照片，請勿公開分享；目前只支援還原到沒有任何紀錄的本機試用模式，雲端帳號暫不支援匯入。</p>');
+   toast('備份已準備好，請點選儲存按鈕');
+@@ -5920,7 +5924,7 @@
+   modal(uiCopy('加密備份已準備好','Encrypted backup ready'),
+    '<div class="card-note" data-backup-encrypted>'+esc(uiCopy('🔒 已用你的密碼加密（AES-256）。還原時需要同一個密碼；密碼遺失就無法打開。','🔒 Encrypted with your password (AES-256). Restoring needs the same password; if it is lost, the file cannot be opened.'))+'</div>'+
+    (shareable?'<button class="button wide" data-action="sharePreparedBackup">📱 '+esc(uiCopy('用 iPhone 分享功能儲存到「檔案」','Save to Files with iPhone Share'))+'</button>':'')+
+-   '<a class="button wide backup-save-link" href="'+esc(url)+'" download="'+esc(filename)+'">⬇️ '+esc(uiCopy('下載加密備份','Download encrypted backup'))+'</a>'+
++   preparedBackupDownloadLink(url,filename,uiCopy('下載加密備份','Download encrypted backup'))+
+    '<p class="smallprint">'+esc(uiCopy('建議另外把密碼記在安全的地方（例如密碼管理 App）。','Keep the password somewhere safe, such as a password manager.'))+'</p>');
+   toast(uiCopy('加密備份已準備好，請點選儲存按鈕','Encrypted backup ready; tap the save button.'),'success');
+  }finally{meta.exporting=false}
+@@ -19622,8 +19626,17 @@
+    Each action keeps its own confirmation wording. */
+ const PD_ARM_ACTS=new Set(['recordDelete','diaryDelete','photoDelete','routineDelete','voiceDelete','ftDelete']);
+ const PD_ARM_ORIG=new WeakMap();let pdArmBtn=null,pdArmTimer=0;
++let pdLiveRevision=0,pdLiveTimer=0;
+ function pdLive(msg){let r=document.getElementById('pd-live');if(!r){r=document.createElement('div');r.id='pd-live';r.className='pd-sr';r.setAttribute('role','status');r.setAttribute('aria-live','polite');(document.querySelector('.phone')||document.body).append(r)}
+- r.textContent='';setTimeout(()=>{r.textContent=msg},40)}
++ const revision=++pdLiveRevision;
++ clearTimeout(pdLiveTimer);r.textContent='';
++ pdLiveTimer=setTimeout(()=>{if(revision===pdLiveRevision)r.textContent=msg},40);
++ return revision}
++function pdClearLive(revision){
++ if(!revision||revision!==pdLiveRevision)return;
++ ++pdLiveRevision;clearTimeout(pdLiveTimer);
++ const r=document.getElementById('pd-live');if(r)r.textContent='';
++}
+ function pdDisarm(b,say){clearTimeout(pdArmTimer);if(pdArmBtn===b)pdArmBtn=null;if(!b)return;const o=PD_ARM_ORIG.get(b);
+  if(b.dataset.confirm==='1'){delete b.dataset.confirm;if(o){b.innerHTML=o.html;o.label==null?b.removeAttribute('aria-label'):b.setAttribute('aria-label',o.label)}}
+  b.classList.remove('pd-armed');if(say&&b.isConnected)pdLive(say)}
+@@ -19687,8 +19700,11 @@
+  return pdT('這次沒有刪除成功，內容都還在；稍後再試','The delete did not finish. Everything is still there; try again later.')}
+ const PD_UNDO_ACTS=new Set(['recordDelete','diaryDelete','routineDelete','r21SupDel']);
+ function pdSnap(){const o={};for(const k of TABLES)o[k]=meta.state[k];return JSON.stringify(o)}
+-let pdUndoTimer=0;const PD_DELETE_UNDO_MS=30000;
+-function pdUndoHide(refocus=false){clearTimeout(pdUndoTimer);const n=document.getElementById('pd-undo'),focused=n?.contains(document.activeElement),sheet=n?.closest('.modal');n?.remove();
++let pdUndoTimer=0,pdUndoLiveRevision=0,pdUndoWatch=null;const PD_DELETE_UNDO_MS=30000;
++function pdUndoHide(refocus=false){
++ clearTimeout(pdUndoTimer);pdUndoWatch?.disconnect();pdUndoWatch=null;
++ pdClearLive(pdUndoLiveRevision);pdUndoLiveRevision=0;
++ const n=document.getElementById('pd-undo'),focused=n?.contains(document.activeElement),sheet=n?.closest('.modal');n?.remove();
+  if(refocus&&focused){if(sheet?.isConnected)sheet.querySelector('.close')?.focus({preventScroll:true});else if(!meta.modal)pdSnackFocus()}}
+ function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';
+  const scope=currentPet()?.id||null,expires=Date.now()+PD_DELETE_UNDO_MS;
+@@ -19699,7 +19715,11 @@
+  const sheet=[...document.querySelectorAll('.modal')].filter(x=>!x.closest('[inert]')).pop();
+  const bar=document.querySelector('.phone>.tabbar');
+  if(sheet?.querySelector('.modal-top'))sheet.querySelector('.modal-top').after(w);else if(bar)bar.before(w);else return;
+- pdLive(pdT('30 秒內可以按「復原剛剛的刪除」','You can undo within 30 seconds'));
++ const seconds=PD_DELETE_UNDO_MS/1000;
++ pdUndoLiveRevision=pdLive(pdT(seconds+' 秒內可以按「復原剛剛的刪除」','You can undo within '+seconds+' seconds'));
++ // Closing the containing sheet can remove the prompt without pressing its dismiss button.
++ pdUndoWatch=new MutationObserver(()=>{if(!w.isConnected)pdUndoHide()});
++ pdUndoWatch.observe(document.body,{childList:true,subtree:true});
+  dismiss.addEventListener('click',()=>pdUndoHide(true));
+  b.addEventListener('click',()=>{
+   pdUndoHide(true);if(meta.mode!=='guest'||(currentPet()?.id||null)!==scope||Date.now()>=expires||pdSnap()!==after){toast(pdT('時間已到、毛孩已切換或資料已改，這次無法復原','The notice expired, the pet changed, or the data changed. Nothing was restored.'),'warning');return}
+--- a/style.css
++++ b/style.css
+@@ -709,3 +709,9 @@
+ .pd-global-search-hit .mini-button{flex:0 0 auto;min-height:44px}
+ .pd-global-search-detail p{white-space:pre-wrap}
+ .pd-global-search-launch{margin-block:8px 12px}
++
++/* H16: visible ZIP name wraps without truncation at narrow guest-preview widths. */
++.backup-filename{margin:5px 0 10px;text-align:center;overflow-wrap:anywhere}
++.backup-filename [data-backup-filename]{color:var(--ink)}
++/* H19: preserve one literal text-space and give the existing dose a slightly wider visual gap. */
++.medication-card-title .medication-card-dose{margin-inline-start:.35em}

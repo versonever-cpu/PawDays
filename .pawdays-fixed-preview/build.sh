@@ -16,4 +16,7 @@ git apply --directory=dist ".pawdays-fixed-preview/work-order-ab.patch"
 git apply --check --directory=dist ".pawdays-fixed-preview/review-20261208-1110.patch"
 git apply --directory=dist ".pawdays-fixed-preview/review-20261208-1110.patch"
 cp .pawdays-fixed-preview/review-20261208-1110.json dist/preview-build.json
+git apply --check --directory=dist ".pawdays-fixed-preview/review-20261208-1236.patch"
+git apply --directory=dist ".pawdays-fixed-preview/review-20261208-1236.patch"
+cp .pawdays-fixed-preview/review-20261208-1236.json dist/preview-build.json
 (cd dist && sha256sum -c ../.pawdays-fixed-preview/sha256.txt && test "$(find . -type f | wc -l)" -eq "$(wc -l < ../.pawdays-fixed-preview/sha256.txt)")
