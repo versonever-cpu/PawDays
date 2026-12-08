@@ -6985,6 +6985,8 @@ document.addEventListener('submit',async event=>{
  try{validateNumericFields(form);validateDateFields(form);await handleSubmit(form,submitter)}catch(error){
   if(form.isConnected){const feedback=document.createElement('p');feedback.dataset.formError='';feedback.className='card-note form-error';feedback.setAttribute('role','alert');feedback.textContent=error.message||'這次尚未確認保存，請檢查輸入後重試';const save=form.querySelector('button[type=submit],button:not([type])');if(save)save.before(feedback);else form.append(feedback);if(error.rainbowField)feedback.dataset.rainbowError='';linkFormError(form,feedback,error.rainbowField);feedback.scrollIntoView({block:'nearest'})}
 
+  // This field's linked alert follows edits. A separate toast would keep the old error visible.
+  if(error.rainbowField)return;
   if(['observation','observationDelete'].includes(form.dataset.form)){if(observationContextAlive(form._observationContext)){observationFeedback(form,'未能儲存：'+(error.message||'請稍後重試')+'。輸入已保留。');toast(error.message||'未能儲存，請重試','error')}}
   else if(['verifyMagicLink','verifyEmailOtp'].includes(form.dataset.form))toast('登入未完成：'+(error.message||'驗證失敗'),'error');
   else{console.error(error);toast((form.dataset.form==='verifyBackup'?'檢查失敗：':form.dataset.form==='avatarUpload'?'照片無法開啟：':'未能儲存：')+(error.message||'未知錯誤'),'error')}

@@ -119,6 +119,7 @@ def r252(page, english):
     date.fill("2026-12-07")
     expect(alert).to_contain_text(TODAY)
     expect(alert).to_contain_text(re.compile("cannot be (after|later than)") if english else "不能晚於")
+    expect(page.locator("#toast.show", has_text="cannot be before" if english else "不能早於")).to_have_count(0)
     assert tables(page) == before
     date.fill(JOINED)
     expect(alert).to_have_count(0)
