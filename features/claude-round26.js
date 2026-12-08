@@ -31,18 +31,39 @@ function r26WeighMode(){try{return localStorage.getItem(R26_WEIGH_KEY)==='direct
 function r26WeighModes(){const m=document.querySelector('.modal'),form=m?.querySelector('form[data-form=r17Hold]');if(!form||form.querySelector('[data-r26-weigh]'))return;
  const h=m.querySelector('.modal-top h3');if(h)h.textContent=r26T('秤重','Weigh');m.querySelector('[role=dialog],.modal')?.setAttribute?.('aria-label',r26T('秤重','Weigh'));
  const total=form.querySelector('[name=total]'),self=form.querySelector('[name=self]'),out=form.querySelector('[data-r17-hold]'),note=m.querySelector('[data-r17-sheet] > .caption, [data-r17-sheet] > p:not([data-r26-switch])');
- form.insertAdjacentHTML('afterbegin','<div class="r17-seg" role="group" data-r26-weigh aria-label="'+esc(r26T('怎麼秤','How you weigh'))+'"><button type="button" data-r26-mode="direct">🐕 '+esc(r26T('直接秤','On the scale'))+'</button><button type="button" data-r26-mode="hold">🤱 '+esc(r26T('抱著秤','Holding them'))+'</button></div><input type="hidden" name="r26_mode" value="hold">'+
-  '<div data-r26-direct hidden><p class="caption">'+esc(r26T('大狗或願意站上體重計的毛孩：直接填體重計上的數字。','Big dogs, or pets that stay on the scale: type the number on the scale.'))+'</p><label class="field">'+esc(r26T('牠的體重（公斤）','Your pet’s weight (kg)'))+'</label><input class="input" name="r26_kg" inputmode="decimal" data-no-quick maxlength="6" autocomplete="off"></div>');
- const holdNodes=[total?.previousElementSibling,total,self?.previousElementSibling,self,out].filter(Boolean);
- const set=mode=>{form.elements.r26_mode.value=mode;for(const b of form.querySelectorAll('[data-r26-mode]')){const on=b.dataset.r26Mode===mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}
-  for(const n of holdNodes){n.hidden=mode==='direct';n.style.display=mode==='direct'?'none':''}const d=form.querySelector('[data-r26-direct]');d.hidden=mode!=='direct';
-  const sub=form.querySelector('button[type=submit]');if(sub)sub.textContent=mode==='direct'?'＋ '+r26T('新增體重紀錄','Add weight record'):r17T('存成體重紀錄','Save as a weight record');
-  const n=m.querySelector('[data-r26-hold-note]');if(n)n.hidden=mode==='direct'};
- if(note&&!note.closest('form')){note.dataset.r26HoldNote=''}
+ const directLabel=r26T('直接秤','On the scale'),holdLabel=r26T('抱著秤','Holding them');
+ const hint=r26T('輸入體重後，這裡會顯示換算結果。','Enter a weight to see the conversion here.');
+ form.insertAdjacentHTML('afterbegin','<div class="r17-seg" role="group" data-r26-weigh aria-label="'+esc(r26T('怎麼秤','How you weigh'))+'"><button type="button" data-r26-mode="direct">🐕 '+esc(directLabel)+'</button><button type="button" data-r26-mode="hold">🤱 '+esc(holdLabel)+'</button></div><input type="hidden" name="r26_mode" value="hold">'+
+  '<fieldset class="r26-weigh-fields" data-r26-direct aria-label="'+esc(directLabel)+'" hidden disabled><p class="caption">'+esc(r26T('大狗或願意站上體重計的毛孩：直接填體重計上的數字。','Big dogs, or pets that stay on the scale: type the number on the scale.'))+'</p>'+
+  '<label class="field" for="r26-direct-kg">'+esc(r26T('牠的體重（公斤）','Your pet’s weight (kg)'))+'</label><input class="input" id="r26-direct-kg" name="r26_kg" inputmode="decimal" data-no-quick maxlength="6" autocomplete="off" aria-describedby="r26-direct-conversion">'+
+  '<p class="r17-result" id="r26-direct-conversion" data-r26-direct-conversion role="status">'+esc(hint)+'</p></fieldset>');
+ const direct=form.querySelector('[data-r26-direct]'),hold=document.createElement('fieldset');
+ hold.className='r26-weigh-fields';hold.setAttribute('aria-label',holdLabel);
+ const holdNodes=[total.previousElementSibling,total,self.previousElementSibling,self,out,form.querySelector('[data-r20-hold-diff]')].filter(Boolean);
+ direct.after(hold);hold.append(...holdNodes);
+ const set=mode=>{
+  const holding=mode==='hold';
+  form.elements.r26_mode.value=mode;
+  for(const b of form.querySelectorAll('[data-r26-mode]')){const on=b.dataset.r26Mode===mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}
+  direct.hidden=direct.disabled=holding;hold.hidden=hold.disabled=!holding;
+  form.querySelector('button[type=submit]').textContent=holding?r17T('存成體重紀錄','Save as a weight record'):'＋ '+r26T('新增體重紀錄','Add weight record');
+  if(note&&!note.closest('form'))note.hidden=!holding;
+ };
+ const preview=direct.querySelector('[data-r26-direct-conversion]');
+ form.elements.r26_kg.addEventListener('input',event=>{
+  const raw=event.currentTarget.value.trim();
+  let message=hint;
+  if(raw)try{
+   const kg=r26DirectKg(raw);
+   message=t('weight.preview.ok',{kg:kg.toFixed(2),g:String(Math.round(kg*1000))});
+  }catch(error){message=error.message}
+  if(preview.textContent!==message)preview.textContent=message;
+ });
  form.addEventListener('click',e=>{const b=e.target.closest?.('[data-r26-mode]');if(!b)return;set(b.dataset.r26Mode);try{localStorage.setItem(R26_WEIGH_KEY,b.dataset.r26Mode)}catch{}});
  set(r26WeighMode())}
+function r26DirectKg(value){return r17Num(value,0.01,200,r26T('牠的體重','Your pet’s weight'),2)}
 async function r26DirectSave(v){const pet=r17NeedPet(),raw=String(v.r26_kg||'').trim();if(!raw)throw Error(r26T('請填牠的體重','Enter your pet’s weight'));
- const kg=r17Num(raw,0.01,200,r26T('牠的體重','Your pet’s weight'),2),date=r17Date(v.occurred_on,r17T('日期','The date'));
+ const kg=r26DirectKg(raw),date=r17Date(v.occurred_on,r17T('日期','The date'));
  await r17Record('health_records',{pet_id:pet.id,kind:'weight',occurred_on:date,note:defaultNote('體重'),weight_kg:kg});
  toast(r26T('已新增體重紀錄：'+kg.toFixed(2)+' 公斤','Weight record added: '+kg.toFixed(2)+' kg'),'success');close();meta.tab='health';render()}
 for(const key of ['health','walk']){const t=R18_PAGES[key]?.tools;if(Array.isArray(t))for(let i=t.length-1;i>=0;i--)if(R26_HIDDEN.includes(t[i]))t.splice(i,1)}

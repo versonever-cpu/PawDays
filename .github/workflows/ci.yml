@@ -204,7 +204,9 @@ jobs:
       - name: Brushing and fixed schedule dates
         run: python tests/test_brushing_schedules.py
       - name: Reminder choices and activity reports
-        run: python tests/test_reminder_choices_activity.py
+        run: |
+          python tests/test_reminder_choices_activity.py
+          python tests/test_r251_r255.py
       - name: Home previews, direct care and safe mobile task actions
         run: python tests/test_inline_tasks.py
       - name: RPC retries and account isolation
@@ -408,7 +410,9 @@ jobs:
       - name: Brushing and fixed schedule dates (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_brushing_schedules.py
       - name: Reminder choices and activity reports (WebKit)
-        run: PAWDAYS_BROWSER=webkit python tests/test_reminder_choices_activity.py
+        run: |
+          PAWDAYS_BROWSER=webkit python tests/test_reminder_choices_activity.py
+          PAWDAYS_BROWSER=webkit python tests/test_r251_r255.py
 
       - name: Frequency, reversible care and durable activity recovery (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_frequency_recovery.py
