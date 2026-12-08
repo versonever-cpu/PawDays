@@ -169,7 +169,7 @@ def r253(page, english):
 def weight_form(page):
     choose(page, "QA Bravo")
     tab(page, "health")
-    page.locator("#screen .weight-card [data-action=quickWeight], #screen [data-action=r17Hold]").first.click()
+    page.locator("#screen .weight-trend [data-action=quickWeight]").click()
     page.locator(".modal .pd-wtools [data-action=r17Hold]").click()
     return page.locator('form[data-form="r17Hold"]')
 
