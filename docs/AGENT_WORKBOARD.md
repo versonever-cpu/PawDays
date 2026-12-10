@@ -6,8 +6,24 @@
 
 ## 2026-12-10｜Codex｜H25 日常觀察撤回與還原
 
-- Verso 已確認週剩 35%、5 小時窗口已重置。本輪先處理 H25，基準 develop `9089612933ca33ffd68f443ce1ebc4f1aea0be9c`。
-- 精確鎖：`app.js` 的日常觀察撤回／還原、觀察歷史、相關本機持久化與雲端觀察讀寫，以及對應回歸測試。若需資料庫支援，只建立待核准的 H25 草案與本機驗證，不操作正式資料庫。
+- Verso 確認開工時週剩 35%、5 小時額度已重置。本輪只交 H25，基準 `9089612933ca33ffd68f443ce1ebc4f1aea0be9c`。修復提交 [`bbcf9c6`](https://github.com/versonever-cpu/PawDays/commit/bbcf9c6d36f5fea10c1c50b539e37cafe6aad782) 已推送 develop。
+- 撤回保留原列與照片連結。還原入口位於「健康 → 觀察歷史 → 已撤回的觀察」。舊雲端結構會擋下撤回並保留原紀錄。
+- 瀏覽器本機 run `H25-20261210T011003Z-bbcf9c6`。Chromium 156、WebKit 26.5 走正常網頁入口，合成觀察 10 → 9 → 重開 → 10，確認同一 ID、備註與筆數。定向測試另外涵蓋取消、儲存失敗、雲端模擬的版本衝突與封存毛孩唯讀。
+- 本機資料庫 run `H25-20261210T010547Z-database`，`npm run test:database` 23 支通過。H25 在 PGlite 確認重複套用、舊資料與 RLS、不同帳號隔離、過期版本拒絕，以及撤回與還原同一筆時的照片關聯。
+- 雲端 SQL 草案待核准，尚未套用正式 Supabase，也未部署正式站。04:14 已永久刪除的舊資料未還原。H25 檔案鎖已釋放。
+
+| 檔案 | SHA-256 |
+| --- | --- |
+| `app.js` | `bbda7f58aa367d6359a57ed2cd177dfaf033219837b0f28bdd3be9433569f81b` |
+| `features/care-workbench.js` | `0ddce0e31193c5e856740882c25da9b00f5d63cc877e384233e412ecc7797ce1` |
+| `features/claude-market-care.js` | `a5652520d7dbe2eee468c53190bd5a49d95c861570a59960db964f58450d05fc` |
+| `features/claude-round30.js` | `9082e332fa78d9326a5aa8b554775e3a4a6718892453d9dea07401bc25487a94` |
+| `features/visit-agenda.js` | `a75ba2a1580ce6977c371eac34c56eb4deebafa14a968ca782c79b8bc4cacfbb` |
+| `supabase/patches/h25-observation-withdrawal-approval-required.sql` | `ec10a5a1e38fa6714e874f5fbceb1fe0712bfdebf5b090c73b9256c49e0d997d` |
+| `tests/check_observation_photos_pglite.mjs` | `8ecafc623d9d8afdf47b666ddac8809bf82f92691e7595bbecb5cf5ae12fca81` |
+| `tests/test_observation_photos.py` | `4f9eb5b66ad1f71c3d69a352ca03a3b8617037deca548741f653646aa64c736e` |
+| `tests/test_observations.py` | `44e9638505388404c80f8e0b9ca71f9db1f4c4cc45c6d4b94d90c356e7839b5c` |
+| `tests/test_observations_cloud.py` | `20133721e81b690566e6b40296805276776fb246dd137848bdaf8ba0f8febb14` |
 
 ## 2026-12-06｜Codex｜V2.6.2 自驗與既有 UX 修正交付
 
