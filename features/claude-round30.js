@@ -930,7 +930,7 @@ function pdMedRecent(m){const f=m.querySelector('form[data-form=medication]');if
   if(x)setTimeout(()=>{try{pdMedLast(x.id)}catch(err){/* name already filled by the chip */}},0)})}}
 /* 22: 看診準備包 —「只列和平常不同的觀察」 lists each such observation with its time; untick to restore the full summary */
 function pdVetDiffLines(from,to){const p=currentPet(),md=d=>Number(d.slice(5,7))+'/'+Number(d.slice(8,10));
- const rows=(meta.state.health_observations||[]).filter(r=>r.pet_id===p?.id&&PD_OBS_DIFF[r.kind]?.includes(r.status)&&r.occurred_on>=from&&r.occurred_on<=to).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at));
+ const rows=activeRecords('health_observations').filter(r=>r.pet_id===p?.id&&PD_OBS_DIFF[r.kind]?.includes(r.status)&&r.occurred_on>=from&&r.occurred_on<=to).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at));
  const out=['【和平常不同的觀察（'+md(from)+'–'+md(to)+'）】'];if(!rows.length)out.push('這段期間沒有記錄到和平常不同的觀察（沒有記錄不代表正常）。');
  for(const r of rows)out.push('• '+md(r.occurred_on)+' '+observationTime(r)+' '+OBSERVATIONS[r.kind].label+'：'+observationStatus(r)+(r.event_count?'（'+r.event_count+' 次）':''));return out}
 function pdVetDiff(m){const ta=m.querySelector('#care-handoff-text');if(!ta||!m.querySelector('[data-action=vetSummaryFilter]')||m.querySelector('[data-pd-vdiff]'))return;
