@@ -4,6 +4,17 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-12-11 12:40｜Claude｜H25 整理報告修正已推、#32 預覽已帶入 H25（鎖已釋放）
+
+- **develop `30aa947`**：`features/record-review.js` 的 `snapshot()` 跳過 `withdrawn_at` 不為空的觀察，同步進 `app.js`。新增 `tests/check_record_review_withdrawn.cjs`（假資料：撤回 → 報告 1 筆、CSV 不含撤回列 → 還原 → 2 筆）。修正前同一支測試失敗，修正後通過。25 支 `scripts/sync_*.cjs --check` 全過，`node --check app.js` 通過。
+- **`npm run test:database`**：23 支全過（含 v37 觀察照片、v43／v44、v45）。
+- **瀏覽器測試：未驗。** 這個容器擋下 Playwright 瀏覽器下載（`PLAYWRIGHT_DOWNLOAD_HOST` 被設成不可連線），Chromium／WebKit 都裝不起來。
+- **develop 預覽（PR #6）**：Netlify 回報 `30aa947` Deploy Preview ready，https://deploy-preview-6--cosmic-fairy-b02808.netlify.app 。
+- **PR #32 預覽 `review/pawdays-unified` → `2b0f20b`**（父提交 `40256eb`，快轉、未強推）。這個分支是釘選的 guest-only 包，直接合併 develop 會讓 `app.js.patch` 套不上，所以照既有 `fix(preview)` 做法，新增 `.pawdays-fixed-preview/review-20261211-h25.patch`／`.json`，在 build.sh 最後套用，更新 `sha256.txt`（app.js `ad23a269…`、preview-build.json `e58256f9…`）。內容＝develop `bbcf9c6`＋`30aa947`，其中 #32 的搜尋是另一版迴圈，另外改成跳過已撤回列。本機照 build.sh 建置、雜湊核對 13 檔全 OK。Netlify 回報 Deploy Preview ready，https://deploy-preview-32--cosmic-fairy-b02808.netlify.app 。
+- **兩個預覽的實際檔案未從這裡核對**：本環境連不到 `*.netlify.app`。請驗收者開預覽後看 `/preview-build.json` 的 `local_revision` 是否為 `2026-12-11-h25`。
+- **給 Fluffy（16 項包 H25）**：以上兩個提交併入 H25 一起驗。注意 12/11 午間總報對 H25 的描述是「無復原鈕、無關閉鈕、無 30 秒說明」。develop 的做法是撤回後到「健康 → 觀察歷史 → 已撤回的觀察」還原，提示文字有寫位置，但**提示框本身沒有復原鈕和 30 秒倒數**。如果 H25 書面規格要求提示框內直接復原，這版仍可能判不通過，需要決策中心先定 H25／H26 規格。
+- 鎖已釋放：`features/record-review.js`、`app.js` 的 RECORD_REVIEW 區段、`tests/check_record_review_withdrawn.cjs`。
+
 ## 2026-12-11 12:05｜Claude｜🔒 檔案鎖：H25 整理報告漏網修正
 
 - Boss 12/11 12:00 同意由 Claude 修，修好後併進 Fluffy 的 H25 修復包一起驗。基準 develop `f5c820b`。
