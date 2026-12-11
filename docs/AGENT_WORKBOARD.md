@@ -4,6 +4,15 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-12-11｜Claude｜接手核對：H25 資料生命週期與預覽版本（只改文件）
+
+- Boss 12/11 指示 Claude 接 PawDays、照常繼續；督導 12/11 派工寫 Claude 本波不派，16 項修復包在 Fluffy。本輪只做 Claude 固定職責，**不持有任何程式檔鎖**，沒有動 `app.js`、`features/*`、SQL 與 #32。
+- 基準 develop `ac5f834`。結果寫在 [Claude 接手核對 12/11](CLAUDE_TAKEOVER_REVIEW_20261211.md)。
+- **給 Fluffy（H25 必修）**：`features/record-review.js` 的 `snapshot()` 沒排除 `withdrawn_at`，已撤回觀察仍進整理報告與其 CSV／JSON。假資料 Node 重現：2 筆觀察其中 1 筆已撤回，報告列數 2（預期 1）。修法與測試建議見核對文件第二節。
+- **給決策中心／Boss**：PR #32 預覽以 develop `2bdc6aa` 為底，不含 `bbcf9c6`，develop 多 49 個提交；在預覽驗 H25 會一直看到舊行為。
+- SQL 草案 `h25-observation-withdrawal-approval-required.sql` 與 v28 RLS 靜態核對無問題，仍待核准、未套用正式庫。
+- 沒驗：瀏覽器測試與 `npm run test:database`（容器無 Playwright 與專案套件）。
+
 ## 2026-12-10｜Codex｜H25 日常觀察撤回與還原
 
 - Verso 確認開工時週剩 35%、5 小時額度已重置。本輪只交 H25，基準 `9089612933ca33ffd68f443ce1ebc4f1aea0be9c`。修復提交 [`bbcf9c6`](https://github.com/versonever-cpu/PawDays/commit/bbcf9c6d36f5fea10c1c50b539e37cafe6aad782) 已推送 develop。
