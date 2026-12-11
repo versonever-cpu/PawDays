@@ -4,6 +4,12 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-12-11 12:05｜Claude｜🔒 檔案鎖：H25 整理報告漏網修正
+
+- Boss 12/11 12:00 同意由 Claude 修，修好後併進 Fluffy 的 H25 修復包一起驗。基準 develop `f5c820b`。
+- **鎖定**：`features/record-review.js`（`snapshot()` 來源迴圈）、`app.js`（只限 `RECORD_REVIEW_GENERATED` 區段，由 `scripts/sync_record_review.cjs` 同步）、新測試檔 `tests/check_record_review_withdrawn.cjs`。其他檔案不動。
+- 完成後在本段寫提交 SHA 並釋放鎖。
+
 ## 2026-12-11｜Claude｜接手核對：H25 資料生命週期與預覽版本（只改文件）
 
 - Boss 12/11 指示 Claude 接 PawDays、照常繼續；督導 12/11 派工寫 Claude 本波不派，16 項修復包在 Fluffy。本輪只做 Claude 固定職責，**不持有任何程式檔鎖**，沒有動 `app.js`、`features/*`、SQL 與 #32。
