@@ -63,6 +63,7 @@ const PawDaysRecordReview = (() => {
         if(!raw||typeof raw!=='object')continue;
         const med=type==='medication'?meds.get(raw.medication_id):null;
         if(raw.pet_id!==p.id&&!(type==='medication'&&!raw.pet_id&&med))continue;
+        if(type==='observations'&&raw.withdrawn_at!=null)continue; // H25: withdrawn observations stay out of the review and its exports
         if(owner&&raw.owner_id&&raw.owner_id!==owner){issue('scope',type,'');continue;}
         const id=text(raw.id)||'missing-'+index,base=type+':'+id,n=seen.get(base)||0;seen.set(base,n+1);
         const key=base+':'+n;
