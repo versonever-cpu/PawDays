@@ -4847,14 +4847,19 @@ function memorialRecordsSection(){
  const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===p.id).sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
  return '<section data-memorial-records>'+section(uiCopy('🌈 紀念紀錄（'+rows.length+' 筆）','🌈 Memorial records ('+rows.length+')'))+'<p class="smallprint">'+esc(uiCopy('離世日（'+p.profile_details.stopped_on+'）之後記下的內容放在這裡，不列入健康紀錄、統計和提醒。','Anything recorded after the passing date ('+p.profile_details.stopped_on+') is kept here, outside health records, totals and reminders.'))+'</p>'+
   (rows.length?rows.map(r=>'<div class="entry" data-memorial-id="'+esc(r.id)+'"><div class="entry-text"><strong>'+esc(uiCopy(...MEMORIAL_LABELS[r.source_table])+' · '+r.occurred_on)+'</strong><small>'+esc(memorialSummary(r))+'</small></div><button type="button" class="mini-button" data-action="memorialDelete" data-id="'+esc(r.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div>').join(''):'<p class="smallprint" data-memorial-empty>'+esc(uiCopy('還沒有紀念紀錄。','No memorial records yet.'))+'</p>')+'</section>'}
+function memorialWriteRoute(table,values,mode,matchId){
+ if(table==='memorial_records')return null;
+ if(mode==='insert'){const day=memorialTarget(table,values);return day?memorialInsert(table,values,day):null}
+ if(mode==='update'&&Object.hasOwn(MEMORIAL_SOURCES,table)){const row=meta.state[table]?.find(x=>x.id===matchId);if(row&&!memorialTarget(table,row)&&memorialTarget(table,{...row,...values}))throw Error(uiCopy('這個日期在離世日之後；請改用新增，紀錄會另存為紀念紀錄','This date is after the passing date; add it as a new entry so it is kept as a memorial record'));return null}
+ if(mode==='delete'&&!meta.state[table]?.some(x=>x.id===matchId)&&meta.state.memorial_records?.some(x=>x.id===matchId))return write('memorial_records',null,'delete',matchId);
+ return null}
 async function write(table,values,mode='insert',matchId){
  if(!TABLES.includes(table)||!['insert','update','delete'].includes(mode))throw Error('資料操作類型不正確');
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端尚未讀取成功，請先重新讀取紀錄');
  if(meta.mode==='cloud'&&navigator.onLine===false)throw Error('裝置目前離線，雲端資料尚未儲存，請連線後再試');
  if(meta.busy||meta.restoring||meta.exporting)throw Error('目前有其他資料操作進行中，請稍後再試');
- if(mode==='insert'&&table!=='memorial_records'){const day=memorialTarget(table,values);if(day)return memorialInsert(table,values,day)}
- if(mode==='update'&&Object.hasOwn(MEMORIAL_SOURCES,table)){const row=meta.state[table]?.find(x=>x.id===matchId);if(row&&!memorialTarget(table,row)&&memorialTarget(table,{...row,...values}))throw Error(uiCopy('這個日期在離世日之後；請改用新增，紀錄會另存為紀念紀錄','This date is after the passing date; add it as a new entry so it is kept as a memorial record'))}
- if(mode==='delete'&&table!=='memorial_records'&&!meta.state[table]?.some(x=>x.id===matchId)&&meta.state.memorial_records?.some(x=>x.id===matchId))return write('memorial_records',null,'delete',matchId);
+ // R45: one routing call; typeof keeps write() usable where tests lift it out of app.js on its own.
+ const memorialRoute=typeof memorialWriteRoute==='function'?memorialWriteRoute(table,values,mode,matchId):null;if(memorialRoute)return memorialRoute;
  meta.busy=true;
  const startMode=meta.mode,startUser=meta.user?.id;
  try{
