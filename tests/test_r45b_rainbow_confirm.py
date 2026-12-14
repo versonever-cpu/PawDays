@@ -6,7 +6,7 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
-import sys,shutil,tempfile
+import sys,shutil,tempfile,zipfile,json
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 fails=[];passed=[0]
@@ -25,6 +25,30 @@ def pet(p):return p.evaluate("meta.state.pets.find(x=>x.id==='pa').profile_detai
 def n(p,t):return p.evaluate(f"(meta.state['{t}']||[]).filter(r=>r.pet_id==='pa').length")
 def open_edit(p):p.evaluate("handleAction('petProfile','pa')");p.locator('form[data-form=petEdit]').wait_for(timeout=3000)
 def submit(p):p.locator('form[data-form=petEdit] button[type=submit]').last.click();p.wait_for_timeout(350)
+FUND7K="meta.state.fund_transactions.filter(r=>r.pet_id==='pa'&&r.amount_minor===7000)"
+def zip_half_state(p,tag):
+    """Interrupted move-back (regular row written, memorial copy still there) -> ZIP -> clean fake profile -> restore,
+    reopen: the 7,000 counts once; retry leaves one regular row and no memorial copy (board 1607/1608)."""
+    try:
+        p.evaluate("close&&close()") if p.evaluate("typeof close==='function'") else None
+        p.locator('#account-btn').click();p.locator('[data-action=exportFull]').click();p.locator('.backup-save-link').wait_for()
+        with p.expect_download() as dl:p.locator('.backup-save-link').click()
+        zp=Path(TEMP)/'r45b-half.zip';dl.value.save_as(str(zp))
+        with zipfile.ZipFile(zp) as z:man=json.loads(z.read('records.json'))
+        ok(len([r for r in man['tables'].get('memorial_records',[]) if r.get('pet_id')=='pa'])==1 and len([r for r in man['tables']['fund_transactions'] if r.get('amount_minor')==7000])==1,f'{tag} ZIP holds the half state (memorial 1, regular 1)')
+        c2=BROWSER.new_context(viewport={'width':390,'height':780},timezone_id='Asia/Taipei');p2=c2.new_page();p2.clock.set_fixed_time('2026-11-30T19:00:00+08:00');e2=[];p2.on('pageerror',lambda e:e2.append(str(e)))
+        p2.goto(URL);p2.locator('#screen').wait_for();p2.wait_for_timeout(300)
+        ok(p2.evaluate("meta.state.pets.length")==0,f'{tag} restore target is a clean profile')
+        p2.locator('#account-btn').click();p2.locator('[data-action=restoreGuest]').click()
+        f=p2.locator('form[data-form=restoreGuest]');f.locator('[name=archive]').set_input_files(str(zp));f.locator('[name=accept]').check();f.locator('button[type=submit]').click();p2.wait_for_timeout(1500)
+        if f.locator('[data-restore-review]').count():f.locator('button[type=submit]').click();p2.wait_for_timeout(1500)
+        p2.reload();p2.locator('#screen').wait_for();p2.wait_for_timeout(300)
+        ok(p2.evaluate(FUND7K+".length")==1 and p2.evaluate(FUND7K+".reduce((a,r)=>a+r.amount_minor,0)")==7000,f'{tag} after restore+reopen the fund holds 7,000 once')
+        ok(p2.evaluate("meta.state.memorial_records.filter(r=>r.pet_id==='pa').length")==1,f'{tag} restored memorial copy still there (nothing lost)')
+        p2.evaluate("handleAction('petProfile','pa')");p2.locator('form[data-form=petEdit]').wait_for(timeout=3000);p2.locator('form[data-form=petEdit] button[type=submit]').last.click();p2.wait_for_timeout(500)
+        ok(p2.evaluate(FUND7K+".length")==1 and p2.evaluate("meta.state.memorial_records.filter(r=>r.pet_id==='pa').length")==0,f'{tag} retry after restore: regular 1, memorial 0')
+        ok(not e2,f'{tag} restore page errors {e2[:2]}');c2.close()
+    except Exception as e:ok(False,f'{tag} ZIP half-state crashed: {str(e)[:300]}')
 def scenario(p,width,lang):
     tag=f'{width}/{lang}';zh=lang=='zh'
     p.evaluate(SEED)
@@ -97,6 +121,7 @@ def scenario(p,width,lang):
     if not zh:p.evaluate("applyChrome();render()")
     ok(n(p,'memorial_records')==1 and total7k()==7000,f'{tag} after reopen: still memorial 1, regular 7000')
     p.evaluate("meta.tab='diary';render()");ok(p.locator('[data-memorial-records] [data-memorial-id]').count()==1,f'{tag} leftover stays visible after reopen (memories tab)')
+    if width==390 and zh:zip_half_state(p,tag)
     open_edit(p);submit(p);p.wait_for_timeout(300)
     ok(n(p,'memorial_records')==0 and total7k()==7000 and p.evaluate("meta.state.fund_transactions.filter(r=>r.amount_minor===7000).length")==1,f'{tag} retry: one row, total 7000 not 14000 ({total7k()})')
     snap=p.evaluate("JSON.stringify([meta.state.pets.find(x=>x.id==='pa').profile_details,meta.state.diary_entries.length,meta.state.memorial_records.length])")
@@ -108,12 +133,12 @@ with tempfile.TemporaryDirectory() as td:
     (temp/'app.js').write_text((ROOT/'app.js').read_text()+"\nObject.assign(window,{meta,write,afterWrite,saveGuest,render,applyChrome,appearanceScope,handleAction});\n")
     shutil.copytree(ROOT/'icons',temp/'icons');(temp/'config.js').write_text('window.PAWDAYS_CONFIG={};')
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(temp)));Thread(target=server.serve_forever,daemon=True).start()
-    url=f'http://127.0.0.1:{server.server_port}/index.html'
+    url=f'http://127.0.0.1:{server.server_port}/index.html';URL=url;TEMP=td
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+        browser=pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox']);BROWSER=browser
         for width in (320,390):
             for lang in ('zh','en'):
-                c=browser.new_context(viewport={'width':width,'height':780},timezone_id='Asia/Taipei');p=c.new_page()
+                c=browser.new_context(viewport={'width':width,'height':780},timezone_id='Asia/Taipei',accept_downloads=True);p=c.new_page()
                 p.clock.set_fixed_time('2026-11-30T19:00:00+08:00');errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
                 p.goto(url);p.locator('#screen').wait_for();p.wait_for_timeout(300)
                 try:scenario(p,width,lang)

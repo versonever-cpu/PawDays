@@ -4867,12 +4867,37 @@ function rainbowCondolence(pet){const c=rainbowCopy('set',pet?.name);modal(uiCop
 function memorialMoveText(r){return r.failed?uiCopy('已更新；'+r.moved+' 筆紀念紀錄已搬回一般紀錄，'+r.failed+' 筆仍留在紀念紀錄，沒有刪除','Updated; '+r.moved+' memorial records moved back, '+r.failed+' still kept as memorial records (nothing deleted)'):uiCopy('已取消設定；'+r.moved+' 筆紀念紀錄已搬回一般紀錄','Setting cancelled; '+r.moved+' memorial records moved back to regular records')}
 // R45b (decision id84): records no longer after the passing date go back to their own table; nothing is deleted.
 // Insert first, then remove the memorial copy, so a failure never loses the entry. The moved row keeps the
-// memorial row's id as a fixed source identity: if the copy removal failed, a retry finds that row (locally, or
-// as a duplicate key in the cloud) and only removes the memorial copy, so nothing is counted twice.
+// fixed id derived from the memorial row's id (memorialMovedId): stable across retries, yet never equal to the
+// memorial id, because backups require every id to be unique across tables. The memorial copy is removed only when
+// a regular row with that derived id, the same pet and matching fields is actually found (in local state, or read back from the cloud after a
+// duplicate-key 23505). A 23505 alone proves nothing: if no matching row is found, the copy stays and can be retried.
+// record_currency_meta is bookkeeping that write() stamps afresh (new operation_id), so it is not compared.
+const MEMORIAL_META_KEYS=new Set(['id','owner_id','pet_id','created_at','updated_at','revision','record_currency_meta']);
+// UUIDs keep their shape with the version digit set to 8 (random ids are version 4, so no clash); other local ids get a prefix.
+function memorialMovedId(id){const s=String(id||'');return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)?s.slice(0,14)+'8'+s.slice(15):'mv-'+s.slice(0,120)}
+function memorialSameValue(a,b){
+ if(a==null||a==='')return b==null||b==='';if(b==null||b==='')return false;
+ if(typeof a==='object'||typeof b==='object')return JSON.stringify(a)===JSON.stringify(b);
+ if(typeof a==='number'||typeof b==='number')return Number(a)===Number(b);
+ const sa=String(a),sb=String(b);if(sa===sb)return true;
+ // timestamps can come back from Postgres in another offset format
+ if(/^\d{4}-\d{2}-\d{2}T/.test(sa)&&/^\d{4}-\d{2}-\d{2}T/.test(sb)){const ta=Date.parse(sa),tb=Date.parse(sb);return Number.isFinite(ta)&&ta===tb}
+ return false}
+function memorialMovedMatches(row,r,petId){
+ if(!row||row.id!==memorialMovedId(r.id)||row.pet_id!==petId)return false;
+ // Fields an older cloud schema does not store are left out of the comparison (cloudSafe drops them on write).
+ return Object.entries(r.payload||{}).every(([k,v])=>MEMORIAL_META_KEYS.has(k)||(!Object.hasOwn(row,k)&&meta.mode==='cloud')||memorialSameValue(v,row[k]))}
+async function memorialFindMoved(r,petId){
+ const mid=memorialMovedId(r.id),local=meta.state[r.source_table]?.find(x=>x.id===mid);if(local)return local;
+ if(meta.mode!=='cloud')return null;
+ const c=await getClient();const {data,error}=await c.from(r.source_table).select('*').eq('id',mid).eq('pet_id',petId).maybeSingle();
+ if(error)throw error;return data||null}
 async function memorialMoveBack(petId){
  const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===petId&&!memorialTarget(r.source_table,{...r.payload,pet_id:petId}));let moved=0,failed=0;const owner_id=meta.user?.id;
  for(const r of rows){try{const {id,owner_id:_o,pet_id:_p,created_at,updated_at,revision,...payload}=r.payload||{};
-  if(!meta.state[r.source_table]?.some(x=>x.id===r.id)){try{const row=await write(r.source_table,{...payload,id:r.id,pet_id:petId,...(owner_id?{owner_id}:{})},'insert');if(!row||row?._memorial)throw Error('not moved')}catch(e){if(e?.code!=='23505')throw e}}
+  const mid=memorialMovedId(r.id);let target=meta.state[r.source_table]?.find(x=>x.id===mid)||null;
+  if(!target){try{target=await write(r.source_table,{...payload,id:mid,pet_id:petId,...(owner_id?{owner_id}:{})},'insert');if(!target||target?._memorial)throw Error('not moved')}catch(e){if(e?.code!=='23505')throw e;target=await memorialFindMoved(r,petId)}}
+  if(!memorialMovedMatches(target,r,petId))throw Error('moved row not confirmed');
   await write('memorial_records',null,'delete',r.id);moved++}catch{failed++}}
  return rows.length?{moved,failed}:null}
 function memorialWriteRoute(table,values,mode,matchId){

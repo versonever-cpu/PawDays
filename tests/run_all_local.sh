@@ -13,6 +13,7 @@ run node tests/test_english_dose_copy.cjs
 run node tests/test_control_accessibility_audit.cjs
 run node tests/audit_frontend_privacy.cjs
 run node tests/check_r45b_rainbow_copy.mjs
+run node tests/check_r45b_move_back.mjs
 run node tests/check_record_review_withdrawn.cjs
 run node tests/test_delete_account_plan.mjs
 run node tests/test_webpush_crypto.mjs
