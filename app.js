@@ -1258,7 +1258,7 @@ function celebrationBanner(p,today=localDate()){
 }
 function petIntro(){const p=currentPet();if(!p)return `<div class="empty">🐾 從建立第一隻毛孩開始吧。<button class="button" data-action="addPet">＋ 建立毛孩檔案</button></div>`;const d=p.profile_details||{},end=d.stopped_on||localDate(),days=Math.max(1,dayNumber(end)-dayNumber(p.joined_on)+1);return '<section class="pet-overview"><div class="hero" style="--pet-accent:'+esc(d.color||'#416b54')+'"><button type="button" class="avatar avatar-button" data-action="avatarMenu" aria-label="更換 '+esc(p.name)+' 的大頭照">'+petFace(p)+'<span class="avatar-edit">📷</span></button><div><h2>'+esc(p.name)+'</h2><p>'+esc([p.breed|| (p.species==='cat'?'貓咪':'狗狗'),petAgeText(p),p.sex==='male'?'男孩':p.sex==='female'?'女孩':'性別未填'].filter(Boolean).join(' · '))+'</p><button class="mini-button" data-action="petProfile" data-id="'+esc(p.id)+'">編輯毛孩資料</button>'+(d.stopped_on?'':' <button class="mini-button" data-action="emergencySheet">🆘 緊急／走失</button>')+'</div></div><div class="pet-date-grid"><div><small>生日</small><strong>'+esc(p.birthday||'尚未填寫')+'</strong></div><div><small>'+esc(petJoinedLabel(p))+'</small><strong>'+esc(p.joined_on)+'</strong></div><div><small>我們相伴</small><strong>'+days.toLocaleString('zh-TW')+' 天</strong></div><div><small>'+ (d.stopped_on?'奔向彩虹的日子':'年齡')+'</small><strong>'+esc(d.stopped_on||petAgeText(p)||'生日未知')+'</strong></div></div>'+(d.stopped_on?'':celebrationBanner(p))+(d.stopped_on?'<p class="rainbow-memorial">🌈在彩虹橋🍀悠遊 '+Math.max(0,dayNumber(localDate())-dayNumber(d.stopped_on)).toLocaleString('zh-TW')+' 天</p>':'')+'</section>'}
 // petEdit uses application validation: WebKit marks a cleared optional date invalid.
-function profileExtraFields(p){if(meta.mode==='cloud'&&!meta.profileSchema)return '';const d=p.profile_details||{};return '<fieldset class="profile-group"><legend>個人化與備忘</legend>'+'<input type="hidden" name="profile_color" value="'+esc(d.color||'#416b54')+'"><label class="field">識別色</label><button type="button" class="profile-color-button input" data-action="editProfileColor"><span class="profile-color-swatch" style="background:'+esc(d.color||'#416b54')+'" aria-hidden="true"></span><span data-profile-color-text>'+esc(d.color||'#416b54')+'</span><span>選擇顏色 ›</span></button>'+'<label class="field" for="profile-memo">毛孩備忘錄</label><textarea id="profile-memo" class="input" name="profile_memo" maxlength="2000">'+esc(d.memo||'')+'</textarea>'+field('奔向彩虹的日子（可留空）','stopped_on','date','value="'+esc(d.stopped_on||'')+'"')+emergencyFields(d.emergency)+'<button type="button" class="mini-button" data-action="clearRainbowDate">清除彩虹日期</button><p class="smallprint">設定後，年齡與相伴天數留在那一天，首頁會顯示在彩虹橋畔悠遊的天數，並切換成「紀念模式」：首頁改為回憶，不再顯示今日提醒與快速記錄，也不開始新的計時。所有紀錄都保留；用藥與例行照護請另外結束，iPhone 行事曆中的提醒需自行刪除。清除日期即恢復一般模式。</p></fieldset>'}
+function profileExtraFields(p){if(meta.mode==='cloud'&&!meta.profileSchema)return '';const d=p.profile_details||{};return '<fieldset class="profile-group"><legend>個人化與備忘</legend>'+'<input type="hidden" name="profile_color" value="'+esc(d.color||'#416b54')+'"><label class="field">識別色</label><button type="button" class="profile-color-button input" data-action="editProfileColor"><span class="profile-color-swatch" style="background:'+esc(d.color||'#416b54')+'" aria-hidden="true"></span><span data-profile-color-text>'+esc(d.color||'#416b54')+'</span><span>選擇顏色 ›</span></button>'+'<label class="field" for="profile-memo">毛孩備忘錄</label><textarea id="profile-memo" class="input" name="profile_memo" maxlength="2000">'+esc(d.memo||'')+'</textarea>'+field('奔向彩虹的日子（可留空）','stopped_on','date','value="'+esc(d.stopped_on||'')+'"')+emergencyFields(d.emergency)+'<button type="button" class="mini-button" data-action="clearRainbowDate">'+esc(uiCopy('取消彩虹毛孩設定','Cancel rainbow setting'))+'</button><p class="smallprint">設定後，年齡與相伴天數留在那一天，首頁會顯示在彩虹橋畔悠遊的天數，並切換成「紀念模式」：首頁改為回憶，不再顯示今日提醒與快速記錄，也不開始新的計時。所有紀錄都保留；用藥與例行照護請另外結束，iPhone 行事曆中的提醒需自行刪除。清除日期即恢復一般模式。</p></fieldset>'}
 function petJoinedDateField(p){
  const editable=meta.mode==='guest'||meta.profileSchema;
  return '<div class="profile-date-heading"><label class="field" for="field-joined_on" data-joined-date-label>'+esc(petJoinedLabel(p))+'</label>'+(editable?'<button type="button" class="mini-button" data-action="editJoinedLabel" aria-label="編輯收編日名稱">✎</button>':'')+'</div>'+(editable?'<input type="hidden" name="joined_label" value="'+esc(petJoinedLabel(p))+'">':'')+'<input class="input" id="field-joined_on" name="joined_on" type="date" value="'+esc(p.joined_on)+'" min="'+DATE_MIN+'" max="'+localDate()+'" required>';
@@ -4843,10 +4843,34 @@ async function readMemorialCloud(client,required=false){
 function memorialSummary(r){const p=r.payload||{};const min=Number(p.duration_seconds)>0?Math.max(1,Math.round(p.duration_seconds/60))+uiCopy(' 分鐘',' min'):'';
  return [p.weight_kg!=null&&p.weight_kg!==''?p.weight_kg+' kg':'',p.name,p.note||p.memo||p.note_text||p.instructions,min].filter(x=>typeof x==='string'&&x.trim()).join(' · ').slice(0,160)||uiCopy(...MEMORIAL_LABELS[r.source_table])}
 function memorialRecordsSection(){
- const p=currentPet();if(!p||!isMemorialPet(p))return '';
- const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===p.id).sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
- return '<section data-memorial-records>'+section(uiCopy('🌈 紀念紀錄（'+rows.length+' 筆）','🌈 Memorial records ('+rows.length+')'))+'<p class="smallprint">'+esc(uiCopy('離世日（'+p.profile_details.stopped_on+'）之後記下的內容放在這裡，不列入健康紀錄、統計和提醒。','Anything recorded after the passing date ('+p.profile_details.stopped_on+') is kept here, outside health records, totals and reminders.'))+'</p>'+
+ const p=currentPet();if(!p)return '';
+ const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===p.id);if(!isMemorialPet(p)&&!rows.length)return '';rows.sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
+ return '<section data-memorial-records>'+section(uiCopy('🌈 紀念紀錄（'+rows.length+' 筆）','🌈 Memorial records ('+rows.length+')'))+'<p class="smallprint">'+esc(isMemorialPet(p)?uiCopy('離世日（'+p.profile_details.stopped_on+'）之後記下的內容放在這裡，不列入健康紀錄、統計和提醒。','Anything recorded after the passing date ('+p.profile_details.stopped_on+') is kept here, outside health records, totals and reminders.'):uiCopy('這些紀念紀錄還沒搬回一般紀錄；資料都保留著，可以重新儲存毛孩資料再試一次。','These memorial records have not moved back yet. Nothing was deleted; save the pet profile again to retry.'))+'</p>'+
   (rows.length?rows.map(r=>'<div class="entry" data-memorial-id="'+esc(r.id)+'"><div class="entry-text"><strong>'+esc(uiCopy(...MEMORIAL_LABELS[r.source_table])+' · '+r.occurred_on)+'</strong><small>'+esc(memorialSummary(r))+'</small></div><button type="button" class="mini-button" data-action="memorialDelete" data-id="'+esc(r.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div>').join(''):'<p class="smallprint" data-memorial-empty>'+esc(uiCopy('還沒有紀念紀錄。','No memorial records yet.'))+'</p>')+'</section>'}
+// R45b copy: zh is the product voice; en is a draft (待 Nero 潤稿). Never 要堅強／振作／節哀.
+function rainbowCopy(kind,name){const n=String(name||'');return {
+ setTitle:uiCopy('要把 '+n+' 設為彩虹毛孩嗎？','Set '+n+' as a rainbow pet?'),
+ setBody:uiCopy('之後新增的紀錄會收在紀念紀錄裡，不算進基金。','Anything you add after this is kept in memorial records and is not counted in the fund.'),
+ setNote:uiCopy('之後如果改變心意，可以在毛孩資料裡取消設定。','If you change your mind, you can cancel this in the pet profile.'),
+ cancelTitle:uiCopy('要取消 '+n+' 的彩虹毛孩設定嗎？','Cancel the rainbow setting for '+n+'?'),
+ cancelBody:uiCopy('紀念紀錄會搬回一般紀錄，不會刪除任何資料。','Memorial records move back to the regular records. Nothing is deleted.'),
+ ok:uiCopy('確認','Confirm'),rethink:uiCopy('再想想','Not now'),
+ thanks:uiCopy('謝謝你一直這麼用心照顧 '+n+'。','Thank you for caring for '+n+' so lovingly.'),
+ stay:uiCopy(n+' 的紀錄都好好留著，想念的時候隨時可以回來看看。',n+'’s records are all kept safe. Come back and look whenever you miss them.')}}
+function rainbowAsk(form,pet,kind,clearOnConfirm=false){
+ form.querySelector('[data-rainbow-confirm]')?.remove();const c=rainbowCopy(kind,pet.name),box=document.createElement('div');
+ box.dataset.rainbowConfirm='';box.dataset.kind=kind;if(clearOnConfirm)box.dataset.clear='1';box.className='card-note rainbow-confirm';box.setAttribute('role','alertdialog');box.setAttribute('aria-labelledby','rainbow-confirm-title');
+ box.innerHTML='<div class="entry-emoji pet-face">'+petFace(pet)+'</div><h4 id="rainbow-confirm-title" tabindex="-1">'+esc(kind==='set'?c.setTitle:c.cancelTitle)+'</h4>'+(kind==='set'?'<p data-rainbow-body>'+esc(c.setBody)+'</p><p class="smallprint">'+esc(c.setNote)+'</p>':'<p data-rainbow-body>'+esc(c.cancelBody)+'</p>')+'<div class="button-row"><button type="button" class="button wide" data-action="rainbowConfirm">'+esc(c.ok)+'</button><button type="button" class="button outline wide" data-action="rainbowRethink">'+esc(c.rethink)+'</button></div>';
+ const anchor=form.querySelector('[data-action=clearRainbowDate]');(anchor||form.lastElementChild||form).insertAdjacentElement(anchor?'afterend':'beforebegin',box);
+ box.scrollIntoView?.({block:'center'});box.querySelector('h4').focus()}
+function rainbowCondolence(pet){const c=rainbowCopy('set',pet?.name);modal(uiCopy('🌈 '+(pet?.name||''),'🌈 '+(pet?.name||'')),'<div class="rainbow-condolence" data-rainbow-condolence><div class="entry-emoji pet-face">'+petFace(pet)+'</div><p>'+esc(c.thanks)+'</p><p>'+esc(c.stay)+'</p><button type="button" class="button wide" data-action="close">'+esc(uiCopy('好','OK'))+'</button></div>')}
+function memorialMoveText(r){return r.failed?uiCopy('已更新；'+r.moved+' 筆紀念紀錄已搬回一般紀錄，'+r.failed+' 筆仍留在紀念紀錄，沒有刪除','Updated; '+r.moved+' memorial records moved back, '+r.failed+' still kept as memorial records (nothing deleted)'):uiCopy('已取消設定；'+r.moved+' 筆紀念紀錄已搬回一般紀錄','Setting cancelled; '+r.moved+' memorial records moved back to regular records')}
+// R45b default (pending Verso): records no longer after the passing date go back to their own table.
+// Insert first, then remove the memorial copy, so a failure never loses the entry.
+async function memorialMoveBack(petId){
+ const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===petId&&!memorialTarget(r.source_table,{...r.payload,pet_id:petId}));let moved=0,failed=0;const owner_id=meta.user?.id;
+ for(const r of rows){try{const {id,owner_id:_o,pet_id:_p,created_at,updated_at,revision,...payload}=r.payload||{};const row=await write(r.source_table,{...payload,pet_id:petId,...(owner_id?{owner_id}:{})},'insert');if(!row||row?._memorial)throw Error('not moved');await write('memorial_records',null,'delete',r.id);moved++}catch{failed++}}
+ return rows.length?{moved,failed}:null}
 function memorialWriteRoute(table,values,mode,matchId){
  if(table==='memorial_records')return null;
  if(mode==='insert'){const day=memorialTarget(table,values);return day?memorialInsert(table,values,day):null}
@@ -6132,8 +6156,16 @@ if(type==='petEdit'){
  if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');
  if(!validRecordDate(joined))throw Error('收編日不可晚於今天');
  if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於收編日');
- await write('pets',{name,species:v.species,joined_on:joined,birthday,...parsePetProfile(v)},'update',editing.id);
- await afterWrite('毛孩檔案已更新');return;
+ const profile=parsePetProfile(v),before=editing.profile_details?.stopped_on||null,after=profile.profile_details?Object.hasOwn(profile.profile_details,'stopped_on')?profile.profile_details.stopped_on||null:before:before;
+ // R45b: setting or cancelling the rainbow date always asks once more before saving.
+ const rainbowKind=!before&&after?'set':before&&!after?'cancel':null;
+ if(rainbowKind&&form.dataset.rainbowOk!==rainbowKind){rainbowAsk(form,editing,rainbowKind);return}
+ delete form.dataset.rainbowOk;
+ await write('pets',{name,species:v.species,joined_on:joined,birthday,...profile},'update',editing.id);
+ const moved=await memorialMoveBack(editing.id);
+ await afterWrite(moved?memorialMoveText(moved):'毛孩檔案已更新',null,null,moved?.failed?'warning':'success');
+ if(rainbowKind==='set')rainbowCondolence(meta.state.pets.find(x=>x.id===editing.id)||editing);
+ return;
 }
 if(type==='pet'){if(walkSessionOpen())throw Error(uiCopy('請先完成或取消目前的活動計時，再新增毛孩','Finish or cancel the current activity before adding a pet'));if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');if(!validRecordDate(joined))throw Error('收編日不可晚於今天');if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於收編日');const row=await write('pets',inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000,...parsePetProfile(v)}));if(row){meta.currentPet=row.id;await afterWrite('毛孩檔案已建立')}return}
 function pawDaysMagicToken(link){
@@ -6298,7 +6330,9 @@ if(action==='editJoinedLabel')return openProfileEditor('label');
 if(action==='cancelProfileEditor')return closeProfileEditor();
 if(action==='applyProfileEditor')return applyProfileEditor();
 if(action==='profileColorPreset')return syncProfileColor(id);
-if(action==='clearRainbowDate'){const input=document.querySelector('form[data-form=petEdit] [name=stopped_on]');if(input){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));toast('已清除日期，請儲存修改')}return}
+if(action==='clearRainbowDate'){const form=document.querySelector('form[data-form=petEdit]'),input=form?.querySelector('[name=stopped_on]');if(input){const pet=meta.state.pets.find(x=>x.id===form.elements.petId?.value);if(pet?.profile_details?.stopped_on){rainbowAsk(form,pet,'cancel',true);return}input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));toast(uiCopy('已清除日期','Date cleared'))}return}
+if(action==='rainbowConfirm'){const form=document.querySelector('form[data-form=petEdit]'),box=form?.querySelector('[data-rainbow-confirm]');if(!form||!box)return;const kind=box.dataset.kind;if(box.dataset.clear==='1'){const input=form.querySelector('[name=stopped_on]');if(input){input.value='';input.setCustomValidity?.('');input.dispatchEvent(new Event('input',{bubbles:true}))}}box.remove();form.dataset.rainbowOk=kind;form.requestSubmit();return}
+if(action==='rainbowRethink'){const form=document.querySelector('form[data-form=petEdit]');form?.querySelector('[data-rainbow-confirm]')?.remove();if(form)delete form.dataset.rainbowOk;form?.querySelector('[name=stopped_on]')?.focus();return}
 if(action==='healthAssessment')return openHealthAssessment();
 if(action==='observationTrends')return openObservationTrends();
 if(action==='observationTrendRange'){const f=document.querySelector('form[data-form=observationTrends]');if(!['7','30'].includes(id)||f?.elements.scope.value!==trackerKey())throw Error('請重新開啟趨勢');return openObservationTrends(addDays(localDate(),1-Number(id)),localDate(),f.elements.trend_kind.value,f.elements.trend_metric.value)}

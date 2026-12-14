@@ -30,6 +30,9 @@ with sync_playwright() as pw:
     assert '紀念模式' in f.inner_text()
     f.locator('[name=stopped_on]').fill('2026-10-01')
     f.locator('button[type=submit]').first.click();page.wait_for_timeout(200)
+    # R45b: setting the date asks once more, then shows a thank-you message
+    page.locator('[data-rainbow-confirm] [data-action=rainbowConfirm]').click();page.wait_for_timeout(300)
+    page.locator('[data-rainbow-condolence] [data-action=close]').click();page.wait_for_timeout(100)
     assert page.evaluate("currentPet().profile_details.stopped_on")=='2026-10-01'
     page.evaluate("meta.tab='home';render()")
     screen=page.locator('#screen').inner_text()
@@ -64,7 +67,8 @@ with sync_playwright() as pw:
     # clear the date -> normal mode, records intact
     page.evaluate(f"handleAction('petProfile','{pid}')")
     page.locator('[data-action=clearRainbowDate]').click()
-    page.locator('form[data-form=petEdit] button[type=submit]').first.click();page.wait_for_timeout(200)
+    # R45b: cancelling asks again; confirming clears the date and saves
+    page.locator('[data-rainbow-confirm] [data-action=rainbowConfirm]').click();page.wait_for_timeout(300)
     page.evaluate("meta.tab='home';render()")
     assert '快速記錄' in page.locator('#screen').inner_text() and not page.evaluate("currentPet().profile_details.stopped_on")
     page.evaluate("meta.tab='health';render()");assert page.locator('[data-memorial-health]').count()==0
