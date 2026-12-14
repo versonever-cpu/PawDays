@@ -31,7 +31,7 @@ def run_fund_savings_cases(pw, root):
             // CC4 (11/17): records are written through the normal path so each carries its real original-currency tag.
             meta.currentPet=p.id;saveGuest();
             for(const [kind,amount] of [['deposit',10000],['expense',1000]])await write('fund_transactions',{
-              id:p.id+kind,pet_id:p.id,kind,amount_minor:(i+1)*amount,note:'帳本 '+p.id,occurred_on:date
+              id:p.id+kind,pet_id:p.id,kind,amount_minor:(i+1)*amount,note:'帳本 '+p.id,occurred_on:i>=6?'2025-04-30':date  // R45 (Verso 12/14, board 1488): memorial pets' ledger rows predate the passing date; later spending stays a memorial record outside the fund
             });
             meta.state.diary_entries.push({id:p.id+'diary',pet_id:p.id,note:'日記 '+p.id,occurred_on:date});
             meta.state.health_records.push({id:p.id+'health',pet_id:p.id,kind:'visit',note:'健康 '+p.id,occurred_on:date});
@@ -87,14 +87,15 @@ def run_fund_savings_cases(pw, root):
         expect(savings.locator(':scope > .stat')).to_contain_text('56%')
         summary = page.locator('[data-fund-summary]')
         expect(summary).to_contain_text('各毛孩本月支出（同幣別）')
-        expect(summary.locator('.fs-total strong')).to_have_text('NT$250')
-        expect(page.locator('[data-fund-week] [data-fw-totals] [data-fw-total=expense] dd')).to_have_text('−NT$250')
+        # R45: memorial pets 7-8 spent before the passing date, so this month's spending is pets 1-4 only.
+        expect(summary.locator('.fs-total strong')).to_have_text('NT$100')
+        expect(page.locator('[data-fund-week] [data-fw-totals] [data-fw-total=expense] dd')).to_have_text('−NT$100')
         savings.locator('[data-fund-contributors] summary').click()
         expect(savings.locator('[data-fund-contributors] .stat')).to_have_count(6)
         expect(savings.locator('[data-fund-contributors]')).to_contain_text('毛孩 7')
         bars = page.locator('[data-fs-pets] .fs-track i').evaluate_all(
             'bars=>bars.map(bar=>bar.getBoundingClientRect().width/bar.parentElement.getBoundingClientRect().width)')
-        assert len(bars) == 6 and max(bars) < 1 and max(bars) > min(bars), bars
+        assert len(bars) == 4 and max(bars) < 1  # R45: pets 1-4 spent this month and max(bars) > min(bars), bars
 
         switch_pet(4)
         expect(savings.locator('.figure')).to_have_text('US$1,800.00')
@@ -231,6 +232,12 @@ def run_fund_savings_cases(pw, root):
             assert page.evaluate('meta.state.fund_transactions.length') == count
             form.locator('button.button.wide:not([type=button])').click()
             expect(form).to_have_count(0)
+            if i >= 6:
+                # R45 (Verso 12/14, board 1488): spending after the passing date is a memorial record and does not count in the fund.
+                mem = page.evaluate("(meta.state.memorial_records||[]).at(-1)")
+                assert page.evaluate('meta.state.fund_transactions.length') == count and page.evaluate('fundSavings().balance') == balance
+                assert (mem['pet_id'], mem['source_table'], mem['payload']['amount_minor'], mem['payload']['kind']) == (f'savings-{i}', 'fund_transactions', amount_minor, 'expense')
+                continue
             saved = page.evaluate('meta.state.fund_transactions.at(-1)')
             assert (saved['pet_id'], saved['amount_minor'], saved['kind']) == (f'savings-{i}', amount_minor, 'expense')
             after_saved = balance-amount_minor
