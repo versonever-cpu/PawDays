@@ -246,7 +246,12 @@ const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'pawdays-v2-guest';
 const BUCKET = 'pawdays-private';
 const CORE_TABLES = ['pets','diary_entries','health_records','medications','medication_logs','fund_transactions','walk_sessions','media_assets'];
-const TABLES = [...CORE_TABLES,'health_observations','care_routines'];
+const TABLES = [...CORE_TABLES,'health_observations','care_routines','memorial_records'];
+/* R45 (decision id79, Verso 12/14): for a rainbow pet, anything recorded with a date after the passing day is kept as a
+   memorial record instead of a health, fund, activity, diary or medication record. Local and cloud; the cloud needs the
+   prepared memorial_records table (supabase/patches/r45-memorial-records-PREPARED-ONLY.sql) and fails closed without it. */
+const MEMORIAL_SOURCES={diary_entries:'occurred_on',health_records:'occurred_on',medications:null,medication_logs:'dose_on',fund_transactions:'occurred_on',walk_sessions:'started_at',health_observations:'occurred_on'};
+const MEMORIAL_LABELS={diary_entries:['日記','Diary'],health_records:['健康紀錄','Health record'],medications:['用藥','Medication'],medication_logs:['用藥紀錄','Dose'],fund_transactions:['基金','Fund'],walk_sessions:['活動','Activity'],health_observations:['日常觀察','Observation']};
 const fresh = () => Object.fromEntries(TABLES.map(t=>[t,[]]));
 const uuid = () => crypto.randomUUID?.() || `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const localDate = (d = new Date()) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -1825,6 +1830,7 @@ function parseObservationForm(form,c){
 }
 async function writeObservation(c,values,operation='insert'){
  if(!observationContextAlive(c)||!observationsReady())throw Error('帳號或毛孩已切換，請重新開啟記錄');
+ if(operation==='insert'){const day=memorialTarget('health_observations',{...values,pet_id:c.petId});if(day)return memorialInsert('health_observations',{...values,pet_id:c.petId},day)}
  if(meta.busy||meta.exporting||meta.restoring)throw Error('正在處理其他紀錄，請稍後重試');
  if(meta.mode==='cloud'&&(meta.cloudStatus!=='ready'||navigator.onLine===false))throw Error('請連線並重新讀取雲端後重試；這次尚未確認保存');
  const changesWithdrawal=Object.hasOwn(values,'withdrawn_at');
@@ -3094,9 +3100,9 @@ function listLimit(key){const page=PAGE_SIZES[key]||LIST_PAGE,k=key+':'+(current
 function galleryAssets(){return owned('media_assets').sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))||String(a.id).localeCompare(String(b.id)))}
 function galleryVisible(){return galleryAssets().slice(0,listLimit('gallery'))}
 function pagedList(key,items,renderItem){const limit=listLimit(key),shown=items.slice(0,limit).map(renderItem).join(''),rest=items.length-limit;return shown+(rest>0?'<button type="button" class="button outline wide list-more" data-action="listMore" data-id="'+esc(key)+'">顯示更多（還有 '+rest+' 筆）</button>':'')}
-function diary(){if(!currentPet())return home();const items=owned('diary_entries').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));return heading('回憶日記','每天都有值得留下的一個瞬間。')+memoryNavigation('diary')+`<button class="button wide" data-action="addDiary">＋ 記錄今天的故事</button>`+'<button type="button" class="button outline wide" data-action="recordSearch">⌕ 搜尋所有紀錄</button>'+anniversaries()+section('回憶時間軸')+(items.length?pagedList('diary',items,d=>row(moodIcon[d.mood]||'🐾',d.note,d.occurred_on+recorderSuffix(d),editButton('editDiary',d.id))):empty('還沒有日記。<br>從今天的第一個小故事開始，也可以補登過去的日子。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addDiary">＋ 寫第一篇日記</button>'))}
+function diary(){if(!currentPet())return home();const items=owned('diary_entries').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));return heading('回憶日記','每天都有值得留下的一個瞬間。')+memoryNavigation('diary')+`<button class="button wide" data-action="addDiary">＋ 記錄今天的故事</button>`+'<button type="button" class="button outline wide" data-action="recordSearch">⌕ 搜尋所有紀錄</button>'+anniversaries()+memorialRecordsSection()+section('回憶時間軸')+(items.length?pagedList('diary',items,d=>row(moodIcon[d.mood]||'🐾',d.note,d.occurred_on+recorderSuffix(d),editButton('editDiary',d.id))):empty('還沒有日記。<br>從今天的第一個小故事開始，也可以補登過去的日子。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addDiary">＋ 寫第一篇日記</button>'))}
 function health(){if(!currentPet())return home();const rs=owned('health_records').sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));const ms=owned('medications').slice().sort((a,b)=>medicationPriority(a)-medicationPriority(b)||String(a.id).localeCompare(String(b.id)));const logs=owned('medication_logs');const today=localDate();const visits=upcomingVisits();
-return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(isMemorialPet(currentPet())?'<div class="card-note" role="status" data-memorial-health>🌈 紀念模式：紀錄都保留，也可以補記；新的照護提醒不再加入行事曆。仍在進行的用藥可按「結束療程」。</div>':'')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div><button class="button outline wide" data-action="petDocuments">📁 毛孩文件${meta.mode==='guest'&&petDocs(currentPet().id).length?'（'+petDocs(currentPet().id).length+'）':''}</button><div class="two-buttons"><button class="button outline" data-action="visitOverview">💉 疫苗與回診</button><button class="button outline" data-action="weeklyReview">📊 本週回顧</button></div>${section('用藥與提醒')}`+
+return heading('健康檔案','把就醫、體重、疫苗和醫囑整理在一起。')+(isMemorialPet(currentPet())?'<div class="card-note" role="status" data-memorial-health>🌈 紀念模式：紀錄都保留，也可以補記；新的照護提醒不再加入行事曆。仍在進行的用藥可按「結束療程」。</div>'+memorialRecordsSection():'')+(visits.length?visits.slice(0,2).map(visitCard).join(''):'')+`<div class="two-buttons"><button class="button" data-action="addHealth">＋ 健康紀錄</button><button class="button secondary" data-action="addMedication">＋ 用藥</button></div><div class="two-buttons"><button class="button outline" data-action="vetSummary">🩺 看診準備包</button><button class="button outline" data-action="careHandoff">📋 照護交接卡</button></div><button class="button outline wide" data-action="petDocuments">📁 毛孩文件${meta.mode==='guest'&&petDocs(currentPet().id).length?'（'+petDocs(currentPet().id).length+'）':''}</button><div class="two-buttons"><button class="button outline" data-action="visitOverview">💉 疫苗與回診</button><button class="button outline" data-action="weeklyReview">📊 本週回顧</button></div>${section('用藥與提醒')}`+
 (ms.length?ms.map(m=>`<div class="entry medicate${m.active?'':' inactive'}"><div class="entry-emoji">💊</div><div class="entry-text"><strong>${esc(m.name)}${m.dose?` <span class="dose">${esc(m.dose)}</span>`:''}</strong><small>${m.active?esc(medScheduleText(m)):'✔ 療程已結束'}${m.instructions?' · '+esc(m.instructions):''}</small><button type="button" class="mini-link dose-history-link" data-action="medDoseHistory" data-id="${esc(m.id)}">用藥紀錄明細</button></div>${editButton('editMedication',m.id)}${m.active?medicationActions(m,today):''}</div>`).join(''):empty('尚未建立用藥。<br>依獸醫處方新增後，可每天打卡並加入 iPhone 行事曆提醒。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addMedication">＋ 新增用藥</button>'))+
 `<p class="caption">提醒由 iPhone 行事曆發出；打卡按鈕只用來保存紀錄，PawDays 不提供任何藥物／劑量建議。</p>`+careRoutineSection()+observationToday()+observationHistory()+quickUndoNotice()+weightTrend()+section('醫療時間軸')+(rs.length?pagedList('health',rs,r=>row(r.kind==='weight'?'⚖️':'🩺',`${labelKind[r.kind]||'其他'} · ${r.note}`,r.occurred_on+(r.weight_kg?` · ${weightLabel(r.weight_kg)}`:'')+(r.clinic_name?` · ${r.clinic_name}`:'')+recorderSuffix(r),editButton('editHealth',r.id))):empty('還沒有健康紀錄。<br>就醫、疫苗、檢查和體重都能記在這裡，之後會排成時間軸並帶入看診準備包。<br><button type="button" class="button secondary" data-action="emptyAdd" data-id="addHealth">＋ 新增第一筆健康紀錄</button>'))}
 /* Expense categories ride in a controlled first note line ("分類：醫療") so no schema change is needed. */
@@ -4517,7 +4523,7 @@ function enterCloudUser(user){
  // Never display guest data or a previous account's private records while cloud data loads.
  for(const url of Object.values(meta.photoUrls))if(url?.startsWith('blob:'))URL.revokeObjectURL(url);
  meta.state=fresh();meta.currentPet=null;meta.photoUrls={};meta.sharing=null;meta.inviteLink=null;
- meta.memoryDate=null;meta.memoryMonth=null;meta.quickWeightUndo=null;meta.observationUndo=null;meta.observationSchema=null;meta.observationWithdrawalSchema=false;meta.profileSchema=false;meta.observationKindFilter=null;meta.observationLimit=20;meta.activeWalk=null;meta.walkSeconds=0;meta.walkScope=null;meta.walkSaveAttempt=null;meta.tab='home';meta.schemaV25=null;meta.frequencySchema=null;meta.obsPhotoSchema=null;meta.activityType=null;meta.avatarSeq++;meta.avatarLinksExpiresAt=0;
+ meta.memoryDate=null;meta.memoryMonth=null;meta.quickWeightUndo=null;meta.observationUndo=null;meta.observationSchema=null;meta.observationWithdrawalSchema=false;meta.memorialSchema=null;meta.profileSchema=false;meta.observationKindFilter=null;meta.observationLimit=20;meta.activeWalk=null;meta.walkSeconds=0;meta.walkScope=null;meta.walkSaveAttempt=null;meta.tab='home';meta.schemaV25=null;meta.frequencySchema=null;meta.obsPhotoSchema=null;meta.activityType=null;meta.avatarSeq++;meta.avatarLinksExpiresAt=0;
  meta.mode='cloud';meta.user=user;meta.cloudStatus='loading';meta.cloudError='';
  render();return true;
 }
@@ -4527,7 +4533,7 @@ function returnToGuest(){
  close();meta.cloudReadSeq++;meta.photoReadSeq++;meta.photoLinksExpiresAt=0;
  for(const url of Object.values(meta.photoUrls))if(url?.startsWith('blob:'))URL.revokeObjectURL(url);
  meta.state=fresh();meta.currentPet=null;meta.photoUrls={};meta.sharing=null;meta.inviteLink=null;
- meta.memoryDate=null;meta.memoryMonth=null;meta.quickWeightUndo=null;meta.observationUndo=null;meta.observationSchema=null;meta.observationWithdrawalSchema=false;meta.profileSchema=false;meta.observationKindFilter=null;meta.observationLimit=20;meta.activeWalk=null;meta.walkSeconds=0;meta.walkScope=null;meta.walkSaveAttempt=null;meta.tab='home';meta.schemaV25=null;meta.frequencySchema=null;meta.obsPhotoSchema=null;meta.activityType=null;meta.avatarSeq++;meta.avatarLinksExpiresAt=0;
+ meta.memoryDate=null;meta.memoryMonth=null;meta.quickWeightUndo=null;meta.observationUndo=null;meta.observationSchema=null;meta.observationWithdrawalSchema=false;meta.memorialSchema=null;meta.profileSchema=false;meta.observationKindFilter=null;meta.observationLimit=20;meta.activeWalk=null;meta.walkSeconds=0;meta.walkScope=null;meta.walkSaveAttempt=null;meta.tab='home';meta.schemaV25=null;meta.frequencySchema=null;meta.obsPhotoSchema=null;meta.activityType=null;meta.avatarSeq++;meta.avatarLinksExpiresAt=0;
  meta.mode='guest';meta.user=null;meta.cloudStatus='idle';meta.cloudError='';
  loadGuest();render();loadLocalAvatars();
 }
@@ -4593,6 +4599,12 @@ async function readBackupSnapshot(client,ownerId){
   const rows=d.tables[t]??[];
   if(!Array.isArray(rows)||rows.length>10000||rows.some(row=>!row||typeof row!=='object'||typeof row.id!=='string'||row.owner_id!==ownerId))throw Error('雲端備份快照資料不正確，已停止備份');
   tables[t]=rows.map(row=>({...row}));
+ }
+ if(d.tables.memorial_records===undefined&&meta.memorialSchema===true){
+  // The prepared R45 table is read beside the snapshot until the snapshot function lists it.
+  const m=await client.from('memorial_records').select('*').order('id',{ascending:true}).range(0,9999);
+  if(m.error||(m.data||[]).length>=10000)throw Error(uiCopy('紀念紀錄未能讀取，已停止備份','Memorial records could not be read; backup stopped'));
+  tables.memorial_records=(m.data||[]).filter(row=>row.owner_id===ownerId).map(row=>validateMemorialRecord({...row}));
  }
  const petIds=new Set(tables.pets.map(p=>p.id));
  return {tables,archive:{status:d.archive.status,rows:d.archive.rows.map(row=>validateArchiveRow(row,petIds))},takenAt:d.taken_at};
@@ -4792,6 +4804,9 @@ async function loadCloud(){
   const routines=await readRoutineCloud(c,meta.routineSchema===true||(meta.state.care_routines||[]).length>0);
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
   data.care_routines=routines.rows;
+  const memorial=await readMemorialCloud(c,meta.memorialSchema===true||(meta.state.memorial_records||[]).length>0);
+  if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
+  data.memorial_records=memorial.rows;
   const sharing=await readSharingCloud(c);
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
   let profileSchema=false;try{profileSchema=!(await c.from('pets').select('profile_details').limit(1)).error}catch{}
@@ -4799,7 +4814,7 @@ async function loadCloud(){
   const schemaV25=await probeSchemaV25(c);const frequencyChecks=await Promise.all([c.from('medications').select('dose_pattern').limit(1),c.from('care_routines').select('repeat_times,completion_log').limit(1)]);const frequencySchema=frequencyChecks.every(r=>!r.error);
   if(frequencyChecks.some(r=>r.error&&!['42703','PGRST204','42P01','PGRST205'].includes(r.error.code))||!frequencySchema&&(data.medications.some(m=>m.dose_pattern)||data.care_routines.some(r=>Number(r.repeat_times||1)>1||r.completion_log)))throw Error('週期欄位未能完整讀取，請重新同步後再試');
   if(meta.mode!=='cloud'||meta.user?.id!==requestUserId||meta.cloudReadSeq!==requestSeq)return;
-  meta.frequencySchema=frequencySchema;meta.profileSchema=profileSchema;meta.obsPhotoSchema=obsPhotoSchema;meta.schemaV25=schemaV25;meta.observationSchema=observations.available;meta.observationWithdrawalSchema=observations.withdrawalAvailable===true;meta.routineSchema=routines.available;meta.avatarLinksExpiresAt=0;
+  meta.frequencySchema=frequencySchema;meta.profileSchema=profileSchema;meta.obsPhotoSchema=obsPhotoSchema;meta.schemaV25=schemaV25;meta.observationSchema=observations.available;meta.observationWithdrawalSchema=observations.withdrawalAvailable===true;meta.routineSchema=routines.available;meta.memorialSchema=memorial.available;meta.avatarLinksExpiresAt=0;
   meta.sharing=sharing;meta.state=data;chooseValidPet();meta.photoUrls={};meta.photoLinksExpiresAt=0;meta.photoReadSeq++;meta.cloudStatus='ready';meta.cloudStale=false;render();
   if(pendingJoinCode()&&!meta.modal)familyJoinSheet();
   if(meta.tab==='gallery')await refreshGalleryPhotos();
@@ -4807,11 +4822,39 @@ async function loadCloud(){
   pushSchedule();retentionAutoRun();
  }catch(e){if(meta.mode==='cloud'&&meta.user?.id===requestUserId&&meta.cloudReadSeq===requestSeq){meta.cloudStatus='error';meta.cloudError=e.message||'雲端錯誤';render();throw e}}
 }
+function memorialCutoff(petId){const d=meta.state.pets.find(x=>x.id===petId)?.profile_details?.stopped_on;return /^\d{4}-\d{2}-\d{2}$/.test(d||'')?d:null}
+function memorialRecordDate(table,v){const k=MEMORIAL_SOURCES[table];if(k===null)return localDate();if(table==='health_observations'&&!v?.occurred_on&&v?.occurred_at){const t=new Date(v.occurred_at);return Number.isFinite(t.getTime())?localDate(t):''}const raw=String(v?.[k]||'');if(!raw)return '';if(k==='started_at'){const t=new Date(raw);return Number.isFinite(t.getTime())?localDate(t):''}return raw.slice(0,10)}
+function memorialTarget(table,v){if(!Object.hasOwn(MEMORIAL_SOURCES,table)||!v?.pet_id)return null;const cut=memorialCutoff(v.pet_id);if(!cut)return null;const day=memorialRecordDate(table,v);return /^\d{4}-\d{2}-\d{2}$/.test(day)&&day>cut?day:null}
+function memorialSavedText(){return uiCopy('離世日之後的紀錄已另存為紀念紀錄，不會列入健康紀錄','Saved as a memorial record (after the passing date); it is not added to health records')}
+function validateMemorialRecord(r){
+ if(!r||typeof r!=='object'||!Object.hasOwn(MEMORIAL_SOURCES,r.source_table)||typeof r.occurred_on!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.occurred_on)||!r.payload||typeof r.payload!=='object'||Array.isArray(r.payload)||JSON.stringify(r.payload).length>20000)throw Error(uiCopy('紀念紀錄格式不正確','A memorial record is not valid'));
+ return r}
+async function memorialInsert(table,values,day){
+ if(meta.mode==='cloud'&&meta.memorialSchema!==true)throw Error(uiCopy('雲端資料庫還沒啟用紀念紀錄；離世日之後的這筆紀錄沒有保存，也沒有寫進健康紀錄','Memorial records are not enabled in the cloud database yet; this entry after the passing date was not saved anywhere'));
+ const {id,owner_id,pet_id,created_at,updated_at,revision,...payload}=values;
+ const saved=await write('memorial_records',validateMemorialRecord({pet_id,source_table:table,occurred_on:day,payload}),'insert');
+ meta.memorialSaved=true;return saved&&typeof saved==='object'?{...saved,_memorial:true}:saved}
+async function readMemorialCloud(client,required=false){
+ const result=await client.from('memorial_records').select('*').order('id',{ascending:true}).range(0,4999);
+ // Only a positively missing table means "not installed"; other errors block sync instead of hiding data.
+ if(result.error){if(!required&&['42P01','PGRST205'].includes(result.error.code))return {available:false,rows:[]};throw Error(uiCopy('紀念紀錄讀取失敗，請重新讀取雲端','Memorial records could not be read; please sync again'))}
+ const rows=result.data||[];if(rows.length>=5000)throw Error('紀念紀錄超出安全讀取上限');rows.forEach(validateMemorialRecord);return {available:true,rows};
+}
+function memorialSummary(r){const p=r.payload||{};const min=Number(p.duration_seconds)>0?Math.max(1,Math.round(p.duration_seconds/60))+uiCopy(' 分鐘',' min'):'';
+ return [p.weight_kg!=null&&p.weight_kg!==''?p.weight_kg+' kg':'',p.name,p.note||p.memo||p.note_text||p.instructions,min].filter(x=>typeof x==='string'&&x.trim()).join(' · ').slice(0,160)||uiCopy(...MEMORIAL_LABELS[r.source_table])}
+function memorialRecordsSection(){
+ const p=currentPet();if(!p||!isMemorialPet(p))return '';
+ const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===p.id).sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
+ return '<section data-memorial-records>'+section(uiCopy('🌈 紀念紀錄（'+rows.length+' 筆）','🌈 Memorial records ('+rows.length+')'))+'<p class="smallprint">'+esc(uiCopy('離世日（'+p.profile_details.stopped_on+'）之後記下的內容放在這裡，不列入健康紀錄、統計和提醒。','Anything recorded after the passing date ('+p.profile_details.stopped_on+') is kept here, outside health records, totals and reminders.'))+'</p>'+
+  (rows.length?rows.map(r=>'<div class="entry" data-memorial-id="'+esc(r.id)+'"><div class="entry-text"><strong>'+esc(uiCopy(...MEMORIAL_LABELS[r.source_table])+' · '+r.occurred_on)+'</strong><small>'+esc(memorialSummary(r))+'</small></div><button type="button" class="mini-button" data-action="memorialDelete" data-id="'+esc(r.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div>').join(''):'<p class="smallprint" data-memorial-empty>'+esc(uiCopy('還沒有紀念紀錄。','No memorial records yet.'))+'</p>')+'</section>'}
 async function write(table,values,mode='insert',matchId){
  if(!TABLES.includes(table)||!['insert','update','delete'].includes(mode))throw Error('資料操作類型不正確');
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error('雲端尚未讀取成功，請先重新讀取紀錄');
  if(meta.mode==='cloud'&&navigator.onLine===false)throw Error('裝置目前離線，雲端資料尚未儲存，請連線後再試');
  if(meta.busy||meta.restoring||meta.exporting)throw Error('目前有其他資料操作進行中，請稍後再試');
+ if(mode==='insert'&&table!=='memorial_records'){const day=memorialTarget(table,values);if(day)return memorialInsert(table,values,day)}
+ if(mode==='update'&&Object.hasOwn(MEMORIAL_SOURCES,table)){const row=meta.state[table]?.find(x=>x.id===matchId);if(row&&!memorialTarget(table,row)&&memorialTarget(table,{...row,...values}))throw Error(uiCopy('這個日期在離世日之後；請改用新增，紀錄會另存為紀念紀錄','This date is after the passing date; add it as a new entry so it is kept as a memorial record'))}
+ if(mode==='delete'&&table!=='memorial_records'&&!meta.state[table]?.some(x=>x.id===matchId)&&meta.state.memorial_records?.some(x=>x.id===matchId))return write('memorial_records',null,'delete',matchId);
  meta.busy=true;
  const startMode=meta.mode,startUser=meta.user?.id;
  try{
@@ -4845,7 +4888,7 @@ async function write(table,values,mode='insert',matchId){
  }finally{meta.busy=false}
 }
 async function afterWrite(success='已保存',taskSheet=null,scope=null,successTone='success'){
- const finish=(message,tone=successTone)=>{if(scope&&JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;if(taskSheetIsCurrent(taskSheet))refreshTodayTasksModal();else if(!taskSheet)close();toast(message,tone)};
+ const finish=(message,tone=successTone)=>{if(meta.memorialSaved){meta.memorialSaved=false;message=memorialSavedText();tone='success'}if(scope&&JSON.stringify(scope)!==JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id]))return;if(taskSheetIsCurrent(taskSheet))refreshTodayTasksModal();else if(!taskSheet)close();toast(message,tone)};
  if(meta.mode==='cloud'){try{await loadCloud()}catch(e){finish('已寫入雲端，但畫面重新讀取失敗；請勿重複新增，稍後重新同步','warning');return}}else render();finish(success);
 }
 /* Remove where a JPEG was taken before it is stored: wipe the EXIF GPS block in place (same length, so orientation and the
@@ -5473,7 +5516,7 @@ function inspectGuestArchive(files){
  const data=fresh(),ids=new Set();
  let total=0;
  for(const table of TABLES){
-  const rows=manifest.tables[table]===undefined&&(table==='health_observations'&&manifest.version===1||table==='care_routines'&&manifest.version<3)?[]:manifest.tables[table];
+  const rows=manifest.tables[table]===undefined&&(table==='health_observations'&&manifest.version===1||table==='care_routines'&&manifest.version<3||table==='memorial_records')?[]:manifest.tables[table];
   if(!Array.isArray(rows)||rows.length>5000)throw Error(table+' 紀錄數量或格式不正確');
   if(table==='pets'&&rows.length>2)throw Error('目前最多支援兩隻毛孩');
   total+=rows.length;
@@ -5502,6 +5545,7 @@ function inspectGuestArchive(files){
   }
  }
  for(const r of data.care_routines){validateRoutine(r);if(r.owner_id!=null)throw Error('例行照護格式不正確')}
+ for(const r of data.memorial_records)validateMemorialRecord(r);
  for(const r of data.health_observations){validateObservation(r);if(r.recorded_by!=null)throw Error('本機觀察不可夾帶雲端記錄者');}
  for(const key of Object.keys(manifest.tables))if(!TABLES.includes(key))throw Error('備份含此版本不支援的資料表，請先更新 App');
  // Validate V2.5 additions before committing any restored records or photo bytes.
@@ -5904,11 +5948,12 @@ if(type==='observation'||type==='observationDelete'){
  const photoPlan=withdrawing?null:observationPhotoPlan(form,c);
  const row=await writeObservation(c,values,operation);
  if(!observationContextAlive(c))return;
- const photoWarn=photoPlan?await applyObservationPhotos(c,row,photoPlan):'';
+ const photoWarn=row?._memorial?(photoPlan?uiCopy('；紀念紀錄暫不保存照片','; photos are not kept with memorial records yet'):''):photoPlan?await applyObservationPhotos(c,row,photoPlan):'';
  if(!observationContextAlive(c))return;
- if(operation==='insert')meta.observationUndo={...c,original:{...row}};
+ if(operation==='insert'&&!row?._memorial)meta.observationUndo={...c,original:{...row}};
  else if(meta.observationUndo?.id===c.id)meta.observationUndo=null;
- await afterObservationWrite(c,form,(withdrawing?uiCopy('已撤回。可到「健康 → 觀察歷史 → 已撤回的觀察」還原。','Observation withdrawn. Restore it from Health → Observation history → Withdrawn observations.'):operation==='update'?'觀察已更新':'觀察已記錄，可復原這筆觀察')+photoWarn);return;
+ if(row?._memorial)meta.memorialSaved=false;
+ await afterObservationWrite(c,form,(row?._memorial?memorialSavedText():withdrawing?uiCopy('已撤回。可到「健康 → 觀察歷史 → 已撤回的觀察」還原。','Observation withdrawn. Restore it from Health → Observation history → Withdrawn observations.'):operation==='update'?'觀察已更新':'觀察已記錄，可復原這筆觀察')+photoWarn);return;
 }
 if(type==='avatarUpload'){
  const pet=meta.state.pets.find(x=>x.id===v.petId);if(!pet||pet.id!==p?.id)throw Error('找不到目前毛孩');
@@ -5974,7 +6019,7 @@ if(type==='diaryEdit'||type==='healthEdit'){
   const file=form.querySelector('[name=photo]')?.files?.[0];
   if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))throw Error('照片需為 JPG、PNG 或 WebP 且小於 5 MB');
   await write(table,update,'update',row.id);
-  let warn='';if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存，可重新開啟這篇日記再加入：'+(e?.message||'裝置拒絕保存此圖片')}
+  let warn='';if(file&&row?._memorial)warn=uiCopy('；紀念紀錄暫不保存照片','; photos are not kept with memorial records yet');else if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存，可重新開啟這篇日記再加入：'+(e?.message||'裝置拒絕保存此圖片')}
   await afterWrite('日記已更新'+warn);return;
  }else{
   const kg=clean('weight_kg')?parseWeight(clean('weight_kg')):null;
@@ -6168,7 +6213,7 @@ if(type==='verifyEmailOtp'){
  return;
 }
 if(!p)throw Error('請先建立毛孩檔案');
-if(type==='diary'){if(!clean('note'))v.note=defaultNote(form.querySelector('[name=photo]')?.files?.[0]?'📷 照片回憶':({happy:'今天很開心',calm:'平靜的一天',playful:'活力滿滿的一天',tired:'有點累的一天',other:'今天的小日子'})[v.mood]||'今天的小日子');if(!validRecordDate(v.occurred_on)||!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫有效的日記日期、心情和內容');const file=form.querySelector('[name=photo]').files[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))throw Error('照片需為 JPG、PNG 或 WebP 且小於 5 MB');const row=await write('diary_entries',inject({pet_id:p.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));if(!row)return;let warn='';if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存：'+(e?.message||'裝置拒絕保存此圖片，請確認手機儲存空間')}await afterWrite('日記已儲存'+warn);return}
+if(type==='diary'){if(!clean('note'))v.note=defaultNote(form.querySelector('[name=photo]')?.files?.[0]?'📷 照片回憶':({happy:'今天很開心',calm:'平靜的一天',playful:'活力滿滿的一天',tired:'有點累的一天',other:'今天的小日子'})[v.mood]||'今天的小日子');if(!validRecordDate(v.occurred_on)||!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫有效的日記日期、心情和內容');const file=form.querySelector('[name=photo]').files[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))throw Error('照片需為 JPG、PNG 或 WebP 且小於 5 MB');const row=await write('diary_entries',inject({pet_id:p.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));if(!row)return;let warn='';if(file&&row?._memorial)warn=uiCopy('；紀念紀錄暫不保存照片','; photos are not kept with memorial records yet');else if(file)try{await savePhoto(file,row.id,p.id)}catch(e){warn='；照片未成功保存：'+(e?.message||'裝置拒絕保存此圖片，請確認手機儲存空間')}await afterWrite('日記已儲存'+warn);return}
 if(type==='health'){if(!clean('note'))v.note=defaultNote(labelKind[v.kind]||'健康紀錄');if(!validRecordDate(v.occurred_on)||!['visit','weight','vaccine','test','other'].includes(v.kind)||!clean('note')||clean('note').length>5000)throw Error('健康紀錄日期、類型或說明不正確');const w=clean('weight_kg')?parseWeight(clean('weight_kg')):null;if(v.kind==='weight'&&w===null)throw Error('體重紀錄需要填寫體重');if(w!==null)confirmWeightDifference(form,w,v.occurred_on);await write('health_records',inject({pet_id:p.id,kind:v.kind,occurred_on:v.occurred_on,note:clean('note'),weight_kg:w,...parseVisit(v)}));await afterWrite(v.kind==='weight'?'體重已保存':'健康紀錄已保存');return}
 if(type==='medication'){const med=parseMedForm(v,form);const row=await write('medications',inject({pet_id:p.id,...med,active:true}));if(!row)return;await afterMedicationWrite(row.id,saveCalendar,saveOrigin);return}
 if(type==='fundCategoryAdd'||type==='fundCategoryRename'){
@@ -6357,6 +6402,11 @@ if(action==='observationPhotoDetach'){
  if(!observationContextAlive(c)||!observationPhotos(c.original).some(m=>m.id===id))throw Error('找不到這張觀察照片，請重新開啟');
  form._obsDetach.add(id);form.querySelector('[data-obs-photo="'+CSS.escape(id)+'"]')?.remove();
  const n=form.querySelector('[data-obs-photo-count]');if(n)n.textContent='儲存後移出 '+form._obsDetach.size+' 張（照片仍留在相簿）';return;
+}
+if(action==='memorialDelete'){
+ const r=(meta.state.memorial_records||[]).find(x=>x.id===id&&x.pet_id===currentPet()?.id);if(!r)throw Error(uiCopy('找不到這筆紀念紀錄','This memorial record was not found'));
+ if(!confirm(uiCopy('刪除這筆紀念紀錄？刪除後無法復原。','Delete this memorial record? This cannot be undone.')))return;
+ await write('memorial_records',null,'delete',r.id);await afterWrite(uiCopy('已刪除紀念紀錄','Memorial record deleted'));return;
 }
 if(action==='observationDelete'){
  if(meta.mode==='cloud'&&meta.observationWithdrawalSchema!==true)throw Error(observationWithdrawalUnavailable());
