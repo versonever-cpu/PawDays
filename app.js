@@ -4878,15 +4878,18 @@ function memorialMovedId(id){const s=String(id||'');return /^[0-9a-f]{8}-[0-9a-f
 function memorialSameValue(a,b){
  if(a==null||a==='')return b==null||b==='';if(b==null||b==='')return false;
  if(typeof a==='object'||typeof b==='object')return JSON.stringify(a)===JSON.stringify(b);
- if(typeof a==='number'||typeof b==='number')return Number(a)===Number(b);
+ if(typeof a==='boolean'||typeof b==='boolean')return a===b;
+ if(typeof a==='number'||typeof b==='number'){const na=Number(a),nb=Number(b);return Number.isFinite(na)&&na===nb}
  const sa=String(a),sb=String(b);if(sa===sb)return true;
  // timestamps can come back from Postgres in another offset format
  if(/^\d{4}-\d{2}-\d{2}T/.test(sa)&&/^\d{4}-\d{2}-\d{2}T/.test(sb)){const ta=Date.parse(sa),tb=Date.parse(sb);return Number.isFinite(ta)&&ta===tb}
  return false}
 function memorialMovedMatches(row,r,petId){
  if(!row||row.id!==memorialMovedId(r.id)||row.pet_id!==petId)return false;
- // Fields an older cloud schema does not store are left out of the comparison (cloudSafe drops them on write).
- return Object.entries(r.payload||{}).every(([k,v])=>MEMORIAL_META_KEYS.has(k)||(!Object.hasOwn(row,k)&&meta.mode==='cloud')||memorialSameValue(v,row[k]))}
+ // A field may be absent only when cloudSafe itself drops it for an older cloud schema. Any other absent, null or
+ // different value (amount_minor included; a missing value is never read as 0) keeps the memorial copy.
+ const payload=r.payload||{};let kept=payload;try{kept=cloudSafe(r.source_table,payload)}catch{}
+ return Object.entries(payload).every(([k,v])=>MEMORIAL_META_KEYS.has(k)||(Object.hasOwn(row,k)?memorialSameValue(v,row[k]):meta.mode==='cloud'&&!Object.hasOwn(kept,k)))}
 async function memorialFindMoved(r,petId){
  const mid=memorialMovedId(r.id),local=meta.state[r.source_table]?.find(x=>x.id===mid);if(local)return local;
  if(meta.mode!=='cloud')return null;

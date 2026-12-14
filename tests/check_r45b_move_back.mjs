@@ -9,7 +9,7 @@ const body=keys+'\n'+['memorialMovedId','memorialSameValue','memorialMovedMatche
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:(fail++,console.log('FAIL',m))};
 const MEM={id:'aaaaaaaa-bbbb-4ccc-9ddd-eeeeeeeeeeee',pet_id:'pa',source_table:'fund_transactions',occurred_on:'2026-10-07',payload:{kind:'expense',amount_minor:7000,note:'假中斷',occurred_on:'2026-10-07'}};
 const WALK={id:'local-17-abc',pet_id:'pa',source_table:'walk_sessions',occurred_on:'2026-10-08',payload:{started_at:'2026-10-08T09:00:00+08:00',ended_at:'2026-10-08T09:20:00+08:00',duration_seconds:1200}};
-function run({mode='guest',rows=[MEM],state={},insert,remote=null,deleteFails=false}){
+function run({mode='guest',rows=[MEM],state={},insert,remote=null,deleteFails=false,cloudSafe=(t,v)=>v}){
  const meta={mode,user:mode==='cloud'?{id:'u1'}:null,state:{memorial_records:rows.map(r=>({...r})),fund_transactions:[],walk_sessions:[],...state}};
  const calls=[];
  const write=async(t,v,m,id)=>{calls.push([t,m,id]);
@@ -17,7 +17,7 @@ function run({mode='guest',rows=[MEM],state={},insert,remote=null,deleteFails=fa
   if(m==='insert'){if(insert)return insert(t,v,meta);const row={...v,created_at:'2026-12-15T00:00:00Z'};meta.state[t].push(row);return row}};
  const getClient=async()=>({from:t=>{const q={eq:()=>q,select:()=>q,maybeSingle:async()=>({data:remote?.(t)??null,error:null})};return q}});
  const memorialTarget=()=>null;
- const fn=new Function('meta','write','getClient','memorialTarget',body)(meta,write,getClient,memorialTarget);
+ const fn=new Function('meta','write','getClient','memorialTarget','cloudSafe',body)(meta,write,getClient,memorialTarget,cloudSafe);
  return fn('pa').then(res=>({res,meta,calls}));
 }
 const movedId=new Function((src.match(/function memorialMovedId[^\n]+/)||['function memorialMovedId(i){return i}'])[0]+';return memorialMovedId')();
@@ -42,4 +42,32 @@ ok(o.res.moved===1&&!o.calls.some(c=>c[1]==='insert')&&fundSum(o.meta)===7000,'r
 o=await run({state:{fund_transactions:[{id:'aaaaaaaa-bbbb-8ccc-9ddd-eeeeeeeeeeee',pet_id:'pa',kind:'expense',amount_minor:1,note:'別的',occurred_on:'2026-10-07'}]}});
 ok(o.res.failed===1&&o.meta.state.memorial_records.length===1&&fundSum(o.meta)===1,'local row with same id but other fields: copy kept, no insert');
 o=await run({deleteFails:true});ok(o.res.failed===1&&o.meta.state.memorial_records.length===1&&fundSum(o.meta)===7000,'removal fails: copy kept, regular written once');
+// Missing-field rule (board 1659/1661/1678): absent, null or different required values keep the copy; absent is not 0.
+const MID='aaaaaaaa-bbbb-8ccc-9ddd-eeeeeeeeeeee',base={id:MID,pet_id:'pa',kind:'expense',note:'假中斷',occurred_on:'2026-10-07'};
+const dels=o=>o.calls.filter(c=>c[0]==='memorial_records'&&c[1]==='delete').length;
+o=await run({mode:'cloud',insert:dup,remote:()=>({...base})});
+ok(o.res.failed===1&&o.meta.state.memorial_records.length===1&&dels(o)===0,'cloud 23505, amount_minor missing on target: copy kept');
+o=await run({mode:'cloud',insert:dup,remote:()=>({...base,amount_minor:null})});
+ok(o.res.failed===1&&o.meta.state.memorial_records.length===1&&dels(o)===0,'cloud 23505, amount_minor null on target: copy kept');
+o=await run({mode:'cloud',insert:dup,remote:()=>({...base,amount_minor:0})});
+ok(o.res.failed===1&&o.meta.state.memorial_records.length===1&&dels(o)===0,'cloud 23505, amount_minor 0 vs 7000: copy kept');
+o=await run({state:{fund_transactions:[{...base}]}});
+ok(o.res.failed===1&&o.meta.state.memorial_records.length===1&&!o.calls.some(c=>c[1]==='insert'),'guest local row without amount_minor: copy kept, no insert');
+const ZERO={...MEM,payload:{...MEM.payload,amount_minor:0}};
+o=await run({mode:'cloud',rows:[ZERO],insert:dup,remote:()=>({...base,amount_minor:0})});
+ok(o.res.moved===1&&dels(o)===1,'explicit 0 on both sides: matches, removed once');
+o=await run({mode:'cloud',rows:[ZERO],insert:dup,remote:()=>({...base})});
+ok(o.res.failed===1&&dels(o)===0,'expected 0, target missing: copy kept (missing is not 0)');
+o=await run({mode:'cloud',rows:[ZERO],insert:dup,remote:()=>({...base,amount_minor:null})});
+ok(o.res.failed===1&&dels(o)===0,'expected 0, target null: copy kept');
+o=await run({mode:'cloud',rows:[ZERO],insert:dup,remote:()=>({...base,amount_minor:false})});
+ok(o.res.failed===1&&dels(o)===0,'expected 0, target false: copy kept (no truthiness merge)');
+o=await run({mode:'cloud',rows:[ZERO],insert:dup,remote:()=>({...base,amount_minor:''})});
+ok(o.res.failed===1&&dels(o)===0,'expected 0, target empty string: copy kept');
+o=await run({mode:'cloud',insert:dup,remote:()=>({...base,amount_minor:7000})});
+ok(o.res.moved===1&&dels(o)===1&&o.meta.state.memorial_records.length===0,'all fields match: removed exactly once');
+o=await run({mode:'cloud',insert:dup,remote:()=>{const x={...base,amount_minor:7000};delete x.note;return x},cloudSafe:(t,v)=>{const x={...v};delete x.note;return x}});
+ok(o.res.moved===1&&dels(o)===1,'older cloud schema drops a field on write: absence of that field alone is accepted');
+o=await run({mode:'cloud',insert:dup,remote:()=>{const x={...base};delete x.note;return x},cloudSafe:(t,v)=>{const x={...v};delete x.note;return x}});
+ok(o.res.failed===1&&dels(o)===0,'older cloud schema: dropped field absent but amount_minor missing: copy kept');
 console.log(`R45b move-back: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);
