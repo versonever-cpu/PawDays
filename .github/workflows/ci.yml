@@ -80,6 +80,7 @@ jobs:
           node tests/test_english_dose_copy.cjs
           node tests/audit_frontend_privacy.cjs
           node tests/check_r45b_rainbow_copy.mjs
+          node tests/check_record_review_withdrawn.cjs
       - name: Verify account deletion plan and Web Push crypto (no network)
         run: |
           node tests/test_delete_account_plan.mjs
