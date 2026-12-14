@@ -4847,16 +4847,16 @@ function memorialRecordsSection(){
  const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===p.id);if(!isMemorialPet(p)&&!rows.length)return '';rows.sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
  return '<section data-memorial-records>'+section(uiCopy('🌈 紀念紀錄（'+rows.length+' 筆）','🌈 Memorial records ('+rows.length+')'))+'<p class="smallprint">'+esc(isMemorialPet(p)?uiCopy('離世日（'+p.profile_details.stopped_on+'）之後記下的內容放在這裡，不列入健康紀錄、統計和提醒。','Anything recorded after the passing date ('+p.profile_details.stopped_on+') is kept here, outside health records, totals and reminders.'):uiCopy('這些紀念紀錄還沒搬回一般紀錄；資料都保留著，可以重新儲存毛孩資料再試一次。','These memorial records have not moved back yet. Nothing was deleted; save the pet profile again to retry.'))+'</p>'+
   (rows.length?rows.map(r=>'<div class="entry" data-memorial-id="'+esc(r.id)+'"><div class="entry-text"><strong>'+esc(uiCopy(...MEMORIAL_LABELS[r.source_table])+' · '+r.occurred_on)+'</strong><small>'+esc(memorialSummary(r))+'</small></div><button type="button" class="mini-button" data-action="memorialDelete" data-id="'+esc(r.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div>').join(''):'<p class="smallprint" data-memorial-empty>'+esc(uiCopy('還沒有紀念紀錄。','No memorial records yet.'))+'</p>')+'</section>'}
-// R45b copy: zh is the product voice; en is a draft (待 Nero 潤稿). Never 要堅強／振作／節哀.
+// R45b copy: zh is the product voice; en is Nero's final wording (board 1594). Never 要堅強／振作／節哀.
 function rainbowCopy(kind,name){const n=String(name||'');return {
  setTitle:uiCopy('要把 '+n+' 設為彩虹毛孩嗎？','Set '+n+' as a rainbow pet?'),
- setBody:uiCopy('之後新增的紀錄會收在紀念紀錄裡，不算進基金。','Anything you add after this is kept in memorial records and is not counted in the fund.'),
+ setBody:uiCopy('之後新增的紀錄會收在紀念紀錄裡，不算進基金。','New entries will be kept in Memorial Records and will not count toward the fund.'),
  setNote:uiCopy('之後如果改變心意，可以在毛孩資料裡取消設定。','If you change your mind, you can cancel this in the pet profile.'),
  cancelTitle:uiCopy('要取消 '+n+' 的彩虹毛孩設定嗎？','Cancel the rainbow setting for '+n+'?'),
  cancelBody:uiCopy('紀念紀錄會搬回一般紀錄，不會刪除任何資料。','Memorial records move back to the regular records. Nothing is deleted.'),
- ok:uiCopy('確認','Confirm'),rethink:uiCopy('再想想','Not now'),
- thanks:uiCopy('謝謝你一直這麼用心照顧 '+n+'。','Thank you for caring for '+n+' so lovingly.'),
- stay:uiCopy(n+' 的紀錄都好好留著，想念的時候隨時可以回來看看。',n+'’s records are all kept safe. Come back and look whenever you miss them.')}}
+ ok:uiCopy('確認','Confirm'),rethink:uiCopy('再想想','Not yet'),
+ thanks:uiCopy('謝謝你一直這麼用心照顧 '+n+'。','Thank you for taking such loving care of '+n+'.'),
+ stay:uiCopy(n+' 的紀錄都好好留著，想念的時候隨時可以回來看看。','The records for '+n+' are all kept safe here — come back and look through them whenever you miss them.')}}
 function rainbowAsk(form,pet,kind,clearOnConfirm=false){
  form.querySelector('[data-rainbow-confirm]')?.remove();const c=rainbowCopy(kind,pet.name),box=document.createElement('div');
  box.dataset.rainbowConfirm='';box.dataset.kind=kind;if(clearOnConfirm)box.dataset.clear='1';box.className='card-note rainbow-confirm';box.setAttribute('role','alertdialog');box.setAttribute('aria-labelledby','rainbow-confirm-title');
@@ -4865,11 +4865,15 @@ function rainbowAsk(form,pet,kind,clearOnConfirm=false){
  box.scrollIntoView?.({block:'center'});box.querySelector('h4').focus()}
 function rainbowCondolence(pet){const c=rainbowCopy('set',pet?.name);modal(uiCopy('🌈 '+(pet?.name||''),'🌈 '+(pet?.name||'')),'<div class="rainbow-condolence" data-rainbow-condolence><div class="entry-emoji pet-face">'+petFace(pet)+'</div><p>'+esc(c.thanks)+'</p><p>'+esc(c.stay)+'</p><button type="button" class="button wide" data-action="close">'+esc(uiCopy('好','OK'))+'</button></div>')}
 function memorialMoveText(r){return r.failed?uiCopy('已更新；'+r.moved+' 筆紀念紀錄已搬回一般紀錄，'+r.failed+' 筆仍留在紀念紀錄，沒有刪除','Updated; '+r.moved+' memorial records moved back, '+r.failed+' still kept as memorial records (nothing deleted)'):uiCopy('已取消設定；'+r.moved+' 筆紀念紀錄已搬回一般紀錄','Setting cancelled; '+r.moved+' memorial records moved back to regular records')}
-// R45b default (pending Verso): records no longer after the passing date go back to their own table.
-// Insert first, then remove the memorial copy, so a failure never loses the entry.
+// R45b (decision id84): records no longer after the passing date go back to their own table; nothing is deleted.
+// Insert first, then remove the memorial copy, so a failure never loses the entry. The moved row keeps the
+// memorial row's id as a fixed source identity: if the copy removal failed, a retry finds that row (locally, or
+// as a duplicate key in the cloud) and only removes the memorial copy, so nothing is counted twice.
 async function memorialMoveBack(petId){
  const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===petId&&!memorialTarget(r.source_table,{...r.payload,pet_id:petId}));let moved=0,failed=0;const owner_id=meta.user?.id;
- for(const r of rows){try{const {id,owner_id:_o,pet_id:_p,created_at,updated_at,revision,...payload}=r.payload||{};const row=await write(r.source_table,{...payload,pet_id:petId,...(owner_id?{owner_id}:{})},'insert');if(!row||row?._memorial)throw Error('not moved');await write('memorial_records',null,'delete',r.id);moved++}catch{failed++}}
+ for(const r of rows){try{const {id,owner_id:_o,pet_id:_p,created_at,updated_at,revision,...payload}=r.payload||{};
+  if(!meta.state[r.source_table]?.some(x=>x.id===r.id)){try{const row=await write(r.source_table,{...payload,id:r.id,pet_id:petId,...(owner_id?{owner_id}:{})},'insert');if(!row||row?._memorial)throw Error('not moved')}catch(e){if(e?.code!=='23505')throw e}}
+  await write('memorial_records',null,'delete',r.id);moved++}catch{failed++}}
  return rows.length?{moved,failed}:null}
 function memorialWriteRoute(table,values,mode,matchId){
  if(table==='memorial_records')return null;

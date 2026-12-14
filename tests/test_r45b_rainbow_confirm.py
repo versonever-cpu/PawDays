@@ -18,6 +18,8 @@ class Quiet(SimpleHTTPRequestHandler):
 SEED="""()=>{meta.state.pets.push({id:'pa',name:'假小白',species:'dog',joined_on:'2016-01-01',profile_details:{},created_at:'2020-01-01T00:00:00Z'});meta.currentPet='pa';
  meta.state.diary_entries.push({id:'d0',pet_id:'pa',occurred_on:'2026-09-01',mood:'calm',note:'假日記 舊',created_at:'2026-09-01T00:00:00Z'});saveGuest();render()}"""
 W="""async([t,v])=>{try{const r=await write(t,v,'insert');await afterWrite('ok');return {memorial:!!r?._memorial}}catch(e){return {err:e.message}}}"""
+# Fails the next local save that empties memorial_records once (fake disk error), as in board 1596.
+ARM="""()=>{window.__fired=false;const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(!window.__fired&&typeof v==='string'&&v.includes('"memorial_records":[]')){window.__fired=true;Storage.prototype.setItem=o;throw new Error('fake storage failure')}return o.call(this,k,v)}}"""
 FORBID=['堅強','振作','節哀','復活','revive','resurrect','be strong']
 def pet(p):return p.evaluate("meta.state.pets.find(x=>x.id==='pa').profile_details?.stopped_on||null")
 def n(p,t):return p.evaluate(f"(meta.state['{t}']||[]).filter(r=>r.pet_id==='pa').length")
@@ -34,20 +36,20 @@ def scenario(p,width,lang):
     t=box.inner_text() if box.count() else ''
     ok('假小白' in t,f'{tag} confirm names the pet')
     ok(box.locator('.pet-face').count()==1,f'{tag} confirm shows the pet photo/face')
-    ok(('之後新增的紀錄會收在紀念紀錄裡，不算進基金' in t) if zh else ('not counted in the fund' in t),f'{tag} fund/memorial note {t!r}')
-    ok(box.get_by_role('button',name='確認' if zh else 'Confirm').count()==1 and box.get_by_role('button',name='再想想' if zh else 'Not now').count()==1,f'{tag} 確認／再想想 buttons')
+    ok(('之後新增的紀錄會收在紀念紀錄裡，不算進基金' in t) if zh else ('New entries will be kept in Memorial Records and will not count toward the fund.' in t),f'{tag} fund/memorial note {t!r}')
+    ok(box.get_by_role('button',name='確認' if zh else 'Confirm').count()==1 and box.get_by_role('button',name='再想想' if zh else 'Not yet').count()==1,f'{tag} 確認／再想想 buttons')
     ok(p.evaluate("document.activeElement?.id")=='rainbow-confirm-title',f'{tag} focus moves to the question')
     bb=box.bounding_box() or {'x':-1,'width':9999}
     ok(bb['x']>=0 and bb['x']+bb['width']<=width,f'{tag} confirm fits the screen {bb}')
     hs=[b['height'] for b in [x.bounding_box() for x in box.locator('button').all()] if b];ok(hs and min(hs)>=44,f'{tag} buttons >=44px {hs}')
     ok(p.evaluate("document.documentElement.scrollWidth<=innerWidth"),f'{tag} no horizontal scroll')
-    box.get_by_role('button',name='再想想' if zh else 'Not now').click();p.wait_for_timeout(150)
+    box.get_by_role('button',name='再想想' if zh else 'Not yet').click();p.wait_for_timeout(150)
     ok(p.locator('[data-rainbow-confirm]').count()==0 and pet(p) is None and f.count()==1,f'{tag} 再想想 keeps form, saves nothing')
     submit(p);p.locator('[data-rainbow-confirm]').get_by_role('button',name='確認' if zh else 'Confirm').click();p.wait_for_timeout(500)
     ok(pet(p)=='2026-10-01',f'{tag} confirm saves the date')
     cond=p.locator('[data-rainbow-condolence]');ct=cond.inner_text() if cond.count() else ''
     ok(cond.count()==1,f'{tag} thank-you message shown')
-    ok(('謝謝你一直這麼用心照顧 假小白。' in ct and '假小白 的紀錄都好好留著，想念的時候隨時可以回來看看。' in ct) if zh else ('Thank you for caring for 假小白' in ct and 'kept safe' in ct),f'{tag} thank-you + companionship lines {ct!r}')
+    ok(('謝謝你一直這麼用心照顧 假小白。' in ct and '假小白 的紀錄都好好留著，想念的時候隨時可以回來看看。' in ct) if zh else ('Thank you for taking such loving care of 假小白.' in ct and 'The records for 假小白 are all kept safe here — come back and look through them whenever you miss them.' in ct),f'{tag} thank-you + companionship lines {ct!r}')
     ok(not any(w in ct.lower() for w in FORBID),f'{tag} no forbidden words in message')
     p.evaluate("document.querySelector('[data-rainbow-condolence] [data-action=close]')?.click()");p.wait_for_timeout(150)
     # records after the passing date go to memorial records
@@ -63,7 +65,7 @@ def scenario(p,width,lang):
     btn.click();p.wait_for_timeout(150);box=p.locator('[data-rainbow-confirm]');t=box.inner_text() if box.count() else ''
     ok(box.count()==1 and ('不會刪除任何資料' in t if zh else 'Nothing is deleted' in t),f'{tag} cancel asks again {t!r}')
     ok(p.locator('form[data-form=petEdit] [name=stopped_on]').input_value()=='2026-10-01',f'{tag} date untouched while asking')
-    box.get_by_role('button',name='再想想' if zh else 'Not now').click();p.wait_for_timeout(150)
+    box.get_by_role('button',name='再想想' if zh else 'Not yet').click();p.wait_for_timeout(150)
     ok(p.locator('form[data-form=petEdit] [name=stopped_on]').input_value()=='2026-10-01' and pet(p)=='2026-10-01',f'{tag} 再想想 keeps rainbow setting')
     btn.click();p.wait_for_timeout(100);p.locator('[data-rainbow-confirm]').get_by_role('button',name='確認' if zh else 'Confirm').click();p.wait_for_timeout(600)
     ok(pet(p) is None,f'{tag} cancel clears the date')
@@ -81,6 +83,22 @@ def scenario(p,width,lang):
     p.locator('form[data-form=petEdit] [name=stopped_on]').fill('');submit(p)
     ok(p.locator('[data-rainbow-confirm]').count()==1 and pet(p)=='2026-10-01',f'{tag} manual clear also asks before saving')
     p.locator('[data-rainbow-confirm] [data-action=rainbowConfirm]').click();p.wait_for_timeout(500);ok(pet(p) is None,f'{tag} manual clear saves after confirm')
+    # half success (board 1596): the regular row is written, removing the memorial copy fails; reopen, retry -> still one row
+    open_edit(p);p.locator('form[data-form=petEdit] [name=stopped_on]').fill('2026-10-01');submit(p);p.locator('[data-rainbow-confirm] [data-action=rainbowConfirm]').click();p.wait_for_timeout(500)
+    p.evaluate("document.querySelector('[data-rainbow-condolence] [data-action=close]')?.click()")
+    r=p.evaluate(W,['fund_transactions',{'pet_id':'pa','kind':'expense','amount_minor':7000,'note':'假中斷','occurred_on':'2026-10-07'}]);ok(r.get('memorial'),f'{tag} half-success seed is memorial {r}')
+    def total7k():return p.evaluate("meta.state.fund_transactions.filter(r=>r.pet_id==='pa'&&r.amount_minor===7000).reduce((a,r)=>a+r.amount_minor,0)")
+    p.evaluate(ARM)
+    open_edit(p);p.locator('form[data-form=petEdit] [data-action=clearRainbowDate]').click();p.locator('[data-rainbow-confirm] [data-action=rainbowConfirm]').click();p.wait_for_timeout(600)
+    ok(p.evaluate("window.__fired===true"),f'{tag} copy removal failure was injected')
+    ok(pet(p) is None and n(p,'memorial_records')==1 and total7k()==7000,f'{tag} half success: memorial 1, regular 7000 ({n(p,"memorial_records")}, {total7k()})')
+    toast=p.evaluate("document.querySelector('#toast')?.textContent||''");ok(('1 筆仍留在紀念紀錄' in toast) if zh else ('1 still kept as memorial' in toast),f'{tag} warning names the leftover {toast!r}')
+    p.reload();p.locator('#screen').wait_for();p.wait_for_timeout(300)
+    if not zh:p.evaluate("applyChrome();render()")
+    ok(n(p,'memorial_records')==1 and total7k()==7000,f'{tag} after reopen: still memorial 1, regular 7000')
+    p.evaluate("meta.tab='diary';render()");ok(p.locator('[data-memorial-records] [data-memorial-id]').count()==1,f'{tag} leftover stays visible after reopen (memories tab)')
+    open_edit(p);submit(p);p.wait_for_timeout(300)
+    ok(n(p,'memorial_records')==0 and total7k()==7000 and p.evaluate("meta.state.fund_transactions.filter(r=>r.amount_minor===7000).length")==1,f'{tag} retry: one row, total 7000 not 14000 ({total7k()})')
     snap=p.evaluate("JSON.stringify([meta.state.pets.find(x=>x.id==='pa').profile_details,meta.state.diary_entries.length,meta.state.memorial_records.length])")
     p.reload();p.locator('#screen').wait_for();p.wait_for_timeout(300)
     ok(p.evaluate("JSON.stringify([meta.state.pets.find(x=>x.id==='pa').profile_details,meta.state.diary_entries.length,meta.state.memorial_records.length])")==snap,f'{tag} survives reload')
