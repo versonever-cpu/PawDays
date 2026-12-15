@@ -198,6 +198,8 @@ check('mutation: removing the owner filter from the archive query is caught',(aw
 // ---------- 2026-10-30 drift / reverse checks against the current repo ----------
 const APP=read('app.js');
 const appTables=(()=>{const core=JSON.parse(/const CORE_TABLES = (\[[^\]]*\])/.exec(APP)[1].replace(/'/g,'"'));const extra=/const TABLES = \[\.\.\.CORE_TABLES,([^\]]*)\]/.exec(APP)[1].split(',').map(x=>x.trim().replace(/'/g,''));return [...core,...extra]})();
+// R45: memorial_records is read beside the snapshot by the client (readBackupSnapshot) until the snapshot function lists it.
+appTables.splice(appTables.indexOf('memorial_records')>=0?appTables.indexOf('memorial_records'):appTables.length,1);
 const sqlTables=/tabs constant text\[\] := array\[([^\]]*)\]/.exec(DRAFT)[1].split(',').map(x=>x.trim().replace(/'/g,''));
 check('draft table list is exactly the app TABLES list (no table silently left out of cloud ZIP)',JSON.stringify(sqlTables)===JSON.stringify(appTables));
 const appArch=JSON.parse(/const ARCHIVE_SOURCES=(\[[^\]]*\])/.exec(APP)[1].replace(/'/g,'"'));

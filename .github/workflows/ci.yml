@@ -79,6 +79,9 @@ jobs:
           node tests/test_calendar_privacy.cjs
           node tests/test_english_dose_copy.cjs
           node tests/audit_frontend_privacy.cjs
+          node tests/check_r45b_rainbow_copy.mjs
+          node tests/check_r45b_move_back.mjs
+          node tests/check_record_review_withdrawn.cjs
       - name: Verify account deletion plan and Web Push crypto (no network)
         run: |
           node tests/test_delete_account_plan.mjs
@@ -124,7 +127,7 @@ jobs:
           python tests/test_a11y_axe.py
       - name: Claude ten-item batch (dose detail, diary photos, first run, empty states, a11y, boundaries, guards, backup drill, settings)
         run: |
-          for t in test_dose_actual_status test_diary_photo_management test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode test_observation_photos_cloud test_memorial_words sweep_all_buttons test_delete_account_ui test_web_push_ui test_retention_cloud test_batch8_features test_record_delete; do python tests/$t.py; done
+          for t in test_dose_actual_status test_diary_photo_management test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode test_observation_photos_cloud test_memorial_words sweep_all_buttons test_delete_account_ui test_web_push_ui test_retention_cloud test_batch8_features test_record_delete test_r45_memorial_records test_r45b_rainbow_confirm; do python tests/$t.py; done
       - name: Claude batch 2 (five tabs, album paging, storage check, dates, routine order, performance budget, legacy data)
         run: |
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do python tests/$t.py; done

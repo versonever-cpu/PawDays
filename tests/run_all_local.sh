@@ -12,6 +12,9 @@ run node tests/test_calendar_privacy.cjs
 run node tests/test_english_dose_copy.cjs
 run node tests/test_control_accessibility_audit.cjs
 run node tests/audit_frontend_privacy.cjs
+run node tests/check_r45b_rainbow_copy.mjs
+run node tests/check_r45b_move_back.mjs
+run node tests/check_record_review_withdrawn.cjs
 run node tests/test_delete_account_plan.mjs
 run node tests/test_webpush_crypto.mjs
 run node tests/test_sw_push.cjs
@@ -41,6 +44,8 @@ run node tests/check_prod_order_v33_v35_v40_v39_pglite.mjs
 run node tests/check_document_expiry_pglite.mjs
 run node tests/check_v43_v44_pglite.mjs
 run node tests/check_v45_pglite.mjs
+run node tests/check_r45_pglite.mjs
+run node tests/check_v46_pglite.mjs
 run node scripts/check_secrets_and_deps.cjs --self-test
 run python3 tests/check_checklist_consistency.py
 run node scripts/check_release_consistency.cjs
@@ -49,6 +54,8 @@ run python3 scripts/check_test_coverage.py
 run node scripts/check_release_scope.cjs
 run python3 tests/test_storage_policy_patch.py
 run python3 tests/test_a11y_axe.py
+run python3 tests/test_r45_memorial_records.py
+run python3 tests/test_r45b_rainbow_confirm.py
 for t in test_local_ui test_mobile_layout test_offline_ui test_offline_pwa_shell test_corrupt_guest_rescue test_install_guidance \
          test_daily_weight test_daily_weight_cloud test_english_weight_reminders test_locale_numpad_theme test_frontend_handoff test_visual_feedback test_pending_task_color test_memories_calendar test_observations test_diet_brand test_quick_observation_templates test_observation_history_browse test_observations_cloud test_observations_backup test_pet_detail test_record_search test_preferences_and_fund test_grouped_observations test_batch_observations test_care_routines test_brushing_schedules test_reminder_choices_activity test_today_tasks_and_forms test_inline_tasks test_routine_cloud_atomic test_frequency_recovery test_trends_age_axes test_reports_themes test_v262_maintenance test_retention_frontend test_claude_bugfix_20261030 test_guest_pet_delete test_guest_pet_groups test_group_backup test_group_walk_obs test_group_home_identity test_pet_documents test_archive_backup test_offline_queue test_med_not_today test_fund_categories test_fund_native_keyboard test_video_mobile_numeric test_backup_preferences test_backup_preferences_restore test_custom_trackers_ui test_custom_trackers_backup test_custom_trackers_concurrency test_custom_fund_categories test_fund_pagination test_csv_export test_csv_export_guardrails test_dose_csv_followup test_record_editing test_storage_failclosed test_postsave_reporting test_cloud_mock test_cloud_races test_photo_account_switch \
          test_profile_backup test_mobile_backup_share test_guest_restore test_logout_confirmation test_email_cooldown test_magic_link_in_app \
