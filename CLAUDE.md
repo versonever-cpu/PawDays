@@ -1,6 +1,8 @@
 # PawDays — Claude 硬性規則
 
-專案說明與安全規則見 @AGENTS.md。以下規則對所有 Claude session 一律適用，不是建議。
+專案說明與安全規則：@AGENTS.md
+
+（必須用 @ 匯入：repo 有 CLAUDE.md 時，Claude Code 不會再自動載入 AGENTS.md。）以下規則對所有 Claude session 一律適用，不是建議。
 
 ## 交付方式
 - 只交付最終結果。不回報例行進度，不寫冗長說明。
@@ -27,3 +29,8 @@
 ## 金鑰防護
 - `.claude/hookify.block-secret-*.local.md` 是 hookify 規則。檔案寫入或指令中出現疑似私密金鑰時會阻擋（例如 `sb_secret_`、`service_role` JWT、`sk_live_`、`ghp_`、`AKIA`、私鑰）。
 - 這些規則需安裝官方外掛 hookify 才會生效。
+
+## 環境重建後的工具
+- 雲端環境重建後，執行 `bash .claude/setup.sh`，裝回 hookify、claude-md-management 與 HyperFrames skills（固定版本）。
+- chrome-devtools-mcp 預設不載入。只有要測速時才執行 `bash .claude/setup.sh --with-chrome-devtools`。
+- 使用 HyperFrames 時，先設 `HYPERFRAMES_NO_TELEMETRY=1`，關閉使用統計。
