@@ -178,6 +178,8 @@ jobs:
         run: python tests/test_care_routines.py
       - name: Medication actions when not due today
         run: python tests/test_med_not_today.py
+      - name: Medication amount legacy values and line breaks
+        run: python tests/test_med_amount_legacy.py
       - name: Fund expense categories
         run: python tests/test_fund_categories.py
       - name: Direct iPhone numeric fund entry (synthetic guest)
@@ -373,6 +375,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_care_routines.py
       - name: Medication actions when not due today on Safari engine
         run: PAWDAYS_BROWSER=webkit python tests/test_med_not_today.py
+      - name: Medication amount legacy values on Safari engine
+        run: PAWDAYS_BROWSER=webkit python tests/test_med_amount_legacy.py
       - name: Fund expense categories on Safari engine
         run: PAWDAYS_BROWSER=webkit python tests/test_fund_categories.py
       - name: Direct numeric fund input on Safari engine

@@ -4063,7 +4063,8 @@ function medForm(m){
  let html='<form data-form="'+(editing?'medicationEdit':'medication')+'" data-had-cycle="'+Boolean(m?.dose_pattern)+'">'+(editing?'<input type="hidden" name="recordId" value="'+esc(m.id)+'">':'')+
   field('藥物名稱','name','text','maxlength="200" required value="'+esc(m?.name||'')+'" placeholder="照藥袋上的名稱"');
  if(ready){
-  const legacyWarning=editing&&Boolean(medAmountIssue(String(m.dose??'').trim()));
+  const legacyDose=String(m?.dose??'');
+  const legacyWarning=editing&&Boolean(medAmountIssue(legacyDose.trim())||/[\r\n]/.test(legacyDose));
   html+=field('每次份量（可略過）','dose','text','value="'+esc(m?.dose??'')+'" placeholder="照處方填寫，例如：1 顆、0.5 ml"'+(legacyWarning?' aria-describedby="med-legacy-amount-note"':''));
   if(legacyWarning)html+='<p class="caption" id="med-legacy-amount-note" role="status">'+esc(medLegacyAmountWarning())+'</p>';
  }
@@ -4106,7 +4107,10 @@ function parseMedForm(v,form,existing=null){
  const dose=rawDose.trim();
  const issue=medAmountIssue(dose);
  // Only the owner-scoped record already resolved by the edit handler can grandfather an unchanged value.
- const keepLegacy=Boolean(issue&&existing&&rawDose===String(existing.dose??''));
+ // Text inputs drop line breaks, so a stored amount with line breaks comes back without them when left unchanged.
+ const storedDose=existing?String(existing.dose??''):'';
+ const unchangedDose=Boolean(existing)&&rawDose===storedDose.replace(/[\r\n]/g,'');
+ const keepLegacy=unchangedDose&&(Boolean(issue)||rawDose!==storedDose);
  if(issue&&!keepLegacy)throw Error(issue);
  const kind=['daily','every_n_days','weekly','once'].includes(v.repeat_kind)?v.repeat_kind:'daily';
  const start=String(v.start_on||'').trim();
