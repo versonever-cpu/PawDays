@@ -4030,12 +4030,43 @@ function medScheduleText(m){
  const span=m.start_on?' · '+mdText(m.start_on)+' 起'+(m.end_on?'至 '+mdText(m.end_on):'（長期）'):'';
  return every+' '+times+span;
 }
+function medAmountIssue(dose){
+ if(dose.length>100)return uiCopy('每次份量請在 100 字內。','Use at most 100 characters for the amount.');
+ if(!dose)return '';
+ const text=dose.normalize('NFKC').replace(/[−﹣]/g,'-').replace(/⁄/g,'/').trim();
+ const invalid=uiCopy('請核對每次份量的格式：數字須為正數，分母不可為零；也可留白。','Check the amount format: use positive numbers and nonzero denominators, or leave it blank.');
+ if(/(?:^|[^a-z])(?:[+-]?(?:nan|inf(?:inity)?)(?![a-z])|[+-]?∞)/i.test(text))return invalid;
+ const numeric=text.replace(/\b\d{1,3}(?:,\d{3})+(?![\d,])/g,group=>group.replace(/,/g,''));
+ if(/^\+?\d{8,}$/.test(numeric))return uiCopy('純整數份量限 7 位，請核對輸入格式。','Use at most 7 digits for an amount written as a whole number.');
+ // A hyphen between two numbers is a range, not a negative sign.
+ const scanned=numeric.replace(/(\d)\s*[-–—]\s*(?=\d|\.\d)/g,'$1 ');
+ if(/(?:^|[^A-Za-z0-9_])[-–—]\s*(?=[.\d])/.test(scanned))return invalid;
+ const quantities=/(?:^|[^A-Za-z0-9_.,])\+?(\d+(?:\.\d+)?|\.\d+)(?![A-Za-z0-9_.,])/g;
+ for(const part of scanned.matchAll(quantities))if(!/[1-9]/.test(part[1]))return invalid;
+ if(/(?:^|[^A-Za-z0-9_])\+?0+(?:\.0+)?(?=\s*(?:mg|ml|iu|mcg|g|µg|μg)\b)/i.test(scanned))return invalid;
+ if(/(?:^|[^A-Za-z0-9_])\d+(?:\.\d+)?[eE][+-]?\d/.test(numeric)||/\d\s*\/\s*0+(?![\d.])/.test(numeric))return invalid;
+ if(/^[+\d.]/.test(numeric)){
+  const first=/^\+?(?:\d+(?:\.\d+)?|\.\d+)/.exec(numeric);
+  if(!first||!/[\d]/.test(first[0])||!/[1-9]/.test(first[0]))return invalid;
+  const rest=numeric.slice(first[0].length).trimStart();
+  if(/^(?:[.,]|[+-]{2})/.test(rest))return invalid;
+  if(rest.startsWith('/')&&!/^\/\s*[1-9]\d*(?![\d./])/.test(rest))return invalid;
+ }
+ return '';
+}
+function medLegacyAmountWarning(){
+ return uiCopy('原份量格式需核對。若不更改份量，會保留原紀錄。','Check the existing amount format. If unchanged, the original amount will be kept.');
+}
 function medForm(m){
  const editing=Boolean(m),ready=v25Ready(),kind=m?.dose_pattern?'cycle':m?medRepeat(m):'daily',times=m?medTimes(m):['20:00'];
  const timeInput=(name,i,label)=>'<input class="input time-input" type="time" name="'+name+'" aria-label="'+label+'" value="'+esc(times[i]||'')+'"'+(i===0&&ready?' required':'')+'>';
  let html='<form data-form="'+(editing?'medicationEdit':'medication')+'" data-had-cycle="'+Boolean(m?.dose_pattern)+'">'+(editing?'<input type="hidden" name="recordId" value="'+esc(m.id)+'">':'')+
   field('藥物名稱','name','text','maxlength="200" required value="'+esc(m?.name||'')+'" placeholder="照藥袋上的名稱"');
- if(ready)html+=field('每次份量（可略過）','dose','text','maxlength="100" value="'+esc(m?.dose||'')+'" placeholder="照處方填寫，例如：1 顆、0.5 ml"');
+ if(ready){
+  const legacyWarning=editing&&Boolean(medAmountIssue(String(m.dose??'').trim()));
+  html+=field('每次份量（可略過）','dose','text','value="'+esc(m?.dose??'')+'" placeholder="照處方填寫，例如：1 顆、0.5 ml"'+(legacyWarning?' aria-describedby="med-legacy-amount-note"':''));
+  if(legacyWarning)html+='<p class="caption" id="med-legacy-amount-note" role="status">'+esc(medLegacyAmountWarning())+'</p>';
+ }
  html+='<div data-med-standard'+(kind==='cycle'?' hidden':'')+'><label class="field">'+(ready?'每天幾點吃（最多 3 個時間）':'每日時間')+'</label><div class="time-row">'+timeInput('reminder_time',0,'第 1 個時間')+(ready?timeInput('time2',1,'第 2 個時間')+timeInput('time3',2,'第 3 個時間'):'')+'</div></div>';
  if(ready){
   const weekdays=m?medWeekdays(m):[];
@@ -4056,12 +4087,12 @@ function medForm(m){
   '<p class="smallprint">「僅儲存」只保存紀錄，不設定手機通知。選擇行事曆後會直接開啟行程預覽，仍須在系統確認加入；修改或停用用藥後，請同步處理行事曆舊行程。PawDays 不提供劑量建議，請依獸醫處方。</p></form>';
  return html;
 }
-function parseMedForm(v,form){
+function parseMedForm(v,form,existing=null){
  if(v.repeat_kind==='cycle'){
   if(!frequencyReady())throw Error('雲端資料庫版本較舊，請重新讀取雲端紀錄後再試');
   const count=Number(v.cycle_times);if(!Number.isInteger(count)||count<1||count>12)throw Error('每個週期請填 1 至 12 次');
   const p=validateDosePattern({version:1,days:Number(v.cycle_days),slots:Array.from({length:count},(_,i)=>({day:v['cycle_day_'+i]===''?-1:Number(v['cycle_day_'+i]),time:String(v['cycle_time_'+i]||'')}))});
-  const base=parseMedForm({...v,repeat_kind:'daily',reminder_time:p.slots[0].time,time2:'',time3:''},form);return {...base,dose_pattern:p,dose_times:[...new Set(p.slots.map(s=>s.time))].slice(0,3)};
+  const base=parseMedForm({...v,repeat_kind:'daily',reminder_time:p.slots[0].time,time2:'',time3:''},form,existing);return {...base,dose_pattern:p,dose_times:[...new Set(p.slots.map(s=>s.time))].slice(0,3)};
  }
  const name=String(v.name||'').trim(),instructions=String(v.instructions||'').trim();
  if(!name||name.length>200||instructions.length>2000)throw Error('請填寫藥物名稱（200 字內）與獸醫指示（2000 字內）');
@@ -4071,7 +4102,12 @@ function parseMedForm(v,form){
  const out={name,instructions,reminder_time:times[0]||null};
  if(!v25Ready())return out;
  if(!times.length)throw Error('請至少設定一個用藥時間');
- const dose=String(v.dose||'').trim();if(dose.length>100)throw Error('份量請在 100 字內');
+ const rawDose=String(v.dose??'');
+ const dose=rawDose.trim();
+ const issue=medAmountIssue(dose);
+ // Only the owner-scoped record already resolved by the edit handler can grandfather an unchanged value.
+ const keepLegacy=Boolean(issue&&existing&&rawDose===String(existing.dose??''));
+ if(issue&&!keepLegacy)throw Error(issue);
  const kind=['daily','every_n_days','weekly','once'].includes(v.repeat_kind)?v.repeat_kind:'daily';
  const start=String(v.start_on||'').trim();
  if(!validDate(start))throw Error('請選擇正確的開始日期');
@@ -4083,7 +4119,7 @@ function parseMedForm(v,form){
  if(kind==='weekly'&&!weekdays.length)throw Error('請至少選一個星期');
  const alarms=String(v.alarm||'0').split(',').map(Number);
  if(!alarms.length||alarms.length>2||alarms.some(a=>!Number.isInteger(a)||a<0||a>10080))throw Error('提醒設定不正確');
- return {...out,dose,repeat_kind:kind,repeat_interval:interval,weekdays,start_on:start,end_on:end,dose_times:times,alarm_offsets:alarms,...(form?.dataset.hadCycle==='true'?{dose_pattern:null}:{})};
+ return {...out,...(keepLegacy?{}:{dose}),repeat_kind:kind,repeat_interval:interval,weekdays,start_on:start,end_on:end,dose_times:times,alarm_offsets:alarms,...(form?.dataset.hadCycle==='true'?{dose_pattern:null}:{})};
 }
 
 async function afterMedicationWrite(id,withCalendar,origin){
@@ -6103,7 +6139,7 @@ if(type==='fundEdit'||type==='medicationEdit'){
   update={kind:v.kind,amount_minor:amountMinor,note,occurred_on:v.occurred_on};
  }else{
   if(!['yes','no'].includes(v.active))throw Error('用藥狀態不正確');
-  update={...parseMedForm(v,form),active:v.active==='yes'};
+  update={...parseMedForm(v,form,row),active:v.active==='yes'};
  }
  await write(table,update,'update',row.id);if(type==='medicationEdit')await afterMedicationWrite(row.id,saveCalendar,saveOrigin);else await afterWrite('紀錄已更新');return;
 }
