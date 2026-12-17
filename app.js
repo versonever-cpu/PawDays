@@ -247,7 +247,7 @@ const STORE_KEY = 'pawdays-v2-guest';
 const BUCKET = 'pawdays-private';
 const CORE_TABLES = ['pets','diary_entries','health_records','medications','medication_logs','fund_transactions','walk_sessions','media_assets'];
 const TABLES = [...CORE_TABLES,'health_observations','care_routines','memorial_records'];
-/* R45 (decision id79, Verso 12/14): for a rainbow pet, anything recorded with a date after the passing day is kept as a
+/* R45 (decision id79, Verso 12/14; boundary revised by decision id89: the passing day itself counts): for a rainbow pet, anything recorded with a date on or after the passing day is kept as a
    memorial record instead of a health, fund, activity, diary or medication record. Local and cloud; the cloud needs the
    prepared memorial_records table (supabase/patches/r45-memorial-records-PREPARED-ONLY.sql) and fails closed without it. */
 const MEMORIAL_SOURCES={diary_entries:'occurred_on',health_records:'occurred_on',medications:null,medication_logs:'dose_on',fund_transactions:'occurred_on',walk_sessions:'started_at',health_observations:'occurred_on'};
@@ -4824,13 +4824,13 @@ async function loadCloud(){
 }
 function memorialCutoff(petId){const d=meta.state.pets.find(x=>x.id===petId)?.profile_details?.stopped_on;return /^\d{4}-\d{2}-\d{2}$/.test(d||'')?d:null}
 function memorialRecordDate(table,v){const k=MEMORIAL_SOURCES[table];if(k===null)return localDate();if(table==='health_observations'&&!v?.occurred_on&&v?.occurred_at){const t=new Date(v.occurred_at);return Number.isFinite(t.getTime())?localDate(t):''}const raw=String(v?.[k]||'');if(!raw)return '';if(k==='started_at'){const t=new Date(raw);return Number.isFinite(t.getTime())?localDate(t):''}return raw.slice(0,10)}
-function memorialTarget(table,v){if(!Object.hasOwn(MEMORIAL_SOURCES,table)||!v?.pet_id)return null;const cut=memorialCutoff(v.pet_id);if(!cut)return null;const day=memorialRecordDate(table,v);return /^\d{4}-\d{2}-\d{2}$/.test(day)&&day>cut?day:null}
-function memorialSavedText(){return uiCopy('離世日之後的紀錄已另存為紀念紀錄，不會列入健康紀錄','Saved as a memorial record (after the passing date); it is not added to health records')}
+function memorialTarget(table,v){if(!Object.hasOwn(MEMORIAL_SOURCES,table)||!v?.pet_id)return null;const cut=memorialCutoff(v.pet_id);if(!cut)return null;const day=memorialRecordDate(table,v);return /^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=cut?day:null}
+function memorialSavedText(){return uiCopy('離世日起的紀錄已另存為紀念紀錄，不會列入健康紀錄','Saved as a memorial record (from the passing date); it is not added to health records')}
 function validateMemorialRecord(r){
  if(!r||typeof r!=='object'||!Object.hasOwn(MEMORIAL_SOURCES,r.source_table)||typeof r.occurred_on!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.occurred_on)||!r.payload||typeof r.payload!=='object'||Array.isArray(r.payload)||JSON.stringify(r.payload).length>20000)throw Error(uiCopy('紀念紀錄格式不正確','A memorial record is not valid'));
  return r}
 async function memorialInsert(table,values,day){
- if(meta.mode==='cloud'&&meta.memorialSchema!==true)throw Error(uiCopy('雲端資料庫還沒啟用紀念紀錄；離世日之後的這筆紀錄沒有保存，也沒有寫進健康紀錄','Memorial records are not enabled in the cloud database yet; this entry after the passing date was not saved anywhere'));
+ if(meta.mode==='cloud'&&meta.memorialSchema!==true)throw Error(uiCopy('雲端資料庫還沒啟用紀念紀錄；離世日起的這筆紀錄沒有保存，也沒有寫進健康紀錄','Memorial records are not enabled in the cloud database yet; this entry from the passing date was not saved anywhere'));
  const {id,owner_id,pet_id,created_at,updated_at,revision,...payload}=values;
  const saved=await write('memorial_records',validateMemorialRecord({pet_id,source_table:table,occurred_on:day,payload}),'insert');
  meta.memorialSaved=true;return saved&&typeof saved==='object'?{...saved,_memorial:true}:saved}
@@ -4845,7 +4845,7 @@ function memorialSummary(r){const p=r.payload||{};const min=Number(p.duration_se
 function memorialRecordsSection(){
  const p=currentPet();if(!p)return '';
  const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===p.id);if(!isMemorialPet(p)&&!rows.length)return '';rows.sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
- return '<section data-memorial-records>'+section(uiCopy('🌈 紀念紀錄（'+rows.length+' 筆）','🌈 Memorial records ('+rows.length+')'))+'<p class="smallprint">'+esc(isMemorialPet(p)?uiCopy('離世日（'+p.profile_details.stopped_on+'）之後記下的內容放在這裡，不列入健康紀錄、統計和提醒。','Anything recorded after the passing date ('+p.profile_details.stopped_on+') is kept here, outside health records, totals and reminders.'):uiCopy('這些紀念紀錄還沒搬回一般紀錄；資料都保留著，可以重新儲存毛孩資料再試一次。','These memorial records have not moved back yet. Nothing was deleted; save the pet profile again to retry.'))+'</p>'+
+ return '<section data-memorial-records>'+section(uiCopy('🌈 紀念紀錄（'+rows.length+' 筆）','🌈 Memorial records ('+rows.length+')'))+'<p class="smallprint">'+esc(isMemorialPet(p)?uiCopy('離世日（'+p.profile_details.stopped_on+'）起記下的內容放在這裡，不列入健康紀錄、統計和提醒。','Anything recorded from the passing date ('+p.profile_details.stopped_on+') is kept here, outside health records, totals and reminders.'):uiCopy('這些紀念紀錄還沒搬回一般紀錄；資料都保留著，可以重新儲存毛孩資料再試一次。','These memorial records have not moved back yet. Nothing was deleted; save the pet profile again to retry.'))+'</p>'+
   (rows.length?rows.map(r=>'<div class="entry" data-memorial-id="'+esc(r.id)+'"><div class="entry-text"><strong>'+esc(uiCopy(...MEMORIAL_LABELS[r.source_table])+' · '+r.occurred_on)+'</strong><small>'+esc(memorialSummary(r))+'</small></div><button type="button" class="mini-button" data-action="memorialDelete" data-id="'+esc(r.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div>').join(''):'<p class="smallprint" data-memorial-empty>'+esc(uiCopy('還沒有紀念紀錄。','No memorial records yet.'))+'</p>')+'</section>'}
 // R45b copy: zh is the product voice; en is Nero's final wording (board 1594). Never 要堅強／振作／節哀.
 function rainbowCopy(kind,name){const n=String(name||'');return {
@@ -4865,7 +4865,7 @@ function rainbowAsk(form,pet,kind,clearOnConfirm=false){
  box.scrollIntoView?.({block:'center'});box.querySelector('h4').focus()}
 function rainbowCondolence(pet){const c=rainbowCopy('set',pet?.name);modal(uiCopy('🌈 '+(pet?.name||''),'🌈 '+(pet?.name||'')),'<div class="rainbow-condolence" data-rainbow-condolence><div class="entry-emoji pet-face">'+petFace(pet)+'</div><p>'+esc(c.thanks)+'</p><p>'+esc(c.stay)+'</p><button type="button" class="button wide" data-action="close">'+esc(uiCopy('好','OK'))+'</button></div>')}
 function memorialMoveText(r){return r.failed?uiCopy('已更新；'+r.moved+' 筆紀念紀錄已搬回一般紀錄，'+r.failed+' 筆仍留在紀念紀錄，沒有刪除','Updated; '+r.moved+' memorial records moved back, '+r.failed+' still kept as memorial records (nothing deleted)'):uiCopy('已取消設定；'+r.moved+' 筆紀念紀錄已搬回一般紀錄','Setting cancelled; '+r.moved+' memorial records moved back to regular records')}
-// R45b (decision id84): records no longer after the passing date go back to their own table; nothing is deleted.
+// R45b (decision id84): records no longer on/after the passing date go back to their own table; nothing is deleted.
 // Insert first, then remove the memorial copy, so a failure never loses the entry. The moved row keeps the
 // fixed id derived from the memorial row's id (memorialMovedId): stable across retries, yet never equal to the
 // memorial id, because backups require every id to be unique across tables. The memorial copy is removed only when
@@ -4906,7 +4906,7 @@ async function memorialMoveBack(petId){
 function memorialWriteRoute(table,values,mode,matchId){
  if(table==='memorial_records')return null;
  if(mode==='insert'){const day=memorialTarget(table,values);return day?memorialInsert(table,values,day):null}
- if(mode==='update'&&Object.hasOwn(MEMORIAL_SOURCES,table)){const row=meta.state[table]?.find(x=>x.id===matchId);if(row&&!memorialTarget(table,row)&&memorialTarget(table,{...row,...values}))throw Error(uiCopy('這個日期在離世日之後；請改用新增，紀錄會另存為紀念紀錄','This date is after the passing date; add it as a new entry so it is kept as a memorial record'));return null}
+ if(mode==='update'&&Object.hasOwn(MEMORIAL_SOURCES,table)){const row=meta.state[table]?.find(x=>x.id===matchId);if(row&&!memorialTarget(table,row)&&memorialTarget(table,{...row,...values}))throw Error(uiCopy('這個日期在離世日起；請改用新增，紀錄會另存為紀念紀錄','This date is on or after the passing date; add it as a new entry so it is kept as a memorial record'));return null}
  if(mode==='delete'&&!meta.state[table]?.some(x=>x.id===matchId)&&meta.state.memorial_records?.some(x=>x.id===matchId))return write('memorial_records',null,'delete',matchId);
  return null}
 async function write(table,values,mode='insert',matchId){
