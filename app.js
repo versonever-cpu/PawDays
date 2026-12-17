@@ -1893,7 +1893,50 @@ async function afterObservationWrite(c,form,success){
   try{await loadCloud()}catch{if(observationContextAlive(c)){if(form?.isConnected)close();toast('雲端操作已完成，但重新讀取失敗；請勿重複新增，稍後重新讀取')}return}
  }
  if(!observationContextAlive(c))return;
- if(form?.isConnected)close();render();toast(success);
+ if(form?.isConnected)close();render();toast(success);return true;
+}
+/* id140 (12/17, H59/R21 redo on develop 03679c5): after withdrawing one daily observation, offer an instant undo for
+   5 seconds (same length as the delete undo, decision id139) with its own dismiss button. Each withdrawal gets its own
+   card, pinned to the withdrawn row; it disappears on pet/account switch, archive, history restore or timeout.
+   History restore under 健康 → 觀察歷史 stays available afterwards. */
+const OBS_WITHDRAW_UNDO_MS=5000;
+function offerObservationRestore(context,row){
+ const c={...context,original:{...row}},screen=$('screen');if(!screen)return;
+ const until=Date.now()+OBS_WITHDRAW_UNDO_MS;
+ function valid(){
+  if(Date.now()>=until||!observationContextAlive(c)||pdIsArchived(currentPet()))return false;
+  if(c.mode==='cloud'&&(!c.owner||meta.observationWithdrawalSchema!==true||!sharedCan(c.petId,'observe')||
+   (isSharedPet(currentPet())&&row.recorded_by!==c.owner)))return false;
+  return row.id===c.id&&row.pet_id===c.petId&&withdrawnObservations().some(r=>r.id===c.id&&r.revision===row.revision&&r.withdrawn_at===row.withdrawn_at);
+ }
+ if(!valid())return;
+ let panel=$('observation-withdrawals');
+ if(!panel){panel=document.createElement('div');panel.id='observation-withdrawals';screen.before(panel)}
+ const card=document.createElement('div');card.className='obs-wd-card';card.dataset.observationWithdrawal=c.id;
+ const label=document.createElement('p');label.className='obs-wd-label';label.setAttribute('role','status');
+ label.textContent=uiCopy('已撤回「'+OBSERVATIONS[row.kind].label+'」'+row.occurred_on+' '+observationTime(row)+'。5 秒內可按「立即復原」。','Withdrew “'+OBSERVATIONS[row.kind].label+'” '+row.occurred_on+' '+observationTime(row)+'. Tap “Undo” within 5 seconds.');
+ const dismiss=document.createElement('button'),undo=document.createElement('button');
+ for(const b of [dismiss,undo])b.type='button';
+ dismiss.className='button secondary';dismiss.textContent=uiCopy('關閉提示','Dismiss');
+ undo.className='button';undo.textContent=uiCopy('立即復原','Undo');undo.dataset.observationUndoNow=c.id;
+ card.append(label,dismiss,undo);panel.prepend(card);
+ const observer=new MutationObserver(()=>{if(!valid())remove()});observer.observe(screen,{childList:true});
+ const timer=setTimeout(remove,Math.max(0,until-Date.now()));
+ function remove(){clearTimeout(timer);observer.disconnect();card.remove();if(!panel.childElementCount)panel.remove()}
+ dismiss.onclick=remove;
+ undo.onclick=async()=>{
+  if(!card.isConnected||!valid()){remove();return}
+  undo.disabled=true;
+  try{
+   const restored=await writeObservation(c,{withdrawn_at:null},'update');
+   if(restored?.id!==c.id||restored?.pet_id!==c.petId||restored?.withdrawn_at!=null)throw Error(uiCopy('無法確認還原，請重新讀取','Could not confirm restore. Refresh your records.'));
+   remove();
+   await afterObservationWrite(c,null,uiCopy('已還原這筆觀察','Observation restored'));
+  }catch(error){
+   if(!valid())remove();else undo.disabled=false;
+   if(observationContextAlive(c))toast(error.message,'error');
+  }
+ };
 }
 function observationUndoNotice(){
  const u=meta.observationUndo,list=u?.batch||(u?[u]:[]);if(!u||!observationContextAlive(u)||!list.some(x=>observationRows().some(r=>r.id===x.id)))return '';
@@ -6009,12 +6052,15 @@ if(type==='observation'||type==='observationDelete'){
  const photoPlan=withdrawing?null:observationPhotoPlan(form,c);
  const row=await writeObservation(c,values,operation);
  if(!observationContextAlive(c))return;
+ if(withdrawing&&(row?.id!==c.id||row?.pet_id!==c.petId||!row?.withdrawn_at))throw Error(uiCopy('無法確認撤回，請重新讀取','Could not confirm withdrawal. Refresh your records.'));
  const photoWarn=row?._memorial?(photoPlan?uiCopy('；紀念紀錄暫不保存照片','; photos are not kept with memorial records yet'):''):photoPlan?await applyObservationPhotos(c,row,photoPlan):'';
  if(!observationContextAlive(c))return;
  if(operation==='insert'&&!row?._memorial)meta.observationUndo={...c,original:{...row}};
  else if(meta.observationUndo?.id===c.id)meta.observationUndo=null;
  if(row?._memorial)meta.memorialSaved=false;
- await afterObservationWrite(c,form,(row?._memorial?memorialSavedText():withdrawing?uiCopy('已撤回。可到「健康 → 觀察歷史 → 已撤回的觀察」還原。','Observation withdrawn. Restore it from Health → Observation history → Withdrawn observations.'):operation==='update'?'觀察已更新':'觀察已記錄，可復原這筆觀察')+photoWarn);return;
+ const refreshed=await afterObservationWrite(c,form,(row?._memorial?memorialSavedText():withdrawing?uiCopy('已撤回。5 秒內可按「立即復原」；之後可到「健康 → 觀察歷史 → 已撤回的觀察」還原。','Observation withdrawn. Tap “Undo” within 5 seconds, or restore it later from Health → Observation history → Withdrawn observations.'):operation==='update'?'觀察已更新':'觀察已記錄，可復原這筆觀察')+photoWarn);
+ if(withdrawing&&refreshed&&!row?._memorial)offerObservationRestore(c,row);
+ return;
 }
 if(type==='avatarUpload'){
  const pet=meta.state.pets.find(x=>x.id===v.petId);if(!pet||pet.id!==p?.id)throw Error('找不到目前毛孩');
