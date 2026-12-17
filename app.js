@@ -4825,6 +4825,12 @@ async function loadCloud(){
 function memorialCutoff(petId){const d=meta.state.pets.find(x=>x.id===petId)?.profile_details?.stopped_on;return /^\d{4}-\d{2}-\d{2}$/.test(d||'')?d:null}
 function memorialRecordDate(table,v){const k=MEMORIAL_SOURCES[table];if(k===null)return localDate();if(table==='health_observations'&&!v?.occurred_on&&v?.occurred_at){const t=new Date(v.occurred_at);return Number.isFinite(t.getTime())?localDate(t):''}const raw=String(v?.[k]||'');if(!raw)return '';if(k==='started_at'){const t=new Date(raw);return Number.isFinite(t.getTime())?localDate(t):''}return raw.slice(0,10)}
 function memorialTarget(table,v){if(!Object.hasOwn(MEMORIAL_SOURCES,table)||!v?.pet_id)return null;const cut=memorialCutoff(v.pet_id);if(!cut)return null;const day=memorialRecordDate(table,v);return /^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=cut?day:null}
+// CC-10 (decision id130): move-back compares the memorial row's stored occurred_on, never a day recomputed
+// from the payload in the current timezone. A record with no explicit calendar date (walk/observation
+// timestamp, medication) keeps the day it was attributed when saved: e.g. 2026-09-30T15:50:00Z is 9/30 in
+// Taipei and 10/01 in Auckland; stored as 9/30 it stays a regular record for a 10/01 passing date.
+function memorialStoredDay(r){const d=String(r?.occurred_on||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:null}
+function memorialStillAfter(r){const cut=memorialCutoff(r?.pet_id);if(!cut)return false;const day=memorialStoredDay(r);return !day||day>=cut}
 function memorialSavedText(){return uiCopy('離世日起的紀錄已另存為紀念紀錄，不會列入健康紀錄','Saved as a memorial record (from the passing date); it is not added to health records')}
 function validateMemorialRecord(r){
  if(!r||typeof r!=='object'||!Object.hasOwn(MEMORIAL_SOURCES,r.source_table)||typeof r.occurred_on!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.occurred_on)||!r.payload||typeof r.payload!=='object'||Array.isArray(r.payload)||JSON.stringify(r.payload).length>20000)throw Error(uiCopy('紀念紀錄格式不正確','A memorial record is not valid'));
@@ -4896,16 +4902,18 @@ async function memorialFindMoved(r,petId){
  const c=await getClient();const {data,error}=await c.from(r.source_table).select('*').eq('id',mid).eq('pet_id',petId).maybeSingle();
  if(error)throw error;return data||null}
 async function memorialMoveBack(petId){
- const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===petId&&!memorialTarget(r.source_table,{...r.payload,pet_id:petId}));let moved=0,failed=0;const owner_id=meta.user?.id;
+ const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===petId&&!memorialStillAfter(r));let moved=0,failed=0;const owner_id=meta.user?.id;
  for(const r of rows){try{const {id,owner_id:_o,pet_id:_p,created_at,updated_at,revision,...payload}=r.payload||{};
   const mid=memorialMovedId(r.id);let target=meta.state[r.source_table]?.find(x=>x.id===mid)||null;
-  if(!target){try{target=await write(r.source_table,{...payload,id:mid,pet_id:petId,...(owner_id?{owner_id}:{})},'insert');if(!target||target?._memorial)throw Error('not moved')}catch(e){if(e?.code!=='23505')throw e;target=await memorialFindMoved(r,petId)}}
+  // memorialMovingBack gate: the re-insert is a move-back, not a new record, so write() must not re-route it
+  // to memorial records by recomputing its day in the current timezone (CC-10/id130).
+  if(!target){meta.memorialMovingBack=(meta.memorialMovingBack||0)+1;try{target=await write(r.source_table,{...payload,id:mid,pet_id:petId,...(owner_id?{owner_id}:{})},'insert');if(!target||target?._memorial)throw Error('not moved')}catch(e){if(e?.code!=='23505')throw e;target=await memorialFindMoved(r,petId)}finally{meta.memorialMovingBack--}}
   if(!memorialMovedMatches(target,r,petId))throw Error('moved row not confirmed');
   await write('memorial_records',null,'delete',r.id);moved++}catch{failed++}}
  return rows.length?{moved,failed}:null}
 function memorialWriteRoute(table,values,mode,matchId){
  if(table==='memorial_records')return null;
- if(mode==='insert'){const day=memorialTarget(table,values);return day?memorialInsert(table,values,day):null}
+ if(mode==='insert'){if(meta.memorialMovingBack)return null;const day=memorialTarget(table,values);return day?memorialInsert(table,values,day):null}
  if(mode==='update'&&Object.hasOwn(MEMORIAL_SOURCES,table)){const row=meta.state[table]?.find(x=>x.id===matchId);if(row&&!memorialTarget(table,row)&&memorialTarget(table,{...row,...values}))throw Error(uiCopy('這個日期在離世日起；請改用新增，紀錄會另存為紀念紀錄','This date is on or after the passing date; add it as a new entry so it is kept as a memorial record'));return null}
  if(mode==='delete'&&!meta.state[table]?.some(x=>x.id===matchId)&&meta.state.memorial_records?.some(x=>x.id===matchId))return write('memorial_records',null,'delete',matchId);
  return null}
