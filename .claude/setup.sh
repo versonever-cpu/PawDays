@@ -24,7 +24,8 @@ if [ ! -d "${MP}/.git" ]; then
   git clone --quiet --filter=blob:none --no-checkout "${PLUGINS_REPO}" "${MP}"
 fi
 git -C "${MP}" fetch --quiet origin "${PLUGINS_SHA}"
-git -C "${MP}" checkout --quiet --detach "${PLUGINS_SHA}"
+git -C "${MP}" checkout --quiet --force --detach "${PLUGINS_SHA}"
+[ "$(git -C "${MP}" rev-parse HEAD)" = "${PLUGINS_SHA}" ] || { echo "setup.sh: plugin marketplace is not at ${PLUGINS_SHA}" >&2; exit 1; }
 claude plugin marketplace add "${MP}" >/dev/null 2>&1 || true
 claude plugin install hookify@claude-plugins-official >/dev/null
 claude plugin install claude-md-management@claude-plugins-official >/dev/null
@@ -34,9 +35,22 @@ HF="${VENDOR}/hyperframes"
 if [ ! -d "${HF}/.git" ]; then
   git clone --quiet --depth 1 --branch "${HYPERFRAMES_TAG}" "${HYPERFRAMES_REPO}" "${HF}"
 fi
+# An existing checkout may be on another version or edited: always reset it to the pinned tag.
+git -C "${HF}" fetch --quiet --depth 1 origin "refs/tags/${HYPERFRAMES_TAG}:refs/tags/${HYPERFRAMES_TAG}"
+git -C "${HF}" checkout --quiet --force --detach "refs/tags/${HYPERFRAMES_TAG}"
+missing=""
 for s in hyperframes hyperframes-cli hyperframes-registry media-use reverse-any-video style-sampling; do
-  [ -f "${HF}/skills/${s}/SKILL.md" ] && cp -R "${HF}/skills/${s}" "${HOME}/.claude/skills/"
+  if [ -f "${HF}/skills/${s}/SKILL.md" ]; then
+    rm -rf "${HOME}/.claude/skills/${s}"
+    cp -R "${HF}/skills/${s}" "${HOME}/.claude/skills/"
+  else
+    missing="${missing} ${s}"
+  fi
 done
+if [ -n "${missing}" ]; then
+  echo "setup.sh: HyperFrames ${HYPERFRAMES_TAG} is missing skills:${missing}" >&2
+  exit 1
+fi
 
 # 3) chrome-devtools-mcp is off by default (its tool list costs about 9k tokens).
 #    Turn it on only for performance checks.
