@@ -1295,7 +1295,7 @@ function ageEstimateFields(p={}){
 const EMERGENCY_FIELDS=[['chip','晶片號碼',30,/^[0-9A-Za-z-]*$/],['clinic','常去的動物醫院',60,null],['clinic_phone','醫院電話',30,/^[0-9+()#\-\s]*$/],['contact_name','緊急聯絡人',40,null],['contact_phone','聯絡人電話',30,/^[0-9+()#\-\s]*$/]];
 function validateEmergency(e){
  if(e==null)return null;if(typeof e!=='object'||Array.isArray(e))throw Error('緊急資訊格式不正確');
- const out={};for(const [key,label,max,re] of EMERGENCY_FIELDS){const v=e[key]==null?'':String(e[key]).trim();if(v.length>max||re&&!re.test(v))throw Error(label+'格式不正確（最多 '+max+' 字'+(re?'，只能包含數字與符號':'')+'）');if(v)out[key]=v}
+ const out={};for(const [key,label,max,re] of EMERGENCY_FIELDS){const v=e[key]==null?'':String(e[key]).trim();if(v.length>max||re&&!re.test(v)||v&&key==='chip'&&!/[0-9A-Za-z]/.test(v)||v&&key.endsWith('_phone')&&!/[0-9]/.test(v))throw Error(label+'格式不正確（最多 '+max+' 字'+(re?'，只能包含數字與符號':'')+'）');if(v)out[key]=v}
  return Object.keys(out).length?out:null;
 }
 function emergencyFields(e={}){e=e||{};return '<details class="profile-group"'+(Object.keys(e).length?' open':'')+'><summary>🆘 緊急資訊（選填）</summary><p class="caption">會顯示在「緊急資訊卡」與「走失協尋海報」。電話只保存你填的內容'+(meta.mode==='cloud'?'，家人共享時共享成員也看得到':'')+'。</p>'+EMERGENCY_FIELDS.map(([key,label,max,re])=>field(label,'em_'+key,re&&key!=='chip'?'tel':'text','maxlength="'+max+'" value="'+esc(e[key]||'')+'"'+(key==='chip'?' inputmode="text" autocapitalize="characters"':''))).join('')+'</details>'}
@@ -2644,7 +2644,7 @@ function emergencySheet(){
   (p.allergies?row('⚠️','過敏／注意（你填的）',p.allergies,''):'')+
   (can?'<button type="button" class="button outline wide" data-action="petProfile" data-id="'+esc(p.id)+'">編輯緊急資訊</button>':'')+
   '<button type="button" class="button wide" data-action="emergencyCard">🪪 產生緊急資訊卡圖片</button>'+
-  '<button type="button" class="button secondary wide" data-action="lostPoster">📣 產生走失協尋海報</button>');
+  (isMemorialPet(p)?'':'<button type="button" class="button secondary wide" data-action="lostPoster">📣 產生走失協尋海報</button>'));
 }
 function emergencyCard(){
  const p=currentPet();if(!p)throw Error('請先建立毛孩檔案');
@@ -2656,10 +2656,10 @@ function emergencyCard(){
   cardDrawPhoto(ctx,img,p,48,130,220,true);
   let y=cardText(ctx,p.name,300,140,{size:64,weight:800,max:730});
   y=cardText(ctx,petLine(p),300,y+6,{size:30,weight:500,color:'#5d6f63',max:730,lines:2});
-  const items=[['晶片',e.chip],['醫院',[e.clinic,e.clinic_phone].filter(Boolean).join('　')],['聯絡人',[e.contact_name,e.contact_phone].filter(Boolean).join('　')],['注意',p.allergies]].filter(x=>x[1]);
+  const items=[['晶片',e.chip||p.microchip_no],['醫院',[e.clinic,e.clinic_phone].filter(Boolean).join('　')],['聯絡人',[e.contact_name,e.contact_phone].filter(Boolean).join('　')],['注意',p.allergies]].filter(x=>x[1]);
   y=Math.max(y+24,380);
   if(!items.length)cardText(ctx,'尚未填寫緊急資訊',48,y,{size:34,color:'#9a503f'});
-  for(const [label,value] of items){if(y>600)break;cardText(ctx,label,48,y,{size:30,weight:800,color:accent});y=cardText(ctx,value,200,y,{size:32,weight:600,max:830,lines:label==='注意'?2:1})+10}
+  for(const [label,value] of items){if(y>600)break;cardText(ctx,label,48,y,{size:30,weight:800,color:accent});y=cardText(ctx,value,200,y,{size:32,weight:600,max:830,lines:label==='注意'?3:1})+10}
   return c;
  },'pawdays-emergency-'+localDate()+'.png','卡上的電話與晶片號碼是你填的內容，分享前請確認對象。');
 }
@@ -2669,7 +2669,7 @@ function lostPosterForm(){
  const e=p.profile_details?.emergency||{};
  return modal('走失協尋海報','<form data-form="lostPoster"><p class="smallprint">以下內容只用來產生這張海報，<strong>不會保存</strong>。照片使用毛孩大頭照。</p>'+
   field('走失日期','lost_on','date','required value="'+esc(localDate())+'"')+field('最後出現地點','lost_place','text','required maxlength="60" placeholder="例如：台北市大安區○○公園附近"')+
-  field('聯絡電話','lost_phone','tel','required maxlength="30" value="'+esc(e.contact_phone||'')+'"')+field('聯絡人稱呼（可留空）','lost_name','text','maxlength="20"')+
+  field('聯絡電話','lost_phone','tel','required maxlength="30" value="'+esc(e.contact_phone||'')+'"')+field('聯絡人稱呼（可留空）','lost_name','text','maxlength="20" value="'+esc(String(e.contact_name||'').slice(0,20))+'"')+
   '<label class="field" for="lost-features">特徵（可留空）</label><textarea id="lost-features" class="input" name="lost_features" maxlength="120" placeholder="例如：紅色項圈、右耳有缺口、怕生請勿追趕"></textarea>'+
   field('酬謝說明（可留空）','lost_reward','text','maxlength="30" placeholder="例如：必有重謝"')+
   '<button type="submit" class="button wide">產生海報</button></form>');
@@ -2678,14 +2678,14 @@ function lostPosterValues(v){
  const date=String(v.lost_on||''),place=String(v.lost_place||'').trim(),phone=String(v.lost_phone||'').trim();
  if(!validDate(date))throw Error('請選擇走失日期');if(date>localDate())throw Error('走失日期不能晚於今天');
  if(!place||place.length>60)throw Error('請填寫最後出現地點（60 字內）');
- if(!/^[0-9+()#\-\s]{6,30}$/.test(phone))throw Error('請填寫可聯絡的電話號碼');
+ if(!/^[0-9+()#\-\s]{6,30}$/.test(phone)||phone.replace(/\D/g,'').length<6)throw Error('請填寫可聯絡的電話號碼');
  const features=String(v.lost_features||'').trim(),reward=String(v.lost_reward||'').trim(),name=String(v.lost_name||'').trim();
  if(features.length>120||reward.length>30||name.length>20)throw Error('文字太長，請縮短');
  return {date,place,phone,features,reward,name};
 }
 function lostPoster(form){
  const p=currentPet();if(!p)throw Error('請先建立毛孩檔案');const v=lostPosterValues(Object.fromEntries(new FormData(form)));
- const chip=p.profile_details?.emergency?.chip;
+ const chip=p.profile_details?.emergency?.chip||p.microchip_no;
  return cardShow('走失協尋海報',async withPhoto=>{
   const img=withPhoto?await cardPhoto(p):null,c=document.createElement('canvas');c.width=1080;c.height=1440;const ctx=c.getContext('2d');
   ctx.fillStyle='#fffdfa';ctx.fillRect(0,0,1080,1440);ctx.fillStyle='#b4412f';ctx.fillRect(0,0,1080,190);
@@ -4265,7 +4265,7 @@ function profileLines(p){
  const tags=[p.species==='cat'?'貓':'狗',p.breed||'',p.sex==='male'?'公':p.sex==='female'?'母':'',p.neutered===true?'已結紮':p.neutered===false?'未結紮':''].filter(Boolean);
  const lines=['毛孩：'+p.name+'（'+tags.join('・')+'）'];
  const age=petAgeText(p);if(age)lines.push('年齡：'+age+(p.birthday?'（生日 '+p.birthday+'）':'（估計於 '+p.profile_details.age_estimate.as_of+'）'));
- if(p.microchip_no)lines.push('晶片號碼：'+p.microchip_no);
+ const chipNo=p.microchip_no||p.profile_details?.emergency?.chip;if(chipNo)lines.push('晶片號碼：'+chipNo);
  if(p.allergies)lines.push('過敏／不能吃：'+p.allergies);
  return lines;
 }
@@ -6533,9 +6533,10 @@ if(action==='careHandoff'){
  const lines=['【毛孩照護交接卡】',...profileLines(pet),'','【餵食與日常習性】',pet.care_notes||'（尚未填寫：可在「編輯毛孩檔案 → 照護備註」填寫，之後會自動帶入）','','【用藥】'];
  if(!meds.length)lines.push('目前沒有使用中的用藥。');
  else meds.forEach(m=>lines.push(medLine(m,false)));
- lines.push('','【獸醫診所】',clinic?(clinic.clinic_name||'')+(clinic.clinic_phone?' '+clinic.clinic_phone:''):'（請補充診所名稱與電話）');
+ const emg=pet.profile_details?.emergency||{},clinicName=clinic?.clinic_name||emg.clinic||'',clinicPhone=clinic?.clinic_phone||emg.clinic_phone||'';
+ lines.push('','【獸醫診所】',clinicName||clinicPhone?[clinicName,clinicPhone].filter(Boolean).join(' '):'（請補充診所名稱與電話）');
  if(visit)lines.push(visit);
- lines.push('','【緊急聯絡人】','• 飼主：','• 備用聯絡人：','','請依獸醫指示照護；本卡不會自動提醒或同步更新。');
+ lines.push('','【緊急聯絡人】','• 飼主：','• 備用聯絡人：'+[emg.contact_name,emg.contact_phone].filter(Boolean).join(' '),'','請依獸醫指示照護；本卡不會自動提醒或同步更新。');
  return shareTextModal('照護交接卡',lines.join('\n'),'先檢查並修改內容，再分享給照顧者；卡片不會自動更新。');
 }
 if(action==='shareCareText'){
@@ -8415,7 +8416,7 @@ lostPosterForm=function(){const r=b20BasePosterForm.apply(this,arguments);const 
 const b20BasePoster=lostPoster;
 lostPoster=function(form){
  const p=currentPet();if(!p)throw Error('請先建立毛孩檔案');const v=lostPosterValues(Object.fromEntries(new FormData(form)));
- const chip=b20Poster.chip!==false?p.profile_details?.emergency?.chip:'',color=(B20_POSTER_COLORS.find(c=>c[0]===b20Poster.color)||B20_POSTER_COLORS[0])[1];
+ const chip=b20Poster.chip!==false?(p.profile_details?.emergency?.chip||p.microchip_no||''):'',color=(B20_POSTER_COLORS.find(c=>c[0]===b20Poster.color)||B20_POSTER_COLORS[0])[1];
  const feats=b20Poster.feats.slice(0,4).map(f=>({...f})),mainItem=b20Poster.main==='album'&&b20Poster.mainMedia?{media:b20Poster.mainMedia}:b20Poster.main==='phone'&&b20Poster.mainFile?{file:b20Poster.mainFile.file}:null;
  return cardShow('走失協尋海報',async withPhoto=>{
   let img=null;if(withPhoto){img=mainItem?await b20LoadImage(mainItem):null;if(!img)img=await cardPhoto(p)}
