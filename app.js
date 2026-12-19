@@ -4054,6 +4054,7 @@ function medForm(m){
   '<div class="med-save-actions"><button class="button wide" type="submit" name="save_intent" value="calendar" data-med-calendar'+(editing&&!m.active?' disabled':'')+'>⏰ 儲存並設定提醒</button>'+
   '<button class="button outline wide" type="submit" name="save_intent" value="save">僅儲存用藥</button></div>'+
   '<p class="smallprint">「僅儲存」只保存紀錄，不設定手機通知。選擇行事曆後會直接開啟行程預覽，仍須在系統確認加入；修改或停用用藥後，請同步處理行事曆舊行程。PawDays 不提供劑量建議，請依獸醫處方。</p></form>';
+ if(editing)html+='<button type="button" class="button danger wide" data-action="medDelete" data-id="'+esc(m.id)+'">'+uiCopy('刪除這個用藥療程','Delete this medication course')+'</button><p class="smallprint">'+uiCopy('刪除會連同這個療程的吃藥紀錄一起移除，無法復原（本機試用模式刪除後 5 秒內可復原）。只想停藥但保留紀錄，請用上方「目前狀態」改為療程已結束。','Deleting removes this course and its dose records and cannot be undone (in on-device trial mode you can undo within 5 seconds). To stop the medicine but keep its records, set the status above to course finished.')+'</p>';
  return html;
 }
 function parseMedForm(v,form){
@@ -6864,6 +6865,23 @@ if(action==='medFinish'){
  if(btn&&btn.dataset.confirm!=='1'){btn.dataset.confirm='1';btn.textContent='再按一次確認';return}
  await write('medications',{active:false},'update',m.id);
  return afterWrite('✔「'+m.name+'」療程已結束；紀錄保留');
+}
+if(action==='medDelete'){
+ const m=owned('medications').find(x=>x.id===id);if(!m)throw Error(uiCopy('找不到這個用藥','This medication was not found'));
+ const btn=document.querySelector('[data-action=medDelete][data-id="'+CSS.escape(id)+'"]');if(!btn)return;
+ const logs=meta.state.medication_logs.filter(l=>l.medication_id===m.id&&l.pet_id===m.pet_id);
+ const memorial=(meta.state.memorial_records||[]).filter(r=>r.pet_id===m.pet_id&&r.source_table==='medication_logs'&&r.payload?.medication_id===m.id);
+ if(btn.dataset.confirm!=='1'){btn.dataset.confirm='1';btn.textContent=uiCopy('再按一次確認刪除「'+m.name+'」療程與 '+logs.length+' 筆吃藥紀錄，無法復原','Tap again to delete the “'+m.name+'” course and its '+logs.length+' dose records — cannot be undone');return}
+ let removed=0;
+ try{
+  for(const l of logs){await write('medication_logs',{},'delete',l.id);removed++}
+  for(const r of memorial){await write('memorial_records',{},'delete',r.id);removed++}
+  await write('medications',{},'delete',m.id);
+ }catch(e){
+  throw Error(removed?uiCopy('刪除未完成：已移除 '+removed+' 筆紀錄，但「'+m.name+'」療程還在，請稍後再試一次','Delete did not finish: '+removed+' records were removed but the “'+m.name+'” course is still there. Please try again shortly')
+   :uiCopy('這次沒有刪除，「'+m.name+'」療程與吃藥紀錄都還在；稍後再試','Nothing was deleted. The “'+m.name+'” course and its dose records are still there; please try again later'));
+ }
+ return afterWrite(uiCopy('已刪除「'+m.name+'」用藥療程與吃藥紀錄','Deleted the “'+m.name+'” medication course and its dose records'));
 }
 if(action==='dose'||action==='doseOn'){
  if(meta.busy)return;
@@ -19148,7 +19166,7 @@ window.addEventListener('online',()=>{if(meta.mode!=='cloud')return;clearTimeout
 (()=>{const s=document.createElement('style');s.textContent='.pd-unsaved{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.pd-unsaved-acts{display:flex;align-items:center;gap:8px}.pd-unsaved-acts .button{min-height:44px;padding:0 16px}.pd-unsaved-acts .mini-link{min-height:44px}';document.head.append(s)})();
 /* Round 5 batch 1 (11/28) #14: every two-tap delete looks and behaves the same — armed style, spoken hint, 5 s auto-cancel, tap elsewhere or Esc cancels.
    Each action keeps its own confirmation wording. */
-const PD_ARM_ACTS=new Set(['recordDelete','diaryDelete','photoDelete','routineDelete','voiceDelete','ftDelete']);
+const PD_ARM_ACTS=new Set(['recordDelete','diaryDelete','photoDelete','routineDelete','voiceDelete','ftDelete','medDelete']);
 const PD_ARM_ORIG=new WeakMap();let pdArmBtn=null,pdArmTimer=0;
 function pdLive(msg){let r=document.getElementById('pd-live');if(!r){r=document.createElement('div');r.id='pd-live';r.className='pd-sr';r.setAttribute('role','status');r.setAttribute('aria-live','polite');(document.querySelector('.phone')||document.body).append(r)}
  r.textContent='';setTimeout(()=>{r.textContent=msg},40)}
@@ -19213,7 +19231,7 @@ function pdDelErr(msg){const m=String(msg||'');
  if(/row-level security|permission|42501|403|not allowed|權限/i.test(m))return pdT('你沒有刪除這筆的權限（可能是家人建立的），內容沒有變動','You cannot delete this one (it may belong to a family member). Nothing changed.');
  if(/其他資料操作|busy/.test(m))return pdT('上一個動作還在處理，等一下再按一次','The last action is still running; try again in a moment.');
  return pdT('這次沒有刪除成功，內容都還在；稍後再試','The delete did not finish. Everything is still there; try again later.')}
-const PD_UNDO_ACTS=new Set(['recordDelete','diaryDelete','routineDelete','r21SupDel']);
+const PD_UNDO_ACTS=new Set(['recordDelete','diaryDelete','routineDelete','r21SupDel','medDelete']);
 function pdSnap(){const o={};for(const k of TABLES)o[k]=meta.state[k];return JSON.stringify(o)}
 let pdUndoTimer=0;
 function pdUndoHide(){clearTimeout(pdUndoTimer);document.getElementById('pd-undo')?.remove()}
