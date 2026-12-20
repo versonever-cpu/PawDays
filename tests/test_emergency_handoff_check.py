@@ -89,6 +89,32 @@ for width in (390, 320):
           out.posterDrawn = [...__drawn];
           out.posterOver = document.documentElement.scrollWidth > innerWidth;
           close && close();
+          // clinic pairing: visit clinic and emergency clinic never cross-fill
+          d.profile_details = {...d.profile_details, emergency: {...d.profile_details.emergency,
+            clinic: '乙假醫院', clinic_phone: '02-1111-1111'}};
+          meta.state.health_records.push({id: 'eh-visit', pet_id: d.id, kind: 'visit',
+            occurred_on: '2026-11-29', clinic_name: '甲假醫院', clinic_phone: '', note: '假看診'});
+          await handleAction('careHandoff'); await new Promise(r => setTimeout(r, 300));
+          out.cellA = document.querySelector('#care-handoff-text')?.value || '';
+          close && close();
+          const visit = meta.state.health_records.find(h => h.id === 'eh-visit');
+          visit.clinic_name = ''; visit.clinic_phone = '02-2222-2222';
+          await handleAction('careHandoff'); await new Promise(r => setTimeout(r, 300));
+          out.cellB = document.querySelector('#care-handoff-text')?.value || '';
+          close && close();
+          // profile microchip only: poster chip toggle must appear and work
+          await handleAction('lostPoster'); await new Promise(r => setTimeout(r, 200));
+          const chipToggle = document.querySelector('[data-b20-chip]');
+          out.chipToggle = !!chipToggle;
+          if (chipToggle && chipToggle.checked) chipToggle.click();
+          document.querySelector('[name=lost_place]').value = '假公園';
+          window.__drawn = [];
+          CanvasRenderingContext2D.prototype.fillText = function (txt, x, y) { __drawn.push(String(txt)); return of.call(this, txt, x, y) };
+          document.querySelector('form[data-form=lostPoster]').requestSubmit();
+          await new Promise(r => setTimeout(r, 800));
+          CanvasRenderingContext2D.prototype.fillText = of;
+          out.posterNoChip = [...__drawn];
+          close && close();
           // memorial pet: emergency sheet has no lost-poster button
           meta.currentPet = 'eh-cat'; render();
           await handleAction('emergencySheet'); await new Promise(r => setTimeout(r, 200));
@@ -113,6 +139,14 @@ for width in (390, 320):
            f"{T} long allergy text reaches the third line on the emergency card")
         ok(any('111111111111111' in x for x in r['posterDrawn']),
            f"{T} lost poster falls back to the profile microchip {r['posterDrawn']}")
+        ok('甲假醫院 （電話未填）' in r['cellA'] and '緊急資訊：乙假醫院 02-1111-1111' in r['cellA']
+           and '甲假醫院 02-1111-1111' not in r['cellA'],
+           f"{T} cell A: visit clinic name only, emergency clinic listed separately {r['cellA']!r}")
+        ok('（診所名稱未填） 02-2222-2222' in r['cellB'] and '緊急資訊：乙假醫院 02-1111-1111' in r['cellB']
+           and '乙假醫院 02-2222-2222' not in r['cellB'],
+           f"{T} cell B: visit clinic phone only, no cross-pairing {r['cellB']!r}")
+        ok(r['chipToggle'] and not any('111111111111111' in x for x in r['posterNoChip']),
+           f"{T} cell 3: profile-only microchip shows poster toggle and can be hidden {r['posterNoChip']}")
         ok(r['memorialPosterBtn'] == 0,
            f"{T} memorial pet emergency sheet has no lost-poster button")
         ok(not any([r['lostOver'], r['handoffOver'], r['posterOver'], r['sheetOver']]),

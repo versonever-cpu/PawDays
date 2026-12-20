@@ -6533,8 +6533,9 @@ if(action==='careHandoff'){
  const lines=['【毛孩照護交接卡】',...profileLines(pet),'','【餵食與日常習性】',pet.care_notes||'（尚未填寫：可在「編輯毛孩檔案 → 照護備註」填寫，之後會自動帶入）','','【用藥】'];
  if(!meds.length)lines.push('目前沒有使用中的用藥。');
  else meds.forEach(m=>lines.push(medLine(m,false)));
- const emg=pet.profile_details?.emergency||{},clinicName=clinic?.clinic_name||emg.clinic||'',clinicPhone=clinic?.clinic_phone||emg.clinic_phone||'';
- lines.push('','【獸醫診所】',clinicName||clinicPhone?[clinicName,clinicPhone].filter(Boolean).join(' '):'（請補充診所名稱與電話）');
+ const emg=pet.profile_details?.emergency||{},clinicSrc=[{name:clinic?.clinic_name,phone:clinic?.clinic_phone,label:uiCopy('最近看診','Latest visit')},{name:emg.clinic,phone:emg.clinic_phone,label:uiCopy('緊急資訊','Emergency info')}].filter(c=>c.name||c.phone);
+ const clinicLines=clinicSrc.filter((c,i)=>i===0||c.name!==clinicSrc[0].name||c.phone!==clinicSrc[0].phone).map((c,i)=>(i?c.label+'：':'')+(c.name||uiCopy('（診所名稱未填）','(clinic name not recorded)'))+' '+(c.phone||uiCopy('（電話未填）','(phone not recorded)')));
+ lines.push('','【獸醫診所】',...(clinicLines.length?clinicLines:['（請補充診所名稱與電話）']));
  if(visit)lines.push(visit);
  lines.push('','【緊急聯絡人】','• 飼主：','• 備用聯絡人：'+[emg.contact_name,emg.contact_phone].filter(Boolean).join(' '),'','請依獸醫指示照護；本卡不會自動提醒或同步更新。');
  return shareTextModal('照護交接卡',lines.join('\n'),'先檢查並修改內容，再分享給照顧者；卡片不會自動更新。');
@@ -7543,7 +7544,7 @@ function tidyVetText(text,from,to){
 function tidyHandoffText(text){
  const p=currentPet(),e=p.profile_details?.emergency||{},clinic=latestClinic(p),secs=tidySections(text);tidyChip(secs);
  secs.forEach(s=>{
-  if(s.head==='【獸醫診所】'){const name=clinic?.clinic_name||e.clinic||'',phone=clinic?.clinic_phone||e.clinic_phone||'';if(name||phone)s.body[0]=[name,phone].filter(Boolean).join(' ')}
+  if(s.head==='【獸醫診所】'){const src=[{name:clinic?.clinic_name,phone:clinic?.clinic_phone,label:'最近看診'},{name:e.clinic,phone:e.clinic_phone,label:'緊急資訊'}].filter(c=>c.name||c.phone);const L=src.filter((c,i)=>i===0||c.name!==src[0].name||c.phone!==src[0].phone).map((c,i)=>(i?c.label+'：':'')+(c.name||'（診所名稱未填）')+' '+(c.phone||'（電話未填）'));if(L.length)tidySet(s,L)}
   else if(s.head==='【緊急聯絡人】'){const who=[e.contact_name,e.contact_phone].filter(Boolean).join(' ');if(who)s.body=s.body.map(l=>l==='• 備用聯絡人：'?l+who:l)}
  });
  return tidyYear(tidyJoin(secs));
@@ -8360,7 +8361,7 @@ function b20Span(text,data,cls='mini-button b20-pick'){const b=document.createEl
 function b20PosterUi(form){
  if(form.querySelector('[data-b20-poster]'))return;const p=currentPet();if(b20Poster.petId!==p?.id)b20PosterReset(p);
  const box=document.createElement('section');box.className='b20-poster';box.dataset.b20Poster='';
- const chip=p?.profile_details?.emergency?.chip;
+ const chip=p?.profile_details?.emergency?.chip||p?.microchip_no;
  box.innerHTML='<p class="field">'+esc(uiCopy('主照片','Main photo'))+'</p><div class="b20-seg" role="group" data-b20-main-group></div><div class="b20-album" data-b20-album hidden></div><input type="file" accept="image/*" data-b20-main-file hidden>'+
   '<p class="field">'+esc(uiCopy('特徵照片（最多 4 張，可留空）','Feature photos (up to 4, optional)'))+'</p><div class="b20-feats" data-b20-feats></div><div class="b20-row"><input type="file" accept="image/*" multiple data-b20-feat-file hidden></div>'+
   '<p class="field">'+esc(uiCopy('海報顏色','Poster colour'))+'</p><div class="b20-seg" role="group" data-b20-colors></div>'+
