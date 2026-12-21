@@ -19,7 +19,7 @@
 
 ## Git 與部署
 - 除非另有明確指示，不推送、不合併、不部署。
-- 改動一律在新分支，不直接改 `main`。
+- 改動一律在自己的新分支（`claude/…`），開 draft PR 到 `develop`；不直接推 `develop` 或 `main`。這條是 Claude 專用，優先於 AGENTS.md「Only commit to develop」。
 - 未經人工核准，不改動正式 Supabase 資料庫或正式資料（見 AGENTS.md）。
 
 ## 範圍外的問題
