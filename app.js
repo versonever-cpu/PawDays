@@ -6602,7 +6602,7 @@ if(action==='recordDelete'){
  const r=meta.state[table].find(x=>x.id===id),why=recordDeleteBlocked(table,r);if(why)throw Error(why);
  const btn=document.querySelector('[data-action=recordDelete][data-id="'+CSS.escape(id)+'"]');if(!btn)return;
  const groupShare=table==='fund_transactions'&&/群組「|Group “/.test(String(r.note||''));
- if(btn.dataset.confirm!=='1'){btn.dataset.confirm='1';btn.textContent=uiCopy('再按一次確認刪除'+(groupShare?'（只刪這隻的分攤）':'')+'，無法復原','Tap again to delete'+(groupShare?' (this pet’s share only)':'')+' — cannot be undone');return}
+ if(btn.dataset.confirm!=='1'){btn.dataset.confirm='1';btn.textContent=meta.mode==='guest'?uiCopy('再按一次確認刪除'+(groupShare?'（只刪這隻的分攤）':'')+'，刪除後 5 秒內可復原','Tap again to delete'+(groupShare?' (this pet’s share only)':'')+' — you can undo for 5 seconds'):uiCopy('再按一次確認刪除'+(groupShare?'（只刪這隻的分攤）':'')+'，無法復原','Tap again to delete'+(groupShare?' (this pet’s share only)':'')+' — cannot be undone');return}
  await write(table,{},'delete',r.id);
  return afterWrite(uiCopy('已刪除這筆'+RECORD_DELETE_TABLES[table][0]+(groupShare?'；其他毛孩的分攤保留':''),'Deleted this '+RECORD_DELETE_TABLES[table][1]+(groupShare?'; other pets’ shares are kept':'')));
 }
@@ -9385,7 +9385,7 @@ function activityEditSheet(id){const p=currentPet(),r=meta.state.walk_sessions.f
   '<div class="quick-minutes" role="group" aria-label="'+esc(uiCopy('快速選擇分鐘','Quick minutes'))+'">'+[10,20,30,45,60].map(n=>'<button type="button" class="chip-button" data-action="pickMinutes" data-id="'+n+'">'+n+uiCopy(' 分',' min')+'</button>').join('')+'</div>'+
   (v25?'<label class="field" for="ae-note">'+esc(uiCopy('備註（可略過）','Note (optional)'))+'</label><input class="input" id="ae-note" name="note" maxlength="500" value="'+esc(r.note||'')+'">':'')+
   '<button type="submit" class="button wide">'+esc(uiCopy('保存修改','Save changes'))+'</button></form><div class="line"></div>'+aeBaseDeleteButton('walk_sessions',r.id,true)+
-  '<p class="caption">'+esc(uiCopy('刪除要按兩次確認，無法復原。','Delete needs two taps and cannot be undone.'))+'</p>')}
+  '<p class="caption">'+esc(meta.mode==='guest'?uiCopy('刪除要按兩次確認；刪除後 5 秒內可按「復原剛剛的刪除」。','Delete needs two taps; for 5 seconds afterwards you can tap “Undo that delete”.'):uiCopy('刪除要按兩次確認，無法復原。','Delete needs two taps and cannot be undone.'))+'</p>')}
 async function activityEditSubmit(form){const p=currentPet(),r=meta.state.walk_sessions.find(x=>x.id===form.dataset.id&&x.pet_id===p?.id);
  if(!p||!r||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換或紀錄已不存在，這次沒有保存','The pet changed or the record is gone, so nothing was saved'));
  const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why.replace('再刪除','再修改'));
@@ -19255,14 +19255,15 @@ function pdDelErr(msg){const m=String(msg||'');
  return pdT('這次沒有刪除成功，內容都還在；稍後再試','The delete did not finish. Everything is still there; try again later.')}
 const PD_UNDO_ACTS=new Set(['recordDelete','diaryDelete','routineDelete','r21SupDel']);
 function pdSnap(){const o={};for(const k of TABLES)o[k]=meta.state[k];return JSON.stringify(o)}
-let pdUndoTimer=0;
+/* id139 (12/17): the undo stays 5 seconds; every visible line about it says 5 seconds (H25 / UX S4 copy) */
+const PD_UNDO_MS=5000;let pdUndoTimer=0;
 function pdUndoHide(){clearTimeout(pdUndoTimer);document.getElementById('pd-undo')?.remove()}
-function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';const b=pdEl('button','pd-undo-btn');b.type='button';b.textContent='↩︎ '+pdT('復原剛剛的刪除','Undo that delete');w.append(b);
+function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';const b=pdEl('button','pd-undo-btn');b.type='button';b.textContent='↩︎ '+pdT('復原剛剛的刪除（5 秒內）','Undo that delete (5 s)');w.append(b);
  ([...document.querySelectorAll('.modal-backdrop')].filter(x=>!x.closest('[inert]')).pop()||document.querySelector('.phone')||document.body).append(w);pdLive(pdT('5 秒內可以按「復原剛剛的刪除」','You can undo within 5 seconds'));
  b.addEventListener('click',()=>{pdUndoHide();if(meta.mode!=='guest'||pdSnap()!==after){toast(pdT('之後資料又有變動，這次無法復原','Something changed since; this cannot be undone'),'warning');return}
   const o=JSON.parse(before);for(const k of TABLES)meta.state[k]=o[k];try{saveGuest()}catch(e){toast(e.message||String(e),'error');return}
   render();if(sup&&document.querySelector('.modal [data-action=supplyAdd]'))SUP_ACTIONS.supplyOpen();toast(pdT('已復原','Restored'),'success');pdLive(pdT('已復原','Restored'))});
- pdUndoTimer=setTimeout(pdUndoHide,5000)}
+ pdUndoTimer=setTimeout(pdUndoHide,PD_UNDO_MS)}
 {const base=handleAction;handleAction=async function(action,...a){
  if(action==='pdOtherPet')return base.call(this,'choosePet',...a);
  const undo=meta.mode==='guest'&&PD_UNDO_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
