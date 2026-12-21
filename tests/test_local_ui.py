@@ -86,14 +86,46 @@ with sync_playwright() as pw:
     page3.add_style_tag(content=CSS)
     page3.evaluate(MOCK)
     page3.evaluate('(s)=>window.__store=s',store)
-    page3.evaluate(JS + "\nwindow.__debugSnapshot=()=>({mode:meta.mode,pets:meta.state.pets.map(p=>p.name)});window.__switchAccountForTest=(id)=>enterCloudUser({id,email:id+'@example.com'});void 0;")
+    page3.evaluate(JS + """
+window.__debugSnapshot=()=>({mode:meta.mode,pets:meta.state.pets.map(p=>p.name)});
+window.__switchAccountForTest=(id)=>enterCloudUser({id,email:id+'@example.com'});
+window.__testSignOutCleanup=async()=>{
+ const revoked=[];
+ const origRevoke=URL.revokeObjectURL;
+ URL.revokeObjectURL=(u)=>{revoked.push(u)};
+ try{
+  meta.activeWalk=Date.now()-5000;
+  meta.walkSeconds=12;
+  meta.tab='walk';
+  meta.photoUrls={p1:'blob:cloud-photo-1'};
+  modal('雲端檢視','<p>temp</p>');
+  meta.client={auth:{signOut:async()=>({error:null})}};
+  await handleAction('logout');
+  return {mode:meta.mode,user:meta.user,activeWalk:meta.activeWalk,walkSeconds:meta.walkSeconds,tab:meta.tab,modal:meta.modal,photoUrls:Object.keys(meta.photoUrls),pets:meta.state.pets.map(p=>p.name),revoked};
+ }finally{
+  URL.revokeObjectURL=origRevoke;
+ }
+};
+void 0;""")
     assert page3.evaluate("window.__debugSnapshot().pets") == ['小橘']
     assert page3.evaluate("window.__switchAccountForTest('test-user-a')") is True
     assert page3.evaluate("window.__debugSnapshot().pets") == [], 'Guest data leaked into cloud session'
     assert page3.evaluate("window.__switchAccountForTest('test-user-b')") is True
     assert page3.evaluate("window.__debugSnapshot().pets") == [], 'Previous-account data leaked across sessions'
+    signout_result = page3.evaluate("window.__testSignOutCleanup()")
+    assert signout_result == {
+        'mode': 'guest',
+        'user': None,
+        'activeWalk': None,
+        'walkSeconds': 0,
+        'tab': 'home',
+        'modal': '',
+        'photoUrls': [],
+        'pets': ['小橘'],
+        'revoked': ['blob:cloud-photo-1'],
+    }, signout_result
     page2.screenshot(path=str(ROOT/'preview_v2_1.png'),full_page=True)
     assert not errors,errors
-    print('PASS: pet creation, diary, health, medication, fund, persistent guest records and JS error check')
+    print('PASS: pet creation, diary, health, medication, fund, persistent guest records, sign-out cleanup and JS error check')
     print('NOT TESTED: actual Supabase auth/RLS/storage, guest photo persistence, native notifications and StoreKit')
     browser.close()
