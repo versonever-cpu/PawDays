@@ -17718,7 +17718,7 @@ for(const ev of ['mouseup','touchend'])document.addEventListener(ev,e=>{const t=
 /* Other number helpers may move the caret after focus (and iOS often drops a focus selection), so the promise
    "typing replaces the number" is kept directly: the first typed character or delete after focusing clears the old value. */
 document.addEventListener('beforeinput',e=>{const t=e.target;if(!t?._r29Fresh)return;t._r29Fresh=false;if(!r29Read().selectnum||!/^(insert|delete)/.test(e.inputType||''))return;
- if(t.value&&!(t.selectionStart===0&&t.selectionEnd===t.value.length)){if(/^delete/.test(e.inputType)){e.preventDefault();t.value='';r29Fire(t)}else t.value=''}},true);
+ if(t.value&&!(t.selectionStart===0&&t.selectionEnd===t.value.length)){if(/^delete/.test(e.inputType)){e.preventDefault();t.value='';r29Fire(t)}else t.select()/* not value='': WebKit then drops the typed character (4000 became 000) */}},true);
 document.addEventListener('focusout',e=>{if(e.target)e.target._r29Fresh=false},true);
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey)return;
  if(!t?.matches?.('.modal form input')||['checkbox','radio','submit','button','file'].includes(t.type)||!r29Read().enternext)return;
