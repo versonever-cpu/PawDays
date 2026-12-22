@@ -210,6 +210,7 @@ jobs:
         run: |
           python tests/test_csv_export_guardrails.py
           python tests/test_dose_csv_followup.py
+          python tests/test_f1_readable_csv.py
       - name: Brushing and fixed schedule dates
         run: python tests/test_brushing_schedules.py
       - name: Reminder choices and activity reports
@@ -407,6 +408,7 @@ jobs:
         run: |
           PAWDAYS_BROWSER=webkit python tests/test_csv_export_guardrails.py
           PAWDAYS_BROWSER=webkit python tests/test_dose_csv_followup.py
+          PAWDAYS_BROWSER=webkit python tests/test_f1_readable_csv.py
 
       - name: Daily task progress, mobile form safety and atomic guest care (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_today_tasks_and_forms.py

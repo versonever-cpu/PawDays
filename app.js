@@ -5266,15 +5266,18 @@ const CSV_HEADER_LABELS={
 // ignoring only the record ID, the creation time and internal currency bookkeeping. Rows that differ in any
 // other column (date, note, amount, even spacing) are not flagged. Nothing is removed and the raw format is unchanged.
 const CSV_DUPLICATE_IGNORED=new Set(['id','created_at','record_currency_meta']);
-function csvDuplicateNotes(table,rows){
- const keys=CSV_SCHEMAS[table],idAt=keys.indexOf('id'),groups=new Map();
- const keyOf=r=>JSON.stringify(keys.map((k,i)=>CSV_DUPLICATE_IGNORED.has(k)?null:(r[i]??'')));
- const keyed=rows.map(keyOf);
+// Compares only the cells written to the readable file, so the rule matches what the person sees.
+function csvDuplicateMarks(values,compare,idAt){
+ const groups=new Map(),keyed=values.map(r=>JSON.stringify(compare.map(i=>r[i]??'')));
  keyed.forEach((k,i)=>{if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)});
  return keyed.map((k,i)=>{
-  const others=groups.get(k).filter(j=>j!==i).map(j=>String(rows[j][idAt]??''));
+  const others=groups.get(k).filter(j=>j!==i).map(j=>String(values[j][idAt]??''));
   return others.length?uiCopy('可能重複：與 '+others.join('、')+' 內容相同','Possible duplicate: same content as '+others.join(', ')):'';
  });
+}
+function csvDuplicateNotes(table,rows){
+ const keys=CSV_SCHEMAS[table];
+ return csvDuplicateMarks(rows,keys.map((k,i)=>CSV_DUPLICATE_IGNORED.has(k)?-1:i).filter(i=>i>=0),keys.indexOf('id'));
 }
 const CSV_DUPLICATE_HEADER=['可能重複','Possible duplicate'];
 function csvReadableOutput(table,rows){
@@ -5287,10 +5290,9 @@ function csvReadableOutput(table,rows){
 function csvReadableFund(rows){
  const keys=CSV_SCHEMAS.fund_transactions,pick=(r,key)=>r[keys.indexOf(key)];
  const headers=uiCopy(
-  ['交易編號','毛孩名稱','日期','收支類型','原幣別','金額（原幣元）','原始最小單位（未換算）','分類','備註',CSV_DUPLICATE_HEADER[0]],
-  ['Transaction ID','Pet name','Date','Type','Original currency','Amount (major unit)','Original minor units','Category','Note',CSV_DUPLICATE_HEADER[1]]);
- const notes=csvDuplicateNotes('fund_transactions',rows);
- const values=rows.map((r,rowAt)=>{
+  ['交易編號','毛孩名稱','日期','收支類型','原幣別','金額（原幣元）','原始最小單位（未換算）','分類','備註','紀錄狀態',CSV_DUPLICATE_HEADER[0]],
+  ['Transaction ID','Pet name','Date','Type','Original currency','Amount (major unit)','Original minor units','Category','Note','Record status',CSV_DUPLICATE_HEADER[1]]);
+ const values=rows.map(r=>{
   const raw=pick(r,'amount_minor'),type=pick(r,'kind'),currency=pick(r,'record_currency');
   const known=currency==='TWD'||currency==='USD';
   const exact=(typeof raw==='number'||typeof raw==='string'&&/^-?\d+$/.test(raw))&&Number.isSafeInteger(Number(raw));
@@ -5298,8 +5300,12 @@ function csvReadableFund(rows){
   // Populate a numeric cell only from a verified original currency and safe integer.
   const major=known&&exact?(n/100).toFixed(2):'';
   const kind=type==='deposit'?uiCopy('存入','Deposit'):type==='expense'?uiCopy('支出','Expense'):type;
-  return [pick(r,'id'),pick(r,'pet_name'),pick(r,'occurred_on'),kind,known?currency:uiCopy('未核對','Unverified'),major,raw,pick(r,'category'),pick(r,'memo'),notes[rowAt]];
+  return [pick(r,'id'),pick(r,'pet_name'),pick(r,'occurred_on'),kind,known?currency:uiCopy('未核對','Unverified'),major,raw,pick(r,'category'),pick(r,'memo'),
+   // A withdrawn transaction stays in the file but must not read as an ordinary deposit or expense.
+   pick(r,'record_withdrawn_at')?uiCopy('已撤回，不計入金額','Withdrawn; not counted'):''];
  });
+ const marks=csvDuplicateMarks(values,values[0]?values[0].map((_,i)=>i).slice(1):[],0);
+ values.forEach((row,i)=>row.push(marks[i]));
  const csv='\ufeff'+[headers,...values].map((row,i)=>row.map((v,col)=>i&&col===5&&/^-?\d+\.\d{2}$/.test(v)?v:csvSafeCell(v)).join(',')).join('\r\n')+'\r\n';
  if(new TextEncoder().encode(csv).byteLength>2*1024*1024)throw Error(uiCopy('CSV 超過 2 MB，請分批匯出。','The CSV exceeds 2 MB. Export a smaller batch.'));
  return {csv,headers,values};

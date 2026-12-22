@@ -96,13 +96,21 @@ with tempfile.TemporaryDirectory() as td:
                 page.evaluate("close()")
                 name,txt,sheet=export(page,'fund_transactions','readable')
                 lines=txt
-                ok(lines[0]==['交易編號','毛孩名稱','日期','收支類型','原幣別','金額（原幣元）','原始最小單位（未換算）','分類','備註','可能重複'] and len(lines)==4,f'{W}: fund header {lines[0]}')
+                ok(lines[0]==['交易編號','毛孩名稱','日期','收支類型','原幣別','金額（原幣元）','原始最小單位（未換算）','分類','備註','紀錄狀態','可能重複'] and len(lines)==4,f'{W}: fund header {lines[0]}')
                 twd=[l for l in lines if l and l[0]=='f-twd'][0];old=[l for l in lines if l and l[0]=='f-old'][0]
-                ok(twd[3]=='支出' and twd[4]=='TWD' and twd[5]=='123.45' and twd[6]=='12345' and twd[9]=='可能重複：與 f-twd2 內容相同',f'{W}: known currency shows amount and duplicate {twd}')
-                ok(old[3]=='存入' and old[4]=='未核對' and old[5]=='' and old[6]=='500' and old[9]=='',f'{W}: unknown currency stays blank, not a duplicate {old}')
+                ok(twd[3]=='支出' and twd[4]=='TWD' and twd[5]=='123.45' and twd[6]=='12345' and twd[9]=='' and twd[10]=='可能重複：與 f-twd2 內容相同',f'{W}: known currency shows amount and duplicate {twd}')
+                ok(old[3]=='存入' and old[4]=='未核對' and old[5]=='' and old[6]=='500' and old[9]=='' and old[10]=='',f'{W}: unknown currency stays blank, not a duplicate {old}')
                 page.evaluate("close()")
                 name,raw,sheet=export(page,'fund_transactions','raw')
                 ok(len(raw)==4 and raw[0][:9]==['id','pet_id','occurred_on','kind','amount_minor','note','category','memo','pet_name'] and 'record_currency' in raw[0],f'{W}: raw fund header keeps original keys {raw[0]}')
+                # Pure-function checks: hidden columns never decide a duplicate; withdrawn rows say so.
+                fx=page.evaluate("""()=>{const keys=CSV_SCHEMAS.fund_transactions;const row=o=>keys.map(k=>o[k]??'');
+                  const base={pet_id:'p',occurred_on:'2026-12-03',kind:'expense',amount_minor:320000,note:'',category:'',memo:'',pet_name:'甲',record_currency:'TWD'};
+                  const rows=[row({...base,id:'x1',record_fx:JSON.stringify({group:'g1'})}),row({...base,id:'x2',record_fx:JSON.stringify({group:'g2'})}),
+                    row({...base,id:'w1',record_withdrawn_at:'2026-12-04T00:00:00Z'}),row({...base,id:'w2',occurred_on:'2026-12-05'})];
+                  return csvReadableOutput('fund_transactions',rows).values.map(v=>[v[0],v[9],v[10]])}""")
+                ok(fx[0]==['x1','','可能重複：與 x2 內容相同'] and fx[1][2]=='可能重複：與 x1 內容相同',f'{W}: rows identical in every written column are marked even if a hidden exchange group differs {fx}')
+                ok(fx[2][1]=='已撤回，不計入金額' and fx[2][2]=='' and fx[3][1]=='',f'{W}: withdrawn transaction is labelled and not matched with live rows {fx}')
                 page.evaluate("close()")
                 if width==390:
                     set_english(page,url)
