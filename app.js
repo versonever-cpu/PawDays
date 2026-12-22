@@ -4859,8 +4859,35 @@ async function familyTransfer(form,v){
  if(meta.activeWalk)throw Error(uiCopy('活動計時中，請先結束再移交','Finish the running timer first'));
  const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換，未移交');
  const {error}=await c.rpc('pawdays_transfer_pet',{target_pet:p.id,new_owner:m.member_id});
- if(error)throw Error(/document/i.test(error.message||'')?uiCopy('這隻毛孩有雲端文件，暫時無法移交','This pet has cloud documents and cannot be handed over yet'):uiCopy('移交失敗，資料沒有改變。請重新讀取後再試','Hand-over failed; nothing changed'));
- if(!sharingAlive(ctx))return;close();await loadCloud();toast(uiCopy('已移交給「'+(m.display_name||'家人')+'」，你現在是家人','Handed over; you are now a family member'),'success')}
+ if(error&&/document/i.test(error.message||''))throw Error(uiCopy('這隻毛孩有雲端文件，暫時無法移交','This pet has cloud documents and cannot be handed over yet'));
+ const move={user:ctx.user,pet:p.id,name:m.display_name||''};
+ if(!error)return finishTransfer(move);
+ // 回應可能在移交成功後才遺失：先看雲端現在的主照顧者是誰，不直接說失敗
+ const state=await transferState(move);if(!sharingAlive(ctx))return;
+ if(state==='moved'||state==='gone')return finishTransfer(move,state);
+ if(state==='mine')throw Object.assign(Error(transferNotDone()),{pdKept:true});
+ meta.transferCheck=move;throw Object.assign(Error(uiCopy('還沒有確認移交是否完成，請不要當成失敗。恢復連線後會自動確認，也可以再按一次確認','The hand-over is not confirmed yet; it may have worked. It will be checked when you are back online, or tap again to check')),{pdKept:true})}
+function transferNotDone(){return uiCopy('移交沒有完成，你仍是主照顧者，資料沒有改變。可以再試一次','The hand-over did not go through. You are still the primary caregiver and nothing changed. You can try again')}
+// moved：主照顧者已經不是我；mine：還是我；gone：已經看不到這隻毛孩；unknown：讀不到
+async function transferState(move){try{const {data,error}=await (await getClient()).from('pets').select('id,owner_id').eq('id',move.pet);if(error||!Array.isArray(data))return 'unknown';return !data.length?'gone':data[0].owner_id===move.user?'mine':'moved'}catch{return 'unknown'}}
+async function finishTransfer(move,state){
+ meta.transferCheck=null;if(!sharingAlive(move))return;close();
+ const done=state==='gone'?uiCopy('你的帳號現在看不到這隻毛孩，清單已重新讀取','Your account can no longer see this pet; the list was refreshed'):uiCopy('已移交給「'+(move.name||'家人')+'」，你現在是家人','Handed over; you are now a family member');
+ try{await loadCloud()}catch{toast(done+uiCopy('。畫面還沒更新，請重新讀取雲端','. Refresh the cloud data to update this screen'),'warning');return}
+ if(sharingAlive(move))toast(done,'success')}
+let transferChecking=false;
+async function settleTransfer(){
+ const move=meta.transferCheck;if(!move||transferChecking||meta.busy||navigator.onLine===false)return;
+ if(!sharingAlive(move)){meta.transferCheck=null;return}
+ transferChecking=true;
+ try{
+  const state=await transferState(move);if(state==='unknown'||meta.transferCheck!==move||meta.busy)return;
+  if(!sharingAlive(move)){meta.transferCheck=null;return}
+  if(state==='moved'||state==='gone')return await finishTransfer(move,state);
+  meta.transferCheck=null;const box=document.querySelector('.modal form[data-form=familyTransfer] .form-error');if(box)box.textContent=transferNotDone();else toast(transferNotDone(),'warning')
+ }finally{transferChecking=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')settleTransfer()});
+window.addEventListener('online',settleTransfer);
 async function familyLeave(petId,button){
  const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===petId);if(!p||!isSharedPet(p))throw Error(uiCopy('找不到共享的毛孩','Shared pet not found'));
  if(button&&button.dataset.confirm!=='1'){button.dataset.confirm='1';button.textContent=uiCopy('再按一次確認退出「'+p.name+'」','Tap again to leave');return}
@@ -19448,9 +19475,9 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
 /* C100-092 (11/30): forms that save nothing no longer report 「未能儲存」 when they fail — same class as the 11/17 tool fix.
    The email sign-in form reads like the other sign-in forms (登入未完成); the lost poster, period summaries, trends and
    search read 操作失敗. Both prefixes already have English. Nothing else about the error changes. */
-{const PD_NOSAVE={login:'登入未完成：',lostPoster:'操作失敗：',fundPeriod:'操作失敗：',activityPeriod:'操作失敗：',observationTrends:'操作失敗：',recordSearch:'操作失敗：'};let pdLastForm=null;
+{const PD_NOSAVE={login:'登入未完成：',lostPoster:'操作失敗：',fundPeriod:'操作失敗：',activityPeriod:'操作失敗：',observationTrends:'操作失敗：',recordSearch:'操作失敗：',familyTransfer:()=>pdT('移交主照顧者：','Hand-over: ')};let pdLastForm=null;
  document.addEventListener('submit',e=>{pdLastForm=e.target?.dataset?.form||null},true);
- const base=toast;toast=function(msg,...a){if(typeof msg==='string'&&msg.startsWith('未能儲存：')&&PD_NOSAVE[pdLastForm])msg=PD_NOSAVE[pdLastForm]+msg.slice(5);return base.call(this,msg,...a)}}
+ const base=toast;toast=function(msg,...a){if(typeof msg==='string'&&msg.startsWith('未能儲存：')&&PD_NOSAVE[pdLastForm]){const pre=PD_NOSAVE[pdLastForm];msg=(typeof pre==='function'?pre():pre)+msg.slice(5)};return base.call(this,msg,...a)}}
 /* C200-001..005 (11/30): fixes from the C100 acceptance run.
    001 用藥打卡：「近 7 天有吃 0/7 天」reads as "didn't eat" when nothing was logged → 「近 7 天已記吃藥 0/7 天」; English comes from pdT directly.
    003/004 a raw English browser network error (alone, or after a Chinese toast prefix: module load, Failed to fetch, Load failed, NetworkError) becomes a plain Chinese reason.
