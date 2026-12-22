@@ -509,6 +509,14 @@ function petGroupsSection(){
    中繼資料存在獨立本機鍵，原檔位元組存在獨立 IndexedDB（不動照片資料庫），只在這台裝置上，
    不產生任何可被猜到的公開連結。雲端版需要另外的資料表與私有 Storage 路徑（見 docs/PET_DOCUMENTS.md）。 */
 const DOC_KEY='pawdays-documents-v1:guest',DOC_DB='pawdays-docs-v1',DOC_MAX_BYTES=10*1024*1024,DOC_MAX_PER_PET=50;
+// Owner direction 2026-12-22: fewer required fields. A blank document name falls back to the file name
+// (without its extension), then to the document type, so one tap saves; the owner can rename later.
+function docTitleOrDefault(title,form,cat){
+ if(title)return title;
+ const f=form?.querySelector?.('[name=doc_file]')?.files?.[0],base=f?String(f.name||'').replace(/\.[^.]{1,8}$/,'').replace(/[\u0000-\u001f\u007f]/g,' ').trim():'';
+ if(base)return [...base].slice(0,60).join('');
+ const t=DOC_TYPES.find(([k])=>k===cat);return t?t[2]:'文件';
+}
 const DOC_TYPES=[['vaccine','💉','疫苗證明'],['microchip','🔖','晶片登記'],['insurance','🛡️','保險單'],['checkup','🩺','健檢報告'],['other','📄','其他文件']];
 const DOC_MIMES={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 function docType(k){return DOC_TYPES.find(([x])=>x===k)||DOC_TYPES[4]}
@@ -541,8 +549,8 @@ function docSizeText(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(
 function revokeDocUrl(){if(meta.docUrl){try{URL.revokeObjectURL(meta.docUrl)}catch{}meta.docUrl=null}}
 function docForm(d,petId){
  return '<form data-form="'+(d?'docEdit':'docAdd')+'">'+(d?'<input type="hidden" name="doc_id" value="'+esc(d.id)+'"><input type="hidden" name="doc_rev" value="'+esc(d.updated_at||d.created_at)+'">':'<input type="hidden" name="pet_id" value="'+esc(petId)+'"><label class="button secondary wide file-button">📎 選擇 PDF 或照片（10 MB 以內）<input type="file" name="doc_file" accept="application/pdf,image/jpeg,image/png,image/webp" required data-file-label></label>')+
-  '<label class="field" for="field-doc_category">文件類型</label><select class="input" id="field-doc_category" name="doc_category"><option value="">請選擇</option>'+DOC_TYPES.map(([k,e,l])=>'<option value="'+k+'"'+(d?.category===k?' selected':'')+'>'+e+' '+l+'</option>').join('')+'</select>'+
-  field('文件名稱','doc_title','text','maxlength="60" required placeholder="例如：狂犬病疫苗 2026" value="'+esc(d?.title||'')+'"')+
+  '<label class="field" for="field-doc_category">文件類型</label><select class="input" id="field-doc_category" name="doc_category"><option value="">略過（記為其他文件）</option>'+DOC_TYPES.map(([k,e,l])=>'<option value="'+k+'"'+(d?.category===k?' selected':'')+'>'+e+' '+l+'</option>').join('')+'</select>'+
+  field('文件名稱（可略過，預設用檔名）','doc_title','text','maxlength="60" placeholder="例如：狂犬病疫苗 2026" value="'+esc(d?.title||'')+'"')+
   field('文件日期（可略過）','doc_date','date','value="'+esc(d?.doc_date||'')+'"')+
   '<label class="field" for="field-doc_note">備註（可略過）</label><textarea class="input" id="field-doc_note" name="doc_note" maxlength="500" placeholder="例如：保單號碼末四碼、到期日">'+esc(d?.note||'')+'</textarea>'+
   '<button class="button wide" type="submit">'+(d?'儲存變更':'保存文件')+'</button>'+(d?'<button type="button" class="button danger wide" data-action="docDeleteAsk" data-id="'+esc(d.id)+'">刪除這份文件…</button>':'')+
@@ -4139,7 +4147,7 @@ function parseMedForm(v,form,existing=null){
   const base=parseMedForm({...v,repeat_kind:'daily',reminder_time:p.slots[0].time,time2:'',time3:''},form,existing);return {...base,dose_pattern:p,dose_times:[...new Set(p.slots.map(s=>s.time))].slice(0,3)};
  }
  const name=String(v.name||'').trim(),instructions=String(v.instructions||'').trim();
- if(!name||name.length>200||instructions.length>2000)throw Error('請填寫藥物名稱（200 字內）與獸醫指示（2000 字內）');
+ if(!name||name.length>200||instructions.length>2000)throw Error(uiCopy('請填寫藥物名稱（200 字內）；獸醫指示可略過，最多 2000 字','Enter the medicine name (up to 200 characters). Vet instructions are optional, up to 2000 characters.'));
  const times=[...new Set([v.reminder_time,v.time2,v.time3].map(x=>String(x||'').trim()).filter(Boolean))];
  if(times.some(t=>!TIME_RE.test(t)))throw Error('用藥時間格式不正確');
  times.sort();
@@ -6203,7 +6211,7 @@ if(type==='fundEdit'||type==='medicationEdit'){
 }
 if(type==='docAdd'||type==='docEdit'){
  if(meta.mode!=='guest')throw Error('雲端帳號的文件保存尚未開通');
- const pet=currentPet(),title=clean('doc_title'),note=clean('doc_note'),date=clean('doc_date'),cat=String(v.doc_category||'');
+ const pet=currentPet(),note=clean('doc_note'),date=clean('doc_date'),cat=String(v.doc_category||'other'),title=docTitleOrDefault(clean('doc_title'),form,cat);
  if(!pet)throw Error('請先建立毛孩');
  if(!DOC_TYPES.some(([k])=>k===cat))throw Error('請選擇文件類型');
  if(!title||title.length>60)throw Error('文件名稱需為 1～60 字');
@@ -6255,7 +6263,7 @@ if(type==='petGroupDiary'||type==='petGroupFund'||type==='petGroupObs'){
   table='health_observations';const stamp=new Date().toISOString();
   rows=ps.map(x=>validateObservation({pet_id:x.id,kind,status:v.status,occurred_at:at.toISOString(),occurred_on:v.occurred_on,utc_offset_minutes:-at.getTimezoneOffset(),amount:null,unit:null,event_count:count,food_type:'',note:clean('note'),recorded_by:null,revision:1,updated_at:stamp}));
  }else if(type==='petGroupDiary'){
-  if(!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫心情和內容');
+  if(!['happy','calm','playful','tired','other'].includes(v.mood)||clean('note').length>5000)throw Error('請選擇心情；內容最多 5000 字');
   table='diary_entries';rows=ps.map(x=>({pet_id:x.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));
  }else{
   if(new Set(ps.map(x=>petCurrency(x))).size>1)throw Error('群組裡的毛孩使用不同的基金幣別，共同支出無法分攤；請到各自毛孩的基金頁分別記錄');
@@ -6880,7 +6888,7 @@ if(['petGroupRecord','petGroupDiary','petGroupFund','petGroupWalk','petGroupObs'
    '<fieldset class="observation-choices"><legend>'+esc(spec.label)+'狀態（請選一項）</legend>'+spec.choices.map(([val,l])=>'<label><input type="radio" name="status" value="'+val+'" required><span>'+esc(l)+'</span></label>').join('')+'</fieldset>'+
    (spec.count?field('次數（可略過；選「沒有」會記為 0 次）','event_count','number','min="1" max="100" step="1" inputmode="numeric"'):'')+
    '<label class="field">備註（可略過）</label><textarea class="input" name="note" maxlength="2000"></textarea><button class="button wide" type="submit">為每隻各記一筆</button></form>')}
- if(action==='petGroupDiary')return modal('共同日記：'+g.name,'<form data-form="petGroupDiary">'+hidden+who+field('日期','occurred_on','date','value="'+localDate()+'" required')+'<label class="field">心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">一起做了什麼</label><textarea class="input" maxlength="5000" name="note" required placeholder="例如：一起去公園"></textarea><button class="button wide" type="submit">為每隻各存一篇</button></form>');
+ if(action==='petGroupDiary')return modal('共同日記：'+g.name,'<form data-form="petGroupDiary">'+hidden+who+field('日期','occurred_on','date','value="'+localDate()+'" required')+'<label class="field">心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">一起做了什麼（可略過）</label><textarea class="input" maxlength="5000" name="note" placeholder="例如：一起去公園"></textarea><button class="button wide" type="submit">為每隻各存一篇</button></form>');
  if(new Set(groupPets(g).map(x=>petCurrency(x))).size>1)return modal('共同支出：'+g.name,who+'<p class="card-note" data-group-currency-mixed>群組裡的毛孩使用不同的基金幣別（新台幣與美元），共同支出無法分攤。請到各自毛孩的基金頁分別記錄。</p>');
  return modal('共同支出：'+g.name,'<form data-form="petGroupFund">'+hidden+who+field(moneyLabel('總金額',petCurrency(groupPets(g)[0])),'amount','number','min="1" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required')+fundCatChips('')+
   '<label class="field">怎麼記</label><div class="batch-chips"><label><input type="radio" name="split" value="even" required><span>平均分攤</span></label><label><input type="radio" name="split" value="first"><span>整筆記在「'+esc(ps[0].name)+'」</span></label></div><p class="card-note" data-group-fund-preview aria-live="polite">請先選擇分攤方式</p>'+
@@ -13937,8 +13945,8 @@ function mcDocEntry(d){
 }
 function mcDocForm(d,pet){
  return '<form data-form="'+(d?'docEdit':'docAdd')+'" data-mc-cloud="1">'+(d?'<input type="hidden" name="doc_id" value="'+esc(d.id)+'"><input type="hidden" name="doc_rev" value="'+esc(d.revision)+'">':'<input type="hidden" name="pet_id" value="'+esc(pet.id)+'"><label class="button secondary wide file-button">📎 '+esc(uiCopy('選擇 PDF 或照片（10 MB 以內）','Choose a PDF or photo (up to 10 MB)'))+'<input type="file" name="doc_file" accept="application/pdf,image/jpeg,image/png,image/webp" required data-file-label></label>')+
-  '<label class="field" for="field-doc_category">'+esc(uiCopy('文件類型','Document type'))+'</label><select class="input" id="field-doc_category" name="doc_category"><option value="">'+esc(uiCopy('請選擇','Choose'))+'</option>'+DOC_TYPES.map(([k,e,l])=>'<option value="'+k+'"'+(d?.category===k?' selected':'')+'>'+e+' '+esc(mcDocTypeName(k,l))+'</option>').join('')+'</select>'+
-  field(uiCopy('文件名稱','Document name'),'doc_title','text','maxlength="60" required placeholder="'+esc(uiCopy('例如：狂犬病疫苗 2026','e.g. Rabies vaccine 2026'))+'" value="'+esc(d?.title||'')+'"')+
+  '<label class="field" for="field-doc_category">'+esc(uiCopy('文件類型','Document type'))+'</label><select class="input" id="field-doc_category" name="doc_category"><option value="">'+esc(uiCopy('略過（記為其他文件）','Skip (saved as Other)'))+'</option>'+DOC_TYPES.map(([k,e,l])=>'<option value="'+k+'"'+(d?.category===k?' selected':'')+'>'+e+' '+esc(mcDocTypeName(k,l))+'</option>').join('')+'</select>'+
+  field(uiCopy('文件名稱（可略過，預設用檔名）','Document name (optional; uses the file name)'),'doc_title','text','maxlength="60" placeholder="'+esc(uiCopy('例如：狂犬病疫苗 2026','e.g. Rabies vaccine 2026'))+'" value="'+esc(d?.title||'')+'"')+
   field(uiCopy('文件日期（可略過）','Document date (optional)'),'doc_date','date','value="'+esc(d?.doc_date||'')+'"')+
   '<label class="field" for="field-doc_note">'+esc(uiCopy('備註（可略過）','Note (optional)'))+'</label><textarea class="input" id="field-doc_note" name="doc_note" maxlength="500">'+esc(d?.note||'')+'</textarea>'+
   '<button class="button wide" type="submit">'+esc(d?uiCopy('儲存變更','Save changes'):uiCopy('保存到雲端','Save to cloud'))+'</button>'+(d?'<button type="button" class="button danger wide" data-action="docDeleteAsk" data-id="'+esc(d.id)+'">'+esc(uiCopy('刪除這份文件…','Delete this document…'))+'</button>':'')+
@@ -13979,7 +13987,7 @@ async function mcCloudDocSubmit(form){
  const v=Object.fromEntries(new FormData(form)),pet=currentPet(),clean=k=>String(v[k]||'').trim();
  const origin={...(form._mcOrigin||mcOrigin(pet)),stamp:mcFormStamp(form),file:form.querySelector('[name=doc_file]')?.files?.[0]||null};mcAssertForm(origin,form);
  if(!pet||!meta.user)throw Error(uiCopy('請先登入並建立毛孩','Sign in and add a pet first'));if(mcNotMine(pet))throw Error(uiCopy('共享毛孩的文件只能由主照顧者新增','Only the primary caregiver can add documents for a shared pet'));
- const title=clean('doc_title'),note=clean('doc_note'),date=clean('doc_date'),cat=String(v.doc_category||'');
+ const cat=String(v.doc_category||'other'),title=docTitleOrDefault(clean('doc_title'),form,cat),note=clean('doc_note'),date=clean('doc_date');
  if(!DOC_TYPES.some(([k])=>k===cat))throw Error(uiCopy('請選擇文件類型','Choose a document type'));
  if(!title||title.length>60)throw Error(uiCopy('文件名稱需為 1～60 字','Name must be 1–60 characters'));
  if(note.length>500)throw Error(uiCopy('備註最多 500 字','Note is limited to 500 characters'));
@@ -17004,7 +17012,7 @@ function r24Sheet(){const pet=r17NeedPet(),all=r24Routes(pet),shown=all.filter(x
 /* Form (F01 name/kind/km/min, F05 tags, F06 note, F12 pause, F14 delete, F15 map link). */
 function r24Form(id){const pet=r17NeedPet(),x=id?r24Routes(pet).find(r=>r.id===id):null;if(id&&!x)return r24Sheet();const d=x||r24CleanRoute({}),asking=x&&r24Live.confirm==='del:'+x.id;
  const kinds=R24_KINDS.map(([z,e])=>r24T(z,e)),own=d.kind&&!kinds.includes(d.kind);
- const html='<form data-form="r24Route" data-id="'+esc(x?.id||'')+'"><label class="field">'+esc(r24T('路線名稱','Route name'))+'</label><input class="input" name="name" maxlength="40" required autocomplete="off" value="'+esc(d.name)+'" placeholder="'+esc(r24T('例如：河堤一圈','e.g. Riverside loop'))+'">'+
+ const html='<form data-form="r24Route" data-id="'+esc(x?.id||'')+'"><label class="field">'+esc(r24T('路線名稱（可略過）','Route name (optional)'))+'</label><input class="input" name="name" maxlength="40" autocomplete="off" value="'+esc(d.name)+'" placeholder="'+esc(r24T('例如：河堤一圈','e.g. Riverside loop'))+'">'+
   '<p class="field">'+esc(r24T('類型','Type'))+'</p><div class="r17-chips" role="radiogroup">'+['',...kinds].map(k=>'<label class="r17-chip"><input type="radio" name="kind" value="'+esc(k)+'"'+(k===d.kind&&!own||(!k&&!d.kind)?' checked':'')+'><span>'+esc(k||r24T('不填','Skip'))+'</span></label>').join('')+'<label class="r17-chip"><input type="radio" name="kind" value="__custom"'+(own?' checked':'')+'><span>✏️ '+esc(r24T('自填','Custom'))+'</span></label></div><input class="input r17-custom" name="kind_custom" maxlength="20" value="'+esc(own?d.kind:'')+'"'+(own?'':' hidden')+'>'+
   '<div class="r23-two"><label><span class="field">'+esc(r24T('距離（公里，可略過）','Distance (km, optional)'))+'</span><input class="input" name="km" inputmode="decimal" maxlength="6" data-no-quick value="'+(d.km??'')+'"></label><label><span class="field">'+esc(r24T('大約幾分鐘（可略過）','About how many minutes (optional)'))+'</span><input class="input" name="min" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-no-quick value="'+(d.min??'')+'"></label></div>'+
   '<p class="field">'+esc(r24T('路上有什麼（可複選）','Along the way (pick any)'))+'</p><div class="r24-tags">'+R24_TAGS.map(([z,e])=>{const t=r24T(z,e);return '<label class="r17-chip"><input type="checkbox" name="tag" value="'+esc(t)+'"'+(d.tags.includes(t)?' checked':'')+'><span>'+esc(t)+'</span></label>'}).join('')+'</div>'+
@@ -17018,7 +17026,9 @@ function r24Form(id){const pet=r17NeedPet(),x=id?r24Routes(pet).find(r=>r.id===i
    '<div class="r21-danger"><button type="button" class="button outline wide r21-del" data-action="r24Del" data-id="'+esc(x.id)+'"'+(asking?' data-confirm="1"':'')+'>'+esc(asking?r24T('再按一次確認刪除','Tap again to delete'):r24T('刪除這條路線','Delete this route'))+'</button></div>':'');
  return r24Modal(r24T(x?'編輯路線':'新增路線',x?'Edit route':'Add a route'),html)}
 function r24FormSave(v,form){const pet=r17NeedPet(),id=form.dataset.id,d=r24Read(),list=d.pets[pet.id]||(d.pets[pet.id]=[]),old=id?list.find(r=>r.id===id):null;if(id&&!old)throw Error(r24T('找不到這條路線，可能已刪除','That route no longer exists'));
- const name=r17Text(v.name,40,r24T('路線名稱','the route name'));if(list.some(r=>r!==old&&r.name===name))throw Error(r24T('已經有「'+name+'」','“'+name+'” already exists'));if(!old&&list.length>=R24_MAX)throw Error(r24T('最多 '+R24_MAX+' 條','Up to '+R24_MAX+' routes'));
+ // A blank name gets the first free 路線 N, so a route can be saved in one tap and renamed later.
+ let name=r17Text(v.name,40,r24T('路線名稱','the route name'),false);if(!name){let n=1;while(list.some(r=>r!==old&&r.name===r24T('路線 '+n,'Route '+n)))n++;name=r24T('路線 '+n,'Route '+n)}
+ if(list.some(r=>r!==old&&r.name===name))throw Error(r24T('已經有「'+name+'」','“'+name+'” already exists'));if(!old&&list.length>=R24_MAX)throw Error(r24T('最多 '+R24_MAX+' 條','Up to '+R24_MAX+' routes'));
  const kind=v.kind==='__custom'?r17Text(v.kind_custom,20,r24T('類型','the type')):r17Text(v.kind||'',20,'',false);
  const kmS=String(v.km||'').normalize('NFKC').trim(),minS=String(v.min||'').normalize('NFKC').trim();
  if(kmS&&(!/^\d{1,3}(\.\d{1,2})?$/.test(kmS)||+kmS<=0||+kmS>100))throw Error(r24T('距離請填 0.01～100 公里（最多 2 位小數）','Distance must be 0.01–100 km (up to 2 decimals)'));
