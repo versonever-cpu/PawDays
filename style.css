@@ -679,3 +679,7 @@ fieldset{min-width:0;max-width:100%}
 .obs-wd-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 16px}
 .obs-wd-card .obs-wd-label{grid-column:1/-1;margin:0;font-size:14px;overflow-wrap:anywhere}
 .obs-wd-card .button{min-height:44px;margin:0}
+/* Add pet only: the inactive choice keeps its draft outside FormData. */
+form[data-form=pet] .pet-choice{border:0;margin:0;padding:0;min-inline-size:0}
+form[data-form=pet] .pet-choice[hidden]{display:none}
+#overlay .modal form[data-form=pet] [data-pd-kb-save]{position:static;box-shadow:none}

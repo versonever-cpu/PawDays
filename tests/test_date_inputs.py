@@ -18,6 +18,8 @@ with sync_playwright() as pw:
     # birthday is past-only with a sensible lower bound
     b=pet.locator('[name=birthday]');assert b.get_attribute('type')=='date' and b.get_attribute('max')=='2026-11-04' and b.get_attribute('min')=='1990-01-01'
     page.locator('[name=name]').fill('日期');page.evaluate("document.querySelector('form[data-form=pet]').noValidate=true")
+    # F1 S6 (PR #77): birthday sits behind 「生日或約略年齡」; choose it first when the choice is offered
+    if page.locator('#pet-age-choice').count():page.locator('#pet-age-choice').select_option('birthday')
     # a future birthday typed in is refused with a linked inline error; nothing is created
     page.evaluate("document.querySelector('form[data-form=pet] [name=birthday]').value='2027-01-01'")
     pet.locator('button[type=submit]').click();page.wait_for_timeout(150)

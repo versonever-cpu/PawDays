@@ -4498,6 +4498,78 @@ function requestModalClose(pendingAction=null){
  }close();
 }
 function close(){meta.customViewSeq=(meta.customViewSeq||0)+1;const customURL=document.querySelector('.modal')?._customExportURL;if(customURL)URL.revokeObjectURL(customURL);clearCareDocument();document.querySelector('.app-layout').inert=false;const focus=modalReturnFocus;modalReturnFocus=null;discardAvatarCrop();discardCalendarDraft();discardPreparedBackup();googleIntentSeq++;if(googleFlow)googleFlow.rawNonce=null;googleFlow=null;meta.modal='';$('overlay').innerHTML='';if(focus?.isConnected)focus.focus({preventScroll:true})}
+
+function bindAddPetErrors(form){
+ const fields=form.elements,errors=new Map();
+ const value=k=>fields.namedItem(k)?.value||'';
+ // Same wording as the shared date check (validateDateFields), so a too-early date never says “later than today”.
+ function dateMsg(el,zh,en){const v=el.value;
+  if(el.validity.badInput||!validDate(v))return uiCopy(zh+'不是有效的日期',en+' is not a valid date.');
+  if(el.min&&v<el.min)return uiCopy(zh+'不能早於 '+el.min,en+' cannot be before '+el.min+'.');
+  if(el.max&&v>el.max)return uiCopy(zh+'不能晚於今天（'+el.max+'）',en+' cannot be later than today ('+el.max+').');
+  return ''}
+ function reason(el){
+  if(el.matches(':disabled'))return '';
+  const v=el.value,y=value('estimated_years'),m=value('estimated_months');
+  switch(el.name){
+   case 'name':return !v.trim()||v.trim().length>60?uiCopy('請輸入 1 至 60 字的毛孩名字','Enter a name of 1 to 60 characters.'):'';
+   case 'joined_on':return dateMsg(el,'收編日','Adoption date');
+   case 'birthday':
+    if(el.validity.badInput||v){const d=dateMsg(el,'生日','Birthday');if(d)return d}
+    if(v&&validRecordDate(value('joined_on'))&&v>value('joined_on'))return uiCopy('生日不能晚於收編日','Birthday cannot be after adoption.');
+    break;
+   case 'estimated_years':
+    if(y&&(!/^\d{1,3}$/.test(y)||Number(y)>100))return uiCopy('歲數請填 0 至 100 的整數。','Enter whole years from 0 to 100.');
+    break;
+   case 'estimated_months':
+    if(m&&(!/^\d{1,2}$/.test(m)||Number(m)>11))return uiCopy('月份請填 0 至 11 的整數。','Enter whole months from 0 to 11.');
+    if(Number(m)>0&&value('age_precision')==='year')return uiCopy('已填「另外幾個月」，請將估計精度改為「可估計到月份」，或清空月份。','Choose month precision or clear the extra months.');
+    if(Number(y)===100&&Number(m)>0)return uiCopy('約略年齡最多 100 歲，請核對月份。','Check months. The maximum age is 100 years.');
+    break;
+   case 'estimated_on':
+    if(el.validity.badInput||v||y||m){const d=dateMsg(el,'估計日期','Estimate date');if(d)return d}
+  }
+  return el.validity.valid?'':el.validationMessage;
+ }
+ function update(el){
+  const msg=reason(el);
+  let note=errors.get(el);
+  if(!msg){
+   if(!note)return;
+   const rest=(el.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==note.id);
+   if(rest.length)el.setAttribute('aria-describedby',rest.join(' '));else el.removeAttribute('aria-describedby');
+   el.removeAttribute('aria-invalid');note.remove();errors.delete(el);return;
+  }
+  if(!note){
+   // Field notes describe the field; the shared [data-form-error] summary below is the one announced alert.
+   note=document.createElement('p');note.className='form-error';note.id='add-error-'+el.name;
+   el.before(note);errors.set(el,note);
+   el.setAttribute('aria-describedby',[el.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));
+   el.setAttribute('aria-invalid','true');
+  }
+  if(note.textContent!==msg)note.textContent=msg;
+ }
+ const refresh=()=>{for(const el of errors.keys())update(el)};
+ form.addEventListener('input',refresh);
+ form.addEventListener('change',refresh);
+ form.querySelector('button[type=submit]').formNoValidate=true;
+ form.addEventListener('submit',event=>{
+  const inputs=[...form.querySelectorAll('input[name],select[name]')];
+  clearFormErrorLinks(form);
+  for(const el of inputs)update(el);
+  const first=inputs.find(el=>errors.has(el));
+  if(!first)return;
+  event.preventDefault();event.stopPropagation();
+  // Keep the app-wide error contract: one role=alert summary linked from the form and the first wrong field.
+  const summary=document.createElement('p');summary.dataset.formError='';summary.className='card-note form-error';summary.setAttribute('role','alert');
+  summary.textContent=errors.get(first).textContent;form.querySelector('button[type=submit]').before(summary);
+  summary.id='form-error-'+(++formErrorSeq);
+  form.setAttribute('aria-describedby',[form.getAttribute('aria-describedby'),summary.id].filter(Boolean).join(' '));
+  first.setAttribute('aria-describedby',[first.getAttribute('aria-describedby'),summary.id].filter(Boolean).join(' '));
+  const group=first.closest('details');if(group)group.open=true;
+  first.focus({preventScroll:true});first.scrollIntoView({block:'center'});
+ });
+}
 function openModal(action,id){const p=currentPet();if(action==='pets')return modal('管理毛孩',`${meta.state.pets.map(x=>`<div class="pet-card"><div class="entry-emoji pet-face">${petFace(x)}</div><div class="pet-meta"><strong>${esc(x.name)}</strong><small>${isMemorialPet(x)?'🌈 紀念模式 · 相伴 '+memorialDays(x)+' 天':'相伴第 '+daysTogether(x.joined_on)+' 天'}</small></div><button class="mini-button" data-action="editPet" data-id="${x.id}">編輯</button><button class="mini-button" data-action="choosePet" data-id="${x.id}">切換</button>${meta.mode==='cloud'?`<button class="mini-button" data-action="family" data-id="${x.id}">${isSharedPet(x)?'👨‍👩‍👧 '+esc(uiCopy('共享','Shared')):esc(uiCopy('家人','Family'))}</button>`:''}</div>`).join('')}${meta.state.pets.length?'<div class="line"></div>':''}<button class="button secondary wide" data-action="addPet">＋ 新增毛孩</button><button class="button outline wide" data-action="export">匯出文字紀錄 JSON</button><button class="button outline wide" data-action="csvExport">匯出目前毛孩 CSV（可選類別）</button><button class="button secondary wide" data-action="exportFull">備份全部資料（含照片，單次最多 50 MB）</button>${petGroupsSection()}`);
 if(action==='verifyBackup')return modal('檢查已下載的 ZIP 備份',
  '<div class="card-note">此功能只在手機本機讀取 ZIP，檢查紀錄、照片、大小與完整性；不會上傳、還原或覆寫目前任何資料。請選擇 PawDays 原始 ZIP，不要選解壓縮後的資料夾。</div>'+
@@ -4535,7 +4607,36 @@ if(action==='editPet'){
  (meta.mode==='guest'?'<div class="line"></div><button type="button" class="button danger wide" data-action="deletePetStart" data-id="'+esc(e.id)+'">刪除這隻毛孩…</button>':'<p class="smallprint">雲端帳號刪除毛孩尚未開通：需要先完成照片清理與資料庫刪除流程（PD-21-04）。</p>'));
 }
 if(action==='addPet'&&walkSessionOpen())throw Error(uiCopy('請先完成或取消目前的活動計時，再新增毛孩','Finish or cancel the current activity before adding a pet'));
-if(action==='addPet')return modal('新增毛孩',`<form data-form="pet">${field('毛孩名字','name','text','maxlength="60" required placeholder="例如：麻糬"')}<label class="field">種類</label><select class="input" name="species"><option value="dog">🐕 狗狗</option><option value="cat">🐈 貓咪</option></select>${breedField({species:'dog'})}${field('收編日','joined_on','date',`value="${localDate()}" required`)}${field('生日（可略過）','birthday','date')}${ageEstimateFields({})}<button class="button wide" type="submit">建立毛孩檔案</button><p class="smallprint">免費測試版最多先建立兩隻；正式付費權限尚未開通。</p></form>`);
+if(action==='addPet'){
+ const age=ageEstimateFields({}),breed=breedField({species:'dog'});
+ const choice=age?`<label class="field" for="pet-age-choice">${esc(uiCopy('生日或約略年齡（選填）','Birthday or estimated age (optional)'))}</label>
+ <select id="pet-age-choice" class="input">
+  <option value="">${esc(uiCopy('暫不填寫','Skip for now'))}</option>
+  <option value="birthday">${esc(uiCopy('填寫生日','Enter birthday'))}</option>
+  <option value="estimate">${esc(uiCopy('填寫約略年齡','Estimate age'))}</option>
+ </select><p class="smallprint">${esc(uiCopy('只儲存所選項目，切換可找回這次輸入。','Only the selected option is saved. Switch back to see your draft.'))}</p>`:'';
+ modal('新增毛孩',`<form data-form="pet">
+ ${field('毛孩名字','name','text','maxlength="60" required placeholder="例如：麻糬"')}
+ <label class="field" for="pet-species">種類</label><select class="input" id="pet-species" name="species"><option value="dog">🐕 狗狗</option><option value="cat">🐈 貓咪</option></select>
+ ${field('收編日','joined_on','date',`value="${localDate()}" required`)}
+ ${choice}
+ <fieldset class="pet-choice" data-choice="birthday" ${age?'hidden disabled':''}>${field('生日（可略過）','birthday','date')}</fieldset>
+ ${age?'<fieldset class="pet-choice" data-choice="estimate" hidden disabled>'+age+'</fieldset>':''}
+ ${breed?'<details class="batch-more"><summary>'+esc(uiCopy('選填品種','Optional breed'))+'</summary>'+breed+'</details>':''}
+ <button class="button wide" type="submit">建立毛孩檔案</button><p class="smallprint">免費測試版最多先建立兩隻；正式付費權限尚未開通。</p></form>`);
+ const form=$('overlay').querySelector('form[data-form="pet"]'),select=form.querySelector('#pet-age-choice');
+ if(select){
+  const sync=()=>{
+   for(const box of form.querySelectorAll('[data-choice]')){
+    box.hidden=box.disabled=box.dataset.choice!==select.value;
+    if(!box.hidden&&box.querySelector('details'))box.querySelector('details').open=true;
+   }
+  };
+  select.addEventListener('change',sync);
+ }
+ bindAddPetErrors(form);
+ return;
+}
 if(action==='editDiary'){
  const d=meta.state.diary_entries.find(x=>x.id===id&&x.pet_id===p?.id);
  if(!d)throw Error('日記不存在或不屬於目前毛孩');
@@ -7131,7 +7232,8 @@ function linkFormError(form,feedback){
 }
 function validateDateFields(form){
  for(const el of form.querySelectorAll('input[type=date]')){
-  if(el.disabled||!el.value)continue;const label=(form.querySelector('label[for="'+el.id+'"]')?.textContent||uiCopy('日期','Date')).replace(/（.*?）/g,'').trim();
+  // :disabled also covers inputs inside a disabled fieldset (e.g. the add-pet birthday/estimate choice not chosen).
+  if(el.matches(':disabled')||!el.value)continue;const label=(form.querySelector('label[for="'+el.id+'"]')?.textContent||uiCopy('日期','Date')).replace(/（.*?）/g,'').trim();
   const fail=msg=>{el.setCustomValidity(msg);el.addEventListener('input',()=>el.setCustomValidity(''),{once:true});throw Error(msg)};
   if(!validDate(el.value))fail(uiCopy(label+'不是有效的日期',label+' is not a valid date.'));
   if(el.min&&el.value<el.min)fail(uiCopy(label+'不能早於 '+el.min,label+' cannot be before '+el.min+'.'));

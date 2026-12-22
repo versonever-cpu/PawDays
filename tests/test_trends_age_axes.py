@@ -11,7 +11,10 @@ with sync_playwright() as pw:
  p.evaluate("""()=>{window.__store={};window.PAWDAYS_CONFIG={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v,removeItem:k=>delete __store[k]}})}""")
  p.add_script_tag(content=(ROOT/'app.js').read_text());ev=p.evaluate
  p.locator('[data-action=addPet]').click();p.locator('[name=name]').fill('約齡貓')
- p.get_by_text('不知道生日？填約略年齡（可略過）',exact=True).click();p.locator('[name=estimated_years]').fill('2')
+ # F1 S6 (PR #77): birthday and estimated age sit behind one choice
+ if p.locator('#pet-age-choice').count():p.locator('#pet-age-choice').select_option('estimate')
+ else:p.get_by_text('不知道生日？填約略年齡（可略過）',exact=True).click()
+ p.locator('[name=estimated_years]').fill('2')
  p.locator('form[data-form=pet] button:not([type=button])').click()
  assert ev('currentPet().birthday') is None and ev('petAgeText(currentPet())')=='約 2 歲'
  assert '生日 null' not in ev('profileLines(currentPet()).join(" / ")')
