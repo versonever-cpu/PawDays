@@ -19686,3 +19686,10 @@ function pdUxMerge(s){
  ':root:root .pd-stats>.insight-panel{padding-top:4px}:root:root .pd-ux-card{margin:0 0 var(--pd-gap,12px);padding:0;border:1px solid var(--line);border-radius:20px;background:var(--paper,#fff);overflow:hidden}:root:root .pd-ux-card>.insight-panel{margin:0;border:0;border-radius:0;box-shadow:none;background:none}:root:root .pd-ux-card>.pd-ux-sub{border-top:1px solid var(--line)}:root:root .pd-ux-cap{margin:-4px 4px var(--pd-gap,12px)}:root:root [data-pd-group=fund-tools] [data-action=fcOpen]{flex-direction:column}';
  document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 30 */
+/* S10 / R10 (12/17): in a sheet with a sticky title bar (Settings first), Shift+Tab could land focus under that bar
+   (board #3136: Appearance, Language, three export buttons). When focus lands behind the bar, scroll just enough to
+   show the whole control. No change to tab order, layout or any other sheet behaviour. */
+document.addEventListener('focusin',ev=>{const el=ev.target;if(!(el instanceof Element))return;const sheet=el.closest('.modal');if(!sheet||sheet.scrollHeight<=sheet.clientHeight)return;
+ const bar=sheet.querySelector(':scope>.modal-top');if(!bar||bar.contains(el)||getComputedStyle(bar).position!=='sticky')return;
+ requestAnimationFrame(()=>{if(document.activeElement!==el||!el.isConnected)return;const r=el.getBoundingClientRect(),top=bar.getBoundingClientRect().bottom+8;
+  if(r.top<top)sheet.scrollTop-=Math.ceil(top-r.top)})});
