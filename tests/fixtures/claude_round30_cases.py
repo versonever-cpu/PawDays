@@ -448,7 +448,7 @@ with sync_playwright() as pw:
         ok(p.locator('#screen [data-pd-stats] .insight-panel').count()==1 and p.locator('#screen [data-pd-stats] [data-action=activityPeriod]').count()==1,f'{W}: 活動統計 is one card with 期間統計')
         pd_nav(p,'calendar');p.locator('#screen [data-pd-cal-moods] [data-action=r17Moods]').click();p.wait_for_timeout(250)
         ok(p.locator('.modal').count()==1,f'{W}: 心情月曆 opens from 月曆');p.evaluate('close()')
-        pd_nav(p,'health');ok(p.locator('#screen [data-r18-panel] [data-action=r17Breath] ~ [data-action=r18Timer]').count()==1,f'{W}: 照護計時 sits next to 呼吸與計時')
+        pd_nav(p,'health');ok(p.locator('#screen [data-r18-panel] [data-action=r17Breath]').count()==1 and p.locator('#screen [data-r18-panel] #pd-care-tools [data-action=r18Timer]').count()==1,f'{W}: 照護計時 stays in the health tools: 呼吸與計時 up front, 照護計時 under 更多工具 (S1 tiers)')
         p.locator('.tabbar [data-tab=home]').click();p.locator('#screen [data-pd-notes] [data-action=r18Notes]').click();p.wait_for_timeout(250)
         ok(p.locator('.modal').count()==1,f'{W}: 記事本 opens from the home 備忘 row');p.evaluate('close()')
         p.locator('.tabbar>#account-btn').click();p.wait_for_timeout(250)
@@ -645,8 +645,17 @@ with sync_playwright() as pw:
                 p.evaluate(CLR+f";meta.currentPet='{gr[0][1]}';render();handleAction('editObservation','{gr[0][0]}')");p.wait_for_timeout(400)
                 p.evaluate(f"handleAction('observationDelete','{gr[0][0]}')");p.wait_for_timeout(300)
                 p.evaluate("document.querySelector('.modal form[data-form=observationDelete]').requestSubmit()");p.wait_for_timeout(700)
-                left=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}'&&!r.deleted_at),!!meta.state.health_observations.find(r=>r.id==='{gr[1][0]}'&&!r.deleted_at)]")
+                # 撤回 is a soft withdrawal (withdrawn_at), not deleted_at; only the chosen pet's copy is withdrawn
+                left=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}'&&!r.withdrawn_at&&!r.deleted_at),!!meta.state.health_observations.find(r=>r.id==='{gr[1][0]}'&&!r.withdrawn_at&&!r.deleted_at)]")
                 ok(left==[False,True],f'{W}: removing one pet\'s copy leaves the other pet\'s row {left}')
+                # the other pet still shows its copy on its own health page; restore and a reload keep both rows right
+                p.evaluate(CLR+f";meta.currentPet='{gr[1][1]}';meta.tab='health';render()");p.wait_for_timeout(400)
+                ok(p.locator(f'#screen [data-action=editObservation][data-id="{gr[1][0]}"]').count()>=1,f'{W}: the other pet still lists its copy on its health page')
+                p.evaluate(CLR+f";meta.currentPet='{gr[0][1]}';render();handleAction('observationRestore','{gr[0][0]}')");p.wait_for_timeout(700)
+                both=lambda:p.evaluate(f"['{gr[0][0]}','{gr[1][0]}'].map(id=>{{const r=meta.state.health_observations.find(x=>x.id===id);return !!r&&!r.withdrawn_at&&!r.deleted_at}})")
+                ok(both()==[True,True],f'{W}: restoring the withdrawn copy brings it back; the other copy is unchanged {both()}')
+                p.reload();p.wait_for_selector('#screen');p.wait_for_timeout(500)
+                ok(both()==[True,True],f'{W}: both copies are still active after reopening the app {both()}')
                 p.evaluate(CLR+f";meta.currentPet='{cur}';render()")
             p.evaluate(CLR+";savePetGroups({groups:[],batches:[]})")
             # Round 3 batch 3 #18／#22: 清耳朵 template fills the form only; a new routine can also be set up for other pets after a preview

@@ -874,14 +874,46 @@ function pdWalkObs(s){const old=s.querySelector(':scope>[data-pd-walk-obs]'),j=P
   '<button type="button" class="mini-link" data-pd-act="walkObsNo">'+esc(pdT('不用了','No thanks'))+'</button>';
  const anchor=s.querySelector(':scope>.pd-side')||s.querySelector(':scope>.heading');if(anchor)anchor.after(w);else s.prepend(w)}
 const PD_TIER={health:['r17Hold','r17Contacts','r17Breath']};const PD_TIER_OPEN=new Set();
-function pdTier(s){const keep=PD_TIER[meta.tab];if(!keep)return;const p=s.querySelector(':scope>[data-r18-panel]');const box=p?.querySelector('.cl-tools');if(!box||p.closest('.pd-more'))return;
- const tiles=[...box.querySelectorAll(':scope>button[data-action]')];if(tiles.length<=keep.length+1)return;
- const key=meta.tab;let extra=0;for(const b of tiles){const k=keep.indexOf(b.dataset.action);b.style.order=k<0?'':String(k-10);const x=k<0;if(x)extra++;b.classList.toggle('pd-tier-x',x)}
- p.classList.add('pd-tiered');p.toggleAttribute('data-pd-open',PD_TIER_OPEN.has(key));
- let t=p.querySelector(':scope>[data-pd-tier]');if(!t){t=pdEl('button','mini-link pd-tier-more');t.type='button';t.dataset.pdTier=key;p.append(t)}
- const open=PD_TIER_OPEN.has(key);pdRelay(box);t.setAttribute('aria-expanded',String(open));const txt=open?pdT('收起','Show fewer'):pdT('更多工具（'+extra+'）','More tools ('+extra+')');if(t.textContent!==txt)t.textContent=txt}
+function pdTier(s){
+ const keep=PD_TIER[meta.tab];if(!keep)return;
+ const panel=s.querySelector(':scope>[data-r18-panel=health]');
+ const grid=panel?.querySelector('.cl-tools');
+ const daily=s.querySelector(':scope>.two-buttons:has([data-action=addHealth])');
+ if(!grid||!daily)return;
+ let toggle=panel.querySelector('[data-pd-tier]'),more=panel.querySelector('#pd-care-tools');
+ if(!toggle){
+  const tiles=[...grid.querySelectorAll(':scope>button[data-action]')];
+  const quick=keep.map(a=>tiles.find(b=>b.dataset.action===a));
+  if(quick.includes(undefined)||tiles.length<=quick.length)return;
+  const title=pdEl('h3','pd-daily-title');
+  title.textContent=pdT('日常記錄','Daily records');
+  daily.before(title);
+  (s.querySelector(':scope>[data-cl-tools=top]')||daily).after(panel);
+  const label=pdT('常用快捷','Quick actions');
+  panel.querySelector('.cl-panel-title').textContent=label;
+  panel.setAttribute('aria-label',label);
+  grid.append(...quick);
+  toggle=pdEl('button','mini-link pd-tier-more');toggle.type='button';toggle.dataset.pdTier='health';
+  more=pdEl('div','cl-tools');more.id='pd-care-tools';
+  toggle.setAttribute('aria-controls',more.id);
+  const heading=pdEl('div','pd-care-head'),name=pdEl('strong');
+  name.id='pd-care-name';name.textContent=pdT('照護工具','Care tools');
+  toggle.id='pd-care-toggle';toggle.setAttribute('aria-labelledby',name.id+' '+toggle.id);
+  heading.append(name,toggle);panel.append(heading,more);
+  for(const b of tiles)if(!quick.includes(b)){b.classList.add('pd-tier-x');more.append(b)}
+  panel.classList.add('pd-tiered');pdRelay(grid);
+ }
+ const open=PD_TIER_OPEN.has('health');
+ panel.toggleAttribute('data-pd-open',open);
+ more.hidden=!open;
+ toggle.setAttribute('aria-expanded',String(open));
+ const n=more.childElementCount;
+ const txt=open?pdT('收起','Show fewer'):pdT('更多工具（'+n+'）','More tools ('+n+')');
+ if(toggle.textContent!==txt)toggle.textContent=txt;
+ if(open)pdRelay(more);
+}
 document.addEventListener('click',e=>{const t=e.target.closest?.('[data-pd-tier]');if(!t)return;e.preventDefault();const k=t.dataset.pdTier;if(PD_TIER_OPEN.has(k))PD_TIER_OPEN.delete(k);else PD_TIER_OPEN.add(k);
- const s=document.getElementById('screen');if(s)pdTier(s);if(PD_TIER_OPEN.has(k))s?.querySelector('.pd-tier-x')?.focus()});
+ const s=document.getElementById('screen');if(s)pdTier(s);if(PD_TIER_OPEN.has(k))s?.querySelector('.pd-tier-x')?.focus();else t.focus()});
 {const base=pdAct;pdAct=async function(a,id){
  if(a==='abnormal'){if(document.querySelector('.modal [data-pd-act=abnormal]'))close();return pdAbnSheet()}
  if(a==='abnPick')return pdAbnPick(id);if(a==='routineLast')return pdRoutineLast(id);if(a==='medLast')return pdMedLast(id);
@@ -895,6 +927,10 @@ document.addEventListener('click',e=>{const t=e.target.closest?.('[data-pd-tier]
  '.pd-abn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 12px}.pd-abn>button{white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.25}.pd-abn>button{min-height:48px;justify-content:flex-start}'+
  '.pd-last-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0 0 12px}.pd-last-row>.mini-link,form>[data-pd-last=routine]{min-height:44px}form>[data-pd-last=routine]{display:inline-flex;align-items:center;margin:0 0 8px}'+
  '.pd-walk-obs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 var(--pd-gap,12px);padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--accent,#6f8f72) 12%,var(--paper,#fff));border:1px solid color-mix(in srgb,var(--accent,#6f8f72) 35%,transparent)}'+
+ '.pd-daily-title{font-size:1rem;margin:12px 0 8px}.pd-care-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin-top:12px;padding:4px 12px 0;border-top:1px solid var(--line)}'+
+ '#screen .pd-care-head .pd-tier-more{margin:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}#screen #pd-care-tools[hidden]{display:none!important}'+
+ '#screen .pd-tiered .cl-tile,#screen .pd-daily-title+.two-buttons button{min-width:0;white-space:normal;overflow-wrap:anywhere;height:auto}'+
+ '#screen .pd-tiered{container-type:inline-size}@container (max-width:310px){html:lang(en) #screen .pd-tiered>.cl-tools:not(#pd-care-tools)>.cl-tile{grid-column:span 3!important}html:lang(en) #screen .pd-tiered>.cl-tools:not(#pd-care-tools)>.cl-tile:last-child{grid-column:span 6!important}}'+
  '.pd-walk-obs>span{flex:1 1 100%;font-weight:600}.pd-walk-obs>.button{min-height:44px}.pd-walk-obs>.mini-link{min-height:44px}'+
  ':root:root:root .pd-tiered:not([data-pd-open]) .pd-tier-x{display:none!important}.pd-tier-more{min-height:44px;margin:8px 12px 8px}';
  document.head.append(s)})();
