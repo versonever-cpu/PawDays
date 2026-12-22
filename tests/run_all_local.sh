@@ -47,6 +47,7 @@ run node tests/check_v45_pglite.mjs
 run node tests/check_r45_pglite.mjs
 run node tests/check_v46_pglite.mjs
 run node tests/check_family_invites_pglite.mjs
+run node tests/check_family_transfer_event_pglite.mjs
 run node scripts/check_secrets_and_deps.cjs --self-test
 run python3 tests/check_checklist_consistency.py
 run node scripts/check_release_consistency.cjs
