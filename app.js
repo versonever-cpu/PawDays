@@ -4502,14 +4502,20 @@ function close(){meta.customViewSeq=(meta.customViewSeq||0)+1;const customURL=do
 function bindAddPetErrors(form){
  const fields=form.elements,errors=new Map();
  const value=k=>fields.namedItem(k)?.value||'';
+ // Same wording as the shared date check (validateDateFields), so a too-early date never says “later than today”.
+ function dateMsg(el,zh,en){const v=el.value;
+  if(el.validity.badInput||!validDate(v))return uiCopy(zh+'不是有效的日期',en+' is not a valid date.');
+  if(el.min&&v<el.min)return uiCopy(zh+'不能早於 '+el.min,en+' cannot be before '+el.min+'.');
+  if(el.max&&v>el.max)return uiCopy(zh+'不能晚於今天（'+el.max+'）',en+' cannot be later than today ('+el.max+').');
+  return ''}
  function reason(el){
   if(el.matches(':disabled'))return '';
   const v=el.value,y=value('estimated_years'),m=value('estimated_months');
   switch(el.name){
    case 'name':return !v.trim()||v.trim().length>60?uiCopy('請輸入 1 至 60 字的毛孩名字','Enter a name of 1 to 60 characters.'):'';
-   case 'joined_on':return !validRecordDate(v)||v<el.min?uiCopy('請填寫有效的收編日，不可晚於今天。','Enter a valid adoption date no later than today.'):'';
+   case 'joined_on':return dateMsg(el,'收編日','Adoption date');
    case 'birthday':
-    if(el.validity.badInput||v&&(!validRecordDate(v)||v<el.min))return uiCopy('請核對生日，不可晚於今天。','Check the birthday. It cannot be in the future.');
+    if(el.validity.badInput||v){const d=dateMsg(el,'生日','Birthday');if(d)return d}
     if(v&&validRecordDate(value('joined_on'))&&v>value('joined_on'))return uiCopy('生日不能晚於收編日','Birthday cannot be after adoption.');
     break;
    case 'estimated_years':
@@ -4521,7 +4527,7 @@ function bindAddPetErrors(form){
     if(Number(y)===100&&Number(m)>0)return uiCopy('約略年齡最多 100 歲，請核對月份。','Check months. The maximum age is 100 years.');
     break;
    case 'estimated_on':
-    if(el.validity.badInput||((v||y||m)&&(!validRecordDate(v)||v<el.min)))return uiCopy('請填寫有效的估計日期，不可晚於今天。','Enter a valid estimate date no later than today.');
+    if(el.validity.badInput||v||y||m){const d=dateMsg(el,'估計日期','Estimate date');if(d)return d}
   }
   return el.validity.valid?'':el.validationMessage;
  }
@@ -4535,8 +4541,9 @@ function bindAddPetErrors(form){
    el.removeAttribute('aria-invalid');note.remove();errors.delete(el);return;
   }
   if(!note){
+   // Field notes describe the field; the shared [data-form-error] summary below is the one announced alert.
    note=document.createElement('p');note.className='form-error';note.id='add-error-'+el.name;
-   note.setAttribute('role','alert');el.before(note);errors.set(el,note);
+   el.before(note);errors.set(el,note);
    el.setAttribute('aria-describedby',[el.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));
    el.setAttribute('aria-invalid','true');
   }
@@ -4548,10 +4555,17 @@ function bindAddPetErrors(form){
  form.querySelector('button[type=submit]').formNoValidate=true;
  form.addEventListener('submit',event=>{
   const inputs=[...form.querySelectorAll('input[name],select[name]')];
+  clearFormErrorLinks(form);
   for(const el of inputs)update(el);
   const first=inputs.find(el=>errors.has(el));
   if(!first)return;
   event.preventDefault();event.stopPropagation();
+  // Keep the app-wide error contract: one role=alert summary linked from the form and the first wrong field.
+  const summary=document.createElement('p');summary.dataset.formError='';summary.className='card-note form-error';summary.setAttribute('role','alert');
+  summary.textContent=errors.get(first).textContent;form.querySelector('button[type=submit]').before(summary);
+  summary.id='form-error-'+(++formErrorSeq);
+  form.setAttribute('aria-describedby',[form.getAttribute('aria-describedby'),summary.id].filter(Boolean).join(' '));
+  first.setAttribute('aria-describedby',[first.getAttribute('aria-describedby'),summary.id].filter(Boolean).join(' '));
   const group=first.closest('details');if(group)group.open=true;
   first.focus({preventScroll:true});first.scrollIntoView({block:'center'});
  });
@@ -4615,8 +4629,6 @@ if(action==='addPet'){
   const sync=()=>{
    for(const box of form.querySelectorAll('[data-choice]')){
     box.hidden=box.disabled=box.dataset.choice!==select.value;
-    // Shared date validation checks the input itself, not its parent fieldset.
-    for(const date of box.querySelectorAll('input[type=date]'))date.disabled=box.disabled;
     if(!box.hidden&&box.querySelector('details'))box.querySelector('details').open=true;
    }
   };
@@ -7220,7 +7232,8 @@ function linkFormError(form,feedback){
 }
 function validateDateFields(form){
  for(const el of form.querySelectorAll('input[type=date]')){
-  if(el.disabled||!el.value)continue;const label=(form.querySelector('label[for="'+el.id+'"]')?.textContent||uiCopy('日期','Date')).replace(/（.*?）/g,'').trim();
+  // :disabled also covers inputs inside a disabled fieldset (e.g. the add-pet birthday/estimate choice not chosen).
+  if(el.matches(':disabled')||!el.value)continue;const label=(form.querySelector('label[for="'+el.id+'"]')?.textContent||uiCopy('日期','Date')).replace(/（.*?）/g,'').trim();
   const fail=msg=>{el.setCustomValidity(msg);el.addEventListener('input',()=>el.setCustomValidity(''),{once:true});throw Error(msg)};
   if(!validDate(el.value))fail(uiCopy(label+'不是有效的日期',label+' is not a valid date.'));
   if(el.min&&el.value<el.min)fail(uiCopy(label+'不能早於 '+el.min,label+' cannot be before '+el.min+'.'));

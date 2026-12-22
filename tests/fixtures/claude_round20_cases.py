@@ -80,7 +80,9 @@ with tempfile.TemporaryDirectory() as td:
                 else:
                     page.evaluate("handleAction('pets')");act('addPet')
                 page.locator('.modal [name=name]').fill(name)
-                if birthday: page.locator('.modal [name=birthday]').fill(birthday)
+                if birthday:
+                    if page.locator('.modal #pet-age-choice').count():page.locator('.modal #pet-age-choice').select_option('birthday')  # F1 S6 (PR #77)
+                    page.locator('.modal [name=birthday]').fill(birthday)
                 page.locator('.modal form[data-form=pet] button[type=submit]').click()
                 page.evaluate('pdHomeShowAll()')  # 11/24 20:10: home shows three sections by default; this test uses the other blocks
                 page.wait_for_function(f"meta.state.pets.some(p=>p.name==={json.dumps(name)})")
