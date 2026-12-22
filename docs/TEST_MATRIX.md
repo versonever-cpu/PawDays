@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 147 個測試檔；CI 執行 147 個，其中 92 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
+共 159 個測試檔；CI 執行 158 個，其中 95 個也在 WebKit（Safari 引擎）執行；只在本機執行 1 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -11,6 +11,7 @@
 | check_checklist_consistency.py | 靜態／Node | ✅ | 不適用 | ✅ |
 | check_document_expiry_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_dose_actual_time_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_family_invites_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_media_diary_index_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_observation_photos_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_observations_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
@@ -20,7 +21,11 @@
 | check_pet_groups_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_profile_keys_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | — |
 | check_prod_order_v33_v35_v40_v39_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_r45_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_r45b_move_back.mjs | 靜態／Node | ✅ | 不適用 | ✅ |
+| check_r45b_rainbow_copy.mjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | check_record_archive_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_record_review_withdrawn.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | check_rls_rollback_script_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_role_matrix_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_routine_transactions_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
@@ -30,6 +35,7 @@
 | check_v25_patch_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_v43_v44_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_v45_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_v46_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_web_push_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | test_a11y_axe.py | 瀏覽器 | ✅ | — | ✅ |
 | test_accessibility_basics.py | 瀏覽器 | ✅ | ✅ | — |
@@ -74,6 +80,7 @@
 | test_empty_states.py | 瀏覽器 | ✅ | ✅ | — |
 | test_english_dose_copy.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | test_english_weight_reminders.py | 瀏覽器 | ✅ | ✅ | — |
+| test_family_lab.mjs | 靜態／Node | — | 不適用 | ✅ |
 | test_family_sharing_ui.py | 瀏覽器 | ✅ | ✅ | — |
 | test_first_run_minimal.py | 瀏覽器 | ✅ | ✅ | — |
 | test_frequency_recovery.py | 瀏覽器 | ✅ | ✅ | — |
@@ -102,6 +109,7 @@
 | test_locale_numpad_theme.py | 瀏覽器 | ✅ | ✅ | — |
 | test_logout_confirmation.py | 瀏覽器 | ✅ | — | — |
 | test_magic_link_in_app.py | 瀏覽器 | ✅ | ✅ | — |
+| test_med_amount_legacy.py | 瀏覽器 | ✅ | ✅ | — |
 | test_med_not_today.py | 瀏覽器 | ✅ | ✅ | — |
 | test_memorial_mode.py | 瀏覽器 | ✅ | ✅ | — |
 | test_memorial_words.py | 瀏覽器 | ✅ | ✅ | — |
@@ -111,6 +119,7 @@
 | test_observation_history_browse.py | 瀏覽器 | ✅ | ✅ | — |
 | test_observation_photos.py | 瀏覽器 | ✅ | ✅ | — |
 | test_observation_photos_cloud.py | 瀏覽器 | ✅ | — | — |
+| test_observation_withdraw_undo.py | 瀏覽器 | ✅ | ✅ | — |
 | test_observations.py | 瀏覽器 | ✅ | ✅ | — |
 | test_observations_backup.py | 瀏覽器 | ✅ | ✅ | — |
 | test_observations_cloud.py | 瀏覽器 | ✅ | ✅ | — |
@@ -127,6 +136,8 @@
 | test_preferences_and_fund.py | 瀏覽器 | ✅ | ✅ | — |
 | test_profile_backup.py | 瀏覽器 | ✅ | — | — |
 | test_quick_observation_templates.py | 瀏覽器 | ✅ | ✅ | — |
+| test_r45_memorial_records.py | 瀏覽器 | ✅ | — | ✅ |
+| test_r45b_rainbow_confirm.py | 瀏覽器 | ✅ | — | ✅ |
 | test_real_indexeddb_restore.py | 瀏覽器 | ✅ | ✅ | — |
 | test_record_delete.py | 瀏覽器 | ✅ | ✅ | — |
 | test_record_editing.py | 瀏覽器 | ✅ | — | — |
@@ -144,6 +155,7 @@
 | test_tabs_memories.py | 瀏覽器 | ✅ | ✅ | — |
 | test_today_tasks_and_forms.py | 瀏覽器 | ✅ | ✅ | — |
 | test_trends_age_axes.py | 瀏覽器 | ✅ | ✅ | — |
+| test_undo_copy_5s.py | 瀏覽器 | ✅ | ✅ | — |
 | test_v252_cloud_flows.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v252_mobile_flows.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v25_cloud_schema.py | 瀏覽器 | ✅ | ✅ | ✅ |

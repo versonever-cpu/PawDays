@@ -4756,8 +4756,8 @@ const SHARE_AREAS=[['can_diary','diary','寫日記（含照片）','Diary & phot
 const SHARE_TABLE_AREA={diary_entries:'diary',media_assets:'diary',health_observations:'observe',medication_logs:'dose',health_records:'health',walk_sessions:'activity'};
 const SHARE_MAX=5,JOIN_KEY='pawdays-join',INVITE_DAYS=7;
 function shareAreaLabel(area){const a=SHARE_AREAS.find(x=>x[1]===area);return a?uiCopy(a[2],a[3]):area}
-// 只有讀到家人共享資料後，才把別人的毛孩視為共享；沒有 v28 時資料庫只會回傳自己的毛孩
-function isSharedPet(pet){return meta.mode==='cloud'&&meta.sharing?.available===true&&!!pet&&!!meta.user&&!!pet.owner_id&&pet.owner_id!==meta.user.id}
+// 擁有人不是自己就是共享毛孩；家人名單讀不到時也一樣，而且沒有名單就沒有任何新增權限（只能看）
+function isSharedPet(pet){return meta.mode==='cloud'&&!!pet&&!!meta.user&&!!pet.owner_id&&pet.owner_id!==meta.user.id}
 function petOwnerOf(petId){return meta.state.pets.find(p=>p.id===petId)?.owner_id||meta.user?.id}
 function petMembers(petId){return (meta.sharing?.rows||[]).filter(m=>m.pet_id===petId)}
 function myMembership(petId){return petMembers(petId).find(m=>m.member_id===meta.user?.id)||null}
@@ -4767,6 +4767,7 @@ function sharedAreas(petId){return SHARE_AREAS.filter(a=>sharedCan(petId,a[1])).
 function sharedGuard(table,mode,petId,row){
  const pet=meta.state.pets.find(p=>p.id===petId);if(!isSharedPet(pet))return null;
  const area=SHARE_TABLE_AREA[table];
+ if(area&&!meta.sharing?.available)throw Error(uiCopy('目前讀不到家人共享資料，請重新讀取雲端紀錄後再試','Family sharing data could not be read; refresh and try again'));
  if(!area)throw Error(uiCopy('這項資料只有主照顧者可以修改','Only the primary caregiver can change this'));
  if(!sharedCan(pet.id,area))throw Error(uiCopy('主照顧者尚未開放「'+shareAreaLabel(area)+'」權限給你','The primary caregiver has not turned on “'+shareAreaLabel(area)+'” for you'));
  if(mode!=='insert'&&row?.recorded_by!==meta.user.id)throw Error(uiCopy('家人只能修改或刪除自己記錄的紀錄','Family members can only change entries they recorded'));
@@ -4796,7 +4797,11 @@ function randomInviteCode(){const abc='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqr
 async function sha256Hex(text){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 function captureJoinCode(){try{const m=/^#join=([A-Za-z0-9]{24,64})$/.exec(location.hash||'');if(!m)return;sessionStorage.setItem(JOIN_KEY,m[1]);history.replaceState(null,'',location.pathname+location.search)}catch{}}
 function pendingJoinCode(){try{const c=sessionStorage.getItem(JOIN_KEY);return /^[A-Za-z0-9]{24,64}$/.test(c||'')?c:null}catch{return null}}
-function clearJoinCode(){try{sessionStorage.removeItem(JOIN_KEY)}catch{}}
+function clearJoinCode(){try{sessionStorage.removeItem(JOIN_KEY);sessionStorage.removeItem(JOIN_KEY+'-try')}catch{}}
+// 送出加入後沒收到回應時，邀請可能已經成功；記下送出前的共享毛孩，重新讀取後多出來的那隻就是剛加入的
+function markJoinTry(){try{const k=JOIN_KEY+'-try';if(!sessionStorage.getItem(k))sessionStorage.setItem(k,JSON.stringify([meta.user.id,...meta.state.pets.filter(isSharedPet).map(p=>p.id)]))}catch{}}
+function joinedByTry(){try{const [uid,...had]=JSON.parse(sessionStorage.getItem(JOIN_KEY+'-try')||'[]');return uid&&uid===meta.user?.id?meta.state.pets.find(p=>isSharedPet(p)&&!had.includes(p.id))||null:null}catch{return null}}
+function finishJoin(petId){clearJoinCode();close();if(meta.state.pets.some(p=>p.id===petId)){meta.currentPet=petId;render()}toast(uiCopy('已加入家人共享','Joined'),'success')}
 function sharingContext(){if(meta.mode!=='cloud'||!meta.user)throw Error(uiCopy('家人共享需要登入雲端帳號','Family sharing needs a cloud account'));if(meta.cloudStatus!=='ready'||navigator.onLine===false)throw Error(uiCopy('請連線並重新讀取雲端紀錄後再試','Go online and refresh first'));if(!meta.sharing?.available)throw Error(uiCopy('目前讀不到家人共享資料，請重新讀取雲端紀錄後再試','Family sharing data could not be read; refresh and try again'));return {user:meta.user.id}}
 function sharingAlive(ctx){return meta.mode==='cloud'&&meta.user?.id===ctx.user}
 function familySheet(petId){
@@ -4811,6 +4816,28 @@ function familySheet(petId){
  return modal(title,'<div class="card-note">'+esc(uiCopy('你是主照顧者。家人加入後預設只能看；下面逐項開放可以新增的內容。家人只能修改自己記的紀錄，毛孩資料、藥品清單、例行照護和基金只有你能改。','You are the primary caregiver. New family members can only view until you turn areas on.'))+'</div>'+
   (members.length<SHARE_MAX?'<button class="button wide" data-action="familyInvite" data-id="'+esc(p.id)+'">'+esc(uiCopy('＋ 邀請家人','+ Invite family'))+'</button>':'<p class="smallprint">'+esc(uiCopy('每隻毛孩最多 '+SHARE_MAX+' 位家人。','Up to '+SHARE_MAX+' family members per pet.'))+'</p>')+
   '<h3 class="settings-group">'+esc(uiCopy('家人','Family'))+'（'+members.length+'/'+SHARE_MAX+'）</h3>'+(rows||'<p class="smallprint" data-family-empty>'+esc(uiCopy('還沒有家人加入。','No family members yet.'))+'</p>'))}
+// 已經開著的頁面要跟上主照顧者的變更：回到前景、恢復連線、共享毛孩寫入被拒後，重讀自己的家人資格
+let sharingCheckAt=0,sharingChecking=false;
+async function recheckSharing(force=false){
+ if(sharingChecking||meta.mode!=='cloud'||meta.cloudStatus!=='ready'||meta.busy||navigator.onLine===false||!meta.sharing?.available)return;
+ const shared=meta.state.pets.filter(isSharedPet);if(!shared.length||!force&&Date.now()-sharingCheckAt<15000)return;
+ const uid=meta.user.id,seq=meta.cloudReadSeq,mine=rows=>JSON.stringify(rows.filter(m=>m.member_id===uid).map(m=>[m.pet_id,...SHARE_AREAS.map(a=>m[a[0]]===true)]).sort());
+ sharingChecking=true;sharingCheckAt=Date.now();
+ try{
+  const now=await readSharingCloud(await getClient());
+  if(meta.mode!=='cloud'||meta.user?.id!==uid||meta.cloudReadSeq!==seq||!now.available||mine(now.rows)===mine(meta.sharing.rows))return;
+  const lost=shared.filter(p=>!now.rows.some(m=>m.pet_id===p.id&&m.member_id===uid));meta.sharing=now;
+  if(!lost.length){if(!meta.modal)render();return}
+  // 先關掉表單並清掉這隻毛孩，再重讀；避免開著的表單改存到自己的毛孩，重讀失敗時也不會留下舊資料
+  const gone=new Set(lost.map(p=>p.id));close();
+  for(const [table,rows] of Object.entries(meta.state))if(Array.isArray(rows))meta.state[table]=rows.filter(r=>!gone.has(table==='pets'?r.id:r?.pet_id));
+  meta.photoUrls={};chooseValidPet();await loadCloud();
+  const names=lost.filter(p=>!meta.state.pets.some(x=>x.id===p.id)).map(p=>p.name).join('、');
+  if(names)toast(uiCopy('你已不是「'+names+'」的家人，這隻毛孩不再顯示','You no longer have access to '+names),'warning')
+ }catch{/* 讀不到就保留現況，下次回到前景或恢復連線再查；資料庫仍會擋讀寫 */}finally{sharingChecking=false}}
+function recheckAfterDenied(petId){if(isSharedPet(meta.state.pets.find(p=>p.id===petId)))setTimeout(()=>recheckSharing(true),0)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recheckSharing()});
+window.addEventListener('online',()=>setTimeout(()=>recheckSharing(true),1500));
 async function refreshSharing(){const c=await getClient();const s=await readSharingCloud(c);if(meta.mode==='cloud')meta.sharing=s;return s}
 async function familyInvite(petId){
  const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===petId);if(!p||isSharedPet(p))throw Error(uiCopy('只有主照顧者可以邀請家人','Only the primary caregiver can invite'));
@@ -4837,7 +4864,7 @@ async function familyRemove(petId,memberId,button){
  const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換');
  const {data,error}=await c.from('pet_members').delete().eq('pet_id',p.id).eq('member_id',m.member_id).select();
  if(error||!data?.length)throw Error(uiCopy('移除失敗，請重新讀取後再試','Could not remove'));
- if(!sharingAlive(ctx))return;meta.sharing.rows=meta.sharing.rows.filter(x=>!(x.pet_id===p.id&&x.member_id===m.member_id));familySheet(p.id);toast(uiCopy('已移除，對方立即看不到這隻毛孩；對方以前記的紀錄會保留','Removed. Their past entries are kept'),'success')}
+ if(!sharingAlive(ctx))return;meta.sharing.rows=meta.sharing.rows.filter(x=>!(x.pet_id===p.id&&x.member_id===m.member_id));familySheet(p.id);toast(uiCopy('已移除，對方不能再讀取或新增這隻毛孩的紀錄；對方以前記的紀錄會保留','Removed. Their past entries are kept'),'success')}
 function familyTransferAsk(petId,memberId){
  sharingContext();const p=meta.state.pets.find(x=>x.id===petId),m=petMembers(petId).find(x=>x.member_id===memberId);if(!p||isSharedPet(p)||!m)throw Error(uiCopy('找不到這位家人','Member not found'));
  const docs=typeof readDocs==='function'?readDocs().filter(d=>d.pet_id===p.id).length:0;
@@ -4856,9 +4883,11 @@ async function familyLeave(petId,button){
  if(button&&button.dataset.confirm!=='1'){button.dataset.confirm='1';button.textContent=uiCopy('再按一次確認退出「'+p.name+'」','Tap again to leave');return}
  const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換');
  const {data,error}=await c.from('pet_members').delete().eq('pet_id',p.id).eq('member_id',meta.user.id).select();
- if(error||!data?.length)throw Error(uiCopy('退出失敗，請稍後再試','Could not leave'));
- if(!sharingAlive(ctx))return;close();await loadCloud();toast(uiCopy('已退出，不會再看到「'+p.name+'」','You left '+p.name),'success')}
+ if(error)throw Error(uiCopy('退出失敗，請稍後再試','Could not leave'));
+ // 沒有刪到資料＝主照顧者已先移除你，結果相同；重新讀取後仍看得到才算失敗
+ if(!sharingAlive(ctx))return;close();await loadCloud();if(meta.state.pets.some(x=>x.id===p.id))throw Error(uiCopy('退出失敗，請稍後再試','Could not leave'));toast(uiCopy('已退出，不會再看到「'+p.name+'」','You left '+p.name),'success')}
 function familyJoinSheet(){const code=pendingJoinCode();if(!code)return;
+ const done=meta.mode==='cloud'?joinedByTry():null;if(done)return finishJoin(done.id);
  if(meta.mode!=='cloud')return modal(uiCopy('家人邀請','Family invite'),'<div class="card-note" data-join-needs-login>'+esc(uiCopy('你收到一個家人共享邀請。請先在「帳號與資料安全」登入雲端帳號，登入後會再詢問是否加入。','Sign in to a cloud account first; you will be asked again after signing in.'))+'</div><button class="button wide" data-action="account">'+esc(uiCopy('前往登入','Sign in'))+'</button><button class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('不加入','Ignore'))+'</button>');
  if(!meta.sharing?.available)return modal(uiCopy('家人邀請','Family invite'),'<div class="card-note">'+esc(uiCopy('目前讀不到家人共享資料，暫時無法加入。請重新讀取雲端紀錄後再打開邀請連結。','Family sharing data could not be read; refresh and open the invite link again.'))+'</div><button class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('關閉','Close'))+'</button>');
  return modal(uiCopy('加入家人共享','Join family sharing'),'<div class="card-note">'+esc(uiCopy('加入後你可以查看這隻毛孩的紀錄與照片。能新增哪些內容由主照顧者決定，預設只能看。','After joining you can view this pet. The primary caregiver decides what you can add.'))+'</div><form data-form="familyJoin">'+field(uiCopy('主照顧者看到的你的稱呼','Your name shown to the caregiver'),'display_name','text','maxlength="40" required placeholder="'+esc(uiCopy('例如：媽媽','e.g. Mum'))+'"')+'<button class="button wide" type="submit">'+esc(uiCopy('加入','Join'))+'</button><button type="button" class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('不加入','Ignore'))+'</button></form>')}
@@ -4866,10 +4895,12 @@ async function familyJoin(form,v){
  const ctx=sharingContext(),code=pendingJoinCode();if(!code)throw Error(uiCopy('找不到邀請，請重新打開邀請連結','Invite not found'));
  const name=String(v.display_name||'').trim();if(!name||name.length>40)throw Error('請填寫 1–40 字的稱呼');
  const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換，未加入');
- const {data,error}=await c.rpc('pawdays_accept_invite',{invite_code:code,member_name:name});
- if(error){if(/pet quota/i.test(error.message||''))throw Error(uiCopy('你的帳號已有 2 隻毛孩（共享的也算），暫時無法再加入','Your account already has 2 pets (shared pets count too), so you can’t join another'));if(/limit/i.test(error.message||''))throw Error(uiCopy('這隻毛孩的家人已滿 5 位','This pet already has 5 family members'));if(/own pet/i.test(error.message||'')){clearJoinCode();throw Error(uiCopy('這是你自己的毛孩，不需要加入','This is your own pet'))}clearJoinCode();throw Error(uiCopy('邀請已過期、已被使用或不正確，請請主照顧者重新邀請','The invite has expired or was already used'))}
- clearJoinCode();if(!sharingAlive(ctx))return;close();await loadCloud();if(typeof data==='string'&&meta.state.pets.some(p=>p.id===data)){meta.currentPet=data;render()}
- toast(uiCopy('已加入家人共享','Joined'),'success')}
+ markJoinTry();const {data,error}=await c.rpc('pawdays_accept_invite',{invite_code:code,member_name:name});
+ if(error){if(/pet quota/i.test(error.message||''))throw Error(uiCopy('你的帳號已有 2 隻毛孩（共享的也算），暫時無法再加入','Your account already has 2 pets (shared pets count too), so you can’t join another'));if(/limit/i.test(error.message||''))throw Error(uiCopy('這隻毛孩的家人已滿 5 位','This pet already has 5 family members'));if(/own pet/i.test(error.message||'')){clearJoinCode();throw Error(uiCopy('這是你自己的毛孩，不需要加入','This is your own pet'))}
+  // 只有資料庫明確說邀請無效才丟掉邀請碼；斷線或伺服器暫時出錯時保留，讓人可以再按一次
+  if(!/invalid invite/i.test(error.message||''))throw Error(uiCopy('還沒有確認加入成功。邀請還留著，請確認連線後再按一次「加入」','Joining is not confirmed yet. The invite is kept; check your connection and tap Join again'));
+  await loadCloud();if(!sharingAlive(ctx))return;const done=joinedByTry();if(done)return finishJoin(done.id);clearJoinCode();throw Error(uiCopy('邀請已過期、已被使用或不正確，請主照顧者重新邀請','The invite has expired or was already used'))}
+ clearJoinCode();if(!sharingAlive(ctx))return;close();await loadCloud();finishJoin(data)}
 async function loadCloud(){
  if(meta.mode!=='cloud')return;
  const requestUserId=meta.user?.id,requestSeq=++meta.cloudReadSeq;
@@ -5034,7 +5065,9 @@ async function write(table,values,mode='insert',matchId){
   else if(mode==='update')q=q.update(values).eq('id',matchId).select().single();
   else q=q.delete().eq('id',matchId).select().single();
   const {data,error}=await q;
-  if(error)throw error;
+  if(error){recheckAfterDenied(values?.pet_id||meta.state[table].find(x=>x.id===matchId)?.pet_id);
+   if(error.code==='42501'&&isSharedPet(meta.state.pets.find(p=>p.id===(values?.pet_id||meta.state[table].find(x=>x.id===matchId)?.pet_id))))throw Object.assign(Error(uiCopy('主照顧者已變更你的權限，這筆沒有存進雲端','The main caregiver changed your access; this entry was not saved')),{code:error.code,pdKept:true});
+   throw error}
   if(meta.mode!==startMode||meta.user?.id!==startUser)throw Error('登入帳號已變更，請重新登入後檢查該筆紀錄是否保存');
   return data;
  }finally{meta.busy=false}
@@ -7164,6 +7197,7 @@ window.addEventListener('offline',()=>{if(meta.mode==='cloud'){meta.cloudStale=t
 window.addEventListener('online',()=>{if(meta.mode==='cloud')render();updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(appearancePrefs().mode==='system')applyAppearance()});
 window.addEventListener('pagehide',checkpointWalk);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')checkpointWalk()});setInterval(()=>{if(meta.activeWalk)checkpointWalk()},10000);
+window.addEventListener('hashchange',()=>{if(!/^#join=/.test(location.hash))return;captureJoinCode();if(pendingJoinCode()&&!meta.modal&&meta.cloudStatus!=='loading')familyJoinSheet()});
 captureJoinCode();loadGuest();render();loadLocalAvatars();if(configured)initializeCloud();
 if(pendingJoinCode()&&!configured)setTimeout(()=>{if(!meta.modal)familyJoinSheet()},400);else if(pendingJoinCode())setTimeout(()=>{if(meta.mode==='guest'&&!meta.modal)familyJoinSheet()},2500);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
@@ -19216,7 +19250,7 @@ function pdLoginWhy(m){if(meta.mode==='cloud'||m.querySelector('[data-pd-login-w
 /* ======================= 連線恢復重新確認＋雲端沒收下的內容留草稿（2026-11-28，GPT 審查意見；不改產品規則） =======================
    雲端模式：恢復連線時，若沒有開著的表單就自動重新讀取雲端（毛孩封存狀態、權益之後接 v45 也在這裡更新）；有表單開著就只提示，不打斷輸入。
    雲端沒收下的表單內容（離線、權限或上限被擋）先存在這台手機，下次開同一張表單時可以一鍵填回；成功保存後自動清掉。不保存密碼、驗證碼與檔案。 */
-const PD_UNSAVED_SKIP=/^(login|verify|account|delete|restore|import|avatarUpload|r22Pin|password)/i;
+const PD_UNSAVED_SKIP=/^(login|verify|account|delete|restore|import|avatarUpload|r22Pin|password|family)/i;
 const PD_UNSAVED_DAYS=7;
 function pdUnsavedKey(form){return 'pawdays-unsaved:'+JSON.stringify([meta.user?.id||null,currentPet()?.id||null,form.dataset.form])}
 function pdFormValues(form){return [...form.querySelectorAll('input[name],select[name],textarea[name]')].filter(e=>!['password','file','hidden','submit','button'].includes(e.type)&&!/otp|code|token/i.test(e.name)).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?(e.checked?e.value||'on':null):e.value,e.type])}
