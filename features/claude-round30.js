@@ -1503,9 +1503,9 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
 /* C100-092 (11/30): forms that save nothing no longer report 「未能儲存」 when they fail — same class as the 11/17 tool fix.
    The email sign-in form reads like the other sign-in forms (登入未完成); the lost poster, period summaries, trends and
    search read 操作失敗. Both prefixes already have English. Nothing else about the error changes. */
-{const PD_NOSAVE={login:'登入未完成：',lostPoster:'操作失敗：',fundPeriod:'操作失敗：',activityPeriod:'操作失敗：',observationTrends:'操作失敗：',recordSearch:'操作失敗：'};let pdLastForm=null;
+{const PD_NOSAVE={login:'登入未完成：',lostPoster:'操作失敗：',fundPeriod:'操作失敗：',activityPeriod:'操作失敗：',observationTrends:'操作失敗：',recordSearch:'操作失敗：',familyTransfer:()=>pdT('移交主照顧者：','Hand-over: ')};let pdLastForm=null;
  document.addEventListener('submit',e=>{pdLastForm=e.target?.dataset?.form||null},true);
- const base=toast;toast=function(msg,...a){if(typeof msg==='string'&&msg.startsWith('未能儲存：')&&PD_NOSAVE[pdLastForm])msg=PD_NOSAVE[pdLastForm]+msg.slice(5);return base.call(this,msg,...a)}}
+ const base=toast;toast=function(msg,...a){if(typeof msg==='string'&&msg.startsWith('未能儲存：')&&PD_NOSAVE[pdLastForm]){const pre=PD_NOSAVE[pdLastForm];msg=(typeof pre==='function'?pre():pre)+msg.slice(5)};return base.call(this,msg,...a)}}
 /* C200-001..005 (11/30): fixes from the C100 acceptance run.
    001 用藥打卡：「近 7 天有吃 0/7 天」reads as "didn't eat" when nothing was logged → 「近 7 天已記吃藥 0/7 天」; English comes from pdT directly.
    003/004 a raw English browser network error (alone, or after a Chinese toast prefix: module load, Failed to fetch, Load failed, NetworkError) becomes a plain Chinese reason.
