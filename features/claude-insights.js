@@ -1509,7 +1509,7 @@ function b21Box(cls,data){const b=document.createElement('div');b.className='ins
 /* F7 + F12 amounts this pet used before for the same kind (and food type for meals). */
 function b21Amounts(kind,food){const rows=observationRows(kind).filter(r=>r.amount!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food)),seen=[];
  for(const r of rows){const a=Number(r.amount);if(a>0&&!seen.includes(a))seen.push(a);if(seen.length>=3)break}return seen}
-function b21Average(kind,food,days=7){const to=localDate(),from=addDays(to,-(days-1));const rows=observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&r.amount!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food));
+function b21Average(kind,food,days=7){const to=localDate(),from=addDays(to,-(days-1));const rows=observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&r.amount!=null&&r.amount!==''&&Number.isFinite(Number(r.amount))&&(!food||String(r.food_type||'')===food));/* id165: measured 0 counts in denominator; not-measured (amount null) excluded */
  const byDay={};rows.forEach(r=>{byDay[r.occurred_on]=(byDay[r.occurred_on]||0)+Number(r.amount)});const n=Object.keys(byDay).length;return n?{days:n,avg:Number((Object.values(byDay).reduce((s,x)=>s+x,0)/n).toFixed(1))}:null}
 function b21Today(kinds,pet=currentPet()){const today=localDate();return kinds.map(k=>{const rows=observationRows(k,pet,today).filter(observationKnown);if(!rows.length)return '';
  const times=rows.slice(0,3).map(r=>{const who=meta.mode==='cloud'?recorderName(r):'';return observationTime(r)+(who?'（'+who+'）':'')});

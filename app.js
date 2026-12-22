@@ -1347,7 +1347,7 @@ function observationBatchForm(group){
   (r.custom?'<input class="input batch-food" name="food_'+r.key+'" maxlength="80" placeholder="食物名稱（可略過），例如 鮮食" aria-label="其他食物名稱（可略過）">':'')+
   '<div class="batch-chips">'+choices.map(([v,l])=>'<label><input type="radio" name="st_'+r.key+'" value="'+v+'" data-batch-chip><span>'+esc(l.replace('和平常差不多','正常').replace('比平常',''))+'</span></label>').join('')+'</div>'+
   '<details class="batch-more"><summary>'+[s.unit?'份量':'',s.count?'次數':'',(OBS_ATTRIBUTES[r.kind]||[]).length?'外觀':'','備註'].filter(Boolean).join('、')+'（可略過）</summary>'+
-  (s.unit?field((r.kind==='water'?'喝水量':'吃下的份量')+' '+s.unit,'amt_'+r.key,'number','inputmode="decimal" min="0.01" max="999999.99" step="0.01"'):'')+
+  (s.unit?field((r.kind==='water'?'喝水量（必填，可填 0）':'吃下的份量')+' '+s.unit,'amt_'+r.key,'number','inputmode="decimal" min="'+(r.kind==='water'?'0':'0.01')+'" max="999999.99" step="0.01"'):'')+(r.kind==='water'?'<label class="field"><input type="checkbox" name="notmeasured_'+r.key+'" value="yes"> 沒量測（不是 0）</label>':'')+
   (s.count?field('次數','cnt_'+r.key,'number','inputmode="numeric" min="1" max="100" step="1"'):'')+
   (OBS_ATTRIBUTES[r.kind]||[]).map(([key,label,values])=>'<label class="field">'+label+'</label><select class="input" name="'+key+'_'+r.key+'">'+editOptions([['','未分類'],...values.map(v=>[v,v])],'')+'</select>').join('')+
   (r.kind==='appetite'?field('品牌（可略過）','brand_'+r.key,'text','maxlength="80"'):'')+
@@ -1368,7 +1368,8 @@ function observationBatchForm(group){
 function syncObservationBatch(form){
  const b=form?._batch;if(!b)return;const picked=observationBatchRows(b.group).filter(r=>form.elements['st_'+r.key]?.value&&!b.saved[r.key]);
  for(const r of observationBatchRows(b.group)){const st=form.elements['st_'+r.key]?.value||'',zero=['none','refused'].includes(st);
-  const amt=form.elements['amt_'+r.key];if(amt){amt.disabled=zero||Boolean(b.saved[r.key]);if(amt.disabled)amt.value=''}
+  const amt=form.elements['amt_'+r.key],nm=form.elements['notmeasured_'+r.key];if(nm){nm.disabled=Boolean(b.saved[r.key])||st==='none';if(st==='none')nm.checked=false}
+  if(amt){amt.disabled=Boolean(b.saved[r.key])||(zero&&r.kind!=='water')||Boolean(nm?.checked);if(st==='none'&&r.kind==='water')amt.value='0';else if(amt.disabled)amt.value=''}
   const cnt=form.elements['cnt_'+r.key];if(cnt){cnt.disabled=st==='none'||Boolean(b.saved[r.key]);if(st==='none')cnt.value=''}
   form.querySelector('[data-batch-row="'+r.key+'"]')?.classList.toggle('picked',Boolean(st));
  }
@@ -1390,9 +1391,11 @@ function parseObservationBatch(form){
   const brand=r.kind==='appetite'?String(v['brand_'+r.key]||'').trim():'';
   if(brand&&(brand.length>80||/[\r\n\u0000-\u001f]/u.test(brand)))throw Error('品牌名稱不正確');
   const note=[...(brand?['品牌：'+brand]:[]),...headers,String(v['note_'+r.key]||'').trim()].filter(Boolean).join('\n');
-  const zero=['none','refused'].includes(status);
+  const zero=['none','refused'].includes(status),notMeasured=r.kind==='water'&&v['notmeasured_'+r.key]==='yes';
+  if(r.kind==='water'&&status!=='none'&&!amount&&!notMeasured)throw Error(r.label+'：喝水量必填，請填量測值（可填 0）或勾選「沒量測」');
+  if(notMeasured&&amount)throw Error(r.label+'：已填喝水量時不可同時勾選沒量測');
   out.push({key:r.key,label:r.label.replace(/^\S+\s/,''),values:validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:date,utc_offset_minutes:-d.getTimezoneOffset(),
-   amount:amount&&!zero?Number(amount):null,unit:amount&&!zero?s.unit:null,event_count:s.count&&status==='none'?0:count?Number(count):null,food_type:r.kind==='appetite'?food:'',note,revision:1})});
+   amount:r.kind==='water'&&status==='none'?0:amount&&!zero?Number(amount):null,unit:r.kind==='water'&&status==='none'?s.unit:amount&&!zero?s.unit:null,event_count:s.count&&status==='none'?0:count?Number(count):null,food_type:r.kind==='appetite'?food:'',note:notMeasured?[WATER_NOT_MEASURED,note].filter(Boolean).join('\n'):note,revision:1},true)});
  }
  if(!out.length)throw Error('請至少點選一個項目的狀態');
  return out;
@@ -1697,21 +1700,25 @@ function foodBrandParts(r){
  const lines=String(r.note||'').split('\n'),match=/^品牌：([^\n]{1,80})$/u.exec(lines[0]||'');
  return match?{brand:match[1],note:lines.slice(1).join('\n')}:{brand:'',note:String(r.note||'')};
 }
+/* id165 B: water amount not measured is explicit, never 0; measured 0 is a real value. */
+const WATER_NOT_MEASURED='喝水量：沒量測';
+function waterNotMeasured(r){return r?.kind==='water'&&r.amount==null&&String(r.note||'').split('\n')[0]===WATER_NOT_MEASURED}
 function observationDetail(r){
- const brand=foodBrandParts(r),decoded=observationAttributes({...r,note:brand.note});return [observationStatus(r),...Object.values(decoded.attrs),r.food_type||'',brand.brand?'品牌：'+brand.brand:'',r.amount!=null?Number(r.amount)+' '+r.unit:'',r.event_count!=null?r.event_count+' 次':'',decoded.note||''].filter(Boolean).join(' · ');
+ const brand=foodBrandParts(r),decoded=observationAttributes({...r,note:brand.note});return [observationStatus(r),...Object.values(decoded.attrs),r.food_type||'',brand.brand?'品牌：'+brand.brand:'',r.amount!=null?Number(r.amount)+' '+r.unit:waterNotMeasured(r)?'沒量測':'',r.event_count!=null?r.event_count+' 次':'',(decoded.note||'').split('\n').filter(l=>l!==WATER_NOT_MEASURED).join('\n')].filter(Boolean).join(' · ');
 }
 function observationKnown(r){return !['unobserved','unknown'].includes(r.status)}
-function validateObservation(r){
+function validateObservation(r,strictWater=false){/* strictWater only on new writes; legacy rows load unchanged (T-12) */
  if(r.withdrawn_at!=null&&(typeof r.withdrawn_at!=='string'||!Number.isFinite(Date.parse(r.withdrawn_at))))throw Error('觀察撤回時間格式不正確');
  const spec=Object.hasOwn(OBSERVATIONS,r.kind)?OBSERVATIONS[r.kind]:null;
  if(!spec||!spec.choices.some(([s])=>s===r.status))throw Error('觀察類型或狀態不正確');
  if(!validDate(r.occurred_on)||typeof r.occurred_at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(r.occurred_at)||!Number.isFinite(Date.parse(r.occurred_at))||!Number.isInteger(r.utc_offset_minutes)||Math.abs(r.utc_offset_minutes)>840)throw Error('觀察事件時間或時區不正確');
  if(localDate(new Date(r.occurred_on+'T12:00:00'))!==r.occurred_on||new Date(Date.parse(r.occurred_at)+r.utc_offset_minutes*60000).toISOString().slice(0,10)!==r.occurred_on)throw Error('觀察日期與事件時間不一致');
  const absent=!observationKnown(r),none=r.status==='none';
- if(r.amount!=null&&(typeof r.amount!=='number'&&typeof r.amount!=='string'||!Number.isFinite(Number(r.amount))||Number(r.amount)<=0||Number(r.amount)>999999.99||Math.abs(Number(r.amount)*100-Math.round(Number(r.amount)*100))>1e-7))throw Error('數量請填大於 0、最多兩位小數的數字');
- if((r.amount!=null&&(r.unit!==spec.unit||!spec.unit||absent||none||r.status==='refused'))||(r.amount==null&&r.unit!=null))throw Error('數量、單位與觀察狀態不一致');
+ if(r.amount!=null&&(typeof r.amount!=='number'&&typeof r.amount!=='string'||!Number.isFinite(Number(r.amount))||(Number(r.amount)<0||Number(r.amount)===0&&r.kind!=='water')||Number(r.amount)>999999.99||Math.abs(Number(r.amount)*100-Math.round(Number(r.amount)*100))>1e-7))throw Error(r.kind==='water'?'喝水量請填 0 或正數、最多兩位小數；沒量測請勾選「沒量測」':'數量請填大於 0、最多兩位小數的數字');
+ if((r.amount!=null&&(r.unit!==spec.unit||!spec.unit||absent||(none&&!(r.kind==='water'&&Number(r.amount)===0))||r.status==='refused'))||(r.amount==null&&r.unit!=null))throw Error('數量、單位與觀察狀態不一致');
  if(r.event_count!=null&&(!Number.isInteger(r.event_count)||r.event_count<0||r.event_count>100||!spec.count||absent||(!none&&r.event_count===0)))throw Error('次數請填 1 至 100 的整數；沒有發生使用 0 次');
  if(none&&spec.count&&r.event_count!==0||none&&r.event_count!=null&&r.event_count!==0)throw Error('沒有發生需記為 0 次');
+ if(strictWater&&r.kind==='water'&&!absent){if(r.status==='none'&&Number(r.amount)!==0)throw Error('沒有喝請記為量測 0 mL');if(r.amount==null&&String(r.note||'').split('\n')[0]!==WATER_NOT_MEASURED)throw Error('喝水量必填：請填量測值（可填 0），或勾選「沒量測」');if(r.amount!=null&&String(r.note||'').split('\n')[0]===WATER_NOT_MEASURED)throw Error('已填喝水量時不可同時標記沒量測')}
  if(typeof r.note!=='string'||r.note.length>2000||typeof r.food_type!=='string'||r.food_type.length>80||r.kind!=='appetite'&&r.food_type)throw Error('備註或食物種類格式不正確');
  if(!Number.isSafeInteger(r.revision)||r.revision<1)throw Error('觀察紀錄版本不正確');
  return r;
@@ -1730,9 +1737,9 @@ function observationForm(kind,id='',preset=''){
  '<fieldset class="observation-choices"><legend>'+esc(spec.label)+'狀態（請選一項）</legend>'+spec.choices.map(([value,label])=>'<label><input type="radio" name="status" value="'+value+'" required'+(original?.status===value?' checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</fieldset>'+
  (kind==='appetite'?field('食物分類／種類（可略過）','food_type','text','maxlength="80" value="'+esc(original?.food_type||preset||'')+'" placeholder="例如 乾糧、罐頭、鮮食"')+
  field('品牌（可略過）','food_brand','text','maxlength="80" value="'+esc(original?foodBrandParts(original).brand:'')+'" placeholder="例如 皇家、希爾思"'):'')+
- (spec.unit?field((kind==='appetite'?'實際吃下的份量':'觀察到的喝水量')+' '+spec.unit+'（可略過）','amount','number','inputmode="decimal" min="0.01" max="999999.99" step="0.01" value="'+esc(original?.amount??'')+'"'):'')+
+ (spec.unit?field((kind==='appetite'?'實際吃下的份量（可略過）':'觀察到的喝水量 '+spec.unit+'（必填，可填 0）'),'amount','number','inputmode="decimal" min="'+(kind==='water'?'0':'0.01')+'" max="999999.99" step="0.01" value="'+esc(original?.amount??'')+'"'):'')+(kind==='water'?'<label class="field"><input type="checkbox" name="water_not_measured" value="yes"'+(waterNotMeasured(original)?' checked':'')+'> 沒量測（不是 0）</label>':'')+
  (spec.count?field('這次觀察到的次數（可略過）','event_count','number','inputmode="numeric" min="1" max="100" step="1" value="'+esc(original?.event_count??'')+'"'):'')+
- observationAttributeFields(kind,original||{})+(kind==='vomit'?'<p class="smallprint">外觀分類只是描述，不代表診斷。</p>':'')+'<label class="field" for="observation-note">備註（可略過）</label><textarea class="input" id="observation-note" name="note" maxlength="2000">'+esc(observationAttributes(original?{...original,note:foodBrandParts(original).note}:{kind}).note)+'</textarea>'+
+ observationAttributeFields(kind,original||{})+(kind==='vomit'?'<p class="smallprint">外觀分類只是描述，不代表診斷。</p>':'')+'<label class="field" for="observation-note">備註（可略過）</label><textarea class="input" id="observation-note" name="note" maxlength="2000">'+esc(observationAttributes(original?{...original,note:foodBrandParts(original).note}:{kind}).note.split('\n').filter(l=>l!==WATER_NOT_MEASURED).join('\n'))+'</textarea>'+
  observationPhotoFields(original)+(!original&&last?'<button type="button" class="button secondary wide" data-action="observationRepeat">帶入上次內容（保留本次時間）</button>':'')+
  '<p class="smallprint observation-feedback" data-observation-feedback role="status" aria-live="polite"></p><button type="submit" class="button wide">'+(original?'儲存修改':'儲存觀察')+'</button>'+
  (original?'<button type="button" class="button danger wide" data-action="observationDelete" data-id="'+esc(id)+'">撤回這筆紀錄</button><p class="smallprint">記錄者：'+esc(recorderName(original)||(original.recorded_by?'本人（雲端帳號）':'本機記錄'))+'；修改不改寫原記錄者。</p>':'')+'</form>';
@@ -1801,10 +1808,11 @@ async function applyObservationPhotos(c,row,plan){
  return failed?'；'+failed+' 張照片未存入，可再編輯補上':'';
 }
 function syncObservationInputs(form){
- const status=form.elements.status?.value,absent=['unobserved','unknown'].includes(status),zero=status==='none'||status==='refused';
+ const status=form.elements.status?.value,absent=['unobserved','unknown'].includes(status),zero=status==='none'||status==='refused',nm=form.elements.water_not_measured;
+ if(nm){nm.disabled=absent||status==='none';if(nm.disabled)nm.checked=false}
  form.querySelectorAll('[data-observation-attribute]').forEach(input=>{input.disabled=['unobserved','unknown','none'].includes(status);if(input.disabled)input.value=''});
  for(const name of ['amount','event_count']){const input=form.elements[name];if(!input)continue;
-  const wasDisabled=input.disabled;input.disabled=absent||zero;if(wasDisabled&&!input.disabled)input.value='';if(input.disabled)input.value=name==='event_count'&&status==='none'?'0':'';
+  const wasDisabled=input.disabled,isWaterAmount=name==='amount'&&Boolean(nm);input.disabled=absent||(zero&&!isWaterAmount)||(isWaterAmount&&Boolean(nm.checked));if(wasDisabled&&!input.disabled)input.value='';if(isWaterAmount&&status==='none')input.value='0';else if(input.disabled)input.value=name==='event_count'&&status==='none'?'0':'';
  }
 }
 function parseObservationForm(form,c){
@@ -1822,11 +1830,13 @@ function parseObservationForm(form,c){
  const brand=c.kind==='appetite'?String(v.food_brand||'').trim():'';
  if(brand&&(brand.length>80||/[\r\n\u0000-\u001f]/u.test(brand)))throw Error('品牌名稱格式不正確');
  const headers=(OBS_ATTRIBUTES[c.kind]||[]).map(([key,label,values])=>{const value=v[key]||'';if(value&&!values.includes(value))throw Error('分類選項不正確');return value?label+'：'+value:''}).filter(Boolean);note=[...(brand?['品牌：'+brand]:[]),...headers,note].filter(Boolean).join('\n');
- const amount=String(v.amount||'').trim(),count=String(v.event_count||'').trim();
+ const amount=String(v.amount||'').trim(),count=String(v.event_count||'').trim(),notMeasured=c.kind==='water'&&v.water_not_measured==='yes';
+ if(c.kind==='water'&&!['unobserved','unknown','none'].includes(v.status)&&!amount&&!notMeasured)throw Error('喝水量必填：請填量測值（可填 0），或勾選「沒量測」');
+ if(notMeasured&&amount)throw Error('已填喝水量時不可同時勾選沒量測');
  if(amount&&!/^\d+(?:\.\d{1,2})?$/.test(amount)||count&&!/^\d+$/.test(count))throw Error('數量最多兩位小數，次數需為整數');
  return validateObservation({kind:c.kind,status:v.status,occurred_at:new Date(stamp).toISOString(),occurred_on:date,utc_offset_minutes:offset,
-  amount:amount?Number(amount):null,unit:amount?OBSERVATIONS[c.kind].unit:null,event_count:OBSERVATIONS[c.kind].count&&v.status==='none'?0:count?Number(count):null,
-  food_type:String(v.food_type||'').trim(),note,revision:c.original?.revision||1});
+  amount:c.kind==='water'&&v.status==='none'?0:amount?Number(amount):null,unit:c.kind==='water'&&v.status==='none'?OBSERVATIONS[c.kind].unit:amount?OBSERVATIONS[c.kind].unit:null,event_count:OBSERVATIONS[c.kind].count&&v.status==='none'?0:count?Number(count):null,
+  food_type:String(v.food_type||'').trim(),note:notMeasured?[WATER_NOT_MEASURED,note].filter(Boolean).join('\n'):note,revision:c.original?.revision||1},true);
 }
 async function writeObservation(c,values,operation='insert'){
  if(!observationContextAlive(c)||!observationsReady())throw Error('帳號或毛孩已切換，請重新開啟記錄');
@@ -6253,7 +6263,7 @@ if(type==='petGroupDiary'||type==='petGroupFund'||type==='petGroupObs'){
   const rawCount=clean('event_count');let count=null;
   if(spec.count){if(v.status==='none')count=0;else if(rawCount){if(!/^\d+$/.test(rawCount)||Number(rawCount)<1||Number(rawCount)>100)throw Error('次數請填 1 至 100 的整數');if(['unobserved','unknown'].includes(v.status))throw Error('未觀察或不確定時不要填次數');count=Number(rawCount)}}
   table='health_observations';const stamp=new Date().toISOString();
-  rows=ps.map(x=>validateObservation({pet_id:x.id,kind,status:v.status,occurred_at:at.toISOString(),occurred_on:v.occurred_on,utc_offset_minutes:-at.getTimezoneOffset(),amount:null,unit:null,event_count:count,food_type:'',note:clean('note'),recorded_by:null,revision:1,updated_at:stamp}));
+  rows=ps.map(x=>validateObservation({pet_id:x.id,kind,status:v.status,occurred_at:at.toISOString(),occurred_on:v.occurred_on,utc_offset_minutes:-at.getTimezoneOffset(),amount:kind==='water'&&v.status==='none'?0:null,unit:kind==='water'&&v.status==='none'?'mL':null,event_count:count,food_type:'',note:kind==='water'&&!['none','unobserved','unknown'].includes(v.status)?[WATER_NOT_MEASURED,clean('note')].filter(Boolean).join('\n'):clean('note'),recorded_by:null,revision:1,updated_at:stamp},true));
  }else if(type==='petGroupDiary'){
   if(!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫心情和內容');
   table='diary_entries';rows=ps.map(x=>({pet_id:x.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));
@@ -8697,7 +8707,7 @@ function b21Box(cls,data){const b=document.createElement('div');b.className='ins
 /* F7 + F12 amounts this pet used before for the same kind (and food type for meals). */
 function b21Amounts(kind,food){const rows=observationRows(kind).filter(r=>r.amount!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food)),seen=[];
  for(const r of rows){const a=Number(r.amount);if(a>0&&!seen.includes(a))seen.push(a);if(seen.length>=3)break}return seen}
-function b21Average(kind,food,days=7){const to=localDate(),from=addDays(to,-(days-1));const rows=observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&r.amount!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food));
+function b21Average(kind,food,days=7){const to=localDate(),from=addDays(to,-(days-1));const rows=observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&r.amount!=null&&r.amount!==''&&Number.isFinite(Number(r.amount))&&(!food||String(r.food_type||'')===food));/* id165: measured 0 counts in denominator; not-measured (amount null) excluded */
  const byDay={};rows.forEach(r=>{byDay[r.occurred_on]=(byDay[r.occurred_on]||0)+Number(r.amount)});const n=Object.keys(byDay).length;return n?{days:n,avg:Number((Object.values(byDay).reduce((s,x)=>s+x,0)/n).toFixed(1))}:null}
 function b21Today(kinds,pet=currentPet()){const today=localDate();return kinds.map(k=>{const rows=observationRows(k,pet,today).filter(observationKnown);if(!rows.length)return '';
  const times=rows.slice(0,3).map(r=>{const who=meta.mode==='cloud'?recorderName(r):'';return observationTime(r)+(who?'（'+who+'）':'')});
@@ -19478,7 +19488,7 @@ async function pdQlSave(id,quiet){const [key,status]=String(id).split(':'),r=pdQ
   const row=landed(pend.id);if(row){pdQlMark(pk,pend,row);pdQlRefresh();throw Error(pdT('剛才那筆「'+pdQlLabel(r,pend.status)+'」已經存好了；要改請先按復原','Your earlier “'+pdQlLabel(r,pend.status)+'” was saved. Undo it first to change it'))}
   delete pdQlPend[pk];pend=null}
  const d=pend?new Date(pend.v.occurred_at):(pdQlAtDate()||new Date(Date.now()-pdQlAgo*60000)),ago=pend?Math.round((Date.now()-d.getTime())/60000):pdQlAgoNow(),c={mode:meta.mode,owner:meta.user?.id||null,petId:pet.id,id:pend?pend.id:uuid(),original:null,kind:r.kind};
- const v=pend?pend.v:validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:null,unit:null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',note:'',revision:1});
+ const v=pend?pend.v:validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:r.kind==='water'&&status==='none'?0:null,unit:r.kind==='water'&&status==='none'?'mL':null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',note:r.kind==='water'&&status!=='none'?'喝水量：沒量測':'',revision:1},true);
  box.querySelectorAll('[data-pd-act=ql]').forEach(b=>b.disabled=true);
  try{const row=await writeObservation(c,v,'insert');c.original={...row};delete pdQlPend[pk]}
  catch(e){pdQlPend[pk]={id:c.id,v,status,mode:c.mode,owner:c.owner};
