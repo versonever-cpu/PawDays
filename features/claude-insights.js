@@ -1173,6 +1173,7 @@ function b19Reason(e){
  const label=(e.labels?.[0]?.textContent||e.getAttribute('aria-label')||e.name||'').replace(/（.*?）/g,'').trim(),v=e.validity,date=e.type==='date';
  if(v.valueMissing)return uiCopy('請填寫「'+label+'」','Please fill in "'+label+'"');
  if(v.rangeOverflow)return date?uiCopy('「'+label+'」'+(e.max===localDate()?'不能晚於今天（'+e.max+'）':'不能晚於 '+e.max),'"'+label+'" cannot be after '+e.max):uiCopy('「'+label+'」最多 '+e.max,'"'+label+'" is at most '+e.max);
+ if(v.rangeUnderflow&&!date&&Number(e.min)<0&&Number(e.min)===-Number(e.max))return uiCopy('「'+label+'」太大了，最多 '+Number(e.max).toLocaleString('en-US'),'"'+label+'" is too large; the most is '+Number(e.max).toLocaleString('en-US'));
  if(v.rangeUnderflow)return date?uiCopy('「'+label+'」不能早於 '+e.min,'"'+label+'" cannot be before '+e.min):uiCopy('「'+label+'」至少要 '+e.min,'"'+label+'" must be at least '+e.min);
  if(v.stepMismatch)return uiCopy('「'+label+'」請輸入'+(Number(e.step||1)>=1?'整數':'有效的數值'),'"'+label+'" needs a whole number');
  if(v.badInput||v.typeMismatch||v.patternMismatch)return uiCopy('「'+label+'」的格式不正確','"'+label+'" has the wrong format');
@@ -1180,7 +1181,11 @@ function b19Reason(e){
 document.addEventListener('invalid',event=>{
  const e=event.target,form=e?.form;if(!form||!form.closest('.modal'))return;
  e.classList.add('b19-invalid');e.setAttribute('aria-invalid','true');
+ const own=form.querySelector('[data-form-error]'),stale=!!own?.textContent.trim()&&own.dataset.b19Msg!==own.textContent.trim();
+ /* the reason is written beside the field, so the browser's own bubble (which covers it) is not needed */
+ if(!stale)event.preventDefault();
  if(form.dataset.b19InvalidShown==='1')return;form.dataset.b19InvalidShown='1';queueMicrotask(()=>{delete form.dataset.b19InvalidShown});
+ if(!stale)e.focus({preventScroll:true});
  const before=form.querySelector('[data-form-error]')?.textContent||'';
  setTimeout(()=>{if(!form.isConnected)return;let box=form.querySelector('[data-form-error]');const now=box?.textContent.trim()||'';
   if(now&&now!==before.trim())return; /* the app already explained it */

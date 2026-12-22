@@ -673,3 +673,5 @@ fieldset{min-width:0;max-width:100%}
    1px edge and a drawn check instead of an emoji; every state keeps >=4.5:1 text and >=3:1 edge contrast. */
 :root:root:root :is(.dose-check,.routine-check,.task-state){display:inline-flex;align-items:center;justify-content:center;gap:0;border-radius:999px;font-weight:700;letter-spacing:.01em;padding-inline:14px;box-shadow:none!important}
 :root :is(.dose-check,.routine-check,.task-state).done::before{content:"";display:inline-block;width:.42em;height:.78em;margin:0 .5em .14em 0;border:solid currentColor;border-width:0 .16em .16em 0;transform:rotate(45deg);vertical-align:middle}
+.empty.empty-first{display:block}.empty-first .button{display:block;margin:14px auto 0}
+[data-fund-entry-actions]{margin-bottom:12px!important}

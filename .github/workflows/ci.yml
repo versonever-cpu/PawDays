@@ -295,6 +295,8 @@ jobs:
         run: python tests/test_v252_mobile_flows.py
       - name: Cloud save intent, duplicate submission and reminder isolation
         run: python tests/test_v252_cloud_flows.py
+      - name: Immersive test regressions and quick-entry links
+        run: python tests/test_immersive_qa_20261223.py
 
   webkit-mobile:
     name: Safari-engine mobile testing
