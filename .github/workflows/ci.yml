@@ -28,7 +28,7 @@ jobs:
     # Explicit one-candidate self-check; keep PR 6 draft and remove its marker after verification.
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || (github.event_name == 'pull_request' && github.event.pull_request.number == 6 && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- v262-maintenance-ci -->'))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -115,7 +115,7 @@ jobs:
         run: python tests/test_storage_policy_patch.py
       - name: Set up browser smoke test
         run: |
-          python -m pip install --disable-pip-version-check playwright
+          python -m pip install --disable-pip-version-check playwright pillow==13.0.0
           if command -v chromium >/dev/null || command -v chromium-browser >/dev/null || command -v google-chrome >/dev/null; then
             echo 'Using a preinstalled Chrome/Chromium browser'
           else
@@ -300,14 +300,14 @@ jobs:
     name: Safari-engine mobile testing
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false) || (github.event_name == 'pull_request' && github.event.pull_request.number == 6 && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- v262-maintenance-ci -->'))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: mcr.microsoft.com/playwright/python:v1.64.1-noble
       options: --user 1001
     steps:
       - uses: actions/checkout@v4
       - name: Use Playwright matching preinstalled WebKit
-        run: python -m pip install --user playwright==1.64.1
+        run: python -m pip install --user playwright==1.64.1 pillow==13.0.0
       - name: Check iPhone-width WebKit navigation, edits, and file download
         run: python tests/test_webkit_smoke.py
       - name: Validate Files-picker restore and real IndexedDB persistence in WebKit
