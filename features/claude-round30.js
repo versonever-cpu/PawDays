@@ -426,7 +426,7 @@ function pdFeed(){const s=pdEl('section','pd-feed');s.setAttribute('aria-label',
  pdFeedPaint(s);return s}
 /* 「前往補填」 from the empty emergency card: open the pet editor at the 晶片 field. */
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-fill=emergency]');if(!b)return;const t0=Date.now();
- const go=()=>{const f=document.querySelector('.modal form[data-form=petEdit] [name=em_chip]');if(!f){if(Date.now()-t0<1500)setTimeout(go,60);return}
+ const go=()=>{const f=document.querySelector('.modal form[data-form=petEdit] [name=microchip_no]');if(!f){if(Date.now()-t0<1500)setTimeout(go,60);return}
   for(let d=f.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;f.scrollIntoView({block:'center'});try{f.focus({preventScroll:true})}catch(x){}};
  setTimeout(go,60)});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-feed]');if(!b)return;pdStore(PD_FEED_KEY,b.dataset.pdFeed);const s=b.closest('.pd-feed');if(s)pdFeedPaint(s)});
@@ -1760,7 +1760,7 @@ function pdVetEnPrep(sheet){const box=sheet?.querySelector('#care-handoff-text')
    and each row its own icon instead of five identical 🆘. Only digits, +, # and * go into the link; the shown text is what was entered. */
 const PD_EM_IC={chip:['🪪','id'],clinic:['🏥','hospital'],clinic_phone:['☎️','phone'],contact_name:['💗','heart'],contact_phone:['☎️','phone']};
 function pdTel(v){const d=String(v||'').replace(/[^0-9+#*]/g,'');return d.replace(/\D/g,'').length>=3?d:''}
-function pdEmergencyTidy(){const m=document.querySelector('.modal');const p=currentPet();if(!m||!p)return;const e=p.profile_details?.emergency||{};
+function pdEmergencyTidy(){const m=document.querySelector('.modal');const p=chipPet(currentPet());if(!m||!p)return;const e=p.profile_details?.emergency||{};
  for(const [k,label] of EMERGENCY_FIELDS){if(!e[k])continue;const lab=uiCopy(label,typeof dataLabel==='function'?dataLabel(label):label);
   const ent=[...m.querySelectorAll('.entry')].find(x=>{const t=x.querySelector('.entry-text strong')?.textContent.trim();return t===label||t===lab});if(!ent||ent.dataset.pdEm)continue;ent.dataset.pdEm=k;
   const ic=PD_EM_IC[k],box=ent.querySelector('.entry-emoji');if(ic&&box){const sp=box.querySelector('.pd-ic');if(sp){sp.dataset.ic=ic[1];sp.textContent=ic[0]}else box.textContent=ic[0]}

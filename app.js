@@ -1263,7 +1263,7 @@ function celebrationBanner(p,today=localDate()){
 }
 function petIntro(){const p=currentPet();if(!p)return `<div class="empty">🐾 從建立第一隻毛孩開始吧。<button class="button" data-action="addPet">＋ 建立毛孩檔案</button></div>`;const d=p.profile_details||{},end=d.stopped_on||localDate(),days=Math.max(1,dayNumber(end)-dayNumber(p.joined_on)+1);return '<section class="pet-overview"><div class="hero" style="--pet-accent:'+esc(d.color||'#416b54')+'"><button type="button" class="avatar avatar-button" data-action="avatarMenu" aria-label="更換 '+esc(p.name)+' 的大頭照">'+petFace(p)+'<span class="avatar-edit">📷</span></button><div><h2>'+esc(p.name)+'</h2><p>'+esc([p.breed|| (p.species==='cat'?'貓咪':'狗狗'),petAgeText(p),p.sex==='male'?'男孩':p.sex==='female'?'女孩':'性別未填'].filter(Boolean).join(' · '))+'</p><button class="mini-button" data-action="petProfile" data-id="'+esc(p.id)+'">編輯毛孩資料</button>'+(d.stopped_on?'':' <button class="mini-button" data-action="emergencySheet">🆘 緊急／走失</button>')+'</div></div><div class="pet-date-grid"><div><small>生日</small><strong>'+esc(p.birthday||'尚未填寫')+'</strong></div><div><small>'+esc(petJoinedLabel(p))+'</small><strong>'+esc(p.joined_on)+'</strong></div><div><small>我們相伴</small><strong>'+days.toLocaleString('zh-TW')+' 天</strong></div><div><small>'+ (d.stopped_on?'奔向彩虹的日子':'年齡')+'</small><strong>'+esc(d.stopped_on||petAgeText(p)||'生日未知')+'</strong></div></div>'+(d.stopped_on?'':celebrationBanner(p))+(d.stopped_on?'<p class="rainbow-memorial">🌈在彩虹橋🍀悠遊 '+Math.max(0,dayNumber(localDate())-dayNumber(d.stopped_on)).toLocaleString('zh-TW')+' 天</p>':'')+'</section>'}
 // petEdit uses application validation: WebKit marks a cleared optional date invalid.
-function profileExtraFields(p){if(meta.mode==='cloud'&&!meta.profileSchema)return '';const d=p.profile_details||{};return '<fieldset class="profile-group"><legend>個人化與備忘</legend>'+'<input type="hidden" name="profile_color" value="'+esc(d.color||'#416b54')+'"><label class="field">識別色</label><button type="button" class="profile-color-button input" data-action="editProfileColor"><span class="profile-color-swatch" style="background:'+esc(d.color||'#416b54')+'" aria-hidden="true"></span><span data-profile-color-text>'+esc(d.color||'#416b54')+'</span><span>選擇顏色 ›</span></button>'+'<label class="field" for="profile-memo">毛孩備忘錄</label><textarea id="profile-memo" class="input" name="profile_memo" maxlength="2000">'+esc(d.memo||'')+'</textarea>'+field('奔向彩虹的日子（可留空）','stopped_on','date','value="'+esc(d.stopped_on||'')+'"')+emergencyFields(d.emergency)+'<button type="button" class="mini-button" data-action="clearRainbowDate">'+esc(uiCopy('取消彩虹毛孩設定','Cancel rainbow setting'))+'</button><p class="smallprint">設定後，年齡與相伴天數留在那一天，首頁會顯示在彩虹橋畔悠遊的天數，並切換成「紀念模式」：首頁改為回憶，不再顯示今日提醒與快速記錄，也不開始新的計時。所有紀錄都保留；用藥與例行照護請另外結束，iPhone 行事曆中的提醒需自行刪除。清除日期即恢復一般模式。</p></fieldset>'}
+function profileExtraFields(p){if(meta.mode==='cloud'&&!meta.profileSchema)return '';const d=p.profile_details||{};return '<fieldset class="profile-group"><legend>個人化與備忘</legend>'+'<input type="hidden" name="profile_color" value="'+esc(d.color||'#416b54')+'"><label class="field">識別色</label><button type="button" class="profile-color-button input" data-action="editProfileColor"><span class="profile-color-swatch" style="background:'+esc(d.color||'#416b54')+'" aria-hidden="true"></span><span data-profile-color-text>'+esc(d.color||'#416b54')+'</span><span>選擇顏色 ›</span></button>'+'<label class="field" for="profile-memo">毛孩備忘錄</label><textarea id="profile-memo" class="input" name="profile_memo" maxlength="2000">'+esc(d.memo||'')+'</textarea>'+field('奔向彩虹的日子（可留空）','stopped_on','date','value="'+esc(d.stopped_on||'')+'"')+emergencyFields(p)+'<button type="button" class="mini-button" data-action="clearRainbowDate">'+esc(uiCopy('取消彩虹毛孩設定','Cancel rainbow setting'))+'</button><p class="smallprint">設定後，年齡與相伴天數留在那一天，首頁會顯示在彩虹橋畔悠遊的天數，並切換成「紀念模式」：首頁改為回憶，不再顯示今日提醒與快速記錄，也不開始新的計時。所有紀錄都保留；用藥與例行照護請另外結束，iPhone 行事曆中的提醒需自行刪除。清除日期即恢復一般模式。</p></fieldset>'}
 function petJoinedDateField(p){
  const editable=meta.mode==='guest'||meta.profileSchema;
  return '<div class="profile-date-heading"><label class="field" for="field-joined_on" data-joined-date-label>'+esc(petJoinedLabel(p))+'</label>'+(editable?'<button type="button" class="mini-button" data-action="editJoinedLabel" aria-label="編輯收編日名稱">✎</button>':'')+'</div>'+(editable?'<input type="hidden" name="joined_label" value="'+esc(petJoinedLabel(p))+'">':'')+'<input class="input" id="field-joined_on" name="joined_on" type="date" value="'+esc(p.joined_on)+'" min="'+DATE_MIN+'" max="'+localDate()+'" required>';
@@ -1303,18 +1303,64 @@ function validateEmergency(e){
  const out={};for(const [key,label,max,re] of EMERGENCY_FIELDS){const v=e[key]==null?'':String(e[key]).trim();if(v.length>max||re&&!re.test(v))throw Error(label+'格式不正確（最多 '+max+' 字'+(re?'，只能包含數字與符號':'')+'）');if(v)out[key]=v}
  return Object.keys(out).length?out:null;
 }
-function emergencyFields(e={}){e=e||{};return '<details class="profile-group"'+(Object.keys(e).length?' open':'')+'><summary>🆘 緊急資訊（選填）</summary><p class="caption">會顯示在「緊急資訊卡」與「走失協尋海報」。電話只保存你填的內容'+(meta.mode==='cloud'?'，家人共享時共享成員也看得到':'')+'。</p>'+EMERGENCY_FIELDS.map(([key,label,max,re])=>field(label,'em_'+key,re&&key!=='chip'?'tel':'text',key==='chip'?chipAttrs(e.chip):'maxlength="'+max+'" value="'+esc(e[key]||'')+'"')).join('')+'</details>'}
-/* One microchip rule for both fields: 10–15 digits (the cloud column has the same check); spaces and hyphens are dropped.
-   A value saved under the older, looser rule passes while it is left unchanged, so the rest of the profile can still be saved. */
-function parseChip(value,saved,label){
- const raw=String(value??'').trim();if(!raw)return '';if(saved&&raw===String(saved).trim())return saved;
- const chip=raw.replace(/[\s-]/g,'');if(!/^[0-9]{10,15}$/.test(chip))throw Error(label||'晶片號碼應為 10 到 15 位數字');return chip;
+function emergencyFields(p){const e=p.profile_details?.emergency||{},chip=chipText(p);return '<details class="profile-group"'+(Object.keys(e).length?' open':'')+'><summary>🆘 緊急資訊（選填）</summary><p class="caption">會顯示在「緊急資訊卡」與「走失協尋海報」。電話只保存你填的內容'+(meta.mode==='cloud'?'，家人共享時共享成員也看得到':'')+'。</p><p class="caption" data-em-chip>'+esc(uiCopy('晶片號碼：'+(chip||'未填')+'。','Microchip number: '+(chip||'not provided')+'. ')+(v25Ready()?uiCopy('在上方「晶片號碼」欄修改，緊急卡與海報都用同一個。','Edit it in the microchip field above; the card and poster use the same one.'):''))+'</p>'+EMERGENCY_FIELDS.filter(([key])=>key!=='chip').map(([key,label,max,re])=>field(label,'em_'+key,re?'tel':'text','maxlength="'+max+'" value="'+esc(e[key]||'')+'"')).join('')+'</details>'}
+/* One microchip number per pet. It is edited in one place and kept in pets.microchip_no; profile_details.emergency.chip is an
+   older second copy. Every screen, card and shared text reads it here. Two copies that differ by more than spaces or hyphens stay
+   untouched, and are both shown as unconfirmed, until the owner picks one: either number can bring a lost pet home, a wrong single
+   one cannot. A value with no letter or digit (「---」) is kept but never shown as a number. */
+function chipBare(value){return String(value??'').replace(/[\s-]/g,'')}
+function chipSaved(p){return [p?.microchip_no,p?.profile_details?.emergency?.chip].map(v=>String(v??'').trim())}
+function petChips(p){
+ const values=[];for(const v of chipSaved(p))if(v&&!values.some(x=>(chipBare(x)||x)===(chipBare(v)||v)))values.push(v);
+ return {values,list:values.filter(v=>/[\p{L}\p{N}]/u.test(v)),pending:values.length>1||values.some(v=>!/^[0-9]{10,15}$/.test(chipBare(v)))};
 }
-// Room for pasted spaces and hyphens; the pattern steps aside for a value saved under the older rule.
-function chipAttrs(saved,strict=false){return 'maxlength="30" inputmode="numeric"'+(strict&&(!saved||/^[0-9]{10,15}$/.test(saved))?' pattern="(?:[0-9][\\s\\-]*){10,15}"':'')+' value="'+esc(saved||'')+'" placeholder="'+esc(uiCopy('10–15 位數字','10–15 digits'))+'"'}
+function chipText(p){const {list}=petChips(p);return list.join(uiCopy(' ／ ',' / '))+(list.length>1?uiCopy('（待確認）',' (unconfirmed)'):'')}
+// Rows for the card and poster pictures: two numbers take a row each when one row could be cut off.
+function chipRows(p){const {list}=petChips(p);return list.length>1&&(isEnglishUI()||list.join('').length>30)?list.map(v=>v+uiCopy('（待確認）',' (unconfirmed)')):list.length?[chipText(p)]:[]}
+// A copy for display only: both places hold the text to show, so no caller has to choose between them.
+function chipPet(p){
+ if(!p)return p;const text=chipText(p),emergency={...p.profile_details?.emergency};if(text)emergency.chip=text;else delete emergency.chip;
+ return {...p,microchip_no:text||null,profile_details:{...p.profile_details,emergency}};
+}
+// 10–15 digits (the cloud column has the same check); spaces and hyphens are dropped.
+function parseChip(value){
+ const chip=chipBare(value);if(chip!==''&&!/^[0-9]{10,15}$/.test(chip)||chip===''&&String(value??'').trim())throw Error('晶片號碼應為 10 到 15 位數字');return chip;
+}
+function chipField(p){
+ const {values,pending}=petChips(p),saved=chipSaved(p),seen='<input type="hidden" name="chip_seen" value="'+esc(JSON.stringify(saved))+'">';
+ // Room for pasted spaces and hyphens.
+ const input=(label,value)=>field(label,'microchip_no','text','maxlength="30" inputmode="numeric" pattern="(?:[0-9][\\s\\-]*){10,15}" value="'+esc(value)+'" placeholder="'+esc(uiCopy('10–15 位數字','10–15 digits'))+'"');
+ if(!pending)return seen+input('晶片號碼',values[0]||'');
+ const from=v=>saved[0]===v?uiCopy('毛孩檔案','Pet profile'):uiCopy('緊急資訊','Emergency info');
+ const pick=(value,html,on)=>'<label class="b20-check"><input type="radio" name="chip_confirm" value="'+esc(value)+'"'+(on?' checked':'')+'><span style="overflow-wrap:anywhere">'+html+'</span></label>';
+ return seen+'<fieldset class="profile-group" data-chip-confirm><legend>'+esc(uiCopy('晶片號碼待確認','Confirm the microchip number'))+'</legend><p class="caption">'+
+  esc(values.length>1?uiCopy('檔案裡有兩個不同的晶片號碼。請核對晶片登記資料，或請動物醫院掃描後再選。','Two different microchip numbers are saved. Check the registration, or ask a vet to scan the chip, before choosing.')
+   :uiCopy('之前存的晶片號碼不是 10 到 15 位數字，請核對後輸入正確號碼。','The saved microchip number is not 10 to 15 digits. Check it and enter the right number.'))+'</p>'+
+  pick('',esc(uiCopy('先不確認，保留原本的內容','Not now, keep what is saved')),true)+
+  values.map(v=>{const chip=chipBare(v),name='<strong data-no-translate>'+esc(v)+'</strong> <small>'+esc(from(v))+'</small>';
+   return /^[0-9]{10,15}$/.test(chip)?pick(chip,name):'<p class="b20-check" data-chip-old><span style="overflow-wrap:anywhere">'+name+'<br><small>'+esc(uiCopy('不是 10 到 15 位數字，不能直接選用','Not 10 to 15 digits, so it cannot be chosen'))+'</small></span></p>'}).join('')+
+  pick('new',esc(uiCopy('輸入正確號碼','Enter the right number')))+input(uiCopy('正確的晶片號碼','Right microchip number'),'')+
+  pick('none',esc(uiCopy('清除，沒有晶片號碼','Clear it, no microchip number')))+
+  '<p class="smallprint">'+esc(uiCopy('確認並儲存後，只留下你確認的號碼，上面其他舊號碼會清除。還沒確認時，緊急卡與海報會把看得懂的號碼都印出來並標「待確認」。','Once you confirm and save, only that number is kept and the other old values above are cleared. Until then, the emergency card and poster print every readable number as unconfirmed.'))+'</p></fieldset>';
+}
+document.addEventListener('change',e=>{const r=e.target;if(r.name!=='chip_confirm'||!r.form)return;const box=r.form.elements.microchip_no;if(r.value==='new')box.focus();else box.value=''});
+document.addEventListener('input',e=>{const box=e.target;if(box.name!=='microchip_no'||!box.value.trim())return;const r=box.form?.querySelector('[name=chip_confirm][value=new]');if(r)r.checked=true});
+/* The microchip part of the pet form: null leaves both saved copies alone; otherwise one update sets the profile number and the older
+   copy together, so a failed save changes neither. */
+function parseChipChoice(v,p){
+ const now=JSON.stringify(chipSaved(p)),seen=v.chip_seen||now,typed=String(v.microchip_no??'').trim(),pick=v.chip_confirm;let chip;
+ if(pick===undefined){const [main,other]=JSON.parse(seen);if(typed===(petChips({microchip_no:main,profile_details:{emergency:{chip:other}}}).values[0]||''))return null;chip=parseChip(typed)}
+ else if(pick==='none')chip='';
+ else if(pick&&pick!=='new')chip=parseChip(pick);
+ else if(typed)chip=parseChip(typed);
+ else if(pick)throw Error(uiCopy('請輸入正確的晶片號碼，或改選「先不確認」','Enter the right microchip number, or choose “Not now”.'));
+ else return null;
+ if(seen!==now)throw Error(uiCopy('晶片號碼剛在別處改過，請重新開啟毛孩資料再確認','The microchip number was just changed elsewhere. Reopen the profile and confirm again.'));
+ return {chip};
+}
 function parseEmergencyInput(v,saved){
- const {chip:_,...typed}=Object.fromEntries(EMERGENCY_FIELDS.map(([k])=>[k,v['em_'+k]])),chip=parseChip(v.em_chip,saved?.chip,uiCopy('緊急資訊的晶片號碼應為 10 到 15 位數字','The emergency microchip number must be 10 to 15 digits.')),rest=validateEmergency(typed);
- return chip||rest?{...(chip?{chip}:{}),...rest}:null;
+ const rest=validateEmergency(Object.fromEntries(EMERGENCY_FIELDS.filter(([k])=>k!=='chip').map(([k])=>[k,v['em_'+k]])));
+ return saved?.chip||rest?{...(saved?.chip?{chip:saved.chip}:{}),...rest}:null;
 }
 function parseProfileExtra(v){
  const hasProfile=Object.hasOwn(v,'profile_memo'),hasAge=Object.hasOwn(v,'estimated_years');if(!hasProfile&&!hasAge)return {};
@@ -1322,7 +1368,7 @@ function parseProfileExtra(v){
  if(!/^#[0-9a-f]{6}$/i.test(color)||!label||label.length>20||memo.length>2000||stop&&(!validRecordDate(stop)||stop<v.joined_on||v.birthday&&stop<v.birthday))throw Error('請核對識別色、備忘與彩虹日期');
  let age=existing.age_estimate||null;if(hasAge){const y=String(v.estimated_years||''),m=String(v.estimated_months||'');if(y||m){if(y&&!/^\d{1,3}$/.test(y)||m&&!/^\d{1,2}$/.test(m)||Number(m)>11)throw Error('約略年齡請填整數，月份為 0 至 11');age=validateAgeEstimate({months:Number(y||0)*12+Number(m||0),precision:v.age_precision,as_of:v.estimated_on},stop)}else age=null}
  if(!hasProfile)return age?{profile_details:{...existing,age_estimate:age}}:{};
- const emergency=Object.hasOwn(v,'em_chip')?parseEmergencyInput(v,existing.emergency):existing.emergency??null;
+ const emergency=Object.hasOwn(v,'em_clinic')?parseEmergencyInput(v,existing.emergency):existing.emergency??null;
  return {profile_details:{...existing,color,joined_label:label,memo,stopped_on:stop||null,age_estimate:age,emergency}};
 }
 /* ---------- Daily observations (PD-04-04, PD-05-01..08) ---------- */
@@ -2697,28 +2743,30 @@ async function cardShare(){
 function petLine(p){return [p.breed||(p.species==='cat'?'貓咪':'狗狗'),p.sex==='male'?'男孩':p.sex==='female'?'女孩':'',petAgeText(p),p.neutered===true?'已結紮':''].filter(Boolean).join(' · ')}
 /* Emergency card: 1080x680 wallet-style card from the pet profile and profile_details.emergency. */
 function emergencySheet(){
- const p=currentPet();if(!p)throw Error('請先建立毛孩檔案');
+ const p=chipPet(currentPet());if(!p)throw Error('請先建立毛孩檔案');
  const e=p.profile_details?.emergency||{},rows=EMERGENCY_FIELDS.filter(([k])=>e[k]);
  const can=meta.mode==='guest'||meta.profileSchema;
  return modal('緊急與走失','<p class="smallprint">給保母、寄宿或緊急時使用。資料來自毛孩檔案，可在「編輯毛孩資料 › 緊急資訊」修改。</p>'+
   (rows.length?rows.map(([k,label])=>row('🆘',label,e[k],'')).join(''):'<div class="card-note">還沒填晶片號碼、常去的醫院或緊急聯絡人；補齊後，走失或急診時更快派上用場。'+(can?' <button type="button" class="mini-link" data-action="petProfile" data-id="'+esc(p.id)+'" data-pd-fill="emergency">'+uiCopy('前往補填 ›','Add microchip number ›')+'</button>':'雲端資料庫版本較舊，暫時無法保存；請重新讀取雲端紀錄。')+'</div>')+
+  (petChips(currentPet()).pending&&can&&v25Ready()?'<div class="card-note" data-chip-pending>'+esc(uiCopy('晶片號碼還沒確認，請核對後選出正確的號碼。','The microchip number is not confirmed yet. Check it and choose the right one.'))+' <button type="button" class="mini-link" data-action="petProfile" data-id="'+esc(p.id)+'" data-pd-fill="emergency">'+esc(uiCopy('前往確認 ›','Confirm ›'))+'</button></div>':'')+
   (p.allergies?row('⚠️','過敏／注意（你填的）',p.allergies,''):'')+
   (can?'<button type="button" class="button outline wide" data-action="petProfile" data-id="'+esc(p.id)+'">編輯緊急資訊</button>':'')+
   '<button type="button" class="button wide" data-action="emergencyCard">🪪 產生緊急資訊卡圖片</button>'+
   '<button type="button" class="button secondary wide" data-action="lostPoster">📣 產生走失協尋海報</button>');
 }
 function emergencyCard(){
- const p=currentPet();if(!p)throw Error('請先建立毛孩檔案');
+ const p=chipPet(currentPet()),chips=chipRows(currentPet()),high=chips.length>1?760:680;if(!p)throw Error('請先建立毛孩檔案');
  const e=p.profile_details?.emergency||{},accent=/^#[0-9a-f]{6}$/i.test(p.profile_details?.color||'')?p.profile_details.color:'#416b54';
  return cardShow('緊急資訊卡',async withPhoto=>{
-  const img=withPhoto?await cardPhoto(p):null,c=document.createElement('canvas');c.width=1080;c.height=680;const ctx=c.getContext('2d');
-  ctx.fillStyle='#fffdfa';ctx.fillRect(0,0,1080,680);ctx.fillStyle=accent;ctx.fillRect(0,0,1080,92);
+  const img=withPhoto?await cardPhoto(p):null,c=document.createElement('canvas');c.width=1080;c.height=high;const ctx=c.getContext('2d');
+  ctx.fillStyle='#fffdfa';ctx.fillRect(0,0,1080,high);ctx.fillStyle=accent;ctx.fillRect(0,0,1080,92);
   cardText(ctx,'🆘 緊急資訊卡',48,24,{size:40,weight:800,color:'#fff'});cardText(ctx,'PawDays',1032,32,{size:28,weight:700,color:'#ffffffcc',align:'right'});
   cardDrawPhoto(ctx,img,p,48,130,220,true);
   let y=cardText(ctx,p.name,300,140,{size:64,weight:800,max:730});
   y=cardText(ctx,petLine(p),300,y+6,{size:30,weight:500,color:'#5d6f63',max:730,lines:2});
   const items=[['晶片',e.chip],['醫院',[e.clinic,e.clinic_phone].filter(Boolean).join('　')],['聯絡人',[e.contact_name,e.contact_phone].filter(Boolean).join('　')],['注意',p.allergies]].filter(x=>x[1]);
   y=Math.max(y+24,380);
+  if(chips.length)items.splice(0,1,...chips.map(t=>['晶片',t]));
   if(!items.length)cardText(ctx,'尚未填寫緊急資訊',48,y,{size:34,color:'#9a503f'});
   for(const [label,value] of items){if(y>600)break;cardText(ctx,label,48,y,{size:30,weight:800,color:accent});y=cardText(ctx,value,200,y,{size:32,weight:600,max:830,lines:label==='注意'?2:1})+10}
   return c;
@@ -3907,7 +3955,7 @@ function petProfileFields(p){
  return '<details class="visit-extra" open'+'><summary>🩺 健康基本資料與照護備註（可略過）</summary>'+
   '<div class="time-row two"><div><label class="field" for="field-sex">性別</label><select class="input" id="field-sex" name="sex">'+editOptions([['','未填'],['male','公'],['female','母']],p.sex||'')+'</select></div>'+
   '<div><label class="field" for="field-neutered">結紮</label><select class="input" id="field-neutered" name="neutered">'+editOptions([['','未填'],['yes','已結紮'],['no','未結紮']],tri(p.neutered))+'</select></div></div>'+
-  field('晶片號碼','microchip_no','text',chipAttrs(p.microchip_no,true))+
+  chipField(p)+
   field('過敏／不能吃的東西','allergies','text','maxlength="500" value="'+esc(p.allergies||'')+'"')+
   '<label class="field" for="field-care_notes">照護備註（餵食、習性、注意事項）</label><textarea class="input" id="field-care_notes" name="care_notes" maxlength="2000" placeholder="例如：早晚各半碗乾糧、怕打雷、散步不能放繩">'+esc(p.care_notes||'')+'</textarea>'+
   '<p class="smallprint">這些會自動帶入「看診準備包」和「照護交接卡」。</p></details>';
@@ -3918,11 +3966,13 @@ function breedField(p={}){
 }
 function parsePetProfile(v){
  if(!v25Ready())return {};
- const breed=String(v.breed||'').trim(),chip=parseChip(v.microchip_no,meta.state.pets.find(p=>p.id===v.petId)?.microchip_no),allergies=String(v.allergies||'').trim(),notes=String(v.care_notes||'').trim();
+ const breed=String(v.breed||'').trim(),allergies=String(v.allergies||'').trim(),notes=String(v.care_notes||'').trim();
  if(breed.length>80)throw Error('品種請在 80 字內');
  if(allergies.length>500||notes.length>2000)throw Error('過敏或照護備註太長');
- return {...parseProfileExtra(v),breed,sex:['male','female'].includes(v.sex)?v.sex:null,neutered:v.neutered==='yes'?true:v.neutered==='no'?false:null,
-  microchip_no:chip||null,allergies,care_notes:notes};
+ const pet=meta.state.pets.find(p=>p.id===v.petId),extra=parseProfileExtra(v),picked=parseChipChoice(v,pet),old=pet?.profile_details?.emergency?.chip;
+ if(picked&&old){const d=extra.profile_details||pet.profile_details,emergency={...d.emergency};if(picked.chip)emergency.chip=picked.chip;else delete emergency.chip;extra.profile_details={...d,emergency:Object.keys(emergency).length?emergency:null}}
+ return {...extra,breed,sex:['male','female'].includes(v.sex)?v.sex:null,neutered:v.neutered==='yes'?true:v.neutered==='no'?false:null,
+  ...(picked?{microchip_no:picked.chip||null}:{}),allergies,care_notes:notes};
 }
 
 /* ---------- medication schedule ---------- */
@@ -4362,6 +4412,7 @@ function petAgeText(p){
  return months>=12?Math.floor(months/12)+' 歲'+(months%12?' '+months%12+' 個月':''):months+' 個月';
 }
 function profileLines(p){
+ p=chipPet(p);
  const tags=[p.species==='cat'?'貓':'狗',p.breed||'',p.sex==='male'?'公':p.sex==='female'?'母':'',p.neutered===true?'已結紮':p.neutered===false?'未結紮':''].filter(Boolean);
  const lines=['毛孩：'+p.name+'（'+tags.join('・')+'）'];
  const age=petAgeText(p);if(age)lines.push('年齡：'+age+(p.birthday?'（生日 '+p.birthday+'）':'（估計於 '+p.profile_details.age_estimate.as_of+'）'));
@@ -7632,7 +7683,7 @@ function tidySections(text){const out=[];let cur={head:'',body:[]};String(text).
 function tidyJoin(secs){return secs.map(s=>(s.head?[s.head,...s.body]:s.body).join('\n')).join('\n')}
 function tidySet(s,lines){s.body=[...lines,...(s.body.at(-1)===''?['']:[])]}
 function tidyYear(text){const y=String(new Date().getFullYear());return text.replace(new RegExp('\\b'+y+'-(\\d\\d)-(\\d\\d)\\b','g'),(m,a,b)=>Number(a)+'/'+Number(b))}
-function tidyChip(secs){const p=currentPet(),chip=p?.profile_details?.emergency?.chip;const first=secs.find(s=>s.head);if(!first||!chip||secs.some(s=>s.body.some(l=>l.startsWith('晶片號碼：'))))return;const i=first.body.findIndex(l=>l.startsWith('毛孩：'));first.body.splice(i+1,0,'晶片號碼：'+chip)}
+function tidyChip(secs){const p=chipPet(currentPet()),chip=p?.profile_details?.emergency?.chip;const first=secs.find(s=>s.head);if(!first||!chip||secs.some(s=>s.body.some(l=>l.startsWith('晶片號碼：'))))return;const i=first.body.findIndex(l=>l.startsWith('毛孩：'));first.body.splice(i+1,0,'晶片號碼：'+chip)}
 function tidyVetText(text,from,to){
  const p=currentPet(),secs=tidySections(text);tidyChip(secs);
  secs.forEach(s=>{
@@ -8469,7 +8520,7 @@ function b20PosterReset(p){for(const f of b20Poster.feats)if(f.url&&f.file)try{U
 function b20AlbumPhotos(){const p=currentPet();return galleryAssets().filter(m=>m.pet_id===p?.id&&meta.photoUrls?.[m.id]).slice(0,12)}
 function b20Span(text,data,cls='mini-button b20-pick'){const b=document.createElement('span');b.className=cls;b.setAttribute('role','button');b.tabIndex=0;Object.entries(data).forEach(([k,v])=>b.dataset[k]=v);b.textContent=text;return b}
 function b20PosterUi(form){
- if(form.querySelector('[data-b20-poster]'))return;const p=currentPet();if(b20Poster.petId!==p?.id)b20PosterReset(p);
+ if(form.querySelector('[data-b20-poster]'))return;const p=chipPet(currentPet());if(b20Poster.petId!==p?.id)b20PosterReset(p);
  const box=document.createElement('section');box.className='b20-poster';box.dataset.b20Poster='';
  const chip=p?.profile_details?.emergency?.chip;
  box.innerHTML='<p class="field">'+esc(uiCopy('主照片','Main photo'))+'</p><div class="b20-seg" role="group" data-b20-main-group></div><div class="b20-album" data-b20-album hidden></div><input type="file" accept="image/*" data-b20-main-file hidden>'+
@@ -8546,7 +8597,7 @@ lostPoster=function(form){
   y=cardText(ctx,petLine(p),540,y+4,{size:34,weight:500,color:'#4d5f53',align:'center',max:980,lines:2});
   y=cardText(ctx,v.date+' 走失　'+v.place,540,y+16,{size:38,weight:700,align:'center',max:980,lines:2});
   if(v.features)y=cardText(ctx,v.features,540,y+10,{size:34,weight:500,align:'center',max:960,lines:has?2:3});
-  if(chip)y=cardText(ctx,'晶片 '+chip,540,y+8,{size:32,weight:600,color:'#4d5f53',align:'center'});
+  if(b20Poster.chip!==false)for(const text of chipRows(p))y=cardText(ctx,'晶片 '+text,540,y+8,{size:32,weight:600,color:'#4d5f53',align:'center',max:980});
   const H=Math.max(1440,Math.ceil(y)+70+190),out=document.createElement('canvas');out.width=1080;out.height=H;const o=out.getContext('2d');o.fillStyle='#fffdfa';o.fillRect(0,0,1080,H);o.drawImage(c,0,0,1080,H-190,0,0,1080,H-190);
   o.fillStyle='#26382e';o.fillRect(0,H-190,1080,190);
   cardText(o,(v.name?v.name+'　':'')+b20Phone(v.phone),540,H-168,{size:72,weight:900,color:'#fff',align:'center',max:1020});
@@ -13179,7 +13230,7 @@ const PawDaysWorkbench=(()=>{
   function seen(key,n){counts.set(key,n)}
   const p=data.pet;
   seen('profile',1);
-  for(const [k,z,e] of [['birthday','生日','Birthday'],['breed','品種','Breed'],['sex','性別','Sex'],['microchip_no','晶片號碼','Microchip number']])if(!clean(p[k]))add('profile','info',p.name,'',z+'可略過，目前未填。',e+' is optional and is not filled in.');
+  for(const [k,z,e] of [['birthday','生日','Birthday'],['breed','品種','Breed'],['sex','性別','Sex'],['microchip_no','晶片號碼','Microchip number']])if(!clean(k==='microchip_no'?chipText(p):p[k]))add('profile','info',p.name,'',z+'可略過，目前未填。',e+' is optional and is not filled in.');
   seen('followup',data.health_records.length);
   data.health_records.forEach((r,i)=>{if(!r.next_visit_at)return;const at=Date.parse(r.next_visit_at),date=Number.isFinite(at)?localDate(new Date(at)):'';if(!Number.isFinite(at)||validDate(r.occurred_on)&&date<r.occurred_on)add('followup','review',cv('健康紀錄 ','Health record ')+(i+1),r.occurred_on,'回診時間無法讀取，或早於紀錄日；請核對原欄位。','The follow-up time is unreadable or precedes the record date. Review the original fields.',r.note)});
   seen('weight',data.health_records.length);
@@ -13719,7 +13770,7 @@ const PawDaysTrackingReview=(()=>{
   ['age','age','參考日年齡與來源','Age and evidence at reference date',()=>null],['neutered','health','結紮狀態','Neutering status',p=>p.neutered],['allergies','health','原過敏文字','Saved allergy text',p=>p.allergies],
   ['care','care','照護原備註','Saved care notes',p=>p.care_notes],['memo','memo','個人原備忘','Saved profile memo',p=>p.profile_details?.memo],
   ['clinic','contact','常去醫院','Usual clinic',p=>p.profile_details?.emergency?.clinic],['clinic_phone','contact','醫院電話','Clinic phone',p=>p.profile_details?.emergency?.clinic_phone],['contact_name','contact','聯絡人','Contact name',p=>p.profile_details?.emergency?.contact_name],['contact_phone','contact','聯絡電話','Contact phone',p=>p.profile_details?.emergency?.contact_phone],
-  ['chip_profile','chip','檔案中的晶片號碼','Profile microchip number',p=>p.microchip_no],['chip_emergency','chip','緊急資料中的晶片號碼','Emergency microchip number',p=>p.profile_details?.emergency?.chip]
+  ['chip_profile','chip','晶片號碼','Microchip number',p=>petChips(p).list[0]],['chip_emergency','chip','另一個晶片號碼','Other microchip number',p=>petChips(p).list[1]]
  ];
  const present=v=>v!==null&&v!==undefined&&String(v).trim()!=='';
  const choices=[['identity','識別資料','Identity'],['dates','原始日期','Saved dates'],['age','有來源的年齡','Age with evidence'],['health','主人填的健康資料','Owner-entered health details'],['care','照護原文','Care instructions'],['memo','個人備忘','Profile memo'],['contact','電話與聯絡資料（私人）','Phone and contact details (private)'],['chip','晶片號碼（私人）','Microchip numbers (private)']];
@@ -13756,7 +13807,8 @@ const PawDaysTrackingReview=(()=>{
    else if(f[0]==='neutered'){if(raw===true)shown=cv('已結紮','Yes');else if(raw===false)shown=cv('未結紮','No');else{raw=null;shown=cv('未填','Not provided');state='unknown';}}
    else if(!present(raw)){raw=null;shown=cv('未填','Not provided');state='unknown';}
    else if(['birthday','joined','memorial'].includes(f[0])&&!validDate(String(raw))){shown=String(raw);state='review_date';}
-   if(state==='unknown'&&!checked(u,'empty'))continue;
+   else if(f[1]==='chip'&&petChips(p).list.length>1){shown=raw+cv('（待確認）',' (unconfirmed)');state='review_chip';}
+   if(f[0]==='chip_emergency'&&raw===null||state==='unknown'&&!checked(u,'empty'))continue;
    if(query&&!([label(f),String(raw??''),String(shown??'')].join('\n').normalize('NFKC').toLowerCase().includes(query)))continue;
    rows.push({section:f[1],field:label(f),value:String(shown??''),raw_value:raw,state,...extra,...(checked(u,'sources')?{source_key:f[0]}:{})});
   }
@@ -13773,7 +13825,7 @@ const PawDaysTrackingReview=(()=>{
    const text=[cv('PawDays 私人欄位分享稿','PawDays private profile sharing draft'),cv('年齡參考日：','Age reference date: ')+result.reference,...result.rows.map(r=>r.field+': '+r.value),cv('唯讀分享快照；不會更新原資料，不是可還原備份。','Read-only sharing snapshot; original records are unchanged. Not a restorable backup.')].join('\n');
    const report={schema:'pawdays-profile-sharing-draft',version:1,created_at:new Date().toISOString(),reference_date:result.reference,selected_sections:result.sections,fields:result.rows,omitted_fields:result.omitted,notice:'Only selected matching fields are shared. Omitted fields contain labels only. This is not a backup, diagnosis or verified medical report.'};
    const document='<!doctype html><html lang="'+(currentLocale?.()==='zh-TW'?'zh-Hant':'en')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PawDays profile draft</title><style>body{font-family:system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:1rem;color:#17271f;background:#fff}dt{font-weight:700;margin-top:1rem}dd{margin:.25rem 0;white-space:pre-wrap;overflow-wrap:anywhere}footer{margin-top:2rem}</style><body><h1>'+html(cv('私人欄位分享稿','Private profile sharing draft'))+'</h1><p>'+html(cv('參考日期：','Reference date: ')+result.reference)+'</p><dl>'+result.rows.map(r=>'<dt>'+html(r.field)+'</dt><dd>'+html(r.value)+'</dd>').join('')+'</dl><footer>'+html(cv('主人選擇的原資料與這次留言；不是醫療報告，也不會更新原紀錄。','Owner-selected saved details and draft message; not a medical report. Original records are unchanged.'))+'</footer></body></html>';
-   const states={provided:cv('已填','Provided'),unknown:cv('未填或未知','Not provided or unknown'),review_date:cv('請核對原日期','Review the saved date'),draft:cv('這次留言','Draft message')};
+   const states={provided:cv('已填','Provided'),unknown:cv('未填或未知','Not provided or unknown'),review_date:cv('請核對原日期','Review the saved date'),review_chip:cv('兩個號碼不同，待確認','Two numbers differ; unconfirmed'),draft:cv('這次留言','Draft message')};
    return {note:cv('分享 '+result.rows.length+' 個欄位。未選的電話、晶片或備註不會因搜尋而被加入。年齡保留精度與來源，不建立假的生日。','Sharing '+result.rows.length+' fields. Search never adds unselected phone, microchip or note fields. Age keeps its evidence and precision; no birthday is invented.'),sections:[[cv('實際分享內容','Fields that will be shared'),[cv('欄位','Field'),cv('內容','Value'),cv('狀態','State')],result.rows.map(r=>[r.field,r.value,states[r.state]])],[cv('隱藏範圍檢查（不顯示原值）','Omitted-field review (values are never shown)'),[cv('欄位','Field'),cv('原因','Reason')],result.omitted.map(r=>[r.field,r.reason])]],files:result.rows.length?{txt:{type:'text/plain;charset=utf-8',text},csv:{type:'text/csv;charset=utf-8',text:csv(headers,data)},json:{type:'application/json',text:JSON.stringify(report,null,2)},html:{type:'text/html;charset=utf-8',text:document}}:{}};}
  };
  PawDaysWorkbench.register(group);
@@ -15045,7 +15097,7 @@ window.PawDaysVisitAgenda.install();
   function error(e){const n=active?.root?.querySelector('[data-tc-error]');if(n)n.textContent=e.message;}
   function options(){return {contacts:active.root.querySelector('[data-tc-check="share:contacts"]')?.checked===true,chip:active.root.querySelector('[data-tc-check="share:chip"]')?.checked===true,notes:active.root.querySelector('[data-tc-check="share:notes"]')?.checked===true,medication:active.root.querySelector('[data-tc-check="share:medication"]')?.checked===true};}
   async function commit(kind,id,values){const u=active;guard(u);const signature=JSON.stringify([kind,id,values]);if(signature!==u.signature){u.operation=uid();u.signature=signature;}const next=apply(u.doc,ctx(),{op_id:u.operation,base:u.doc.revision,kind,id,values});guard(u);const written=await write('pets',{profile_details:{...currentPet().profile_details,temporary_care:next}},'update',u.pet);if(!written)fail('The save was not confirmed. Reopen this editor.');if(active!==u||meta.mode!=='guest'||meta.user||currentPet()?.id!==u.pet||!u.root?.isConnected||u.view!==meta.customViewSeq||u.tab!==meta.tab)return;if(JSON.stringify(currentPet().profile_details?.temporary_care)!==JSON.stringify(next))fail('The saved snapshot changed. Reopen this editor.');u.doc=next;u.draft=null;u.fingerprint=fingerprint();u.message=cv('已保存在這台裝置。','Saved on this device.');show(u);}
-  function snapshot(p){const e=p.profile_details?.emergency||{},c=p.profile_details?.care_profile||{},l=c.lifestyle||{},renderValue=v=>Array.isArray(v)?v.join('、'):String(v),lines=entries=>entries.flatMap(([key,label])=>[Object.hasOwn(l,key)?label+': '+renderValue(l[key]):'',typeof l[key+'_other']==='string'?label+': '+l[key+'_other']:'']).filter(Boolean).join('\n'),diet=lines([['food',cv('主食','Main food')],['meals',cv('每天幾餐','Meals a day')],['food_allergy',cv('食物過敏','Food allergies')]]),habits=[lines([['activity',cv('活動量','Activity')],['walks',cv('每天散步','Walks a day')],['personality',cv('個性','Personality')],['alone',cv('平常獨處','Usually alone')]]),...(Array.isArray(l._extra)?l._extra.filter(x=>x&&typeof x.l==='string'&&typeof x.v==='string').map(x=>x.l+': '+x.v):[])].filter(Boolean).join('\n');return capturePet(ctx(),p.id,{diet,habits,notes:[p.care_notes||'',c.note||''].filter(Boolean).join('\n'),contact_name:String(e.contact_name||''),contact_phone:String(e.contact_phone||''),chip:String(e.chip||p.microchip_no||''),source_as_of:typeof c.as_of==='string'?c.as_of:''},new Date().toISOString());}
+  function snapshot(p){const e=p.profile_details?.emergency||{},c=p.profile_details?.care_profile||{},l=c.lifestyle||{},renderValue=v=>Array.isArray(v)?v.join('、'):String(v),lines=entries=>entries.flatMap(([key,label])=>[Object.hasOwn(l,key)?label+': '+renderValue(l[key]):'',typeof l[key+'_other']==='string'?label+': '+l[key+'_other']:'']).filter(Boolean).join('\n'),diet=lines([['food',cv('主食','Main food')],['meals',cv('每天幾餐','Meals a day')],['food_allergy',cv('食物過敏','Food allergies')]]),habits=[lines([['activity',cv('活動量','Activity')],['walks',cv('每天散步','Walks a day')],['personality',cv('個性','Personality')],['alone',cv('平常獨處','Usually alone')]]),...(Array.isArray(l._extra)?l._extra.filter(x=>x&&typeof x.l==='string'&&typeof x.v==='string').map(x=>x.l+': '+x.v):[])].filter(Boolean).join('\n');return capturePet(ctx(),p.id,{diet,habits,notes:[p.care_notes||'',c.note||''].filter(Boolean).join('\n'),contact_name:String(e.contact_name||''),contact_phone:String(e.contact_phone||''),chip:chipText(p),source_as_of:typeof c.as_of==='string'?c.as_of:''},new Date().toISOString());}
   function blank(){const p=currentPet(),start=localDate()+'T09:00',end=localDate()+'T18:00';return {id:uid(),anchor_pet_id:p.id,title:'',start,end,utc_offset_minutes:-new Date().getTimezoneOffset(),pet_ids:[p.id],caregiver:{name:'',phone:'',responsibility:''},pet_snapshots:[snapshot(p)],packing:[],document_refs:[],arrangements:[],versions:[],imports:[],status:'active',closure:null};}
   function packingRow(r={id:uid(),pet_id:active.pet,name:'',quantity:'1',unit:'',packed:false},petIds=[active.pet]){return '<section data-tc-pack="'+html(r.id)+'">'+select('pack-pet-'+r.id,cv('用品所屬毛孩','Pet for this item'),petIds.map(id=>[id,ctx().pets.find(p=>p.id===id)?.name||id]),r.pet_id)+field('pack-name-'+r.id,cv('用品名稱','Item name'),r.name,'text',200)+field('pack-quantity-'+r.id,cv('數量（可為0）','Quantity (zero allowed)'),r.quantity,'text',20)+field('pack-unit-'+r.id,cv('單位（自行填寫）','Unit (your wording)'),r.unit,'text',50)+check('pack-packed-'+r.id,cv('已打包','Packed'),r.packed)+button('remove-pack',cv('移除草稿用品…','Remove draft item…'),r.id)+'</section>';}
   function arrangementRow(a={id:uid(),pet_id:active.pet,when:localDate()+'T09:00',utc_offset_minutes:-new Date().getTimezoneOffset(),kind:'custom',title:'',instructions:'',source_date:'',medication_id:'',active:true,result:null},petIds=[active.pet]){return '<section data-tc-arrangement="'+html(a.id)+'">'+select('pet-'+a.id,cv('這項安排的毛孩','Pet for this arrangement'),petIds.map(id=>[id,ctx().pets.find(p=>p.id===id)?.name||id]),a.pet_id)+field('when-'+a.id,cv('安排日期與時間','Scheduled date and time'),a.when,'datetime-local')+select('kind-'+a.id,cv('安排種類','Arrangement type'),[['food',cv('飲食','Food')],['walk',cv('活動','Walk')],['care',cv('照護','Care')],['medication',cv('主人填的用藥指示','Owner-entered medication instructions')],['custom',cv('✏️ 自填','✏️ Custom')]],a.kind)+field('title-'+a.id,cv('安排名稱','Arrangement title'),a.title,'text',200)+field('instructions-'+a.id,cv('主人明確填寫的內容','Owner-entered instructions'),a.instructions,'text',4000)+field('source-date-'+a.id,cv('指示來源日期（用藥必填）','Instruction source date (required for medication)'),a.source_date,'date')+select('medication-'+a.id,cv('原用藥紀錄（可不連結）','Source medication (optional)'),[['',cv('✏️ 自填來源','✏️ Enter your own source')],...ctx().medications.filter(m=>petIds.includes(m.pet_id)).map(m=>[m.id,(ctx().pets.find(p=>p.id===m.pet_id)?.name||m.pet_id)+' · '+m.name])],a.medication_id)+check('active-'+a.id,cv('這次安排仍有效','This arrangement is active'),a.active)+(a.result?'<p>'+html(cv('已有本機回報，保存安排不會清掉回報。','A local report exists; saving the arrangement keeps it.'))+'</p>':'')+'</section>';}
@@ -17494,7 +17546,7 @@ function r27Contact(id){return r17Read().contacts.find(c=>c.id===id)||null}
 function r27CardText(c,x,pet){const L=[],sec=k=>x.share.includes(k),today=localDate();
  L.push(r27T('給 '+c.name+' 的 '+pet.name+' 資料（'+today+'）',pet.name+' — notes for '+c.name+' ('+today+')'));
  if(sec('basic')){L.push('','【'+r27T('基本資料','Basics')+'】',pet.name+(petLine(pet)?' · '+petLine(pet):''));if(pet.allergies)L.push(r27T('注意：','Caution: ')+pet.allergies)}
- if(sec('chip')){const chip=pet.profile_details?.emergency?.chip||pet.microchip_no||'';L.push('','【'+r27T('晶片號碼','Microchip')+'】',chip||r27T('（還沒填）','(not filled in)'))}
+ if(sec('chip')){const chip=chipText(pet);L.push('','【'+r27T('晶片號碼','Microchip')+'】',chip||r27T('（還沒填）','(not filled in)'))}
  if(sec('meds')){const meds=(meta.state.medications||[]).filter(m=>m.pet_id===pet.id&&m.active);L.push('','【'+r27T('用藥紀錄（照飼主填的，不是用藥建議）','Medicines (as the owner recorded them; not dosing advice)')+'】');
   if(meds.length)for(const m of meds){let t='';try{t=medScheduleText(m)}catch{}L.push('・'+m.name+(m.dose?' '+m.dose:'')+(t?'（'+t+'）':''))}else L.push(r27T('目前沒有用藥','No current medicines'))}
  const others=r17Read().contacts.filter(o=>o.id!==c.id&&!r27Of(r27Read(),o.id).archived);
@@ -18304,7 +18356,7 @@ function pdFeed(){const s=pdEl('section','pd-feed');s.setAttribute('aria-label',
  pdFeedPaint(s);return s}
 /* 「前往補填」 from the empty emergency card: open the pet editor at the 晶片 field. */
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-fill=emergency]');if(!b)return;const t0=Date.now();
- const go=()=>{const f=document.querySelector('.modal form[data-form=petEdit] [name=em_chip]');if(!f){if(Date.now()-t0<1500)setTimeout(go,60);return}
+ const go=()=>{const f=document.querySelector('.modal form[data-form=petEdit] [name=microchip_no]');if(!f){if(Date.now()-t0<1500)setTimeout(go,60);return}
   for(let d=f.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;f.scrollIntoView({block:'center'});try{f.focus({preventScroll:true})}catch(x){}};
  setTimeout(go,60)});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-feed]');if(!b)return;pdStore(PD_FEED_KEY,b.dataset.pdFeed);const s=b.closest('.pd-feed');if(s)pdFeedPaint(s)});
@@ -19638,7 +19690,7 @@ function pdVetEnPrep(sheet){const box=sheet?.querySelector('#care-handoff-text')
    and each row its own icon instead of five identical 🆘. Only digits, +, # and * go into the link; the shown text is what was entered. */
 const PD_EM_IC={chip:['🪪','id'],clinic:['🏥','hospital'],clinic_phone:['☎️','phone'],contact_name:['💗','heart'],contact_phone:['☎️','phone']};
 function pdTel(v){const d=String(v||'').replace(/[^0-9+#*]/g,'');return d.replace(/\D/g,'').length>=3?d:''}
-function pdEmergencyTidy(){const m=document.querySelector('.modal');const p=currentPet();if(!m||!p)return;const e=p.profile_details?.emergency||{};
+function pdEmergencyTidy(){const m=document.querySelector('.modal');const p=chipPet(currentPet());if(!m||!p)return;const e=p.profile_details?.emergency||{};
  for(const [k,label] of EMERGENCY_FIELDS){if(!e[k])continue;const lab=uiCopy(label,typeof dataLabel==='function'?dataLabel(label):label);
   const ent=[...m.querySelectorAll('.entry')].find(x=>{const t=x.querySelector('.entry-text strong')?.textContent.trim();return t===label||t===lab});if(!ent||ent.dataset.pdEm)continue;ent.dataset.pdEm=k;
   const ic=PD_EM_IC[k],box=ent.querySelector('.entry-emoji');if(ic&&box){const sp=box.querySelector('.pd-ic');if(sp){sp.dataset.ic=ic[1];sp.textContent=ic[0]}else box.textContent=ic[0]}

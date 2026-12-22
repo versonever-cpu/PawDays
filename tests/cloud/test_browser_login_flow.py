@@ -104,16 +104,16 @@ try:
         if not pg.locator("[data-action=editPet]").count():
             pg.locator("[data-action=pets]").first.click(); pg.wait_for_timeout(400)
         pg.locator("[data-action=editPet]").first.click(); pg.wait_for_timeout(500)
-        em = pg.locator("form[data-form] [name=em_chip]")
+        em = pg.locator("form[data-form] [name=em_clinic]")
         if em.count():
             pg.locator("summary", has_text="緊急資訊").first.click()
-            em.fill("E2E" + TAG); pg.locator("form[data-form] [name=em_clinic]").fill("E2E假醫院")
-            pg.locator("form[data-form] [name=em_chip]").evaluate("e=>e.form.requestSubmit()"); pg.wait_for_timeout(2500)
+            em.fill("E2E" + TAG)
+            em.evaluate("e=>e.form.requestSubmit()"); pg.wait_for_timeout(2500)
             pd = rows(ta, f"pets?select=profile_details&id=eq.{pid}")
             e = (pd or [{}])[0].get("profile_details") or {}
-            chk("v42：緊急資訊（profile_details）存進雲端", (e.get("emergency") or {}).get("chip") == "E2E" + TAG, json.dumps((e.get("emergency") or {}), ensure_ascii=False)[:60])
+            chk("v42：緊急資訊（profile_details）存進雲端", (e.get("emergency") or {}).get("clinic") == "E2E" + TAG, json.dumps((e.get("emergency") or {}), ensure_ascii=False)[:60])
         else:
-            chk("v42：雲端編輯毛孩表單有緊急資訊欄位", False, "em_chip 欄位不存在（profileSchema 可能未偵測到）")
+            chk("v42：雲端編輯毛孩表單有緊急資訊欄位", False, "em_clinic 欄位不存在（profileSchema 可能未偵測到）")
         close_modal(pg)
         # 7. family invite via UI
         link = None

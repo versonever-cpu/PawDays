@@ -426,7 +426,7 @@ function tidySections(text){const out=[];let cur={head:'',body:[]};String(text).
 function tidyJoin(secs){return secs.map(s=>(s.head?[s.head,...s.body]:s.body).join('\n')).join('\n')}
 function tidySet(s,lines){s.body=[...lines,...(s.body.at(-1)===''?['']:[])]}
 function tidyYear(text){const y=String(new Date().getFullYear());return text.replace(new RegExp('\\b'+y+'-(\\d\\d)-(\\d\\d)\\b','g'),(m,a,b)=>Number(a)+'/'+Number(b))}
-function tidyChip(secs){const p=currentPet(),chip=p?.profile_details?.emergency?.chip;const first=secs.find(s=>s.head);if(!first||!chip||secs.some(s=>s.body.some(l=>l.startsWith('晶片號碼：'))))return;const i=first.body.findIndex(l=>l.startsWith('毛孩：'));first.body.splice(i+1,0,'晶片號碼：'+chip)}
+function tidyChip(secs){const p=chipPet(currentPet()),chip=p?.profile_details?.emergency?.chip;const first=secs.find(s=>s.head);if(!first||!chip||secs.some(s=>s.body.some(l=>l.startsWith('晶片號碼：'))))return;const i=first.body.findIndex(l=>l.startsWith('毛孩：'));first.body.splice(i+1,0,'晶片號碼：'+chip)}
 function tidyVetText(text,from,to){
  const p=currentPet(),secs=tidySections(text);tidyChip(secs);
  secs.forEach(s=>{
@@ -1263,7 +1263,7 @@ function b20PosterReset(p){for(const f of b20Poster.feats)if(f.url&&f.file)try{U
 function b20AlbumPhotos(){const p=currentPet();return galleryAssets().filter(m=>m.pet_id===p?.id&&meta.photoUrls?.[m.id]).slice(0,12)}
 function b20Span(text,data,cls='mini-button b20-pick'){const b=document.createElement('span');b.className=cls;b.setAttribute('role','button');b.tabIndex=0;Object.entries(data).forEach(([k,v])=>b.dataset[k]=v);b.textContent=text;return b}
 function b20PosterUi(form){
- if(form.querySelector('[data-b20-poster]'))return;const p=currentPet();if(b20Poster.petId!==p?.id)b20PosterReset(p);
+ if(form.querySelector('[data-b20-poster]'))return;const p=chipPet(currentPet());if(b20Poster.petId!==p?.id)b20PosterReset(p);
  const box=document.createElement('section');box.className='b20-poster';box.dataset.b20Poster='';
  const chip=p?.profile_details?.emergency?.chip;
  box.innerHTML='<p class="field">'+esc(uiCopy('主照片','Main photo'))+'</p><div class="b20-seg" role="group" data-b20-main-group></div><div class="b20-album" data-b20-album hidden></div><input type="file" accept="image/*" data-b20-main-file hidden>'+
@@ -1340,7 +1340,7 @@ lostPoster=function(form){
   y=cardText(ctx,petLine(p),540,y+4,{size:34,weight:500,color:'#4d5f53',align:'center',max:980,lines:2});
   y=cardText(ctx,v.date+' 走失　'+v.place,540,y+16,{size:38,weight:700,align:'center',max:980,lines:2});
   if(v.features)y=cardText(ctx,v.features,540,y+10,{size:34,weight:500,align:'center',max:960,lines:has?2:3});
-  if(chip)y=cardText(ctx,'晶片 '+chip,540,y+8,{size:32,weight:600,color:'#4d5f53',align:'center'});
+  if(b20Poster.chip!==false)for(const text of chipRows(p))y=cardText(ctx,'晶片 '+text,540,y+8,{size:32,weight:600,color:'#4d5f53',align:'center',max:980});
   const H=Math.max(1440,Math.ceil(y)+70+190),out=document.createElement('canvas');out.width=1080;out.height=H;const o=out.getContext('2d');o.fillStyle='#fffdfa';o.fillRect(0,0,1080,H);o.drawImage(c,0,0,1080,H-190,0,0,1080,H-190);
   o.fillStyle='#26382e';o.fillRect(0,H-190,1080,190);
   cardText(o,(v.name?v.name+'　':'')+b20Phone(v.phone),540,H-168,{size:72,weight:900,color:'#fff',align:'center',max:1020});

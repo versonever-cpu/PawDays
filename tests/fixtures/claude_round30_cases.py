@@ -462,7 +462,7 @@ with sync_playwright() as pw:
         p.evaluate("(()=>{const x=currentPet();x.profile_details={...(x.profile_details||{}),emergency:{}};handleAction('emergencySheet')})()");p.wait_for_timeout(300)
         ok('走失或急診時更快派上用場' in p.locator('.modal .card-note').first.inner_text(),f'{W}: empty emergency note is colloquial')
         p.locator('.modal [data-pd-fill=emergency]').click();p.wait_for_timeout(900)
-        ok(p.evaluate('document.activeElement?.name')=='em_chip',f'{W}: 前往補填 lands on the 晶片 field')
+        ok(p.evaluate('document.activeElement?.name')=='microchip_no',f'{W}: 前往補填 lands on the 晶片 field')
         ok(p.locator('.modal form[data-form=petEdit] .pd-opt').count()>=1 and p.evaluate("[...document.querySelectorAll('.modal form[data-form=petEdit] label')].every(l=>(l.textContent.match(/可略過|可留空|可留白/g)||[]).length<=1)"),f'{W}: optional fields are marked once')
         p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());handleAction('addMedication')");p.wait_for_timeout(300)
         p.locator('.modal form button[type=submit]').last.click();p.wait_for_timeout(400)
@@ -489,6 +489,7 @@ with sync_playwright() as pw:
         p.locator('.modal [data-batch-submit]').last.click();p.wait_for_timeout(500)
         ok(p.evaluate("meta.state.health_observations.length")==before+1,f'{W}: saving records the stool observation')
         p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());(()=>{const x=currentPet();meta.state.care_routines=meta.state.care_routines||[];meta.state.care_routines.push({id:'dddddddd-0000-4000-8000-000000000001',pet_id:x.id,kind:'deworm',title:'體內驅蟲（假）',repeat_every:3,repeat_unit:'month',repeat_times:1,anchor:'fixed',reminder_time:'21:30:00',next_due_on:localDate(),created_at:'2026-11-01T00:00:00Z'});handleAction('addRoutine','deworm')})()");p.wait_for_timeout(300)
+        p.locator('.modal [data-action=routinePreset][data-id=deworm]').click()
         p.locator('.modal [data-pd-last=routine]').click();p.wait_for_timeout(150)
         rv=p.evaluate("['title','repeat_every','repeat_unit','anchor','reminder_time','next_due_on'].map(n=>document.querySelector('.modal form[data-form=routine]').elements[n].value)")
         ok(rv[:5]==['體內驅蟲（假）','3','month','fixed','21:30'] and rv[5]==p.evaluate('localDate()'),f'{W}: 帶入上次 copies the cycle, not the date {rv}')
@@ -978,7 +979,7 @@ with sync_playwright() as pw:
         # multi-pet routine: copy path puts the routine on both pets; cancelling the preview keeps only the current pet's
         for mode in ('copy','cancel'):
             p.evaluate(CLR+";meta.state.care_routines=meta.state.care_routines.filter(r=>r.title!=='P0 刷牙');saveGuest();meta.tab='health';render();handleAction('addRoutine')");p.wait_for_timeout(500)
-            p.locator('.modal [name=title]').fill('P0 刷牙');p.locator('.modal input[name=pd_rmulti]').first.check()
+            p.locator('.modal [name=title]').fill('P0 刷牙');p.locator('.modal [data-action=routinePreset][data-id=custom]').click();p.locator('.modal input[name=pd_rmulti]').first.check()
             p.locator('.modal form[data-form=routine] button[type=submit]').first.click();p.wait_for_timeout(1000)
             if mode=='copy':
                 p.locator('.modal [data-pd-act=routineCopyGo]').click();p.wait_for_timeout(800)

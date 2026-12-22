@@ -8,7 +8,7 @@
   ['age','age','參考日年齡與來源','Age and evidence at reference date',()=>null],['neutered','health','結紮狀態','Neutering status',p=>p.neutered],['allergies','health','原過敏文字','Saved allergy text',p=>p.allergies],
   ['care','care','照護原備註','Saved care notes',p=>p.care_notes],['memo','memo','個人原備忘','Saved profile memo',p=>p.profile_details?.memo],
   ['clinic','contact','常去醫院','Usual clinic',p=>p.profile_details?.emergency?.clinic],['clinic_phone','contact','醫院電話','Clinic phone',p=>p.profile_details?.emergency?.clinic_phone],['contact_name','contact','聯絡人','Contact name',p=>p.profile_details?.emergency?.contact_name],['contact_phone','contact','聯絡電話','Contact phone',p=>p.profile_details?.emergency?.contact_phone],
-  ['chip_profile','chip','檔案中的晶片號碼','Profile microchip number',p=>p.microchip_no],['chip_emergency','chip','緊急資料中的晶片號碼','Emergency microchip number',p=>p.profile_details?.emergency?.chip]
+  ['chip_profile','chip','晶片號碼','Microchip number',p=>petChips(p).list[0]],['chip_emergency','chip','另一個晶片號碼','Other microchip number',p=>petChips(p).list[1]]
  ];
  const present=v=>v!==null&&v!==undefined&&String(v).trim()!=='';
  const choices=[['identity','識別資料','Identity'],['dates','原始日期','Saved dates'],['age','有來源的年齡','Age with evidence'],['health','主人填的健康資料','Owner-entered health details'],['care','照護原文','Care instructions'],['memo','個人備忘','Profile memo'],['contact','電話與聯絡資料（私人）','Phone and contact details (private)'],['chip','晶片號碼（私人）','Microchip numbers (private)']];
@@ -45,7 +45,8 @@
    else if(f[0]==='neutered'){if(raw===true)shown=cv('已結紮','Yes');else if(raw===false)shown=cv('未結紮','No');else{raw=null;shown=cv('未填','Not provided');state='unknown';}}
    else if(!present(raw)){raw=null;shown=cv('未填','Not provided');state='unknown';}
    else if(['birthday','joined','memorial'].includes(f[0])&&!validDate(String(raw))){shown=String(raw);state='review_date';}
-   if(state==='unknown'&&!checked(u,'empty'))continue;
+   else if(f[1]==='chip'&&petChips(p).list.length>1){shown=raw+cv('（待確認）',' (unconfirmed)');state='review_chip';}
+   if(f[0]==='chip_emergency'&&raw===null||state==='unknown'&&!checked(u,'empty'))continue;
    if(query&&!([label(f),String(raw??''),String(shown??'')].join('\n').normalize('NFKC').toLowerCase().includes(query)))continue;
    rows.push({section:f[1],field:label(f),value:String(shown??''),raw_value:raw,state,...extra,...(checked(u,'sources')?{source_key:f[0]}:{})});
   }
@@ -62,7 +63,7 @@
    const text=[cv('PawDays 私人欄位分享稿','PawDays private profile sharing draft'),cv('年齡參考日：','Age reference date: ')+result.reference,...result.rows.map(r=>r.field+': '+r.value),cv('唯讀分享快照；不會更新原資料，不是可還原備份。','Read-only sharing snapshot; original records are unchanged. Not a restorable backup.')].join('\n');
    const report={schema:'pawdays-profile-sharing-draft',version:1,created_at:new Date().toISOString(),reference_date:result.reference,selected_sections:result.sections,fields:result.rows,omitted_fields:result.omitted,notice:'Only selected matching fields are shared. Omitted fields contain labels only. This is not a backup, diagnosis or verified medical report.'};
    const document='<!doctype html><html lang="'+(currentLocale?.()==='zh-TW'?'zh-Hant':'en')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PawDays profile draft</title><style>body{font-family:system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:1rem;color:#17271f;background:#fff}dt{font-weight:700;margin-top:1rem}dd{margin:.25rem 0;white-space:pre-wrap;overflow-wrap:anywhere}footer{margin-top:2rem}</style><body><h1>'+html(cv('私人欄位分享稿','Private profile sharing draft'))+'</h1><p>'+html(cv('參考日期：','Reference date: ')+result.reference)+'</p><dl>'+result.rows.map(r=>'<dt>'+html(r.field)+'</dt><dd>'+html(r.value)+'</dd>').join('')+'</dl><footer>'+html(cv('主人選擇的原資料與這次留言；不是醫療報告，也不會更新原紀錄。','Owner-selected saved details and draft message; not a medical report. Original records are unchanged.'))+'</footer></body></html>';
-   const states={provided:cv('已填','Provided'),unknown:cv('未填或未知','Not provided or unknown'),review_date:cv('請核對原日期','Review the saved date'),draft:cv('這次留言','Draft message')};
+   const states={provided:cv('已填','Provided'),unknown:cv('未填或未知','Not provided or unknown'),review_date:cv('請核對原日期','Review the saved date'),review_chip:cv('兩個號碼不同，待確認','Two numbers differ; unconfirmed'),draft:cv('這次留言','Draft message')};
    return {note:cv('分享 '+result.rows.length+' 個欄位。未選的電話、晶片或備註不會因搜尋而被加入。年齡保留精度與來源，不建立假的生日。','Sharing '+result.rows.length+' fields. Search never adds unselected phone, microchip or note fields. Age keeps its evidence and precision; no birthday is invented.'),sections:[[cv('實際分享內容','Fields that will be shared'),[cv('欄位','Field'),cv('內容','Value'),cv('狀態','State')],result.rows.map(r=>[r.field,r.value,states[r.state]])],[cv('隱藏範圍檢查（不顯示原值）','Omitted-field review (values are never shown)'),[cv('欄位','Field'),cv('原因','Reason')],result.omitted.map(r=>[r.field,r.reason])]],files:result.rows.length?{txt:{type:'text/plain;charset=utf-8',text},csv:{type:'text/csv;charset=utf-8',text:csv(headers,data)},json:{type:'application/json',text:JSON.stringify(report,null,2)},html:{type:'text/html;charset=utf-8',text:document}}:{}};}
  };
  PawDaysWorkbench.register(group);

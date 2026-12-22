@@ -1,5 +1,5 @@
-"""E2 care correctness (fake data only, real local origin, real reloads): a new routine starts with no item chosen; the two
-microchip fields share one rule without blocking profiles saved under the older rule; the last chosen pet survives a reload in
+"""E2 care correctness (fake data only, real local origin, real reloads): a new routine starts with no item chosen; the microchip
+field has one rule without blocking profiles saved under the older rule; the last chosen pet survives a reload in
 guest mode and (with an in-page fake client, not a real account) per cloud account. 390 and 320 px; every check prints PASS/FAIL.
 PAWDAYS_BROWSER=webkit runs WebKit. PAWDAYS_SHOT_DIR saves screenshots; PAWDAYS_APP_JS points at another app.js."""
 from functools import partial
@@ -126,24 +126,24 @@ def run(page, base, width, errors):
         return ev("handleSubmit(document.querySelector('form[data-form=petEdit]')).then(()=>'ok',e=>e.message)")
 
     def one_rule():
-        for name, read in (('microchip_no', "p.microchip_no"), ('em_chip', 'p.profile_details?.emergency?.chip')):
-            for bad in ('ABC1234567890', '123456789', '1234567890123456', '---'):
-                edit('p1')
-                page.locator(f'form[data-form=petEdit] [name={name}]').fill(bad)
-                message = submit_pet()
-                assert '晶片號碼應為 10 到 15 位數字' in message, f'{name} accepted {bad}: {message}'
+        chip = page.locator('form[data-form=petEdit] [name=microchip_no]')
+        for bad in ('ABC1234567890', '123456789', '1234567890123456', '---'):
             edit('p1')
-            page.locator(f'form[data-form=petEdit] [name={name}]').fill('900 123-456-789-012')
-            same(submit_pet(), 'ok')
-            same(ev(f"()=>{{const p=meta.state.pets[0];return {read}}}"), '900123456789012')
+            chip.fill(bad)
+            message = submit_pet()
+            assert '晶片號碼應為 10 到 15 位數字' in message, f'accepted {bad}: {message}'
         edit('p1')
-        page.locator('form[data-form=petEdit] [name=em_chip]').fill('')
+        chip.fill('900 123-456-789-012')
         same(submit_pet(), 'ok')
-        same(ev('meta.state.pets[0].profile_details.emergency'), None)
+        same(ev('meta.state.pets[0].microchip_no'), '900123456789012')
+        edit('p1')
+        chip.fill('')
+        same(submit_pet(), 'ok')
+        same(ev('[meta.state.pets[0].microchip_no,meta.state.pets[0].profile_details.emergency]'), [None, None])
 
     def old_values_pass():
         edit('p2')
-        page.locator('form[data-form=petEdit] [name=em_chip]').evaluate("e=>e.scrollIntoView({block:'center'})")
+        page.locator('form[data-form=petEdit] [name=microchip_no]').evaluate("e=>e.scrollIntoView({block:'center'})")
         shot('chip-old')
         page.locator('form[data-form=petEdit] [name=name]').fill('假狗改名')
         page.locator('form[data-form=petEdit] button[type=submit]').click()
@@ -151,7 +151,7 @@ def run(page, base, width, errors):
         same(ev("()=>{const p=meta.state.pets[1];return [p.name,p.microchip_no,p.profile_details.emergency]}"),
              ['假狗改名', 'AB12', {'chip': 'TW-AB12', 'clinic': '假醫院'}])
         edit('p2')
-        page.locator('form[data-form=petEdit] [name=em_chip]').fill('TW-AB13')
+        page.locator('form[data-form=petEdit] [name=microchip_no]').fill('TW-AB13')
         assert '晶片號碼應為' in submit_pet()
 
     def old_backup_reads():
@@ -226,7 +226,7 @@ def run(page, base, width, errors):
         ('new routine: typed name and cycle survive picking 自訂項目', own_name_kept),
         ('new routine: presets fill name and cycle; editing keeps the item', presets_fill),
         ('new routine: 帶入上次 follows the chosen item', last_settings_match),
-        ('microchip: both fields accept and reject the same numbers', one_rule),
+        ('microchip: the field accepts and rejects the right numbers', one_rule),
         ('microchip: untouched older values do not block saving', old_values_pass),
         ('microchip: older backup values still validate', old_backup_reads),
         ('guest: chosen pet survives a reload', guest_choice),

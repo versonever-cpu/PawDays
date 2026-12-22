@@ -22,16 +22,17 @@ with sync_playwright() as pw:
     ev("handleAction('addPet')");page.locator('[name=name]').fill('假小白');page.locator('form[data-form=pet] button[type=submit]').click()
     page.wait_for_function('meta.state.pets.length===1')
     # ---- emergency fields in the profile form
-    ev("handleAction('petProfile',meta.state.pets[0].id)");page.wait_for_selector('[name=em_chip]',state='attached')
+    ev("handleAction('petProfile',meta.state.pets[0].id)");page.wait_for_selector('[name=em_clinic]',state='attached')
     ev("document.querySelector('details.profile-group')&&(document.querySelector('details.profile-group').open=true)")
-    page.locator('[name=em_chip]').fill('ABC 123');page.locator('[name=em_clinic]').fill('假動物醫院')
-    form="document.querySelector('[name=em_chip]').form"
+    page.locator('[name=microchip_no]').fill('ABC 123');page.locator('[name=em_clinic]').fill('假動物醫院')
+    form="document.querySelector('[name=em_clinic]').form"
     r=ev(f"handleSubmit({form}).then(()=>'ok',e=>e.message)");assert '晶片號碼應為 10 到 15 位數字' in r,r
-    page.locator('[name=em_chip]').fill('900123456789012');page.locator('[name=em_clinic_phone]').fill('02-1234-5678')
+    page.locator('[name=microchip_no]').fill('900123456789012');page.locator('[name=em_clinic_phone]').fill('02-1234-5678')
     page.locator('[name=em_contact_name]').fill('假媽媽');page.locator('[name=em_contact_phone]').fill('0912-000-000')
     r=ev(f"handleSubmit({form}).then(()=>'ok',e=>e.message)");assert r=='ok',r
     e=ev("meta.state.pets[0].profile_details.emergency")
-    assert e=={'chip':'900123456789012','clinic':'假動物醫院','clinic_phone':'02-1234-5678','contact_name':'假媽媽','contact_phone':'0912-000-000'},e
+    assert ev("meta.state.pets[0].microchip_no")=='900123456789012'  # one microchip number, kept with the profile
+    assert e=={'clinic':'假動物醫院','clinic_phone':'02-1234-5678','contact_name':'假媽媽','contact_phone':'0912-000-000'},e
     assert 'chip' in ev("(()=>{try{validateEmergency({chip:'x'.repeat(31)});return ''}catch(e){return 'chip'}})()")
     assert ev("validateEmergency({chip:'  '})") is None
     print('ok   emergency info validated and saved in profile_details.emergency')

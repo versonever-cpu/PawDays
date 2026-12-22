@@ -295,6 +295,8 @@ jobs:
         run: python tests/test_integrity_races.py
       - name: E2 care item choice, one microchip rule and last chosen pet after reload
         run: python tests/test_e2_care_correctness.py
+      - name: E2b one microchip number, unconfirmed old values, cards, sharing and ZIP
+        run: python tests/test_e2b_chip_single_field.py
       - name: V2.5 avatar, medication schedule, on-device calendar, vet visit, activities, prep pack, backup
         run: python tests/test_v25_features.py
       - name: V2.5 cloud writes stay compatible before and after the database patch
@@ -326,6 +328,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_integrity_races.py
       - name: E2 care item choice, one microchip rule and last chosen pet after reload (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_e2_care_correctness.py
+      - name: E2b one microchip number, unconfirmed old values, cards, sharing and ZIP (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_e2b_chip_single_field.py
       - name: Verify local Magic Link handoff on iPhone WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_magic_link_in_app.py
       - name: Verify 6-digit email OTP form with Safari WebKit
