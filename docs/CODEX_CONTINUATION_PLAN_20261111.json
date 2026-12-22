@@ -1,0 +1,1524 @@
+{
+  "schema": "pawdays-continuation-plan-v1",
+  "date": "2026-11-11",
+  "timezone": "Asia/Taipei",
+  "status": "in_progress_local_evidence_not_release",
+  "scope": "Initial P4-A choice round is managed by root. This file proposes the FIVE subsequent rounds only; 5 x 15 = 75 capabilities. It is not evidence that any capability is implemented or verified.",
+  "initial_round": {
+    "title": "P4-A single-choice custom trackers",
+    "target_capabilities": 15,
+    "owner": "root and assigned contract/UI agents",
+    "included_in_this_file_count": false,
+    "status": "local_targeted_dual_engine_pass",
+    "evidence": "docs/CODEX_P4_CHOICE_EVIDENCE_20261111.json"
+  },
+  "planned_cycle_count": 5,
+  "planned_capability_count": 75,
+  "baseline": {
+    "remote_develop": "d5c5f51093365098db364778f6aff217f8fbbcdd",
+    "root_integration": "Merge in progress with unpublished ten-cycle work; root must re-check current source before claiming absence.",
+    "prior_work_excluded": [
+      "Ten-cycle TC1–TC10 100 review/export capabilities",
+      "3cd7f59 fund weekly view and its 15 operations",
+      "Existing Claude supplies, care profile, fixed expense, observation quick entries and sharing tools"
+    ]
+  },
+  "source_documents": [
+    "AGENTS.md",
+    "docs/OWNER_PREFERENCES.md",
+    "docs/COMPLETE_LAUNCH_CHECKLIST.json",
+    "docs/CLAUDE_COMPETITOR_PICKS_20261109.md",
+    "docs/CLAUDE_P4_SPEC_DRAFT_20261110.md",
+    "docs/CODEX_FUND_WEEK_20261110.md",
+    "docs/TEN_CYCLES_EXECUTION_20261109.json"
+  ],
+  "counting_rule": "Count a distinct end-user operation/data capability once. A button, language, browser, error-path assertion, colour fix, safety check or second export flavour is not another feature. Root must replace any duplicate with a substantive missing capability before implementation; do not relax counting to reach 15.",
+  "constraints": [
+    "No main change, production SQL, paid services, AI inference or public publishing.",
+    "For new canonical fields unsupported by the deployed cloud schema, implement and test isolated guest storage; keep cloud writes closed and describe the limitation. A local pass is not a cloud pass.",
+    "Define durable source-of-truth, versioned portability, account/pet scope, fixed operation IDs and rollback before enabling any write workflow.",
+    "Do not promise automatic reminder delivery, actual caregiver identity, diagnosis, medication advice, bank transactions or real-phone behaviour.",
+    "Cycles5/6 are adopted PD-16 sub-specifications extending existing preparation/hand-off scope; no separate human permission question is required for routine local work, and the original177 task statuses remain unchanged.",
+    "Actions free quota warning remains in force: local Chromium/WebKit, no new cloud runs until quota or owner direction changes.",
+    "P4-B should reference existing stable media asset IDs rather than invent a second binary store or unapproved cloud relation; version and validate any portable relationship metadata. Unsupported cloud attachment links remain explicit and closed.",
+    "Never backfill an unrecorded historical currency by assuming the current pet currency. Unresolved legacy transaction currency remains unknown until an explicit user review."
+  ],
+  "cycles": [
+    {
+      "number": 2,
+      "title": "P4-B：把照片附在真正的紀錄上",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "dependencies": [
+        "初輪P4-A追蹤可攜v2完成",
+        "先定附件關聯、原檔儲存與版本化備份契約"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "capability_ids": [
+        "CC2-01",
+        "CC2-02",
+        "CC2-03",
+        "CC2-04",
+        "CC2-05",
+        "CC2-06",
+        "CC2-07",
+        "CC2-08",
+        "CC2-09",
+        "CC2-10",
+        "CC2-11",
+        "CC2-12",
+        "CC2-13",
+        "CC2-14",
+        "CC2-15"
+      ],
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "number": 3,
+      "title": "P4-C：一次記錄包含多個欄位",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "dependencies": [
+        "初輪P4-A的穩定選項ID與版本契約",
+        "C2若已加入追蹤附件，保留同筆ID與附件關聯"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "capability_ids": [
+        "CC3-01",
+        "CC3-02",
+        "CC3-03",
+        "CC3-04",
+        "CC3-05",
+        "CC3-06",
+        "CC3-07",
+        "CC3-08",
+        "CC3-09",
+        "CC3-10",
+        "CC3-11",
+        "CC3-12",
+        "CC3-13",
+        "CC3-14",
+        "CC3-15"
+      ],
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "number": 4,
+      "title": "逐筆原幣別與真正分開的帳本",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "dependencies": [
+        "先核對基金週總覽3cd7f59及既有正負號／快捷流程",
+        "先定guest交易幣別欄位與備份遷移；正式雲端未授權schema不能寫入新欄"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "capability_ids": [
+        "CC4-01",
+        "CC4-02",
+        "CC4-03",
+        "CC4-04",
+        "CC4-05",
+        "CC4-06",
+        "CC4-07",
+        "CC4-08",
+        "CC4-09",
+        "CC4-10",
+        "CC4-11",
+        "CC4-12",
+        "CC4-13",
+        "CC4-14",
+        "CC4-15"
+      ],
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "number": 5,
+      "title": "看診議程與回診跟進",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "dependencies": [
+        "C2提供可靠的紀錄／文件關聯",
+        "先定獨立議程資料契約與本機備份，不覆寫現有健康紀錄或照護檔案"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "capability_ids": [
+        "CC5-01",
+        "CC5-02",
+        "CC5-03",
+        "CC5-04",
+        "CC5-05",
+        "CC5-06",
+        "CC5-07",
+        "CC5-08",
+        "CC5-09",
+        "CC5-10",
+        "CC5-11",
+        "CC5-12",
+        "CC5-13",
+        "CC5-14",
+        "CC5-15"
+      ],
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "number": 6,
+      "title": "有起訖期間的暫時照護計畫",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "dependencies": [
+        "C2附件關聯與初輪/P4-C的穩定資料ID",
+        "C5若提供聯絡資料元件可重用，但不把重用元件再計為一項新功能",
+        "先定計畫／安排／回報資料契約，與真正給藥／照護完成紀錄分開"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "capability_ids": [
+        "CC6-01",
+        "CC6-02",
+        "CC6-03",
+        "CC6-04",
+        "CC6-05",
+        "CC6-06",
+        "CC6-07",
+        "CC6-08",
+        "CC6-09",
+        "CC6-10",
+        "CC6-11",
+        "CC6-12",
+        "CC6-13",
+        "CC6-14",
+        "CC6-15"
+      ],
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "CC2-01",
+      "cycle": 2,
+      "title": "健康紀錄附照片",
+      "acceptance": "從新增／編輯健康紀錄加入照片，保存、重開後仍連到原健康紀錄，不生成假日記。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-02",
+      "cycle": 2,
+      "title": "支出紀錄附收據照片",
+      "acceptance": "從支出表單附原圖，重開支出仍看得到，保存照片不重複入帳。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-03",
+      "cycle": 2,
+      "title": "自訂追蹤紀錄附照片",
+      "acceptance": "附件綁到穩定紀錄ID；修改追蹤定義不把照片移到另一筆。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-04",
+      "cycle": 2,
+      "title": "從既有本機相簿選圖作附件",
+      "acceptance": "明確選擇這隻毛孩的既有照片建立關聯，不複製另一隻的原檔或偷偷搬雲端。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-05",
+      "cycle": 2,
+      "title": "多張附件的挑選、排序與封面",
+      "acceptance": "單筆至多3張，可調順序及封面；再次編輯保留原順序。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-06",
+      "cycle": 2,
+      "title": "每張附件加說明",
+      "acceptance": "每張可填原文說明，和原拍攝時間分開；CSV／原檔清單保留對應。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-07",
+      "cycle": 2,
+      "title": "替換單一附件的草稿",
+      "acceptance": "只替換選定位置，取消／壞檔保留原圖、說明及其他附件。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-08",
+      "cycle": 2,
+      "title": "紀錄照片的裁切與旋轉",
+      "acceptance": "對這份附件明確確認裁切／旋轉後的副本；保留來源方向，不影響大頭照。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-09",
+      "cycle": 2,
+      "title": "紀錄照片的放大檢視與單檔取回",
+      "acceptance": "從紀錄打開原圖、真正點按下載；不以縮圖代替原圖或簽名URL作永久檔名。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-10",
+      "cycle": 2,
+      "title": "已保存紀錄後補照片",
+      "acceptance": "文字紀錄已存在時可只補附件，不重建紀錄或改變金額／追蹤值。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-11",
+      "cycle": 2,
+      "title": "拆下單張附件",
+      "acceptance": "在編輯視窗兩步確認，只移除該關聯；共用原檔仍被其他紀錄使用時不能誤刪。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-12",
+      "cycle": 2,
+      "title": "失敗附件逐張重試",
+      "acceptance": "部分成功時列出失敗項目，只重試未完成項；不重新上傳已成功檔或重記文字。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-13",
+      "cycle": 2,
+      "title": "指定紀錄的原檔小包",
+      "acceptance": "明確選擇紀錄後產生含原檔與對照清單的檔案包，保存前可取消；不是新公開連結。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-14",
+      "cycle": 2,
+      "title": "從相簿回到來源紀錄",
+      "acceptance": "相簿以真實紀錄種類標籤顯示；點原圖可回原健康／支出／追蹤紀錄，來源已刪就明示。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC2-15",
+      "cycle": 2,
+      "title": "同一毛孩的兩張紀錄照片並看",
+      "acceptance": "主人選兩張同寵照片以日期並看，不產生醫療判讀或自動評分。",
+      "canonical_tasks": [
+        "PD-10-03",
+        "PD-10-08",
+        "PD-12-04",
+        "PD-17-05",
+        "PD-20-05",
+        "PD-21-04",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC2_PHOTO_EVIDENCE_20261117.md"
+    },
+    {
+      "id": "CC3-01",
+      "cycle": 3,
+      "title": "建立2～6欄的組合追蹤項目",
+      "acceptance": "以一個具名項目管理多欄；1欄仍走普通項目，7欄拒絕。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-02",
+      "cycle": 3,
+      "title": "每欄選自己的填法",
+      "acceptance": "同筆可混合數值、明確是／否、時間、文字及選項；不是把多個普通紀錄湊成一筆。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-03",
+      "cycle": 3,
+      "title": "每欄設定必填或可略過",
+      "acceptance": "未填與明確0／否分開；指出缺少的欄，保留其他已填內容。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-04",
+      "cycle": 3,
+      "title": "數值欄各有原單位與上下限",
+      "acceptance": "兩個數值欄可分別用不同單位／範圍，欄位間不自動換算或相加。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-05",
+      "cycle": 3,
+      "title": "調整欄位順序",
+      "acceptance": "用穩定欄位ID重排，不讓舊值跟著顯示位置錯配。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-06",
+      "cycle": 3,
+      "title": "欄位改名建立新版本",
+      "acceptance": "舊紀錄仍顯示當時欄名，新紀錄用新欄名。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-07",
+      "cycle": 3,
+      "title": "在新版本加入欄位",
+      "acceptance": "新增欄位後舊紀錄顯示未提供，不補0、否或新預設值。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-08",
+      "cycle": 3,
+      "title": "停用與重新啟用欄位",
+      "acceptance": "用過的欄位不能硬刪；新表單略過停用欄，歷史保留內容。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-09",
+      "cycle": 3,
+      "title": "複製一份組合表單作新項目",
+      "acceptance": "只複製結構與選項，生成全新項目／欄位ID，不複製原紀錄或跨寵共用可變定義。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-10",
+      "cycle": 3,
+      "title": "一次保存同一事件的多欄值",
+      "acceptance": "各欄共用同一事件日期／原時區及操作ID；全筆驗證成功才落地。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-11",
+      "cycle": 3,
+      "title": "把上一筆組合內容帶成新草稿",
+      "acceptance": "只帶值與備註作草稿；重新確認發生時間、生成新紀錄ID，不直接記完成。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-12",
+      "cycle": 3,
+      "title": "照原版本編輯組合紀錄",
+      "acceptance": "可修原欄的日期、時間及值，不因現行表單改名或加欄而重寫歷史。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-13",
+      "cycle": 3,
+      "title": "明確改綁最新版並逐欄對照",
+      "acceptance": "先顯示保留／未對應／要清空欄位，確認後才改綁；不能猜配同名欄位。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-14",
+      "cycle": 3,
+      "title": "歷史選擇主要欄位與展開完整內容",
+      "acceptance": "可選列表主要欄位，展開仍看完整同筆資料，不用刪其他欄換取簡潔。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC3-15",
+      "cycle": 3,
+      "title": "多欄位CSV與可攜版相容",
+      "acceptance": "每欄獨立輸出含欄位ID／歷史欄名；新可攜版本嚴格驗證，舊v1／v2往返不改內容。",
+      "canonical_tasks": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-19-06",
+        "PD-20-05",
+        "PD-20-08"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC3_COMPOSITE_UI_20261111.md"
+    },
+    {
+      "id": "CC4-01",
+      "cycle": 4,
+      "title": "新交易保存自己的原幣別",
+      "acceptance": "TWD／USD選擇與交易一起保存，不只讀目前毛孩預設幣別。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-02",
+      "cycle": 4,
+      "title": "預設幣別只影響之後的新交易",
+      "acceptance": "切換毛孩預設後，既有已標原幣別的交易不被重解釋或自動換算。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-03",
+      "cycle": 4,
+      "title": "未標原幣別舊資料的人工核對",
+      "acceptance": "逐筆預覽選定幣別及原最小單位值，明確確認才補標；未知不猜成目前幣別。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-04",
+      "cycle": 4,
+      "title": "同一毛孩分幣別顯示餘額",
+      "acceptance": "TWD與USD各有餘額，不做一個混合總額；未核對舊帳另列。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-05",
+      "cycle": 4,
+      "title": "儲蓄目標固定自己的幣別",
+      "acceptance": "目標與達成紀錄存目標當時幣別，只拿同幣別餘額判斷。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-06",
+      "cycle": 4,
+      "title": "交易更正幣別的明確核對",
+      "acceptance": "編輯時並列原／新幣別與金額；保留原紀錄ID，不默默乘匯率。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-07",
+      "cycle": 4,
+      "title": "支出分類依交易原幣別分帳",
+      "acceptance": "分類占比／總額只在同幣別內計算，零與沒有資料區分。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-08",
+      "cycle": 4,
+      "title": "週月總覽按交易原幣別分組",
+      "acceptance": "跨寵週總覽不再用毛孩當前幣別替整段歷史分類，篩選與明細一致。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-09",
+      "cycle": 4,
+      "title": "固定支出範本鎖定原幣別",
+      "acceptance": "範本保存幣別，毛孩預設改變後仍按原範本幣別建立待記與記帳。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-10",
+      "cycle": 4,
+      "title": "家庭分攤明確指定同幣別帳目",
+      "acceptance": "共同支出以同一交易幣別分攤，總最小單位精確一致，不能把USD直接加到TWD。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-11",
+      "cycle": 4,
+      "title": "人工換匯的兩端帳本紀錄",
+      "acceptance": "使用者自行輸入兩端金額、匯率來源、日期及取整方法；兩筆作一組保存，不連銀行或給建議。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-12",
+      "cycle": 4,
+      "title": "成對更正換匯紀錄",
+      "acceptance": "編輯一端時先顯示整組影響，兩端一起確認與保存，避免留單邊金流。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-13",
+      "cycle": 4,
+      "title": "成對撤回換匯紀錄",
+      "acceptance": "在編輯視窗兩步確認撤回整組，不能只刪其中一端。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-14",
+      "cycle": 4,
+      "title": "僅供參考的手填換算顯示",
+      "acceptance": "使用者填匯率後可看參考換算值，清楚顯示來源／日期／取整，不把它併入真實原幣餘額。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC4-15",
+      "cycle": 4,
+      "title": "原幣別與換匯資料完整輸出",
+      "acceptance": "CSV／完整備份保留原幣別、原最小單位、換匯關聯及來源，讀回不遺失舊TWD分攤小數。",
+      "canonical_tasks": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-05",
+        "PD-15-06",
+        "PD-15-07",
+        "PD-15-08",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC4_ORIGINAL_CURRENCY_20261111.md"
+    },
+    {
+      "id": "CC5-01",
+      "cycle": 5,
+      "title": "管理多間診所聯絡資料",
+      "acceptance": "可保存多間診所及電話／地址，自行選用；現有單一常去醫院資料仍保留。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-02",
+      "cycle": 5,
+      "title": "建立指定毛孩的看診議程",
+      "acceptance": "指定診所、日期時間及原因，明確是預定看診，不混成已完成健康紀錄。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-03",
+      "cycle": 5,
+      "title": "改期或取消預定看診",
+      "acceptance": "保留原議程身分與歷程；取消不刪既有健康或基金紀錄，舊Calendar需自行核對。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-04",
+      "cycle": 5,
+      "title": "主人要問的問題清單",
+      "acceptance": "預設一列＋按鈕，可新增具名問題與自己的說明，不生成診斷或用藥建議。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-05",
+      "cycle": 5,
+      "title": "把指定觀察紀錄放入議程",
+      "acceptance": "主人選既有健康／觀察項目作討論依據，標示原事件日期與資料來源。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-06",
+      "cycle": 5,
+      "title": "加入明確期間的圖表摘要",
+      "acceptance": "選定期間後把當時圖表／統計快照放入議程，沒有資料與0保留差別。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-07",
+      "cycle": 5,
+      "title": "選擇這次看診要看的文件",
+      "acceptance": "只列明確選取的文件及截至日期，保留缺檔／到期提示，不自動公開全部文件。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-08",
+      "cycle": 5,
+      "title": "連結上次看診的既有結果",
+      "acceptance": "可選既有就醫紀錄作背景，標示原日期，不把舊結果當成新診斷。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-09",
+      "cycle": 5,
+      "title": "這次看診的預估費用備忘",
+      "acceptance": "使用者手填金額與幣別，只作預估，不計入基金餘額。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-10",
+      "cycle": 5,
+      "title": "逐題記下主人保存的答覆",
+      "acceptance": "每題可補答覆／待追問狀態與時間，原問題不因標已問而消失。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-11",
+      "cycle": 5,
+      "title": "將主人觀察與醫院資料分開",
+      "acceptance": "紀錄來源、原文件／補充說明各有標籤，不把主人轉述寫成已核實醫囑。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-12",
+      "cycle": 5,
+      "title": "手動建立後續要做的事項",
+      "acceptance": "主人填回診／檢查日期與文字；不根據症狀自動推算治療。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-13",
+      "cycle": 5,
+      "title": "將指定跟進加入既有回診提醒",
+      "acceptance": "明確確認後建立一個可追溯的提醒，連點／回應重試不能產生兩份。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-14",
+      "cycle": 5,
+      "title": "預覽並帶走這份看診議程",
+      "acceptance": "分享前選資料段落及聯絡資訊，輸出包含當時問題／紀錄／文件對照的可讀檔案。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC5-15",
+      "cycle": 5,
+      "title": "看診完成後封存與重新查看",
+      "acceptance": "保留議程、答覆及截至版本；之後重新打開不自動重啟舊提醒。",
+      "canonical_tasks": [
+        "PD-08-07",
+        "PD-11-05",
+        "PD-16-01",
+        "PD-16-02",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-17-04",
+        "PD-20-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC5_VISIT_AGENDA_20261111.md"
+    },
+    {
+      "id": "CC6-01",
+      "cycle": 6,
+      "title": "建立暫時照護的起訖計畫",
+      "acceptance": "明確填交接與返回日期時間，不能把無期限的照護卡當成有安排的計畫。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-02",
+      "cycle": 6,
+      "title": "一份計畫選擇多隻毛孩",
+      "acceptance": "每隻有獨立名字、圖像與來源ID，不能由色彩或同名判斷歸屬。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-03",
+      "cycle": 6,
+      "title": "指定照護人與交接責任",
+      "acceptance": "在這份計畫明確選照護人及聯絡方式；本機名稱不是已驗證家庭帳號。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-04",
+      "cycle": 6,
+      "title": "保存這次交接用的照護快照",
+      "acceptance": "主人選當前飲食／習慣／注意事項作快照，之後毛孩檔案更新不悄悄改已分享版本。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-05",
+      "cycle": 6,
+      "title": "用品與行李打包單",
+      "acceptance": "主人逐項填品名、數量、單位及已打包狀態，不推薦藥品量或自動扣庫存。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-06",
+      "cycle": 6,
+      "title": "選這次交接要帶走的文件",
+      "acceptance": "選原檔與文件類型，缺檔要能看見；生成包前再確認敏感資訊。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-07",
+      "cycle": 6,
+      "title": "建立期間內逐日的照護安排",
+      "acceptance": "主人選日期及時間作有限安排，跨午夜保留日期；不改原有長期排程。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-08",
+      "cycle": 6,
+      "title": "把主人填的用藥指示放入安排",
+      "acceptance": "只複製明確輸入的藥名／份量／時段及來源日期，不推算劑量、補藥或療程。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-09",
+      "cycle": 6,
+      "title": "手動回報安排的結果",
+      "acceptance": "可填完成／略過／未知、實際時間及備註；這是主人記下的本機回報，不自動寫成正式給藥紀錄。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-10",
+      "cycle": 6,
+      "title": "核對尚未收到回報的安排",
+      "acceptance": "明確區分沒有本機回報與確認未做，不以沒有同步判斷漏給藥或失職。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-11",
+      "cycle": 6,
+      "title": "替交接異常補說明與照片",
+      "acceptance": "在指定安排補主人原文與附件，照片仍只屬於該毛孩與計畫。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-12",
+      "cycle": 6,
+      "title": "計畫改版時保留已交付版本",
+      "acceptance": "修改後列出安排差異，已回報項目不因重排或重複生成而消失。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-13",
+      "cycle": 6,
+      "title": "照護人版本的隱私預覽",
+      "acceptance": "分享前選聯絡人、晶片及注意事項，內容與主人原版分開，沒有公開網址預設。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-14",
+      "cycle": 6,
+      "title": "帶回本機回報檔先核對再採用",
+      "acceptance": "只更新這份計畫的安排回報，先預覽來源／差異；重複檔不重記，不寫成健康或給藥事實。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    },
+    {
+      "id": "CC6-15",
+      "cycle": 6,
+      "title": "返回後完成交接與封存",
+      "acceptance": "主人記剩餘用品、注意事項及結案時間；封存仍可讀原計畫與回報，不自動刪照護歷史。",
+      "canonical_tasks": [
+        "PD-07-02",
+        "PD-08-02",
+        "PD-13-05",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-20-05",
+        "PD-21-05"
+      ],
+      "status": "implemented_local_targeted_dual_engine_pass_full_regression_pending",
+      "evidence": "docs/CODEX_CC6_TEMPORARY_CARE_20261111.md"
+    }
+  ],
+  "round_acceptance": [
+    "Build all15 adopted capabilities before declaring verification stage.",
+    "Create synthetic Mochi/Biscuit plus same-name, memorial, USD/TWD pets through normal entry points; use valid, invalid, zero, false, cross-day and foreign-scope fixtures as applicable.",
+    "Operate every new/changed field and button through normal UI; verify saved source, reload, switching pets across all5tabs, then revise errors found.",
+    "Chromium and WebKit;20themes;320/390/430px;200%text;44px targets;390px light/dark screenshots of5tabs and changed sheets.",
+    "Generate actual user-tap files and compare their content/bytes; do not treat prepared links as saved files.",
+    "Freeze product/source identifiers, re-run related checks and consolidate full regression after integration; preserve initial failures and separate rerun results.",
+    "Read latest remote workboard before edits and after push; claim narrow source/generated ranges, preserve unrelated Claude work, use normal expected-SHA pushes.",
+    "Keep177canonical IDs and statuses unchanged; append evidence/supplement links only after actual delivery.",
+    "Report implemented versus merely planned, local versus cloud/device evidence; retain pending iPhone/realAuth/RLS checks."
+  ],
+  "planning_decision": "Root adopted the five proposed directions for continuation. They remain planned only; each cycle needs a narrow workboard claim, implementation and actual acceptance before delivery.",
+  "latest_continuation": {
+    "date": "2026-11-17",
+    "batch": "PD30-20261117",
+    "index": "docs/THIRTY_CYCLE_CONTINUATION_20261117.md",
+    "count_rule": "Existing100/CC1 not recounted; CC2-6 continue existing incomplete rounds; full release regression still pending."
+  }
+}

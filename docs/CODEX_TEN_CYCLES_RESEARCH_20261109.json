@@ -1,0 +1,893 @@
+{
+  "schema": "pawdays.ten-cycle-research.v1",
+  "research_date": "2026-11-09",
+  "timezone": "Etc/UTC",
+  "scope": "公開頁面研究與可驗收補充列；不修改程式、177 主項、完成狀態、雲端或工作板。",
+  "related_documents": [
+    "CODEX_MARKET_UX_20261109.md",
+    "MARKET_UX_EXECUTION_20261109.json",
+    "CLAUDE_COMPETITOR_COMMUNITY_20261109.md"
+  ],
+  "new_source_count": 10,
+  "prior_source_count": 19,
+  "canonical_task_count": 177,
+  "cycle_count": 10,
+  "supplemental_task_count": 16,
+  "methodology": {
+    "sampling": "探索性便利樣本，聚焦本輪八個新模組及兩個追蹤循環；不推論普遍程度或市場占比。",
+    "source_mix": {
+      "official_or_vendor": 5,
+      "technical_primary": 1,
+      "firsthand_community_threads": 4
+    },
+    "access": "2026-11-09 透過網頁讀取 connector 核對公開原文；未登入競品、下載競品、購買、加入群組或傳訊。",
+    "deduplication": "本輪 10 個新 URL 與前輪 19 個 URL 分開；同一 App 地區頁、同串多則回覆及轉載評論不當獨立樣本。",
+    "date_policy": "保留頁面顯示原日期；不把爬取日期、© 年或相對時間強轉發文日期；搜尋／頁面日期不一致已註明。",
+    "evidence_policy": "官方頁為廠商宣稱，公開貼文為個人自述，RFC 為技術規格；來源支撐需求方向，驗收細節由既有規格及工程判斷推導。",
+    "quotations": "無長篇引文；自寫摘要，不重製完整貼文。",
+    "coverage_limit": "本輪新社群來源為四個公開 Reddit 討論；Dcard／PTT 僅沿用前輪，未冒稱本輪有新內容；不宣稱涵蓋封閉社群、所有商店評論或全部競品。"
+  },
+  "corrections": [
+    {
+      "topic": "Pup to Date 平台現況",
+      "prior_reference": "S15，2024 年使用者發文",
+      "current_source": "N02",
+      "decision": "現行官方 FAQ 已列 iOS／Android；舊 Apple-only 回饋僅作當時使用者限制，不沿用為現況缺陷。"
+    },
+    {
+      "topic": "Claude 競品比較的樣本及驗證強度",
+      "prior_reference": "CLAUDE_COMPETITOR_COMMUNITY_20261109.md",
+      "current_source": null,
+      "decision": "不沿用「優於多數競品」、評論彙整站算多份樣本或未保留 URL 的功能斷言；功能存在不等於真機已通過，供 root 互審。"
+    },
+    {
+      "topic": "CSV、iCloud、完整備份",
+      "prior_reference": "MR-20261109-05／06／19",
+      "current_source": "N03",
+      "decision": "保留各自範圍及照片／錄音等原檔限制；匯出、提供者備份、恢復演練不可相互替代。"
+    }
+  ],
+  "sources": [
+    {
+      "id": "N01",
+      "title": "CoddyKit — Pet Medication & Pill Reminder",
+      "url": "https://www.coddykit.com/apps/pill-reminder",
+      "kind": "official_vendor_claim",
+      "role": "直接功能對照；不是前輪同名商店 App",
+      "displayed_date": "Last reviewed October 2026",
+      "observed": "官方頁說明依毛孩查看 Given／Skipped 歷史、真實給藥時間可修改、日分組與看診摘要；劑量由主人或獸醫輸入。照護者名單在單一裝置，不是跨手機即時同步。",
+      "limits": "未下載或登入；沒有驗證提醒送達、備份或防重的實際可靠性。採用可查歷史及時間分欄，不採自動劑量、未記錄即判定漏服或健康推論。",
+      "locator": "公開功能頁：history／caregiver roster／who this is not for；頁尾 review 日期",
+      "cycles": [
+        3,
+        4,
+        9
+      ],
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "N02",
+      "title": "Pup to Date — Frequently Asked Questions",
+      "url": "https://puptodate.com/faq/",
+      "kind": "official_support",
+      "role": "直接功能對照；更新舊跨平台資訊",
+      "displayed_date": "未標發布或更新日期；頁尾 ©2026 不是更新日期",
+      "observed": "FAQ 說明照護者用代碼共享狗狗資料，適用 iOS 與 Android；這與只適用 Apple 的訂閱 Family Sharing 不同。Settings 有 Export Data，但本頁未說明匯出格式。",
+      "limits": "官方說明未親測，不保證同步延遲、匯出附件或恢復能力。前輪 S15 的 2024 年 Apple-only 使用者描述不能當作 2026 年產品現況。",
+      "locator": "Can I share…／Family Sharing／Can I export my data?",
+      "cycles": [
+        4,
+        7,
+        10
+      ],
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "N03",
+      "title": "Pawlog — Support / KeiK LLC",
+      "url": "https://www.keik.co.jp/pawlog/support-en.html",
+      "kind": "official_support",
+      "role": "本機資料、出口與特定遷移流程對照",
+      "displayed_date": "未標發布或更新日期；頁尾 ©2026 不是更新日期",
+      "observed": "官方稱紀錄、備註與照片存在裝置，無自有雲端同步；iOS 備份可能包含資料。CSV 匯出與標準 iPhone 移機分別說明；另有指定舊版 Dog Tracker 的移入流程。照片上傳公開 gallery 需先選擇同意。",
+      "limits": "特定舊 App 遷移不是任意 CSV 可通用；CSV 副本不等於含照片的完整備份，iCloud 可能備入也不等於已還原驗收。未實測。",
+      "locator": "Where are my records stored?／change iPhones／older app／record photos",
+      "cycles": [
+        8,
+        9,
+        10
+      ],
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "N04",
+      "title": "PetWallet Pro — App Store Canada",
+      "url": "https://apps.apple.com/ca/app/petwallet-pro/id6782544382",
+      "kind": "app_store_vendor_description",
+      "role": "直接記帳功能對照；不是用戶評論樣本",
+      "displayed_date": "未取得明確發布或更新日期；©2026 不作版本日期",
+      "observed": "廠商說明列每寵、類別、週／月／年／全部支出統計及 CSV；明列單機離線、無自動匯入，也沒有收據照片、OCR 或 AI 掃描。",
+      "limits": "商店顯示評分不足；未把廠商欄位或隱私自述當 Apple 獨立驗證，也未將其他地區同一 App ID 重複計數。沒有證據要求本輪新增 OCR 或銀行整合。",
+      "locator": "Description (EN)／Features／Ratings & Reviews／App Privacy",
+      "cycles": [
+        6
+      ],
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "N05",
+      "title": "AppClose — How do I export pet-related information?",
+      "url": "https://support.appclose.com/hc/en-us/articles/23295042653211-How-do-I-export-pet-related-information",
+      "kind": "official_support",
+      "role": "共同照護平台的相鄰匯出工作流程；不是同等寵物日記競品",
+      "displayed_date": "September 20, 2024 15:42 Updated",
+      "observed": "教學可依日曆、日期區間、類別與請求狀態篩選報銷、支出、請求及備註。輸出前可繼續或取消；官方稱產生的連結僅本人可見，另行分享後才傳給別人。",
+      "limits": "未登入驗證權限或連結期限。只借鑑明確範圍、預覽與取消，不因競品有郵件連結就新增 PawDays 公開網址或放寬私密檔案。",
+      "locator": "Exporting reimbursements／expenses／requests／notes",
+      "cycles": [
+        6,
+        9
+      ],
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "N06",
+      "title": "RFC 5545 — Internet Calendaring and Scheduling Core Object Specification",
+      "url": "https://www.rfc-editor.org/rfc/rfc5545",
+      "resolved_url": "https://www.rfc-editor.org/info/rfc5545/",
+      "kind": "technical_primary_standard",
+      "role": "ICS 解析技術根據；不是市場需求樣本",
+      "displayed_date": "September 2009",
+      "observed": "標準區分 DATE、floating／UTC／TZID 的日期時間；文字行折疊以 octet 計，讀取先展開折行。UID 為元件身分，SEQUENCE 表示修訂；重複事件亦有實例身分與規則。",
+      "limits": "本機檢查器不自動套用或展開未知規則、不抓取 URL／ATTACH 是本輪設計邊界，並非 RFC 禁止一切匯入。語法解析通過不等於 iPhone 系統已匯入或通知送達。",
+      "locator": "§3.1；§3.2.19；§3.3.4–5；§3.8.4.4／7；§3.8.5.3；§3.8.7.4",
+      "cycles": [
+        7
+      ],
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "N07",
+      "title": "r/dogs — Symptom tracking app?",
+      "url": "https://www.reddit.com/r/dogs/comments/12cp64y/symptom_tracking_app/",
+      "kind": "firsthand_public_request",
+      "role": "一位飼主的歷史需求；不採醫療建議留言",
+      "displayed_date": "公開頁顯示 4y ago；不硬換成發文日期",
+      "observed": "作者在既有獸醫照護下用試算表記錄，覺得手機使用不便，希望自訂收集欄位、每日兩次填寫提醒與資料匯出。",
+      "limits": "只是一位飼主自述，不證明現行競品普遍缺少功能，也不支持 App 調藥、計算劑量或診斷。本文未採留言中的藥物建議。",
+      "locator": "原作者主文；不含推薦文或醫療處置回覆",
+      "cycles": [
+        1,
+        2,
+        3
+      ],
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "N08",
+      "title": "r/puppy101 — Puppy Tracking / Improving",
+      "url": "https://www.reddit.com/r/puppy101/comments/1wkx26j/puppy_tracking_improving/",
+      "kind": "firsthand_public_request_and_counterevidence",
+      "role": "原作者需求及同串相反體驗；整串只算一來源",
+      "displayed_date": "頁面顯示 1mo ago；搜尋摘要曾列 2026-09-19，未獨立核對，不採為精確發文日",
+      "observed": "原作者希望記食物、如廁、午睡與戶外時間。留言有人用自訂活動記訓練，有人偏好簡單筆記、認為資訊較易取得。",
+      "limits": "同串不是多個獨立調查；不把推薦、票數或作者焦慮當作普遍需求，也不把作息回覆變成個別醫療／訓練建議。保留「減少操作負擔」的反向證據。",
+      "locator": "主文；自訂活動回覆；plain note／notes app 回覆",
+      "cycles": [
+        1,
+        2,
+        5
+      ],
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "N09",
+      "title": "r/neakasa — App/Data question",
+      "url": "https://www.reddit.com/r/neakasa/comments/1r04bx7/appdata_question/",
+      "kind": "firsthand_public_request",
+      "role": "智慧貓砂盆使用者的相鄰資料工作流程",
+      "displayed_date": "主文未取得日期；留言顯示 3d ago，擷取資料另標 crawled 8 months ago；不據此推定時間",
+      "observed": "兩隻幼貓的飼主希望拿到原資料、看跨期間趨勢，避免手動抄資料。留言提到日／週圖表，但自己沒有找到匯出入口。",
+      "limits": "沒有找到不等於產品確認沒有匯出；不是硬體效能評測，不據此新增硬體連線、推算健康或預測如廁／看診時機。頁面相對時間可能陳舊。",
+      "locator": "原作者問題與第一則資料入口回覆；不含推薦貼文區",
+      "cycles": [
+        2,
+        5,
+        10
+      ],
+      "accessed_on": "2026-11-09"
+    },
+    {
+      "id": "N10",
+      "title": "r/cats — Do you save for your cats?",
+      "url": "https://www.reddit.com/r/cats/comments/1skcql9/do_you_save_for_your_cats/",
+      "kind": "firsthand_public_request",
+      "role": "一位飼主的預備金需求；不是財務調查",
+      "displayed_date": "頁面顯示 4mo ago；搜尋摘要曾列 2026-04-13，未獨立核對，不採為精確發文日",
+      "observed": "作者遭遇非預期獸醫支出後詢問儲蓄與記錄方法；有留言用獨立預備金或可見的儲蓄目標。",
+      "limits": "不把個人金額當建議預算，不推論保險好壞或存款頻率，也不代表必須串接銀行。基金簿上的記錄餘額須與真實銀行存款分清。",
+      "locator": "原作者主文與預備金／目標回覆；同串只算一來源",
+      "cycles": [
+        6
+      ],
+      "accessed_on": "2026-11-09"
+    }
+  ],
+  "cycles": [
+    {
+      "cycle": 1,
+      "module": "Tracking record explorer",
+      "sources": [
+        "N07",
+        "N08"
+      ],
+      "canonical_ids": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-10-06",
+        "PD-10-07"
+      ],
+      "result": "先找到原紀錄、毛孩、歷史欄位版本與日期；保留原值及原單位。"
+    },
+    {
+      "cycle": 2,
+      "module": "Tracking period insights",
+      "sources": [
+        "N07",
+        "N08",
+        "N09"
+      ],
+      "canonical_ids": [
+        "PD-12-04",
+        "PD-16-06",
+        "PD-23-06"
+      ],
+      "result": "可核對的期間統計與原資料出口；沒有紀錄不冒充 0。"
+    },
+    {
+      "cycle": 3,
+      "module": "Dose-history explorer",
+      "sources": [
+        "N01",
+        "N07"
+      ],
+      "canonical_ids": [
+        "PD-08-02",
+        "PD-08-05",
+        "PD-08-06",
+        "PD-16-01"
+      ],
+      "result": "依實際原紀錄呈現 Given／Skipped／Unconfirmed 與預定、實際時間。"
+    },
+    {
+      "cycle": 4,
+      "module": "Care completion receipts",
+      "sources": [
+        "N01",
+        "N02"
+      ],
+      "canonical_ids": [
+        "PD-07-05",
+        "PD-07-09",
+        "PD-10-05",
+        "PD-20-03"
+      ],
+      "result": "可追查哪筆完成／撤銷及來源；單機記錄不冒充多人同步成功。"
+    },
+    {
+      "cycle": 5,
+      "module": "Activity insights",
+      "sources": [
+        "N08",
+        "N09"
+      ],
+      "canonical_ids": [
+        "PD-10-04",
+        "PD-10-06",
+        "PD-12-03",
+        "PD-23-06"
+      ],
+      "result": "散步／休息／自訂活動的原始時長、未知值與期間對照；不加健康評分。"
+    },
+    {
+      "cycle": 6,
+      "module": "Fund ledger and reconciliation",
+      "sources": [
+        "N04",
+        "N05",
+        "N10"
+      ],
+      "canonical_ids": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-04",
+        "PD-15-05",
+        "PD-15-06"
+      ],
+      "result": "按毛孩、幣別、類別核對入出與餘額；輸出範圍清楚。"
+    },
+    {
+      "cycle": 7,
+      "module": "Local ICS inspector",
+      "sources": [
+        "N06",
+        "N02"
+      ],
+      "canonical_ids": [
+        "PD-07-09",
+        "PD-08-08",
+        "PD-10-05",
+        "PD-16-06"
+      ],
+      "result": "本機解析檔案、辨識時間語義與修訂候選；沒有匯入或系統通知宣稱。"
+    },
+    {
+      "cycle": 8,
+      "module": "CSV mapping dry run",
+      "sources": [
+        "N03"
+      ],
+      "canonical_ids": [
+        "PD-16-06",
+        "PD-20-05",
+        "PD-20-06",
+        "PD-20-08",
+        "PD-23-02"
+      ],
+      "result": "明定支援格式與欄位，錯列可修，乾跑不寫資料。"
+    },
+    {
+      "cycle": 9,
+      "module": "Private profile handoff composer",
+      "sources": [
+        "N01",
+        "N03",
+        "N05"
+      ],
+      "canonical_ids": [
+        "PD-16-01",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-17-03"
+      ],
+      "result": "交接資料逐欄選入、預覽與輸出一致；敏感聯絡及晶片資料預設排除。"
+    },
+    {
+      "cycle": 10,
+      "module": "Backup coverage and footprint audit",
+      "sources": [
+        "N02",
+        "N03",
+        "N09"
+      ],
+      "canonical_ids": [
+        "PD-17-05",
+        "PD-20-04",
+        "PD-20-05",
+        "PD-20-08",
+        "PD-20-10"
+      ],
+      "result": "列明各格式是否含原始附件與錄音；實際可讀位元組與估計分開。"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TR-20261109-01",
+      "title": "搜尋原紀錄與歷史欄位定義",
+      "priority": "P1",
+      "cycles": [
+        1
+      ],
+      "sources": [
+        "N07",
+        "N08"
+      ],
+      "canonical_ids": [
+        "PD-12-03",
+        "PD-12-04",
+        "PD-10-07"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "毛孩、日期、類型與搜尋可組合；清除篩選後回到完整但仍屬當前毛孩的原紀錄。",
+        "欄位改名、改型別或改單位後，歷史值顯示當時定義；明確 0、false 與空白分開。",
+        "可開原始紀錄核對；匯出原文、單位、時間偏移與定義版本，不用摘要改寫原文。"
+      ],
+      "boundary": "沿用 canonical IndexedDB 原資料，不建第二份可寫歷史。"
+    },
+    {
+      "id": "TR-20261109-02",
+      "title": "期間對照與缺漏揭示",
+      "priority": "P1",
+      "cycles": [
+        2
+      ],
+      "sources": [
+        "N07",
+        "N08",
+        "N09"
+      ],
+      "canonical_ids": [
+        "PD-12-04",
+        "PD-16-02",
+        "PD-16-06",
+        "PD-23-06"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "日／週／月與等長前期間核對；顯示真正有資料的筆數、日期及分母。",
+        "數字只在相同欄位版本及單位聚合；布林、文字、時間各自呈現，不混成平均健康分。",
+        "無紀錄、未知、明確 0 分別測試；空白期不能顯示成達成、失敗或自動漏藥。"
+      ],
+      "boundary": "描述觀察資料，不診斷、不推算治療或預測個體健康。"
+    },
+    {
+      "id": "TR-20261109-03",
+      "title": "實際給藥、略過與未確認分欄",
+      "priority": "P0",
+      "cycles": [
+        3
+      ],
+      "sources": [
+        "N01",
+        "N07"
+      ],
+      "canonical_ids": [
+        "PD-08-02",
+        "PD-08-05",
+        "PD-16-01",
+        "PD-23-06"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "預定時間與實際給藥時間各有標籤；補登、略過、未知、缺實際時間與修正均可核對。",
+        "Given／Skipped／Unconfirmed 由原紀錄判定；沒有同步或沒有記錄不能推論尚未給藥。",
+        "同藥不同時段、不同毛孩、跨午夜與時區偏移逐筆測；匯出與畫面同一範圍。"
+      ],
+      "boundary": "不自行計算劑量、應補藥時間、遵從分數或醫囑。"
+    },
+    {
+      "id": "TR-20261109-04",
+      "title": "完成憑據與撤銷身分防護",
+      "priority": "P0",
+      "cycles": [
+        3,
+        4
+      ],
+      "sources": [
+        "N01",
+        "N02"
+      ],
+      "canonical_ids": [
+        "PD-07-05",
+        "PD-08-06",
+        "PD-20-03",
+        "PD-23-05"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "憑據包含原資料 ID、毛孩、完成／撤銷狀態及可證實的原時間；無記錄者資料就標示未提供。",
+        "連點、過期視窗、切換毛孩、原紀錄已刪或被改後，不可對另一筆紀錄套用舊撤銷或生成假成功。",
+        "本機讀取成功與雲端同步結果分別呈現；真雙帳號同時操作另驗，不能由本機 fixture 代替。"
+      ],
+      "boundary": "本輪來源只支持可查歷史與共享概念，不是原子交易實測證據。"
+    },
+    {
+      "id": "TR-20261109-05",
+      "title": "活動與休息時間不偷補零",
+      "priority": "P1",
+      "cycles": [
+        5
+      ],
+      "sources": [
+        "N08",
+        "N09"
+      ],
+      "canonical_ids": [
+        "PD-10-04",
+        "PD-10-06",
+        "PD-12-03",
+        "PD-23-06"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "跨午夜、暫停、未結束、只填時長與未填時長逐筆核對；經過牆鐘時間與有效活動時長不混用。",
+        "依原始日期／偏移篩選；未記錄時長標示 Unknown，不算成 0-minute activity。",
+        "基本列表可直接找到一筆紀錄；統計可收合，不以新增圖表增加必填或阻礙快速記錄。"
+      ],
+      "boundary": "午睡／活動是可選記錄，不依寵物品種建立自動作息或健康建議。"
+    },
+    {
+      "id": "TR-20261109-06",
+      "title": "基金簿逐幣別核帳",
+      "priority": "P0",
+      "cycles": [
+        6
+      ],
+      "sources": [
+        "N04",
+        "N10"
+      ],
+      "canonical_ids": [
+        "PD-15-02",
+        "PD-15-03",
+        "PD-15-04",
+        "PD-15-05",
+        "PD-15-06"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "依幣別分開以最小貨幣單位核算 opening + deposits − expenses = closing；不得直接加總 TWD、USD、JPY。",
+        "逐筆排序、日期／類別／毛孩篩選後，總額、筆數、CSV 與畫面一致；負數、退款與無類別要有明定規則。",
+        "基金記錄餘額與儲蓄目標顯示為使用者帳簿，不宣稱為已同步銀行餘額或已扣款。"
+      ],
+      "boundary": "不做銀行、保險、OCR、自動收據匯入或支付串接。"
+    },
+    {
+      "id": "TR-20261109-07",
+      "title": "匯出範圍及敏感欄位對照",
+      "priority": "P0",
+      "cycles": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        9
+      ],
+      "sources": [
+        "N02",
+        "N04",
+        "N05"
+      ],
+      "canonical_ids": [
+        "PD-16-03",
+        "PD-16-06",
+        "PD-17-03",
+        "PD-22-08"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "下載前顯示毛孩、期間、欄位及筆數；取消不建立輸出、不覆寫資料。",
+        "備註／記錄者等開關同時作用於預覽、CSV、JSON、HTML；隱藏內容不能從摘要或附件名漏出。",
+        "換毛孩／帳號／期間／開關後撤銷舊下載連結，避免分享上一份資料；資料出口不能被未完成付款擋住。"
+      ],
+      "boundary": "匯出資料與可還原完整備份分開描述。"
+    },
+    {
+      "id": "TR-20261109-08",
+      "title": "ICS 原時間與檔案語法檢查",
+      "priority": "P0",
+      "cycles": [
+        7
+      ],
+      "sources": [
+        "N06"
+      ],
+      "canonical_ids": [
+        "PD-07-09",
+        "PD-08-08",
+        "PD-16-06",
+        "PD-23-06"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "先按 CRLF＋空白／tab 展開折行；多位元 UTF-8 的折行規則用位元組測，不把 75 個字元當 75 octets。",
+        "DATE、floating、UTC Z、TZID 分類保留原值；無法解析的時區或日期給出原行與修正提示，不套用本機時區猜測。",
+        "UID、SEQUENCE、RECURRENCE-ID 顯示修訂／實例候選；同標題同日不能自動合併成一件。"
+      ],
+      "boundary": "依 RFC §§3.1、3.3、3.8 解讀；檢查器不寫入系統日曆。"
+    },
+    {
+      "id": "TR-20261109-09",
+      "title": "ICS 重複、提醒與外部連結範圍",
+      "priority": "P0",
+      "cycles": [
+        7
+      ],
+      "sources": [
+        "N06"
+      ],
+      "canonical_ids": [
+        "PD-07-09",
+        "PD-08-08",
+        "PD-10-05",
+        "PD-17-03"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "未知 RRULE／VTIMEZONE 明列 Unsupported 或 Needs review，不任意展開無限事件或補造日期。",
+        "URL／ATTACH／VALARM 僅列為資料，不連線抓取、不執行；備註、地點與提醒內容用顯式選入的輸出策略。",
+        "介面英文寫 Inspect／Preview；未實際匯入不顯示 Imported 或 Notifications enabled。"
+      ],
+      "boundary": "不以本機解析通過宣稱 iPhone 系統匯入、事件已取消或背景通知送達。"
+    },
+    {
+      "id": "TR-20261109-10",
+      "title": "CSV 欄位映射與乾跑",
+      "priority": "P1",
+      "cycles": [
+        8
+      ],
+      "sources": [
+        "N03"
+      ],
+      "canonical_ids": [
+        "PD-16-06",
+        "PD-20-05",
+        "PD-20-06",
+        "PD-20-08",
+        "PD-23-02"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "先顯示支援格式、必填欄、日期／時區／單位／幣別與映射；未選時不得自行猜測後寫入。",
+        "UTF-8 BOM、引號內換行、逗號、重複欄名、前導零 ID、0、false、空值與超限檔案各有案例。",
+        "Accepted／Rejected／Duplicate candidates 筆數及原列號能相加核對；乾跑前後 IndexedDB 與正式雲端均無寫入。",
+        "有公式前綴或 HTML 的文字保持資料，預覽不執行；後續輸出另採明定的試算表安全策略。"
+      ],
+      "boundary": "特定來源未提供 schema 或實際樣本前，不宣稱支援 11pets／Pawlog 全量搬家。"
+    },
+    {
+      "id": "TR-20261109-11",
+      "title": "交接卡敏感欄位逐項選入",
+      "priority": "P0",
+      "cycles": [
+        9
+      ],
+      "sources": [
+        "N01",
+        "N03",
+        "N05"
+      ],
+      "canonical_ids": [
+        "PD-16-01",
+        "PD-16-03",
+        "PD-16-05",
+        "PD-16-06",
+        "PD-17-03"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "主人聯絡方式、晶片號、保險資料及自由備註預設不選；開關可讀且每欄有預覽。",
+        "預覽、複製文字與下載 HTML／JSON 範圍完全一致，含毛孩名字及資料時間；特殊字元不變成執行碼。",
+        "切換毛孩、來源變更、取消或關閉時，清除先前已產生的敏感連結與內容；空白欄位不拿其他毛孩補值。"
+      ],
+      "boundary": "保持本機私密組裝，不產生可公開存取的網址或自動傳送。"
+    },
+    {
+      "id": "TR-20261109-12",
+      "title": "備份覆蓋矩陣與實際附件位元組",
+      "priority": "P0",
+      "cycles": [
+        10
+      ],
+      "sources": [
+        "N02",
+        "N03",
+        "N09"
+      ],
+      "canonical_ids": [
+        "PD-17-05",
+        "PD-20-04",
+        "PD-20-05",
+        "PD-20-10"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "逐類列 CSV／JSON／ZIP 是欄位、metadata、原始照片／PDF／錄音或不包含；錄音排除必須直接說明。",
+        "已知 size、估算 size、實際 Blob 可讀 bytes、讀取錯誤分開；讀取失敗不能以 0 bytes 或已備份綠勾取代。",
+        "稽核只讀 canonical IndexedDB 與原 Blob；不從缺 metadata 推論原檔消失，也不重寫鏡像或觸發修復。"
+      ],
+      "boundary": "覆蓋／大小檢查不證明還原成功、正式雲端存在或每日備份已執行。"
+    },
+    {
+      "id": "TR-20261109-13",
+      "title": "歷史備份與附件還原演練契約",
+      "priority": "P0",
+      "cycles": [
+        8,
+        10
+      ],
+      "sources": [
+        "N03"
+      ],
+      "canonical_ids": [
+        "PD-17-05",
+        "PD-20-05",
+        "PD-20-06",
+        "PD-20-08",
+        "PD-20-10",
+        "PD-23-02"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "明列受支援版本及缺失欄位處理；失敗保留來源檔及原資料，不能留下半完成狀態。",
+        "在隔離空白本機做可還原格式的逐欄、關聯、筆數、附件 bytes 比對；CSV metadata-only 不納入含原檔成功數。",
+        "真實手機移機、正式雲端還原、Supabase 每日備份另附獨立證據，不用 vendor claim 或單純設定旗標代替。"
+      ],
+      "boundary": "研究代理未執行還原或雲端變更；正式操作由 root 依既有授權處理。"
+    },
+    {
+      "id": "TR-20261109-14",
+      "title": "英文欄位、按鈕與空狀態一致",
+      "priority": "P0",
+      "cycles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "sources": [
+        "N07",
+        "N08"
+      ],
+      "canonical_ids": [
+        "PD-12-05",
+        "PD-12-06",
+        "PD-22-01",
+        "PD-22-02",
+        "PD-22-03",
+        "PD-22-05"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "明選 English 時巡檢標題、label、placeholder、選項、錯誤、確認、空狀態、匯出與可及性名稱；使用者原文不算翻譯失敗。",
+        "實際輸入每個可編輯欄位並操作每個可執行按鈕；唯讀、隱藏、被重繪移除或因環境無法執行者逐項說明。",
+        "320／390／430px、大字、鍵盤與 20 組主題核對焦點、44px 觸控範圍、對比及可捲到主要操作；狀態有文字，不只顏色。"
+      ],
+      "boundary": "簡單筆記的反向體驗支持少步驟，但 20 主題／雙引擎門檻來自使用者要求，不是研究推出的市場數字。"
+    },
+    {
+      "id": "TR-20261109-15",
+      "title": "同份偽資料的雙引擎與 CI 證據",
+      "priority": "P0",
+      "cycles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "sources": [
+        "N02",
+        "N08"
+      ],
+      "canonical_ids": [
+        "PD-20-08",
+        "PD-23-03",
+        "PD-23-04",
+        "PD-23-06",
+        "PD-23-07"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "同份合成毛孩及日期邊界在 Chromium／WebKit 跑過新模組，保留首敗、修正與最後完整結果。",
+        "逐項記錄欄位／按鈕真操作與 20 主題；重複掃描、斷言或控制操作次數不得當不同新功能數。",
+        "將 Claude 11 項既有專屬案例掛入總 runner／CI；對應同一受測 commit，提供 CI run URL、兩引擎結果，未執行者維持待驗。"
+      ],
+      "boundary": "WebKit 模擬不是 iPhone Safari 硬體驗收；本研究文件不宣布任何程式或 CI 已通過。"
+    },
+    {
+      "id": "TR-20261109-16",
+      "title": "真實協作、設定與裝置驗收分帳",
+      "priority": "P0",
+      "cycles": [
+        3,
+        4,
+        7,
+        9,
+        10
+      ],
+      "sources": [
+        "N01",
+        "N02",
+        "N03",
+        "N05"
+      ],
+      "canonical_ids": [
+        "PD-08-06",
+        "PD-17-03",
+        "PD-20-03",
+        "PD-20-07",
+        "PD-20-10",
+        "PD-23-04",
+        "PD-23-05"
+      ],
+      "status": "研究建議／待逐項對照實作及驗收",
+      "acceptance_criteria": [
+        "真雙帳號核對 owner／member／未授權狀態與帳號切換後快取、舊 URL、撤權效果；本機 mock 只作前置。",
+        "正式 PDF 私密上傳讀回、真 Google 綁定、iPhone Safari 開檔／背景推播及每日備份各有獨立執行日期與證據。",
+        "已授權的外洩密碼防護與手動帳號綁定，由 root 完成設定並讀回；設定成功與真 OAuth／密碼流程驗證分開。"
+      ],
+      "boundary": "官方宣稱、測試旗標與 UI 可點擊都不足以代替真實流程；研究代理不改設定、不登入真帳號、不代傳訊息。"
+    }
+  ],
+  "deferred_validation": [
+    {
+      "id": "REAL-PDF",
+      "test": "正式雲端上傳 PDF，iPhone Safari 實際開啟",
+      "acceptance": [
+        "授權的隔離合成檔上傳後重新下載核對 bytes、MIME、毛孩與資料列。",
+        "iPhone Safari 真機可開；未授權帳號／過期連結不能讀取；失敗可重試且保留欄位。"
+      ],
+      "status": "研究未執行；交 root／真機驗收"
+    },
+    {
+      "id": "REAL-GOOGLE",
+      "test": "Google 登入與手動帳號綁定真流程",
+      "acceptance": [
+        "本人操作 Google OAuth、callback、已登入帳號綁定與再登入；記錄成功或明確錯誤。",
+        "驗證同 email 不會憑 UI 比對自動合併帳號；已授權設定讀回另列，不與 OAuth 通過混計。"
+      ],
+      "status": "使用者已授權所指設定；root 執行與紀錄"
+    },
+    {
+      "id": "REAL-PUSH",
+      "test": "iPhone 背景推播送達",
+      "acceptance": [
+        "記錄 iOS、Safari／PWA、權限、訂閱及排程；前景、背景／鎖屏、網路中斷恢復及安靜時段實測。",
+        "發送端成功與裝置實際收到分開；拒權或未收不顯示已送達，不承諾健康關鍵提醒必達。"
+      ],
+      "status": "研究未執行；需要真裝置"
+    },
+    {
+      "id": "REAL-ISOLATION",
+      "test": "兩個真實帳號資料隔離與家庭權限",
+      "acceptance": [
+        "兩個授權帳號以合成資料測 RLS／檔案、非成員不可見、授權可見及撤權。",
+        "切換帳號、快取、下載舊 URL、離線隊列與正在開的交接預覽都不得串戶。"
+      ],
+      "status": "研究未執行；root 依既有授權安排"
+    },
+    {
+      "id": "REAL-DAILY-BACKUP",
+      "test": "Supabase 每日備份與還原證據",
+      "acceptance": [
+        "由提供者實際備份 metadata 核對最近成功時間、保留範圍與失敗狀態；資料庫與 Storage 原始檔覆蓋分開。",
+        "設定已開啟不等於曾備份；最近備份存在不等於可恢復，還原須在授權隔離目標逐欄與 bytes 演練。"
+      ],
+      "status": "研究未查帳戶或更改雲端；root 負責"
+    },
+    {
+      "id": "CI-CLAUDE-11",
+      "test": "Claude 11 項專屬案例接入 CI 與 WebKit",
+      "acceptance": [
+        "保留原測試斷言及總 runner 入口；Chromium、WebKit 同 commit 執行。",
+        "記錄完整 CI run 與首敗／修正；本機 Chromium 單獨通過不能冒稱 Safari／CI 通過。"
+      ],
+      "status": "研究未執行；root 測試線負責"
+    },
+    {
+      "id": "AUTH-SETTINGS",
+      "test": "外洩密碼防護與手動帳號綁定",
+      "acceptance": [
+        "使用者已明確同意這兩項，root 負責精準變更、讀回結果並遮蔽秘密。",
+        "將提供者設定／方案限制與可重現的實際登入、弱密碼或 OAuth 流程分別記錄。"
+      ],
+      "status": "授權已取得；研究代理不變更"
+    },
+    {
+      "id": "REAL-MIC",
+      "test": "iPhone 真麥克風與錄音檔讀回",
+      "acceptance": [
+        "Safari／PWA 真機以明確授權錄一段測試聲音，驗拒權、換輸入、背景／中斷、停止與重播。",
+        "錄音設定／合成音源與實際麥克風捕獲、可聽播放、原始檔持久化分開記錄；備份是否含錄音另核對。"
+      ],
+      "status": "研究未執行；不以瀏覽器合成音源代替硬體"
+    }
+  ],
+  "implementation_status": "本文件的 16 列為研究建議，非 16 個已開發新功能；不證明 10 輪／100 項、全功能、雙引擎、20 主題、CI、真機或正式雲端驗收完成。根代理另維護開發與測試證據。"
+}

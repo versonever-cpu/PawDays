@@ -1,0 +1,8 @@
+{
+  "schema": "pawdays-ten-cycle-evidence-v1",
+  "status": "targeted tests in progress; final frozen run pending",
+  "cycle_count": 10,
+  "feature_count": 100,
+  "full_suite": null,
+  "physical_and_production_acceptance": "not verified; see CODEX_AUTH_ACCEPTANCE_20261109.md"
+}

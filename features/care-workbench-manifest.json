@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "sources": [
+    "features/care-workbench.js",
+    "features/care-workbench-medication.js",
+    "features/care-workbench-care.js",
+    "features/care-workbench-fund.js",
+    "features/care-workbench-quality.js",
+    "features/care-workbench-inspector.js",
+    "features/care-workbench-tracking.js",
+    "features/care-workbench-statistics.js",
+    "features/care-workbench-doses.js",
+    "features/care-workbench-receipts.js",
+    "features/care-workbench-activity.js",
+    "features/care-workbench-ledger.js",
+    "features/care-workbench-calendarfile.js",
+    "features/care-workbench-mapping.js",
+    "features/care-workbench-profilepack.js",
+    "features/care-workbench-coverage.js"
+  ]
+}

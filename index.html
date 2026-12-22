@@ -1,12 +1,13 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f4ed"><meta name="description" content="PawDays 毛孩日子：貓狗生活、健康、基金與散步管理。">
-  <title>PawDays｜毛孩日子 V2.2</title>
+  <meta name="theme-color" content="#f7f4ed"><meta name="description" content="PawDays 毛孩日子：貓狗生活、健康、用藥提醒與活動紀錄。">
+  <title>PawDays｜毛孩日子 V2.6.2 開發版</title>
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="PawDays">
 </head>
@@ -15,28 +16,29 @@
   <aside class="desktop-pane">
     <span class="eyebrow">PAWDAYS · PRODUCT LAB</span>
     <h1>有你在的<br>每一天，<br>都是好日子。</h1>
-    <p>日常回憶、健康紀錄、用藥備忘、醫療基金與散步打卡，陪毛孩好好生活。</p>
-    <div class="feature-tags"><span>🐾 多寵生活</span><span>📖 私人日記</span><span>🩺 健康檔案</span><span>🌿 散步紀錄</span></div>
-    <div class="sidebar-alert">V2.2 技術測試版 · 可選擇本機試用，或自行設定 Supabase 帳號資料同步。這不是醫療建議或正式上架產品。</div>
+    <p>日常回憶、健康紀錄、用藥提醒、醫療基金與活動紀錄，陪毛孩好好生活。</p>
+    <div class="feature-tags"><span>🐾 多寵生活</span><span>📖 私人日記</span><span>🩺 健康檔案</span><span>🌿 活動紀錄</span></div>
+    <div class="sidebar-alert">V2.6.2 開發版 技術測試版 · 可選擇本機試用，或自行設定 Supabase 帳號資料同步。這不是醫療建議或正式上架產品。</div>
   </aside>
   <main class="phone" aria-label="PawDays 手機 App 原型">
-    <header class="topbar"><div class="identity"><span class="logo">✿</span><div><strong>PawDays</strong><small>毛孩日子 · V2.2</small></div></div><button id="account-btn" data-action="account" class="account-ctl" type="button">本機試用</button></header>
+    <header class="topbar"><div class="identity"><span class="logo">✿</span><div><strong>PawDays</strong><small>毛孩日子 · V2.6.2 開發版</small></div></div><button id="account-btn" data-action="account" class="account-ctl" type="button">本機試用</button></header>
     <div id="mode-banner" class="mode-banner" role="status">📱 本機試用模式｜文字儲存在目前瀏覽器，尚未雲端備份</div>
+    <div id="connection-banner" class="connection-banner" role="status" hidden></div>
     <div class="body-area" id="screen" aria-live="polite"></div>
     <nav class="tabbar" aria-label="主要功能">
-      <button data-tab="home" class="selected"><span>⌂</span><small>首頁</small></button>
-      <button data-tab="diary"><span>▤</span><small>日記</small></button>
-      <button data-tab="health"><span>♡</span><small>健康</small></button>
-      <button data-tab="fund"><span>◈</span><small>基金</small></button>
-      <button data-tab="walk"><span>♧</span><small>散步</small></button>
-      <button data-tab="gallery"><span>▧</span><small>相簿</small></button>
+      <button type="button" data-tab="home" class="selected"><span aria-hidden="true">⌂</span><small>首頁</small></button>
+      <button type="button" data-tab="diary"><span aria-hidden="true">▤</span><small>回憶</small></button>
+      <button type="button" data-tab="health"><span aria-hidden="true">♡</span><small>健康</small></button>
+      <button type="button" data-tab="walk"><span aria-hidden="true">♧</span><small>活動</small></button>
+      <button type="button" data-tab="fund"><span aria-hidden="true">◈</span><small>基金</small></button>
     </nav>
   </main>
 </div>
-<div id="overlay" role="presentation"></div>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="overlay" role="none"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="backup.js"></script>
 <script src="config.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
+
