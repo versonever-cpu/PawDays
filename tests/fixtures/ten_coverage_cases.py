@@ -87,7 +87,7 @@ def run_ten_coverage_cases(pw,root):
         p.evaluate("async()=>{await __coveragePut('pawdays-v2-photos','images',[['cov-p-missing',{version:1,mime_type:'image/png',bytes:new Uint8Array(6)}]]);await __coveragePut(DOC_DB,'files',[['cov-d-missing',{type:'application/pdf',bytes:new Uint8Array(4)}]])}")
         scan();report=build();assert report['checked_pet_binary_bytes']==29 and report['binary_limit_state']=='checked_pet_within_limit' and 'not a restorable backup' in report['notice']
         # Identity switch disposes the complete panel before any further download.
-        action('launcher').click();expect(p.locator('[data-wb-tool=coverage]')).to_be_visible()
+        action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()");expect(p.locator('[data-wb-tool=coverage]')).to_be_visible()
         p.locator('[data-wb-tool=coverage]').click();action('scan-coverage').click();expect(p.locator('[data-coverage-loaded]')).to_contain_text('Read 5 components')
         p.evaluate("meta.currentPet='wb-b';render()")
         expect(p.locator('[data-care-workbench]')).to_have_count(0)

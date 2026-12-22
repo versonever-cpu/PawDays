@@ -144,7 +144,7 @@ def run_tracking_review_cases(pw,root):
         action('reset').click();expect(p.locator('[data-tracking-source]')).to_have_text('Not loaded.')
         p.evaluate("meta.state.diary_entries[0].note='Changed a second time'")
         action('build').click();expect(p.locator('[data-wb-error]')).to_contain_text('Source records changed')
-        action('launcher').click();expect(p.locator('[data-wb-tool=tracking]')).to_be_visible()
+        action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()");expect(p.locator('[data-wb-tool=tracking]')).to_be_visible()
         p.locator('[data-wb-tool=tracking]').click()
         # A delayed canonical read cannot reopen the previous pet's view.
         p.evaluate("()=>{window.__trackingRead=customStoredState;customStoredState=async(...args)=>{await new Promise(resolve=>window.__trackingRelease=resolve);return __trackingRead(...args)}}")

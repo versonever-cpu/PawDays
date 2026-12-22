@@ -66,7 +66,7 @@ def run_tracking_statistics_cases(pw,root):
         mixed=next(r for r in report['tables']['numeric']['rows'] if r['tracker']=='Format changed');assert mixed['entries']==1 and mixed['sum']==0.4
         flag=next(r for r in report['tables']['boolean']['rows'] if r['tracker']=='Format changed');assert flag['entries']==1 and flag['no']==1 and flag['definition_version']==2
         assert p.evaluate('customStoredRaw().then(x=>x===__statsExtendedRaw)')
-        action('launcher').click();expect(p.locator('[data-wb-tool=statistics]')).to_be_visible()
+        action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()");expect(p.locator('[data-wb-tool=statistics]')).to_be_visible()
         assert not errors,errors
         tracking_evidence(p,root,2,['archived','tracker','from','to','bucket','time-basis','time-width','csv-table','previous','text-values','pet-name'],['load-tracking','build','reset','launcher','range7','range30','range90'])
         print('PASS cycle 2 statistics: ten capabilities, exact decimal/zero/false and precision limits, equal prior windows, original date/time/units, opt-in text, all nine real CSV tables/JSON, version changes, 20 themes and unchanged data',flush=True)

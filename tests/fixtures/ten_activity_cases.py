@@ -69,7 +69,7 @@ def run_activity_cases(pw,root):
         action('reset').click();box('from').fill('2026-11-03');box('to').fill('2026-11-09');report=build()
         assert report['summary']['known_durations']==1 and report['summary']['unknown_durations']==1 and report['summary']['seconds']==1.001
         assert next(r for r in report['tables']['detail'] if r['started_at']=='2026-11-04T00:00:00.000Z')['duration_seconds'] is None
-        action('launcher').click();expect(p.locator('[data-wb-tool=activity]')).to_be_visible()
+        action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()");expect(p.locator('[data-wb-tool=activity]')).to_be_visible()
         assert not errors,errors
         tracking_evidence(p,root,5,['from','to','basis','kind','minimum','maximum','unit','csv-table','query','notes','unknown','ids'],['build','reset','launcher','seven','thirty'])
         print('PASS cycle 5 activity: ten interval/statement capabilities, UTC/device dates, pauses/unknown/zero, overlaps, nine real CSV tables, JSON, privacy and original records',flush=True)

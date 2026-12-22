@@ -113,7 +113,7 @@ def run_ten_calendarfile_cases(pw,root):
         p.wait_for_function('window.__icsSettled===true');p.evaluate('async()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
         expect(p.locator('[data-wb-error]')).to_be_hidden();expect(p.locator('[data-wb-download]')).to_have_count(1)
         action('reset').click();assert box('calendar-file').evaluate('n=>n.files.length')==0
-        choose();report=build();action('launcher').click();expect(p.locator('[data-wb-tool=calendarfile]')).to_be_visible()
+        choose();report=build();action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()");expect(p.locator('[data-wb-tool=calendarfile]')).to_be_visible()
         assert not errors,errors
         tracking_evidence(p,site,7,['calendar-file','from','to','time-kind','status','order','query','invalid','duplicates','recurring','details','identifiers','alarms'],['build','reset','launcher'])
         print('PASS cycle 7: local ICS parsing, original time kinds, filters, recurrence/UID candidates, alarm/privacy choices, format errors, actual files and unchanged records',flush=True)

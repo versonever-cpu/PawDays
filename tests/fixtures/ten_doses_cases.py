@@ -82,7 +82,7 @@ def run_ten_doses_cases(pw,root):
         action('reset').click();report=build();offset_row=next(r for r in report['tables']['details']['rows'] if r['given_at']=='2026-11-03T08:10:00+08:00');assert offset_row['comparison_minutes']==10
         p.evaluate("meta.state.medication_logs[0].given_at='2026-02-30T08:10:00+08:00'")
         action('reset').click();report=build();invalid=next(r for r in report['tables']['details']['rows'] if r['given_at']=='2026-02-30T08:10:00+08:00');assert invalid['time_state']=='invalid' and invalid['comparison_minutes'] is None and invalid['actual_local_date']==''
-        action('reset').click();action('launcher').click();expect(p.locator('[data-wb-tool=doses]')).to_be_visible()
+        action('reset').click();action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()");expect(p.locator('[data-wb-tool=doses]')).to_be_visible()
         assert not errors,errors
         tracking_evidence(p,site,3,['medicine','from','to','offset','status','time-state','order','minimum','maximum','query','case','orphans','undated','cross-day','duplicates','notes','recorder','directions','identifiers','pet-name','csv-table'],['build','reset','launcher','dose-seven','dose-thirty'])
         print('PASS cycle 3 doses: actual-offset comparisons, cross-date/unknown-time review, candidate slots, status matrices, privacy, five CSV tables/JSON and unchanged source',flush=True)

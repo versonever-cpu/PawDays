@@ -78,7 +78,7 @@ def run_ten_receipts_cases(pw,root):
         action('reset').click();report=build();assert any(r['issue']=='time' for r in report['tables']['issues']['rows']);assert any(r['field']=='created_at' and r['before']=='2026-02-30T01:00:00.000Z' for r in report['tables']['changes']['rows'])
         p.evaluate("meta.state.care_routines[0].completion_log.entries[0].record.created_at='2026-11-03T01:00:00'")
         action('reset').click();report=build();assert any(r['issue']=='time' for r in report['tables']['issues']['rows'])
-        action('reset').click();action('launcher').click();expect(p.locator('[data-wb-tool=receipts]')).to_be_visible()
+        action('reset').click();action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()");expect(p.locator('[data-wb-tool=receipts]')).to_be_visible()
         assert not errors,errors
         tracking_evidence(p,site,4,['routine','from','to','link','kind','order','csv-table','query','case','undated','review','candidates','notes','identifiers','pet-name'],['build','reset','launcher','receipt-seven','receipt-thirty'])
         print('PASS cycle 4 receipts: supported snapshot/live linkage, explicit unknown periods, slot/shared-ID issues, legacy markers, opt-in candidates, six actual CSV tables/JSON, privacy and unchanged source',flush=True)

@@ -4481,13 +4481,48 @@ function modal(title,content){meta.customViewSeq=(meta.customViewSeq||0)+1;const
  if(title!=='調整大頭照')discardAvatarCrop();
  if(title!=='加入 iPhone 行事曆')discardCalendarDraft();
  if(!['完整備份已準備好','救援本機原始資料',uiCopy('加密備份已準備好','Encrypted backup ready')].includes(title))discardPreparedBackup();
+ const previousSheet=document.querySelector('.modal');
  meta.modal=title;$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="${esc(uiCopy('關閉','Close'))}">✕</button></div>${content}</div></div>`;
  const sheet=$('overlay').querySelector('.modal');sheet.tabIndex=-1;
  sheet.querySelectorAll('label.field:not([for])').forEach((label,i)=>{let input=label.nextElementSibling;if(!input?.matches('input,select,textarea'))input=input?.querySelector('input,select,textarea');if(input){if(!input.id)input.id='sheet-field-'+i;label.htmlFor=input.id}});
- enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);enhanceNumericInputs(sheet);sheet._initial=modalDraftSnapshot(sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
+ enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);enhanceNumericInputs(sheet);sheet._initial=modalDraftSnapshot(sheet);carryDraft(previousSheet,sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
 }
-function modalDraftSnapshot(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))}
-function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','doseDetail','activityManual','trackerSettings','customDefinition','customRecord','dailyReminder','anniversaryReminder','weightAxis','appearance','locale','retention'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
+/* Every form asks before unsaved input is closed, including forms added later. Only searches and filters are left out:
+   they have nothing to save. Add a form here only if closing it can never lose something the person wanted to keep. */
+const DRAFT_FREE_FORMS=new Set(['recordSearch','r18Search','fcFilter','observationTrends','customHistory','customDay','activityPeriod','fundPeriod','recordReviewFilters']);
+function draftFormKey(form){return form?form.dataset.form||Object.keys(form.dataset)[0]||'?':''}
+function modalDraftSnapshot(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].filter(e=>!e.hasAttribute('data-calc-expr')).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value,draftFormKey(e.form)]))}
+function draftForms(sheet){return [...sheet?.querySelectorAll('form')||[]].filter(f=>!DRAFT_FREE_FORMS.has(draftFormKey(f)))}
+/* A form that joined the sheet later has no starting snapshot, so its own default values are the starting point. */
+function draftOffDefault(form){return [...form.elements].some(e=>e.matches('input:not([type=hidden]),textarea')?(['checkbox','radio'].includes(e.type)?e.checked!==e.defaultChecked:e.value!==e.defaultValue):e.matches('select')&&[...e.options].some(o=>o.defaultSelected)&&!e.selectedOptions[0]?.defaultSelected)}
+function sheetHasUnsavedChanges(sheet){
+ if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;
+ const forms=draftForms(sheet);if(!forms.length||!sheet._draftTouched)return false;
+ const keys=sheet._draftKeys||new Set(),known=forms.filter(f=>keys.has(draftFormKey(f))).map(draftFormKey),pick=raw=>JSON.stringify(JSON.parse(raw||'[]').filter(x=>known.includes(x[2])));
+ return forms.some(f=>!keys.has(draftFormKey(f))&&draftOffDefault(f))||known.length>0&&pick(sheet._initial)!==pick(modalDraftSnapshot(sheet))}
+/* Sheets finish drawing (chips, remembered values) after they open; the starting point is what the person sees at their first touch. */
+function markDraftTouch(event){
+ const sheet=event.target.closest?.('.modal');if(!sheet||sheet._draftTouched||!sheet._draftKeys)return;
+ if(event.type==='focusin'&&!event.target.matches('input,select,textarea'))return;
+ sheet._draftTouched=true;if(['input','change'].includes(event.type)||sheet._draftCarried)return;
+ sheet._draftKeys=new Set(draftForms(sheet).map(draftFormKey));sheet._initial=modalDraftSnapshot(sheet)}
+for(const type of ['pointerdown','keydown','focusin','click','input','change'])document.addEventListener(type,markDraftTouch,true);
+/* Some forms redraw their whole sheet while being filled in; the redrawn sheet keeps the first starting point. */
+function draftIdentity(sheet){const f=draftForms(sheet)[0];return f&&JSON.stringify([draftFormKey(f),f.dataset.id||'',f.dataset.pet||'',...['recordId','pet_id','id'].map(n=>f.elements[n]?.value||'')])}
+function carryDraft(old,sheet){
+ sheet._draftKeys=new Set(draftForms(sheet).map(draftFormKey));
+ if(!old||old.querySelector('form[data-saving=true]')||!sheetHasUnsavedChanges(old)||draftIdentity(old)!==draftIdentity(sheet))return;
+ sheet._initial=old._initial;sheet._draftTouched=sheet._draftCarried=true}
+/* Buttons inside a form that open another sheet, or redraw this one from saved data, would drop what was typed, so they ask first too.
+   Back and close buttons are recognised by their label; add any other button that leaves its form here. */
+const DRAFT_LEAVE=new Set(['dailyMissing','avatarMenu','deletePetStart','customTrackers','activityRepeat','observationDelete','routineCopy','r17Trip','r17TripToggle','r17TripPreset','r17ItemEdit','r17ItemDelAsk','r17Hold','r17Target','r17Goal','r17Breath','r17Episode','r17Contacts','r17Miles','r18Exps','r18Pals','r18Units','r18Days','r24Routes','r26Filter','r26Add']);
+function draftLeaveButton(b){
+ if(b.type==='submit'||b.closest('[data-draft-warning]')||['close','backdrop','editRetentionPlan'].includes(b.dataset.action))return false;
+ const label=b.textContent.trim();
+ return DRAFT_LEAVE.has(b.dataset.action||b.dataset.pdAct)||b.hasAttribute('data-cp-copy')||b.dataset.wbAction==='launcher'||/^(?:[←‹]|返回|回到|回上|back\b)/i.test(label)||/^(?:關閉|close)$/i.test(label)||/^(?:取消|cancel)$/i.test(label)&&!!b.parentElement.querySelector(':scope>button[type=submit]')}
+document.addEventListener('click',event=>{
+ const b=event.target.closest?.('.modal button,.modal [data-action]'),sheet=b?.closest('.modal');if(!b||b.disabled||!draftLeaveButton(b)||!sheetHasUnsavedChanges(sheet))return;
+ event.preventDefault();event.stopImmediatePropagation();requestModalClose(b)},true);
 function requestModalClose(pendingAction=null){
  const sheet=$('overlay').querySelector('.modal');if(!sheet)return;
  if(meta.busy||sheet.querySelector('form[data-saving=true]')||sheet.querySelector('form')?._batchSaving){toast('正在儲存，請稍候再關閉');return}
@@ -6772,7 +6807,7 @@ if(action==='activityPeriodRange'){if(!['7','30'].includes(id))return;const form
 if(action==='activityPeriodMore'){const sheet=document.querySelector('.modal');if(sheet?._activityReport)sheet._activityReport.limit+=20;return renderActivityReportRows(sheet)}
 if(action==='todayTasks')return todayTasksModal();
 if(action==='todayTaskOpen'){const task=todayTasks().find(t=>t.id===id);if(!task)throw Error('待辦狀態已變更，請重新開啟清單');if(task.action==='dose'){close();meta.tab='health';render();document.querySelector('[data-action=dose][data-id="'+CSS.escape(task.recordId)+'"][data-slot="'+CSS.escape(task.slot)+'"]')?.scrollIntoView({block:'center'});return}if(task.action==='observation'&&task.state==='done'){close();meta.tab='health';meta.observationKindFilter=task.recordId;render();document.querySelector('.observation-history')?.scrollIntoView({block:'start'});return}return handleAction(task.action,task.recordId)}
-if(action==='discardDraft'){if(meta.busy||document.querySelector('.modal form[data-saving=true]')){toast('正在儲存，請稍候再關閉');return}const next=document.querySelector('.modal')?._pendingAction;close();if(next)return handleAction(...next);return}
+if(action==='discardDraft'){if(meta.busy||document.querySelector('.modal form[data-saving=true]')){toast('正在儲存，請稍候再關閉');return}const sheet=document.querySelector('.modal'),next=sheet?._pendingAction;if(next instanceof Element&&next.isConnected){sheet._draftTouched=sheet._draftCarried=false;sheet.querySelector('[data-draft-warning]')?.remove();next.click();return}close();if(next)return handleAction(...next);return}
 if(action==='keepDraft'){const sheet=document.querySelector('.modal');if(sheet)sheet._pendingAction=null;sheet?.querySelector('[data-draft-warning]')?.remove();return}
 if(action==='close'){
  if(googleFlow?.processing&&googleFlowAlive(googleFlow)){
@@ -9195,8 +9230,6 @@ function calcPaint(){document.querySelectorAll('.modal form:is([data-form=fund],
  const quick=inp.nextElementSibling;
  (quick?.matches('[data-quick-for=amount]')?quick:inp).after(det);
 })}
-/* The calculator row is not part of the record: keep it out of the unsaved-changes snapshot (same mapping as the original). */
-modalDraftSnapshot=function(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].filter(e=>!e.hasAttribute('data-calc-expr')).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))};
 const calcBasePaint=b13Paint;b13Paint=function(root){calcBasePaint(root);try{calcPaint()}catch(e){insightReport(e)}};
 (function(){if(document.getElementById('calc-css'))return;const s=document.createElement('style');s.id='calc-css';s.textContent='.calc-ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 2px}.calc-ops [data-calc-expr]{grid-column:1/-1;font-size:16px}.calc-box{margin:8px 0}.calc-box summary{min-height:44px;align-content:center;cursor:pointer}.calc-ops .chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px;font-size:16px;font-weight:800;cursor:pointer}.calc-ops .calc-eq{grid-column:span 3}';document.head.append(s)})();
 /* ======================= Claude batch 23d: copy a record as a new one (owner pick P2, part 1) =======================

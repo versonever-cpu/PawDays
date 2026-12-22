@@ -16,6 +16,10 @@ from playwright.sync_api import expect
 from fixtures.document_browser_cases import document_test_page
 
 
+def leave_sheet(page):
+    # Input that was not saved asks first (E3b); these cases mean to drop it.
+    page.locator('.modal [data-action=close]').first.click()
+    page.evaluate("document.querySelector('.modal [data-action=discardDraft]')?.click()")
 def pd_nav(pg,t):
     """11/24 D: 回憶 and 活動 share the 回憶·活動 tab; its 「回憶｜活動」 switch picks the side, and 「更多工具」 opens the tool tiles"""
     if t in('diary','walk'):
@@ -81,7 +85,7 @@ def run_fund_original_currency_cases(pw, root):
             f.locator(f'[name={field}]').fill(valid)
 
         def back():
-            page.locator('.modal [data-action=close]').first.click()
+            leave_sheet(page)
             open_book()
 
         def record(currency, amount, kind='expense', note='Synthetic entry', category=''):
@@ -145,7 +149,7 @@ def run_fund_original_currency_cases(pw, root):
         expect(page.locator('[data-fc-goal]')).to_contain_text('10.00')
 
         # Legacy fixtures represent pre-update records, not a guessed migration.
-        page.locator('.modal [data-action=close]').first.click()
+        leave_sheet(page)
         page.evaluate("""()=>{meta.state.fund_transactions.push({id:'cc4-legacy',pet_id:currentPet().id,kind:'expense',amount_minor:125,occurred_on:'2026-11-16',note:'Legacy split cents'});saveGuest();render()}""")
         bucket=page.locator('[data-fc-legacy-bucket]')
         expect(bucket).to_contain_text('1 筆舊帳待核對')
@@ -339,7 +343,7 @@ def run_fund_original_currency_cases(pw, root):
         save('Entry')
         expect(page.locator('[data-fc-error]')).to_be_visible()
         assert page.evaluate('JSON.stringify(meta.state)') == saved
-        page.locator('.modal [data-action=close]').first.click()
+        leave_sheet(page)
         page.reload()
         page.locator('.tabbar [data-tab=fund]').click()
         assert page.evaluate('meta.state.fund_transactions.some(r=>r.record_currency===\'USD\')')
@@ -365,7 +369,7 @@ def run_fund_original_currency_cases(pw, root):
         page.locator('[data-fc-sheet] [data-action=fcPetRecord]').first.click()
         assert page.evaluate('currentPet().id') == pet_id
         expect(form('Edit').locator('[name=currency]')).to_have_value('USD')
-        page.locator('.modal [data-action=close]').first.click()
+        leave_sheet(page)
         page.locator('#screen .heading [data-action=pets]').click()
         page.locator(f'.modal [data-action=choosePet][data-id="{biscuit_id}"]').click()
 
@@ -381,7 +385,7 @@ def run_fund_original_currency_cases(pw, root):
 
         def group_form():
             if page.locator('.modal').count():
-                page.locator('.modal [data-action=close]').first.click()
+                leave_sheet(page)
             page.locator('#screen .heading [data-action=pets]').click()
             page.locator(f'.modal [data-action=petGroupRecord][data-id="{gid}"]').click()
             page.locator('.modal [data-action=petGroupFund]').click()
@@ -443,7 +447,7 @@ def run_fund_original_currency_cases(pw, root):
         assert len([r for r in exported_fund if r.get('record_fx')]) == 2
         inspected = page.evaluate("bytes=>{const r=inspectGuestArchive(PawDaysBackup.readZip(new Uint8Array(bytes)));return r.data.fund_transactions}", list(zipped))
         assert inspected == exported_fund
-        page.locator('.modal [data-action=close]').first.click()
+        leave_sheet(page)
 
         # The existing review report must not relabel old unknown or original USD.
         page.evaluate("""()=>{meta.state.fund_transactions.push({id:'cc4-report-unknown',pet_id:currentPet().id,kind:'expense',amount_minor:999,occurred_on:'2026-11-16',note:'Unknown report currency'});saveGuest();render()}""")
@@ -457,7 +461,7 @@ def run_fund_original_currency_cases(pw, root):
         review_rows = list(csv.DictReader(io.StringIO(Path(task.value.path()).read_text(encoding='utf-8-sig'))))
         assert any(r['幣別'] == 'unknown' and r['金額最小單位'] == '999' for r in review_rows)
         assert any(r['幣別'] == 'USD' and r['金額最小單位'] == '500' for r in review_rows)
-        page.locator('.modal [data-action=close]').first.click()
+        leave_sheet(page)
         page.locator('.tabbar [data-tab=fund]').click()
 
         # English, all 20 themes, narrow screens, 200% text, real target rectangles.
@@ -486,7 +490,7 @@ def run_fund_original_currency_cases(pw, root):
                     for key, sampled in colors.items():
                         assert sampled['color'] == sampled['wanted'], (mode, accent, kind, key, sampled)
                         assert sampled['contrast'] >= 4.5, (mode, accent, kind, key, sampled)
-                page.locator('.modal [data-action=close]').first.click()
+                leave_sheet(page)
                 open_book()
         page.evaluate("document.documentElement.style.fontSize='200%'")
         for width in [320, 390, 430]:
@@ -501,7 +505,7 @@ def run_fund_original_currency_cases(pw, root):
             page.screenshot(path=str(shots / (mode + '-ledger.png')), full_page=True)
             click('Entry')
             page.screenshot(path=str(shots / (mode + '-entry.png')), full_page=True)
-            page.locator('.modal [data-action=close]').first.click()
+            leave_sheet(page)
             for tab in ['home', 'diary', 'health', 'walk', 'fund']:
                 pd_nav(page,tab)
                 assert page.evaluate('currentPet().id') == biscuit_id

@@ -285,6 +285,8 @@ jobs:
         run: python tests/test_magic_link_in_app.py
       - name: Verify dark done-text contrast, account wording, English copy and the text-size entry
         run: python tests/test_e3_ui_copy_contrast.py
+      - name: Verify every form asks before unsaved input is dropped
+        run: python tests/test_e3b_unsaved_forms.py
       - name: Verify 6-digit email OTP iPhone flow and invalid code safety
         run: python tests/test_email_otp_flow.py
       - name: Google ID-token sign-in, explicit identity linking and private guest persistence
@@ -328,6 +330,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_magic_link_in_app.py
       - name: Verify dark done-text contrast, account wording, English copy and the text-size entry (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_e3_ui_copy_contrast.py
+      - name: Verify every form asks before unsaved input is dropped (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_e3b_unsaved_forms.py
       - name: Verify 6-digit email OTP form with Safari WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_email_otp_flow.py
       - name: WebKit Google popup sign-in without redirect and linked-account guard

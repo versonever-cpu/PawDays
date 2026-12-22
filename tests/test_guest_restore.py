@@ -67,6 +67,7 @@ def import_archive(page, data, expect_success):
   expect(form.locator('[data-form-error]')).to_be_visible()
   assert page.evaluate('window.__guestCount()')=={'pets':0,'media':0,'diary':0,'imgs':0}
   page.locator('[data-action=close]').click()
+  page.locator('[data-action=discardDraft]').click()  # the chosen file and tick are unsaved input
 
 def verify_archive(page, data, expect_success):
  page.locator('#account-btn').click()

@@ -76,7 +76,7 @@ def run_ledger_cases(pw,root):
         action('reset').click();box('from').fill('2026-11-03');box('to').fill('2026-11-09');box('expected').fill('100');report=build()
         assert report['currency']=='TWD' and report['closing_minor']=='10000' and report['reconciliation']['state']=='arithmetic_matches'
         box('expected').fill('100.5');action('build').click();expect(p.locator('[data-wb-error]')).to_contain_text('whole numbers for NT$')
-        action('launcher').click();expect(p.locator('[data-wb-tool=ledger]')).to_be_visible()
+        action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()");expect(p.locator('[data-wb-tool=ledger]')).to_be_visible()
         assert not errors,errors
         tracking_evidence(p,root,6,['from','to','kind','bucket','minimum','maximum','expected','csv-table','query','notes','ids'],['build','reset','launcher','month','thirty'])
         print('PASS cycle 6 ledger: ten statement/reconciliation capabilities, full-book balances under filters, exact large/negative minor units, unknown opening, zero, no currency conversion, seven real CSV tables/JSON and unchanged original records',flush=True)
