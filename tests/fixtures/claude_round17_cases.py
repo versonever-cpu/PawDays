@@ -114,7 +114,7 @@ with tempfile.TemporaryDirectory() as td:
             for tab,want in PAGES:
                 pd_nav(page,tab)
                 additions=['r22Claims'] if tab=='fund' else []
-                ok(page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==[a for a in want if a not in R26_HIDDEN]+additions,f'{tab} page offers its own tools')
+                ok(page.eval_on_selector_all('#screen [data-r18-panel] [data-action]','e=>e.map(x=>x.dataset.action)')==(lambda v:[a for a in ['r17Hold','r17Contacts','r17Breath'] if a in v]+[a for a in v if a not in ['r17Hold','r17Contacts','r17Breath']] if tab=='health' else v)([a for a in want if a not in R26_HIDDEN])+additions,f'{tab} page offers its own tools')  # F1 S1 (PR #76): health puts the three shortcuts first
             for a in TOOLS:
                 tool(a)
                 ok(M.locator('.r17-back').count()==1 and M.locator('.r17-back').get_attribute('data-action')==('r18Leave' if a in PLACE else 'r17Tools'),f'{a} sheet has a way back to where it lives')

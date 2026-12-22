@@ -91,7 +91,7 @@ with tempfile.TemporaryDirectory() as td:
             def tab(t): state("close()");pd_nav(page,t)
             sw=lambda: state("[...document.querySelectorAll('.modal [data-r26-switch] button')].map(b=>b.dataset.action+':'+b.getAttribute('aria-pressed'))")
             # ---- A. merged tools ----
-            tab('health');ok(tiles()==['r17Breath','r18Timer','r17Heat','r17Hold','r17Contacts','r18Sizes','r18Likes'],'A1 health tools: 8 tiles became 6, plus 照護計時 moved here 11/24 D '+str(tiles()))
+            tab('health');ok(tiles()==['r17Hold','r17Contacts','r17Breath','r18Timer','r17Heat','r18Sizes','r18Likes'],'A1 health tools: 8 tiles became 6, plus 照護計時 moved here 11/24 D '+str(tiles()))
             t=page.locator('#screen [data-r18-panel] [data-action=r17Hold]').inner_text();ok('體重工具' in t and '秤重和目標體重' in t,'A1 weight tile is named for both tools: '+t)
             page.locator('#screen [data-r18-panel] [data-action=r17Hold]').click();page.locator('.modal .pd-wtools [data-action=r17Hold]').click();ok(sw()==['r17Hold:true','r17Target:false'],'A2 weight tools open on 抱著秤重 with a switch '+str(sw()))
             act('r17Target');ok(sw()==['r17Hold:false','r17Target:true'] and M.locator('form[data-form=r17Target]').count()==1,'A2 switch opens 目標體重 in the same place')
