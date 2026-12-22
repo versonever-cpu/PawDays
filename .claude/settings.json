@@ -3,15 +3,12 @@
     "allow": [
       "Bash(git fetch *)",
       "Bash(git rebase *)",
-      "Bash(git push -q origin HEAD:develop)",
       "Bash(git status*)",
       "Bash(git log*)",
       "Bash(git diff*)",
       "Bash(node --check *)",
       "Bash(node scripts/*)",
       "Bash(python3 tests/*)",
-      "mcp__Supabase__execute_sql",
-      "mcp__Supabase__apply_migration",
       "mcp__Supabase__get_advisors",
       "mcp__Supabase__list_tables",
       "mcp__github__actions_list",
@@ -20,9 +17,15 @@
       "mcp__claude-code-remote__send_later"
     ],
     "deny": [
-      "Bash(git push origin main*)",
+      "Bash(git push*main*)",
+      "Bash(git push*develop*)",
       "Bash(git push --force*)",
+      "Bash(git push -f*)",
       "mcp__github__merge_pull_request"
+    ],
+    "ask": [
+      "mcp__Supabase__execute_sql",
+      "mcp__Supabase__apply_migration"
     ]
   }
 }

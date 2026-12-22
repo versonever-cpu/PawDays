@@ -101,14 +101,14 @@ Implement/test routine work directly when authorized. Report what was actually t
 - Never edit a file another agent holds a lock on; locks older than 24 hours may be taken over only with a note in the board's handoff log. Never force-push; on rejection fetch, merge and re-test.
 
 ## 2026-11-07 standing development conditions (latest owner direction)
-- Every instruction to execute or continue development automatically includes at least ten new functions, actual synthetic-data entry and verification, improvements to buttons/fields/colours, and fixes for bugs found. Do not require the owner to repeat these conditions.
+- Every instruction to execute or continue development automatically includes actual synthetic-data entry and verification, improvements to buttons/fields/colours, and fixes for bugs found. The number of new functions follows the owner's latest instruction; skip features that would make the app more complicated (docs/OWNER_PREFERENCES.md item 18). Do not require the owner to repeat these conditions.
 - Continue improving the full English interface. Exercise fields and buttons, retain original user content, and record exactly what was operated and what remains unverified; a text scan alone is not functional acceptance.
 - Report new functions individually, distinguish executed tests from code-only work, and keep the shared develop workboard current before editing and after pushing. Existing production/main/billing guardrails remain.
 - The owner explicitly asks Codex to continue Claude's paused work while Claude's usage is exhausted until Monday. Record each takeover and its exact files on the workboard, preserve Claude's submitted changes, and do not assume access to unpublished work.
 
 ## 2026-11-10 owner preferences and round order (latest owner direction)
 - Before each round read `docs/OWNER_PREFERENCES.md` (the owner's collected layout, colour, wording, form and reporting preferences) and run its checklist before delivery. The owner must not have to repeat earlier feedback; when the owner gives new feedback, add it to that file in the same round.
-- Round order: read the workboard for the other agent's latest split, build at least **fifteen** new functions, only then verify, fix and refine, re-check every tab's layout, update the workboard and report once.
+- Round order: read the workboard for the other agent's latest split, verify existing features first (docs/OWNER_PREFERENCES.md item 19), then build the new functions the owner asked for, fix and refine, re-check every tab's layout, update the workboard and report once.
 - When the owner points out a problem in one place, fix every place of the same kind in the same round.
 
 ## Research SOP
