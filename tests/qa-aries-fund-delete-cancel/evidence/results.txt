@@ -1,0 +1,8 @@
+PawDays QA fund delete-cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-22T18:45+08:00
+delete entry: two-tap arm inside fundEdit sheet (data-action=recordDelete data-table=fund_transactions, wide button), no confirm dialog; cancel via Esc (tap-elsewhere / 5s auto-cancel also exist, not exercised)
+PASS width=390 fund deposit NT$500 delete armed then Esc-cancelled; record/balance kept, storage byte-identical, present after reload; balance NT$500
+PASS width=320 fund deposit NT$500 delete armed then Esc-cancelled; record/balance kept, storage byte-identical, present after reload; balance NT$500
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
