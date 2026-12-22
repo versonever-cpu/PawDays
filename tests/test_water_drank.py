@@ -8,7 +8,7 @@ from threading import Thread
 import os, shutil, tempfile
 from playwright.sync_api import sync_playwright
 ROOT=Path(os.environ.get('PAWDAYS_ROOT') or Path(__file__).resolve().parents[1]);ENGINE=os.environ.get('PAWDAYS_BROWSER') or 'chromium';SHOTS=os.environ.get('PAWDAYS_SHOTS')
-MARK='喝水：有喝水'
+MARK='喝水：有喝水（沒有和平常比較）\u2063'
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 n=0
@@ -92,6 +92,27 @@ def run(b,url,lang,width):
     if d.locator('[data-restore-review]').count(): d.locator('form[data-form=restoreGuest] button[type=submit]').click()
     d.wait_for_function('()=>meta.state.pets.length===2&&!meta.restoring')
     same="()=>JSON.stringify(meta.state.health_observations.map(r=>[r.id,r.pet_id,r.status,r.amount,r.unit,r.note]).sort())";ok(d.evaluate(same)==p.evaluate(same),f'{W}: restore keeps every water record')
+    # an owner's own words are never taken for the mark: same text on line 1 (with and without a line 2), or the mark only on line 2
+    use('FakeB');typed=['fake note','喝水：有喝水','喝水：有喝水\nfake line 2',MARK,MARK+'\nfake line 2','fake line 1\n'+MARK];clean=[x.replace('\u2063','') for x in typed]
+    last=lambda:rows('FakeB')[-1]
+    for note,saved in zip(typed,clean):
+        opened();pick('usual');form.locator('[name=note]').fill(note);save();form.wait_for(state='detached');r=last()
+        ok(plain(r)==('usual',None,None,saved),f'{W}: typed note is kept as typed {r}')
+        look="id=>{const r=meta.state.health_observations.find(r=>r.id===id);return [observationStatus(r),observationDetail(r)]}"
+        want=['和平常差不多','和平常差不多 · '+saved];ok(p.evaluate(look,r['id'])==want,f'{W}: history says 和平常差不多 {p.evaluate(look,r["id"])}')
+        p.evaluate("id=>handleAction('editObservation',id)",r['id']);form.wait_for()
+        ok(form.locator('[name=status]:checked').get_attribute('value')=='usual' and form.locator('[name=note]').input_value()==saved,f'{W}: edit shows the whole note');save();form.wait_for(state='detached')
+        ok(plain(last())==plain(r),f'{W}: saving the edit changes nothing')
+        # records of the same minute have no order, so repeat looks at this one alone
+        p.evaluate("id=>{window.__all=meta.state.health_observations;meta.state.health_observations=__all.filter(r=>r.id===id)}",r['id'])
+        opened();p.evaluate("handleAction('observationRepeat')");ok(form.locator('[name=status]:checked').get_attribute('value')=='usual' and form.locator('[name=note]').input_value()==saved,f'{W}: repeat keeps status and note')
+        p.evaluate("()=>{close();meta.state.health_observations=__all}")
+    opened();pick('drank');form.locator('[name=note]').fill('喝水：有喝水\nfake line 2');form.locator('[name=event_time]').fill('00:01');save();form.wait_for(state='detached');r=last()
+    ok(plain(r)==('usual',None,None,MARK+'\n喝水：有喝水\nfake line 2') and r['occurred_at'].endswith('16:01:00.000Z'),f'{W}: real 有喝水 logged for earlier, same words in its note {r}')
+    before=p.evaluate("()=>JSON.stringify(meta.state.health_observations)");p.reload();p.wait_for_function('meta.state.pets.length===2')
+    ok(p.evaluate("()=>JSON.stringify(meta.state.health_observations)")==before,f'{W}: reload changes nothing')
+    ok(p.evaluate("()=>meta.state.health_observations.filter(waterDrank).length")==3,f'{W}: only the real ones read as 有喝水')
+    csv=p.evaluate("()=>csvGenerate('health_observations',csvRowsForTable('health_observations'))");ok(csv.count('喝水：有喝水（沒有和平常比較）\u2063')==3 and '"喝水：有喝水"' in csv,f'{W}: CSV tells them apart')
     ok(not errors,f'{W}: page errors {errors}');p.context.close();d.context.close()
 with tempfile.TemporaryDirectory() as td:
     t=Path(td)

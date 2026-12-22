@@ -224,7 +224,7 @@ const PAWDAYS_EN_STRINGS={
  "外觀":"Appearance",
  "喝水量":"Water intake",
  "有喝水":"Drank",
- "喝水：有喝水":"Drinking: drank",
+ "喝水：有喝水（沒有和平常比較）\u2063":"Drinking: drank (not compared with usual)",
  "0 mL 等於沒有喝，請改選「沒有喝」，或把數字清空":"0 mL means your pet didn’t drink. Choose “Didn’t drink”, or clear the amount.",
  "吃下的份量":"Amount eaten",
  "請填寫有效日期與時間":"Enter a valid date and time.",

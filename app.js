@@ -1690,12 +1690,13 @@ function calendarEventsForRoutine(r,pet){
 }
 function recordRecommendations(){return modal('新增紀錄','<p class="smallprint">貓狗常用推薦，點選後進入記錄表單；不會自動建立紀錄或醫療排程。</p>'+[['medicalMenu','💊 用藥／醫療'],['quickWeight','⚖️ 體重／身材'],['groomingMenu','✂️ 美容／護理（用日記記錄）'],['addActivity','🌳 活動（'+(currentPet()?.species==='cat'?'玩耍':'散步')+'）'],['moodDiary','💛 心情／睡眠（用日記記錄）'],['observationTemplateManage',uiCopy('★ 常用觀察範本','★ Saved templates')]].map(([action,label])=>'<button type="button" class="button outline wide" data-action="'+action+'">'+label+'</button>').join(''))}
 /* 有喝水 needs no amount and no comparison. The database's status list has no such value, so it is stored as 'usual' with this
-   first note line; every label, form and count reads it back as 有喝水. 沒有喝 keeps no amount and counts as 0 mL (observationAmount). */
-const WATER_DRANK='喝水：有喝水';
+   first note line; every label, form and count reads it back as 有喝水. 沒有喝 keeps no amount and counts as 0 mL (observationAmount).
+   The line ends with an invisible separator that is removed from every typed note, so an owner's own words can never be taken for it. */
+const WATER_MARK='\u2063',WATER_DRANK='喝水：有喝水（沒有和平常比較）'+WATER_MARK;
 function waterDrank(r){return r?.kind==='water'&&r.status==='usual'&&String(r.note||'').split('\n')[0]===WATER_DRANK}
 function observationChoices(kind){return [...(kind==='water'?[['drank','有喝水']]:[]),...OBSERVATIONS[kind].choices]}
 function observationChoice(r){return waterDrank(r)?'drank':r.status}
-function observationFromChoice(kind,choice,note=''){return kind==='water'&&choice==='drank'?{status:'usual',note:[WATER_DRANK,note].filter(Boolean).join('\n')}:{status:choice,note}}
+function observationFromChoice(kind,choice,note=''){note=note.replaceAll(WATER_MARK,'');return kind==='water'&&choice==='drank'?{status:'usual',note:[WATER_DRANK,note].filter(Boolean).join('\n')}:{status:choice,note}}
 function observationAmount(r){return r.amount??(r.kind==='water'&&r.status==='none'?0:null)}
 function waterZeroCheck(kind,choice,amount){if(kind==='water'&&choice!=='none'&&amount&&Number(amount)===0)throw Error('0 mL 等於沒有喝，請改選「沒有喝」，或把數字清空')}
 function observationStatus(r){return waterDrank(r)?'有喝水':OBSERVATIONS[r.kind]?.choices.find(([s])=>s===r.status)?.[1]||'未知狀態'}
@@ -11288,7 +11289,7 @@ const PAWDAYS_EN_STRINGS={
  "外觀":"Appearance",
  "喝水量":"Water intake",
  "有喝水":"Drank",
- "喝水：有喝水":"Drinking: drank",
+ "喝水：有喝水（沒有和平常比較）\u2063":"Drinking: drank (not compared with usual)",
  "0 mL 等於沒有喝，請改選「沒有喝」，或把數字清空":"0 mL means your pet didn’t drink. Choose “Didn’t drink”, or clear the amount.",
  "吃下的份量":"Amount eaten",
  "請填寫有效日期與時間":"Enter a valid date and time.",
