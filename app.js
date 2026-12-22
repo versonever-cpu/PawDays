@@ -17654,6 +17654,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t?.matches?.('.modal 
 document.addEventListener('input',e=>{const t=e.target;if(t?.matches?.('.modal form[data-form=r28Ch] [name=text]')){const n=t.form.querySelector('[data-r28-count]');if(n)n.textContent=t.value.length+'／1000'}});
 (function(){if(document.getElementById('r28-css'))return;const s=document.createElement('style');s.id='r28-css';s.textContent=
  '.r28-folded{display:none!important}.r28-fold{margin-top:6px}'+
+ /* the fold button keeps the floating 「＋記一筆」 column (56px + 12px) clear, like the home task-more button, so the FAB never covers it */
+ 'html[data-pd-fab] #screen .r28-fold.r28-fold{width:calc(100% - 68px);max-width:calc(100% - 68px)}'+
  '.r28-list{display:grid;gap:10px;margin:8px 0}.r28-ch{display:grid;gap:6px;padding:10px 12px;border-radius:14px;background:var(--bg)}.r28-ch[data-hidden=true]{opacity:.75}.r28-ch-head{display:grid;gap:2px;overflow-wrap:anywhere}.r28-ch-head small,.r28-facts{color:var(--muted)}.r28-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}'+
  '.r28-acts,.r28-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.r28-acts .button,.r28-pair .button{margin:0;min-height:44px;white-space:normal;line-height:1.2}.r28-pair{margin:8px 0}'+
  '.r28-check{display:flex;gap:10px;align-items:center;min-height:44px;margin:4px 0;overflow-wrap:anywhere}.r28-check input{width:22px;height:22px;flex:none}'+

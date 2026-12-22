@@ -1,0 +1,62 @@
+from pathlib import Path
+import os, shutil, tempfile
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+passed=0
+def ok(c,msg):
+    global passed
+    assert c,'FAIL '+str(msg)
+    passed+=1
+VIS="""(sel)=>[...document.querySelectorAll(sel)].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&!e.closest('[hidden]')})"""
+def serve(t):
+    for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest']: shutil.copy(ROOT/f,t/f)
+    (t/'index.html').write_text((ROOT/'index.html').read_text().replace('<script type="module" src="app.js"></script>','<script src="app.js"></script>'))
+    (t/'icons').mkdir()
+    for f in ['icon-192.png','icon-512.png','apple-touch-icon.png']: shutil.copy(ROOT/'icons'/f,t/'icons'/f)
+    (t/'config.js').write_text('window.PAWDAYS_CONFIG={};\n')
+    srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(t)));Thread(target=srv.serve_forever,daemon=True).start()
+    return srv,f'http://127.0.0.1:{srv.server_port}/index.html'
+def launch(pw,engine):
+    return pw.webkit.launch() if engine=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
+def no_overflow(page):
+    return page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+def set_english(page,url):
+    page.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en')");page.goto(url)
+engine=os.environ.get('PAWDAYS_BROWSER') or 'chromium'
+SEED="""()=>{const p=currentPet();for(let i=0;i<8;i++){const d=addDays(localDate(),-i),t=new Date(d+'T08:00:00').toISOString();meta.state.health_observations.push({id:'o'+i,pet_id:p.id,kind:'water',status:'usual',occurred_at:t,occurred_on:d,utc_offset_minutes:-new Date().getTimezoneOffset(),amount:null,unit:null,event_count:null,food_type:'',note:'',revision:1,recorded_by:null,created_at:t,updated_at:t})}saveGuest();meta.tab='health';render()}"""
+ALIGN="(()=>{const f=document.querySelector('[data-r28-fold]'),fab=document.getElementById('pd-fab');let sc=f.parentElement;while(sc&&!(sc.scrollHeight>sc.clientHeight&&/auto|scroll/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;(sc||document.scrollingElement).scrollTop+=f.getBoundingClientRect().bottom-fab.getBoundingClientRect().bottom})()"
+MEASURE="""(()=>{const f=document.querySelector('[data-r28-fold]'),fab=document.getElementById('pd-fab').getBoundingClientRect(),b=f.getBoundingClientRect();const hit=b.right>fab.left&&b.left<fab.right&&b.bottom>fab.top&&b.top<fab.bottom;const vert=b.bottom>fab.top&&b.top<fab.bottom;const e=document.elementFromPoint(b.right-4,b.top+b.height/2);return {hit,vert,clear:fab.left-b.right,topAtRightEdge:e===f||f.contains(e),text:f.textContent}})()"""
+with tempfile.TemporaryDirectory() as td:
+    srv,url=serve(Path(td))
+    with sync_playwright() as pw:
+        b=launch(pw,engine)
+        for w in (390,320):
+            ctx=b.new_context(viewport={'width':w,'height':844});page=ctx.new_page();page.goto(url);page.wait_for_selector('#screen')
+            page.evaluate("handleAction('addPet')");page.locator('form[data-form=pet] [name=name]').fill('假狗');page.locator('form[data-form=pet] button[type=submit]').click();page.wait_for_function("meta.state.pets.length===1")
+            page.evaluate(SEED);page.wait_for_timeout(400);level=0
+            for scale in (100,125,135):
+                for lang in ('zh','en'):
+                    L=f'{engine} {w} {scale}% {lang}'
+                    page.evaluate(f"r29Apply({{...r29Now(),sizePct:{scale}}});localStorage.setItem('pawdays-locale:'+appearanceScope(),'{lang}');render()");page.wait_for_timeout(300)
+                    ok(page.locator('[data-r28-fold]').count()==1,f'{L}: health history shows the fold button')
+                    if page.get_attribute('[data-r28-fold]','aria-expanded')!='true':page.locator('[data-r28-fold]').click();page.wait_for_timeout(200)
+                    ok(page.get_attribute('[data-r28-fold]','aria-expanded')=='true',f'{L}: fold button is open (shows ▲ fold back)')
+                    page.evaluate(ALIGN);page.wait_for_timeout(250)
+                    r=page.evaluate(MEASURE)
+                    level+=r['vert']
+                    ok(not r['hit'] and r['clear']>=4,f'{L}: 「＋記一筆」 does not cover 「{r["text"]}」 {r}')
+                    ok(r['topAtRightEdge'] or not r['vert'],f'{L}: the fold button right edge takes the tap, not the FAB {r}')
+                    ok(no_overflow(page),f'{L}: no horizontal scroll')
+            if w==320:ok(level>=3,f'{engine} {w}: the fold button was scrolled level with 「＋記一筆」 in at least half the cases ({level}/6)')
+            page.locator('[data-r28-fold]').click();page.wait_for_timeout(200)
+            ok(page.get_attribute('[data-r28-fold]','aria-expanded')=='false',f'{engine} {w}: tapping fold still folds the list')
+            ctx.close()
+        b.close()
+    srv.shutdown()
+print(f'r28 fold vs FAB passed ({engine}): {passed}')
