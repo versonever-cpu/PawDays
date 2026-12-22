@@ -1,0 +1,7 @@
+PawDays QA observation withdraw-confirm cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-22T16:30+08:00
+PASS width=390 record kept (usual 180 mL) after withdraw-confirm cancel and reload; storage byte-identical
+PASS width=320 record kept (usual 180 mL) after withdraw-confirm cancel and reload; storage byte-identical
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
