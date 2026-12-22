@@ -1,0 +1,7 @@
+PawDays QA observation batch cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-22T17:55+08:00
+PASS width=390 batch selections discarded; no observation records; storage byte-identical; none after reload
+PASS width=320 batch selections discarded; no observation records; storage byte-identical; none after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
