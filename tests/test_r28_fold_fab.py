@@ -30,7 +30,10 @@ def set_english(page,url):
     page.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en')");page.goto(url)
 engine=os.environ.get('PAWDAYS_BROWSER') or 'chromium'
 SEED="""()=>{const p=currentPet();for(let i=0;i<8;i++){const d=addDays(localDate(),-i),t=new Date(d+'T08:00:00').toISOString();meta.state.health_observations.push({id:'o'+i,pet_id:p.id,kind:'water',status:'usual',occurred_at:t,occurred_on:d,utc_offset_minutes:-new Date().getTimezoneOffset(),amount:null,unit:null,event_count:null,food_type:'',note:'',revision:1,recorded_by:null,created_at:t,updated_at:t})}saveGuest();meta.tab='health';render()}"""
-ALIGN="(()=>{const f=document.querySelector('[data-r28-fold]'),fab=document.getElementById('pd-fab');let sc=f.parentElement;while(sc&&!(sc.scrollHeight>sc.clientHeight&&/auto|scroll/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;(sc||document.scrollingElement).scrollTop+=f.getBoundingClientRect().bottom-fab.getBoundingClientRect().bottom})()"
+# Scrolling down hides 「＋記一筆」, so go past the spot and come back up: it must be showing, at its resting place, level with the button.
+FOLD_Y="document.querySelector('[data-r28-fold]').getBoundingClientRect().bottom-(document.querySelector('.tabbar').getBoundingClientRect().top-16)"
+ALIGN="(d)=>{const s=document.getElementById('screen');s.scrollTop+="+FOLD_Y+"+d}"
+FAB_SHOWN="(()=>{const q=document.getElementById('pd-fab').getBoundingClientRect(),e=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);return !!e&&!!e.closest('#pd-fab')})()"
 MEASURE="""(()=>{const f=document.querySelector('[data-r28-fold]'),fab=document.getElementById('pd-fab').getBoundingClientRect(),b=f.getBoundingClientRect();const hit=b.right>fab.left&&b.left<fab.right&&b.bottom>fab.top&&b.top<fab.bottom;const vert=b.bottom>fab.top&&b.top<fab.bottom;const e=document.elementFromPoint(b.right-4,b.top+b.height/2);return {hit,vert,clear:fab.left-b.right,topAtRightEdge:e===f||f.contains(e),text:f.textContent}})()"""
 with tempfile.TemporaryDirectory() as td:
     srv,url=serve(Path(td))
@@ -43,17 +46,19 @@ with tempfile.TemporaryDirectory() as td:
             for scale in (100,125,135):
                 for lang in ('zh','en'):
                     L=f'{engine} {w} {scale}% {lang}'
-                    page.evaluate(f"r29Apply({{...r29Now(),sizePct:{scale}}});localStorage.setItem('pawdays-locale:'+appearanceScope(),'{lang}');render()");page.wait_for_timeout(300)
+                    page.evaluate(f"r29Write({{...r29Now(),size:'{"std" if scale==100 else "custom"}',sizePct:{scale}}});r29Apply();localStorage.setItem('pawdays-locale:'+appearanceScope(),'{lang}');render()");page.wait_for_timeout(300)
                     ok(page.locator('[data-r28-fold]').count()==1,f'{L}: health history shows the fold button')
                     if page.get_attribute('[data-r28-fold]','aria-expanded')!='true':page.locator('[data-r28-fold]').click();page.wait_for_timeout(200)
                     ok(page.get_attribute('[data-r28-fold]','aria-expanded')=='true',f'{L}: fold button is open (shows ▲ fold back)')
-                    page.evaluate(ALIGN);page.wait_for_timeout(250)
+                    page.evaluate(ALIGN,120);page.wait_for_timeout(120);page.evaluate(ALIGN,0);page.wait_for_timeout(350)
                     r=page.evaluate(MEASURE)
+                    ok(page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--r29-zoom').trim()||'1'")==str(scale/100 if scale!=100 else 1),f'{L}: the text size is really applied')
+                    ok(r['vert'] and page.evaluate(FAB_SHOWN),f'{L}: 「＋記一筆」 is showing, level with the fold button {r}')
                     level+=r['vert']
                     ok(not r['hit'] and r['clear']>=4,f'{L}: 「＋記一筆」 does not cover 「{r["text"]}」 {r}')
                     ok(r['topAtRightEdge'] or not r['vert'],f'{L}: the fold button right edge takes the tap, not the FAB {r}')
                     ok(no_overflow(page),f'{L}: no horizontal scroll')
-            if w==320:ok(level>=3,f'{engine} {w}: the fold button was scrolled level with 「＋記一筆」 in at least half the cases ({level}/6)')
+            ok(level==6,f'{engine} {w}: the fold button was level with 「＋記一筆」 in every case ({level}/6)')
             page.locator('[data-r28-fold]').click();page.wait_for_timeout(200)
             ok(page.get_attribute('[data-r28-fold]','aria-expanded')=='false',f'{engine} {w}: tapping fold still folds the list')
             ctx.close()
