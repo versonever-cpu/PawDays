@@ -1346,7 +1346,7 @@ function observationBatchForm(group){
   return '<fieldset class="batch-row" data-batch-row="'+r.key+'"><legend>'+esc(r.label)+'</legend>'+
   (r.custom?'<input class="input batch-food" name="food_'+r.key+'" maxlength="80" placeholder="食物名稱（可略過），例如 鮮食" aria-label="其他食物名稱（可略過）">':'')+
   '<div class="batch-chips">'+choices.map(([v,l])=>'<label><input type="radio" name="st_'+r.key+'" value="'+v+'" data-batch-chip><span>'+esc(l.replace('和平常差不多','正常').replace('比平常',''))+'</span></label>').join('')+'</div>'+
-  '<details class="batch-more"><summary>'+[s.unit?'份量':'',s.count?'次數':'',(OBS_ATTRIBUTES[r.kind]||[]).length?'外觀':'','備註'].filter(Boolean).join('、')+'（可略過）</summary>'+
+  '<details class="batch-more"><summary>'+[s.unit?'份量':'',s.count?'次數':'',(OBS_ATTRIBUTES[r.kind]||[]).length?'外觀':'','備註'].filter(Boolean).join('、')+(r.kind==='water'?'':'（可略過）')+'</summary>'+
   (s.unit?field((r.kind==='water'?'喝水量（必填，可填 0）':'吃下的份量')+' '+s.unit,'amt_'+r.key,'number','inputmode="decimal" min="'+(r.kind==='water'?'0':'0.01')+'" max="999999.99" step="0.01"'):'')+(r.kind==='water'?'<label class="field"><input type="checkbox" name="notmeasured_'+r.key+'" value="yes"> 沒量測（不是 0）</label>':'')+
   (s.count?field('次數','cnt_'+r.key,'number','inputmode="numeric" min="1" max="100" step="1"'):'')+
   (OBS_ATTRIBUTES[r.kind]||[]).map(([key,label,values])=>'<label class="field">'+label+'</label><select class="input" name="'+key+'_'+r.key+'">'+editOptions([['','未分類'],...values.map(v=>[v,v])],'')+'</select>').join('')+
@@ -1369,6 +1369,7 @@ function syncObservationBatch(form){
  const b=form?._batch;if(!b)return;const picked=observationBatchRows(b.group).filter(r=>form.elements['st_'+r.key]?.value&&!b.saved[r.key]);
  for(const r of observationBatchRows(b.group)){const st=form.elements['st_'+r.key]?.value||'',zero=['none','refused'].includes(st);
   const amt=form.elements['amt_'+r.key],nm=form.elements['notmeasured_'+r.key];if(nm){nm.disabled=Boolean(b.saved[r.key])||st==='none';if(st==='none')nm.checked=false}
+  if(nm&&st&&st!=='none'&&!b.saved[r.key])nm.closest('details').open=true;/* id165: a required field must not stay folded away */
   if(amt){amt.disabled=Boolean(b.saved[r.key])||(zero&&r.kind!=='water')||Boolean(nm?.checked);if(st==='none'&&r.kind==='water')amt.value='0';else if(amt.disabled)amt.value=''}
   const cnt=form.elements['cnt_'+r.key];if(cnt){cnt.disabled=st==='none'||Boolean(b.saved[r.key]);if(st==='none')cnt.value=''}
   form.querySelector('[data-batch-row="'+r.key+'"]')?.classList.toggle('picked',Boolean(st));
@@ -1737,7 +1738,7 @@ function observationForm(kind,id='',preset=''){
  '<fieldset class="observation-choices"><legend>'+esc(spec.label)+'狀態（請選一項）</legend>'+spec.choices.map(([value,label])=>'<label><input type="radio" name="status" value="'+value+'" required'+(original?.status===value?' checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</fieldset>'+
  (kind==='appetite'?field('食物分類／種類（可略過）','food_type','text','maxlength="80" value="'+esc(original?.food_type||preset||'')+'" placeholder="例如 乾糧、罐頭、鮮食"')+
  field('品牌（可略過）','food_brand','text','maxlength="80" value="'+esc(original?foodBrandParts(original).brand:'')+'" placeholder="例如 皇家、希爾思"'):'')+
- (spec.unit?field((kind==='appetite'?'實際吃下的份量（可略過）':'觀察到的喝水量 '+spec.unit+'（必填，可填 0）'),'amount','number','inputmode="decimal" min="'+(kind==='water'?'0':'0.01')+'" max="999999.99" step="0.01" value="'+esc(original?.amount??'')+'"'):'')+(kind==='water'?'<label class="field"><input type="checkbox" name="water_not_measured" value="yes"'+(waterNotMeasured(original)?' checked':'')+'> 沒量測（不是 0）</label>':'')+
+ (spec.unit?field((kind==='appetite'?'實際吃下的份量 '+spec.unit+'（可略過）':'觀察到的喝水量 '+spec.unit+'（必填，可填 0）'),'amount','number','inputmode="decimal" min="'+(kind==='water'?'0':'0.01')+'" max="999999.99" step="0.01" value="'+esc(original?.amount??'')+'"'):'')+(kind==='water'?'<label class="field"><input type="checkbox" name="water_not_measured" value="yes"'+(waterNotMeasured(original)?' checked':'')+'> 沒量測（不是 0）</label>':'')+
  (spec.count?field('這次觀察到的次數（可略過）','event_count','number','inputmode="numeric" min="1" max="100" step="1" value="'+esc(original?.event_count??'')+'"'):'')+
  observationAttributeFields(kind,original||{})+(kind==='vomit'?'<p class="smallprint">外觀分類只是描述，不代表診斷。</p>':'')+'<label class="field" for="observation-note">備註（可略過）</label><textarea class="input" id="observation-note" name="note" maxlength="2000">'+esc(observationAttributes(original?{...original,note:foodBrandParts(original).note}:{kind}).note.split('\n').filter(l=>l!==WATER_NOT_MEASURED).join('\n'))+'</textarea>'+
  observationPhotoFields(original)+(!original&&last?'<button type="button" class="button secondary wide" data-action="observationRepeat">帶入上次內容（保留本次時間）</button>':'')+
@@ -7114,7 +7115,7 @@ if(t.form?.dataset.form==='routine'){if(t.matches('[data-routine-kind]'))handleA
 if(t.form?.dataset.form==='restoreGuest'&&t.name==='archive')resetRestoreReview(t.form);
 if(t.form?.dataset.form==='customDefinition')syncCustomDefinition(t.form);
 if(t?.matches?.('[data-file-label]')){const f=t.files?.[0],lab=t.closest('label');if(lab&&lab.firstChild?.nodeType===3)lab.firstChild.textContent=f?'📷 已選：'+(f.name.length>18?f.name.slice(0,16)+'…':f.name):'📷 加入照片（可略過）'}
-if(t?.matches?.('[data-batch-chip],[name^=amt_],[name^=cnt_]'))syncObservationBatch(t.form);
+if(t?.matches?.('[data-batch-chip],[name^=amt_],[name^=cnt_],[name^=notmeasured_]'))syncObservationBatch(t.form);
 if(t?.matches?.('[data-memory-type]')){meta.memoryType=t.value;render();return}
 if(t?.matches?.('[data-memory-state]')){meta.memoryState=t.value;render();return}
 if(t?.matches?.('[data-memory-month]')){
@@ -7129,7 +7130,7 @@ if(t?.matches?.('[data-weight-unit]')){
 if(t?.matches?.('[data-observation-filter]')){meta.observationKindFilter=t.value;meta.observationLimit=20;render()}
  if(t?.matches?.('[data-observation-date]')){if(!validDate(t.value)||t.value>localDate())throw Error('請選擇有效的觀察日期');observationHistoryContext();meta.observationHistoryDate=t.value;meta.observationHistoryHour='';meta.observationLimit=20;render()}
  if(t?.matches?.('[data-observation-hour]')){if(t.value!==''&&!/^(?:[01][0-9]|2[0-3])$/.test(t.value))throw Error('時段不正確');observationHistoryContext();meta.observationHistoryHour=t.value;meta.observationLimit=20;render()}
-if(t?.matches?.('input[name=status]')&&t.form?.dataset.form==='observation')syncObservationInputs(t.form);
+if(t?.matches?.('input[name=status],input[name=water_not_measured]')&&t.form?.dataset.form==='observation')syncObservationInputs(t.form);
 if(t?.matches?.('select[name=active]')){const button=t.form?.querySelector('[data-med-calendar]');if(button)button.disabled=t.value!=='yes'}if(t?.matches?.('[data-repeat-select]')){const form=t.closest('form');syncMedicationCycle(form);form?.querySelectorAll('[data-show-for]').forEach(el=>{el.hidden=!el.dataset.showFor.split(' ').includes(t.value)});const label=form?.querySelector('label[for=field-start_on]');if(label)label.textContent=t.value==='once'?'日期':'開始日期'}refreshNumericInputs(t.closest?.('.modal'));if(t?.matches?.('[data-autosubmit]')&&t.files?.length)t.form?.requestSubmit()});
 /* PD-22-03: tie the visible error to the form and to the first invalid field, so VoiceOver reads it with the field. */
 let formErrorSeq=0;
@@ -11372,6 +11373,16 @@ const PAWDAYS_EN_STRINGS={
  "實際吃下的份量":"Amount actually eaten",
  "觀察到的喝水量":"Water intake observed",
  "（可略過）":"(optional)",
+ "份量、備註":"Amount, notes",
+ "沒量測（不是 0）":"Not measured (this is not 0)",
+ "沒量測":"Not measured",
+ "喝水量：沒量測":"Water intake: not measured",
+ "喝水量必填，請填量測值（可填 0）或勾選「沒量測」":"Enter the measured amount (0 is OK) or tick “Not measured”.",
+ "喝水量必填：請填量測值（可填 0），或勾選「沒量測」":"Enter the measured amount (0 is OK) or tick “Not measured”.",
+ "已填喝水量時不可同時勾選沒量測":"Clear the amount or untick “Not measured”. You can’t use both.",
+ "已填喝水量時不可同時標記沒量測":"Clear the amount or untick “Not measured”. You can’t use both.",
+ "喝水量請填 0 或正數、最多兩位小數；沒量測請勾選「沒量測」":"Water must be 0 or more, with up to 2 decimal places. If you didn’t measure it, tick “Not measured”.",
+ "沒有喝請記為量測 0 mL":"If your pet didn’t drink, log 0 mL.",
  "本人（雲端帳號）":"Me (cloud account)",
  "本機記錄":"Logged on this device",
  "觀察":"Observation",
@@ -12861,6 +12872,8 @@ const PawDaysEnglishNative=(()=>{
   [/^補記：(.+)$/,m=>'Log past: '+tx(m[1])],
   [/^(.+?)。沒有記錄不代表正常。$/,m=>tx(m[1])+'. No record doesn’t mean normal.'],
   [/^(.+?)（(可略過|可留空|選填|可留白)）$/,m=>tx(m[1])+' (optional)'],
+  [/^(.+?)（必填，可填 0）( mL)?$/,m=>tx(m[1])+(m[2]||'')+' (required; 0 is OK)'],
+  [/^(.+?)：(喝水量必填，請填量測值（可填 0）或勾選「沒量測」|已填喝水量時不可同時勾選沒量測)$/,m=>tx(m[1])+': '+tx(m[2])],
   [/^操作失敗：(.+)$/s,m=>'Something went wrong: '+tx(m[1])],
   [/^(.+?)｜每天 (\d{1,2}):(\d{2}) · (.+?) 起（長期）｜(.*)$/,m=>m[1]+' | Every day at '+m[2]+':'+m[3]+' · from '+tx(m[4])+' (ongoing) | '+m[5]],
   [/^毛孩：(.+?)（(.+)）$/,m=>'Pet: '+m[1]+' ('+m[2].split('・').map(t=>({'貓':'cat','狗':'dog','公':'male','母':'female','性別未填':'sex not given','已結紮':'spayed/neutered','未結紮':'not spayed/neutered'})[t]||tx(t)).join(' · ')+')'],
@@ -18120,7 +18133,7 @@ function pdSheets(){
 const PD_OPT_FORMS=/^(routine|health|healthEdit|diary|diaryEdit|activityManual|activityEdit|pet|petEdit|careProfile|observation|observationBatch|anniversaryReminder|dailyReminder|r17[A-Za-z]+|r18Item|r18Add|r23Log|r23Plan|r24Route|r25Log|vetQuestions|supply)$/;
 function pdOptMarks(m){for(const f of m.querySelectorAll('form[data-form]')){if(!PD_OPT_FORMS.test(f.dataset.form)||!f.querySelector('[required]'))continue;
  for(const i of f.querySelectorAll('input:not([type]),input[type=text],input[type=date],input[type=time],input[type=tel],input[type=url],textarea')){
-  if(i.required||i.type==='hidden'||!i.labels?.length)continue;const l=i.labels[0];if(l.querySelector('.pd-opt')||/可略過|選填|可留白|可留空|不填|optional/i.test(l.textContent))continue;
+  if(i.required||i.type==='hidden'||!i.labels?.length)continue;const l=i.labels[0];if(l.querySelector('.pd-opt')||/可略過|選填|可留白|可留空|不填|必填|optional|required/i.test(l.textContent))continue;
   if(i.closest('details')?.querySelector(':scope>summary')?.textContent.match(/可略過|optional/i))continue;
   const sp=document.createElement('span');sp.className='pd-opt';sp.textContent=uiCopy('（可略過）',' (optional)');l.append(sp)}}}
 /* #13 錯誤訊息在欄位旁：瀏覽器擋下送出時，在出錯欄位下方顯示同一句說明（表單底部的提示仍保留）。 */

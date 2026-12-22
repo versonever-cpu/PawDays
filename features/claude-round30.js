@@ -250,7 +250,7 @@ function pdSheets(){
 const PD_OPT_FORMS=/^(routine|health|healthEdit|diary|diaryEdit|activityManual|activityEdit|pet|petEdit|careProfile|observation|observationBatch|anniversaryReminder|dailyReminder|r17[A-Za-z]+|r18Item|r18Add|r23Log|r23Plan|r24Route|r25Log|vetQuestions|supply)$/;
 function pdOptMarks(m){for(const f of m.querySelectorAll('form[data-form]')){if(!PD_OPT_FORMS.test(f.dataset.form)||!f.querySelector('[required]'))continue;
  for(const i of f.querySelectorAll('input:not([type]),input[type=text],input[type=date],input[type=time],input[type=tel],input[type=url],textarea')){
-  if(i.required||i.type==='hidden'||!i.labels?.length)continue;const l=i.labels[0];if(l.querySelector('.pd-opt')||/可略過|選填|可留白|可留空|不填|optional/i.test(l.textContent))continue;
+  if(i.required||i.type==='hidden'||!i.labels?.length)continue;const l=i.labels[0];if(l.querySelector('.pd-opt')||/可略過|選填|可留白|可留空|不填|必填|optional|required/i.test(l.textContent))continue;
   if(i.closest('details')?.querySelector(':scope>summary')?.textContent.match(/可略過|optional/i))continue;
   const sp=document.createElement('span');sp.className='pd-opt';sp.textContent=uiCopy('（可略過）',' (optional)');l.append(sp)}}}
 /* #13 錯誤訊息在欄位旁：瀏覽器擋下送出時，在出錯欄位下方顯示同一句說明（表單底部的提示仍保留）。 */
