@@ -1,5 +1,7 @@
 """F1 / UX S11 (2026-12-22): CSV export can use readable column names. Raw format stays byte-compatible; the fund ledger
 shows amounts in the original currency only when the record currency is known, otherwise blank with raw minor units.
+The readable file also ends with a "possible duplicate" column (Verso 2026-12-22, option b): rows identical in
+every column except record ID / creation time are marked, similar rows are not, and no row is removed.
 Fake local data only. Chromium by default, WebKit with PAWDAYS_BROWSER=webkit; widths 390 and 320."""
 from pathlib import Path
 import os, shutil, tempfile, csv, io
@@ -33,6 +35,11 @@ def set_english(page,url):
     page.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en')");page.goto(url)
 
 engine=os.environ.get('PAWDAYS_BROWSER') or 'chromium'
+saved=[]
+def wb_open(page,tool):
+    page.evaluate("close()");page.evaluate("handleAction('account')");page.wait_for_selector('[data-wb-open]')
+    page.locator('[data-wb-open]').first.click();page.locator(f'[data-wb-tool={tool}]').click();page.wait_for_selector('.modal [data-wb-input]',state='attached');return page.locator('.modal')
+
 def export(page,table,fmt):
     page.evaluate("handleAction('csvExport')");sheet=page.locator('.modal')
     sheet.locator('[data-csv-table]').select_option(table)
@@ -41,7 +48,7 @@ def export(page,table,fmt):
     if sheet.locator('[data-csv-format]').input_value()!=fmt:
         sheet.locator('[data-csv-format]').select_option(fmt);sheet.locator('[data-action=csvReview]').click()
     with page.expect_download(timeout=15000) as d: sheet.locator('[data-action=csvDownload]').click()
-    dl=d.value;return dl.suggested_filename,list(csv.reader(io.StringIO(Path(dl.path()).read_text(encoding='utf-8-sig')))),sheet
+    dl=d.value;keep=Path(tempfile.mkdtemp())/dl.suggested_filename;shutil.copy(dl.path(),keep);saved.append(str(keep));return dl.suggested_filename,list(csv.reader(io.StringIO(Path(dl.path()).read_text(encoding='utf-8-sig')))),sheet
 with tempfile.TemporaryDirectory() as td:
     srv,url=serve(Path(td))
     try:
@@ -56,11 +63,17 @@ with tempfile.TemporaryDirectory() as td:
                 page.evaluate("""()=>{const p=currentPet().id;
                   meta.state.fund_transactions.push({id:'f-twd',pet_id:p,occurred_on:'2026-12-01',kind:'expense',amount_minor:12345,note:'假看診',category:'醫療',memo:'',record_currency:'TWD'},
                    {id:'f-old',pet_id:p,occurred_on:'2026-11-02',kind:'deposit',amount_minor:500,note:'舊帳',category:'',memo:''});
-                  meta.state.diary_entries.push({id:'d-1',pet_id:p,occurred_on:'2026-12-02',mood:'happy',note:'假日記'});render()}""")
+                  meta.state.fund_transactions.push({id:'f-twd2',pet_id:p,occurred_on:'2026-12-01',kind:'expense',amount_minor:12345,note:'假看診',category:'醫療',memo:'',record_currency:'TWD'});
+                  meta.state.diary_entries.push({id:'d-1',pet_id:p,occurred_on:'2026-12-02',mood:'happy',note:'假日記'},
+                   {id:'d-2',pet_id:p,occurred_on:'2026-12-02',mood:'happy',note:'假日記'},
+                   {id:'d-3',pet_id:p,occurred_on:'2026-12-02',mood:'happy',note:'假日記，另一件事'},
+                   {id:'d-4',pet_id:p,occurred_on:'2026-12-02',mood:'happy',note:'假日記 '},
+                   {id:'d-5',pet_id:p,occurred_on:'2026-12-03',mood:'happy',note:'假日記'});saveGuest();render()}""")
                 # raw stays the old schema
                 name,raw,sheet=export(page,'diary_entries','raw')
                 ok(raw[0]==['id','pet_id','occurred_on','mood','note','created_at','pet_name'],f'{W}: raw header unchanged {raw[0]}')
                 ok('_readable' not in name,f'{W}: raw file name {name}')
+                ok(len(raw)==6 and '可能重複' not in raw[0],f'{W}: raw keeps 5 rows and no duplicate column {len(raw)}')
                 ok(no_overflow(page),f'{W}: no horizontal scroll in export sheet')
                 small=page.evaluate("[...document.querySelectorAll('.modal select,.modal button')].filter(e=>e.getBoundingClientRect().height&&e.getBoundingClientRect().height<44).length")
                 ok(small==0,f'{W}: export controls at least 44px')
@@ -68,17 +81,34 @@ with tempfile.TemporaryDirectory() as td:
                 name,txt,sheet=export(page,'diary_entries','readable')
                 ok(txt[0][:4]==['紀錄編號','毛孩編號','紀錄日期','心情'],f'{W}: readable diary header {txt[0]}')
                 ok(name.endswith('.csv') and '_readable' in name,f'{W}: readable file name {name}')
+                ok(len(txt)==6 and txt[0][-1]=='可能重複',f'{W}: readable keeps 5 rows and adds the duplicate column {len(txt)} {txt[0]}')
+                dup={r[0]:r[-1] for r in txt[1:]}
+                ok(dup['d-1']=='可能重複：與 d-2 內容相同' and dup['d-2']=='可能重複：與 d-1 內容相同',f'{W}: exact duplicates marked {dup}')
+                ok(dup['d-3']=='' and dup['d-4']=='' and dup['d-5']=='',f'{W}: similar rows (other note, extra space, other date) not marked {dup}')
+                ok(sheet.locator('[data-csv-duplicate-rule]').count()==1,f'{W}: duplicate rule explained on the sheet')
                 ok('紀錄日期' in sheet.locator('[data-csv-preview]').inner_text(),f'{W}: preview shows readable header')
+                readable_file=saved[-1];before=page.evaluate("JSON.stringify([meta.state.diary_entries.length,meta.state.fund_transactions.length])")
+                m=wb_open(page,'inspector');m.locator('[data-wb-input=file-a]').set_input_files(readable_file);m.locator('[data-wb-action=build]').click();page.wait_for_timeout(800)
+                summary=m.locator('table').first.inner_text();head=m.locator('table').nth(1).inner_text()
+                ok('主要原列數\t5' in summary and '可能重複' in head,f'{W}: export inspector reads the readable file, 5 rows, duplicate column shown {summary!r}')
+                after=page.evaluate("JSON.stringify([meta.state.diary_entries.length,meta.state.fund_transactions.length])")
+                ok(before==after,f'{W}: reading the readable file in the read-only tools writes no records {before} {after}')
                 page.evaluate("close()")
                 name,txt,sheet=export(page,'fund_transactions','readable')
                 lines=txt
-                ok(lines[0]==['交易編號','毛孩名稱','日期','收支類型','原幣別','金額（原幣元）','原始最小單位（未換算）','分類','備註'],f'{W}: fund header {lines[0]}')
+                ok(lines[0]==['交易編號','毛孩名稱','日期','收支類型','原幣別','金額（原幣元）','原始最小單位（未換算）','分類','備註','可能重複'] and len(lines)==4,f'{W}: fund header {lines[0]}')
                 twd=[l for l in lines if l and l[0]=='f-twd'][0];old=[l for l in lines if l and l[0]=='f-old'][0]
-                ok(twd[3]=='支出' and twd[4]=='TWD' and twd[5]=='123.45' and twd[6]=='12345',f'{W}: known currency shows amount {twd}')
-                ok(old[3]=='存入' and old[4]=='未核對' and old[5]=='' and old[6]=='500',f'{W}: unknown currency stays blank {old}')
+                ok(twd[3]=='支出' and twd[4]=='TWD' and twd[5]=='123.45' and twd[6]=='12345' and twd[9]=='可能重複：與 f-twd2 內容相同',f'{W}: known currency shows amount and duplicate {twd}')
+                ok(old[3]=='存入' and old[4]=='未核對' and old[5]=='' and old[6]=='500' and old[9]=='',f'{W}: unknown currency stays blank, not a duplicate {old}')
                 page.evaluate("close()")
                 name,raw,sheet=export(page,'fund_transactions','raw')
-                ok(raw[0][:9]==['id','pet_id','occurred_on','kind','amount_minor','note','category','memo','pet_name'] and 'record_currency' in raw[0],f'{W}: raw fund header keeps original keys {raw[0]}')
+                ok(len(raw)==4 and raw[0][:9]==['id','pet_id','occurred_on','kind','amount_minor','note','category','memo','pet_name'] and 'record_currency' in raw[0],f'{W}: raw fund header keeps original keys {raw[0]}')
+                page.evaluate("close()")
+                if width==390:
+                    set_english(page,url)
+                    name,txt,sheet=export(page,'diary_entries','readable')
+                    ok(txt[0][-1]=='Possible duplicate' and {r[0]:r[-1] for r in txt[1:]}['d-1']=='Possible duplicate: same content as d-2',f'{W}: English duplicate column {txt[0][-1]}')
+                    page.evaluate("close()")
                 ok(not errors,f'{W}: no page errors {errors}')
                 ctx.close()
             browser.close()

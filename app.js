@@ -5261,17 +5261,36 @@ const CSV_HEADER_LABELS={
  medication_id:['藥品編號','Medication ID'],dose_on:['預定給藥日','Scheduled dose date'],
  dose_time:['預定給藥時間','Scheduled dose time'],given_at:['實際給藥時間','Actual administration time']
 };
+// Readable format only (Verso 2026-12-22, S11 option b): keep every row and add a "possible duplicate" column.
+// Rule: two rows of the same record type are possible duplicates when every exported column matches exactly,
+// ignoring only the record ID, the creation time and internal currency bookkeeping. Rows that differ in any
+// other column (date, note, amount, even spacing) are not flagged. Nothing is removed and the raw format is unchanged.
+const CSV_DUPLICATE_IGNORED=new Set(['id','created_at','record_currency_meta']);
+function csvDuplicateNotes(table,rows){
+ const keys=CSV_SCHEMAS[table],idAt=keys.indexOf('id'),groups=new Map();
+ const keyOf=r=>JSON.stringify(keys.map((k,i)=>CSV_DUPLICATE_IGNORED.has(k)?null:(r[i]??'')));
+ const keyed=rows.map(keyOf);
+ keyed.forEach((k,i)=>{if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)});
+ return keyed.map((k,i)=>{
+  const others=groups.get(k).filter(j=>j!==i).map(j=>String(rows[j][idAt]??''));
+  return others.length?uiCopy('可能重複：與 '+others.join('、')+' 內容相同','Possible duplicate: same content as '+others.join(', ')):'';
+ });
+}
+const CSV_DUPLICATE_HEADER=['可能重複','Possible duplicate'];
 function csvReadableOutput(table,rows){
  if(table==='fund_transactions')return csvReadableFund(rows);
- const headers=CSV_SCHEMAS[table].map(key=>CSV_HEADER_LABELS[key]?uiCopy(...CSV_HEADER_LABELS[key]):key);
- return {headers,values:rows,csv:csvGenerate(table,rows,headers)};
+ const notes=csvDuplicateNotes(table,rows);
+ const headers=[...CSV_SCHEMAS[table].map(key=>CSV_HEADER_LABELS[key]?uiCopy(...CSV_HEADER_LABELS[key]):key),uiCopy(...CSV_DUPLICATE_HEADER)];
+ const values=rows.map((r,i)=>[...r,notes[i]]);
+ return {headers,values,csv:csvGenerate(table,values,headers)};
 }
 function csvReadableFund(rows){
  const keys=CSV_SCHEMAS.fund_transactions,pick=(r,key)=>r[keys.indexOf(key)];
  const headers=uiCopy(
-  ['交易編號','毛孩名稱','日期','收支類型','原幣別','金額（原幣元）','原始最小單位（未換算）','分類','備註'],
-  ['Transaction ID','Pet name','Date','Type','Original currency','Amount (major unit)','Original minor units','Category','Note']);
- const values=rows.map(r=>{
+  ['交易編號','毛孩名稱','日期','收支類型','原幣別','金額（原幣元）','原始最小單位（未換算）','分類','備註',CSV_DUPLICATE_HEADER[0]],
+  ['Transaction ID','Pet name','Date','Type','Original currency','Amount (major unit)','Original minor units','Category','Note',CSV_DUPLICATE_HEADER[1]]);
+ const notes=csvDuplicateNotes('fund_transactions',rows);
+ const values=rows.map((r,rowAt)=>{
   const raw=pick(r,'amount_minor'),type=pick(r,'kind'),currency=pick(r,'record_currency');
   const known=currency==='TWD'||currency==='USD';
   const exact=(typeof raw==='number'||typeof raw==='string'&&/^-?\d+$/.test(raw))&&Number.isSafeInteger(Number(raw));
@@ -5279,7 +5298,7 @@ function csvReadableFund(rows){
   // Populate a numeric cell only from a verified original currency and safe integer.
   const major=known&&exact?(n/100).toFixed(2):'';
   const kind=type==='deposit'?uiCopy('存入','Deposit'):type==='expense'?uiCopy('支出','Expense'):type;
-  return [pick(r,'id'),pick(r,'pet_name'),pick(r,'occurred_on'),kind,known?currency:uiCopy('未核對','Unverified'),major,raw,pick(r,'category'),pick(r,'memo')];
+  return [pick(r,'id'),pick(r,'pet_name'),pick(r,'occurred_on'),kind,known?currency:uiCopy('未核對','Unverified'),major,raw,pick(r,'category'),pick(r,'memo'),notes[rowAt]];
  });
  const csv='\ufeff'+[headers,...values].map((row,i)=>row.map((v,col)=>i&&col===5&&/^-?\d+\.\d{2}$/.test(v)?v:csvSafeCell(v)).join(',')).join('\r\n')+'\r\n';
  if(new TextEncoder().encode(csv).byteLength>2*1024*1024)throw Error(uiCopy('CSV 超過 2 MB，請分批匯出。','The CSV exceeds 2 MB. Export a smaller batch.'));
@@ -5301,6 +5320,7 @@ function csvExportModal(table=''){
    editOptions([['',uiCopy('請選擇','Choose a type')],...choices.map(key=>[key,csvName(key)])],selected)+'</select>'+
   '<label class="field" for="csv-format">'+uiCopy('匯出格式','Export format')+'</label><select class="input" id="csv-format" data-csv-format>'+
    editOptions([['raw',uiCopy('相容原格式','Original compatible format')],['readable',uiCopy('可讀欄名（基金另列原幣金額）','Readable headers (fund ledger also shows original amounts)')]],format)+'</select>'+
+  (readable?'<p class="smallprint" data-csv-duplicate-rule>'+uiCopy('可讀版最後一欄是「可能重複」：除了紀錄編號和建立時間，其餘欄位完全相同才會標示。不刪任何列。','The readable file ends with a “Possible duplicate” column. A row is marked only when every column except the record ID and creation time is identical. No rows are removed.')+'</p>':'')+
   (readable&&selected==='fund_transactions'?'<p class="smallprint">'+uiCopy('可讀版只列已核對的原幣金額；幣別未知時金額留白，保留原始最小單位。不換匯。','The readable file only shows verified amounts in their original currency. Unknown amounts stay blank, with minor units preserved. No conversion.')+'</p>':'')+
   '<button type="button" class="button outline wide" data-action="csvReview">'+uiCopy("檢查匯出預覽","Review export preview")+'</button>'+
   (selected?'<p class="smallprint">'+(selected==='medication_logs'?uiCopy('dose_time 是預定時段；given_at 是實際給藥時間，保留原時區偏移。舊紀錄未填時留白；created_at 僅為建立紀錄時間，不會推算為給藥時間。','dose_time is the scheduled time. given_at is the actual administration timestamp with its recorded offset. Missing actual times stay blank. created_at is the record creation timestamp; it is never substituted for the actual time.'):'')+'</p><div class="card-note" data-csv-preview><strong>'+esc(csvName(selected))+' · '+records.length+uiCopy(' 筆',' records')+'</strong><p class="caption">'+uiCopy('欄位：','Columns: ')+esc((readable?.headers??CSV_SCHEMAS[selected]).join(currentLocale()==='en'?', ':'、'))+'</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto">'+esc(preview)+'</pre><p class="caption">'+uiCopy('預覽前三筆；下載包含此毛孩的全部 ','Preview of the first three records. Download includes all ')+records.length+uiCopy(' 筆。遇到公式文字會安全轉為一般文字。',' records for this pet. Formula-like text is exported safely as plain text.')+'</p></div>'+
