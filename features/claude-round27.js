@@ -79,7 +79,7 @@ function r27Contact(id){return r17Read().contacts.find(c=>c.id===id)||null}
 function r27CardText(c,x,pet){const L=[],sec=k=>x.share.includes(k),today=localDate();
  L.push(r27T('給 '+c.name+' 的 '+pet.name+' 資料（'+today+'）',pet.name+' — notes for '+c.name+' ('+today+')'));
  if(sec('basic')){L.push('','【'+r27T('基本資料','Basics')+'】',pet.name+(petLine(pet)?' · '+petLine(pet):''));if(pet.allergies)L.push(r27T('注意：','Caution: ')+pet.allergies)}
- if(sec('chip')){const chip=pet.profile_details?.emergency?.chip||pet.microchip_no||'';L.push('','【'+r27T('晶片號碼','Microchip')+'】',chip||r27T('（還沒填）','(not filled in)'))}
+ if(sec('chip')){const chip=chipText(pet);L.push('','【'+r27T('晶片號碼','Microchip')+'】',chip||r27T('（還沒填）','(not filled in)'))}
  if(sec('meds')){const meds=(meta.state.medications||[]).filter(m=>m.pet_id===pet.id&&m.active);L.push('','【'+r27T('用藥紀錄（照飼主填的，不是用藥建議）','Medicines (as the owner recorded them; not dosing advice)')+'】');
   if(meds.length)for(const m of meds){let t='';try{t=medScheduleText(m)}catch{}L.push('・'+m.name+(m.dose?' '+m.dose:'')+(t?'（'+t+'）':''))}else L.push(r27T('目前沒有用藥','No current medicines'))}
  const others=r17Read().contacts.filter(o=>o.id!==c.id&&!r27Of(r27Read(),o.id).archived);

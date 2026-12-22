@@ -11,7 +11,7 @@
   function seen(key,n){counts.set(key,n)}
   const p=data.pet;
   seen('profile',1);
-  for(const [k,z,e] of [['birthday','生日','Birthday'],['breed','品種','Breed'],['sex','性別','Sex'],['microchip_no','晶片號碼','Microchip number']])if(!clean(p[k]))add('profile','info',p.name,'',z+'可略過，目前未填。',e+' is optional and is not filled in.');
+  for(const [k,z,e] of [['birthday','生日','Birthday'],['breed','品種','Breed'],['sex','性別','Sex'],['microchip_no','晶片號碼','Microchip number']])if(!clean(k==='microchip_no'?chipText(p):p[k]))add('profile','info',p.name,'',z+'可略過，目前未填。',e+' is optional and is not filled in.');
   seen('followup',data.health_records.length);
   data.health_records.forEach((r,i)=>{if(!r.next_visit_at)return;const at=Date.parse(r.next_visit_at),date=Number.isFinite(at)?localDate(new Date(at)):'';if(!Number.isFinite(at)||validDate(r.occurred_on)&&date<r.occurred_on)add('followup','review',cv('健康紀錄 ','Health record ')+(i+1),r.occurred_on,'回診時間無法讀取，或早於紀錄日；請核對原欄位。','The follow-up time is unreadable or precedes the record date. Review the original fields.',r.note)});
   seen('weight',data.health_records.length);

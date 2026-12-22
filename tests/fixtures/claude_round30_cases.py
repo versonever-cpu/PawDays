@@ -462,7 +462,7 @@ with sync_playwright() as pw:
         p.evaluate("(()=>{const x=currentPet();x.profile_details={...(x.profile_details||{}),emergency:{}};handleAction('emergencySheet')})()");p.wait_for_timeout(300)
         ok('走失或急診時更快派上用場' in p.locator('.modal .card-note').first.inner_text(),f'{W}: empty emergency note is colloquial')
         p.locator('.modal [data-pd-fill=emergency]').click();p.wait_for_timeout(900)
-        ok(p.evaluate('document.activeElement?.name')=='em_chip',f'{W}: 前往補填 lands on the 晶片 field')
+        ok(p.evaluate('document.activeElement?.name')=='microchip_no',f'{W}: 前往補填 lands on the 晶片 field')
         ok(p.locator('.modal form[data-form=petEdit] .pd-opt').count()>=1 and p.evaluate("[...document.querySelectorAll('.modal form[data-form=petEdit] label')].every(l=>(l.textContent.match(/可略過|可留空|可留白/g)||[]).length<=1)"),f'{W}: optional fields are marked once')
         p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());handleAction('addMedication')");p.wait_for_timeout(300)
         p.locator('.modal form button[type=submit]').last.click();p.wait_for_timeout(400)

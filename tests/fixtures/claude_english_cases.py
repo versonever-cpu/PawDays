@@ -101,7 +101,7 @@ with sync_playwright() as pw:
     fill_chip = page.locator('.modal [data-pd-fill=emergency]')
     assert fill_chip.inner_text().strip()=='Add microchip number ›'
     fill_chip.click()
-    page.wait_for_function("document.activeElement?.name==='em_chip'")
+    page.wait_for_function("document.activeElement?.name==='microchip_no'")
     assert ev('JSON.stringify(meta.state)')==before
     copies = [
         ('📱 資料只存在這支手機；清除瀏覽器資料會一起不見，記得定期備份',
