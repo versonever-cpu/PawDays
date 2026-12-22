@@ -488,7 +488,7 @@ function petPendingCount(petId){const keep=meta.currentPet;try{meta.currentPet=p
 function homeGroupStrip(){
  if(meta.mode!=='guest')return '';const groups=readPetGroups().groups.filter(g=>g.members.length>=2);if(!groups.length)return '';
  return '<section class="home-groups" aria-label="寵物群組">'+section('寵物群組')+groups.map(g=>{const ps=groupPets(g),w=readGroupWalk(g.id);
-  return '<div class="card home-group" data-home-group="'+esc(g.id)+'"><div class="dose-head"><strong>👥 '+esc(g.name)+'（'+ps.length+' 隻）</strong></div><p class="caption">'+ps.map(x=>{const n=petPendingCount(x.id);return esc(x.name)+(n==null?'':n?' 待辦 '+n+' 項':' 今日待辦完成')}).join('・')+'</p>'+
+  return '<div class="card home-group" data-home-group="'+esc(g.id)+'"><div class="dose-head"><strong>👥 '+esc(g.name)+'（'+ps.length+' 隻）</strong></div><p class="caption">'+ps.map(x=>{const n=petPendingCount(x.id);return esc(x.name)+(n==null?'':n?uiCopy(' 待辦 '+n+' 項',': '+n+' to do'):uiCopy(' 今日待辦完成',': all done today'))}).join(uiCopy('・',' · '))+'</p>'+
   (w?'<button type="button" class="button secondary wide" data-action="petGroupWalk" data-id="'+esc(g.id)+'">⏱️ 共同活動計時中 '+(w.invalid?'（需要核對）':'<span data-group-timer="'+esc(g.id)+'">'+timerString(groupWalkSeconds(w))+'</span>')+'</button>':'')+
   '<button type="button" class="button outline wide" data-action="petGroupRecord" data-id="'+esc(g.id)+'">一起記錄（為 '+ps.length+' 隻各記一筆）</button></div>'}).join('')+'<p class="smallprint">待辦和提醒仍逐隻計算，群組不會另外建立提醒；完成請到各自毛孩頁。</p></section>'}
 function petGroup(id){return readPetGroups().groups.find(g=>g.id===id)}
@@ -6844,7 +6844,7 @@ if(['petGroupRecord','petGroupDiary','petGroupFund','petGroupWalk','petGroupObs'
   if(d?.invalid)return modal('共同散步：'+g.name,'<p class="card-note">這個群組的計時暫存無法讀取，為避免記錯時間，請取消後重新開始。</p><button class="button danger wide" data-action="groupWalkCancel" data-id="'+esc(g.id)+'">取消這次計時</button>');
   if(!d)return modal('共同散步：'+g.name,who+'<label class="field">活動類型</label><div class="batch-chips">'+Object.entries(ACTIVITY).map(([k,[e,l]],i)=>'<label><input type="radio" name="group_walk_type" value="'+k+'"'+(i?'':' checked')+'><span>'+e+' '+esc(l)+'</span></label>').join('')+'</div><p class="smallprint">時間以這台裝置的時鐘計算；暫停的時間不算進活動時間。重新整理頁面不會中斷計時。</p><button class="button wide" data-action="groupWalkStart" data-id="'+esc(g.id)+'">▶️ 開始計時</button>');
   const names=d.members.map(id=>meta.state.pets.find(x=>x.id===id)?.name||'（已刪除的毛孩）');
-  return modal('共同'+ACTIVITY[d.type][1]+'：'+g.name,'<p class="card-note" data-group-who>計時中，結束時將為 '+d.members.length+' 隻各記一筆：'+esc(names.join('、'))+'</p><div class="timer" data-group-timer="'+esc(g.id)+'">'+timerString(groupWalkSeconds(d))+'</div><p class="smallprint">開始於 '+esc(new Date(d.started_at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}))+(d.run_since==null?'・已暫停':'')+'</p>'+
+  return modal('共同'+ACTIVITY[d.type][1]+'：'+g.name,'<p class="card-note" data-group-who>計時中，結束時將為 '+d.members.length+' 隻各記一筆：'+esc(names.join('、'))+'</p><div class="timer" data-group-timer="'+esc(g.id)+'">'+timerString(groupWalkSeconds(d))+'</div><p class="smallprint">'+esc(uiCopy('開始於 ','Started at ')+new Date(d.started_at).toLocaleTimeString(currentLocale()==='en'?'en-US':'zh-TW',{hour:'2-digit',minute:'2-digit'})+(d.run_since==null?uiCopy('・已暫停',' · Paused'):''))+'</p>'+
    (d.run_since==null?'<button class="button secondary wide" data-action="groupWalkResume" data-id="'+esc(g.id)+'">▶️ 繼續</button>':'<button class="button secondary wide" data-action="groupWalkPause" data-id="'+esc(g.id)+'">⏸️ 暫停</button>')+
    '<button class="button wide" data-action="groupWalkSave" data-id="'+esc(g.id)+'">✅ 結束並保存</button><button class="button outline wide" data-action="groupWalkCancel" data-id="'+esc(g.id)+'">取消這次計時（不保存）</button>')}
  if(action==='petGroupObs'){
@@ -12121,6 +12121,23 @@ const PAWDAYS_EN_STRINGS={
  "刪除文件":"Delete document",
  "這份文件已被刪除":"This document was deleted.",
  "共同散步：":"Group walk:",
+ "📔 共同日記":"📔 Group journal",
+ "🧾 共同支出":"🧾 Shared expense",
+ "🌳 共同散步／玩耍":"🌳 Group walk / play",
+ "🌳 共同散步／玩耍（計時中）":"🌳 Group walk / play (timer running)",
+ "👀 共同觀察":"👀 Group observation",
+ "⏱️ 共同活動計時中":"⏱️ Group activity timer",
+ "一起記錄（為 # 隻各記一筆）":"Log together (one entry for each of {0} pets)",
+ "用藥與醫療每隻情況不同，不提供群組一鍵記錄，請在各自的毛孩頁記錄。":"Medication and medical care differ for each pet, so they can’t be logged for a group. Log them on each pet’s page.",
+ "待辦和提醒仍逐隻計算，群組不會另外建立提醒；完成請到各自毛孩頁。":"Tasks and reminders stay separate for each pet; groups don’t add their own. Mark them done on each pet’s page.",
+ "時間以這台裝置的時鐘計算；暫停的時間不算進活動時間。重新整理頁面不會中斷計時。":"Time comes from this device’s clock. Paused time isn’t counted. Refreshing the page doesn’t stop the timer.",
+ "▶️ 開始計時":"▶️ Start timer",
+ "▶️ 繼續":"▶️ Resume",
+ "⏸️ 暫停":"⏸️ Pause",
+ "✅ 結束並保存":"✅ Finish and save",
+ "取消這次計時（不保存）":"Cancel this timer (don’t save)",
+ "取消這次計時":"Cancel this timer",
+ "這個群組的計時暫存無法讀取，為避免記錯時間，請取消後重新開始。":"This group’s saved timer can’t be read. To avoid a wrong time, cancel it and start again.",
  "共同":"Together",
  "共同觀察：":"Group observation:",
  "次數（可略過；選「沒有」會記為 0 次）":"Count (optional; “No” logs 0)",
@@ -12793,7 +12810,15 @@ const PawDaysEnglishNative=(()=>{
  // Long-tail messages live in features/english-native-strings.js (synced just above this block); entries here win.
  if(typeof PAWDAYS_EN_STRINGS==='object')for(const k of Object.keys(PAWDAYS_EN_STRINGS))if(!Object.hasOwn(D,k))D[k]=PAWDAYS_EN_STRINGS[k];
  /* Regex rules for copy whose structure the token keys can't express. Each returns English or null. */
+ const groupNames=v=>v.replace(/、/g,', ').replace(/（已刪除的毛孩）/g,'(deleted pet)');
  const RULES=[
+  // Group activities: pet and group names are shown exactly as typed.
+  [/^將為 (\d+) 隻各記一筆[：:](.+)$/s,m=>'One entry for each of '+m[1]+' pets: '+groupNames(m[2])],
+  [/^計時中，結束時將為 (\d+) 隻各記一筆[：:](.+)$/s,m=>'Timer running. Finishing saves one entry for each of '+m[1]+' pets: '+groupNames(m[2])],
+  [/^共同(散步|玩耍|其他活動|日記|支出|觀察)[：:](.+)$/s,m=>({散步:'Group walk',玩耍:'Group play',其他活動:'Group activity',日記:'Group journal',支出:'Shared expense',觀察:'Group observation'})[m[1]]+': '+m[2]],
+  [/^「(.+)」一起記錄$/s,m=>'Log together: '+m[1]],
+  [/^👥 (.+)（(\d+) 隻）$/su,m=>'👥 '+m[1]+' ('+m[2]+' pets)'],
+  [/^已為 (.+) 各記一筆(散步|玩耍|其他活動)（([\d:]+)）$/s,m=>({散步:'Walk',玩耍:'Play',其他活動:'Activity'})[m[2]]+' saved for '+groupNames(m[1])+' ('+m[3]+')'],
   [/^未能儲存[：:]\s*(.+)$/s,m=>'Could not save: '+tx(m[1])],
   [/^Safari 無法啟用[：:]\s*(.+)$/s,m=>'Safari could not be enabled: '+tx(m[1])],
   [/^下次 (.+?)（今天）\s*·\s*(.+)$/,m=>'Next '+polish(m[1])+' (today) · '+tx(m[2])],

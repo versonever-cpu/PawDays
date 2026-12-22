@@ -2,7 +2,7 @@
 接續計時 or 重新計時. Signing out keeps the draft and the signed-out time is not counted. Another account
 never sees it. Also: two pets, a group walk, reload, 390/320, Chinese/English. Fake data only."""
 from pathlib import Path
-import os,shutil
+import os,re,shutil
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 HTML=(ROOT/'index.html').read_text();CSS=(ROOT/'style.css').read_text();JS=(ROOT/'app.js').read_text()
@@ -110,6 +110,22 @@ with sync_playwright() as pw:
   go.click() if go.count() else p.locator('.modal [data-action=groupWalkResume]').click();assert ev("groupWalkSeconds(readGroupWalk('grp'))")==120 and p.locator('.modal [data-group-timer=grp]').count()==1
   p.reload();boot(p,locale);asked();p.locator('.modal [data-action=groupWalkRestart]').click()
   d=ev("readGroupWalk('grp')");assert ev("groupWalkSeconds(readGroupWalk('grp'))")==0 and d['run_since'] and d['members']==['g1','g2'] and not set(d['row_ids'])&set(rows)
+  # 7 the group walk screens read in the chosen language from start to finish; pet and group names stay as typed
+  def screen(*want,sel='.modal'):
+   p.wait_for_timeout(150);t=p.locator(sel).first.inner_text()
+   if en:
+    left=re.findall('[\u4e00-\u9fff]+',re.sub('一起走|訪客狗|訪客貓','',t));assert not left,(left,t)
+    for x in want:assert x in t,(x,t)
+   if sel=='.modal':assert ev('document.documentElement.scrollWidth<=innerWidth')
+   return t
+  zh=lambda x:en or x in p.locator('.modal').inner_text()
+  screen('2 pets: 訪客狗, 訪客貓','Pause','Finish and save','Started at');assert zh('計時中，結束時將為 2 隻各記一筆：訪客狗、訪客貓') and zh('開始於 ')
+  ev("handleAction('groupWalkPause','grp')");screen('Paused','Resume');assert zh('・已暫停')
+  ev("close();meta.tab='home';render()");screen('一起走 (2 pets)','Group activity timer','Log together',sel='#screen .home-groups')
+  ev("handleAction('petGroupRecord','grp')");screen('one entry for each of 2 pets: 訪客狗, 訪客貓'.replace("one","One"),'Group walk / play');assert zh('將為 2 隻各記一筆：訪客狗、訪客貓')
+  ev("handleAction('groupWalkResume','grp')");at(p,59);ev("handleAction('groupWalkSave','grp')");p.wait_for_function('meta.state.walk_sessions.length===3')
+  t=screen('Walk saved for 訪客狗, 訪客貓',sel='.toast');assert en or '已為 訪客狗、訪客貓 各記一筆散步' in t,t
+  ev("handleAction('petGroupWalk','grp')");screen('Start timer','Group walk: 一起走');ev("localStorage.setItem(groupWalkKey('grp'),'{bad');handleAction('petGroupWalk','grp')");screen('Cancel this timer');ev("localStorage.removeItem(groupWalkKey('grp'));close()")
   assert not errors,errors
   print(f'ok   {W}: group walk offered with every member; continue and start over');c.close()
  b.close()
