@@ -1,0 +1,8 @@
+PawDays QA allergy/contraindication edit-cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+note: allergies is free-text name=allergies in shared petEdit form; no separate severity field, item+severity asserted as text
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-22T18:29+08:00
+PASS width=390 allergies unchanged after edit-cancel and reload; storage byte-identical
+PASS width=320 allergies unchanged after edit-cancel and reload; storage byte-identical
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
