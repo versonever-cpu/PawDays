@@ -28,12 +28,21 @@ with sync_playwright() as pw:
     page.locator('[data-batch-row=wet] summary').click();page.locator('[name=amt_wet]').fill('40');page.evaluate('document.activeElement?.blur()')
     # custom food requires a name
     chip('other','finished').click()
-    page.locator('[name=food_other]').fill('雞胸肉');page.evaluate('document.activeElement?.blur()');btn.click();form.wait_for(state='detached')
+    page.locator('[name=food_other]').fill('雞胸肉');page.evaluate('document.activeElement?.blur()')
+    # The rejected save's message fades out after about 2 s. Save only once it is gone, so the new one always starts from hidden:
+    # while it fades in, innerText is '' although the message is already there (this used to depend on how fast the machine was).
+    page.wait_for_function("(()=>{const n=document.getElementById('toast');return !n.classList.contains('show')&&getComputedStyle(n).visibility==='hidden'})()")
+    btn.click();form.wait_for(state='detached')
     r=rows();assert len(r)==4,r
     foods=sorted(x['food_type'] for x in r if x['kind']=='appetite');assert foods==['乾糧','罐頭','雞胸肉'],foods
     assert len({x['occurred_at'] for x in r})==1, 'one shared event time'
     wet=[x for x in r if x['food_type']=='罐頭'][0];assert wet['amount']==40 and wet['unit']=='g' and wet['status']=='left'
-    assert '已記錄 4 項' in page.locator('#toast').inner_text()
+    toast=page.evaluate("(()=>{const n=document.getElementById('toast');return [n.textContent,n.classList.contains('show')]})()")
+    assert toast==['已記錄 4 項：喝水、乾糧、罐頭、雞胸肉',True],toast
+    # what the owner sees is the save notice with its undo button (the message above steps aside for it): really on screen, not covered
+    seen=page.wait_for_function("""(()=>{const n=document.querySelector('.observation-saved'),b=n?.querySelector('[data-action=observationUndo]');if(!b||getComputedStyle(n).opacity!=='1')return false;
+      const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))&&n.innerText})()""",timeout=3000).json_value()
+    assert '喝水、乾糧、罐頭、雞胸肉 已記錄' in seen and '復原這次 4 項' in seen,seen
     # undo removes the whole batch
     page.locator('[data-action=observationUndo]').click();page.wait_for_timeout(200);assert len(rows())==0
     page.locator('[data-action=observationGroup][data-id=diet]').click();chip('other','left').click();page.locator('[data-batch-submit]').click();form.wait_for(state='detached')
