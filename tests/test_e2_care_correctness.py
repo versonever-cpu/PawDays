@@ -27,6 +27,14 @@ CLOUD = """async a=>{
   for(const k of ['select','order','eq','is','limit','range'])q[k]=()=>q;return q}});
  enterCloudUser({id:user,email:user+'@example.invalid'});await loadCloud();return currentPet()?.id}"""
 
+# The same kind of fake cloud, but it keeps what the app writes across page loads, so a real "add pet" can be followed end to end.
+KEPT_CLOUD = """async _=>{
+ const load=()=>JSON.parse(localStorage.getItem('test-fake-cloud')||'null')||{pets:[{id:'A',name:'假狗A',species:'dog',joined_on:'2025-01-01',owner_id:'alice',fund_target_minor:1000000}]};
+ getClient=async()=>({from:t=>{let added=null;const q={then:(ok,no)=>Promise.resolve({data:added||load()[t]||[],error:null}).then(ok,no)};
+  for(const k of ['select','order','eq','is','limit','range'])q[k]=()=>q;
+  q.single=()=>q;q.insert=v=>{const db=load();added={id:'new-'+t,created_at:new Date().toISOString(),...v};(db[t]||(db[t]=[])).push(added);localStorage.setItem('test-fake-cloud',JSON.stringify(db));return q};return q}});
+ enterCloudUser({id:'alice',email:'alice@example.invalid'});await loadCloud();return currentPet()?.name}"""
+
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *args):
@@ -221,6 +229,35 @@ def run(page, base, width, errors):
         ev("meta.state.pets=[{id:'x1',archived_at:'2026-12-01'},{id:'x2'}];meta.currentPet=null;chooseValidPet()")
         same(ev('meta.currentPet'), 'x2')
 
+    def cloud_new_pet():
+        same(ev(KEPT_CLOUD), '假狗A')
+        ev("handleAction('addPet')")
+        page.locator('form[data-form=pet] [name=name]').fill('假狗B')
+        page.locator('form[data-form=pet] button[type=submit]').click()
+        page.wait_for_function("meta.state.pets.length===2&&meta.cloudStatus==='ready'&&!document.querySelector('.modal')")
+        same(ev('currentPet().name'), '假狗B')
+        shot('cloud-new-pet')
+        ev("handleAction('addDiary')")
+        page.locator('form[data-form=diary] [name=note]').fill('測試標記')
+        page.locator('form[data-form=diary] button[type=submit]').click()
+        page.wait_for_function("meta.state.diary_entries.length===1&&meta.cloudStatus==='ready'")
+        page.reload()
+        same(ev(KEPT_CLOUD), '假狗B')
+        same(ev("meta.state.diary_entries.map(r=>[meta.state.pets.find(p=>p.id===r.pet_id)?.name,r.note])"), [['假狗B', '測試標記']])
+        ev("localStorage.removeItem('test-fake-cloud')")
+
+    def cloud_new_pet_unread():
+        ev(KEPT_CLOUD)
+        ev("handleAction('addPet')")
+        page.locator('form[data-form=pet] [name=name]').fill('假狗B')
+        ev("()=>{const real=readCloudTable;readCloudTable=async()=>{readCloudTable=real;throw Error('假的讀取失敗')}}")
+        page.locator('form[data-form=pet] button[type=submit]').click()
+        page.wait_for_function("meta.cloudStatus==='error'&&!document.querySelector('.modal')")
+        same(ev('currentPet().name'), '假狗B')
+        ev('loadCloud()')
+        same(ev('[currentPet().name,meta.state.pets.length]'), ['假狗B', 2])
+        ev("localStorage.removeItem('test-fake-cloud')")
+
     for name, fn in (
         ('new routine: nothing preselected, saving asks for an item', nothing_chosen),
         ('new routine: typed name and cycle survive picking 自訂項目', own_name_kept),
@@ -236,6 +273,8 @@ def run(page, base, width, errors):
         ('cloud (simulated): chosen pet survives a reload', cloud_choice),
         ('cloud (simulated): accounts and guest stay apart', cloud_accounts_apart),
         ('cloud (simulated): removed or archived pet falls back', cloud_pet_gone),
+        ('cloud (simulated): a newly added pet is shown, gets the next record, and stays after a reload', cloud_new_pet),
+        ('cloud (simulated): a newly added pet stays selected when re-reading fails once', cloud_new_pet_unread),
     ):
         check(name, fn)
 
