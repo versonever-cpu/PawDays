@@ -19,7 +19,7 @@ export async function launchChromium(engine='chromium'){
   return common({errors,blocked,goto:u=>p.goto(u),reload:()=>p.reload(),eval:(fn,...a)=>p.evaluate(`${inApp(fn)}(...${JSON.stringify(a)})`),click:s=>p.locator(s).first().click(),fill:(s,v)=>p.locator(s).first().fill(v),
    shot:f=>p.screenshot({path:f}),offline:async on=>{await ctx.setOffline(on)},pageErrors:async()=>errors.splice(0),close:()=>ctx.close()})}}}
 export async function launchWebKit(){
- const display=':'+(90+process.pid%800),xvfb=spawn('Xvfb',[display,'-screen','0','1400x1200x24'],{stdio:'ignore'}),procs=[xvfb];let next=20000+process.pid%20000,name='WebKitGTK';await wait(700);
+ const display=':'+(90+process.pid%800),xvfb=spawn('Xvfb',[display,'-screen','0','1400x1200x24'],{stdio:'ignore'}),procs=[xvfb];let next=20000+process.pid*16%20000,name='WebKitGTK';await wait(700);
  return {get name(){return name},close:async()=>{for(const p of procs)p.kill()},async open(width,base){
   const port=next++,drv=spawn('WebKitWebDriver',['--port='+port],{stdio:'ignore',env:{...process.env,DISPLAY:display,WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS:'1',WEBKIT_DISABLE_COMPOSITING_MODE:'1',TZ:'Asia/Taipei',LANG:'C.UTF-8',http_proxy:'',https_proxy:'',HTTP_PROXY:'',HTTPS_PROXY:'',no_proxy:'*'}});procs.push(drv);
   const call=async(m,path,body)=>{const r=await fetch('http://127.0.0.1:'+port+path,{method:m,body:body===undefined?undefined:JSON.stringify(body)}),j=await r.json();if(j.value?.error)throw Error(j.value.error+': '+j.value.message);return j.value};
