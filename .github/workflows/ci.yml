@@ -1,5 +1,10 @@
 name: PawDays checks
 
+# Minutes budget: every push gets only quick-checks (about 1 billed minute). The full Chromium + WebKit suite
+# (65-80 minutes) runs when a draft PR is marked ready for review, or by hand: Actions > PawDays checks > Run workflow.
+# A push after "ready" does not rerun the full suite: run it by hand on that branch before merging.
+# Opening a pull request as non-draft does not start it either; use Run workflow for those.
+
 on:
   push:
     branches: [main]
@@ -24,11 +29,9 @@ permissions:
   contents: read
 
 jobs:
-  browser-smoke:
-    # Explicit one-candidate self-check; keep PR 6 draft and remove its marker after verification.
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || (github.event_name == 'pull_request' && github.event.pull_request.number == 6 && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- v262-maintenance-ci -->'))
+  quick-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -92,10 +95,6 @@ jobs:
           node scripts/sync_custom_trackers.cjs --check
           node tests/test_custom_trackers_contract.cjs
           node tests/fixtures/claude_p4_choice_contract_cases.cjs
-      - name: Verify additive schema, per-dose uniqueness and account isolation locally
-        run: |
-          npm ci --ignore-scripts
-          npm run test:database
       - name: Verify Netlify releases contain public assets only
         run: |
           python3 - <<'PY'
@@ -113,6 +112,24 @@ jobs:
           PY
       - name: Validate private photo policy patch (no database change)
         run: python tests/test_storage_policy_patch.py
+
+  browser-smoke:
+    needs: quick-checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.action == 'ready_for_review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify additive schema, per-dose uniqueness and account isolation locally
+        run: |
+          npm ci --ignore-scripts
+          npm run test:database
       - name: Set up browser smoke test
         run: |
           python -m pip install --disable-pip-version-check playwright pillow==13.0.0
@@ -298,7 +315,8 @@ jobs:
 
   webkit-mobile:
     name: Safari-engine mobile testing
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false) || (github.event_name == 'pull_request' && github.event.pull_request.number == 6 && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- v262-maintenance-ci -->'))
+    needs: quick-checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.action == 'ready_for_review')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     container:
