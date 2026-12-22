@@ -1054,6 +1054,7 @@ function pdR3MultiNext(){const j=PD_RMULTI;if(!j)return;if(Date.now()-j.at>20000
 function pdR3WalkNote(s){const old=s.querySelector(':scope>[data-pd-walk-pending]');
  let txt='';try{if(meta.tab==='home'&&currentPet()){const d=walkSessionOpen()?null:readWalkDraft();
   if(walkSessionOpen()&&(meta.activeWalk||meta.walkSeconds))txt=pdT((ACTIVITY[currentActivityType()]?.[1]||'活動')+'計時進行中','The '+(currentActivityType()==='play'?'play':'walk')+' timer is running');
+  else if(d&&!d.invalid&&!d.runningSince)txt=pdT('上次的'+(ACTIVITY[d.type]?.[1]||'活動')+'還沒結束','Your last '+(d.type==='play'?'play':'walk')+' is not finished');
   else if(d&&!d.invalid)txt=pdT('上次的'+(ACTIVITY[d.type]?.[1]||'活動')+'計時還在進行','Your last '+(d.type==='play'?'play':'walk')+' timer is still going')}}catch(e){txt=''}
  if(!txt){old?.remove();return}if(old&&old.dataset.pdTxt===txt)return;old?.remove();
  const n=pdEl('div','pd-walk-pending');n.dataset.pdWalkPending='';n.dataset.pdTxt=txt;n.dataset.pdBlk='top';n.setAttribute('role','status');

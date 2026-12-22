@@ -1,0 +1,113 @@
+"""Unfinished walk reminder (Verso 2026-12-22): coming back asks once "上一次的散步尚未結束" and offers
+接續計時 or 重新計時. Signing out keeps the draft and the signed-out time is not counted. Another account
+never sees it. Also: two pets, a group walk, reload, 390/320, Chinese/English. Fake data only."""
+from pathlib import Path
+import os,shutil
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+HTML=(ROOT/'index.html').read_text();CSS=(ROOT/'style.css').read_text();JS=(ROOT/'app.js').read_text()
+SETUP="""
+getClient=async()=>({auth:{signOut:async()=>{if(window.__signOutError)return {error:Error(__signOutError)};if(window.__event)returnToGuest();return {error:null}}}});
+window.__pets=(...ids)=>ids.map(id=>({id,name:{p1:'假犬甲',p2:'假貓乙',b1:'帳號乙的狗',g1:'訪客狗',g2:'訪客貓'}[id],species:'dog',joined_on:'2025-01-01',profile_details:{}}));
+window.__login=(user,...ids)=>{enterCloudUser({id:user,email:user+'@example.invalid'});meta.state.pets=__pets(...ids);meta.currentPet=ids[0];meta.cloudStatus='ready';render()};
+window.__walks=()=>Object.keys(localStorage).filter(k=>k.startsWith('pawdays-activity-draft:')).sort().map(k=>[JSON.parse(k.slice(k.indexOf(':')+1)),JSON.parse(localStorage.getItem(k))]);
+void 0;"""
+T0='2026-12-22T10:%02d:%02d+08:00'
+def at(p,m,s=0):p.clock.set_fixed_time(T0%(m,s))
+def launch(pw):
+ return pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
+def boot(p,locale):
+ """A real (fake-origin) page, so localStorage survives p.reload() exactly like the app."""
+ p.goto('http://pawdays.test/');p.set_content(HTML);p.add_style_tag(content=CSS)
+ p.evaluate("l=>{window.PAWDAYS_CONFIG={};for(const s of ['guest','cloud:acct-a','cloud:acct-b'])localStorage.setItem('pawdays-locale:'+s,l)}",locale)
+ p.add_script_tag(content=JS);p.evaluate(SETUP)
+ if p.evaluate("currentLocale()")!=locale:p.evaluate("l=>{const base=appearanceScope;localStorage.setItem('pawdays-locale:'+base(),l);render()}",locale)
+with sync_playwright() as pw:
+ b=launch(pw)
+ for width,locale in ((390,'zh-TW'),(320,'zh-TW'),(390,'en'),(320,'en')):
+  en=locale=='en';W=f'{width} {locale}'
+  c=b.new_context(viewport={'width':width,'height':844});p=c.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+  p.route('**/*',lambda r:r.fulfill(content_type='text/html',body='<!doctype html><title>t</title>') if r.request.is_navigation_request() else r.abort())
+  ev=p.evaluate;prompt=p.locator('.modal [data-walk-unfinished]');go=p.locator('.modal [data-action=walkContinue]');restart=p.locator('.modal [data-action=walkRestart]')
+  elapsed=lambda:ev('walkElapsed()')
+  def asked(n=1):p.wait_for_function('n=>document.querySelectorAll(".modal [data-walk-unfinished]").length===n',arg=n)
+  def quiet():p.wait_for_timeout(1200);assert prompt.count()==0,p.locator('.modal').all_inner_texts()
+  def fits():
+   assert ev('document.documentElement.scrollWidth<=innerWidth')
+   for x in p.locator('.modal [data-action=walkContinue],.modal [data-action=walkRestart]').all():
+    r=x.bounding_box();assert r['height']>=44 and r['x']>=0 and r['x']+r['width']<=width,r
+  def start(minute):at(p,minute);ev("meta.tab='walk';render()");p.locator('#screen [data-action=walkToggle]').click();assert ev('!!meta.activeWalk')
+  def lang(scope):ev("l=>{localStorage.setItem('pawdays-locale:'+appearanceScope(),l);render()}",locale)
+  at(p,0);boot(p,locale);quiet()
+
+  # 1 signing out while walking: 5 minutes walked, 20 minutes signed out, only the 5 count
+  ev("__login('acct-a','p1','p2')");lang('a');quiet();start(0);at(p,5)
+  ev("window.__event=true;handleAction('confirmLogout')");p.wait_for_function("meta.mode==='guest'")
+  d=ev('__walks()');assert len(d)==1 and d[0][0]==['cloud','acct-a','p1'] and d[0][1]['seconds']==300 and d[0][1]['runningSince'] is None,d
+  quiet()  # a guest is not told about the account's walk
+  at(p,15);ev("__login('acct-b','b1')");lang('b');quiet();assert ev('__walks()')==d  # neither is another account, and it stays untouched
+  ev("returnToGuest()");at(p,25);ev("__login('acct-a','p2','p1')");asked()
+  text=p.locator('.modal').inner_text()
+  assert ('Your last walk is not finished' if en else '上一次的散步尚未結束') in text and '假犬甲' in text and '00:05:00' in text,text
+  assert go.inner_text().strip()==('Continue' if en else '接續計時') and restart.inner_text().strip()==('Start over' if en else '重新計時');fits()
+  go.click();assert ev('meta.currentPet')=='p1' and ev('meta.tab')=='walk' and ev('!!meta.activeWalk') and elapsed()==300
+  at(p,26);assert elapsed()==360;quiet()
+  print(f'ok   {W}: sign-out keeps the walk, signed-out time is not counted, other accounts and guests see nothing, continue goes on')
+
+  # 2 the session expires (SIGNED_OUT without pressing sign out): same pause; "later" keeps it, the banner has the same two choices
+  at(p,30);ev("returnToGuest()");at(p,50);assert ev('__walks()')[0][1]['seconds']==600
+  ev("__login('acct-a','p1','p2')");asked();p.locator('.modal [data-action=close].wide').click();quiet()
+  ev("meta.tab='walk';render()");box=p.locator('#screen .card-note').first.inner_text()
+  assert '00:10:00' in box and ('Continue' if en else '接續計時') in box and ('Start over' if en else '重新計時') in box,box
+  assert p.locator('#screen [data-action=resumeWalkDraft]').count()==1 and p.locator('#screen [data-action=discardWalkDraft]').count()==1
+  # start over: the old draft goes only now, a new timer runs from zero, saved walks stay
+  ev("meta.state.walk_sessions=[{id:'saved',pet_id:'p1',activity_type:'walk',duration_seconds:60,started_at:'2026-12-01T01:00:00Z',ended_at:'2026-12-01T01:01:00Z'}]")
+  old=ev('__walks()')[0][1]['id'];p.locator('#screen [data-action=walkRestart]').click()
+  d=ev('__walks()');assert len(d)==1 and d[0][1]['id']!=old and d[0][1]['seconds']==0 and ev('!!meta.activeWalk') and elapsed()==0
+  assert ev("meta.state.walk_sessions.map(x=>x.id)")==['saved']
+  # a sign-out that fails changes nothing
+  at(p,51);ev("window.__signOutError='offline'");assert ev("handleAction('confirmLogout').then(()=>'',e=>e.message)")=='offline';assert ev('!!meta.activeWalk') and elapsed()==60
+  ev("window.__signOutError=null;window.__event=false;handleAction('confirmLogout')");p.wait_for_function("meta.mode==='guest'");assert ev('__walks()')[0][1]['seconds']==60
+  print(f'ok   {W}: expired session pauses too, later keeps it, start over clears only the old draft')
+
+  # 3 two pets left unfinished: one sheet, one row each; stale row and storage failure lose nothing
+  ev("""()=>{const mk=(pet,s)=>localStorage.setItem('pawdays-activity-draft:'+JSON.stringify(['cloud','acct-a',pet]),JSON.stringify({version:1,scope:['cloud','acct-a',pet],id:'d-'+pet,startedAt:Date.now()-s*1000,type:pet==='p2'?'play':'walk',seconds:s,runningSince:null,savedAt:Date.now(),attempt:null}));mk('p1',60);mk('p2',120)}""")
+  ev("__login('acct-a','p1','p2')");asked(2);t=p.locator('.modal').inner_text();assert '00:01:00' in t and '00:02:00' in t and '假貓乙' in t;fits()
+  ev("window.__rm=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.startsWith('pawdays-activity-draft:'))throw Error('quota');return __rm.call(this,k,v)};void 0")
+  assert ev("handleAction('walkRestart','p2','d-p2').then(()=>'',e=>e.message)") and [x[1]['id'] for x in ev('__walks()')]==['d-p1','d-p2']
+  ev("Storage.prototype.setItem=__rm;void 0")
+  assert ev("handleAction('walkRestart','p2','other').then(()=>'',e=>e.message)") and [x[1]['id'] for x in ev('__walks()')]==['d-p1','d-p2']
+  p.locator('.modal [data-walk-unfinished=p2] [data-action=walkContinue]').click();assert ev('meta.currentPet')=='p2' and elapsed()==120
+  assert ev("handleAction('walkContinue','p1','d-p1').then(()=>'',e=>e.message)") and ev('meta.currentPet')=='p2'  # one timer at a time
+  ev("returnToGuest()")
+  print(f'ok   {W}: two unfinished pets are listed separately; failure or a stale choice keeps both')
+
+  # 4 a save whose result is unknown can only be retried, never dropped by starting over
+  ev("""()=>{const a={id:'d-p1',pet_id:'p1',started_at:new Date(Date.now()-60000).toISOString(),ended_at:new Date().toISOString(),duration_seconds:60,activity_type:'walk',entry_mode:'timer',owner_id:'acct-a'};localStorage.clear();localStorage.setItem('pawdays-activity-draft:'+JSON.stringify(['cloud','acct-a','p1']),JSON.stringify({version:1,scope:['cloud','acct-a','p1'],id:'d-p1',startedAt:Date.parse(a.started_at),type:'walk',seconds:60,runningSince:null,savedAt:Date.now(),attempt:a}))}""")
+  ev("__login('acct-a','p1')");asked();assert restart.count()==0 and go.count()==1
+  assert ev("handleAction('walkRestart','p1','d-p1').then(()=>'',e=>e.message)") and len(ev('__walks()'))==1
+  go.click();assert ev('meta.walkSaveAttempt.id')=='d-p1' and not ev('!!meta.activeWalk')
+  ev("meta.walkSaveAttempt=null;returnToGuest();localStorage.clear()")
+
+  # 5 reload as a guest: closing the app still counts, as before; the walk is offered again after the page comes back
+  ev("meta.state.pets=__pets('g1','g2');meta.currentPet='g1';saveGuest()");lang('g');start(52);ev('checkpointWalk()')
+  at(p,54);p.reload();boot(p,locale);asked();assert '00:02:00' in p.locator('.modal').inner_text();fits()
+  go.click();assert elapsed()==120 and ev('!!meta.activeWalk')
+  p.locator('#screen [data-action=walkSave]').click();p.wait_for_function('meta.state.walk_sessions.length===1');assert ev('meta.state.walk_sessions[0].duration_seconds')==120 and ev('__walks()')==[]
+  p.reload();boot(p,locale);quiet()
+  # not over another open sheet: it waits
+  start(55);ev('checkpointWalk()');p.reload();boot(p,locale);asked();ev("close();meta.walkPromptDue=true;handleAction('appearance')");p.wait_for_timeout(900);assert prompt.count()==0;ev('close()');asked()
+  restart.click();assert elapsed()==0 and ev('!!meta.activeWalk') and len(ev('__walks()'))==1
+  ev("meta.activeWalk=null;meta.walkSeconds=0;clearWalkDraft();render()")
+  print(f'ok   {W}: reload offers the walk again, saving ends it, an open sheet is not replaced')
+
+  # 6 a group walk (guest only) is offered too: continue keeps the time, start over gives every member a new row from zero
+  ev("savePetGroups({groups:[{id:'grp',name:'一起走',members:['g1','g2']}],batches:[]});handleAction('groupWalkStart','grp')");at(p,57);rows=ev("readGroupWalk('grp').row_ids")
+  p.reload();boot(p,locale);asked();t=p.locator('.modal').inner_text();assert '一起走' in t and '訪客狗' in t and '訪客貓' in t and '00:02:00' in t,t;fits()
+  go.click() if go.count() else p.locator('.modal [data-action=groupWalkResume]').click();assert ev("groupWalkSeconds(readGroupWalk('grp'))")==120 and p.locator('.modal [data-group-timer=grp]').count()==1
+  p.reload();boot(p,locale);asked();p.locator('.modal [data-action=groupWalkRestart]').click()
+  d=ev("readGroupWalk('grp')");assert ev("groupWalkSeconds(readGroupWalk('grp'))")==0 and d['run_since'] and d['members']==['g1','g2'] and not set(d['row_ids'])&set(rows)
+  assert not errors,errors
+  print(f'ok   {W}: group walk offered with every member; continue and start over');c.close()
+ b.close()
+print('PASS: unfinished walk reminder')
