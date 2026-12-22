@@ -5238,38 +5238,87 @@ function csvSafeCell(value){
  const safe=/^[\s\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]*[=+\-@]/u.test(raw)?"'"+raw:raw;
  return '"'+safe.replace(/"/g,'""')+'"';
 }
-function csvGenerate(table,rows){
- const lines=[CSV_SCHEMAS[table],...rows].map(r=>r.map(csvSafeCell).join(','));
+function csvGenerate(table,rows,headers=CSV_SCHEMAS[table]){
+ const lines=[headers,...rows].map(r=>r.map(csvSafeCell).join(','));
  const csv='\ufeff'+lines.join('\r\n')+'\r\n';
  if(new TextEncoder().encode(csv).byteLength>2*1024*1024)throw Error(uiCopy("CSV 超過 2 MB，請分批整理後再匯出；原始資料未受影響","The CSV exceeds 2 MB. Reduce the export size and try again. Your records are unchanged."));
  return csv;
+}
+const CSV_HEADER_LABELS={
+ id:['紀錄編號','Record ID'],pet_id:['毛孩編號','Pet ID'],occurred_on:['紀錄日期','Record date'],
+ mood:['心情','Mood'],note:['原始備註','Original note'],created_at:['建立時間','Created at'],
+ pet_name:['毛孩名稱','Pet name'],kind:['類型','Type'],weight_kg:['體重（公斤）','Weight (kg)'],
+ next_visit_at:['下次回診','Next vet visit'],clinic_name:['醫院或診所','Clinic or hospital'],
+ started_at:['開始時間','Start time'],duration_seconds:['活動時間（秒）','Duration (seconds)'],
+ activity_type:['活動種類','Activity type'],entry_mode:['記錄方式','Entry mode'],
+ occurred_at:['發生時間','Event time'],utc_offset_minutes:['時區偏移（分鐘）','UTC offset (minutes)'],
+ status:['狀態','Status'],food_type:['食物類型','Food type'],amount:['記錄數量','Recorded amount'],
+ unit:['原單位','Original unit'],event_count:['次數','Event count'],food_brand:['食物品牌','Food brand'],
+ note_text:['整理後的備註','Readable note'],title:['照護項目','Care item'],next_due_on:['下次到期日','Next due date'],
+ last_done_on:['上次完成日','Last completed date'],name:['藥品名稱','Medication name'],
+ active:['啟用狀態','Active status'],dose:['原始用量','Recorded dose'],start_on:['開始日','Start date'],
+ end_on:['結束日','End date'],dose_times:['預定給藥時段','Scheduled dose times'],
+ medication_id:['藥品編號','Medication ID'],dose_on:['預定給藥日','Scheduled dose date'],
+ dose_time:['預定給藥時間','Scheduled dose time'],given_at:['實際給藥時間','Actual administration time']
+};
+function csvReadableOutput(table,rows){
+ if(table==='fund_transactions')return csvReadableFund(rows);
+ const headers=CSV_SCHEMAS[table].map(key=>CSV_HEADER_LABELS[key]?uiCopy(...CSV_HEADER_LABELS[key]):key);
+ return {headers,values:rows,csv:csvGenerate(table,rows,headers)};
+}
+function csvReadableFund(rows){
+ const keys=CSV_SCHEMAS.fund_transactions,pick=(r,key)=>r[keys.indexOf(key)];
+ const headers=uiCopy(
+  ['交易編號','毛孩名稱','日期','收支類型','原幣別','金額（原幣元）','原始最小單位（未換算）','分類','備註'],
+  ['Transaction ID','Pet name','Date','Type','Original currency','Amount (major unit)','Original minor units','Category','Note']);
+ const values=rows.map(r=>{
+  const raw=pick(r,'amount_minor'),type=pick(r,'kind'),currency=pick(r,'record_currency');
+  const known=currency==='TWD'||currency==='USD';
+  const exact=(typeof raw==='number'||typeof raw==='string'&&/^-?\d+$/.test(raw))&&Number.isSafeInteger(Number(raw));
+  const n=exact?Number(raw):null;
+  // Populate a numeric cell only from a verified original currency and safe integer.
+  const major=known&&exact?(n/100).toFixed(2):'';
+  const kind=type==='deposit'?uiCopy('存入','Deposit'):type==='expense'?uiCopy('支出','Expense'):type;
+  return [pick(r,'id'),pick(r,'pet_name'),pick(r,'occurred_on'),kind,known?currency:uiCopy('未核對','Unverified'),major,raw,pick(r,'category'),pick(r,'memo')];
+ });
+ const csv='\ufeff'+[headers,...values].map((row,i)=>row.map((v,col)=>i&&col===5&&/^-?\d+\.\d{2}$/.test(v)?v:csvSafeCell(v)).join(',')).join('\r\n')+'\r\n';
+ if(new TextEncoder().encode(csv).byteLength>2*1024*1024)throw Error(uiCopy('CSV 超過 2 MB，請分批匯出。','The CSV exceeds 2 MB. Export a smaller batch.'));
+ return {csv,headers,values};
 }
 function csvExportModal(table=''){
  csvExportReady();
  const choices=Object.keys(CSV_SCHEMAS),selected=choices.includes(table)?table:'';
  const records=selected?csvRowsForTable(selected):null;
- const csv=selected?csvGenerate(selected,records):null;
- const preview=selected?(records.length?records.slice(0,3).map(r=>r.map(v=>String(v??'').slice(0,80)).join(' | ')).join('\n'):uiCopy("目前沒有這類紀錄","No records of this type yet.")):'';
+ const requested=table&&document.querySelector('.modal [data-csv-format]')?.value==='readable'?'readable':'raw';
+ const format=selected&&requested==='readable'?'readable':'raw';
+ const readable=format==='readable'?csvReadableOutput(selected,records):null;
+ const csv=selected?(readable?.csv??csvGenerate(selected,records)):null;
+ const viewRows=readable?[readable.headers,...readable.values.slice(0,3)]:records?.slice(0,3);
+ const preview=selected?(records.length?viewRows.map(r=>r.map(v=>String(v??'').slice(0,80)).join(' | ')).join('\n'):uiCopy("目前沒有這類紀錄","No records of this type yet.")):'';
  modal(uiCopy("匯出 CSV（目前毛孩）","Export CSV for this pet"),
   '<p class="smallprint">'+uiCopy('僅匯出「','Export text records for “')+esc(currentPet().name)+uiCopy('」的指定類別文字資料，不含照片。CSV 可用試算表開啟，但不可取代完整 ZIP 備份。請妥善保管私人資料。','” in the selected category. Photos are excluded. Open CSV files in a spreadsheet; keep a complete ZIP backup as well. Store private records securely.')+'</p>'+
   '<label class="field" for="csv-table">'+uiCopy('資料類型','Record type')+'</label><select class="input" id="csv-table" data-csv-table>'+
    editOptions([['',uiCopy('請選擇','Choose a type')],...choices.map(key=>[key,csvName(key)])],selected)+'</select>'+
+  '<label class="field" for="csv-format">'+uiCopy('匯出格式','Export format')+'</label><select class="input" id="csv-format" data-csv-format>'+
+   editOptions([['raw',uiCopy('相容原格式','Original compatible format')],['readable',uiCopy('可讀欄名（基金另列原幣金額）','Readable headers (fund ledger also shows original amounts)')]],format)+'</select>'+
+  (readable&&selected==='fund_transactions'?'<p class="smallprint">'+uiCopy('可讀版只列已核對的原幣金額；幣別未知時金額留白，保留原始最小單位。不換匯。','The readable file only shows verified amounts in their original currency. Unknown amounts stay blank, with minor units preserved. No conversion.')+'</p>':'')+
   '<button type="button" class="button outline wide" data-action="csvReview">'+uiCopy("檢查匯出預覽","Review export preview")+'</button>'+
-  (selected?'<p class="smallprint">'+(selected==='medication_logs'?uiCopy('dose_time 是預定時段；given_at 是實際給藥時間，保留原時區偏移。舊紀錄未填時留白；created_at 僅為建立紀錄時間，不會推算為給藥時間。','dose_time is the scheduled time. given_at is the actual administration timestamp with its recorded offset. Missing actual times stay blank. created_at is the record creation timestamp; it is never substituted for the actual time.'):'')+'</p><div class="card-note" data-csv-preview><strong>'+esc(csvName(selected))+' · '+records.length+uiCopy(' 筆',' records')+'</strong><p class="caption">'+uiCopy('欄位：','Columns: ')+esc(CSV_SCHEMAS[selected].join(currentLocale()==='en'?', ':'、'))+'</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto">'+esc(preview)+'</pre><p class="caption">'+uiCopy('預覽前三筆；下載包含此毛孩的全部 ','Preview of the first three records. Download includes all ')+records.length+uiCopy(' 筆。遇到公式文字會安全轉為一般文字。',' records for this pet. Formula-like text is exported safely as plain text.')+'</p></div>'+
+  (selected?'<p class="smallprint">'+(selected==='medication_logs'?uiCopy('dose_time 是預定時段；given_at 是實際給藥時間，保留原時區偏移。舊紀錄未填時留白；created_at 僅為建立紀錄時間，不會推算為給藥時間。','dose_time is the scheduled time. given_at is the actual administration timestamp with its recorded offset. Missing actual times stay blank. created_at is the record creation timestamp; it is never substituted for the actual time.'):'')+'</p><div class="card-note" data-csv-preview><strong>'+esc(csvName(selected))+' · '+records.length+uiCopy(' 筆',' records')+'</strong><p class="caption">'+uiCopy('欄位：','Columns: ')+esc((readable?.headers??CSV_SCHEMAS[selected]).join(currentLocale()==='en'?', ':'、'))+'</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto">'+esc(preview)+'</pre><p class="caption">'+uiCopy('預覽前三筆；下載包含此毛孩的全部 ','Preview of the first three records. Download includes all ')+records.length+uiCopy(' 筆。遇到公式文字會安全轉為一般文字。',' records for this pet. Formula-like text is exported safely as plain text.')+'</p></div>'+
   '<button type="button" class="button wide" data-action="csvDownload">'+uiCopy("下載此份 CSV","Download this CSV")+'</button>'+
   (typeof navigator.share==='function'&&typeof File!=='undefined'?'<button type="button" class="button outline wide" data-action="csvShare">'+uiCopy("使用手機分享 CSV","Share CSV")+'</button>':''):''));
- if(selected){const sheet=document.querySelector('.modal');sheet._csv={scope:csvExportScope(),table,rowsJson:JSON.stringify(records),csv};}
+ if(selected){const sheet=document.querySelector('.modal');sheet._csv={scope:csvExportScope(),table,format,readable:!!readable,rowsJson:JSON.stringify(records),csv};}
 }
 function checkedCsvSheet(){
  const sheet=document.querySelector('.modal'),job=sheet?._csv;
  csvExportReady();
  if(!job||JSON.stringify(job.scope)!==JSON.stringify(csvExportScope()))throw Error(uiCopy("帳號或毛孩已變更，請重新預覽","The account or pet has changed. Review a new preview."));
  if(job.table!==sheet.querySelector('[data-csv-table]')?.value)throw Error(uiCopy("請重新確認所選匯出類型","Review the selected record type again."));
+ if(job.format!==sheet.querySelector('[data-csv-format]')?.value)throw Error(uiCopy('匯出格式已變更，請重新預覽。','The export format changed. Review a new preview.'));
  if(JSON.stringify(csvRowsForTable(job.table))!==job.rowsJson)throw Error(uiCopy("紀錄已變更，請重新檢查 CSV 預覽","Records have changed. Review a new CSV preview."));
  return job;
 }
 function csvExportBlob(job){return new Blob([job.csv],{type:'text/csv;charset=utf-8'})}
-function csvFilename(job){return 'PawDays_'+job.table+'_'+localDate()+'.csv'}
+function csvFilename(job){return 'PawDays_'+job.table+(job.readable?'_readable':'')+'_'+localDate()+'.csv'}
 
 /* ZIP v8: only portable preferences, never credentials or operation/retention consent. */
 const BACKUP_PREF_MAX_BYTES=512*1024;
@@ -7044,7 +7093,27 @@ if(action==='sharePreparedBackup'){
  return;
 }
 if(action==='csvExport')return csvExportModal();
-if(action==='csvReview'){const table=document.querySelector('.modal [data-csv-table]')?.value;return csvExportModal(table)}
+if(action==='csvReview'){
+ const table=document.querySelector('.modal [data-csv-table]')?.value;
+ if(table)return csvExportModal(table);
+ csvExportModal();
+ const field=document.querySelector('.modal [data-csv-table]');
+ const error=document.createElement('p');
+ error.id='csv-table-error';
+ error.className='smallprint';
+ error.setAttribute('role','alert');
+ error.textContent=uiCopy('請先選擇資料類型。','Choose a record type first.');
+ field.after(error);
+ field.setAttribute('aria-invalid','true');
+ field.setAttribute('aria-describedby',error.id);
+ field.addEventListener('change',()=>{
+  error.remove();
+  field.removeAttribute('aria-invalid');
+  field.removeAttribute('aria-describedby');
+ },{once:true});
+ field.focus();
+ return;
+}
 if(action==='csvDownload'){
  const job=checkedCsvSheet(),blob=csvExportBlob(job),url=URL.createObjectURL(blob);
  const link=document.createElement('a');link.href=url;link.download=csvFilename(job);document.body.append(link);
