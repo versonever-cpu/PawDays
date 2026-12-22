@@ -280,7 +280,7 @@ function r17ContactForm(id){
  const custom=c&&c.kind&&!kinds.includes(c.kind);
  return r17Modal(c?r17T('編輯聯絡人','Edit contact'):r17T('新增聯絡人','Add a contact'),'<form data-form="r17Contact"><input type="hidden" name="id" value="'+esc(c?.id||'')+'"><p class="field">'+esc(r17T('類型','Type'))+'</p>'+
   r17Chips('kind',kinds,c?(custom?'':c.kind):kinds[0]).replace('value="__custom"',custom?'value="__custom" checked':'value="__custom"').replace('name="kind_custom"',custom?'name="kind_custom" value="'+esc(c.kind)+'"':'name="kind_custom"').replace(custom?' hidden>':'\u0000','>')+
-  '<label class="field" for="r17-contact-name">'+esc(r17T('名稱','Name'))+'</label><input class="input" id="r17-contact-name" name="name" maxlength="40" value="'+esc(c?.name||'')+'" autocomplete="off">'+
+  '<label class="field" for="r17-contact-name">'+esc(r17T('名稱（可略過，會用類型和電話）','Name (optional; type and phone are used)'))+'</label><input class="input" id="r17-contact-name" name="name" maxlength="40" value="'+esc(c?.name||'')+'" autocomplete="off">'+
   '<label class="field" for="r17-contact-phone">'+esc(r17T('電話','Phone'))+'</label><input class="input" id="r17-contact-phone" name="phone" type="tel" inputmode="tel" maxlength="30" value="'+esc(c?.phone||'')+'" autocomplete="off">'+
   '<label class="field" for="r17-contact-address">'+esc(r17T('地址（可略過）','Address (optional)'))+'</label><input class="input" id="r17-contact-address" name="address" maxlength="120" value="'+esc(c?.address||'')+'" autocomplete="off">'+
   '<label class="field" for="r17-contact-note">'+esc(r17T('備註（可略過），例如看診時間','Note (optional), e.g. opening hours'))+'</label><input class="input" id="r17-contact-note" name="note" maxlength="200" value="'+esc(c?.note||'')+'" autocomplete="off">'+
@@ -289,8 +289,10 @@ function r17ContactForm(id){
   (c?(asking?'<div class="card-note" role="alert" data-r17-confirm>'+esc(r17T('確定刪除「'+c.name+'」？刪除後無法復原。','Delete “'+c.name+'”? This cannot be undone.'))+'</div><button type="button" class="button danger wide" data-action="r17ContactDelNow" data-id="'+esc(c.id)+'">'+esc(r17T('確定刪除','Yes, delete'))+'</button>':'<button type="button" class="button outline wide r17-del" data-action="r17ContactDelAsk" data-id="'+esc(c.id)+'">'+esc(r17T('刪除這個聯絡人','Delete this contact'))+'</button>'):'')+
   '<button type="button" class="button outline wide" data-action="r17Contacts">← '+esc(r17T('回聯絡人清單','Back to contacts'))+'</button>')}
 function r17ContactSave(v){
- const d=r17Read(),c=d.contacts.find(x=>x.id===v.id)||null,kind=r17Chip(v,'kind',r17T('類型','the type')),name=r17Text(v.name,40,r17T('名稱','the name')),raw=r17Text(v.phone,30,r17T('電話','the phone number')),phone=r17Phone(raw);
+ const d=r17Read(),c=d.contacts.find(x=>x.id===v.id)||null,kind=r17Chip(v,'kind',r17T('類型','the type')),raw=r17Text(v.phone,30,r17T('電話','the phone number')),phone=r17Phone(raw);
  if(!phone)throw Error(r17T('電話只能有數字、空白和 + - ( ) #，而且至少 3 個數字','A phone number may only contain digits, spaces and + - ( ) #, with at least 3 digits'));
+ // Owner decision 2026-12-22: a phone number is enough. A blank name becomes “type phone”, so no list row is blank.
+ const name=r17Text(v.name,40,r17T('名稱','the name'),false)||[...[kind,phone].filter(Boolean).join(' ')].slice(0,40).join('');
  if(!c&&d.contacts.length>=R17_MAX.contacts)throw Error(r17T('聯絡人已達上限','The contact limit has been reached'));
  if(d.contacts.some(x=>x!==c&&x.name===name&&x.phone.replace(/\D/g,'')===phone.replace(/\D/g,'')))throw Error(r17T('已經有同名同電話的聯絡人','A contact with this name and number already exists'));
  const next={id:c?.id||r17Id(),kind,name,phone,address:r17Text(v.address,120,r17T('地址','The address'),false),note:r17Text(v.note,200,r17T('備註','The note'),false),h24:v.h24==='on',star:v.star==='on'};
@@ -322,10 +324,15 @@ function r17TripReset(){const pet=r17NeedPet(),d=r17Read();r17List(r17PetData(d,
 function r17TricksSheet(){
  const pet=r17NeedPet(),list=r17PetView(pet).tricks,done=list.filter(x=>x.status==='done').length,presets=[r17T('坐下','Sit'),r17T('握手','Shake'),r17T('趴下','Down'),r17T('等待','Stay'),r17T('過來','Come'),r17T('定點上廁所','Potty spot')].filter(n=>!list.some(x=>x.name===n));
  return r17Modal(r17T(pet.name+' 的訓練紀錄',pet.name+'’s training log'),r17Note('記下正在練的指令；每次練習按「今天練了」加一次。存在這台裝置。','List the cues you are practising; tap “Practised today” after each session. Stored on this device.')+
+  '<button type="button" class="button wide" data-action="r17QuickPractice">✅ '+esc(r17T('今天有練習','We practised today'))+'</button>'+
   '<p class="caption" data-r17-trick-count>'+esc(r17T('已學會 '+done+'／'+list.length,done+' of '+list.length+' learned'))+'</p>'+
   (list.length?'<div class="r17-list" data-r17-tricks>'+list.map(x=>'<div class="r17-contact" data-r17-trick="'+esc(x.id)+'"><div class="r17-contact-text"><strong>'+(x.status==='done'?'🎓 ':'📖 ')+esc(x.name)+'</strong><small>'+esc((x.status==='done'?r17T('已學會','Learned'):r17T('學習中','Learning'))+' · '+r17T('練習 '+x.count+' 次',x.count+' sessions')+(x.last?' · '+r17T('上次 '+x.last,'last '+x.last):''))+'</small></div>'+
    '<div class="r17-contact-actions"><button type="button" class="button" data-action="r17TrickPractice" data-id="'+esc(x.id)+'">＋1 '+esc(r17T('今天練了','Practised today'))+'</button><button type="button" class="button outline" data-action="r17ItemEdit" data-id="tricks:'+esc(x.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div></div>').join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有指令。','No cues yet.'))+'</p>')+
   (list.length<R17_MAX.tricks?(presets.length?'<div class="r17-chips">'+presets.map(n=>'<button type="button" class="r17-chip r17-chip-btn" data-action="r17TrickPreset" data-id="'+esc(n)+'"><span>＋ '+esc(n)+'</span></button>').join('')+'</div>':'')+r17AddRow('tricks',r17T('自填指令，例如「轉圈」','Your own cue, e.g. “Spin”')):'')+r17Back())}
+// Owner decision 2026-12-22: “今天有練習” records a session without choosing a cue, counted once per day on a general entry.
+function r17QuickPractice(){const pet=r17NeedPet(),d=r17Read(),list=r17PetData(d,pet).tricks,name=r17T('一般練習','General practice');let x=list.find(i=>i.name===name);
+ if(!x){if(list.length>=R17_MAX.tricks)throw Error(r17T('已達上限 '+R17_MAX.tricks+' 項','The limit of '+R17_MAX.tricks+' items is reached'));x={id:r17Id(),name,status:'learning',count:0,last:null};list.push(x)}
+ if(x.last===localDate())toast(r17T('今天已經記過了','Already recorded today'));else{if(x.count<99999)x.count++;x.last=localDate();r17Save(d);toast(r17T('已記下今天有練習','Practice recorded for today'),'success')}return r17TricksSheet()}
 function r17TrickPractice(id){const pet=r17NeedPet(),d=r17Read(),x=r17PetData(d,pet).tricks.find(i=>i.id===id);if(x&&x.count<99999){x.count++;x.last=localDate();r17Save(d)}return r17TricksSheet()}
 function r17PinsSheet(){
  const pet=r17NeedPet(),list=r17PetView(pet).pins;
@@ -417,7 +424,7 @@ const R17_ACTIONS={r17Tools:()=>r17Tools(),r17Breath:()=>r17BreathSheet(),r17Bre
  r17Recap:id=>r17RecapSheet(id),r17RecapCopy:()=>r17RecapCopy(),r17Moods:id=>r17MoodSheet(id),r17CalDay:id=>r17CalDay(id),
  r17Contacts:()=>{r17Live.confirm='';return r17ContactsSheet()},r17ContactEdit:id=>{r17Live.confirm='';return r17ContactForm(id||'')},r17ContactFromProfile:()=>r17ContactFromProfile(),r17ContactCopy:id=>r17ContactCopy(id),r17ContactsCopyAll:()=>r17ContactsCopyAll(),r17OnDayCopy:()=>r17OnDayCopy(),r17TripPreset:id=>r17TripPreset(id),r17PinTop:ref=>r17PinTop(ref),
  r17ContactDelAsk:id=>{r17Live.confirm='contact:'+id;return r17ContactForm(id)},r17ContactDelNow:id=>r17ContactDelNow(id),
- r17Trip:()=>r17TripSheet(),r17TripToggle:id=>r17TripToggle(id),r17TripReset:()=>r17TripReset(),r17Tricks:()=>r17TricksSheet(),r17TrickPractice:id=>r17TrickPractice(id),r17TrickPreset:id=>r17AddItem('tricks',id),r17Pins:()=>r17PinsSheet(),
+ r17Trip:()=>r17TripSheet(),r17TripToggle:id=>r17TripToggle(id),r17TripReset:()=>r17TripReset(),r17Tricks:()=>r17TricksSheet(),r17TrickPractice:id=>r17TrickPractice(id),r17QuickPractice:()=>r17QuickPractice(),r17TrickPreset:id=>r17AddItem('tricks',id),r17Pins:()=>r17PinsSheet(),
  r17ItemEdit:ref=>{r17Live.confirm='';r17Live.from='';return r17ItemForm(ref)},r17PinHome:ref=>{r17Live.confirm='';r17Live.from='home';return r17ItemForm(ref)},r17ItemDelAsk:ref=>{r17Live.confirm=ref;return r17ItemForm(ref)},r17ItemDelNow:ref=>r17ItemDelNow(ref),r17ItemBack:kind=>{r17Live.confirm='';if(kind==='home'){r17Live.from='';return close()}r17Live.from='';return r17ListSheet(kind)},
  r17Goal:()=>r17GoalSheet(),r17GoalClear:()=>r17GoalClear(),r17Target:()=>r17TargetSheet(),r17TargetClear:()=>r17TargetClear()};
 const R17_FORMS={r17Breath:v=>r17BreathSave(v),r17Episode:v=>r17EpisodeSave(v),r17Heat:v=>r17HeatSave(v),r17Mile:v=>r17MileSave(v),r17Hold:v=>r17HoldSave(v),r17Contact:v=>r17ContactSave(v),

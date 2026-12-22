@@ -509,6 +509,14 @@ function petGroupsSection(){
    中繼資料存在獨立本機鍵，原檔位元組存在獨立 IndexedDB（不動照片資料庫），只在這台裝置上，
    不產生任何可被猜到的公開連結。雲端版需要另外的資料表與私有 Storage 路徑（見 docs/PET_DOCUMENTS.md）。 */
 const DOC_KEY='pawdays-documents-v1:guest',DOC_DB='pawdays-docs-v1',DOC_MAX_BYTES=10*1024*1024,DOC_MAX_PER_PET=50;
+// Owner direction 2026-12-22: fewer required fields. A blank document name falls back to the file name
+// (without its extension), then to the document type, so one tap saves; the owner can rename later.
+function docTitleOrDefault(title,form,cat){
+ if(title)return title;
+ const f=form?.querySelector?.('[name=doc_file]')?.files?.[0],base=f?String(f.name||'').replace(/\.[^.]{1,8}$/,'').replace(/[\u0000-\u001f\u007f]/g,' ').trim():'';
+ if(base)return [...base].slice(0,60).join('');
+ const t=DOC_TYPES.find(([k])=>k===cat);return t?t[2]:'文件';
+}
 const DOC_TYPES=[['vaccine','💉','疫苗證明'],['microchip','🔖','晶片登記'],['insurance','🛡️','保險單'],['checkup','🩺','健檢報告'],['other','📄','其他文件']];
 const DOC_MIMES={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 function docType(k){return DOC_TYPES.find(([x])=>x===k)||DOC_TYPES[4]}
@@ -541,8 +549,8 @@ function docSizeText(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(
 function revokeDocUrl(){if(meta.docUrl){try{URL.revokeObjectURL(meta.docUrl)}catch{}meta.docUrl=null}}
 function docForm(d,petId){
  return '<form data-form="'+(d?'docEdit':'docAdd')+'">'+(d?'<input type="hidden" name="doc_id" value="'+esc(d.id)+'"><input type="hidden" name="doc_rev" value="'+esc(d.updated_at||d.created_at)+'">':'<input type="hidden" name="pet_id" value="'+esc(petId)+'"><label class="button secondary wide file-button">📎 選擇 PDF 或照片（10 MB 以內）<input type="file" name="doc_file" accept="application/pdf,image/jpeg,image/png,image/webp" required data-file-label></label>')+
-  '<label class="field" for="field-doc_category">文件類型</label><select class="input" id="field-doc_category" name="doc_category"><option value="">請選擇</option>'+DOC_TYPES.map(([k,e,l])=>'<option value="'+k+'"'+(d?.category===k?' selected':'')+'>'+e+' '+l+'</option>').join('')+'</select>'+
-  field('文件名稱','doc_title','text','maxlength="60" required placeholder="例如：狂犬病疫苗 2026" value="'+esc(d?.title||'')+'"')+
+  '<label class="field" for="field-doc_category">文件類型</label><select class="input" id="field-doc_category" name="doc_category"><option value="">略過（記為其他文件）</option>'+DOC_TYPES.map(([k,e,l])=>'<option value="'+k+'"'+(d?.category===k?' selected':'')+'>'+e+' '+l+'</option>').join('')+'</select>'+
+  field('文件名稱（可略過，預設用檔名）','doc_title','text','maxlength="60" placeholder="例如：狂犬病疫苗 2026" value="'+esc(d?.title||'')+'"')+
   field('文件日期（可略過）','doc_date','date','value="'+esc(d?.doc_date||'')+'"')+
   '<label class="field" for="field-doc_note">備註（可略過）</label><textarea class="input" id="field-doc_note" name="doc_note" maxlength="500" placeholder="例如：保單號碼末四碼、到期日">'+esc(d?.note||'')+'</textarea>'+
   '<button class="button wide" type="submit">'+(d?'儲存變更':'保存文件')+'</button>'+(d?'<button type="button" class="button danger wide" data-action="docDeleteAsk" data-id="'+esc(d.id)+'">刪除這份文件…</button>':'')+
@@ -4139,7 +4147,7 @@ function parseMedForm(v,form,existing=null){
   const base=parseMedForm({...v,repeat_kind:'daily',reminder_time:p.slots[0].time,time2:'',time3:''},form,existing);return {...base,dose_pattern:p,dose_times:[...new Set(p.slots.map(s=>s.time))].slice(0,3)};
  }
  const name=String(v.name||'').trim(),instructions=String(v.instructions||'').trim();
- if(!name||name.length>200||instructions.length>2000)throw Error('請填寫藥物名稱（200 字內）與獸醫指示（2000 字內）');
+ if(!name||name.length>200||instructions.length>2000)throw Error(uiCopy('請填寫藥物名稱（200 字內）；獸醫指示可略過，最多 2000 字','Enter the medicine name (up to 200 characters). Vet instructions are optional, up to 2000 characters.'));
  const times=[...new Set([v.reminder_time,v.time2,v.time3].map(x=>String(x||'').trim()).filter(Boolean))];
  if(times.some(t=>!TIME_RE.test(t)))throw Error('用藥時間格式不正確');
  times.sort();
@@ -6203,7 +6211,7 @@ if(type==='fundEdit'||type==='medicationEdit'){
 }
 if(type==='docAdd'||type==='docEdit'){
  if(meta.mode!=='guest')throw Error('雲端帳號的文件保存尚未開通');
- const pet=currentPet(),title=clean('doc_title'),note=clean('doc_note'),date=clean('doc_date'),cat=String(v.doc_category||'');
+ const pet=currentPet(),note=clean('doc_note'),date=clean('doc_date'),cat=String(v.doc_category||'other'),title=docTitleOrDefault(clean('doc_title'),form,cat);
  if(!pet)throw Error('請先建立毛孩');
  if(!DOC_TYPES.some(([k])=>k===cat))throw Error('請選擇文件類型');
  if(!title||title.length>60)throw Error('文件名稱需為 1～60 字');
@@ -6255,7 +6263,7 @@ if(type==='petGroupDiary'||type==='petGroupFund'||type==='petGroupObs'){
   table='health_observations';const stamp=new Date().toISOString();
   rows=ps.map(x=>validateObservation({pet_id:x.id,kind,status:v.status,occurred_at:at.toISOString(),occurred_on:v.occurred_on,utc_offset_minutes:-at.getTimezoneOffset(),amount:null,unit:null,event_count:count,food_type:'',note:clean('note'),recorded_by:null,revision:1,updated_at:stamp}));
  }else if(type==='petGroupDiary'){
-  if(!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫心情和內容');
+  if(!['happy','calm','playful','tired','other'].includes(v.mood)||clean('note').length>5000)throw Error('請選擇心情；內容最多 5000 字');
   table='diary_entries';rows=ps.map(x=>({pet_id:x.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));
  }else{
   if(new Set(ps.map(x=>petCurrency(x))).size>1)throw Error('群組裡的毛孩使用不同的基金幣別，共同支出無法分攤；請到各自毛孩的基金頁分別記錄');
@@ -6880,7 +6888,7 @@ if(['petGroupRecord','petGroupDiary','petGroupFund','petGroupWalk','petGroupObs'
    '<fieldset class="observation-choices"><legend>'+esc(spec.label)+'狀態（請選一項）</legend>'+spec.choices.map(([val,l])=>'<label><input type="radio" name="status" value="'+val+'" required><span>'+esc(l)+'</span></label>').join('')+'</fieldset>'+
    (spec.count?field('次數（可略過；選「沒有」會記為 0 次）','event_count','number','min="1" max="100" step="1" inputmode="numeric"'):'')+
    '<label class="field">備註（可略過）</label><textarea class="input" name="note" maxlength="2000"></textarea><button class="button wide" type="submit">為每隻各記一筆</button></form>')}
- if(action==='petGroupDiary')return modal('共同日記：'+g.name,'<form data-form="petGroupDiary">'+hidden+who+field('日期','occurred_on','date','value="'+localDate()+'" required')+'<label class="field">心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">一起做了什麼</label><textarea class="input" maxlength="5000" name="note" required placeholder="例如：一起去公園"></textarea><button class="button wide" type="submit">為每隻各存一篇</button></form>');
+ if(action==='petGroupDiary')return modal('共同日記：'+g.name,'<form data-form="petGroupDiary">'+hidden+who+field('日期','occurred_on','date','value="'+localDate()+'" required')+'<label class="field">心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">一起做了什麼（可略過）</label><textarea class="input" maxlength="5000" name="note" placeholder="例如：一起去公園"></textarea><button class="button wide" type="submit">為每隻各存一篇</button></form>');
  if(new Set(groupPets(g).map(x=>petCurrency(x))).size>1)return modal('共同支出：'+g.name,who+'<p class="card-note" data-group-currency-mixed>群組裡的毛孩使用不同的基金幣別（新台幣與美元），共同支出無法分攤。請到各自毛孩的基金頁分別記錄。</p>');
  return modal('共同支出：'+g.name,'<form data-form="petGroupFund">'+hidden+who+field(moneyLabel('總金額',petCurrency(groupPets(g)[0])),'amount','number','min="1" max="999999999" step="1" inputmode="numeric" enterkeyhint="done" data-native-keypad="1" required')+fundCatChips('')+
   '<label class="field">怎麼記</label><div class="batch-chips"><label><input type="radio" name="split" value="even" required><span>平均分攤</span></label><label><input type="radio" name="split" value="first"><span>整筆記在「'+esc(ps[0].name)+'」</span></label></div><p class="card-note" data-group-fund-preview aria-live="polite">請先選擇分攤方式</p>'+
@@ -13937,8 +13945,8 @@ function mcDocEntry(d){
 }
 function mcDocForm(d,pet){
  return '<form data-form="'+(d?'docEdit':'docAdd')+'" data-mc-cloud="1">'+(d?'<input type="hidden" name="doc_id" value="'+esc(d.id)+'"><input type="hidden" name="doc_rev" value="'+esc(d.revision)+'">':'<input type="hidden" name="pet_id" value="'+esc(pet.id)+'"><label class="button secondary wide file-button">📎 '+esc(uiCopy('選擇 PDF 或照片（10 MB 以內）','Choose a PDF or photo (up to 10 MB)'))+'<input type="file" name="doc_file" accept="application/pdf,image/jpeg,image/png,image/webp" required data-file-label></label>')+
-  '<label class="field" for="field-doc_category">'+esc(uiCopy('文件類型','Document type'))+'</label><select class="input" id="field-doc_category" name="doc_category"><option value="">'+esc(uiCopy('請選擇','Choose'))+'</option>'+DOC_TYPES.map(([k,e,l])=>'<option value="'+k+'"'+(d?.category===k?' selected':'')+'>'+e+' '+esc(mcDocTypeName(k,l))+'</option>').join('')+'</select>'+
-  field(uiCopy('文件名稱','Document name'),'doc_title','text','maxlength="60" required placeholder="'+esc(uiCopy('例如：狂犬病疫苗 2026','e.g. Rabies vaccine 2026'))+'" value="'+esc(d?.title||'')+'"')+
+  '<label class="field" for="field-doc_category">'+esc(uiCopy('文件類型','Document type'))+'</label><select class="input" id="field-doc_category" name="doc_category"><option value="">'+esc(uiCopy('略過（記為其他文件）','Skip (saved as Other)'))+'</option>'+DOC_TYPES.map(([k,e,l])=>'<option value="'+k+'"'+(d?.category===k?' selected':'')+'>'+e+' '+esc(mcDocTypeName(k,l))+'</option>').join('')+'</select>'+
+  field(uiCopy('文件名稱（可略過，預設用檔名）','Document name (optional; uses the file name)'),'doc_title','text','maxlength="60" placeholder="'+esc(uiCopy('例如：狂犬病疫苗 2026','e.g. Rabies vaccine 2026'))+'" value="'+esc(d?.title||'')+'"')+
   field(uiCopy('文件日期（可略過）','Document date (optional)'),'doc_date','date','value="'+esc(d?.doc_date||'')+'"')+
   '<label class="field" for="field-doc_note">'+esc(uiCopy('備註（可略過）','Note (optional)'))+'</label><textarea class="input" id="field-doc_note" name="doc_note" maxlength="500">'+esc(d?.note||'')+'</textarea>'+
   '<button class="button wide" type="submit">'+esc(d?uiCopy('儲存變更','Save changes'):uiCopy('保存到雲端','Save to cloud'))+'</button>'+(d?'<button type="button" class="button danger wide" data-action="docDeleteAsk" data-id="'+esc(d.id)+'">'+esc(uiCopy('刪除這份文件…','Delete this document…'))+'</button>':'')+
@@ -13979,7 +13987,7 @@ async function mcCloudDocSubmit(form){
  const v=Object.fromEntries(new FormData(form)),pet=currentPet(),clean=k=>String(v[k]||'').trim();
  const origin={...(form._mcOrigin||mcOrigin(pet)),stamp:mcFormStamp(form),file:form.querySelector('[name=doc_file]')?.files?.[0]||null};mcAssertForm(origin,form);
  if(!pet||!meta.user)throw Error(uiCopy('請先登入並建立毛孩','Sign in and add a pet first'));if(mcNotMine(pet))throw Error(uiCopy('共享毛孩的文件只能由主照顧者新增','Only the primary caregiver can add documents for a shared pet'));
- const title=clean('doc_title'),note=clean('doc_note'),date=clean('doc_date'),cat=String(v.doc_category||'');
+ const cat=String(v.doc_category||'other'),title=docTitleOrDefault(clean('doc_title'),form,cat),note=clean('doc_note'),date=clean('doc_date');
  if(!DOC_TYPES.some(([k])=>k===cat))throw Error(uiCopy('請選擇文件類型','Choose a document type'));
  if(!title||title.length>60)throw Error(uiCopy('文件名稱需為 1～60 字','Name must be 1–60 characters'));
  if(note.length>500)throw Error(uiCopy('備註最多 500 字','Note is limited to 500 characters'));
@@ -15564,7 +15572,7 @@ function r17ContactForm(id){
  const custom=c&&c.kind&&!kinds.includes(c.kind);
  return r17Modal(c?r17T('編輯聯絡人','Edit contact'):r17T('新增聯絡人','Add a contact'),'<form data-form="r17Contact"><input type="hidden" name="id" value="'+esc(c?.id||'')+'"><p class="field">'+esc(r17T('類型','Type'))+'</p>'+
   r17Chips('kind',kinds,c?(custom?'':c.kind):kinds[0]).replace('value="__custom"',custom?'value="__custom" checked':'value="__custom"').replace('name="kind_custom"',custom?'name="kind_custom" value="'+esc(c.kind)+'"':'name="kind_custom"').replace(custom?' hidden>':'\u0000','>')+
-  '<label class="field" for="r17-contact-name">'+esc(r17T('名稱','Name'))+'</label><input class="input" id="r17-contact-name" name="name" maxlength="40" value="'+esc(c?.name||'')+'" autocomplete="off">'+
+  '<label class="field" for="r17-contact-name">'+esc(r17T('名稱（可略過，會用類型和電話）','Name (optional; type and phone are used)'))+'</label><input class="input" id="r17-contact-name" name="name" maxlength="40" value="'+esc(c?.name||'')+'" autocomplete="off">'+
   '<label class="field" for="r17-contact-phone">'+esc(r17T('電話','Phone'))+'</label><input class="input" id="r17-contact-phone" name="phone" type="tel" inputmode="tel" maxlength="30" value="'+esc(c?.phone||'')+'" autocomplete="off">'+
   '<label class="field" for="r17-contact-address">'+esc(r17T('地址（可略過）','Address (optional)'))+'</label><input class="input" id="r17-contact-address" name="address" maxlength="120" value="'+esc(c?.address||'')+'" autocomplete="off">'+
   '<label class="field" for="r17-contact-note">'+esc(r17T('備註（可略過），例如看診時間','Note (optional), e.g. opening hours'))+'</label><input class="input" id="r17-contact-note" name="note" maxlength="200" value="'+esc(c?.note||'')+'" autocomplete="off">'+
@@ -15573,8 +15581,10 @@ function r17ContactForm(id){
   (c?(asking?'<div class="card-note" role="alert" data-r17-confirm>'+esc(r17T('確定刪除「'+c.name+'」？刪除後無法復原。','Delete “'+c.name+'”? This cannot be undone.'))+'</div><button type="button" class="button danger wide" data-action="r17ContactDelNow" data-id="'+esc(c.id)+'">'+esc(r17T('確定刪除','Yes, delete'))+'</button>':'<button type="button" class="button outline wide r17-del" data-action="r17ContactDelAsk" data-id="'+esc(c.id)+'">'+esc(r17T('刪除這個聯絡人','Delete this contact'))+'</button>'):'')+
   '<button type="button" class="button outline wide" data-action="r17Contacts">← '+esc(r17T('回聯絡人清單','Back to contacts'))+'</button>')}
 function r17ContactSave(v){
- const d=r17Read(),c=d.contacts.find(x=>x.id===v.id)||null,kind=r17Chip(v,'kind',r17T('類型','the type')),name=r17Text(v.name,40,r17T('名稱','the name')),raw=r17Text(v.phone,30,r17T('電話','the phone number')),phone=r17Phone(raw);
+ const d=r17Read(),c=d.contacts.find(x=>x.id===v.id)||null,kind=r17Chip(v,'kind',r17T('類型','the type')),raw=r17Text(v.phone,30,r17T('電話','the phone number')),phone=r17Phone(raw);
  if(!phone)throw Error(r17T('電話只能有數字、空白和 + - ( ) #，而且至少 3 個數字','A phone number may only contain digits, spaces and + - ( ) #, with at least 3 digits'));
+ // Owner decision 2026-12-22: a phone number is enough. A blank name becomes “type phone”, so no list row is blank.
+ const name=r17Text(v.name,40,r17T('名稱','the name'),false)||[...[kind,phone].filter(Boolean).join(' ')].slice(0,40).join('');
  if(!c&&d.contacts.length>=R17_MAX.contacts)throw Error(r17T('聯絡人已達上限','The contact limit has been reached'));
  if(d.contacts.some(x=>x!==c&&x.name===name&&x.phone.replace(/\D/g,'')===phone.replace(/\D/g,'')))throw Error(r17T('已經有同名同電話的聯絡人','A contact with this name and number already exists'));
  const next={id:c?.id||r17Id(),kind,name,phone,address:r17Text(v.address,120,r17T('地址','The address'),false),note:r17Text(v.note,200,r17T('備註','The note'),false),h24:v.h24==='on',star:v.star==='on'};
@@ -15606,10 +15616,15 @@ function r17TripReset(){const pet=r17NeedPet(),d=r17Read();r17List(r17PetData(d,
 function r17TricksSheet(){
  const pet=r17NeedPet(),list=r17PetView(pet).tricks,done=list.filter(x=>x.status==='done').length,presets=[r17T('坐下','Sit'),r17T('握手','Shake'),r17T('趴下','Down'),r17T('等待','Stay'),r17T('過來','Come'),r17T('定點上廁所','Potty spot')].filter(n=>!list.some(x=>x.name===n));
  return r17Modal(r17T(pet.name+' 的訓練紀錄',pet.name+'’s training log'),r17Note('記下正在練的指令；每次練習按「今天練了」加一次。存在這台裝置。','List the cues you are practising; tap “Practised today” after each session. Stored on this device.')+
+  '<button type="button" class="button wide" data-action="r17QuickPractice">✅ '+esc(r17T('今天有練習','We practised today'))+'</button>'+
   '<p class="caption" data-r17-trick-count>'+esc(r17T('已學會 '+done+'／'+list.length,done+' of '+list.length+' learned'))+'</p>'+
   (list.length?'<div class="r17-list" data-r17-tricks>'+list.map(x=>'<div class="r17-contact" data-r17-trick="'+esc(x.id)+'"><div class="r17-contact-text"><strong>'+(x.status==='done'?'🎓 ':'📖 ')+esc(x.name)+'</strong><small>'+esc((x.status==='done'?r17T('已學會','Learned'):r17T('學習中','Learning'))+' · '+r17T('練習 '+x.count+' 次',x.count+' sessions')+(x.last?' · '+r17T('上次 '+x.last,'last '+x.last):''))+'</small></div>'+
    '<div class="r17-contact-actions"><button type="button" class="button" data-action="r17TrickPractice" data-id="'+esc(x.id)+'">＋1 '+esc(r17T('今天練了','Practised today'))+'</button><button type="button" class="button outline" data-action="r17ItemEdit" data-id="tricks:'+esc(x.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div></div>').join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有指令。','No cues yet.'))+'</p>')+
   (list.length<R17_MAX.tricks?(presets.length?'<div class="r17-chips">'+presets.map(n=>'<button type="button" class="r17-chip r17-chip-btn" data-action="r17TrickPreset" data-id="'+esc(n)+'"><span>＋ '+esc(n)+'</span></button>').join('')+'</div>':'')+r17AddRow('tricks',r17T('自填指令，例如「轉圈」','Your own cue, e.g. “Spin”')):'')+r17Back())}
+// Owner decision 2026-12-22: “今天有練習” records a session without choosing a cue, counted once per day on a general entry.
+function r17QuickPractice(){const pet=r17NeedPet(),d=r17Read(),list=r17PetData(d,pet).tricks,name=r17T('一般練習','General practice');let x=list.find(i=>i.name===name);
+ if(!x){if(list.length>=R17_MAX.tricks)throw Error(r17T('已達上限 '+R17_MAX.tricks+' 項','The limit of '+R17_MAX.tricks+' items is reached'));x={id:r17Id(),name,status:'learning',count:0,last:null};list.push(x)}
+ if(x.last===localDate())toast(r17T('今天已經記過了','Already recorded today'));else{if(x.count<99999)x.count++;x.last=localDate();r17Save(d);toast(r17T('已記下今天有練習','Practice recorded for today'),'success')}return r17TricksSheet()}
 function r17TrickPractice(id){const pet=r17NeedPet(),d=r17Read(),x=r17PetData(d,pet).tricks.find(i=>i.id===id);if(x&&x.count<99999){x.count++;x.last=localDate();r17Save(d)}return r17TricksSheet()}
 function r17PinsSheet(){
  const pet=r17NeedPet(),list=r17PetView(pet).pins;
@@ -15701,7 +15716,7 @@ const R17_ACTIONS={r17Tools:()=>r17Tools(),r17Breath:()=>r17BreathSheet(),r17Bre
  r17Recap:id=>r17RecapSheet(id),r17RecapCopy:()=>r17RecapCopy(),r17Moods:id=>r17MoodSheet(id),r17CalDay:id=>r17CalDay(id),
  r17Contacts:()=>{r17Live.confirm='';return r17ContactsSheet()},r17ContactEdit:id=>{r17Live.confirm='';return r17ContactForm(id||'')},r17ContactFromProfile:()=>r17ContactFromProfile(),r17ContactCopy:id=>r17ContactCopy(id),r17ContactsCopyAll:()=>r17ContactsCopyAll(),r17OnDayCopy:()=>r17OnDayCopy(),r17TripPreset:id=>r17TripPreset(id),r17PinTop:ref=>r17PinTop(ref),
  r17ContactDelAsk:id=>{r17Live.confirm='contact:'+id;return r17ContactForm(id)},r17ContactDelNow:id=>r17ContactDelNow(id),
- r17Trip:()=>r17TripSheet(),r17TripToggle:id=>r17TripToggle(id),r17TripReset:()=>r17TripReset(),r17Tricks:()=>r17TricksSheet(),r17TrickPractice:id=>r17TrickPractice(id),r17TrickPreset:id=>r17AddItem('tricks',id),r17Pins:()=>r17PinsSheet(),
+ r17Trip:()=>r17TripSheet(),r17TripToggle:id=>r17TripToggle(id),r17TripReset:()=>r17TripReset(),r17Tricks:()=>r17TricksSheet(),r17TrickPractice:id=>r17TrickPractice(id),r17QuickPractice:()=>r17QuickPractice(),r17TrickPreset:id=>r17AddItem('tricks',id),r17Pins:()=>r17PinsSheet(),
  r17ItemEdit:ref=>{r17Live.confirm='';r17Live.from='';return r17ItemForm(ref)},r17PinHome:ref=>{r17Live.confirm='';r17Live.from='home';return r17ItemForm(ref)},r17ItemDelAsk:ref=>{r17Live.confirm=ref;return r17ItemForm(ref)},r17ItemDelNow:ref=>r17ItemDelNow(ref),r17ItemBack:kind=>{r17Live.confirm='';if(kind==='home'){r17Live.from='';return close()}r17Live.from='';return r17ListSheet(kind)},
  r17Goal:()=>r17GoalSheet(),r17GoalClear:()=>r17GoalClear(),r17Target:()=>r17TargetSheet(),r17TargetClear:()=>r17TargetClear()};
 const R17_FORMS={r17Breath:v=>r17BreathSave(v),r17Episode:v=>r17EpisodeSave(v),r17Heat:v=>r17HeatSave(v),r17Mile:v=>r17MileSave(v),r17Hold:v=>r17HoldSave(v),r17Contact:v=>r17ContactSave(v),
@@ -16620,7 +16635,7 @@ function r22Form(id){const p=currentPet();if(!p||isMemorialPet(p))return;const c
  const known=d.insurer&&insurers.includes(d.insurer);
  const html='<form data-form="r22Claim" data-pet="'+esc(p.id)+'" data-id="'+esc(c?.id||'')+'" data-fund="'+esc(d.fund_id||'')+'">'+
   '<label class="field">'+esc(r22T('看診日期','Vet visit date'))+'</label><input class="input" type="date" name="visit_on" required min="1990-01-01" max="'+localDate()+'" value="'+esc(d.visit_on)+'">'+
-  '<label class="field">'+esc(r22T('看什麼（例如 皮膚炎回診）','What it was for (e.g. skin check-up)'))+'</label><input class="input" name="title" maxlength="40" required autocomplete="off" value="'+esc(d.title)+'">'+
+  '<label class="field">'+esc(r22T('看什麼（可略過，例如 皮膚炎回診）','What it was for (optional, e.g. skin check-up)'))+'</label><input class="input" name="title" maxlength="40" autocomplete="off" value="'+esc(d.title)+'">'+
   '<label class="field">'+esc(r22T('花了多少（'+moneySymbol(cur)+'）','Amount paid ('+moneySymbol(cur)+')'))+'</label><input class="input" name="amount" inputmode="decimal" maxlength="12" data-no-quick required autocomplete="off" value="'+esc(r22MoneyIn(d.amount,cur))+'">'+
   '<label class="field">'+esc(r22T('保險公司（可略過）','Insurer (optional)'))+'</label><div class="r17-chips" role="radiogroup">'+chip('insurer','',r22T('不填','Skip'),!d.insurer)+insurers.map(n=>chip('insurer',n,n,d.insurer===n)).join('')+'<label class="r17-chip"><input type="radio" name="insurer" value="__custom"'+(d.insurer&&!known?' checked':'')+'><span>✏️ '+esc(r22T('自填','Custom'))+'</span></label></div><input class="input r17-custom" name="insurer_custom" maxlength="30" placeholder="'+esc(r22T('保險公司名稱','Insurer name'))+'" value="'+esc(d.insurer&&!known?d.insurer:'')+'"'+(d.insurer&&!known?'':' hidden')+'>'+
   '<label class="field">'+esc(r22T('理賠案件編號（保險公司給的，可略過）','Claim number from the insurer (optional)'))+'</label><input class="input" name="claim_no" maxlength="40" autocomplete="off" value="'+esc(d.claim_no)+'">'+
@@ -16648,7 +16663,8 @@ function r22Money(v,cur,zh,en,required=false){const s=String(v??'').normalize('N
 async function r22Submit(form){const p=currentPet(),petId=form.dataset.pet,id=form.dataset.id,v=Object.fromEntries(new FormData(form)),cur=petCurrency(p);
  if(!p||p.id!==petId)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
  const visit=String(v.visit_on||'');if(!validDate(visit)||visit<'1990-01-01'||visit>localDate())throw Error(r22T('看診日期不正確，也不能是未來','The visit date is not valid or is in the future'));
- const title=r22Str(v.title,41);if(!title)throw Error(r22T('請填寫看什麼','Please fill in what it was for'));if([...title].length>40)throw Error(r22T('看什麼最多 40 個字','At most 40 characters'));
+ // Owner decision 2026-12-22: “what it was for” is optional; a blank one is saved as 看診 / Vet visit. The amount stays required.
+ const title=r22Str(v.title,41)||r22T('看診','Vet visit');if([...title].length>40)throw Error(r22T('看什麼最多 40 個字','At most 40 characters'));
  const amount=r22Money(v.amount,cur,'花費金額','The amount',true),approved=r22Money(v.approved,cur,'核准金額','The approved amount'),paid=r22Money(v.paid,cur,'入帳金額','The amount received');
  const insurer=v.insurer==='__custom'?r22Str(v.insurer_custom,30):r22Str(v.insurer,30);if(v.insurer==='__custom'&&!insurer)throw Error(r22T('選了自填，請寫保險公司名稱','You chose Custom; type the insurer name'));
  const status=R22_STATUS.some(s=>s[0]===v.status)?v.status:null;if(!status)throw Error(r22T('請選擇進度','Choose the progress'));
@@ -16764,7 +16780,7 @@ function r23CleanPlan(p){if(!p||typeof p!=='object'||Array.isArray(p))return {wo
  return {word:str(p.word,20),hand:str(p.hand,40),cat:str(p.cat,20),reward:str(p.reward,20),
   steps:(Array.isArray(p.steps)?p.steps:[]).map(x=>({t:str(x?.t,40),d:x?.d===true})).filter(x=>x.t).slice(0,10),
   days:[...new Set((Array.isArray(p.days)?p.days:[]).filter(d=>Number.isInteger(d)&&d>=0&&d<=6))].sort(),
-  log:(Array.isArray(p.log)?p.log:[]).map(x=>({on:day(x?.on),tries:int(x?.tries,1,99),ok:int(x?.ok,0,99),note:str(x?.note,80)})).filter(x=>x.on&&x.tries&&x.ok!==null&&x.ok<=x.tries).slice(-60),
+  log:(Array.isArray(p.log)?p.log:[]).map(x=>({on:day(x?.on),tries:int(x?.tries,1,99),ok:int(x?.ok,0,99),note:str(x?.note,80)})).filter(x=>x.on&&(x.tries===null&&x.ok===null||x.tries&&x.ok!==null&&x.ok<=x.tries)).slice(-60),
   paused:p.paused===true}}
 const R23_DAYS=[['日','Sun'],['一','Mon'],['二','Tue'],['三','Wed'],['四','Thu'],['五','Fri'],['六','Sat']];
 const R23_CATS=[['基本口令','Basics'],['生活禮儀','Manners'],['才藝','Tricks']],R23_REWARDS=[['零食','Treats'],['玩具','Toy'],['稱讚摸摸','Praise']];
@@ -16780,7 +16796,7 @@ function r23Rate(l){return l.tries?Math.round(l.ok/l.tries*100):0}
 /* F07: consecutive practice days ending today or yesterday. */
 function r23Streak(log){const days=new Set(log.map(l=>l.on));let d=localDate();if(!days.has(d))d=addDays(d,-1);let n=0;while(days.has(d)){n++;d=addDays(d,-1)}return n}
 /* F02: average success of the last three sessions against the three before. */
-function r23Trend(log){const s=log.slice().sort((a,b)=>a.on.localeCompare(b.on));if(s.length<6)return null;const avg=a=>Math.round(a.reduce((t,l)=>t+r23Rate(l),0)/a.length);const now=avg(s.slice(-3)),before=avg(s.slice(-6,-3));return {now,before,d:now-before}}
+function r23Trend(log){const s=log.filter(l=>l.tries).sort((a,b)=>a.on.localeCompare(b.on));if(s.length<6)return null;const avg=a=>Math.round(a.reduce((t,l)=>t+r23Rate(l),0)/a.length);const now=avg(s.slice(-3)),before=avg(s.slice(-6,-3));return {now,before,d:now-before}}
 function r23Today(){return new Date(localDate()+'T12:00:00').getDay()}
 function r23Week(list){const from=r17Monday(localDate());let n=0;const cues=new Set();for(const x of list)for(const l of r23Plan(x).log)if(l.on>=from){n++;cues.add(x.id)}return {n,cues:cues.size}}
 function r23Due(list){const t=r23Today();return list.filter(x=>x.status!=='done'&&!r23Plan(x).paused&&r23Plan(x).days.includes(t))}
@@ -16809,10 +16825,10 @@ function r23PlanSheet(id){const {pet,x}=r23Find(id),p=x.plan,t=r23Trend(p.log),s
   (t?'<p class="caption '+(t.d>0?'money-pos':t.d<0?'money-neg':'')+'" data-r23-trend>'+esc(t.d===0?r23T('最近 3 次成功率和前 3 次一樣（'+t.now+'%）','Last 3 sessions: same success rate as the 3 before ('+t.now+'%)'):r23T((t.d>0?'▲ ':'▼ ')+'最近 3 次成功率 '+t.now+'%（前 3 次 '+t.before+'%）',(t.d>0?'▲ ':'▼ ')+'Last 3 sessions '+t.now+'% (the 3 before '+t.before+'%)'))+'</p>':'')+
   '<h4 class="r17-h">'+esc(r23T('記一次練習','Log a session'))+'</h4><form data-form="r23Log" data-id="'+esc(x.id)+'" data-idx="">'+
   '<label class="field">'+esc(r23T('日期','Date'))+'</label><input class="input" type="date" name="on" value="'+localDate()+'" max="'+localDate()+'" min="1990-01-01" required>'+
-  '<div class="r23-two"><label><span class="field">'+esc(r23T('試了幾次','Tries'))+'</span><input class="input" name="tries" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick required></label><label><span class="field">'+esc(r23T('成功幾次','Successes'))+'</span><input class="input" name="ok" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick required></label></div>'+
+  '<div class="r23-two"><label><span class="field">'+esc(r23T('試了幾次（可略過）','Tries (optional)'))+'</span><input class="input" name="tries" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick></label><label><span class="field">'+esc(r23T('成功幾次（可略過）','Successes (optional)'))+'</span><input class="input" name="ok" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick></label></div>'+
   '<label class="field">'+esc(r23T('備註（可略過）','Note (optional)'))+'</label><input class="input" name="note" maxlength="80" autocomplete="off">'+
   '<div class="r21-pair"><button type="button" class="button outline" data-action="r23Back">'+esc(r23T('← 回訓練紀錄','← Back to training'))+'</button><button type="submit" class="button">'+esc(r23T('記下這次','Save session'))+'</button></div></form>'+
-  (logs.length?'<h4 class="r17-h">'+esc(r23T('最近的練習','Recent sessions'))+'</h4><div class="r17-list" data-r23-logs>'+logs.map(l=>'<div class="entry"><div class="entry-text"><strong>'+esc(l.on+' · '+l.ok+'/'+l.tries+'（'+r23Rate(l)+'%）')+'</strong>'+(l.note?'<small>'+esc(l.note)+'</small>':'')+'</div><button type="button" class="mini-button" data-action="r23LogEdit" data-id="'+esc(x.id+':'+l.i)+'">'+esc(r23T('編輯','Edit'))+'</button></div>').join('')+'</div>':'')+
+  (logs.length?'<h4 class="r17-h">'+esc(r23T('最近的練習','Recent sessions'))+'</h4><div class="r17-list" data-r23-logs>'+logs.map(l=>'<div class="entry"><div class="entry-text"><strong>'+esc(l.on+' · '+(l.tries?l.ok+'/'+l.tries+'（'+r23Rate(l)+'%）':r23T('有練習','Practised')))+'</strong>'+(l.note?'<small>'+esc(l.note)+'</small>':'')+'</div><button type="button" class="mini-button" data-action="r23LogEdit" data-id="'+esc(x.id+':'+l.i)+'">'+esc(r23T('編輯','Edit'))+'</button></div>').join('')+'</div>':'')+
   (p.steps.length?'<h4 class="r17-h">'+esc(r23T('步驟（點一下打勾）','Steps (tap to tick)'))+'</h4><div class="r23-steps" data-r23-steps>'+p.steps.map((s,i)=>'<button type="button" class="r17-tick" data-action="r23Step" data-id="'+esc(x.id+':'+i)+'" aria-pressed="'+s.d+'">'+(s.d?'✅ ':'⬜ ')+esc(s.t)+'</button>').join('')+'</div><p class="caption" data-r23-step-count>'+esc(r23T('完成 '+p.steps.filter(s=>s.d).length+'／'+p.steps.length+' 步',p.steps.filter(s=>s.d).length+' of '+p.steps.length+' steps done'))+'</p>':'')+
   '<h4 class="r17-h">'+esc(r23T('計畫設定','Plan settings'))+'</h4><form data-form="r23Plan" data-id="'+esc(x.id)+'">'+
   '<label class="field">'+esc(r23T('口令（可略過）','Verbal cue (optional)'))+'</label><input class="input" name="word" maxlength="20" autocomplete="off" value="'+esc(p.word)+'">'+
@@ -16834,13 +16850,16 @@ function r23PlanSave(v,form){const {d,x}=r23Find(form.dataset.id),p=x.plan;
  const old=new Map(p.steps.map(s=>[s.t,s.d]));p.steps=lines.map(t=>({t,d:old.get(t)===true}));p.paused=v.paused==='on';
  r17Save(d);toast(r23T('已儲存計畫','Plan saved'),'success');return r23PlanSheet(x.id)}
 function r23LogSave(v,form){const {d,x}=r23Find(form.dataset.id),p=x.plan,idx=form.dataset.idx===''?null:Number(form.dataset.idx);
- const on=r17Date(v.on,r23T('日期','The date')),tries=r17Num(v.tries,1,99,r23T('試了幾次','Tries')),ok=r17Num(v.ok,0,99,r23T('成功幾次','Successes'));
- if(ok>tries)throw Error(r23T('成功次數不能比試的次數多','Successes cannot be more than tries'));const entry={on,tries,ok,note:r17Text(v.note,80,r23T('備註','The note'),false)};
+ // Owner decision 2026-12-22: tries and successes may both be left blank (“we practised”); they stay null, never 0.
+ const on=r17Date(v.on,r23T('日期','The date')),blank=k=>String(v[k]??'').trim()==='';
+ if(blank('tries')!==blank('ok'))throw Error(r23T('試了幾次和成功幾次請一起填，或都留白','Fill in both tries and successes, or leave both blank'));
+ const tries=blank('tries')?null:r17Num(v.tries,1,99,r23T('試了幾次','Tries')),ok=blank('ok')?null:r17Num(v.ok,0,99,r23T('成功幾次','Successes'));
+ if(tries!==null&&ok>tries)throw Error(r23T('成功次數不能比試的次數多','Successes cannot be more than tries'));const entry={on,tries,ok,note:r17Text(v.note,80,r23T('備註','The note'),false)};
  if(idx===null){if(p.log.length>=60)p.log.shift();p.log.push(entry);if(x.count<99999)x.count++;if(!x.last||on>x.last)x.last=on}else{if(!p.log[idx])throw Error(r23T('找不到這筆練習','That session no longer exists'));p.log[idx]=entry}
  r17Save(d);toast(r23T(idx===null?'已記下這次練習':'已更新這次練習',idx===null?'Session saved':'Session updated'),'success');return r23PlanSheet(x.id)}
 function r23LogForm(ref){const [id,i]=String(ref).split(':'),{pet,x}=r23Find(id),l=x.plan.log[Number(i)];if(!l)return r23PlanSheet(id);const asking=r23Live.confirm===ref;
  return r17Modal(r23T('編輯這次練習','Edit session'),'<form data-form="r23Log" data-id="'+esc(id)+'" data-idx="'+Number(i)+'"><label class="field">'+esc(r23T('日期','Date'))+'</label><input class="input" type="date" name="on" value="'+esc(l.on)+'" max="'+localDate()+'" min="1990-01-01" required>'+
-  '<div class="r23-two"><label><span class="field">'+esc(r23T('試了幾次','Tries'))+'</span><input class="input" name="tries" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick required value="'+l.tries+'"></label><label><span class="field">'+esc(r23T('成功幾次','Successes'))+'</span><input class="input" name="ok" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick required value="'+l.ok+'"></label></div>'+
+  '<div class="r23-two"><label><span class="field">'+esc(r23T('試了幾次（可略過）','Tries (optional)'))+'</span><input class="input" name="tries" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick value="'+(l.tries??'')+'"></label><label><span class="field">'+esc(r23T('成功幾次（可略過）','Successes (optional)'))+'</span><input class="input" name="ok" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick value="'+(l.ok??'')+'"></label></div>'+
   '<label class="field">'+esc(r23T('備註（可略過）','Note (optional)'))+'</label><input class="input" name="note" maxlength="80" autocomplete="off" value="'+esc(l.note)+'">'+
   '<div class="r21-pair"><button type="button" class="button outline" data-action="r23Plan" data-id="'+esc(id)+'">'+esc(r23T('← 回計畫','← Back to plan'))+'</button><button type="submit" class="button">'+esc(r23T('儲存','Save'))+'</button></div></form>'+
   '<div class="r21-danger"><button type="button" class="button outline wide r21-del" data-action="r23LogDel" data-id="'+esc(ref)+'"'+(asking?' data-confirm="1"':'')+'>'+esc(asking?r23T('再按一次確認刪除','Tap again to delete'):r23T('刪除這次練習','Delete this session'))+'</button></div>')}
@@ -17004,7 +17023,7 @@ function r24Sheet(){const pet=r17NeedPet(),all=r24Routes(pet),shown=all.filter(x
 /* Form (F01 name/kind/km/min, F05 tags, F06 note, F12 pause, F14 delete, F15 map link). */
 function r24Form(id){const pet=r17NeedPet(),x=id?r24Routes(pet).find(r=>r.id===id):null;if(id&&!x)return r24Sheet();const d=x||r24CleanRoute({}),asking=x&&r24Live.confirm==='del:'+x.id;
  const kinds=R24_KINDS.map(([z,e])=>r24T(z,e)),own=d.kind&&!kinds.includes(d.kind);
- const html='<form data-form="r24Route" data-id="'+esc(x?.id||'')+'"><label class="field">'+esc(r24T('路線名稱','Route name'))+'</label><input class="input" name="name" maxlength="40" required autocomplete="off" value="'+esc(d.name)+'" placeholder="'+esc(r24T('例如：河堤一圈','e.g. Riverside loop'))+'">'+
+ const html='<form data-form="r24Route" data-id="'+esc(x?.id||'')+'"><label class="field">'+esc(r24T('路線名稱（可略過）','Route name (optional)'))+'</label><input class="input" name="name" maxlength="40" autocomplete="off" value="'+esc(d.name)+'" placeholder="'+esc(r24T('例如：河堤一圈','e.g. Riverside loop'))+'">'+
   '<p class="field">'+esc(r24T('類型','Type'))+'</p><div class="r17-chips" role="radiogroup">'+['',...kinds].map(k=>'<label class="r17-chip"><input type="radio" name="kind" value="'+esc(k)+'"'+(k===d.kind&&!own||(!k&&!d.kind)?' checked':'')+'><span>'+esc(k||r24T('不填','Skip'))+'</span></label>').join('')+'<label class="r17-chip"><input type="radio" name="kind" value="__custom"'+(own?' checked':'')+'><span>✏️ '+esc(r24T('自填','Custom'))+'</span></label></div><input class="input r17-custom" name="kind_custom" maxlength="20" value="'+esc(own?d.kind:'')+'"'+(own?'':' hidden')+'>'+
   '<div class="r23-two"><label><span class="field">'+esc(r24T('距離（公里，可略過）','Distance (km, optional)'))+'</span><input class="input" name="km" inputmode="decimal" maxlength="6" data-no-quick value="'+(d.km??'')+'"></label><label><span class="field">'+esc(r24T('大約幾分鐘（可略過）','About how many minutes (optional)'))+'</span><input class="input" name="min" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-no-quick value="'+(d.min??'')+'"></label></div>'+
   '<p class="field">'+esc(r24T('路上有什麼（可複選）','Along the way (pick any)'))+'</p><div class="r24-tags">'+R24_TAGS.map(([z,e])=>{const t=r24T(z,e);return '<label class="r17-chip"><input type="checkbox" name="tag" value="'+esc(t)+'"'+(d.tags.includes(t)?' checked':'')+'><span>'+esc(t)+'</span></label>'}).join('')+'</div>'+
@@ -17018,7 +17037,9 @@ function r24Form(id){const pet=r17NeedPet(),x=id?r24Routes(pet).find(r=>r.id===i
    '<div class="r21-danger"><button type="button" class="button outline wide r21-del" data-action="r24Del" data-id="'+esc(x.id)+'"'+(asking?' data-confirm="1"':'')+'>'+esc(asking?r24T('再按一次確認刪除','Tap again to delete'):r24T('刪除這條路線','Delete this route'))+'</button></div>':'');
  return r24Modal(r24T(x?'編輯路線':'新增路線',x?'Edit route':'Add a route'),html)}
 function r24FormSave(v,form){const pet=r17NeedPet(),id=form.dataset.id,d=r24Read(),list=d.pets[pet.id]||(d.pets[pet.id]=[]),old=id?list.find(r=>r.id===id):null;if(id&&!old)throw Error(r24T('找不到這條路線，可能已刪除','That route no longer exists'));
- const name=r17Text(v.name,40,r24T('路線名稱','the route name'));if(list.some(r=>r!==old&&r.name===name))throw Error(r24T('已經有「'+name+'」','“'+name+'” already exists'));if(!old&&list.length>=R24_MAX)throw Error(r24T('最多 '+R24_MAX+' 條','Up to '+R24_MAX+' routes'));
+ // A blank name gets the first free 路線 N, so a route can be saved in one tap and renamed later.
+ let name=r17Text(v.name,40,r24T('路線名稱','the route name'),false);if(!name){let n=1;while(list.some(r=>r!==old&&r.name===r24T('路線 '+n,'Route '+n)))n++;name=r24T('路線 '+n,'Route '+n)}
+ if(list.some(r=>r!==old&&r.name===name))throw Error(r24T('已經有「'+name+'」','“'+name+'” already exists'));if(!old&&list.length>=R24_MAX)throw Error(r24T('最多 '+R24_MAX+' 條','Up to '+R24_MAX+' routes'));
  const kind=v.kind==='__custom'?r17Text(v.kind_custom,20,r24T('類型','the type')):r17Text(v.kind||'',20,'',false);
  const kmS=String(v.km||'').normalize('NFKC').trim(),minS=String(v.min||'').normalize('NFKC').trim();
  if(kmS&&(!/^\d{1,3}(\.\d{1,2})?$/.test(kmS)||+kmS<=0||+kmS>100))throw Error(r24T('距離請填 0.01～100 公里（最多 2 位小數）','Distance must be 0.01–100 km (up to 2 decimals)'));

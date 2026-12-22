@@ -234,8 +234,8 @@ with tempfile.TemporaryDirectory() as td:
 
             # 9. Contacts.
             tool('r17Contacts');ok(M.locator('[data-r17-empty]').count()==1,'contacts start empty')
-            act('r17ContactEdit','');submit('r17Contact');ok('請填寫' in ferr(),'contact name required')
-            name=M.get_by_label('名稱',exact=True);phone=M.get_by_label('電話',exact=True)
+            act('r17ContactEdit','');submit('r17Contact');ok('請填寫' in ferr(),'contact phone required')
+            name=M.get_by_label('名稱（可略過，會用類型和電話）',exact=True);phone=M.get_by_label('電話',exact=True)
             address=M.get_by_label('地址（可略過）',exact=True)
             note=M.get_by_label('備註（可略過），例如看診時間',exact=True)
             ok(all(f.is_visible() for f in (name,phone,address,note)),'each contact field has its visible label as its accessible name')

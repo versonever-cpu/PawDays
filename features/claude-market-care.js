@@ -74,8 +74,8 @@ function mcDocEntry(d){
 }
 function mcDocForm(d,pet){
  return '<form data-form="'+(d?'docEdit':'docAdd')+'" data-mc-cloud="1">'+(d?'<input type="hidden" name="doc_id" value="'+esc(d.id)+'"><input type="hidden" name="doc_rev" value="'+esc(d.revision)+'">':'<input type="hidden" name="pet_id" value="'+esc(pet.id)+'"><label class="button secondary wide file-button">📎 '+esc(uiCopy('選擇 PDF 或照片（10 MB 以內）','Choose a PDF or photo (up to 10 MB)'))+'<input type="file" name="doc_file" accept="application/pdf,image/jpeg,image/png,image/webp" required data-file-label></label>')+
-  '<label class="field" for="field-doc_category">'+esc(uiCopy('文件類型','Document type'))+'</label><select class="input" id="field-doc_category" name="doc_category"><option value="">'+esc(uiCopy('請選擇','Choose'))+'</option>'+DOC_TYPES.map(([k,e,l])=>'<option value="'+k+'"'+(d?.category===k?' selected':'')+'>'+e+' '+esc(mcDocTypeName(k,l))+'</option>').join('')+'</select>'+
-  field(uiCopy('文件名稱','Document name'),'doc_title','text','maxlength="60" required placeholder="'+esc(uiCopy('例如：狂犬病疫苗 2026','e.g. Rabies vaccine 2026'))+'" value="'+esc(d?.title||'')+'"')+
+  '<label class="field" for="field-doc_category">'+esc(uiCopy('文件類型','Document type'))+'</label><select class="input" id="field-doc_category" name="doc_category"><option value="">'+esc(uiCopy('略過（記為其他文件）','Skip (saved as Other)'))+'</option>'+DOC_TYPES.map(([k,e,l])=>'<option value="'+k+'"'+(d?.category===k?' selected':'')+'>'+e+' '+esc(mcDocTypeName(k,l))+'</option>').join('')+'</select>'+
+  field(uiCopy('文件名稱（可略過，預設用檔名）','Document name (optional; uses the file name)'),'doc_title','text','maxlength="60" placeholder="'+esc(uiCopy('例如：狂犬病疫苗 2026','e.g. Rabies vaccine 2026'))+'" value="'+esc(d?.title||'')+'"')+
   field(uiCopy('文件日期（可略過）','Document date (optional)'),'doc_date','date','value="'+esc(d?.doc_date||'')+'"')+
   '<label class="field" for="field-doc_note">'+esc(uiCopy('備註（可略過）','Note (optional)'))+'</label><textarea class="input" id="field-doc_note" name="doc_note" maxlength="500">'+esc(d?.note||'')+'</textarea>'+
   '<button class="button wide" type="submit">'+esc(d?uiCopy('儲存變更','Save changes'):uiCopy('保存到雲端','Save to cloud'))+'</button>'+(d?'<button type="button" class="button danger wide" data-action="docDeleteAsk" data-id="'+esc(d.id)+'">'+esc(uiCopy('刪除這份文件…','Delete this document…'))+'</button>':'')+
@@ -116,7 +116,7 @@ async function mcCloudDocSubmit(form){
  const v=Object.fromEntries(new FormData(form)),pet=currentPet(),clean=k=>String(v[k]||'').trim();
  const origin={...(form._mcOrigin||mcOrigin(pet)),stamp:mcFormStamp(form),file:form.querySelector('[name=doc_file]')?.files?.[0]||null};mcAssertForm(origin,form);
  if(!pet||!meta.user)throw Error(uiCopy('請先登入並建立毛孩','Sign in and add a pet first'));if(mcNotMine(pet))throw Error(uiCopy('共享毛孩的文件只能由主照顧者新增','Only the primary caregiver can add documents for a shared pet'));
- const title=clean('doc_title'),note=clean('doc_note'),date=clean('doc_date'),cat=String(v.doc_category||'');
+ const cat=String(v.doc_category||'other'),title=docTitleOrDefault(clean('doc_title'),form,cat),note=clean('doc_note'),date=clean('doc_date');
  if(!DOC_TYPES.some(([k])=>k===cat))throw Error(uiCopy('請選擇文件類型','Choose a document type'));
  if(!title||title.length>60)throw Error(uiCopy('文件名稱需為 1～60 字','Name must be 1–60 characters'));
  if(note.length>500)throw Error(uiCopy('備註最多 500 字','Note is limited to 500 characters'));

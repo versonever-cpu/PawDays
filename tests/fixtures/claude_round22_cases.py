@@ -129,7 +129,7 @@ with tempfile.TemporaryDirectory() as td:
             page.set_viewport_size({'width':390,'height':844})
             # wrong inputs
             before=cl()
-            for field,val,msg in [('amount','12.5','整數'),('amount','0','1～9,999,999'),('approved','abc','整數'),('title','','請填寫看什麼')]:
+            for field,val,msg in [('amount','12.5','整數'),('amount','0','1～9,999,999'),('approved','abc','整數')]:  # 2026-12-22: a blank “what it was for” now saves as 看診 (tests/test_required_lite.py)
                 old=cf(field).input_value();state(f"document.querySelector('form[data-form=r22Claim] [name={field}]').removeAttribute('required')");cf(field).fill(val);save();toast(msg);ok(cl()==before,f'{field}={val!r} refused');cf(field).fill(old)
             cf('due_on').fill(plus(-10));save();toast('不能早於看診日')
             M.locator('[data-r22-due="0"]').click()

@@ -43,7 +43,10 @@ with tempfile.TemporaryDirectory() as td:
             f.locator('button[type=submit]').click();p.wait_for_timeout(400)
             return f
         f=add('vaccine.pdf',PDF,'application/pdf',None,'狂犬病疫苗')
-        assert '請選擇文件類型' in err(f) and f.locator('[name=doc_title]').input_value()=='狂犬病疫苗'
+        # 2026-12-22 fewer required fields: a skipped type saves as 其他文件 instead of blocking.
+        saved=ev("()=>readDocs().filter(d=>d.title==='狂犬病疫苗')")
+        assert len(saved)==1 and saved[0]['category']=='other',saved
+        ev("()=>{saveDocs(readDocs().filter(d=>d.title!=='狂犬病疫苗'))}")
         f=add('fake.pdf',b'hello this is text','application/pdf','vaccine','假的')
         assert '不是這些格式' in err(f),err(f)
         f=add('big.pdf',b'%PDF-'+b'0'*(10*1024*1024),'application/pdf','vaccine','太大')

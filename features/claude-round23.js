@@ -50,7 +50,7 @@ function r23CleanPlan(p){if(!p||typeof p!=='object'||Array.isArray(p))return {wo
  return {word:str(p.word,20),hand:str(p.hand,40),cat:str(p.cat,20),reward:str(p.reward,20),
   steps:(Array.isArray(p.steps)?p.steps:[]).map(x=>({t:str(x?.t,40),d:x?.d===true})).filter(x=>x.t).slice(0,10),
   days:[...new Set((Array.isArray(p.days)?p.days:[]).filter(d=>Number.isInteger(d)&&d>=0&&d<=6))].sort(),
-  log:(Array.isArray(p.log)?p.log:[]).map(x=>({on:day(x?.on),tries:int(x?.tries,1,99),ok:int(x?.ok,0,99),note:str(x?.note,80)})).filter(x=>x.on&&x.tries&&x.ok!==null&&x.ok<=x.tries).slice(-60),
+  log:(Array.isArray(p.log)?p.log:[]).map(x=>({on:day(x?.on),tries:int(x?.tries,1,99),ok:int(x?.ok,0,99),note:str(x?.note,80)})).filter(x=>x.on&&(x.tries===null&&x.ok===null||x.tries&&x.ok!==null&&x.ok<=x.tries)).slice(-60),
   paused:p.paused===true}}
 const R23_DAYS=[['日','Sun'],['一','Mon'],['二','Tue'],['三','Wed'],['四','Thu'],['五','Fri'],['六','Sat']];
 const R23_CATS=[['基本口令','Basics'],['生活禮儀','Manners'],['才藝','Tricks']],R23_REWARDS=[['零食','Treats'],['玩具','Toy'],['稱讚摸摸','Praise']];
@@ -66,7 +66,7 @@ function r23Rate(l){return l.tries?Math.round(l.ok/l.tries*100):0}
 /* F07: consecutive practice days ending today or yesterday. */
 function r23Streak(log){const days=new Set(log.map(l=>l.on));let d=localDate();if(!days.has(d))d=addDays(d,-1);let n=0;while(days.has(d)){n++;d=addDays(d,-1)}return n}
 /* F02: average success of the last three sessions against the three before. */
-function r23Trend(log){const s=log.slice().sort((a,b)=>a.on.localeCompare(b.on));if(s.length<6)return null;const avg=a=>Math.round(a.reduce((t,l)=>t+r23Rate(l),0)/a.length);const now=avg(s.slice(-3)),before=avg(s.slice(-6,-3));return {now,before,d:now-before}}
+function r23Trend(log){const s=log.filter(l=>l.tries).sort((a,b)=>a.on.localeCompare(b.on));if(s.length<6)return null;const avg=a=>Math.round(a.reduce((t,l)=>t+r23Rate(l),0)/a.length);const now=avg(s.slice(-3)),before=avg(s.slice(-6,-3));return {now,before,d:now-before}}
 function r23Today(){return new Date(localDate()+'T12:00:00').getDay()}
 function r23Week(list){const from=r17Monday(localDate());let n=0;const cues=new Set();for(const x of list)for(const l of r23Plan(x).log)if(l.on>=from){n++;cues.add(x.id)}return {n,cues:cues.size}}
 function r23Due(list){const t=r23Today();return list.filter(x=>x.status!=='done'&&!r23Plan(x).paused&&r23Plan(x).days.includes(t))}
@@ -95,10 +95,10 @@ function r23PlanSheet(id){const {pet,x}=r23Find(id),p=x.plan,t=r23Trend(p.log),s
   (t?'<p class="caption '+(t.d>0?'money-pos':t.d<0?'money-neg':'')+'" data-r23-trend>'+esc(t.d===0?r23T('最近 3 次成功率和前 3 次一樣（'+t.now+'%）','Last 3 sessions: same success rate as the 3 before ('+t.now+'%)'):r23T((t.d>0?'▲ ':'▼ ')+'最近 3 次成功率 '+t.now+'%（前 3 次 '+t.before+'%）',(t.d>0?'▲ ':'▼ ')+'Last 3 sessions '+t.now+'% (the 3 before '+t.before+'%)'))+'</p>':'')+
   '<h4 class="r17-h">'+esc(r23T('記一次練習','Log a session'))+'</h4><form data-form="r23Log" data-id="'+esc(x.id)+'" data-idx="">'+
   '<label class="field">'+esc(r23T('日期','Date'))+'</label><input class="input" type="date" name="on" value="'+localDate()+'" max="'+localDate()+'" min="1990-01-01" required>'+
-  '<div class="r23-two"><label><span class="field">'+esc(r23T('試了幾次','Tries'))+'</span><input class="input" name="tries" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick required></label><label><span class="field">'+esc(r23T('成功幾次','Successes'))+'</span><input class="input" name="ok" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick required></label></div>'+
+  '<div class="r23-two"><label><span class="field">'+esc(r23T('試了幾次（可略過）','Tries (optional)'))+'</span><input class="input" name="tries" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick></label><label><span class="field">'+esc(r23T('成功幾次（可略過）','Successes (optional)'))+'</span><input class="input" name="ok" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick></label></div>'+
   '<label class="field">'+esc(r23T('備註（可略過）','Note (optional)'))+'</label><input class="input" name="note" maxlength="80" autocomplete="off">'+
   '<div class="r21-pair"><button type="button" class="button outline" data-action="r23Back">'+esc(r23T('← 回訓練紀錄','← Back to training'))+'</button><button type="submit" class="button">'+esc(r23T('記下這次','Save session'))+'</button></div></form>'+
-  (logs.length?'<h4 class="r17-h">'+esc(r23T('最近的練習','Recent sessions'))+'</h4><div class="r17-list" data-r23-logs>'+logs.map(l=>'<div class="entry"><div class="entry-text"><strong>'+esc(l.on+' · '+l.ok+'/'+l.tries+'（'+r23Rate(l)+'%）')+'</strong>'+(l.note?'<small>'+esc(l.note)+'</small>':'')+'</div><button type="button" class="mini-button" data-action="r23LogEdit" data-id="'+esc(x.id+':'+l.i)+'">'+esc(r23T('編輯','Edit'))+'</button></div>').join('')+'</div>':'')+
+  (logs.length?'<h4 class="r17-h">'+esc(r23T('最近的練習','Recent sessions'))+'</h4><div class="r17-list" data-r23-logs>'+logs.map(l=>'<div class="entry"><div class="entry-text"><strong>'+esc(l.on+' · '+(l.tries?l.ok+'/'+l.tries+'（'+r23Rate(l)+'%）':r23T('有練習','Practised')))+'</strong>'+(l.note?'<small>'+esc(l.note)+'</small>':'')+'</div><button type="button" class="mini-button" data-action="r23LogEdit" data-id="'+esc(x.id+':'+l.i)+'">'+esc(r23T('編輯','Edit'))+'</button></div>').join('')+'</div>':'')+
   (p.steps.length?'<h4 class="r17-h">'+esc(r23T('步驟（點一下打勾）','Steps (tap to tick)'))+'</h4><div class="r23-steps" data-r23-steps>'+p.steps.map((s,i)=>'<button type="button" class="r17-tick" data-action="r23Step" data-id="'+esc(x.id+':'+i)+'" aria-pressed="'+s.d+'">'+(s.d?'✅ ':'⬜ ')+esc(s.t)+'</button>').join('')+'</div><p class="caption" data-r23-step-count>'+esc(r23T('完成 '+p.steps.filter(s=>s.d).length+'／'+p.steps.length+' 步',p.steps.filter(s=>s.d).length+' of '+p.steps.length+' steps done'))+'</p>':'')+
   '<h4 class="r17-h">'+esc(r23T('計畫設定','Plan settings'))+'</h4><form data-form="r23Plan" data-id="'+esc(x.id)+'">'+
   '<label class="field">'+esc(r23T('口令（可略過）','Verbal cue (optional)'))+'</label><input class="input" name="word" maxlength="20" autocomplete="off" value="'+esc(p.word)+'">'+
@@ -120,13 +120,16 @@ function r23PlanSave(v,form){const {d,x}=r23Find(form.dataset.id),p=x.plan;
  const old=new Map(p.steps.map(s=>[s.t,s.d]));p.steps=lines.map(t=>({t,d:old.get(t)===true}));p.paused=v.paused==='on';
  r17Save(d);toast(r23T('已儲存計畫','Plan saved'),'success');return r23PlanSheet(x.id)}
 function r23LogSave(v,form){const {d,x}=r23Find(form.dataset.id),p=x.plan,idx=form.dataset.idx===''?null:Number(form.dataset.idx);
- const on=r17Date(v.on,r23T('日期','The date')),tries=r17Num(v.tries,1,99,r23T('試了幾次','Tries')),ok=r17Num(v.ok,0,99,r23T('成功幾次','Successes'));
- if(ok>tries)throw Error(r23T('成功次數不能比試的次數多','Successes cannot be more than tries'));const entry={on,tries,ok,note:r17Text(v.note,80,r23T('備註','The note'),false)};
+ // Owner decision 2026-12-22: tries and successes may both be left blank (“we practised”); they stay null, never 0.
+ const on=r17Date(v.on,r23T('日期','The date')),blank=k=>String(v[k]??'').trim()==='';
+ if(blank('tries')!==blank('ok'))throw Error(r23T('試了幾次和成功幾次請一起填，或都留白','Fill in both tries and successes, or leave both blank'));
+ const tries=blank('tries')?null:r17Num(v.tries,1,99,r23T('試了幾次','Tries')),ok=blank('ok')?null:r17Num(v.ok,0,99,r23T('成功幾次','Successes'));
+ if(tries!==null&&ok>tries)throw Error(r23T('成功次數不能比試的次數多','Successes cannot be more than tries'));const entry={on,tries,ok,note:r17Text(v.note,80,r23T('備註','The note'),false)};
  if(idx===null){if(p.log.length>=60)p.log.shift();p.log.push(entry);if(x.count<99999)x.count++;if(!x.last||on>x.last)x.last=on}else{if(!p.log[idx])throw Error(r23T('找不到這筆練習','That session no longer exists'));p.log[idx]=entry}
  r17Save(d);toast(r23T(idx===null?'已記下這次練習':'已更新這次練習',idx===null?'Session saved':'Session updated'),'success');return r23PlanSheet(x.id)}
 function r23LogForm(ref){const [id,i]=String(ref).split(':'),{pet,x}=r23Find(id),l=x.plan.log[Number(i)];if(!l)return r23PlanSheet(id);const asking=r23Live.confirm===ref;
  return r17Modal(r23T('編輯這次練習','Edit session'),'<form data-form="r23Log" data-id="'+esc(id)+'" data-idx="'+Number(i)+'"><label class="field">'+esc(r23T('日期','Date'))+'</label><input class="input" type="date" name="on" value="'+esc(l.on)+'" max="'+localDate()+'" min="1990-01-01" required>'+
-  '<div class="r23-two"><label><span class="field">'+esc(r23T('試了幾次','Tries'))+'</span><input class="input" name="tries" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick required value="'+l.tries+'"></label><label><span class="field">'+esc(r23T('成功幾次','Successes'))+'</span><input class="input" name="ok" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick required value="'+l.ok+'"></label></div>'+
+  '<div class="r23-two"><label><span class="field">'+esc(r23T('試了幾次（可略過）','Tries (optional)'))+'</span><input class="input" name="tries" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick value="'+(l.tries??'')+'"></label><label><span class="field">'+esc(r23T('成功幾次（可略過）','Successes (optional)'))+'</span><input class="input" name="ok" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-no-quick value="'+(l.ok??'')+'"></label></div>'+
   '<label class="field">'+esc(r23T('備註（可略過）','Note (optional)'))+'</label><input class="input" name="note" maxlength="80" autocomplete="off" value="'+esc(l.note)+'">'+
   '<div class="r21-pair"><button type="button" class="button outline" data-action="r23Plan" data-id="'+esc(id)+'">'+esc(r23T('← 回計畫','← Back to plan'))+'</button><button type="submit" class="button">'+esc(r23T('儲存','Save'))+'</button></div></form>'+
   '<div class="r21-danger"><button type="button" class="button outline wide r21-del" data-action="r23LogDel" data-id="'+esc(ref)+'"'+(asking?' data-confirm="1"':'')+'>'+esc(asking?r23T('再按一次確認刪除','Tap again to delete'):r23T('刪除這次練習','Delete this session'))+'</button></div>')}
