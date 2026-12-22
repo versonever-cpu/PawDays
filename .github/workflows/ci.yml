@@ -10,7 +10,7 @@ on:
       - "AGENTS.md"
       - "docs/**"
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - "*.zip"
