@@ -323,6 +323,48 @@ def run(page, base, width, errors):
                     assert value in text, text
             assert '---' not in text and ('待確認' in text) == ((main, other) in ((A, B), ('AB12', 'TW-AB12'))), text
 
+    # ---- keyboard focus
+    def focused():
+        return ev("()=>{const a=document.activeElement;return a.dataset?.action||[a.name||a.tagName,a.value||'']}")
+
+    def open_editor(value):
+        ev("()=>document.querySelector('#screen [data-action=emergencySheet]').focus()")
+        page.keyboard.press('Enter')
+        page.locator('.modal [data-chip-pending] [data-action=petProfile]').press('Enter')
+        page.wait_for_function("document.activeElement?.name==='microchip_no'")
+        ev(f"()=>document.querySelector('[name=chip_confirm][value=\"{value}\"]').focus()")
+        page.keyboard.press('Space')
+
+    def focus_keep():
+        seed(A, B)
+        open_editor(B)
+        page.keyboard.press('Escape')
+        same(focused(), 'keepDraft')
+        page.keyboard.press('Enter')
+        same([page.locator('[data-draft-warning]').count(), focused(), page.locator(f'[name=chip_confirm][value="{B}"]').is_checked()], [0, ['chip_confirm', B], True])
+        # Closing with the button moves focus away from the field first; it still comes back to the field.
+        page.locator('.modal .close').press('Enter')
+        page.locator('[data-action=keepDraft]').press('Enter')
+        same(focused(), ['chip_confirm', B])
+        page.keyboard.press('Escape')
+        page.locator('[data-action=discardDraft]').press('Enter')
+        same([page.locator('.modal').count(), focused(), ev(RAW)], [0, 'emergencySheet', [A, B]])
+
+    def focus_save():
+        seed(A, B)
+        open_editor(B)
+        page.locator('form[data-form=petEdit] button[type=submit]').press('Enter')
+        page.wait_for_function("!document.querySelector('.modal')")
+        page.wait_for_timeout(100)
+        same([focused(), ev(RAW)], ['emergencySheet', [B, B]])
+        # Another pet on screen by the time the sheet closes: its look-alike button must not take the focus.
+        seed(A, B)
+        ev("()=>document.querySelector('#screen [data-action=emergencySheet]').focus()")
+        page.keyboard.press('Enter')
+        ev("()=>{meta.state.pets.push({...meta.state.pets[0],id:'p2',name:'假貓二'});meta.currentPet='p2';render();close()}")
+        page.wait_for_timeout(100)
+        same([ev('currentPet().id'), focused()], ['p2', ['BODY', '']])
+
     # ---- one write
     def cloud_write():
         same(ev(CLOUD, [A, B]), 'c1')
@@ -367,6 +409,8 @@ def run(page, base, width, errors):
         ('display: two long old values are not clipped or overlapped', long_old_values),
         ('sharing: switching the microchip off hides both numbers', not_shared),
         ('backup: ZIP export, wipe and restore keeps both raw values', zip_round_trip),
+        ('keyboard: keep editing returns to the field, discard to the opening button', focus_keep),
+        ('keyboard: saving returns to the opening button of the same pet only', focus_save),
         ('cloud (simulated): one update for both copies; a failure changes neither', cloud_write),
         ('cloud (simulated): a number changed elsewhere is not overwritten', cloud_changed_elsewhere),
     ):
