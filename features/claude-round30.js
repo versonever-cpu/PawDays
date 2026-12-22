@@ -250,7 +250,7 @@ function pdSheets(){
 const PD_OPT_FORMS=/^(routine|health|healthEdit|diary|diaryEdit|activityManual|activityEdit|pet|petEdit|careProfile|observation|observationBatch|anniversaryReminder|dailyReminder|r17[A-Za-z]+|r18Item|r18Add|r23Log|r23Plan|r24Route|r25Log|vetQuestions|supply)$/;
 function pdOptMarks(m){for(const f of m.querySelectorAll('form[data-form]')){if(!PD_OPT_FORMS.test(f.dataset.form)||!f.querySelector('[required]'))continue;
  for(const i of f.querySelectorAll('input:not([type]),input[type=text],input[type=date],input[type=time],input[type=tel],input[type=url],textarea')){
-  if(i.required||i.type==='hidden'||!i.labels?.length)continue;const l=i.labels[0];if(l.querySelector('.pd-opt')||/可略過|選填|可留白|可留空|不填|必填|optional|required/i.test(l.textContent))continue;
+  if(i.required||i.type==='hidden'||!i.labels?.length)continue;const l=i.labels[0];if(l.querySelector('.pd-opt')||/可略過|選填|可留白|可留空|不填|optional/i.test(l.textContent))continue;
   if(i.closest('details')?.querySelector(':scope>summary')?.textContent.match(/可略過|optional/i))continue;
   const sp=document.createElement('span');sp.className='pd-opt';sp.textContent=uiCopy('（可略過）',' (optional)');l.append(sp)}}}
 /* #13 錯誤訊息在欄位旁：瀏覽器擋下送出時，在出錯欄位下方顯示同一句說明（表單底部的提示仍保留）。 */
@@ -1523,7 +1523,7 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
    path as the full form (guest and cloud). Each row shows the same pet's last known entry. Nothing is saved for rows not tapped,
    so 未觀察 never turns into 0. A saved row offers 復原 in place. If the pet or account changed since the sheet opened, nothing is saved. */
 /* C200-132: English says Drinking here too (Health, the vet pack and observation history already do). */
-const PD_QL=[{key:'water',kind:'water',ic:'💧',zh:'喝水',en:'Drinking',ch:[['usual','正常','Usual'],['less','少','Less'],['more','多','More'],['none','沒喝','None']]},
+const PD_QL=[{key:'water',kind:'water',ic:'💧',zh:'喝水',en:'Drinking',ch:[['usual','正常','Usual'],['drank','有喝水','Drank'],['less','少','Less'],['more','多','More'],['none','沒喝','None']]},
  {key:'dry',kind:'appetite',food:'乾糧',ic:'🥣',zh:'乾糧',en:'Dry food',ch:[['finished','吃完','Finished'],['left','剩一些','Some left'],['refused','沒吃','Didn’t eat']]},
  {key:'stool',kind:'stool',ic:'💩',zh:'便便',en:'Poop',ch:[['formed','成形','Formed'],['soft','偏軟','Soft'],['liquid','水狀','Watery'],['hard','偏硬','Hard']]},
  {key:'urine',kind:'urine',ic:'🐾',zh:'尿尿',en:'Pee',ch:[['usual','正常','Usual'],['less','少','Less'],['more','多','More']]}];
@@ -1533,7 +1533,7 @@ function pdQlLabel(r,st){return r.ch.find(([k])=>k===st)?.[pdIsEn()?2:1]||st}
 function pdQlMark(pk,c,row,day){const x={mode:c.mode,owner:c.owner,petId:c.petId,id:c.id,kind:c.kind,original:{...row},status:c.status,day:day||row?.occurred_on||localDate()};pdQlDone[pk]=x;meta.observationUndo={...x,batch:[x]}}
 function pdQlRows(){let hidden=[];try{hidden=trackerPrefs().hidden||[]}catch{}return PD_QL.filter(r=>!hidden.includes(r.kind))}
 function pdQlLast(r,pet){const x=observationRows(r.kind,pet).find(o=>observationKnown(o)&&(r.kind!=='appetite'||o.food_type===r.food));if(!x)return pdT('還沒有紀錄','No entry yet');
- const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status),st=r.ch.find(([k])=>k===x.status)?.[pdIsEn()?2:1]||c?.[1]||x.status;
+ const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status),st=r.ch.find(([k])=>k===observationChoice(x))?.[pdIsEn()?2:1]||c?.[1]||x.status;
  /* C200-084..085: logged today → say the time (「今天 10:00 已記：少」) so a second person doesn't log it again; in a shared cloud pet, also who logged it. */
  let who='';try{who=recorderSuffix(x)}catch{}
  if(x.occurred_on===localDate()){const d=new Date(x.occurred_at),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return pdT('今天 '+hm+'：','Today '+(typeof pdHm12==='function'?pdHm12(hm):hm)+': ')+st+who}
@@ -1548,7 +1548,7 @@ function pdQl7(r,pet){let rows=[];try{rows=observationRows(r.kind,pet).filter(o=
  /* C200-138: two or more days in a row (ending today or yesterday) that were not the first choice → 「連 N 天和平常不同」. It only counts records. */
  const cs=dots.map(d=>d.includes(' alt')?'a':d.includes(' ok')?'g':'-');let k=cs.length-1;if(cs[k]==='-')k--;let st=0;while(k>=0&&cs[k]==='a'){st++;k--}
  const full=st>=2?pdT('連 '+st+' 天和平常不同',st+' days in a row not '+r.ch[0][2].toLowerCase()):'',streak=st>=2?'<small class="pd-ql-streak" aria-hidden="true" data-full="'+esc(full)+'">'+esc(pdT('連 '+st+' 天不同',st+' days not '+r.ch[0][2].toLowerCase()))+'</small>':'';
- return '<span class="pd-ql-7" role="img" aria-label="'+esc(pdT('近 7 天：'+r.ch[0][1]+' '+g+' 天、其他 '+a+' 天、沒記 '+n+' 天','Last 7 days: '+r.ch[0][2].toLowerCase()+' '+g+', other '+a+', not logged '+n)+(full?pdT('；',' — ')+full:''))+'">'+dots.join('')+'</span>'+streak}
+ return '<span class="pd-ql-7" role="img" aria-label="'+esc(pdT('近 7 天：'+(r.kind==='water'?'正常或有喝水':r.ch[0][1])+' '+g+' 天、其他 '+a+' 天、沒記 '+n+' 天','Last 7 days: '+(r.kind==='water'?'usual or drank':r.ch[0][2].toLowerCase())+' '+g+', other '+a+', not logged '+n)+(full?pdT('；',' — ')+full:''))+'">'+dots.join('')+'</span>'+streak}
 function pdIsEn(){try{return currentLocale()==='en'}catch{return false}}
 function pdQlHtml(){const pet=currentPet();if(!pet||isMemorialPet(pet))return '';let ready=true;try{ready=observationsReady()}catch{}if(!ready)return '';
  const rows=pdQlRows();if(!rows.length)return '';
@@ -1618,7 +1618,7 @@ async function pdQlSave(id,quiet){const [key,status]=String(id).split(':'),r=pdQ
   const row=landed(pend.id);if(row){pdQlMark(pk,pend,row);pdQlRefresh();throw Error(pdT('剛才那筆「'+pdQlLabel(r,pend.status)+'」已經存好了；要改請先按復原','Your earlier “'+pdQlLabel(r,pend.status)+'” was saved. Undo it first to change it'))}
   delete pdQlPend[pk];pend=null}
  const d=pend?new Date(pend.v.occurred_at):(pdQlAtDate()||new Date(Date.now()-pdQlAgo*60000)),ago=pend?Math.round((Date.now()-d.getTime())/60000):pdQlAgoNow(),c={mode:meta.mode,owner:meta.user?.id||null,petId:pet.id,id:pend?pend.id:uuid(),original:null,kind:r.kind};
- const v=pend?pend.v:validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:r.kind==='water'&&status==='none'?0:null,unit:r.kind==='water'&&status==='none'?'mL':null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',note:r.kind==='water'&&status!=='none'?'喝水量：沒量測':'',revision:1},true);
+ const v=pend?pend.v:validateObservation({kind:r.kind,...observationFromChoice(r.kind,status),occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:null,unit:null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',revision:1});
  box.querySelectorAll('[data-pd-act=ql]').forEach(b=>b.disabled=true);
  try{const row=await writeObservation(c,v,'insert');c.original={...row};delete pdQlPend[pk]}
  catch(e){pdQlPend[pk]={id:c.id,v,status,mode:c.mode,owner:c.owner};

@@ -132,10 +132,8 @@ jobs:
         run: python tests/test_undo_copy_5s.py
       - name: Observation withdraw instant undo (id140)
         run: python tests/test_observation_withdraw_undo.py
-      - name: Water not measured is not 0 (id165)
-        run: |
-          python tests/test_id165_water_not_measured.py
-          python tests/test_id165_water_ui.py
+      - name: Water, one tap on 有喝水 needs no number
+        run: python tests/test_water_drank.py
       - name: Claude batch 2 (five tabs, album paging, storage check, dates, routine order, performance budget, legacy data)
         run: |
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do python tests/$t.py; done
@@ -465,9 +463,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_undo_copy_5s.py
       - name: Observation withdraw instant undo (id140, WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_observation_withdraw_undo.py
-      - name: Water not measured is not 0 (id165, WebKit)
-        run: |
-          PAWDAYS_BROWSER=webkit python tests/test_id165_water_ui.py
+      - name: Water, one tap on 有喝水 needs no number (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_water_drank.py
       - name: Claude batch 2 (WebKit)
         run: |
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do PAWDAYS_BROWSER=webkit python tests/$t.py; done

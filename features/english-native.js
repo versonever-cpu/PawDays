@@ -160,8 +160,6 @@ const PawDaysEnglishNative=(()=>{
   [/^補記：(.+)$/,m=>'Log past: '+tx(m[1])],
   [/^(.+?)。沒有記錄不代表正常。$/,m=>tx(m[1])+'. No record doesn’t mean normal.'],
   [/^(.+?)（(可略過|可留空|選填|可留白)）$/,m=>tx(m[1])+' (optional)'],
-  [/^(.+?)（必填，可填 0）( mL)?$/,m=>tx(m[1])+(m[2]||'')+' (required; 0 is OK)'],
-  [/^(.+?)：(喝水量必填，請填量測值（可填 0）或勾選「沒量測」|已填喝水量時不可同時勾選沒量測)$/,m=>tx(m[1])+': '+tx(m[2])],
   [/^操作失敗：(.+)$/s,m=>'Something went wrong: '+tx(m[1])],
   [/^(.+?)｜每天 (\d{1,2}):(\d{2}) · (.+?) 起（長期）｜(.*)$/,m=>m[1]+' | Every day at '+m[2]+':'+m[3]+' · from '+tx(m[4])+' (ongoing) | '+m[5]],
   [/^毛孩：(.+?)（(.+)）$/,m=>'Pet: '+m[1]+' ('+m[2].split('・').map(t=>({'貓':'cat','狗':'dog','公':'male','母':'female','性別未填':'sex not given','已結紮':'spayed/neutered','未結紮':'not spayed/neutered'})[t]||tx(t)).join(' · ')+')'],

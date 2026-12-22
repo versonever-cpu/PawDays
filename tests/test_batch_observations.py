@@ -21,8 +21,7 @@ with sync_playwright() as pw:
     # empty save is rejected with message, nothing written, sheet stays
     btn.click();page.wait_for_timeout(200);assert len(rows())==0 and form.count()==1
     chip=lambda row,val: page.locator('[data-batch-row='+row+'] label:has([value='+val+'])')
-    chip('water','less').click();page.locator('[name=notmeasured_water]').check()  # id165 B: water needs an amount or "not measured"
-    chip('dry','finished').click();chip('wet','left').click();chip('snack','refused').click()
+    chip('water','less').click();chip('dry','finished').click();chip('wet','left').click();chip('snack','refused').click()
     # tap again clears the item
     chip('snack','refused').click();assert '零食' not in btn.inner_text()
     assert btn.inner_text()=='儲存 3 項：喝水、乾糧、罐頭',btn.inner_text()

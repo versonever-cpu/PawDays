@@ -33,6 +33,11 @@ check('four owner policies',(await one("select count(*)::int n from pg_policies 
 check('anon has no table privileges',!(await one("select has_table_privilege('anon','public.health_observations','select') p")).p);
 await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${A}',false);`);
 for(const [kind,status] of [['appetite','finished'],['water','unknown'],['stool','formed'],['urine','usual'],['vomit','happened'],['energy','tired']])await db.exec(`insert into public.health_observations(${base}) values(${values(kind,status)})`);
+// 有喝水 (stored as 'usual' plus a first note line) and 沒有喝 both save without a number under the current rule; a stored 0 does not.
+await db.exec(`begin;insert into public.health_observations(${base},note) values(${values('water','usual')},'喝水：有喝水');insert into public.health_observations(${base},note,amount,unit) values(${values('water','usual')},'喝水：有喝水',120.5,'mL');insert into public.health_observations(${base}) values(${values('water','none')});`);
+check('water: 有喝水 with or without a number and 沒有喝 are accepted',(await one("select count(*)::int as n from public.health_observations where kind='water' and (note='喝水：有喝水' or status='none')")).n===3);
+await db.exec('rollback');
+check('water: 0 mL is still refused',await rejects(`insert into public.health_observations(${base},amount,unit) values(${values('water','none')},0,'mL')`));
 check('six kinds save with unknown amounts',(await one('select count(*)::int n from public.health_observations where amount is null')).n===6);
 check('no observation inferred from no rows',(await one(`select count(*)::int n from public.health_observations where pet_id='${P2}'`)).n===0);
 await db.exec(`insert into public.health_observations(${base},event_count) values(${values('vomit','none')},0),(${values('stool','soft')},2);`);
