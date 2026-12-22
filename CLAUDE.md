@@ -33,4 +33,5 @@
 ## 環境重建後的工具
 - 雲端環境重建後，執行 `bash .claude/setup.sh`，裝回 hookify、claude-md-management 與 HyperFrames skills（固定版本）。
 - chrome-devtools-mcp 預設不載入。只有要測速時才執行 `bash .claude/setup.sh --with-chrome-devtools`。
+- rea-video（影片逐鏡拆解）預設不載入。要拆影片時才執行 `bash .claude/setup.sh --with-rea-video`。只用離線模式：不加 `--vlm`、不設任何金鑰、不執行 `remake-run`。
 - 使用 HyperFrames 時，先設 `HYPERFRAMES_NO_TELEMETRY=1`，關閉使用統計。

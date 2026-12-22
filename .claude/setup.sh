@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PawDays: reinstall Claude Code plugins and skills after a cloud environment rebuild.
-# Pinned versions only. Free, official sources. No curl|bash. Safe to run more than once.
-# Usage: bash .claude/setup.sh [--with-chrome-devtools]
+# Pinned versions only. Free, official sources (optional rea-video is a third-party project). No curl|bash. Safe to run more than once.
+# Usage: bash .claude/setup.sh [--with-chrome-devtools] [--with-rea-video]
 set -euo pipefail
 
 PLUGINS_REPO=https://github.com/anthropics/claude-plugins-official
@@ -9,6 +9,18 @@ PLUGINS_SHA=03ee161f621d745fa84a4b88e935cebdbf446fd3
 HYPERFRAMES_REPO=https://github.com/heygen-com/hyperframes
 HYPERFRAMES_TAG=v0.10.46
 CHROME_DEVTOOLS_MCP=chrome-devtools-mcp@1.16.0
+REA_REPO=https://github.com/JuneYaooo/rea-video
+REA_SHA=951275620a906f2aa16bd071af1c50aecc89be0d
+
+WITH_CHROME=0
+WITH_REA=0
+for arg in "$@"; do
+  case "${arg}" in
+    --with-chrome-devtools) WITH_CHROME=1 ;;
+    --with-rea-video) WITH_REA=1 ;;
+    *) echo "setup.sh: unknown option ${arg}" >&2; exit 2 ;;
+  esac
+done
 
 VENDOR="${HOME}/.claude/vendor"
 mkdir -p "${VENDOR}" "${HOME}/.claude/skills"
@@ -54,13 +66,36 @@ fi
 
 # 3) chrome-devtools-mcp is off by default (its tool list costs about 9k tokens).
 #    Turn it on only for performance checks.
-if [ "${1:-}" = "--with-chrome-devtools" ]; then
+if [ "${WITH_CHROME}" = 1 ]; then
   CHROME_BIN=$(ls /opt/pw-browsers/chromium-*/chrome-linux64/chrome 2>/dev/null | head -1 || true)
   claude mcp remove -s user chrome-devtools >/dev/null 2>&1 || true
   claude mcp add -s user chrome-devtools -- npx -y "${CHROME_DEVTOOLS_MCP}" \
     --headless --isolated --no-usage-statistics --no-performance-crux \
     ${CHROME_BIN:+--executablePath "${CHROME_BIN}"} --chromeArg=--no-sandbox >/dev/null
   echo "setup.sh: chrome-devtools MCP enabled. Remove with: claude mcp remove -s user chrome-devtools"
+fi
+
+# 4) rea-video (third party, Apache-2.0, video breakdown) is off by default: about 380 MB installed, plus about 215 MB of
+#    models on first use. Offline mode only: run "rea-video decompose" without --vlm and set no API keys.
+if [ "${WITH_REA}" = 1 ]; then
+  command -v ffmpeg >/dev/null 2>&1 || { echo "setup.sh: rea-video needs ffmpeg" >&2; exit 1; }
+  python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' || { echo "setup.sh: rea-video needs Python 3.10+" >&2; exit 1; }
+  RV="${VENDOR}/rea-video"
+  if [ ! -d "${RV}/.git" ]; then
+    git clone --quiet --filter=blob:none --no-checkout "${REA_REPO}" "${RV}"
+  fi
+  git -C "${RV}" fetch --quiet origin "${REA_SHA}"
+  git -C "${RV}" checkout --quiet --force --detach "${REA_SHA}"
+  [ "$(git -C "${RV}" rev-parse HEAD)" = "${REA_SHA}" ] || { echo "setup.sh: rea-video is not at ${REA_SHA}" >&2; exit 1; }
+  claude plugin marketplace add "${RV}" >/dev/null 2>&1 || true
+  claude plugin install rea-video@rea-video >/dev/null
+  REA_VENV="${HOME}/.local/share/rea-video/venv"
+  python3 -m venv "${REA_VENV}"
+  "${REA_VENV}/bin/pip" install --quiet --disable-pip-version-check "${RV}[ocr]"
+  mkdir -p "${HOME}/.local/bin"
+  ln -sf "${REA_VENV}/bin/rea-video" "${HOME}/.local/bin/rea-video"
+  "${HOME}/.local/bin/rea-video" --help >/dev/null
+  echo "setup.sh: rea-video installed. Remove with: claude plugin uninstall rea-video@rea-video; rm -r ${REA_VENV} ${HOME}/.local/bin/rea-video"
 fi
 
 echo "setup.sh: done (hookify, claude-md-management, HyperFrames skills ${HYPERFRAMES_TAG})."
