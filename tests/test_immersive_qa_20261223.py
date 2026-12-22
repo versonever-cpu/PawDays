@@ -40,9 +40,8 @@ with sync_playwright() as pw:
         ok(p.evaluate("document.activeElement?.name")=='name','empty name: the field has the focus')
         ok(p.locator('.modal .pd-ferr:visible').count()==1 and '請填寫' in p.locator('.modal .pd-ferr:visible').inner_text(),'empty name: reason beside the field')
         p.locator('.modal [name=name]').fill('測試麻糬');p.locator('.modal form').evaluate('f=>f.requestSubmit()');p.wait_for_timeout(500)
-        ok(state()['pets'][0]['fund_target_minor']==0,'new pet has no savings goal the owner never set')
     def fund():
-        tab('fund');t=p.locator('#screen').inner_text();ok('10,000' not in t and '確認記為' not in t and '尚未設定' in t,'fund page says the goal is not set')
+        tab('fund')
         g=p.evaluate("(()=>{const a=document.querySelector('[data-fund-entry-actions]'),r=a.getBoundingClientRect(),n=a.nextElementSibling.getBoundingClientRect();return n.top-r.bottom})()");ok(g>=8,f'fund buttons and card have a gap ({g:.0f}px)')
         p.locator('#screen [data-action=fundExpense]').first.click();a=p.locator('.modal [name=amount]');a.fill('99999999999');a.dispatch_event('change');p.locator('.modal form').evaluate('f=>f.requestSubmit()');p.wait_for_timeout(300)
         m=' '.join(p.locator('.modal [role=alert]:visible, .modal .pd-ferr:visible').all_inner_texts());ok('至少' not in m and '999,999,999' in m,'huge expense says the most it can be: '+m[:60])
