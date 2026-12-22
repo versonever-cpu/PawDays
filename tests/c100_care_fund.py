@@ -35,7 +35,7 @@ def layout(p,tag,scope='.modal'):
     ok(not r['small'],f'{tag}: buttons at least 44px tall {r["small"][:5]}')
 def add_routine(p,title,every,unit,due,anchor):
     tab(p,'health');p.locator('.care-routines [data-action=addRoutine]').first.click();p.wait_for_timeout(200)
-    f=p.locator('form[data-form=routine]');f.locator('[name=title]').fill(title);f.locator('[name=repeat_every]').fill(str(every))
+    f=p.locator('form[data-form=routine]');f.locator('[data-action=routinePreset][data-id=custom]').click();f.locator('[name=title]').fill(title);f.locator('[name=repeat_every]').fill(str(every))
     f.locator('[name=repeat_unit]').select_option(unit);f.locator('[name=next_due_on]').fill(due);f.locator('[name=anchor]').select_option(anchor)
     f.locator('button[type=submit]:not([data-with-calendar])').click();p.wait_for_timeout(300)
     return p.evaluate(f"meta.state.care_routines.find(r=>r.title==={title!r})")
