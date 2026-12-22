@@ -3548,9 +3548,10 @@ function walkUnfinishedSheet(rows){
 }
 function askUnfinishedWalks(){
  if(!meta.walkPromptDue||meta.modal||meta.busy||meta.walkSaving||meta.cloudStarting&&Date.now()<meta.cloudStarting+5000)return;
- if(pendingJoinCode()&&performance.now()<4000)return; // an opened invitation goes first
+ if(!meta.openingDone&&performance.now()<9000||pendingJoinCode()&&performance.now()<4000)return; // the opening sound or an opened invitation goes first
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready'||meta.guestError)return;
- meta.walkPromptDue=false;const rows=unfinishedWalks();if(rows.length)walkUnfinishedSheet(rows);
+ // A timer started after coming back is not "the last walk".
+ const due=meta.walkPromptDue,rows=unfinishedWalks().filter(x=>x.d.invalid||x.d.needsReview||!((x.d.startedAt??x.d.started_at)>due));meta.walkPromptDue=0;if(rows.length)walkUnfinishedSheet(rows);
 }
 function pickUnfinishedWalk(petId,draftId,restart){
  const changed=uiCopy('計時狀態已變更，請重新確認。','The timer changed. Review it again.'),pet=meta.state.pets.find(p=>p.id===petId);
@@ -4577,7 +4578,7 @@ if(action==='viewPhoto')return;
 }
 function enterCloudUser(user){
  if(meta.mode==='cloud'&&meta.user?.id===user.id)return false;
- checkpointWalk();pauseSignedOutWalks(user.id);meta.walkPromptDue=true;
+ checkpointWalk();pauseSignedOutWalks(user.id);meta.walkPromptDue=Date.now();
  // A photo viewer or ZIP link may still contain the previous account's private
  // signed URL. Close it before switching accounts (including guest -> cloud).
  close();
@@ -4591,7 +4592,7 @@ function enterCloudUser(user){
 }
 function returnToGuest(){
  // The unfinished walk stays on this device for the same account, paused from now on.
- checkpointWalk();pauseSignedOutWalks();meta.walkPromptDue=true;
+ checkpointWalk();pauseSignedOutWalks();meta.walkPromptDue=Date.now();
  // Sign-out also happens asynchronously in another tab or after session
  // expiry; it must invalidate private viewers and in-flight network reads.
  close();meta.cloudReadSeq++;meta.photoReadSeq++;meta.photoLinksExpiresAt=0;
@@ -7140,8 +7141,7 @@ window.addEventListener('offline',()=>{if(meta.mode==='cloud'){meta.cloudStale=t
 window.addEventListener('online',()=>{if(meta.mode==='cloud')render();updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(appearancePrefs().mode==='system')applyAppearance()});
 window.addEventListener('pagehide',checkpointWalk);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')checkpointWalk()});setInterval(()=>{if(meta.activeWalk)checkpointWalk()},10000);
-captureJoinCode();loadGuest();meta.walkPromptDue=true;render();loadLocalAvatars();if(configured)initializeCloud();
-setTimeout(askUnfinishedWalks,0);
+captureJoinCode();loadGuest();meta.walkPromptDue=Date.now();render();loadLocalAvatars();if(configured)initializeCloud();
 if(pendingJoinCode()&&!configured)setTimeout(()=>{if(!meta.modal)familyJoinSheet()},400);else if(pendingJoinCode())setTimeout(()=>{if(meta.mode==='guest'&&!meta.modal)familyJoinSheet()},2500);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(error=>console.warn('Offline app shell unavailable',error));
@@ -7841,7 +7841,8 @@ function b11Styles(){if(document.getElementById('b11-styles'))return;const s=doc
  '.home-order{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.home-order li{display:flex;justify-content:space-between;align-items:center;border:1px solid #d9e2dc;border-radius:12px;padding:6px 10px}.home-order-btns{display:flex;gap:6px}.home-order-btns .mini-button{min-width:44px;min-height:40px}'+
  '.check-row{display:flex;gap:8px;align-items:center;min-height:44px}.launch-tasks{padding-left:1.1em}.voice-row .voice-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.voice-row .mini-button{min-height:40px;min-width:44px}.voice-splash-face{font-size:3rem;text-align:center;margin:8px 0}.home-tools{margin-top:12px}';document.head.append(s)}
 /* Startup: optional pet voice first, then the optional open-app prompt. Both are off until the owner turns them on. */
-async function b11Startup(){
+async function b11Startup(){try{await b11Opening()}finally{meta.openingDone=true}}
+async function b11Opening(){
  b11Styles();try{await voiceMarkerSync()}catch{}const t0=Date.now();
  while(Date.now()-t0<8000&&!(currentPet()&&(meta.mode!=='cloud'||meta.cloudStatus==='ready')))await new Promise(r=>setTimeout(r,250));
  /* The first screen was drawn before this block wrapped home(); redraw once so a custom order shows. */
