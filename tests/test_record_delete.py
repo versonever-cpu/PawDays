@@ -192,3 +192,4 @@ runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_photo_location_cases.py'),run
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_r29_quick_rows_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round30_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_cloud_routine_undo_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_launch_prompt_hint_cases.py'),run_name='__main__')

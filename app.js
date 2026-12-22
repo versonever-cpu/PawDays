@@ -7609,7 +7609,7 @@ function launchItems(){
 function launchPrompt(){
  const p=currentPet(),items=launchItems();if(!items.length||meta.modal)return false;
  const tasks=items.filter(i=>i.kind==='task'),starts=items.filter(i=>i.kind==='start');
- modal(uiCopy('嗨，'+p.name+' 在等你','Hi, '+p.name+' is waiting'),'<div data-launch-prompt>'+(tasks.length?'<h4>'+esc(uiCopy('今天還沒完成','Still to do today'))+'</h4><ul class="launch-tasks">'+tasks.map(i=>i.html).join('')+'</ul><button type="button" class="button wide" data-action="todayTasks">'+esc(uiCopy('打開今日待辦','Open today\'s tasks'))+'</button>':'')+starts.map(i=>i.html).join('')+'<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('稍後再說','Later'))+'</button><p class="smallprint">'+esc(uiCopy('可在首頁「⇅ 首頁排序與開啟提示」關閉。','Turn this off in Home → Home order & open-app prompt.'))+'</p></div>');
+ modal(uiCopy('嗨，'+p.name+' 在等你','Hi, '+p.name+' is waiting'),'<div data-launch-prompt>'+(tasks.length?'<h4>'+esc(uiCopy('今天還沒完成','Still to do today'))+'</h4><ul class="launch-tasks">'+tasks.map(i=>i.html).join('')+'</ul><button type="button" class="button wide" data-action="todayTasks">'+esc(uiCopy('打開今日待辦','Open today\'s tasks'))+'</button>':'')+starts.map(i=>i.html).join('')+'<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('稍後再說','Later'))+'</button><p class="smallprint">'+esc(uiCopy('要關閉：到「帳號與資料安全 › 顯示與偏好 › 首頁顯示與排序」，在「打開 App 時先問我」取消勾選，再點「儲存開啟提示」。','To turn this off, go to Account and data safety › Display and preferences › Home items and order, untick your choices under “When I open the app, ask me about”, then tap “Save prompt”.'))+'</p></div>');
  return true;
 }
 async function launchStart(type){
