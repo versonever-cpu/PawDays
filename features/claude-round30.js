@@ -1358,7 +1358,7 @@ function pdLoginWhy(m){if(meta.mode==='cloud'||m.querySelector('[data-pd-login-w
 /* ======================= 連線恢復重新確認＋雲端沒收下的內容留草稿（2026-11-28，GPT 審查意見；不改產品規則） =======================
    雲端模式：恢復連線時，若沒有開著的表單就自動重新讀取雲端（毛孩封存狀態、權益之後接 v45 也在這裡更新）；有表單開著就只提示，不打斷輸入。
    雲端沒收下的表單內容（離線、權限或上限被擋）先存在這台手機，下次開同一張表單時可以一鍵填回；成功保存後自動清掉。不保存密碼、驗證碼與檔案。 */
-const PD_UNSAVED_SKIP=/^(login|verify|account|delete|restore|import|avatarUpload|r22Pin|password)/i;
+const PD_UNSAVED_SKIP=/^(login|verify|account|delete|restore|import|avatarUpload|r22Pin|password|family)/i;
 const PD_UNSAVED_DAYS=7;
 function pdUnsavedKey(form){return 'pawdays-unsaved:'+JSON.stringify([meta.user?.id||null,currentPet()?.id||null,form.dataset.form])}
 function pdFormValues(form){return [...form.querySelectorAll('input[name],select[name],textarea[name]')].filter(e=>!['password','file','hidden','submit','button'].includes(e.type)&&!/otp|code|token/i.test(e.name)).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?(e.checked?e.value||'on':null):e.value,e.type])}

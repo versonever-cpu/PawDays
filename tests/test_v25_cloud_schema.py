@@ -31,6 +31,8 @@ window.__client={
 getClient=async()=>window.__client;
 window.__run=async(upgraded,partial='')=>{
  window.__upgraded=upgraded;window.__partial=partial;window.__writes=[];window.__signs=0;
+ // RLS never returns another account's pet without a membership row, so the fake pets belong to whoever is signed in.
+ for(const r of [...pets,...media])r.owner_id=upgraded?'owner-b':'owner-a';
  enterCloudUser({id:upgraded?'owner-b':'owner-a',email:'x@example.invalid'});
  await loadCloud();
  const out={schema:meta.schemaV25,signs:window.__signs,avatarShown:false};
