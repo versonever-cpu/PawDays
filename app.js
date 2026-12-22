@@ -1346,8 +1346,10 @@ function observationBatchForm(group){
   return '<fieldset class="batch-row" data-batch-row="'+r.key+'"><legend>'+esc(r.label)+'</legend>'+
   (r.custom?'<input class="input batch-food" name="food_'+r.key+'" maxlength="80" placeholder="食物名稱（可略過），例如 鮮食" aria-label="其他食物名稱（可略過）">':'')+
   '<div class="batch-chips">'+choices.map(([v,l])=>'<label><input type="radio" name="st_'+r.key+'" value="'+v+'" data-batch-chip><span>'+esc(l.replace('和平常差不多','正常').replace('比平常',''))+'</span></label>').join('')+'</div>'+
-  '<details class="batch-more"><summary>'+[s.unit?'份量':'',s.count?'次數':'',(OBS_ATTRIBUTES[r.kind]||[]).length?'外觀':'','備註'].filter(Boolean).join('、')+(r.kind==='water'?'':'（可略過）')+'</summary>'+
-  (s.unit?field((r.kind==='water'?'喝水量（必填，可填 0）':'吃下的份量')+' '+s.unit,'amt_'+r.key,'number','inputmode="decimal" min="'+(r.kind==='water'?'0':'0.01')+'" max="999999.99" step="0.01"'):'')+(r.kind==='water'?'<label class="field"><input type="checkbox" name="notmeasured_'+r.key+'" value="yes"> 沒量測（不是 0）</label>':'')+
+  /* id165: water needs an amount or 沒量測, so both sit outside the folded optional part and appear once a status is chosen */
+  (r.kind==='water'?'<div data-batch-required="'+r.key+'" hidden>'+field('喝水量（必填，可填 0） '+s.unit,'amt_'+r.key,'number','inputmode="decimal" min="0" max="999999.99" step="0.01"')+'<label class="field tick-line"><input type="checkbox" name="notmeasured_'+r.key+'" value="yes"> 沒量測（不是 0）</label></div>':'')+
+  '<details class="batch-more"><summary>'+[s.unit&&r.kind!=='water'?'份量':'',s.count?'次數':'',(OBS_ATTRIBUTES[r.kind]||[]).length?'外觀':'','備註'].filter(Boolean).join('、')+'（可略過）</summary>'+
+  (s.unit&&r.kind!=='water'?field('吃下的份量 '+s.unit,'amt_'+r.key,'number','inputmode="decimal" min="0.01" max="999999.99" step="0.01"'):'')+
   (s.count?field('次數','cnt_'+r.key,'number','inputmode="numeric" min="1" max="100" step="1"'):'')+
   (OBS_ATTRIBUTES[r.kind]||[]).map(([key,label,values])=>'<label class="field">'+label+'</label><select class="input" name="'+key+'_'+r.key+'">'+editOptions([['','未分類'],...values.map(v=>[v,v])],'')+'</select>').join('')+
   (r.kind==='appetite'?field('品牌（可略過）','brand_'+r.key,'text','maxlength="80"'):'')+
@@ -1369,7 +1371,7 @@ function syncObservationBatch(form){
  const b=form?._batch;if(!b)return;const picked=observationBatchRows(b.group).filter(r=>form.elements['st_'+r.key]?.value&&!b.saved[r.key]);
  for(const r of observationBatchRows(b.group)){const st=form.elements['st_'+r.key]?.value||'',zero=['none','refused'].includes(st);
   const amt=form.elements['amt_'+r.key],nm=form.elements['notmeasured_'+r.key];if(nm){nm.disabled=Boolean(b.saved[r.key])||st==='none';if(st==='none')nm.checked=false}
-  if(nm&&st&&st!=='none'&&!b.saved[r.key])nm.closest('details').open=true;/* id165: a required field must not stay folded away */
+  if(nm)nm.closest('[data-batch-required]').hidden=!st||Boolean(b.saved[r.key]);
   if(amt){amt.disabled=Boolean(b.saved[r.key])||(zero&&r.kind!=='water')||Boolean(nm?.checked);if(st==='none'&&r.kind==='water')amt.value='0';else if(amt.disabled)amt.value=''}
   const cnt=form.elements['cnt_'+r.key];if(cnt){cnt.disabled=st==='none'||Boolean(b.saved[r.key]);if(st==='none')cnt.value=''}
   form.querySelector('[data-batch-row="'+r.key+'"]')?.classList.toggle('picked',Boolean(st));
@@ -1738,7 +1740,7 @@ function observationForm(kind,id='',preset=''){
  '<fieldset class="observation-choices"><legend>'+esc(spec.label)+'狀態（請選一項）</legend>'+spec.choices.map(([value,label])=>'<label><input type="radio" name="status" value="'+value+'" required'+(original?.status===value?' checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</fieldset>'+
  (kind==='appetite'?field('食物分類／種類（可略過）','food_type','text','maxlength="80" value="'+esc(original?.food_type||preset||'')+'" placeholder="例如 乾糧、罐頭、鮮食"')+
  field('品牌（可略過）','food_brand','text','maxlength="80" value="'+esc(original?foodBrandParts(original).brand:'')+'" placeholder="例如 皇家、希爾思"'):'')+
- (spec.unit?field((kind==='appetite'?'實際吃下的份量 '+spec.unit+'（可略過）':'觀察到的喝水量 '+spec.unit+'（必填，可填 0）'),'amount','number','inputmode="decimal" min="'+(kind==='water'?'0':'0.01')+'" max="999999.99" step="0.01" value="'+esc(original?.amount??'')+'"'):'')+(kind==='water'?'<label class="field"><input type="checkbox" name="water_not_measured" value="yes"'+(waterNotMeasured(original)?' checked':'')+'> 沒量測（不是 0）</label>':'')+
+ (spec.unit?field((kind==='appetite'?'實際吃下的份量 '+spec.unit+'（可略過）':'觀察到的喝水量 '+spec.unit+'（必填，可填 0）'),'amount','number','inputmode="decimal" min="'+(kind==='water'?'0':'0.01')+'" max="999999.99" step="0.01" value="'+esc(original?.amount??'')+'"'):'')+(kind==='water'?'<label class="field tick-line"><input type="checkbox" name="water_not_measured" value="yes"'+(waterNotMeasured(original)?' checked':'')+'> 沒量測（不是 0）</label>':'')+
  (spec.count?field('這次觀察到的次數（可略過）','event_count','number','inputmode="numeric" min="1" max="100" step="1" value="'+esc(original?.event_count??'')+'"'):'')+
  observationAttributeFields(kind,original||{})+(kind==='vomit'?'<p class="smallprint">外觀分類只是描述，不代表診斷。</p>':'')+'<label class="field" for="observation-note">備註（可略過）</label><textarea class="input" id="observation-note" name="note" maxlength="2000">'+esc(observationAttributes(original?{...original,note:foodBrandParts(original).note}:{kind}).note.split('\n').filter(l=>l!==WATER_NOT_MEASURED).join('\n'))+'</textarea>'+
  observationPhotoFields(original)+(!original&&last?'<button type="button" class="button secondary wide" data-action="observationRepeat">帶入上次內容（保留本次時間）</button>':'')+
@@ -11373,7 +11375,6 @@ const PAWDAYS_EN_STRINGS={
  "實際吃下的份量":"Amount actually eaten",
  "觀察到的喝水量":"Water intake observed",
  "（可略過）":"(optional)",
- "份量、備註":"Amount, notes",
  "沒量測（不是 0）":"Not measured (this is not 0)",
  "沒量測":"Not measured",
  "喝水量：沒量測":"Water intake: not measured",

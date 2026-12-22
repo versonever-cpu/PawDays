@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as td:
                         ok(p.evaluate("()=>{const m=document.querySelector('.modal');return m.scrollWidth<=m.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth}"),f'{W}: {what} fits the width')
                     # blank amount is stopped and nothing is written
                     opened();status('usual');label=nm.locator('xpath=..');label.scroll_into_view_if_needed()
-                    ok(label.is_visible(),f'{W}: not-measured tick is visible');fits('water form')
+                    ok(label.is_visible(),f'{W}: not-measured tick is visible');ok(label.bounding_box()['height']>=43.5,f'{W}: tick is 44px to tap');fits('water form')
                     text=form.inner_text();ok('必填，可填 0' in text if lang=='zh-TW' else 'required; 0 is OK' in text and 'Not measured (this is not 0)' in text,f'{W}: labels: {text}')
                     ok('可略過' not in amount.evaluate("e=>e.labels[0].textContent") and 'optional' not in amount.evaluate("e=>e.labels[0].textContent"),f'{W}: a required amount is not called optional')
                     if SHOTS: p.screenshot(path=str(Path(SHOTS)/f'id165-{ENGINE}-{lang}-{width}.png'))
@@ -62,7 +62,7 @@ with tempfile.TemporaryDirectory() as td:
                     # one sheet for all food and water: the required part opens by itself
                     p.evaluate("handleAction('observationGroup','diet')");bf=p.locator('form[data-form=observationBatch]');bf.wait_for()
                     bf.locator('[data-batch-row=water] label:has([value=less])').click();tick=bf.locator('[name=notmeasured_water]')
-                    ok(tick.is_visible(),f'{W}: batch sheet shows the not-measured tick');fits('batch sheet')
+                    ok(tick.is_visible(),f'{W}: batch sheet shows the not-measured tick');ok(tick.evaluate("e=>e.closest('label').getBoundingClientRect().height")>=43.5,f'{W}: batch tick is 44px to tap');fits('batch sheet')
                     p.locator('[data-batch-submit]').click();p.wait_for_timeout(300);ok(len(rows())==2,f'{W}: batch blank amount is stopped')
                     ok(lang!='en' or 'Enter the measured amount' in p.locator('body').inner_text(),f'{W}: batch reason is in English')
                     tick.check();ok(bf.locator('[name=amt_water]').is_disabled(),f'{W}: batch amount is off when not measured')

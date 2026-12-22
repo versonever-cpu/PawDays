@@ -309,7 +309,6 @@ const PAWDAYS_EN_STRINGS={
  "實際吃下的份量":"Amount actually eaten",
  "觀察到的喝水量":"Water intake observed",
  "（可略過）":"(optional)",
- "份量、備註":"Amount, notes",
  "沒量測（不是 0）":"Not measured (this is not 0)",
  "沒量測":"Not measured",
  "喝水量：沒量測":"Water intake: not measured",
