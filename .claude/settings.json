@@ -27,5 +27,32 @@
       "mcp__Supabase__execute_sql",
       "mcp__Supabase__apply_migration"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "r=\"${CLAUDE_PROJECT_DIR}\"; f=\"$r/.claude/hooks/guard-push.cjs\"; if command -v node >/dev/null 2>&1; then [ -f \"$f\" ] && exec node \"$f\"; t=$(mktemp -d) && git -C \"$r\" show origin/develop:.claude/hooks/guard-push.cjs >\"$t/g.cjs\" 2>/dev/null && { node \"$t/g.cjs\"; c=$?; rm -rf \"$t\"; exit $c; }; fi; case \"$(cat)\" in *push*) echo \"推送檢查的程式或 node 不在這裡，看不出會推到哪裡，所以先擋下含 push 的指令。請切回有 .claude/hooks 的分支再推送，或告訴 Verso。\" >&2; exit 2;; esac; exit 0",
+            "timeout": 20,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-check.cjs\"; if [ -f \"$f\" ] && command -v node >/dev/null 2>&1; then exec node \"$f\"; fi; echo '{\"systemMessage\":\"⚠️ 這個分支沒有收工檢查程式，或沒有安裝 node，這次沒有檢查，不算通過。\"}'",
+            "timeout": 90,
+            "statusMessage": "收工檢查"
+          }
+        ]
+      }
+    ]
   }
 }
