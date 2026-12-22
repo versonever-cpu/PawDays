@@ -67,7 +67,7 @@ function r22Form(id){const p=currentPet();if(!p||isMemorialPet(p))return;const c
  const known=d.insurer&&insurers.includes(d.insurer);
  const html='<form data-form="r22Claim" data-pet="'+esc(p.id)+'" data-id="'+esc(c?.id||'')+'" data-fund="'+esc(d.fund_id||'')+'">'+
   '<label class="field">'+esc(r22T('看診日期','Vet visit date'))+'</label><input class="input" type="date" name="visit_on" required min="1990-01-01" max="'+localDate()+'" value="'+esc(d.visit_on)+'">'+
-  '<label class="field">'+esc(r22T('看什麼（例如 皮膚炎回診）','What it was for (e.g. skin check-up)'))+'</label><input class="input" name="title" maxlength="40" required autocomplete="off" value="'+esc(d.title)+'">'+
+  '<label class="field">'+esc(r22T('看什麼（可略過，例如 皮膚炎回診）','What it was for (optional, e.g. skin check-up)'))+'</label><input class="input" name="title" maxlength="40" autocomplete="off" value="'+esc(d.title)+'">'+
   '<label class="field">'+esc(r22T('花了多少（'+moneySymbol(cur)+'）','Amount paid ('+moneySymbol(cur)+')'))+'</label><input class="input" name="amount" inputmode="decimal" maxlength="12" data-no-quick required autocomplete="off" value="'+esc(r22MoneyIn(d.amount,cur))+'">'+
   '<label class="field">'+esc(r22T('保險公司（可略過）','Insurer (optional)'))+'</label><div class="r17-chips" role="radiogroup">'+chip('insurer','',r22T('不填','Skip'),!d.insurer)+insurers.map(n=>chip('insurer',n,n,d.insurer===n)).join('')+'<label class="r17-chip"><input type="radio" name="insurer" value="__custom"'+(d.insurer&&!known?' checked':'')+'><span>✏️ '+esc(r22T('自填','Custom'))+'</span></label></div><input class="input r17-custom" name="insurer_custom" maxlength="30" placeholder="'+esc(r22T('保險公司名稱','Insurer name'))+'" value="'+esc(d.insurer&&!known?d.insurer:'')+'"'+(d.insurer&&!known?'':' hidden')+'>'+
   '<label class="field">'+esc(r22T('理賠案件編號（保險公司給的，可略過）','Claim number from the insurer (optional)'))+'</label><input class="input" name="claim_no" maxlength="40" autocomplete="off" value="'+esc(d.claim_no)+'">'+
@@ -95,7 +95,8 @@ function r22Money(v,cur,zh,en,required=false){const s=String(v??'').normalize('N
 async function r22Submit(form){const p=currentPet(),petId=form.dataset.pet,id=form.dataset.id,v=Object.fromEntries(new FormData(form)),cur=petCurrency(p);
  if(!p||p.id!==petId)throw Error(uiCopy('目前毛孩已切換，這次沒有保存，請重新開啟','The current pet changed, so nothing was saved. Please open it again.'));
  const visit=String(v.visit_on||'');if(!validDate(visit)||visit<'1990-01-01'||visit>localDate())throw Error(r22T('看診日期不正確，也不能是未來','The visit date is not valid or is in the future'));
- const title=r22Str(v.title,41);if(!title)throw Error(r22T('請填寫看什麼','Please fill in what it was for'));if([...title].length>40)throw Error(r22T('看什麼最多 40 個字','At most 40 characters'));
+ // Owner decision 2026-12-22: “what it was for” is optional; a blank one is saved as 看診 / Vet visit. The amount stays required.
+ const title=r22Str(v.title,41)||r22T('看診','Vet visit');if([...title].length>40)throw Error(r22T('看什麼最多 40 個字','At most 40 characters'));
  const amount=r22Money(v.amount,cur,'花費金額','The amount',true),approved=r22Money(v.approved,cur,'核准金額','The approved amount'),paid=r22Money(v.paid,cur,'入帳金額','The amount received');
  const insurer=v.insurer==='__custom'?r22Str(v.insurer_custom,30):r22Str(v.insurer,30);if(v.insurer==='__custom'&&!insurer)throw Error(r22T('選了自填，請寫保險公司名稱','You chose Custom; type the insurer name'));
  const status=R22_STATUS.some(s=>s[0]===v.status)?v.status:null;if(!status)throw Error(r22T('請選擇進度','Choose the progress'));

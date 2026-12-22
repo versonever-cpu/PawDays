@@ -1,5 +1,7 @@
 """Fewer required fields (owner direction 2026-12-22): a group diary saves without text, a document saves with only a
-file (name from the file, type 其他文件), and a route saves without a name (路線 N). Details can be filled in later.
+file (name from the file, type 其他文件), a route saves without a name (路線 N), an insurance claim saves with only the
+amount (看診), a contact with only a phone, and training with one tap 今天有練習 or a session with blank tries/successes
+(kept blank, never 0). Details can be filled in later.
 Wrong values are still refused. Fake local data only. Chromium by default, WebKit with PAWDAYS_BROWSER=webkit;
 widths 390 and 320, Chinese and English."""
 from pathlib import Path
@@ -110,6 +112,64 @@ with tempfile.TemporaryDirectory() as td:
                     f.locator('[name=km]').fill('2.5');f.locator('button[type=submit]').click();page.wait_for_timeout(300)
                     r=page.evaluate(f"r24Routes(currentPet()).find(r=>r.id==='{rid2}')")
                     ok(r['name']=='河堤一圈' and float(r['km'])==2.5,f'{W}: name and distance can be filled in later {r}')
+                    # --- insurance claim: only the amount (owner decision 2026-12-22)
+                    zh=lang=='zh'
+                    page.evaluate("()=>{if(document.querySelector('.modal'))close();handleAction('r22New')}")
+                    f=page.locator('form[data-form=r22Claim]')
+                    ok(f.locator('[name=title]').get_attribute('required') is None,f'{W}: claim “what it was for” is optional');ok(no_overflow(page),f'{W}: claim sheet fits')
+                    f.locator('button[type=submit]').click();page.wait_for_timeout(400)
+                    ok(page.evaluate("r22List(currentPet()).length")==0,f'{W}: a claim without an amount is still refused')
+                    page.locator('form[data-form=r22Claim] [name=amount]').fill('1200');page.locator('form[data-form=r22Claim] button[type=submit]').click();page.wait_for_timeout(500)
+                    cl=page.evaluate("r22List(currentPet())")
+                    ok(len(cl)==1 and cl[0]['title']==('看診' if zh else 'Vet visit') and cl[0]['amount']==120000 and cl[0]['approved'] is None and cl[0]['paid'] is None,f'{W}: amount alone saves; title 看診, skipped amounts stay blank {cl} {err_text(page)}')
+                    page.evaluate(f"()=>{{if(document.querySelector('.modal'))close();handleAction('r22Edit','{cl[0]['id']}')}}")
+                    if page.locator('form[data-form=r22Claim]').count()==0:page.evaluate(f"()=>{{if(document.querySelector('.modal'))close();r22Form('{cl[0]['id']}')}}")
+                    page.locator('form[data-form=r22Claim] [name=title]').fill('皮膚炎回診');page.locator('form[data-form=r22Claim] button[type=submit]').click();page.wait_for_timeout(500)
+                    ok(page.evaluate("r22List(currentPet())[0].title")=='皮膚炎回診',f'{W}: claim title can be filled in later')
+                    # --- contact: phone only
+                    page.evaluate("()=>{if(document.querySelector('.modal'))close();handleAction('r17ContactEdit','')}")
+                    f=page.locator('form[data-form=r17Contact]');ok(no_overflow(page),f'{W}: contact sheet fits')
+                    f.locator('[name=phone]').fill('02-1234-5678');f.locator('button[type=submit]').click();page.wait_for_timeout(400)
+                    cs=page.evaluate("r17Read().contacts")
+                    ok(len(cs)==1 and '02-1234-5678' in cs[0]['name'] and cs[0]['phone']=='02-1234-5678',f'{W}: phone alone saves a contact; name falls back to type and phone {cs} {err_text(page)}')
+                    row=page.locator('[data-r17-contacts] strong').first.inner_text().strip()
+                    ok('02-1234-5678' in row,f'{W}: the list row shows who it is (phone), never blank: {row!r}')
+                    page.evaluate(f"()=>{{if(document.querySelector('.modal'))close();handleAction('r17ContactEdit','{cs[0]['id']}')}}")
+                    page.locator('form[data-form=r17Contact] [name=name]').fill('假資料動物醫院');page.locator('form[data-form=r17Contact] button[type=submit]').click();page.wait_for_timeout(400)
+                    ok(page.evaluate("r17Read().contacts[0].name")=='假資料動物醫院',f'{W}: contact name can be filled in later')
+                    page.evaluate("()=>{if(document.querySelector('.modal'))close();handleAction('r17ContactEdit','')}")
+                    page.locator('form[data-form=r17Contact] button[type=submit]').click();page.wait_for_timeout(300)
+                    ok(len(page.evaluate("r17Read().contacts"))==1,f'{W}: a contact without a phone is still refused')
+                    # --- training: one tap 今天有練習, once per day
+                    page.evaluate("()=>{if(document.querySelector('.modal'))close();handleAction('r17Tricks')}")
+                    ok(no_overflow(page),f'{W}: training sheet fits')
+                    for _ in (1,2):
+                        page.locator('[data-action=r17QuickPractice]').click();page.wait_for_timeout(300)
+                    tr=page.evaluate("r17PetView(currentPet()).tricks")
+                    gen=[x for x in tr if x['name']==('一般練習' if zh else 'General practice')]
+                    ok(len(gen)==1 and gen[0]['count']==1 and gen[0]['last']==page.evaluate("localDate()"),f'{W}: 今天有練習 records one session for today, a second tap does not double it {tr}')
+                    # --- practice log: tries/successes may both be blank; blanks never count as 0
+                    tid=gen[0]['id']
+                    page.evaluate(f"()=>{{if(document.querySelector('.modal'))close();handleAction('r23Plan','{tid}')}}")
+                    f=page.locator('form[data-form=r23Log]');ok(no_overflow(page),f'{W}: practice sheet fits')
+                    f.locator('[name=tries]').fill('5');f.locator('button[type=submit]').click();page.wait_for_timeout(300)
+                    lg=lambda:page.evaluate(f"r17PetView(currentPet()).tricks.find(x=>x.id==='{tid}').plan?.log||[]")
+                    ok(len(lg())==0,f'{W}: tries without successes is refused (fill both or neither)')
+                    page.locator('form[data-form=r23Log] [name=tries]').fill('');page.locator('form[data-form=r23Log] button[type=submit]').click();page.wait_for_timeout(400)
+                    L=lg();ok(len(L)==1 and L[0]['tries'] is None and L[0]['ok'] is None,f'{W}: one tap logs a session with blank counts (null, not 0) {L}')
+                    txt=page.locator('[data-r23-logs]').inner_text()
+                    ok(('有練習' if zh else 'Practised') in txt and '0/0' not in txt and '0%' not in txt,f'{W}: blank session shows as practised, never 0% {txt!r}')
+                    # five rated + one blank: still fewer than six rated sessions, so no trend is computed from a fake 0%
+                    page.evaluate(f"()=>{{const d=r17Read(),x=r17PetData(d,currentPet()).tricks.find(i=>i.id==='{tid}');for(let i=1;i<=5;i++)x.plan.log.push({{on:localDate(),tries:4,ok:2,note:''}});r17Save(d)}}")
+                    ok(page.evaluate(f"r23Trend(r17PetView(currentPet()).tricks.find(x=>x.id==='{tid}').plan.log)") is None,f'{W}: trend ignores blank sessions instead of counting them as 0%')
+                    page.evaluate(f"()=>{{const d=r17Read(),x=r17PetData(d,currentPet()).tricks.find(i=>i.id==='{tid}');x.plan.log.push({{on:localDate(),tries:4,ok:2,note:''}});r17Save(d)}}")
+                    ok(page.evaluate(f"r23Trend(r17PetView(currentPet()).tricks.find(x=>x.id==='{tid}').plan.log)")=={'now':50,'before':50,'d':0},f'{W}: six rated sessions give 50% both sides, blank one excluded')
+                    page.evaluate(f"()=>{{if(document.querySelector('.modal'))close();handleAction('r23LogEdit','{tid}:0')}}")
+                    page.locator('form[data-form=r23Log] [name=tries]').fill('3');page.locator('form[data-form=r23Log] [name=ok]').fill('2');page.locator('form[data-form=r23Log] button[type=submit]').click();page.wait_for_timeout(400)
+                    L=lg();ok(L[0]['tries']==3 and L[0]['ok']==2,f'{W}: counts can be filled in later {L[0]}')
+                    page.reload();page.wait_for_selector('#screen')
+                    after=page.evaluate(f"[r17Read().contacts.length,r22List(currentPet()).length,(r17PetView(currentPet()).tricks.find(x=>x.id==='{tid}')?.plan?.log||[]).length]")
+                    ok(after==[1,1,7],f'{W}: claim, contact and blank practice session survive a reload (not dropped by the clean-up rules) {after}')
                     # medication name stays required; the message no longer implies vet instructions are required
                     page.evaluate("()=>{if(document.querySelector('.modal'))close();handleAction('addMedication')}")
                     page.locator('.modal form').first.evaluate("f=>{f.noValidate=true}");page.locator('.modal form button[type=submit]').first.click();page.wait_for_timeout(300)
