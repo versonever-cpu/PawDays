@@ -1,0 +1,9 @@
+PawDays QA observation withdraw delete-cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T09:54+08:00
+entry: edit sheet data-action=observationDelete (撤回這筆紀錄) -> form[data-form=observationDelete] 確認撤回這一筆/取消; cancel via 取消 button
+setup: single stool observation status=formed via elimination group menu (fake data, guest)
+PASS width=390 stool observation withdraw-confirm cancelled; record kept (deleted_at null), storage byte-identical, present after reload
+PASS width=320 stool observation withdraw-confirm cancelled; record kept (deleted_at null), storage byte-identical, present after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
