@@ -1,0 +1,8 @@
+PawDays QA health delete Esc cancel (temperature test record)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei
+confirm entry: two-tap arm in healthEdit (recordDelete/health_records), armed force-asserted+screenshotted, Esc cancel; weight Esc covered by qa-aries-health-delete-cancel
+PASS width=390 temperature test-record 38.5C delete armed, Esc-cancelled; record kept, storage byte-identical, present after reload
+PASS width=320 temperature test-record 38.5C delete armed, Esc-cancelled; record kept, storage byte-identical, present after reload
+WebKit: NOT_RUN (binary unavailable)
+Cloud/real device: NOT_RUN (guest localStorage only)
