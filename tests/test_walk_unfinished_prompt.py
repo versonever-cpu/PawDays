@@ -138,7 +138,7 @@ with sync_playwright() as pw:
   answer=lambda user:ev("u=>{__answer({data:{session:u?{user:{id:u,email:u+'@example.invalid'}}:null},error:null})}",user)
   cloud=['cloud','acct-a','p1'];mine=[cloud,300,False]
   # while waiting nothing is asked, not even about the guest's own walk; the same account then continues from the stopped time
-  at(p,10);slow(20,[mine,[['guest',None,'g1'],60,False]],['g1']);quiet();assert ev('!!meta.walkPromptDue')
+  at(p,10);slow(20,[mine,[['guest',None,'g1'],60,False]],['g1']);quiet();at(p,20,6);quiet();at(p,21);quiet();assert ev('!!meta.walkPromptDue')  # 6 s and 1 min without an answer: still nothing
   answer('acct-a');asked();t=p.locator('.modal').inner_text();assert '假犬甲' in t and '00:05:00' in t and '訪客狗' not in t,t;go.click();assert ev('meta.currentPet')=='p1' and elapsed()==300
   # a sheet opened while waiting stays in front when the answer comes; the reminder waits until it is closed
   at(p,10);slow(20,[[['guest',None,'g1'],60,False]],['g1']);ev("handleAction('appearance')");sheet=p.locator('.modal').inner_text();answer(None);p.wait_for_function('!meta.cloudStarting');p.wait_for_timeout(1200)

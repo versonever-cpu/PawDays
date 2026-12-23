@@ -3547,7 +3547,7 @@ function walkUnfinishedSheet(rows){
   rows.map(card).join('')+'<p class="smallprint">'+esc(uiCopy('「重新計時」會清掉上面的時間，從零開始。','“Start over” clears the time above and begins from zero.'))+'</p><button type="button" class="button outline wide" data-action="close">'+esc(uiCopy('稍後再決定','Decide later'))+'</button>');
 }
 function askUnfinishedWalks(){
- if(!meta.walkPromptDue||meta.modal||meta.busy||meta.walkSaving||meta.cloudStarting&&Date.now()<meta.cloudStarting+5000)return;
+ if(!meta.walkPromptDue||meta.modal||meta.busy||meta.walkSaving||meta.cloudStarting)return; // who is signed in is not known yet: wait for the answer, however slow
  if(!meta.openingDone&&performance.now()<9000||pendingJoinCode()&&performance.now()<4000)return; // the opening sound or an opened invitation goes first
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready'||meta.guestError)return;
  // A timer started after coming back is not "the last walk".
