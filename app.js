@@ -4412,6 +4412,9 @@ function requestModalClose(pendingAction=null){
  if(meta.busy||sheet.querySelector('form[data-saving=true]')||sheet.querySelector('form')?._batchSaving){toast('正在儲存，請稍候再關閉');return}
  if(sheetHasUnsavedChanges(sheet)){
   sheet._pendingAction=pendingAction;
+  /* Leave the edited field first: its change event (which dismisses an open warning) must fire before the warning
+     exists, or the first Esc from a focused field shows nothing. 繼續編輯 returns to this field (F1 #7691). */
+  const field=document.activeElement;if(field&&sheet.contains(field)&&field.matches('input,textarea,select')){sheet._draftField=field;field.blur()}
   if(!sheet.querySelector('[data-draft-warning]')){const warning=document.createElement('div');warning.dataset.draftWarning='';warning.className='card-note draft-warning';warning.setAttribute('role','alert');warning.innerHTML='<strong>還有未儲存的修改</strong><div class="two-buttons"><button type="button" class="button" data-action="keepDraft">繼續編輯</button><button type="button" class="button outline" data-action="discardDraft">放棄修改</button></div>';sheet.querySelector('.modal-top').after(warning)}
   sheet.querySelector('[data-action=keepDraft]').focus();sheet.scrollTop=0;return;
  }close();
@@ -6679,7 +6682,7 @@ if(action==='activityPeriodMore'){const sheet=document.querySelector('.modal');i
 if(action==='todayTasks')return todayTasksModal();
 if(action==='todayTaskOpen'){const task=todayTasks().find(t=>t.id===id);if(!task)throw Error('待辦狀態已變更，請重新開啟清單');if(task.action==='dose'){close();meta.tab='health';render();document.querySelector('[data-action=dose][data-id="'+CSS.escape(task.recordId)+'"][data-slot="'+CSS.escape(task.slot)+'"]')?.scrollIntoView({block:'center'});return}if(task.action==='observation'&&task.state==='done'){close();meta.tab='health';meta.observationKindFilter=task.recordId;render();document.querySelector('.observation-history')?.scrollIntoView({block:'start'});return}return handleAction(task.action,task.recordId)}
 if(action==='discardDraft'){if(meta.busy||document.querySelector('.modal form[data-saving=true]')){toast('正在儲存，請稍候再關閉');return}const next=document.querySelector('.modal')?._pendingAction;close();if(next)return handleAction(...next);return}
-if(action==='keepDraft'){const sheet=document.querySelector('.modal');if(sheet)sheet._pendingAction=null;sheet?.querySelector('[data-draft-warning]')?.remove();return}
+if(action==='keepDraft'){const sheet=document.querySelector('.modal');if(sheet)sheet._pendingAction=null;sheet?.querySelector('[data-draft-warning]')?.remove();const field=sheet?._draftField;if(sheet)sheet._draftField=null;if(field?.isConnected&&sheet.contains(field))field.focus({preventScroll:false});return}
 if(action==='close'){
  if(googleFlow?.processing&&googleFlowAlive(googleFlow)){
   if(Date.now()-googleFlow.processingSince<15000){toast('正在安全驗證，請稍候；超過 15 秒可關閉視窗');return}

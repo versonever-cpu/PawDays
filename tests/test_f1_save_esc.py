@@ -1,8 +1,9 @@
 """F1 (board #7648, acceptance #7590): two user-data defects found by the QA cancel matrix (#218).
 1. Diet batch: with the amount field still focused, ONE real tap on 「儲存 2 項」 saves exactly two records
    (WebKit lost that tap: the save button's text was rewritten on blur, which cancels the click).
-2. Food inventory (supply) and walk edit (activityEdit): Esc with a change asks first; 「繼續編輯」 keeps the typed
-   value, 「放棄修改」 restores the original; Esc with no change closes without asking.
+2. Food inventory (supply) and walk edit (activityEdit): the FIRST Esc from a focused, changed field asks; 「繼續編輯」
+   keeps the typed value and returns to that field, 「放棄修改」 restores the original; Esc with no change closes
+   without asking. The first-Esc case is also checked on the diary form (same class, board #7691).
 Guest mode, fake data, 390x844 and 320x568. PAWDAYS_BROWSER=webkit for WebKit. Exit 1 on any failure."""
 from pathlib import Path
 import os, json, shutil, sys
@@ -77,34 +78,47 @@ def batch_case(browser, w, h):
     page.close()
 
 def esc_flow(page, w, label, open_edit, field, new_value, read_saved, form_sel):
-    """change -> Esc asks; keepDraft keeps the value; Esc again -> discardDraft restores; no change -> Esc closes silently."""
+    """Real typing in a focused field, then ONE Esc must ask (no blur first). 繼續編輯 keeps the value and puts the caret
+    back in the same field; Esc from that field asks again; 放棄修改 restores the original; no change -> Esc closes silently."""
     orig_saved = read_saved(); store0 = page.evaluate("JSON.stringify(__store)")
     open_edit(); form = page.locator(form_sel); form.wait_for()
     orig_value = form.locator(field).input_value()
     tap(page, form.locator(field)); page.keyboard.press('Control+A'); page.keyboard.press('Meta+A'); page.keyboard.type(new_value, delay=20)
     ok(form.locator(field).input_value() == new_value, f'{w} {label}: typed value shown')
-    page.keyboard.press('Escape'); page.wait_for_timeout(300)
-    if page.locator('[data-draft-warning]').count() == 0 and page.locator(form_sel).count() == 1:
-        page.locator(form_sel + ' ' + field).blur(); page.keyboard.press('Escape'); page.wait_for_timeout(300)
-    ok(page.locator(form_sel).count() == 1, f'{w} {label}: Esc with a change does not close the sheet')
-    ok(page.locator('[data-draft-warning]').count() == 1, f'{w} {label}: Esc with a change asks first')
+    ok(page.evaluate("document.activeElement?.name") == field[6:-1], f'{w} {label}: field focused before Esc')
+    page.keyboard.press('Escape'); page.wait_for_timeout(400)
+    ok(page.locator(form_sel).count() == 1, f'{w} {label}: first Esc with a change does not close the sheet')
+    ok(page.locator('[data-draft-warning]').count() == 1 and page.locator('[data-action=keepDraft]').is_visible(), f'{w} {label}: FIRST Esc from the focused field asks')
     tap(page, page.locator('[data-action=keepDraft]')); page.wait_for_timeout(300)
     ok(page.locator('[data-draft-warning]').count() == 0 and page.locator(form_sel).count() == 1, f'{w} {label}: 繼續編輯 keeps the sheet open')
     ok(page.locator(form_sel + ' ' + field).input_value() == new_value, f'{w} {label}: 繼續編輯 keeps the typed value')
+    ok(page.evaluate("document.activeElement?.name") == field[6:-1], f'{w} {label}: 繼續編輯 returns the caret to the same field')
     ok(read_saved() == orig_saved and page.evaluate("JSON.stringify(__store)") == store0, f'{w} {label}: nothing saved while editing')
-    page.locator(form_sel + ' ' + field).blur(); page.keyboard.press('Escape'); page.wait_for_timeout(300)
-    ok(page.locator('[data-draft-warning]').count() == 1, f'{w} {label}: second Esc asks again')
+    page.keyboard.press('Escape'); page.wait_for_timeout(400)
+    ok(page.locator('[data-draft-warning]').count() == 1, f'{w} {label}: Esc from the field again asks again')
     tap(page, page.locator('[data-action=discardDraft]')); page.wait_for_timeout(400)
     ok(page.locator(form_sel).count() == 0, f'{w} {label}: 放棄修改 closes the sheet')
     ok(read_saved() == orig_saved and page.evaluate("JSON.stringify(__store)") == store0, f'{w} {label}: 放棄修改 keeps the original record')
     open_edit(); form = page.locator(form_sel); form.wait_for()
     ok(form.locator(field).input_value() == orig_value, f'{w} {label}: reopening shows the original value')
-    page.keyboard.press('Escape'); page.wait_for_timeout(300)
-    if page.locator(form_sel).count() == 1 and page.locator('[data-draft-warning]').count() == 0:
-        page.locator(form_sel + ' ' + field).blur() if page.evaluate("!!document.activeElement?.closest?.('form')") else None
-        page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    tap(page, form.locator(field)); page.keyboard.press('Escape'); page.wait_for_timeout(400)
     ok(page.locator('[data-draft-warning]').count() == 0, f'{w} {label}: Esc without a change does not ask')
     ok(page.locator(form_sel).count() == 0, f'{w} {label}: Esc without a change closes the sheet')
+
+def diary_case(browser, w, h):
+    """Same class on an already-listed form: the first Esc from a focused diary note asks too."""
+    page, errors = new_page(browser, w, h)
+    add_pet(page, '假資料日記')
+    page.evaluate("document.querySelector('.modal')&&close();handleAction('addDiary')")
+    f = page.locator('form[data-form=diary]'); f.wait_for()
+    tap(page, f.locator('[name=note]')); page.keyboard.type('假資料草稿', delay=20)
+    page.keyboard.press('Escape'); page.wait_for_timeout(400)
+    ok(page.locator('[data-draft-warning]').count() == 1, f'{w} diary: first Esc from the focused note asks')
+    tap(page, page.locator('[data-action=keepDraft]')); page.wait_for_timeout(300)
+    ok(page.evaluate("document.activeElement?.name") == 'note' and f.locator('[name=note]').input_value() == '假資料草稿', f'{w} diary: 繼續編輯 returns to the note with the text kept')
+    ok(page.evaluate("(meta.state.diary_entries||[]).length") == 0, f'{w} diary: nothing saved')
+    ok(not errors, f'{w} diary: no page errors {errors}')
+    page.close()
 
 def supply_case(browser, w, h):
     page, errors = new_page(browser, w, h)
@@ -139,7 +153,7 @@ def walk_case(browser, w, h):
 with sync_playwright() as pw:
     browser = launch(pw); failures = []
     for w, h in SIZES:
-        for case in (batch_case, supply_case, walk_case):
+        for case in (batch_case, supply_case, walk_case, diary_case):
             try: case(browser, w, h)
             except Exception as e: failures.append(str(e)); print(f'{case.__name__} {w}:', str(e).splitlines()[0][:300])
     browser.close()
