@@ -159,10 +159,42 @@ void 0;""")
     signout=page3.evaluate("window.__testSignOutCleanup()")
     assert signout == {'mode':'guest','user':None,'activeWalk':None,'walkSeconds':0,'tab':'home','modal':'',
         'photoUrls':[],'pets':['小橘'],'revoked':['blob:cloud-photo-1']}, signout
+    # The same cleanup must run when Supabase itself reports the sign-out (session expired, or signed out in another tab).
+    # The app boots with a fake config and imports a fake client, so its own onAuthStateChange listener is what gets tested.
+    page4=context.new_page()
+    page4.on('pageerror',lambda err:errors.append(str(err)))
+    page4.route('https://esm.sh/**',lambda route:route.fulfill(content_type='text/javascript',headers={'access-control-allow-origin':'*'},body="""
+export const createClient=()=>({auth:{onAuthStateChange:cb=>{window.__authListeners.push(cb);return {data:{subscription:{unsubscribe(){}}}}},
+ getSession:async()=>({data:{session:null},error:null}),signOut:async()=>{window.__signOutCalls++;return {error:null}}}});"""))
+    page4.set_content(HTML)
+    page4.add_style_tag(content=CSS)
+    page4.evaluate(MOCK)
+    page4.evaluate('(s)=>{window.__store=s;window.__authListeners=[];window.__signOutCalls=0;window.PAWDAYS_CONFIG={supabaseUrl:"https://fake.example.invalid",supabasePublishableKey:"sb_publishable_fake"}}',store)
+    page4.evaluate(JS + """
+window.__revoked=[];URL.revokeObjectURL=(u)=>{window.__revoked.push(u)};
+window.__useCloud=()=>{enterCloudUser({id:'test-user-a',email:'test-user-a@example.com'});
+ meta.activeWalk=Date.now()-5000;meta.walkSeconds=12;meta.tab='walk';meta.photoUrls={p1:'blob:cloud-photo-1'};modal('雲端檢視','<p>temp</p>')};
+window.__auth=(event,session)=>window.__authListeners.forEach(cb=>cb(event,session));
+window.__cloudView=()=>({mode:meta.mode,user:meta.user?.id??null,walking:!!meta.activeWalk,walkSeconds:meta.walkSeconds,tab:meta.tab,modal:document.querySelectorAll('.modal').length,photoUrls:Object.keys(meta.photoUrls),pets:meta.state.pets.map(p=>p.name),revoked:window.__revoked,signOutCalls:window.__signOutCalls});
+void 0;""")
+    page4.wait_for_function('window.__authListeners.length>0')
+    assert page4.evaluate('window.__authListeners.length') == 1, 'the app must listen for auth changes exactly once'
+    page4.evaluate('window.__useCloud()')
+    page4.evaluate("window.__auth('TOKEN_REFRESHED',{user:{id:'test-user-a'}})")
+    kept=page4.evaluate('window.__cloudView()')
+    assert kept == {'mode':'cloud','user':'test-user-a','walking':True,'walkSeconds':12,'tab':'walk','modal':1,
+        'photoUrls':['p1'],'pets':[],'revoked':[],'signOutCalls':0}, f'a token refresh must change nothing: {kept}'
+    page4.evaluate("window.__auth('SIGNED_OUT',null)")
+    gone=page4.evaluate('window.__cloudView()')
+    assert gone == {'mode':'guest','user':None,'walking':False,'walkSeconds':0,'tab':'home','modal':0,
+        'photoUrls':[],'pets':['小橘'],'revoked':['blob:cloud-photo-1'],'signOutCalls':0}, f'SIGNED_OUT event did not clean up: {gone}'
+    # Already a guest: a late SIGNED_OUT must not close what the person is doing.
+    page4.evaluate("modal('本機檢視','<p>temp</p>');window.__auth('SIGNED_OUT',null)")
+    assert page4.evaluate("document.querySelectorAll('.modal').length") == 1, 'SIGNED_OUT closed a guest sheet'
     # Write the preview outside the repo so a test run never dirties the tracked preview_v2_1.png.
     page2.screenshot(path=os.environ.get('PAWDAYS_PREVIEW_PATH') or str(Path(tempfile.gettempdir())/'pawdays_preview_v2_1.png'),full_page=True)
     assert not errors,errors
-    print('PASS: pet creation, diary, health, medication, fund, persistent guest records, sign-out cleanup and JS error check')
+    print('PASS: pet creation, diary, health, medication, fund, persistent guest records, sign-out cleanup, SIGNED_OUT event and JS error check')
     print('NOT TESTED: actual Supabase auth/RLS/storage, guest photo persistence, native notifications and StoreKit')
     browser.close()
 
