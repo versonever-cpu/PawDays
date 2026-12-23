@@ -123,7 +123,7 @@ with tempfile.TemporaryDirectory() as td:
             # ---- B. text size preview / back / custom validation (F01, F14) ----
             radio('size','l');ok(attrs()==['r29Size'] and state("document.documentElement.style.getPropertyValue('--r29-zoom')")=='1.12','B1 「大」 previews at once (112 %)')
             ok('目前開啟 1 項' in M.locator('[data-r29-state]').inner_text(),'B2 state line counts the preview')
-            act('r29Back');ok(attrs()==[] and stored() is None and M.count()==0,'B3 返回 drops the preview and saves nothing')
+            act('r29Back');ok('還有未儲存的修改' in M.locator('[data-draft-warning]').inner_text(),'B3 返回 asks before dropping the preview');act('discardDraft');ok(attrs()==[] and stored() is None and M.count()==0,'B3 返回 drops the preview and saves nothing')
             open_aids();radio('size','custom');ok(M.locator('[data-r29-custom=size]').is_visible() and pf('sizePct').get_attribute('data-no-quick')=='','B4 ✏️ 自填 shows a number field (no −1／＋1)')
             ok(state("Math.round(document.querySelector('.modal [name=sizePct]').getBoundingClientRect().width)")>=200 and state("Math.round(document.querySelector('.modal [name=sizePct]').getBoundingClientRect().height)")>=44,'B4b the custom field is full width and ≥ 44 px tall (not squeezed like the radio dots)')
             pf('sizePct').fill('200');submit('r29Prefs');toast('90～160');ok(stored() is None,'B5 200 % is refused')
