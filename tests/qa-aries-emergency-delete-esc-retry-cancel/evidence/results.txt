@@ -1,0 +1,10 @@
+PawDays QA emergency contact delete Esc retry cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T01:23+08:00
+entry: non-starred second contact inline delete confirmation [data-r17-confirm]+r17ContactDelNow force-asserted, Esc round1, reload same storage, reopen contacts+confirmation, Esc round2 retry
+distinct from emergency delete-esc-cancel (Esc x2 same session) and delete-outside-retry (backdrop x2): reload between Esc rounds
+setup: starred QA第一緊急聯絡人 0912-111-111 + non-starred QA第二聯絡人Esc二次取消 0912-444-444 (fake data, guest)
+PASS width=390 non-starred contact QA第二聯絡人Esc二次取消 inline delete confirm Esc round1, reload same storage, reopen confirm Esc round2 (retry), sheet_open_after_esc=[False, False], both contacts kept, storage byte-identical, present after final reload; FINDING both Esc dismiss the inline delete confirmation, contact retained not deleted
+PASS width=320 non-starred contact QA第二聯絡人Esc二次取消 inline delete confirm Esc round1, reload same storage, reopen confirm Esc round2 (retry), sheet_open_after_esc=[False, False], both contacts kept, storage byte-identical, present after final reload; FINDING both Esc dismiss the inline delete confirmation, contact retained not deleted
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
