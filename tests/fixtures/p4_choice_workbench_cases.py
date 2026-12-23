@@ -103,7 +103,7 @@ def run_p4_choice_workbench_cases(pw,root):
         p.evaluate("""async()=>{const raw=await customStoredRaw();let s=JSON.parse(raw),d=CT.pet(s,'wb-a').definitions.find(d=>d.id==='p4-choice');const {version,...definition}=d.versions.at(-1);s=CT.apply(s,'wb-a',{op_id:'p4-wb-drift',kind:'revise',id:d.id,base:d.revision,values:{definition:{...definition,name:'Changed at source'},confirm_schema_change:false}},'2026-11-09T04:00:00.000Z').snapshot;await replaceCustomSnapshot(JSON.stringify(s),raw)}""")
         p.locator('[data-wb-export=json]').click();expect(p.locator('[data-wb-error]')).to_contain_text('Tracking sources changed');expect(p.locator('[data-wb-download]')).to_have_count(0)
         action('reset').click();action('load-tracking').click();expect(p.locator('[data-tracking-source]')).to_contain_text('Loaded 7 trackers / 17 entries')
-        action('launcher').click();expect(p.locator('[data-wb-tool=tracking]')).to_be_visible()
+        action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()");expect(p.locator('[data-wb-tool=tracking]')).to_be_visible()
         p.evaluate("close();meta.currentPet='wb-b';render()")
         open_tool(p,'tracking');expect(p.locator('[data-wb-download]')).to_have_count(0);action('load-tracking').click();expect(p.locator('[data-tracking-source]')).to_contain_text('Loaded 2 trackers / 2 entries');set_window(p)
         box('kind').select_option('choice');report=build();assert len(report['entries'])==1 and report['entries'][0]['value']['label']=='FOREIGN LABEL' and 'State choice' not in json.dumps(report)

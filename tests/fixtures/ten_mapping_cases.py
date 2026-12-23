@@ -79,7 +79,7 @@ def run_ten_mapping_cases(pw,root):
         expect(p.locator('[data-wb-error]')).to_be_hidden();expect(p.locator('[data-wb-download]')).to_have_count(1)
         p.evaluate("meta.state.health_records[0].note='Changed elsewhere'")
         p.locator('[data-wb-export=json]').click();expect(p.locator('[data-wb-error]')).to_contain_text('Source records changed');expect(p.locator('[data-wb-download]')).to_have_count(0)
-        action('launcher').click();expect(p.locator('[data-wb-tool=mapping]')).to_be_visible()
+        action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()");expect(p.locator('[data-wb-tool=mapping]')).to_be_visible()
         assert not errors,errors
         tracking_evidence(p,site,8,['mapping-file','delimiter','target','date-column','value-column','note-column','date-layout','decimal','weight-unit','currency','currency-column','direction','direction-column','currency-confirmed','notes','raw-values','candidate-ids','pet-name','row-view','query'],['read-columns','build','reset','launcher'])
         print('PASS cycle 8: explicit CSV mapping, date layouts/units/currency, accepted/rejected candidates, privacy, real exports and unchanged originals',flush=True)

@@ -66,7 +66,7 @@ def run_ten_profilepack_cases(pw,root):
         action('reset').click();report=build();age=next(r for r in report['fields'] if r['section']=='age');assert age['raw_value']==83 and age['reference_date']=='2025-02-15'
         p.evaluate("currentPet().care_notes='Changed elsewhere';saveGuest()")
         p.locator('[data-wb-export=json]').click();expect(p.locator('[data-wb-error]')).to_contain_text('Source records changed');expect(p.locator('[data-wb-download]')).to_have_count(0)
-        action('launcher').click();expect(p.locator('[data-wb-tool=profilepack]')).to_be_visible()
+        action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()");expect(p.locator('[data-wb-tool=profilepack]')).to_be_visible()
         assert not errors,errors
         tracking_evidence(p,root,9,['section','reference','order','query','empty','sources','message','message-included'],['build','reset','launcher','preset-basic','preset-care','preset-vet'])
         print('PASS cycle 9 profilepack: ten field-level sharing capabilities, all controls, four real files, explicit private opt-ins, false and age evidence, HTML escaping, source guards, 20 themes and original records preserved',flush=True)

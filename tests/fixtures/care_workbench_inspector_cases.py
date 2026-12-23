@@ -73,7 +73,7 @@ def run_inspector_cases(pw,root):
         p.evaluate("File.prototype.arrayBuffer=__wbFileRead;meta.currentPet='wb-a';render()")
         open_tool(p,'inspector');choose('file-a',primary);build();check_workbench_ui(p,root)
         assert p.evaluate('JSON.stringify(meta.state)===__wbOriginal && localStorage.getItem(STORE_KEY)===__wbStored')
-        action('launcher').click()
+        action('launcher').click();p.evaluate("document.querySelector('[data-action=discardDraft]')?.click()")
         # The original five tools remain available alongside the ten added tools.
         # Check identities and uniqueness, rather than an obsolete count alone.
         expected_tools={'medication','care','fund','quality','inspector','tracking','statistics','doses','receipts','activity','ledger','calendarfile','mapping','profilepack','coverage'}
