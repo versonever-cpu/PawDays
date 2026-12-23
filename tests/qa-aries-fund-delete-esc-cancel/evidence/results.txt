@@ -1,0 +1,8 @@
+PawDays QA fund income delete Esc-cancel x2 (distinct from PR72 single Esc NT$500; baseline fund kinds are deposit/expense only, deposit is the income side)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T11:23+08:00
+delete entry: two-tap arm inside fundEdit sheet (data-action=recordDelete data-table=fund_transactions, wide button), no confirm dialog; cancel via Esc twice with re-arm (tap-elsewhere / 5s auto-cancel covered by PR115, not repeated)
+PASS width=390 fund deposit NT$800 income/deposit delete armed then Esc-cancelled twice; record/balance kept, storage byte-identical, present after reload; balance NT$800
+PASS width=320 fund deposit NT$800 income/deposit delete armed then Esc-cancelled twice; record/balance kept, storage byte-identical, present after reload; balance NT$800
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
