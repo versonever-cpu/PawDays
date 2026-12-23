@@ -1,0 +1,8 @@
+PawDays QA health edit Esc retry cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T00:20+08:00
+edit entry: form[data-form=healthEdit] (in sheetHasUnsavedChanges whitelist); FINDING Esc while weight input focused shows no warning (form stays, nothing saved); blur+Esc shows 還有未儲存的修改 warning (keepDraft 繼續編輯 / discardDraft 放棄修改), second Esc keeps warning, discardDraft closes; distinct from PR #58 health edit-cancel via close button and PR #128 health delete Esc x2: weight 6.35kg edited to 8.80 Esc-cancel, reopen (value restored) edited to different 9.90 Esc-cancel again, change not saved
+PASS width=390 weight 6.35kg edit to 8.80 then reopen edit to 9.90 Esc-retry-cancel (focused-Esc warning=0, blur+Esc warning + Esc again kept, discardDraft), value change not saved, record kept, storage byte-identical, unchanged after reload; FINDING Esc while weight input focused shows no discard warning (form stays, nothing saved), blur+Esc required
+PASS width=320 weight 6.35kg edit to 8.80 then reopen edit to 9.90 Esc-retry-cancel (focused-Esc warning=0, blur+Esc warning + Esc again kept, discardDraft), value change not saved, record kept, storage byte-identical, unchanged after reload; FINDING Esc while weight input focused shows no discard warning (form stays, nothing saved), blur+Esc required
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
