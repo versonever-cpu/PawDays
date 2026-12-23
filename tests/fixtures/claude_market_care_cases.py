@@ -146,7 +146,9 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate("__stale=true");e.locator('[name=doc_title]').fill('假保險單改');e.locator('button[type=submit]').click();page.wait_for_timeout(200)
             assert page.evaluate("__docs[0].title")=='假保險單','stale edit must not save'
             page.evaluate("__stale=false");e.locator('button[type=submit]').click();page.wait_for_function("__docs[0].title==='假保險單改'")
-            page.evaluate("close();meta.tab='home';render()");page.wait_for_selector('[data-mc-expiring="1"]')
+            # Launch scope id189: Home shows no cloud document banner by default; the flag brings it back.
+            page.evaluate("close();meta.tab='home';render()");page.wait_for_timeout(400);assert page.locator('[data-mc-expiring]').count()==0
+            page.evaluate("LAUNCH_HIDE.cloudDocuments=false;close();meta.tab='home';render()");page.wait_for_selector('[data-mc-expiring="1"]')
             page.evaluate("handleAction('petDocuments')");modal().locator('[data-action=docEdit]').click();modal().locator('[data-action=docDeleteAsk]').click()
             assert page.evaluate("__docs.length")==1,'ask must not delete';modal().locator('[data-action=docDeleteNow]').click()
             page.wait_for_function("__docs.length===0");assert page.evaluate("__calls.some(c=>c.rpc==='pawdays_storage_cleanup_confirm')")
