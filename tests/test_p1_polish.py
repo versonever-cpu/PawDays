@@ -1,7 +1,7 @@
 """P1 polish (2026-12-23, fake data, guest mode). Set PAWDAYS_BROWSER=webkit for WebKit; 390x844 and 320x568.
 P1-1  While scrolling every tab with a real mouse wheel, 「＋記一筆」 never covers half or more of a control's visible part.
       The health-record ✏️ is PR #95's and is listed apart, not counted. A once-covered ✏️ (fund) is tapped at the FAB's height.
-P1-2  The account sheet shows the same V2.6.2 as the header; the offline cache name is unchanged and its v2.6.8 number is not shown.
+P1-2  The account sheet shows only the header's V2.6.2 (owner decision 12/14, board #1233); the cache name is unchanged and kept in data-app-build, not shown.
 P1-3  The fund ledger explains 「−」／「＋」 in Chinese and English.
 P1-4  First open with the cloud library unreachable: a plain message in Chinese and English, no technical text, says nothing synced."""
 import os,re,sys,json,shutil,threading,functools,http.server
@@ -110,7 +110,8 @@ with sync_playwright() as pw:
             ok(tx.startswith(word),f'{W} {loc}: account sheet shows {word}: {tx}')
             ok(re.search(r'V\d+\.\d+\.\d+',head) and re.search(r'V\d+\.\d+\.\d+',head).group(0) in tx,f'{W} {loc}: header and account sheet show the same version: {head} / {tx}')
             ok(not re.search(r'v\d+\.\d+\.\d+',tx),f'{W} {loc}: no second version number on screen: {tx}')
-            ok(cache.replace('pawdays-app-shell-','').split('-',1)[1] in tx,f'{W} {loc}: the offline build tag is still there for support: {tx}')
+            ok(tx.strip()==word,f'{W} {loc}: only the version is shown, no build tag: {tx}')
+            ok(v.get_attribute('data-app-build')==cache.replace('pawdays-app-shell-',''),f'{W} {loc}: the offline build stays in data-app-build for support')
         ok(not errs,f'{W}: no page errors {errs[:2]}')
         p.close()
 ok(cache=='pawdays-app-shell-v2.6.8-dev-claude-batch8-20261105' and re.search(r"const SHELL_CACHE='([^']+)'",R('sw.js')).group(1)==cache,'offline cache name unchanged in app.js and sw.js')
