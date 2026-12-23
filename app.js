@@ -1372,7 +1372,9 @@ function syncObservationBatch(form){
   const cnt=form.elements['cnt_'+r.key];if(cnt){cnt.disabled=st==='none'||Boolean(b.saved[r.key]);if(st==='none')cnt.value=''}
   form.querySelector('[data-batch-row="'+r.key+'"]')?.classList.toggle('picked',Boolean(st));
  }
- const btn=form.querySelector('[data-batch-submit]');if(btn)btn.textContent=picked.length?'儲存 '+picked.length+' 項：'+picked.map(r=>r.label.replace(/^\S+\s/,'')).join('、'):'儲存（尚未選擇）';
+ const btn=form.querySelector('[data-batch-submit]'),label=picked.length?'儲存 '+picked.length+' 項：'+picked.map(r=>r.label.replace(/^\S+\s/,'')).join('、'):'儲存（尚未選擇）';
+ // Only rewrite a changed label: replacing the text node between press and release cancels the tap in WebKit (F1 #7648).
+ if(btn&&btn.textContent!==label)btn.textContent=label;
 }
 function parseObservationBatch(form){
  const b=form._batch,v=Object.fromEntries(new FormData(form)),date=v.occurred_on,time=v.event_time;
@@ -4404,12 +4406,15 @@ function modal(title,content){meta.customViewSeq=(meta.customViewSeq||0)+1;const
  enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);enhanceNumericInputs(sheet);sheet._initial=modalDraftSnapshot(sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
 }
 function modalDraftSnapshot(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))}
-function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','doseDetail','activityManual','trackerSettings','customDefinition','customRecord','dailyReminder','anniversaryReminder','weightAxis','appearance','locale','retention'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
+function sheetHasUnsavedChanges(sheet){if(sheet?._share&&sheet.querySelector('#care-handoff-text').value!==sheet._share.generated)return true;const form=sheet?.querySelector('form');return form&&['pet','petEdit','diary','diaryEdit','health','healthEdit','medication','medicationEdit','fund','fundEdit','goal','quickWeight','observation','observationBatch','routine','routineDone','doseDetail','activityManual','activityEdit','supply','trackerSettings','customDefinition','customRecord','dailyReminder','anniversaryReminder','weightAxis','appearance','locale','retention'].includes(form.dataset.form)&&sheet._initial!==modalDraftSnapshot(sheet)}
 function requestModalClose(pendingAction=null){
  const sheet=$('overlay').querySelector('.modal');if(!sheet)return;
  if(meta.busy||sheet.querySelector('form[data-saving=true]')||sheet.querySelector('form')?._batchSaving){toast('正在儲存，請稍候再關閉');return}
  if(sheetHasUnsavedChanges(sheet)){
   sheet._pendingAction=pendingAction;
+  /* Leave the edited field first: its change event (which dismisses an open warning) must fire before the warning
+     exists, or the first Esc from a focused field shows nothing. 繼續編輯 returns to this field (F1 #7691). */
+  const field=document.activeElement;if(field&&sheet.contains(field)&&field.matches('input,textarea,select')){sheet._draftField=field;field.blur()}
   if(!sheet.querySelector('[data-draft-warning]')){const warning=document.createElement('div');warning.dataset.draftWarning='';warning.className='card-note draft-warning';warning.setAttribute('role','alert');warning.innerHTML='<strong>還有未儲存的修改</strong><div class="two-buttons"><button type="button" class="button" data-action="keepDraft">繼續編輯</button><button type="button" class="button outline" data-action="discardDraft">放棄修改</button></div>';sheet.querySelector('.modal-top').after(warning)}
   sheet.querySelector('[data-action=keepDraft]').focus();sheet.scrollTop=0;return;
  }close();
@@ -6677,7 +6682,7 @@ if(action==='activityPeriodMore'){const sheet=document.querySelector('.modal');i
 if(action==='todayTasks')return todayTasksModal();
 if(action==='todayTaskOpen'){const task=todayTasks().find(t=>t.id===id);if(!task)throw Error('待辦狀態已變更，請重新開啟清單');if(task.action==='dose'){close();meta.tab='health';render();document.querySelector('[data-action=dose][data-id="'+CSS.escape(task.recordId)+'"][data-slot="'+CSS.escape(task.slot)+'"]')?.scrollIntoView({block:'center'});return}if(task.action==='observation'&&task.state==='done'){close();meta.tab='health';meta.observationKindFilter=task.recordId;render();document.querySelector('.observation-history')?.scrollIntoView({block:'start'});return}return handleAction(task.action,task.recordId)}
 if(action==='discardDraft'){if(meta.busy||document.querySelector('.modal form[data-saving=true]')){toast('正在儲存，請稍候再關閉');return}const next=document.querySelector('.modal')?._pendingAction;close();if(next)return handleAction(...next);return}
-if(action==='keepDraft'){const sheet=document.querySelector('.modal');if(sheet)sheet._pendingAction=null;sheet?.querySelector('[data-draft-warning]')?.remove();return}
+if(action==='keepDraft'){const sheet=document.querySelector('.modal');if(sheet)sheet._pendingAction=null;sheet?.querySelector('[data-draft-warning]')?.remove();const field=sheet?._draftField;if(sheet)sheet._draftField=null;if(field?.isConnected&&sheet.contains(field))field.focus({preventScroll:false});return}
 if(action==='close'){
  if(googleFlow?.processing&&googleFlowAlive(googleFlow)){
   if(Date.now()-googleFlow.processingSince<15000){toast('正在安全驗證，請稍候；超過 15 秒可關閉視窗');return}
@@ -16321,7 +16326,9 @@ supSummary=function(list){const base=r21BaseSummary(list),p=currentPet(),cur=pet
 
 /* ---- Edit sheet: spare packs, lot, after-opening days, pause switch, and delete with a second tap ---- */
 const r21BaseForm=supplyForm;
-supplyForm=function(id){r21Live.confirm='';const r=r21BaseForm(id);try{r21DecorateForm(id)}catch(e){r21Report(e)}return r};
+supplyForm=function(id){r21Live.confirm='';const r=r21BaseForm(id);try{r21DecorateForm(id)}catch(e){r21Report(e)}
+ /* The spare/lot/open fields are added after the sheet's unsaved-change baseline was taken; take it again so Esc without a change closes silently (F1 #7648). */
+ const sheet=document.querySelector('form[data-form=supply]')?.closest('.modal');if(sheet)sheet._initial=modalDraftSnapshot(sheet);return r};
 function r21DecorateForm(id){const f=document.querySelector('form[data-form=supply]');if(!f||f.querySelector('[data-r21-more]'))return;
  const p=currentPet(),s=id?supList(p).find(x=>x.id===id):null,o=r21Of(s);
  const html='<div data-r21-more data-no-translate><p class="sup-supp-head">'+esc(r21T('📦 包裝與備品（都可以留空）','📦 Packs and spares (all optional)'))+'</p>'+
