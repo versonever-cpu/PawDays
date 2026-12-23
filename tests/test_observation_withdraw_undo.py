@@ -62,7 +62,10 @@ with tempfile.TemporaryDirectory() as td:
                 ok(card(o1).count()==1,f'{W}: undo card shows after withdrawing')
                 txt=card(o1).inner_text()
                 ok('5 秒內' in txt and '立即復原' in txt and '關閉提示' in txt,f'{W}: card copy {txt}')
-                ok('5 秒內可按「立即復原」' in page.locator('#toast').inner_text(),f'{W}: toast copy {page.locator("#toast").inner_text()}')
+                # the message fades in from visibility:hidden, where innerText is '': wait until the owner can really see it, then read it once
+                seen=page.wait_for_function("""()=>{const n=document.getElementById('toast'),c=getComputedStyle(n),r=n.getBoundingClientRect();
+                    return c.visibility==='visible'&&Number(c.opacity)>.9&&r.width>0&&r.top>=0&&r.bottom<=innerHeight&&{text:n.innerText}}""",timeout=2000).json_value()['text']
+                ok('5 秒內可按「立即復原」' in seen,f'{W}: toast copy {seen}')
                 box=page.evaluate(f"""[...document.querySelectorAll('[data-observation-withdrawal="{o1}"] button')].map(b=>{{const r=b.getBoundingClientRect();return [r.height>=44,r.left>=0&&r.right<=innerWidth]}})""")
                 ok(all(all(x) for x in box),f'{W}: both buttons ≥44px and on screen {box}')
                 ok(page.evaluate("document.documentElement.scrollWidth<=innerWidth"),f'{W}: no horizontal scroll')
