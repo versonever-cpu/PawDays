@@ -1,0 +1,10 @@
+PawDays QA fund delete outside/backdrop retry cancel (deposit NT$3,500)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T16:24+08:00
+entry: fundEdit sheet two-tap arm (data-action=recordDelete data-table=fund_transactions), backdrop click x2 per round, close/reopen sheet and retry x2
+distinct from expense tap-title x2 (PR #144), confirm-cancel (PR #115), Esc-cancel: deposit NT$3,500 double backdrop click + reopen retry
+setup: single deposit kind=deposit amount_minor=350000 note=QA原始備註基金刪除點外二次取消 (fake data, guest)
+PASS width=390 fund deposit NT$3,500 delete armed, outside/backdrop x2 per round, reopened retry round, (sheet_open,armed) per round=[[(True, False), (True, False)], [(True, False), (True, False)]], record/balance kept, storage byte-identical, present after reload; balance NT$3,500; backdrop/outside click disarms the armed delete (sheet state per click recorded above)
+PASS width=320 fund deposit NT$3,500 delete armed, outside/backdrop x2 per round, reopened retry round, (sheet_open,armed) per round=[[(True, False), (True, False)], [(True, False), (True, False)]], record/balance kept, storage byte-identical, present after reload; balance NT$3,500; backdrop/outside click disarms the armed delete (sheet state per click recorded above)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
