@@ -172,12 +172,12 @@ with tempfile.TemporaryDirectory() as td:
             act('r18ItemDelAsk',ref);ok(M.locator('[data-r18-confirm]').count()==1 and len(data('notes'))==1,'first delete press only asks')
             act('r18ItemDelNow',ref);toast_has('已刪除');ok(data('notes')==[] and '還沒有記事' in M.inner_text(),'second press deletes the note')
             add('notes','假資料：驅蟲藥');fill('body','ABC Keyword 放在冰箱門邊');save()
-            # Unsaved text in an edit form is protected: closing asks first, and "back to the list" needs a second press.
+            # Unsaved text in an edit form is protected: closing and "back to the list" both ask first.
             ref=edit('notes','假資料：驅蟲藥');fill('body','還沒存的字');M.locator('.close').click()
             ok(M.locator('[data-draft-warning]').count()==1 and M.locator('form[data-form=r18Item]').count()==1,'closing an edited note asks before discarding')
             act('keepDraft');ok(M.locator('form[data-form=r18Item] [name=body]').input_value()=='還沒存的字','keep editing keeps the typed text')
-            act('r18ItemBack','notes');toast_has('還有未儲存的修改');ok(M.locator('form[data-form=r18Item]').count()==1,'back to the list warns once about unsaved text')
-            act('r18ItemBack','notes');ok(rows('notes').count()==1 and item('notes','假資料：驅蟲藥')['body']=='ABC Keyword 放在冰箱門邊','a second press discards the unsaved text and keeps the saved note')
+            act('r18ItemBack','notes');ok('還有未儲存的修改' in M.locator('[data-draft-warning]').inner_text() and M.locator('form[data-form=r18Item] [name=body]').input_value()=='還沒存的字','back to the list asks first and keeps the unsaved text')
+            act('discardDraft');ok(M.locator('form[data-form=r18Item]').count()==0 and rows('notes').count()==1 and item('notes','假資料：驅蟲藥')['body']=='ABC Keyword 放在冰箱門邊','discarding goes on to the list and keeps the saved note')
             edit('notes','假資料：驅蟲藥');M.locator('.close').click();ok(page.locator('.modal').count()==0,'an untouched edit form closes at once')
             tool('r18Notes')
             shot('notes')
