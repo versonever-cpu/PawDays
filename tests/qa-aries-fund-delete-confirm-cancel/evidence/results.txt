@@ -1,0 +1,8 @@
+PawDays QA fund delete-confirm cancel (5s auto-cancel + tap-elsewhere)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, clock 2026-12-23T10:12+08:00
+confirm entry: two-tap arm inside fundEdit sheet (data-action=recordDelete data-table=fund_transactions); armed state force-asserted and screenshotted; Esc path covered by qa-aries-fund-delete-cancel (PR #72), not repeated here
+PASS width=390 fund deposit NT$500 delete-confirm armed, cancelled by 5s auto-cancel and tap-elsewhere; record/balance kept, storage byte-identical, present after reload; balance NT$500
+PASS width=320 fund deposit NT$500 delete-confirm armed, cancelled by 5s auto-cancel and tap-elsewhere; record/balance kept, storage byte-identical, present after reload; balance NT$500
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete / real device: NOT_RUN (guest localStorage only)
