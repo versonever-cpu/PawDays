@@ -1,0 +1,8 @@
+PawDays QA fund edit outside/backdrop cancel x2 (item 98)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T15:00+08:00
+edit entry: form[data-form=fundEdit] (in sheetHasUnsavedChanges whitelist); distinct from PR #158 fund edit Esc-cancel, PR #171 observation edit backdrop x2, PR #172 health edit backdrop x2, PR #173 diary edit backdrop x2 and PR #56 fund edit close-cancel: fund deposit NT$2,000, amount changed to 2,500 then backdrop clicked twice per round, two rounds, outcomes recorded honestly in PASS lines; changed amount never saved
+PASS width=390 fund deposit NT$2,000 edit to 2,500 outside/backdrop click x2 x2rounds outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], amount change not saved, record/balance kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+PASS width=320 fund deposit NT$2,000 edit to 2,500 outside/backdrop click x2 x2rounds outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], amount change not saved, record/balance kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
