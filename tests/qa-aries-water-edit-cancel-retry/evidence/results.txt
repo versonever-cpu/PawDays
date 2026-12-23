@@ -1,0 +1,8 @@
+PawDays QA water edit cancel-button retry
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium widths 390/320 Asia/Taipei clock 2026-12-24T07:26+08:00
+water less 340mL round1 777 round2 888 cancel via .modal-top [data-action=close] ✕ (not Esc/backdrop), distinct from edit-Esc-retry and edit-outside-retry
+PASS width=390 water less 340mL edit amount->777 cancel-button(✕), reopen 340, amount->888 ✕ again outcomes=[(1, 1), (1, 1)], warning+discardDraft, changes not saved, record kept, storage byte-identical, reload unchanged; FINDING ✕ on dirty edit shows unsaved warning both rounds, ✕ again keeps single warning, discardDraft required
+PASS width=320 water less 340mL edit amount->777 cancel-button(✕), reopen 340, amount->888 ✕ again outcomes=[(1, 1), (1, 1)], warning+discardDraft, changes not saved, record kept, storage byte-identical, reload unchanged; FINDING ✕ on dirty edit shows unsaved warning both rounds, ✕ again keeps single warning, discardDraft required
+WebKit: NOT_RUN
+Cloud/real: NOT_RUN
