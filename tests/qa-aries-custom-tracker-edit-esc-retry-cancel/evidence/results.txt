@@ -1,0 +1,8 @@
+PawDays QA custom-tracker edit Esc retry cancel (sleep tracker, two rounds different values)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T00:36+08:00
+edit entry: form[data-form=customDefinition] (in sheetHasUnsavedChanges whitelist); FINDING Esc while name field focused shows no warning (form stays, nothing saved); blur+Esc shows 還有未儲存的修改 warning (keepDraft 繼續編輯 / discardDraft 放棄修改), second Esc keeps warning, discardDraft closes; distinct from PR #65 custom-tracker edit-cancel via close button, PR #134 sleep tracker delete Esc x2, PR #148 weight tracker delete tap-outside x2: two rounds edit to different new names then Esc-cancelled, neither saved; distinct from item85 same-name x2
+PASS width=390 sleep tracker QA原始睡眠追蹤編輯Esc二次取消 name edit edit-Esc-retry-cancel (two rounds, different new name each round) (focused-Esc warning=0, blur+Esc warning + Esc again kept, discardDraft), name change not saved, original name/record kept, storage byte-identical, unchanged after reload; FINDING Esc while name field focused shows no discard warning (form stays, nothing saved), blur+Esc required
+PASS width=320 sleep tracker QA原始睡眠追蹤編輯Esc二次取消 name edit edit-Esc-retry-cancel (two rounds, different new name each round) (focused-Esc warning=0, blur+Esc warning + Esc again kept, discardDraft), name change not saved, original name/record kept, storage byte-identical, unchanged after reload; FINDING Esc while name field focused shows no discard warning (form stays, nothing saved), blur+Esc required
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud / real device: NOT_RUN (guest local only; custom trackers local IndexedDB)
