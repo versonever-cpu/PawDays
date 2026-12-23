@@ -1,6 +1,6 @@
 """E3 UI fixes, fake data only, 390 and 320 px, Chromium (default) or PAWDAYS_BROWSER=webkit:
  1 done text such as 「今天都記了 ✅」 stays readable on dark cards (3 surfaces x 5 accents) and unchanged in light;
- 2 the account sheets show no developer wording, while the full build name stays in data-app-version;
+ 2 the account sheets show no developer wording and only the header's version (owner decision 12/14); the build name stays in data-app-build;
  3 English mode shows no leftover Chinese on the tabs, main sheets, memorial mode, an empty pet and the cloud account;
  4 the account page names the text-size setting and opens it with one tap (R44).
 PAWDAYS_ROOT can point at another copy of the app; PAWDAYS_SHOTS saves screenshots there."""
@@ -54,7 +54,18 @@ def boot(b,w,config=None):
 def shot(pg,name):
     if SHOTS:pg.screenshot(path=str(Path(SHOTS)/f'{name}.png'))
 def fits(pg):return pg.evaluate("document.documentElement.scrollWidth<=innerWidth&&(()=>{const m=document.querySelector('.modal');return !m||m.scrollWidth<=m.clientWidth+1})()")
+COLOR="s=>{const e=document.querySelector(s);return e&&getComputedStyle(e).color}"
 def contrast(b,w):
+    # one pet done, the other not: the two states never share a colour, and both stay readable
+    pg,errs=boot(b,w);pg.evaluate(ALL_LOGGED);pg.evaluate("()=>{const p=meta.state.pets[0].id;meta.state.health_observations=meta.state.health_observations.filter(o=>o.pet_id!==p);saveGuest();render()}")
+    same=[]
+    for mode,surfaces in (('light',['soft']),('dark',['soft','black','warm'])):
+        for s in surfaces:
+            for a in ('forest','blue','plum','clay','tide'):
+                pg.evaluate("()=>{try{close()}catch{}}");pg.evaluate(THEME,[mode,a,s]);pg.evaluate("pdFabSheet()");pg.wait_for_timeout(250)
+                D,N='.modal .pd-ql-left.done','.modal .pd-ql-left:not(.done)';d,n=pg.evaluate(COLOR,D),pg.evaluate(COLOR,N);c=[pg.evaluate(CONTRAST,[q,'']) for q in (D,N)]
+                if not d or not n or d==n or any(not x or x['r']<4.5 for x in c):same.append((mode,s,a,d,n,[x and round(x['r'],2) for x in c]))
+    ok(not same,f'{w} 1 done and not-done pets differ in colour, both at least 4.5:1, 20 themes {same[:4]}')
     pg,errs=boot(b,w);pg.evaluate(ALL_LOGGED);pg.wait_for_timeout(300);low=[];light=[];wide=[]
     for mode,surfaces in (('light',['soft']),('dark',['soft','black','warm'])):
         for s in surfaces:
@@ -76,10 +87,10 @@ def account(b,w):
     for name,config,js in (('guest',None,None),('sign-in ready',cfg,None),('cloud',None,CLOUD)):
         pg,errs=boot(b,w,config)
         if js:pg.evaluate(js)
-        pg.evaluate(OPEN,['account','']);pg.wait_for_timeout(250);pg.evaluate(UNFOLD);t=pg.evaluate(SHEET)
+        pg.evaluate(OPEN,['account','']);pg.wait_for_timeout(250);pg.evaluate(UNFOLD);t=re.sub(r'(?m)^版本 V2\.6\.2 開發版$','',pg.evaluate(SHEET))  # the one version line the owner chose
         ok('帳號與資料安全' in t and not DEV.search(t),f'{w} 2 {name}: no developer wording {[l[:50] for l in t.splitlines() if DEV.search(l)][:4]}')
-        v=pg.evaluate("()=>{const e=document.querySelector('[data-app-version]');return [e.innerText,e.dataset.appVersion,appVersion()]}")
-        ok(bool(re.fullmatch(r'版本 \d+\.\d+\.\d+（測試版）',v[0])) and v[1]==v[2],f'{w} 2 {name}: short version shown, full build name kept for support {v[:2]}')
+        v=pg.evaluate("()=>{const e=document.querySelector('[data-app-version]');return [e.innerText,e.dataset.appBuild,appVersion(),document.querySelector('.topbar small').textContent.match(/V[\\d.]+/)[0]]}")
+        ok(v[0].strip()=='版本 '+v[3]+' 開發版' and v[1]==v[2],f'{w} 2 {name}: only the header version shown, build name kept for support {v}')
         pg.evaluate("document.querySelector('[data-app-version]').scrollIntoView({block:'center'})");shot(pg,f'account-{name.replace(" ","-")}-{w}')
         ok(fits(pg),f'{w} 2 {name}: no sideways scroll')
         ok(not errs,f'{w} 2 {name}: no page errors {errs[:2]}')
@@ -108,6 +119,8 @@ def english(b,w):
             if name=='pet with records' and a in('visitOverview','account'):shot(pg,f'english-{a}-{w}')
         ok(not left,f'{w} 3 {name}: no Chinese left in English mode ({len(left)} found) {[(v,k) for k,v in left.items()][:6]}')
         ok(not missed,f'{w} 3 {name}: every sheet opened {missed}');ok(not wide,f'{w} 3 {name}: no sideways scroll {wide}');ok(not errs,f'{w} 3 {name}: no page errors {errs[:2]}')
+    pg,errs=boot(b,w);pg.evaluate("()=>{meta.state.pets[1].profile_details={stopped_on:'2025-10-01'};render()}");pg.evaluate(EN);pg.evaluate(OPEN,['pets','']);pg.wait_for_timeout(300)
+    lines=pg.evaluate("[...document.querySelectorAll('.modal .pet-meta small')].map(n=>n.textContent)");ok(any(re.fullmatch(r'🌈 In memory · [\d,]+ days? together',x) for x in lines),f'{w} 3 a pet in memory reads "In memory · N days together" in the pet list {lines}')
     pg,errs=boot(b,w);pg.evaluate(EN);pg.evaluate(OPEN,['addDiary','']);pg.wait_for_timeout(150)
     pg.locator('.modal form[data-form=diary] [name=note]').fill('Unsaved words');pg.locator('.modal .close').click();pg.wait_for_timeout(200)
     ok('Keep editing' in pg.evaluate(SHEET) and not pg.evaluate(CJK),f'{w} 3 unsaved-changes prompt is in English')
