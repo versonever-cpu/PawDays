@@ -1,0 +1,10 @@
+PawDays QA item123 pet profile delete outside/backdrop retry cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T17:20+08:00
+entry: guest-only data-action=deletePetStart in petEdit modal -> form[data-form=petDelete] type pet name (cloud: not offered, PD-21-04 note), backdrop click x2 per round, close, reopen confirm, refill and retry x2
+distinct from pet-profile delete outside-cancel (dog, single backdrop per reopen), confirm-cancel, Esc-cancel, edit outside/Esc-cancel, items111-122 delete-outside-retry: cat profile, double backdrop click + reopen retry
+setup: single cat pet name=QA貓咪刪除點外二次取消 species=cat (fake data, guest)
+PASS width=390 cat pet QA貓咪刪除點外二次取消 delete confirm (confirm_name filled) backdrop/outside x2 per round, reopened retry round, confirm-still-open per round=[[True, True], [True, True]], pet kept, storage byte-identical, present after reload; FINDING backdrop/outside click x2 per round does NOT dismiss delete confirmation modal in either round (pet kept, Esc required to close, reopened retry same)
+PASS width=320 cat pet QA貓咪刪除點外二次取消 delete confirm (confirm_name filled) backdrop/outside x2 per round, reopened retry round, confirm-still-open per round=[[True, True], [True, True]], pet kept, storage byte-identical, present after reload; FINDING backdrop/outside click x2 per round does NOT dismiss delete confirmation modal in either round (pet kept, Esc required to close, reopened retry same)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
