@@ -27,7 +27,7 @@ with sync_playwright() as pw:
  for width,locale in ((390,'zh-TW'),(320,'zh-TW'),(390,'en'),(320,'en')):
   en=locale=='en';W=f'{width} {locale}'
   c=b.new_context(viewport={'width':width,'height':844});p=c.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
-  p.route('**/*',lambda r:r.fulfill(content_type='text/html',body='<!doctype html><title>t</title>') if r.request.is_navigation_request() else r.abort())
+  p.route('**/*',lambda r:r.fulfill(content_type='text/html',body='<!doctype html><title>t</title>') if r.request.is_navigation_request() else r.fulfill(content_type='text/javascript',headers={'access-control-allow-origin':'*'},body='export const createClient=()=>({auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:()=>window.__session}})') if 'esm.sh' in r.request.url else r.abort())
   ev=p.evaluate;prompt=p.locator('.modal [data-walk-unfinished]');go=p.locator('.modal [data-action=walkContinue]');restart=p.locator('.modal [data-action=walkRestart]')
   elapsed=lambda:ev('walkElapsed()')
   def asked(n=1):p.wait_for_function('n=>document.querySelectorAll(".modal [data-walk-unfinished]").length===n',arg=n)
@@ -126,7 +126,30 @@ with sync_playwright() as pw:
   ev("handleAction('groupWalkResume','grp')");at(p,59);ev("handleAction('groupWalkSave','grp')");p.wait_for_function('meta.state.walk_sessions.length===3')
   t=screen('Walk saved for 訪客狗, 訪客貓',sel='.toast');assert en or '已為 訪客狗、訪客貓 各記一筆散步' in t,t
   ev("handleAction('petGroupWalk','grp')");screen('Start timer','Group walk: 一起走');ev("localStorage.setItem(groupWalkKey('grp'),'{bad');handleAction('petGroupWalk','grp')");screen('Cancel this timer');ev("localStorage.removeItem(groupWalkKey('grp'));close()")
+  print(f'ok   {W}: group walk offered with every member; continue and start over')
+
+  # 8 the saved session answers slowly on opening (real initializeCloud and getClient, fake Supabase module)
+  def slow(minute,drafts,guest=()):
+   p.evaluate("localStorage.clear()");ev("([d,g,now])=>{for(const [scope,secs,run] of d)localStorage.setItem('pawdays-activity-draft:'+JSON.stringify(scope),JSON.stringify({version:1,scope,id:'d-'+scope[2],startedAt:now-secs*1000,type:'walk',seconds:secs,runningSince:run?now:null,savedAt:now,attempt:null}));meta.mode='guest';meta.user=null;meta.state.pets=__pets(...g);meta.currentPet=g[0]||null;meta.state.walk_sessions=[];saveGuest()}",[drafts,list(guest),ev('Date.now()')])
+   at(p,minute);p.goto('http://pawdays.test/');p.set_content(HTML);p.add_style_tag(content=CSS)
+   ev("l=>{window.PAWDAYS_CONFIG={supabaseUrl:'https://fake.example.invalid',supabasePublishableKey:'sb_publishable_fake'};window.__session=new Promise(r=>window.__answer=r);for(const s of ['guest','cloud:acct-a','cloud:acct-b'])localStorage.setItem('pawdays-locale:'+s,l)}",locale)
+   p.add_script_tag(content=JS);ev("window.__pets=(...ids)=>ids.map(id=>({id,name:{p1:'假犬甲',b1:'帳號乙的狗',g1:'訪客狗'}[id],species:'dog',joined_on:'2025-01-01',profile_details:{}}));loadCloud=async()=>{meta.state.pets=__pets(meta.user.id==='acct-a'?'p1':'b1');meta.currentPet=meta.state.pets[0].id;meta.cloudStatus='ready';render()};window.__walks=()=>Object.keys(localStorage).filter(k=>k.startsWith('pawdays-activity-draft:')).sort().map(k=>[JSON.parse(k.slice(k.indexOf(':')+1)),JSON.parse(localStorage.getItem(k))]);void 0")
+   p.wait_for_function('!!meta.cloudStarting')
+  answer=lambda user:ev("u=>{__answer({data:{session:u?{user:{id:u,email:u+'@example.invalid'}}:null},error:null})}",user)
+  cloud=['cloud','acct-a','p1'];mine=[cloud,300,False]
+  # while waiting nothing is asked, not even about the guest's own walk; the same account then continues from the stopped time
+  at(p,10);slow(20,[mine,[['guest',None,'g1'],60,False]],['g1']);quiet();assert ev('!!meta.walkPromptDue')
+  answer('acct-a');asked();t=p.locator('.modal').inner_text();assert '假犬甲' in t and '00:05:00' in t and '訪客狗' not in t,t;go.click();assert ev('meta.currentPet')=='p1' and elapsed()==300
+  # an open sheet stays in front when the answer comes; the reminder waits until it is closed
+  at(p,10);slow(20,[mine]);answer('acct-a');p.wait_for_function("meta.cloudStatus==='ready'");ev("close();meta.walkPromptDue=Date.now();handleAction('appearance')");p.wait_for_timeout(900);assert prompt.count()==0 and p.locator('.modal').count()==1;ev('close()');asked();ev('close()')
+  # nobody signed in: the guest sees only the guest's walk; a clock left running on the account stops at the answer
+  at(p,10);slow(20,[[cloud,300,True],[['guest',None,'g1'],60,False]],['g1']);quiet();answer(None);asked();t=p.locator('.modal').inner_text();assert '訪客狗' in t and '假犬甲' not in t,t
+  d=[x for x in ev('__walks()') if x[0]==cloud][0][1];assert d['runningSince'] is None and d['seconds']==900,d;ev('close()')
+  # another account: not asked, nothing on the activity page, and the walk is still there
+  at(p,10);slow(20,[mine]);answer('acct-b');p.wait_for_function("meta.cloudStatus==='ready'");quiet();ev("meta.tab='walk';render()");assert p.locator('#screen [data-walk-draft]').count()==0 and ev('__walks()')[0][0]==cloud and ev('__walks()')[0][1]['seconds']==300
+  # the answer is an error (offline): the guest is told so and still gets the reminder
+  at(p,10);slow(20,[mine,[['guest',None,'g1'],60,False]],['g1']);quiet();ev("__answer({data:{session:null},error:Error('offline')})");asked();t=p.locator('.modal').inner_text();assert '訪客狗' in t and '假犬甲' not in t and p.locator('#toast').inner_text().strip(),t;ev('close()')
   assert not errors,errors
-  print(f'ok   {W}: group walk offered with every member; continue and start over');c.close()
+  print(f'ok   {W}: a slow session answer asks only the right person, after it arrives, from the stopped time');c.close()
  b.close()
 print('PASS: unfinished walk reminder')
