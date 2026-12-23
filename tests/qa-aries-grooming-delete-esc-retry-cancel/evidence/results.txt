@@ -1,0 +1,9 @@
+PawDays QA grooming delete Esc retry cancel (洗澡 entry)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+app.js SHA-256 922b9bbe7287dc8dd92356cbd6d1c092707021f15c43f2c32291959bd1fe3ad1
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei
+shared form: grooming uses diary form (note prefix 美容／護理｜洗澡), stored in diary_entries; delete entry: two-tap arm in diaryEdit (diaryDelete); round1 arm+Esc, close/reopen, round2 arm+Esc; armed force-asserted+screenshotted
+PASS width=390 grooming 洗澡 2026-12-22 delete armed Esc-cancelled x2 rounds (close/reopen between), sheet_open_after_esc=[True, True]; entry kept, storage byte-identical, present after reload
+PASS width=320 grooming 洗澡 2026-12-22 delete armed Esc-cancelled x2 rounds (close/reopen between), sheet_open_after_esc=[True, True]; entry kept, storage byte-identical, present after reload
+WebKit: NOT_RUN (binary unavailable)
+Cloud/real device: NOT_RUN (guest localStorage only)
