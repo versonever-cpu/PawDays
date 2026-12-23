@@ -1,0 +1,8 @@
+PawDays QA diary edit Esc cancel x2 (item 81)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T13:30+08:00
+edit entry: form[data-form=diaryEdit] (in sheetHasUnsavedChanges whitelist); FINDING Esc while note field focused shows no warning (form stays, nothing saved); blur+Esc shows 還有未儲存的修改 warning (keepDraft 繼續編輯 / discardDraft 放棄修改), second Esc keeps warning, discardDraft closes; distinct from PR #59 diary edit-cancel via close button and PR #129 diary delete Esc x2: happy-mood diary note edited then Esc-cancelled twice, change not saved
+PASS width=390 happy diary note edit Esc-cancel x2 (focused-Esc warning=0, blur+Esc warning + Esc again kept, discardDraft), note change not saved, entry kept, storage byte-identical, unchanged after reload; FINDING Esc while note field focused shows no discard warning (form stays, nothing saved), blur+Esc required
+PASS width=320 happy diary note edit Esc-cancel x2 (focused-Esc warning=0, blur+Esc warning + Esc again kept, discardDraft), note change not saved, entry kept, storage byte-identical, unchanged after reload; FINDING Esc while note field focused shows no discard warning (form stays, nothing saved), blur+Esc required
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
