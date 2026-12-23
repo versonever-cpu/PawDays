@@ -34,6 +34,8 @@ def add_pet(page, name):
     page.locator('form[data-form=pet] [name=name]').fill(name)
     page.locator('form[data-form=pet] button:not([type=button])').first.click()
     page.wait_for_function('n=>meta.state.pets.some(p=>p.name===n)', arg=name)
+    # An older pet: the app used to store this goal by itself; since PR #97 a new pet has none.
+    page.evaluate('n=>{meta.state.pets.find(p=>p.name===n).fund_target_minor=1000000;if(meta.mode==="guest")saveGuest();render()}', name)
 
 def account(page): page.evaluate("()=>{close();handleAction('account')}")
 
