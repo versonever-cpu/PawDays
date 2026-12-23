@@ -1,0 +1,8 @@
+PawDays QA emergency contact edit Esc cancel x2 (item 90)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T14:18+08:00
+record: emergency contact QA原始緊急聯絡人編輯Esc取消 / 0912-345-678 in petEdit em_contact_name/em_contact_phone (form[data-form=petEdit] in sheetHasUnsavedChanges whitelist); name renamed then Esc-cancelled twice, change not saved; discard warning behaviour recorded per width below (focused-Esc warning count, blur+Esc if needed, second Esc keeps warning, discardDraft closes); distinct from PR #62 emergency edit-cancel via close
+PASS width=390 emergency contact name edit Esc-cancel x2 (focused-Esc warning=0, warning + Esc again kept, discardDraft), name change not saved, contact kept on card, storage byte-identical, unchanged after reload; FINDING Esc while name field focused shows no discard warning (form stays, nothing saved), blur+Esc required
+PASS width=320 emergency contact name edit Esc-cancel x2 (focused-Esc warning=0, warning + Esc again kept, discardDraft), name change not saved, contact kept on card, storage byte-identical, unchanged after reload; FINDING Esc while name field focused shows no discard warning (form stays, nothing saved), blur+Esc required
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
