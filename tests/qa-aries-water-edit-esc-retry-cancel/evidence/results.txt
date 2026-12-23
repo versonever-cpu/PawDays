@@ -1,0 +1,8 @@
+PawDays QA water edit Esc retry cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium widths 390/320 Asia/Taipei clock 2026-12-24T00:53+08:00
+water less 340mL round1 777 round2 888 Esc cancel, distinct from outside-cancel
+PASS width=390 water less 340mL edit amount->777 Esc-cancel, reopen 340, amount->888 Esc-cancel outcomes=[(False, 0), (False, 0)], changes not saved, record kept, storage byte-identical, reload unchanged; FINDING focused-Esc no warning/no close/no save, blur+Esc warning required
+PASS width=320 water less 340mL edit amount->777 Esc-cancel, reopen 340, amount->888 Esc-cancel outcomes=[(False, 0), (False, 0)], changes not saved, record kept, storage byte-identical, reload unchanged; FINDING focused-Esc no warning/no close/no save, blur+Esc warning required
+WebKit: NOT_RUN
+Cloud/real: NOT_RUN
