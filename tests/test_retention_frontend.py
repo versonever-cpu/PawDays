@@ -18,8 +18,9 @@ with sync_playwright() as pw:
   f=open_settings();f.locator('[name=method]').select_option(method);f.locator('[name=days]').select_option(days);f.locator('[data-retention-review]').click();return f
  def confirm(f):
   f.locator('[name=retention_ack]').check();f.locator('[data-action=confirmRetentionPlan]').click()
- # Entry works from the account screen; first visit is fully off.
- p.locator('#account-btn').click();p.locator('[data-action=retentionSettings]').click();f=p.locator('form[data-form=retention]')
+ # The account-screen entry is hidden at launch (decision id187); the feature still opens directly. First visit is fully off.
+ p.locator('#account-btn').click();assert p.locator('[data-action=retentionSettings]').count()==0
+ p.evaluate("handleAction('retentionSettings')");f=p.locator('form[data-form=retention]')
  assert f.locator('[name=method]').input_value()=='off' and f.locator('[data-retention-options]').is_hidden()
  assert '自動處理：關閉' in p.locator('.retention-status').inner_text()
  assert ev('Object.keys(__store).filter(k=>k.startsWith("pawdays-retention-plan:")).length')==0
