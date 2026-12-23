@@ -1,0 +1,8 @@
+PawDays QA grooming edit cancel retry
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+Chromium 390/320 Asia/Taipei fixed 2026-12-24T02:26+08:00 fake guest
+groomingMenu->groomingDiary 刷牙, diary_entries, form[data-form=diaryEdit] whitelist; cancel route modal close ✕ (.modal-top [data-action=close], aria-label 關閉) only, no Escape/backdrop; two rounds different unsaved notes, reopen proves unsaved
+PASS width=390 grooming(刷牙) edit close-button cancel-retry outcomes(form_open,warning)=[(1, 1), (1, 1)], changes not saved, original kept, storage byte-identical, reload unchanged; FINDING ✕ does not silently close dirty edit both rounds, 還有未儲存的修改 warning, discardDraft closes
+PASS width=320 grooming(刷牙) edit close-button cancel-retry outcomes(form_open,warning)=[(1, 1), (1, 1)], changes not saved, original kept, storage byte-identical, reload unchanged; FINDING ✕ does not silently close dirty edit both rounds, 還有未儲存的修改 warning, discardDraft closes
+WebKit: NOT_RUN
+Cloud/real device: NOT_RUN
