@@ -1,0 +1,10 @@
+PawDays QA custom-tracker delete outside (backdrop) cancel (weight tracker)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T12:45+08:00
+path: QA體重追蹤 5.2公斤 record withdraw confirm form[data-form=customState], backdrop click twice
+FINDING: both outside clicks did NOT dismiss the confirmation (dismissed=[False, False]); record kept, Esc then closes
+distinct from PR #101 close-X, PR #120 Esc/backdrop two confirmations, PR #134 sleep tracker Esc x2
+PASS width=390 weight tracker withdraw backdrop-click x2 dismissed=[False, False] (FINDING outside click does NOT dismiss), record kept, Esc then closes, storage byte-identical, present after reload
+PASS width=320 weight tracker withdraw backdrop-click x2 dismissed=[False, False] (FINDING outside click does NOT dismiss), record kept, Esc then closes, storage byte-identical, present after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest local only; custom trackers local IndexedDB)
