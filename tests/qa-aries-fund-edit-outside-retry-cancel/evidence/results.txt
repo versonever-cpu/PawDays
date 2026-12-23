@@ -1,0 +1,8 @@
+PawDays QA fund edit outside/backdrop retry cancel (item 128)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T17:50+08:00
+edit entry: form[data-form=fundEdit] (in sheetHasUnsavedChanges whitelist); distinct from item 98/PR #174 fund edit outside x2 and fund edit Esc-cancel: fund deposit NT$3,000, amount changed to 3,500 then backdrop clicked twice, sheet closed, edit reopened (amount reset to 3,000), changed to 3,800, backdrop clicked twice again (retry), outcomes recorded honestly in PASS lines; changed amounts never saved
+PASS width=390 fund deposit NT$3,000 edit to 3,500 backdrop x2, close+reopen edit (amount reset 3,000) edit to 3,800 backdrop x2 retry outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], amount change not saved, record/balance kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+PASS width=320 fund deposit NT$3,000 edit to 3,500 backdrop x2, close+reopen edit (amount reset 3,000) edit to 3,800 backdrop x2 retry outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], amount change not saved, record/balance kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
