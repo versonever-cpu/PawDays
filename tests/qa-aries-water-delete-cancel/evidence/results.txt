@@ -1,0 +1,8 @@
+PawDays QA water observation delete-cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T09:39+08:00
+delete entry: withdraw confirmation modal (edit sheet data-action=observationDelete -> form[data-form=observationDelete] 確認撤回這一筆/取消), no recordDelete arm for observations; cancel via 取消 button
+PASS width=390 water more 260mL delete-confirm cancelled; record kept, storage byte-identical, present after reload
+PASS width=320 water more 260mL delete-confirm cancelled; record kept, storage byte-identical, present after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
