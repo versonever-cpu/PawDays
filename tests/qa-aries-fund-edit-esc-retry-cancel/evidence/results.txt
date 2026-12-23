@@ -1,0 +1,8 @@
+PawDays QA fund edit Esc retry cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T13:36+08:00
+edit entry: form[data-form=fundEdit] (in sheetHasUnsavedChanges whitelist); FINDING Esc while amount field focused shows no warning (form stays, nothing saved); blur+Esc shows 還有未儲存的修改 warning (keepDraft 繼續編輯 / discardDraft 放棄修改), second Esc keeps warning, discardDraft closes; distinct from PR #56 fund edit-cancel via close button (deposit 500->750) and PR #130 fund delete Esc x2: medical expense NT$1,200 edited to 1,500 Esc-cancelled, reopened (amount back to 1,200 proving unsaved), edited to different 1,800 and Esc-cancelled again, change not saved
+PASS width=390 medical expense NT$1,200 edit to 1,500 then reopen edit to 1,800 Esc-retry-cancel (focused-Esc warning=0, blur+Esc warning + Esc again kept, discardDraft), amount change not saved, record/balance kept, storage byte-identical, unchanged after reload; FINDING Esc while amount field focused shows no discard warning (form stays, nothing saved), blur+Esc required
+PASS width=320 medical expense NT$1,200 edit to 1,500 then reopen edit to 1,800 Esc-retry-cancel (focused-Esc warning=0, blur+Esc warning + Esc again kept, discardDraft), amount change not saved, record/balance kept, storage byte-identical, unchanged after reload; FINDING Esc while amount field focused shows no discard warning (form stays, nothing saved), blur+Esc required
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
