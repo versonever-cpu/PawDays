@@ -62,3 +62,16 @@
 ### 回滾補充
 - `drop function if exists public.pawdays_storage_cleanup_confirm(text[]);`
 - `drop function if exists public.pawdays_purge_account_ledgers();`
+
+## 2026-12-23 前端接線狀態（只用假後端與本機 PGlite 測，未連正式庫）
+**刪除雲端照片：已接。** 順序是刪 `media_assets` 那列 → 觸發器排入佇列 → Storage API 刪檔 → `pawdays_storage_cleanup_confirm` 核對。
+資料列沒刪成功就保留照片並說明沒有刪除；回應遺失時會先查一次，查不到就說「無法確認」；檔案沒有確認清除時會提醒，下次刪照片時一併重試。
+
+**刪除雲端毛孩：沒有接，契約對不上。** 以正式庫的套用順序加上照片政策在 PGlite 重現：
+1. **照片檔會永久殘留。** `pawdays_file_delete` 要求毛孩列還存在。`pawdays_delete_pet` 完成後毛孩已經不在，使用者刪檔得到 0 筆，`confirm` 一直回報 `still_present`。
+   反過來先刪檔再刪毛孩也不行：若刪毛孩失敗，紀錄還在但照片已經沒了。
+2. **有家人上傳的照片時，整個刪除會被擋下（23514）。** 檔案路徑開頭是上傳者，佇列的 `storage_cleanup_owner_path` 卻要求開頭是主照顧者。刪單張家人照片也一樣，所以畫面先不提供。
+
+建議修法（需要新的 SQL，持有人核准後才能套用）：
+- 讓使用者可以刪「已經在自己清理佇列裡」的檔案：Storage 的 delete（以及刪檔需要的 select）政策加上這個條件。
+- 佇列的路徑檢查改成「上傳者/毛孩/檔名」格式，不再要求開頭等於主照顧者。

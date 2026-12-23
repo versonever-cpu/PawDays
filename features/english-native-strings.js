@@ -1547,7 +1547,6 @@ const PAWDAYS_EN_STRINGS={
  "請選擇今天以前、最多 366 天的有效日期範圍":"Choose a valid range of up to 366 days, ending today or earlier.",
  "活動類型不正確":"Invalid activity type.",
  "帳號或毛孩已切換，請重新開啟活動統計":"The account or pet changed. Reopen activity stats.",
- "雲端照片刪除\u5c1a未開通；需先完成安全刪除升級":"Deleting cloud photos isn’t available yet; it needs the secure delete upgrade first.",
  "ZIP 中缺少文件原檔，或大小與紀錄不符":"The ZIP is missing a document file, or its size doesn’t match the record.",
  "文件內容與格式不符":"A document’s contents don’t match its format.",
  "ZIP 包含多餘的非備份檔案":"The ZIP contains extra files that aren’t part of a backup.",
