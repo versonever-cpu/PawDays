@@ -1,0 +1,9 @@
+PawDays QA diary delete Esc cancel x2 (low-mood entry)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, clock 2026-12-23T11:20+08:00
+entry: mood=other (baseline moods happy/calm/playful/tired/other, no low/sad value), note QA心情低落Esc取消不刪除日記; distinct from PR #71 diary delete-cancel
+confirm entry: two-tap arm inside diaryEdit sheet (data-action=diaryDelete); armed state force-asserted and screenshotted; Escape cancels twice (arm->Esc->re-arm->Esc)
+PASS width=390 low-mood diary delete armed, cancelled by Escape twice; entry kept, storage byte-identical, present after reload
+PASS width=320 low-mood diary delete armed, cancelled by Escape twice; entry kept, storage byte-identical, present after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete / real device: NOT_RUN (guest localStorage only)
