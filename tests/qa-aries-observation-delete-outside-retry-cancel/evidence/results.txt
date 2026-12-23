@@ -1,0 +1,10 @@
+PawDays QA observation delete outside/backdrop retry cancel (urine)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T16:10+08:00
+entry: edit sheet data-action=observationDelete (撤回這筆紀錄) -> form[data-form=observationDelete] 確認撤回這一筆/取消, backdrop click x2 per round, Esc close, reopen and retry x2
+distinct from item 65/PR #141 vomit one-outside-per-open, PR #116 stool Esc/backdrop, PR #127 appetite Esc x2, PR #74/PR #111 cancel-button: urine observation double outside-click + reopen retry
+setup: single urine observation status=less note=QA原始備註尿尿刪除點外二次取消 (fake data, guest)
+PASS width=390 urine withdraw-confirm outside/backdrop x2 per round, reopened retry round, dismissed per round=[[False, False], [False, False]], record kept (deleted_at null), storage byte-identical, present after reload; FINDING backdrop/outside click does NOT dismiss confirmation (record kept, Esc then closes, reopened for retry round)
+PASS width=320 urine withdraw-confirm outside/backdrop x2 per round, reopened retry round, dismissed per round=[[False, False], [False, False]], record kept (deleted_at null), storage byte-identical, present after reload; FINDING backdrop/outside click does NOT dismiss confirmation (record kept, Esc then closes, reopened for retry round)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
