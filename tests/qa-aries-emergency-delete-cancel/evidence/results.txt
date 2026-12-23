@@ -1,0 +1,9 @@
+PawDays QA item28 emergency contact delete-cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T09:17+08:00
+delete entry: toolbox r17Contacts -> edit starred contact -> r17ContactDelAsk -> [data-r17-confirm]+r17ContactDelNow; no explicit cancel button, cancel via r17Contacts back-to-list
+finding: pet-profile emergency fields (em_contact_name/phone) have no delete button; removal is clear-fields + save (asserted no Del action in petEdit form)
+PASS width=390 starred emergency contact kept after delete-confirm cancel (back to list); storage byte-identical; present after reload
+PASS width=320 starred emergency contact kept after delete-confirm cancel (back to list); storage byte-identical; present after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
