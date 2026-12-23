@@ -140,8 +140,12 @@ with sync_playwright() as pw:
   # while waiting nothing is asked, not even about the guest's own walk; the same account then continues from the stopped time
   at(p,10);slow(20,[mine,[['guest',None,'g1'],60,False]],['g1']);quiet();assert ev('!!meta.walkPromptDue')
   answer('acct-a');asked();t=p.locator('.modal').inner_text();assert '假犬甲' in t and '00:05:00' in t and '訪客狗' not in t,t;go.click();assert ev('meta.currentPet')=='p1' and elapsed()==300
-  # an open sheet stays in front when the answer comes; the reminder waits until it is closed
-  at(p,10);slow(20,[mine]);answer('acct-a');p.wait_for_function("meta.cloudStatus==='ready'");ev("close();meta.walkPromptDue=Date.now();handleAction('appearance')");p.wait_for_timeout(900);assert prompt.count()==0 and p.locator('.modal').count()==1;ev('close()');asked();ev('close()')
+  # a sheet opened while waiting stays in front when the answer comes; the reminder waits until it is closed
+  at(p,10);slow(20,[[['guest',None,'g1'],60,False]],['g1']);ev("handleAction('appearance')");sheet=p.locator('.modal').inner_text();answer(None);p.wait_for_function('!meta.cloudStarting');p.wait_for_timeout(1200)
+  assert prompt.count()==0 and p.locator('.modal').inner_text()==sheet and ev('!!meta.walkPromptDue');ev('close()');asked();ev('close()')
+  # the same for an account: a sheet opened while its records are still loading is not replaced
+  at(p,10);slow(20,[mine]);ev("()=>{const load=loadCloud;window.__gate=new Promise(r=>window.__loaded=r);loadCloud=async()=>{await __gate;return load()}}");answer('acct-a');p.wait_for_function("meta.mode==='cloud'");ev("handleAction('appearance')");sheet=p.locator('.modal').inner_text()
+  ev('__loaded()');p.wait_for_function("meta.cloudStatus==='ready'");p.wait_for_timeout(1200);assert prompt.count()==0 and p.locator('.modal').inner_text()==sheet;ev('close()');asked();assert '00:05:00' in p.locator('.modal').inner_text();ev('close()')
   # nobody signed in: the guest sees only the guest's walk; a clock left running on the account stops at the answer
   at(p,10);slow(20,[[cloud,300,True],[['guest',None,'g1'],60,False]],['g1']);quiet();answer(None);asked();t=p.locator('.modal').inner_text();assert '訪客狗' in t and '假犬甲' not in t,t
   d=[x for x in ev('__walks()') if x[0]==cloud][0][1];assert d['runningSince'] is None and d['seconds']==900,d;ev('close()')
