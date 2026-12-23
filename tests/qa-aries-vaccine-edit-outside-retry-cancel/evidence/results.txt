@@ -1,0 +1,8 @@
+PawDays QA vaccine edit outside/backdrop retry cancel x2 (item 132)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T18:25+08:00
+edit entry: form[data-form=healthEdit] kind=vaccine (in sheetHasUnsavedChanges whitelist); distinct from item 102/PR #178 vaccine edit backdrop x2 (two rounds same changed note), PR #162 vaccine edit Esc-cancel, PR #66 vaccine edit close-cancel, PR #145 vaccine delete tap-outside x2: vaccine note changed, backdrop clicked twice, sheet closed, edit reopened (note back to original), different new note, backdrop clicked twice again (retry), outcomes recorded honestly in PASS lines; changed notes never saved
+PASS width=390 vaccine 2026-12-19 note edit outside/backdrop click x2, close/reopen, retry x2 outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], note change not saved, original record kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+PASS width=320 vaccine 2026-12-19 note edit outside/backdrop click x2, close/reopen, retry x2 outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], note change not saved, original record kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
