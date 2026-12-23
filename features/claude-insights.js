@@ -893,6 +893,12 @@ document.addEventListener('change',event=>{
   else if(field===kind&&kind.value==='deposit')amount.value=amount.value.replace(/^-/,'');
  }
 });
+/* Registered after the sign handler above, so the hint always describes the value that will be saved. */
+for(const type of ['input','change'])document.addEventListener(type,event=>{
+ const form=event.target?.form,hint=form?.querySelector('[data-fund-sign-hint]'),amount=form?.elements.amount;
+ if(!hint||!amount?.hasAttribute('data-fund-amount'))return;
+ const text=fundSignHint(form.elements.kind.value,amount.value,amount.step);if(hint.textContent!==text)hint.textContent=text;
+});
 document.addEventListener('click',event=>{
  const t=event.target?.closest?.('[data-quick-set],[data-quick-step],[data-quick-custom]');if(!t)return;
  const box=t.closest('[data-quick-for]'),form=t.closest('form'),input=form?.elements?.[box?.dataset.quickFor];if(!input)return;
