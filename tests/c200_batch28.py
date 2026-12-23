@@ -21,7 +21,8 @@ with sync_playwright() as pw:
         rows=p.evaluate(ROWS)
         ok(len(rows)==4,f'{L} four quick-log rows {len(rows)}')
         for i,r in enumerate(rows):
-          want=2 if en and r['n']==4 else 1
+          ok(r['n']==(5,3,4,3)[i],f'{L} 102 row {i} choices {r["n"]}')
+          want=2 if r['n']==5 or (en and r['n']==4) else 1  # five water choices wrap 3 + 2
           ok(r['lines']==want and r['w']<=2 and r['h']==1 and not r['over'] and r['minH']>=44,f'{L} 102 row {i}: {r}')
         last=p.evaluate("document.querySelector('.modal [data-pd-ql-row=water] [data-pd-ql-last]').textContent")
         ok(last==('Today 11:00 AM: Usual' if en else '今天 11:00：正常'),f'{L} 103 water line {last!r}')
