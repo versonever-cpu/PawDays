@@ -1,0 +1,8 @@
+PawDays QA pet profile delete-cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T09:26+08:00
+delete entry: guest-only data-action=deletePetStart in petEdit modal -> form[data-form=petDelete] (cloud: not offered, PD-21-04 note)
+PASS width=390 delete entry present (guest), confirm_name filled then cancel: pet kept, storage byte-identical, reload unchanged
+PASS width=320 delete entry present (guest), confirm_name filled then cancel: pet kept, storage byte-identical, reload unchanged
+WebKit: NOT_RUN (binary unavailable)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
