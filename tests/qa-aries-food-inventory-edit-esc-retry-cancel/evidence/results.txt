@@ -1,0 +1,8 @@
+PawDays QA food inventory edit Esc retry cancel (kind=food, two different unsaved names)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T00:43+08:00
+edit entry: supplyEdit -> form[data-form=supply] (NOT in sheetHasUnsavedChanges whitelist, known since PR #67); FINDING Esc closes the dirty edit sheet with NO discard warning (no 還有未儲存的修改 / keepDraft / discardDraft), name changes not saved; distinct from PR #164 food edit Esc-cancel x2 same name: round1 new name Esc, reopen original, round2 different new name Esc
+PASS width=390 food inventory QA乾糧編輯Esc二次取消 name edit Esc-retry-cancel two different unsaved names outcomes(focused,blur)=[((0, 0), None), ((0, 0), None)], name changes not saved, original name/stock kept, storage byte-identical, unchanged after reload; FINDING form[data-form=supply] not in sheetHasUnsavedChanges whitelist, Esc closes dirty sheet with NO discard warning (unlike whitelisted forms)
+PASS width=320 food inventory QA乾糧編輯Esc二次取消 name edit Esc-retry-cancel two different unsaved names outcomes(focused,blur)=[((0, 0), None), ((0, 0), None)], name changes not saved, original name/stock kept, storage byte-identical, unchanged after reload; FINDING form[data-form=supply] not in sheetHasUnsavedChanges whitelist, Esc closes dirty sheet with NO discard warning (unlike whitelisted forms)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
