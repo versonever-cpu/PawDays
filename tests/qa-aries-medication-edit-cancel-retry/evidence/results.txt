@@ -1,0 +1,8 @@
+PawDays QA medication edit cancel-button retry (two rounds, different values)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T01:47+08:00
+cancel via .modal-top [data-action=close] ✕ (not Esc/backdrop): dirty edit shows 還有未儲存的修改 warning, discardDraft closes, change not saved; reopen original proves unsaved, second round different value same result
+PASS width=390 active course QA療程藥取消按鈕 instructions edit cancel-button(✕) x2 outcomes=[(1, 1), (1, 1)] warning+discardDraft, change not saved, course kept, storage byte-identical, unchanged after reload
+PASS width=320 active course QA療程藥取消按鈕 instructions edit cancel-button(✕) x2 outcomes=[(1, 1), (1, 1)] warning+discardDraft, change not saved, course kept, storage byte-identical, unchanged after reload
+WebKit: NOT_RUN (binary unavailable)
+Cloud save, real device: NOT_RUN (guest localStorage only)
