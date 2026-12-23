@@ -41,7 +41,9 @@ with sync_playwright() as pw:
   at(p,0);boot(p,locale);quiet()
   # a timer started after opening is not "the last walk", and the opening sound screen goes first
   ev("meta.state.pets=__pets('g1');meta.currentPet='g1'");p.wait_for_function('meta.openingDone');ev("meta.walkPromptDue=Date.now();meta.openingDone=false");at(p,1);start(1);ev("meta.activeWalk=null;meta.walkScope=null;render()");quiet();assert ev('!!meta.walkPromptDue')
-  ev("meta.openingDone=true");quiet();assert ev('!meta.walkPromptDue') and len(ev('__walks()'))==1;ev("localStorage.removeItem('pawdays-activity-draft:'+JSON.stringify(['guest',null,'g1']));meta.state.pets=[];meta.walkSeconds=0;render()");at(p,0)
+  ev("meta.openingDone=true");quiet();assert ev('!meta.walkPromptDue') and len(ev('__walks()'))==1
+  ev("meta.walkPromptDue=Date.now()");quiet();assert ev('!meta.walkPromptDue')  # nor is one started in the very moment of opening
+  ev("localStorage.removeItem('pawdays-activity-draft:'+JSON.stringify(['guest',null,'g1']));meta.state.pets=[];meta.walkSeconds=0;render()");at(p,0)
 
   # 1 signing out while walking: 5 minutes walked, 20 minutes signed out, only the 5 count
   ev("__login('acct-a','p1','p2')");lang('a');quiet();start(0);at(p,5)

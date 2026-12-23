@@ -3551,7 +3551,7 @@ function askUnfinishedWalks(){
  if(!meta.openingDone&&performance.now()<9000||pendingJoinCode()&&performance.now()<4000)return; // the opening sound or an opened invitation goes first
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready'||meta.guestError)return;
  // A timer started after coming back is not "the last walk".
- const due=meta.walkPromptDue,rows=unfinishedWalks().filter(x=>x.d.invalid||x.d.needsReview||!((x.d.startedAt??x.d.started_at)>due));meta.walkPromptDue=0;if(rows.length)walkUnfinishedSheet(rows);
+ const due=meta.walkPromptDue,rows=unfinishedWalks().filter(x=>x.d.invalid||x.d.needsReview||!((x.d.startedAt??x.d.started_at)>=due));meta.walkPromptDue=0;if(rows.length)walkUnfinishedSheet(rows);
 }
 function pickUnfinishedWalk(petId,draftId,restart){
  const changed=uiCopy('計時狀態已變更，請重新確認。','The timer changed. Review it again.'),pet=meta.state.pets.find(p=>p.id===petId);
