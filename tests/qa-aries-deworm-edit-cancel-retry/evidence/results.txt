@@ -1,0 +1,8 @@
+PawDays QA deworm edit cancel retry (2026-12-24 batch)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T02:19+08:00
+edit entry: form[data-form=routine] (in sheetHasUnsavedChanges whitelist); cancel route is the modal close button (.modal-top [data-action=close], aria-label 關閉) only, no Escape and no backdrop tap; dirty close shows 還有未儲存的修改 warning (keepDraft 繼續編輯 / discardDraft 放棄修改), discardDraft closes; distinct from deworm edit-Esc-retry / edit-outside-retry routes: deworm routine title edited to round1 value, close-cancelled, reopened (original restored), edited to different round2 value, close-cancelled again, neither saved
+PASS width=390 deworm routine title edit close-button cancel-retry (round1/round2 different values, ✕ [data-action=close] -> 還有未儲存的修改 warning -> discardDraft, no Esc/backdrop), title change not saved, record kept, storage byte-identical, unchanged after reload
+PASS width=320 deworm routine title edit close-button cancel-retry (round1/round2 different values, ✕ [data-action=close] -> 還有未儲存的修改 warning -> discardDraft, no Esc/backdrop), title change not saved, record kept, storage byte-identical, unchanged after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
