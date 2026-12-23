@@ -1,0 +1,9 @@
+PawDays QA fund delete tap-outside cancel x2 (medical expense NT$1,200)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, clock 2026-12-23T12:26+08:00
+record: kind=expense amount_minor=120000 category 醫療 (default chip) note QA醫療支出點外取消不刪除
+confirm entry: two-tap arm inside fundEdit sheet (data-action=recordDelete data-table=fund_transactions); armed state force-asserted and screenshotted; tap-outside = modal title, twice (arm->outside->re-arm->outside)
+PASS width=390 medical fund expense NT$1,200 delete armed, cancelled by tap-outside x2; record/balance kept, storage byte-identical, present after reload; balance -NT$1,200
+PASS width=320 medical fund expense NT$1,200 delete armed, cancelled by tap-outside x2; record/balance kept, storage byte-identical, present after reload; balance -NT$1,200
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete / real device: NOT_RUN (guest localStorage only)
