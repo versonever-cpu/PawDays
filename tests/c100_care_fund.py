@@ -124,7 +124,7 @@ for dark in (False,True):
             g.locator('[name=amount]').fill(str(n));g.locator('button[type=submit]').click();p.wait_for_timeout(300)
         set_goal(0);close(p);tab(p,'fund');t=p.locator('#screen').inner_text()
         ok(p.evaluate("fundSavings().goal")==0,f'{T} 056 goal can be set to 0 in the per-currency goal sheet (尚無目標) {p.evaluate("fundSavings().goal")}')
-        ok('0%' in t and 'NaN' not in t and 'Infinity' not in t,f'{T} 056 no goal yet: 0%, no NaN／Infinity')
+        ok('尚未設定' in t and 'NaN' not in t and 'Infinity' not in t,f'{T} 056 no goal yet: shows 尚未設定, no NaN／Infinity')
         ok(p.locator('#screen [data-goal-eta]').count()==0,f'{T} 056 no goal → no 「大約幾年幾月達成」 estimate')
         layout(p,f'{T} 056 fund page (empty)','#screen')
         def entry(kind,amt,day='2026-11-30',note=''):

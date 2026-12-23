@@ -40,15 +40,17 @@ with sync_playwright() as pw:
         ok(p.evaluate("document.activeElement?.name")=='name','empty name: the field has the focus')
         ok(p.locator('.modal .pd-ferr:visible').count()==1 and '請填寫' in p.locator('.modal .pd-ferr:visible').inner_text(),'empty name: reason beside the field')
         p.locator('.modal [name=name]').fill('測試麻糬');p.locator('.modal form').evaluate('f=>f.requestSubmit()');p.wait_for_timeout(500)
+        ok(state()['pets'][0]['fund_target_minor']==0,'new pet has no savings goal the owner never set')
     def fund():
-        tab('fund')
+        tab('fund');t=p.locator('#screen').inner_text();ok('10,000' not in t and '確認記為' not in t and '尚未設定' in t,'fund page says the goal is not set')
+        p.evaluate("localStorage.setItem('pawdays-locale:'+JSON.stringify(['guest',null]),'en')");go();tab('fund');en=p.locator('#screen').inner_text();ok('Savings goal not set' in en and 'Set a savings goal' in en,'fund page says it in English too');p.evaluate("localStorage.setItem('pawdays-locale:'+JSON.stringify(['guest',null]),'zh-TW')");go();tab('fund')
         g=p.evaluate("(()=>{const a=document.querySelector('[data-fund-entry-actions]'),r=a.getBoundingClientRect(),n=a.nextElementSibling.getBoundingClientRect();return n.top-r.bottom})()");ok(g>=8,f'fund buttons and card have a gap ({g:.0f}px)')
         p.locator('#screen [data-action=fundExpense]').first.click();a=p.locator('.modal [name=amount]');a.fill('99999999999');a.dispatch_event('change');p.locator('.modal form').evaluate('f=>f.requestSubmit()');p.wait_for_timeout(300)
         m=' '.join(p.locator('.modal [role=alert]:visible, .modal .pd-ferr:visible').all_inner_texts());ok('至少' not in m and '999,999,999' in m,'huge expense says the most it can be: '+m[:60])
         ok(not state().get('fund_transactions'),'huge expense is not saved')
     def goal():
         go();tab('fund');p.locator('#screen [data-action=fundGoal]').click();p.locator('.modal [name=amount]').fill('20000');p.locator('.modal form').evaluate('f=>f.requestSubmit()');p.wait_for_timeout(500)
-        ok('20,000' in p.locator('#screen').inner_text(),'a goal the owner sets shows on the fund page');go();tab('fund');ok('20,000' in p.locator('#screen').inner_text(),'and is still there after a reload')
+        s=p.locator('#screen').inner_text();ok('20,000' in s and '0%' in s and '調整儲蓄目標' in s and '尚未設定' not in s,'a goal the owner sets shows on the fund page');go();tab('fund');ok('20,000' in p.locator('#screen').inner_text(),'and is still there after a reload')
     def care():
         go();tab('health');p.evaluate("document.querySelector('#screen [data-action=temporaryCareOpen]').click()");p.wait_for_timeout(300);p.locator('.modal button').filter(has_text='新交接計畫').click();p.wait_for_timeout(200)
         ok(p.locator('[data-tc-field=title]').input_value().startswith('臨時照護'),'handover plan: the name is filled in already')
