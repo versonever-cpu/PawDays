@@ -1,0 +1,7 @@
+PawDays QA grooming edit Esc retry cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+Chromium 390/320 Asia/Taipei fixed 2026-12-24T00:43+08:00 fake guest
+PASS width=390 grooming edit Esc retry x2 outcomes(focused_closed,focused_warning,blur_warning,esc2_warning,esc2_closed)=[(False, 0, 1, 1, False), (False, 0, 1, 1, False)], changes not saved, original kept, storage byte-identical, reload unchanged; FINDING focused-Esc no warning/no close/no save both rounds, blur+Esc warning, Esc again warning retained, discardDraft closes
+PASS width=320 grooming edit Esc retry x2 outcomes(focused_closed,focused_warning,blur_warning,esc2_warning,esc2_closed)=[(False, 0, 1, 1, False), (False, 0, 1, 1, False)], changes not saved, original kept, storage byte-identical, reload unchanged; FINDING focused-Esc no warning/no close/no save both rounds, blur+Esc warning, Esc again warning retained, discardDraft closes
+WebKit: NOT_RUN
+Cloud/real device: NOT_RUN
