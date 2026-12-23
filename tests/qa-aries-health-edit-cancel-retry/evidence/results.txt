@@ -1,0 +1,8 @@
+PawDays QA health edit cancel retry
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T01:40+08:00
+edit entry: form[data-form=healthEdit] (in sheetHasUnsavedChanges whitelist); cancel path is the sheet close (X, data-action=close, aria-label 關閉) button only, no Escape, no backdrop: close on dirty edit shows 還有未儲存的修改 warning (keepDraft 繼續編輯 / discardDraft 放棄修改), close again keeps a single warning, discardDraft closes; distinct from PR #58 health edit-cancel via close once, health edit Esc-retry and edit-outside-retry: weight 7.15kg edited to 8.25 cancel, reopen (value restored) edited to different 9.35 cancel again, changes not saved
+PASS width=390 weight 7.15kg edit to 8.25 close-button-cancel (warning, close again warning kept single, discardDraft), reopen value restored, edit to different 9.35 close-button-cancel again, value changes not saved, record kept, storage byte-identical, unchanged after reload
+PASS width=320 weight 7.15kg edit to 8.25 close-button-cancel (warning, close again warning kept single, discardDraft), reopen value restored, edit to different 9.35 close-button-cancel again, value changes not saved, record kept, storage byte-identical, unchanged after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
