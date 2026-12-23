@@ -1,0 +1,8 @@
+PawDays QA allergy edit Esc cancel x2 (item 94)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T14:39+08:00
+record: allergy text QA原始過敏雞肉編輯Esc取消 edited to QA不應儲存的過敏文字修改 in form[data-form=petEdit] [name=allergies] free-text (form in sheetHasUnsavedChanges whitelist), Esc-cancelled twice, allergy edit not saved; discard warning behaviour recorded per width below (focused-Esc form/warning counts, blur+Esc if needed, second Esc keeps warning, discardDraft closes); distinct from PR #69 allergy edit-cancel via close
+PASS width=390 allergy text edit Esc-cancel x2 (focused-Esc form/warning=(1, 0), warning + Esc again kept + discardDraft where warning shown), allergy edit not saved, original allergy text kept, storage byte-identical, unchanged after reload; FINDING Esc while allergies field focused shows no discard warning (form stays, nothing saved), blur+Esc required
+PASS width=320 allergy text edit Esc-cancel x2 (focused-Esc form/warning=(1, 0), warning + Esc again kept + discardDraft where warning shown), allergy edit not saved, original allergy text kept, storage byte-identical, unchanged after reload; FINDING Esc while allergies field focused shows no discard warning (form stays, nothing saved), blur+Esc required
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
