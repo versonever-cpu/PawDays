@@ -1,0 +1,10 @@
+PawDays QA item119 food inventory delete outside/backdrop retry cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T16:50+08:00
+entry: supply edit sheet two-tap arm data-action=r21SupDel, backdrop click x2 per round, close sheet, reopen edit, re-arm and retry x2
+distinct from food delete-outside tap-title x2, confirm-cancel, Esc-cancel, items111-118 delete-outside-retry: dry food, double backdrop click + reopen retry
+setup: single dry-food item name=QA乾糧刪除點外二次取消 kind=food days=45 spare=3 (fake data, guest)
+PASS width=390 dry-food QA乾糧刪除點外二次取消 45d spare3 delete armed, backdrop/outside x2 per round, reopened retry round, (sheet_open,armed) per round=[[(True, False), (True, False)], [(True, False), (True, False)]], item kept, storage byte-identical, present after reload; FINDING backdrop click 1 disarms armed delete confirm, sheet stays open; click 2 stays disarmed, sheet still open (both rounds, reopened retry)
+PASS width=320 dry-food QA乾糧刪除點外二次取消 45d spare3 delete armed, backdrop/outside x2 per round, reopened retry round, (sheet_open,armed) per round=[[(True, False), (True, False)], [(True, False), (True, False)]], item kept, storage byte-identical, present after reload; FINDING backdrop click 1 disarms armed delete confirm, sheet stays open; click 2 stays disarmed, sheet still open (both rounds, reopened retry)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
