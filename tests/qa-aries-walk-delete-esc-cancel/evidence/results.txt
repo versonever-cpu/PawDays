@@ -1,0 +1,10 @@
+PawDays QA item62 long-distance walk delete Esc-cancel twice
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T12:00+08:00
+long walk: manual activity walk 180 min, note QA長距離散步8公里Esc取消不刪除 (manual form has no distance field; distance carried in note)
+delete entry: walk list 編輯 (activityEdit) -> edit sheet wide recordDelete (walk_sessions); two-tap arm, no confirm dialog; Esc cancel twice (arm->Esc->re-arm->Esc), armed state force-asserted + screenshot
+distinct from PR #105 (25-min single Esc) and PR #124 (5s auto-cancel + tap-elsewhere)
+PASS width=390 long walk (180min) delete armed in activityEdit sheet then Esc-cancelled twice; record kept, storage byte-identical, present after reload
+PASS width=320 long walk (180min) delete armed in activityEdit sheet then Esc-cancelled twice; record kept, storage byte-identical, present after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
