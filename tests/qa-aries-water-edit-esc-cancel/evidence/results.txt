@@ -1,0 +1,8 @@
+PawDays QA water edit Esc cancel x2 (item 93)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T14:33+08:00
+edit entry: form[data-form=observation] (in sheetHasUnsavedChanges whitelist); FINDING Esc while note textarea focused shows no warning (form stays, nothing saved); blur+Esc shows 還有未儲存的修改 warning (keepDraft 繼續編輯 / discardDraft 放棄修改), second Esc keeps warning, discardDraft closes; distinct from PR #109/#126/#140/#154 water delete/withdraw variants, PR #52 water-record cancel and PR #155 appetite edit-Esc: water status=less amount=340mL, note changed then Esc-cancelled twice, change not saved
+PASS width=390 water less 340mL edit note change Esc-cancel x2 (blur+Esc warning + Esc again kept, discardDraft), note change not saved, record kept, storage byte-identical, unchanged after reload; FINDING Esc while note textarea focused shows no discard warning (form stays, nothing saved), blur+Esc required
+PASS width=320 water less 340mL edit note change Esc-cancel x2 (blur+Esc warning + Esc again kept, discardDraft), note change not saved, record kept, storage byte-identical, unchanged after reload; FINDING Esc while note textarea focused shows no discard warning (form stays, nothing saved), blur+Esc required
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
