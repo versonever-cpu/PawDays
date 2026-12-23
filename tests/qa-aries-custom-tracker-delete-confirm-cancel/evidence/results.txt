@@ -1,0 +1,9 @@
+PawDays QA custom-tracker delete-confirm cancel (Esc / backdrop paths)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T10:37+08:00
+delete paths: record withdraw confirm (customWithdrawAsk) and unused-definition drop confirm (customDropDefinition), both form[data-form=customState]
+distinct from PR #101 close-X path: this item uses Esc and backdrop click on both confirmations
+PASS width=390 Esc cancels withdraw-confirm and drop-confirm, both trackers/record kept, storage byte-identical, present after reload; FINDING backdrop click does NOT dismiss either confirmation (data kept, Esc then closes)
+PASS width=320 Esc cancels withdraw-confirm and drop-confirm, both trackers/record kept, storage byte-identical, present after reload; FINDING backdrop click does NOT dismiss either confirmation (data kept, Esc then closes)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest local only; custom trackers local IndexedDB)
