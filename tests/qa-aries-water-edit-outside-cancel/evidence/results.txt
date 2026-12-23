@@ -1,0 +1,8 @@
+PawDays QA water edit outside/backdrop cancel x2 (item 109)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T15:56+08:00
+record: water kind=water status=less amount=340mL note QA原始備註飲水編輯點外取消; amount changed to 777 in form[data-form=observation] (in sheetHasUnsavedChanges whitelist); distinct from PR #169 water edit Esc-cancel, PR #171-#184 edit backdrop x2 series, PR #52 water-record cancel and PR #154 water delete outside-cancel: amount changed then backdrop clicked twice per round, two rounds, outcomes recorded honestly in PASS lines; changed amount never saved
+PASS width=390 water less 340mL edit amount->777 outside/backdrop click x2 x2rounds outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], amount change not saved, original record kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+PASS width=320 water less 340mL edit amount->777 outside/backdrop click x2 x2rounds outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], amount change not saved, original record kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
