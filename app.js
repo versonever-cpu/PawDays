@@ -19658,7 +19658,9 @@ function pdHomeQl(){const card=document.querySelector('#screen>.pd-today-card,#s
  const b=pdEl('button','mini-button pd-home-ql-b');b.type='button';b.dataset.pdAct='homeQl';b.textContent=btn;b.setAttribute('aria-label',btn+pdT('（快記）',' (quick log)'));w.append(s,b);card.append(w)}
 {const base=pdAct;pdAct=async function(a,id){if(a==='homeQl'){pdFabSheet();setTimeout(()=>document.querySelector('.modal [data-pd-ql]')?.scrollIntoView({block:'start'}),60);return}return base.call(this,a,id)}}
 {let q=false;const run=()=>{q=false;try{pdHomeQl()}catch(e){/* home line only */}};
- new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
+ new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});
+ /* the first look waits for pdLayout: before it, the tiles are still showing, so the answer was thrown away after laying out the whole page */
+ q=true;queueMicrotask(()=>queueMicrotask(run))}
 (()=>{const s=document.createElement('style');s.dataset.pdHomeQlCss='';s.textContent=
  ':root:root .pd-home-ql{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}'+
  '.pd-home-ql-t{flex:1;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}.pd-home-ql.done .pd-home-ql-t{color:var(--success-ink,var(--green))}'+
