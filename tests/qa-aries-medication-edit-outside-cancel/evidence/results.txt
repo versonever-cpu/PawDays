@@ -1,0 +1,8 @@
+PawDays QA medication edit outside/backdrop cancel x2 (item 99)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T15:05+08:00
+edit entry: form[data-form=medicationEdit] (in sheetHasUnsavedChanges whitelist), note field = instructions; distinct from PR #159 medication edit Esc-cancel, PR #171-174 observation/health/diary/fund edit backdrop x2 and PR #57 medication edit close-cancel: active course instructions changed then backdrop clicked twice per round, two rounds, outcomes recorded honestly in PASS lines; changed note never saved
+PASS width=390 active course QA療程藥點外取消 instructions edit outside/backdrop click x2 x2rounds outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], note change not saved, course active/original note kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+PASS width=320 active course QA療程藥點外取消 instructions edit outside/backdrop click x2 x2rounds outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], note change not saved, course active/original note kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
