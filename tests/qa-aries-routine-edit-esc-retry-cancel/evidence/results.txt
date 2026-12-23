@@ -1,0 +1,8 @@
+PawDays QA routine edit Esc retry cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+Chromium 390/320 Asia/Taipei fixed clock 2026-12-24T00:27+08:00
+nail routine title changed Esc-cancel, reopen restored, different title Esc-cancel again; focused-Esc/blur+Esc/discardDraft recorded in PASS lines
+PASS width=390 nail routine title edit Esc-retry-cancel x2 different values focused-Esc warning=[0, 0] blur+Esc warning kept on 2nd Esc discardDraft, not saved, storage byte-identical, reload unchanged; FINDING focused-Esc no warning form stays
+PASS width=320 nail routine title edit Esc-retry-cancel x2 different values focused-Esc warning=[0, 0] blur+Esc warning kept on 2nd Esc discardDraft, not saved, storage byte-identical, reload unchanged; FINDING focused-Esc no warning form stays
+WebKit: NOT_RUN
+Cloud/real device: NOT_RUN
