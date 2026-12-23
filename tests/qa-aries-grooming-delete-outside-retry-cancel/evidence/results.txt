@@ -1,0 +1,10 @@
+PawDays QA item120 grooming delete outside/backdrop retry cancel (toothbrushing)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T17:05+08:00
+record: grooming 刷牙 diary 2026-12-23 note 美容／護理｜刷牙 QA刷牙美容刪除點外二次取消 (diary_entries, fake data, guest)
+entry: diaryEdit sheet two-tap arm (data-action=diaryDelete), backdrop click x2 per round, close/reopen sheet, re-arm and retry x2
+distinct from grooming delete-outside tap-title x2 with re-arm (nail trim), confirm-cancel, Esc-cancel, items111-119 retry: toothbrushing entry, double backdrop click + reopen retry
+PASS width=390 toothbrushing grooming diary 2026-12-23 delete armed, outside/backdrop x2 per round, close/reopen retry round, (sheet_open,armed) per round=[[(True, False), (True, False)], [(True, False), (True, False)]], record kept, storage byte-identical, present after reload; backdrop/outside click disarms the armed delete, sheet stays open (state per click recorded above)
+PASS width=320 toothbrushing grooming diary 2026-12-23 delete armed, outside/backdrop x2 per round, close/reopen retry round, (sheet_open,armed) per round=[[(True, False), (True, False)], [(True, False), (True, False)]], record kept, storage byte-identical, present after reload; backdrop/outside click disarms the armed delete, sheet stays open (state per click recorded above)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
