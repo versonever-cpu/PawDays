@@ -1,0 +1,8 @@
+PawDays QA fund expense delete Esc-retry-cancel (round1 arm+Esc, close sheet, reopen, arm+Esc again; distinct from PR130 deposit Esc x2 same sheet)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T01:08+08:00
+delete entry: two-tap arm inside fundEdit sheet (recordDelete/fund_transactions), no confirm dialog; Esc disarms in place
+PASS width=390 fund expense NT$1,200 delete armed Esc-cancelled, sheet closed/reopened, armed Esc-cancelled again (retry); sheet_open_after_esc=[True,True]; record/balance kept, storage byte-identical, present after reload; balance -NT$1,200
+PASS width=320 fund expense NT$1,200 delete armed Esc-cancelled, sheet closed/reopened, armed Esc-cancelled again (retry); sheet_open_after_esc=[True,True]; record/balance kept, storage byte-identical, present after reload; balance -NT$1,200
+WebKit: NOT_RUN (binary unavailable)
+Cloud save / real device: NOT_RUN (guest localStorage only)
