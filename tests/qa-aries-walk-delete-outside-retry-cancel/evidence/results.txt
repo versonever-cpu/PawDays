@@ -1,0 +1,10 @@
+PawDays QA item122 walk record delete outside/backdrop retry cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T17:15+08:00
+entry: walk list activityEdit sheet two-tap arm data-action=recordDelete (walk_sessions), backdrop click x2 per round, close sheet, reopen edit, re-arm and retry x2
+distinct from walk delete-outside tap-title x2, confirm-cancel, Esc-cancel, items111-121 delete-outside-retry: 32-min walk, double backdrop click + reopen retry
+setup: single walk record minutes=32 note=QA散步刪除點外二次取消 (fake data, guest)
+PASS width=390 walk 32min QA散步刪除點外二次取消 delete armed, backdrop/outside x2 per round, reopened retry round, (sheet_open,armed) per round=[[(True, False), (True, False)], [(True, False), (True, False)]], record kept, storage byte-identical, present after reload; FINDING backdrop click 1 disarms armed delete confirm, sheet stays open; click 2 stays disarmed, sheet still open (both rounds, reopened retry)
+PASS width=320 walk 32min QA散步刪除點外二次取消 delete armed, backdrop/outside x2 per round, reopened retry round, (sheet_open,armed) per round=[[(True, False), (True, False)], [(True, False), (True, False)]], record kept, storage byte-identical, present after reload; FINDING backdrop click 1 disarms armed delete confirm, sheet stays open; click 2 stays disarmed, sheet still open (both rounds, reopened retry)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
