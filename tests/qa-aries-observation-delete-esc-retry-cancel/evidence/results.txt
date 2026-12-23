@@ -1,0 +1,11 @@
+PawDays QA observation delete-confirm Esc retry cancel (appetite)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T01:05+08:00
+entry: edit sheet data-action=observationDelete (撤回這筆紀錄) -> form[data-form=observationDelete] 確認撤回這一筆/取消, Esc, reload same storage, reopen delete Esc again (retry)
+distinct from PR #127 delete Esc x2 same session (finished/乾糧/80g): left/罐頭/60g with reload between rounds
+setup: single appetite observation status=left food_type=罐頭 amount=60g note=QA原始備註食慾刪除Esc二次取消 (fake data, guest)
+finding: Esc closes withdraw confirmation both rounds, record retained, no deletion
+PASS width=390 Esc cancels appetite withdraw-confirm round1, reload, retry round2 Esc again, record kept (deleted_at null), storage byte-identical
+PASS width=320 Esc cancels appetite withdraw-confirm round1, reload, retry round2 Esc again, record kept (deleted_at null), storage byte-identical
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
