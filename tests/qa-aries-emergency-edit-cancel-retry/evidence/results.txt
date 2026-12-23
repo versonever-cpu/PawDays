@@ -1,0 +1,8 @@
+PawDays QA emergency contact edit cancel retry via X close button (two rounds, different new names)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T02:26+08:00
+record: emergency contact QA原始緊急聯絡人編輯關閉取消二次 / 0912-345-678 in petEdit em_contact_name/em_contact_phone (whitelist form); name renamed then X-cancelled (.modal-top [data-action=close], not Esc/backdrop) in two rounds with different new names, change not saved; X again during warning keeps single warning, discardDraft closes; distinct from PR #62 single close-cancel and edit-Esc/outside-retry
+PASS width=390 emergency contact name edit cancel-retry via X close button (two rounds, different new names) outcomes=[(1, 1), (1, 1)] (X -> warning, X again warning stays single, discardDraft), name change not saved, contact kept on card, storage byte-identical, unchanged after reload; FINDING X on dirty whitelisted edit does not silently discard, unsaved warning required both rounds
+PASS width=320 emergency contact name edit cancel-retry via X close button (two rounds, different new names) outcomes=[(1, 1), (1, 1)] (X -> warning, X again warning stays single, discardDraft), name change not saved, contact kept on card, storage byte-identical, unchanged after reload; FINDING X on dirty whitelisted edit does not silently discard, unsaved warning required both rounds
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
