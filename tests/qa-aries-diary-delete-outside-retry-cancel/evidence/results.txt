@@ -1,0 +1,10 @@
+PawDays QA diary delete outside/backdrop retry cancel (calm diary)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T16:19+08:00
+entry: diaryEdit sheet two-tap arm (data-action=diaryDelete), backdrop click x2 per round, close/reopen sheet and retry x2
+distinct from happy tap-title x2, confirm-cancel, Esc x2: calm diary double backdrop click + reopen retry
+setup: single calm diary note=QA原始備註日記刪除點外二次取消 (fake data, guest)
+PASS width=390 calm diary delete armed, outside/backdrop x2 per round, reopened retry round, (sheet_open,armed) per round=[[(True, False), (True, False)], [(True, False), (True, False)]], entry kept, storage byte-identical, present after reload; backdrop/outside click disarms the armed delete (sheet state per click recorded above)
+PASS width=320 calm diary delete armed, outside/backdrop x2 per round, reopened retry round, (sheet_open,armed) per round=[[(True, False), (True, False)], [(True, False), (True, False)]], entry kept, storage byte-identical, present after reload; backdrop/outside click disarms the armed delete (sheet state per click recorded above)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
