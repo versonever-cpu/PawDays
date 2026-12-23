@@ -1,0 +1,9 @@
+PawDays QA wet-food inventory delete Esc-cancel twice
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T11:46+08:00
+distinct from PR102 single-Esc dry food: wet food QA濕糧庫存 14 days / 6 spare packs, arm->Esc->re-arm->Esc
+delete entry: two-tap arm in supply edit sheet (data-action=r21SupDel)
+PASS width=390 wet-food delete armed then Esc-cancelled twice; item/stock kept, storage byte-identical, present after reload
+PASS width=320 wet-food delete armed then Esc-cancelled twice; item/stock kept, storage byte-identical, present after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
