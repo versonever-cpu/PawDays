@@ -1,0 +1,9 @@
+PawDays QA dog pet profile delete outside/backdrop cancel x2
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T13:08+08:00
+entry: guest-only data-action=deletePetStart in petEdit modal -> form[data-form=petDelete] type pet name (cloud: not offered, PD-21-04 note), backdrop click x2
+distinct from PR #106 cancel-button, PR #125 Esc/single-backdrop, PR #139 cat Esc x2: dog species=dog profile, confirm_name filled, outside click x2 recorded as-is
+PASS width=390 outside/backdrop click x2 on dog pet-delete confirm (confirm_name filled) dismissed=[False, False], pet kept, storage byte-identical, present after reload; FINDING backdrop/outside click does NOT dismiss confirmation (pet kept, Esc then closes)
+PASS width=320 outside/backdrop click x2 on dog pet-delete confirm (confirm_name filled) dismissed=[False, False], pet kept, storage byte-identical, present after reload; FINDING backdrop/outside click does NOT dismiss confirmation (pet kept, Esc then closes)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
