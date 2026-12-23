@@ -234,6 +234,8 @@ jobs:
         run: python tests/test_group_walk_obs.py
       - name: Group home strip and account isolation
         run: python tests/test_group_home_identity.py
+      - name: Group timer shows one state and full English copy
+        run: python tests/test_group_timer_copy.py
       - name: Pet documents with real IndexedDB, ZIP v7 and forged-file rejection
         run: python tests/test_pet_documents.py
       - name: Full ZIP carries v29 record archive
@@ -438,6 +440,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_group_walk_obs.py
       - name: Group home strip and account isolation (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_group_home_identity.py
+      - name: Group timer shows one state and full English copy (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_group_timer_copy.py
       - name: Pet documents with real IndexedDB, ZIP v7 and forged-file rejection (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_pet_documents.py
       - name: Full ZIP carries v29 record archive (WebKit)
