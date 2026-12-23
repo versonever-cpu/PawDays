@@ -1,0 +1,10 @@
+PawDays QA food inventory delete Esc-retry-cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T01:23+08:00
+entry: supply edit sheet two-tap arm data-action=r21SupDel -> Esc; close sheet, reopen edit, re-arm -> Esc (retry round)
+distinct from food delete-Esc-cancel same-sheet Esc x2 and food delete-outside-retry backdrop: dry food, close/reopen between Esc rounds
+setup: single dry-food item name=QA原始乾糧刪除Esc二次取消 kind=food days=38 spare=5 (fake data, guest)
+PASS width=390 dry-food QA原始乾糧刪除Esc二次取消 38d spare5 delete armed then Esc, close/reopen, re-armed then Esc, sheet_open_after_esc=[True, True], item kept, storage byte-identical, present after reload; FINDING both Esc disarm in place, sheet stays open (close/reopen between rounds)
+PASS width=320 dry-food QA原始乾糧刪除Esc二次取消 38d spare5 delete armed then Esc, close/reopen, re-armed then Esc, sheet_open_after_esc=[True, True], item kept, storage byte-identical, present after reload; FINDING both Esc disarm in place, sheet stays open (close/reopen between rounds)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
