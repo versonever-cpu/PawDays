@@ -1,0 +1,8 @@
+PawDays QA pet profile edit cancel-button (✕) retry
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T07:26+08:00
+record: pet QA原始寵物編輯關閉取消二次 renamed in form[data-form=petEdit] [name=name] (whitelist), guest fake data; cancel via .modal-top [data-action=close] ✕ (not Esc/backdrop): dirty edit shows 還有未儲存的修改 warning, ✕ again keeps single warning, discardDraft closes, change not saved; reopen original proves unsaved, second round different name same result; distinct from PR #60 single-round edit-cancel, edit-Esc-retry and edit-outside-retry routes
+PASS width=390 pet name edit cancel-button(✕) retry x2 (different unsaved name per round; reopened restored) outcomes(warn_after_close,warn_after_close_again)=[(1, 1), (1, 1)], not saved, original kept, storage byte-identical, reload unchanged; FINDING ✕ does not silently close dirty edit, shows 還有未儲存的修改 warning both rounds, ✕ again keeps single warning, discardDraft required
+PASS width=320 pet name edit cancel-button(✕) retry x2 (different unsaved name per round; reopened restored) outcomes(warn_after_close,warn_after_close_again)=[(1, 1), (1, 1)], not saved, original kept, storage byte-identical, reload unchanged; FINDING ✕ does not silently close dirty edit, shows 還有未儲存的修改 warning both rounds, ✕ again keeps single warning, discardDraft required
+WebKit: NOT_RUN (binary unavailable)
+Cloud save, real device: NOT_RUN (guest localStorage only)
