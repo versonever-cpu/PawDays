@@ -72,11 +72,23 @@ with sync_playwright() as pw:
         src=(ROOT/'app.js').read_text(encoding='utf-8')+'\nwindow.__qa={meta,openModal};';hook=lambda r:r.fulfill(body=src,content_type='text/javascript');p.route('**/app.js',hook);go();tab('fund')
         h=p.evaluate("(()=>{const {meta,openModal}=window.__qa,m=meta.mode;meta.mode='cloud';try{openModal('fundGoal','pet')}finally{meta.mode=m}const i=document.querySelector('.modal form[data-form=goal] [name=goal]');return i?[i.value,i.placeholder,i.required]:'no form'})()");p.unroute('**/app.js',hook)
         ok(h==['','尚未設定',False],'signed-in goal form: empty with 尚未設定 '+str(h));go()
+    # What must hold: the goal button can be brought into view, "＋" never lies over it at any scroll position, and a real click opens
+    # the form. Whether the two ever share a height depends on the screen and the fonts, so that is not a condition.
+    PROBE="""()=>{const s=document.querySelector('#screen'),b=s.querySelector('[data-fund-savings] [data-action=fundGoal]'),fab=document.getElementById('pd-fab');if(!b||!fab||fab.hidden)return ['missing'];
+      const covered=[];let reach=false;for(let y=0,end=s.scrollHeight-s.clientHeight;;y=Math.min(y+10,end)){s.scrollTop=y;document.documentElement.removeAttribute('data-pd-fab-tuck');const r=b.getBoundingClientRect(),f=fab.getBoundingClientRect();
+        if(r.width&&r.right>f.left&&r.left<f.right&&r.bottom>f.top&&r.top<f.bottom)covered.push(y);
+        if(r.width&&[.15,.5,.85].every(i=>[.15,.5,.85].every(j=>b.contains(document.elementFromPoint(r.left+r.width*i,r.top+r.height*j)))))reach=true;if(y>=end)break}
+      return [...(covered.length?['covered at scroll '+covered.slice(0,3)]:[]),...(reach?[]:['cannot be reached']),...(s.scrollWidth>s.clientWidth?['scrolls sideways']:[])]}"""
     def fab():
+        sel='#screen [data-fund-savings] [data-action=fundGoal]'
         for w,h in((320,568),(375,667),(390,844)):
             p.set_viewport_size({'width':w,'height':h});go();tab('fund');p.wait_for_timeout(700)
-            bad=p.evaluate("""()=>{const s=document.querySelector('#screen'),b=s.querySelector('[data-fund-savings] [data-action=fundGoal]'),out=[];let seen=0;for(let y=0;y<=s.scrollHeight-s.clientHeight;y+=10){s.scrollTop=y;document.documentElement.removeAttribute('data-pd-fab-tuck');const r=b.getBoundingClientRect(),f=document.getElementById('pd-fab').getBoundingClientRect();if(r.bottom>f.top&&r.top<f.bottom)seen++;if(r.right>f.left&&r.left<f.right&&r.bottom>f.top&&r.top<f.bottom)out.push(y)}return {out,seen,fab:!document.getElementById('pd-fab').hidden,right:s.scrollWidth-s.clientWidth}}""")
-            ok(bad['fab'] and (bad['seen']>0 or h==844) and not bad['out'] and bad['right']<=0,f'{w}x{h}: 「＋」 never covers the savings goal button {bad["out"][:3]} seen {bad["seen"]}')
+            bad=p.evaluate(PROBE);ok(not bad,f'{w}x{h}: the savings goal button can be reached and "＋" never covers it {bad}')
+            p.locator(sel).click();p.wait_for_timeout(300);ok(p.locator('.modal [name=amount]').count()==1,f'{w}x{h}: a real click on it opens the goal form')
+            # The check itself must notice each kind of breakage.
+            for name,css,want in(('covered by "＋"',sel+'{width:100%!important}#screen{padding-top:500px!important;padding-bottom:700px!important}','covered'),('gone',sel+'{display:none!important}','cannot be reached'),('not clickable',sel+'{pointer-events:none!important}','cannot be reached')):
+                go();tab('fund');p.wait_for_timeout(700);p.evaluate("c=>{const e=document.createElement('style');e.textContent=c.replace('#screen [data-fund','html[data-pd-fab] body #screen [data-fund');document.head.append(e)}",css)
+                bad=p.evaluate(PROBE);ok(any(want in x for x in bad),f'{w}x{h}: counterexample, button {name}, is reported {bad}')
         p.set_viewport_size({'width':390,'height':844});go()
     def goal():
         go();tab('fund');p.locator('#screen [data-action=fundGoal]').click();p.locator('.modal [name=amount]').fill('20000');p.locator('.modal form').evaluate('f=>f.requestSubmit()');p.wait_for_timeout(500)
