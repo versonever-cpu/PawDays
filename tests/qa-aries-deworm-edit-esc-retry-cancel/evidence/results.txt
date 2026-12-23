@@ -1,0 +1,8 @@
+PawDays QA deworm edit Esc retry cancel x2 (kind=deworm)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T00:36+08:00
+edit entry form[data-form=routine] kind=deworm whitelist; title changed, focused Esc, blur+Esc, Esc again, discardDraft, reopen original, different title, Esc sequence again; never saved
+PASS width=390 deworming routine QA驅蟲例行編輯Esc二次取消 due 2027-01-22 title edit Esc-cancel, reopen, retry Esc-cancel outcomes=[(False, 0, 1, 1), (False, 0, 1, 1)], not saved, original kept, storage byte-identical, unchanged after reload; FINDING focused-Esc warning=0 (no warning/close/save), blur+Esc shows unsaved warning, Esc retains warning, discardDraft closes
+PASS width=320 deworming routine QA驅蟲例行編輯Esc二次取消 due 2027-01-22 title edit Esc-cancel, reopen, retry Esc-cancel outcomes=[(False, 0, 1, 1), (False, 0, 1, 1)], not saved, original kept, storage byte-identical, unchanged after reload; FINDING focused-Esc warning=0 (no warning/close/save), blur+Esc shows unsaved warning, Esc retains warning, discardDraft closes
+WebKit: NOT_RUN (binary unavailable)
+Cloud save, real device: NOT_RUN (guest localStorage only)
