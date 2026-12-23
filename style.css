@@ -675,3 +675,5 @@ fieldset{min-width:0;max-width:100%}
 :root :is(.dose-check,.routine-check,.task-state).done::before{content:"";display:inline-block;width:.42em;height:.78em;margin:0 .5em .14em 0;border:solid currentColor;border-width:0 .16em .16em 0;transform:rotate(45deg);vertical-align:middle}
 .empty.empty-first{display:block}.empty-first .button{display:block;margin:14px auto 0}
 [data-fund-entry-actions]{margin-bottom:12px!important}
+/* the floating 「＋」 can rest beside this button on small phones: keep it clear, as the home card does */
+html[data-pd-fab] #screen [data-fund-savings] [data-action=fundGoal]{width:calc(100% - 68px)!important}

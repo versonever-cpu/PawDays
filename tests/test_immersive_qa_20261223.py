@@ -48,6 +48,36 @@ with sync_playwright() as pw:
         p.locator('#screen [data-action=fundExpense]').first.click();a=p.locator('.modal [name=amount]');a.fill('99999999999');a.dispatch_event('change');p.locator('.modal form').evaluate('f=>f.requestSubmit()');p.wait_for_timeout(300)
         m=' '.join(p.locator('.modal [role=alert]:visible, .modal .pd-ferr:visible').all_inner_texts());ok('至少' not in m and '999,999,999' in m,'huge expense says the most it can be: '+m[:60])
         ok(not state().get('fund_transactions'),'huge expense is not saved')
+    def goal_form():
+        # C3 (2026-12-23): a goal nobody set is an empty box that says so; saving it empty means no goal (0), never an error
+        send=lambda:(p.locator('.modal form').evaluate('f=>f.requestSubmit()'),p.wait_for_timeout(500))
+        def shut():
+            for _ in range(3):
+                if not p.locator('.modal').count():return
+                q=p.locator('.modal [data-draft-warning] button',has_text='放棄');(q if q.count() else p.locator('.modal .modal-top button')).first.click();p.wait_for_timeout(200)
+        def box(sel='[data-action=fundGoal]'):tab('fund');p.locator('#screen '+sel).first.click();p.wait_for_timeout(200);return p.locator('.modal [name=amount], .modal [name=goal]').first
+        go();a=box();ok(a.input_value()=='' and a.get_attribute('placeholder')=='尚未設定','goal form: empty with 尚未設定')
+        send();ok(p.locator('.modal [role=alert]:visible, .modal .pd-ferr:visible').count()==0,'goal form: saving it empty is not an error');shut();go();tab('fund')
+        ok(state()['pets'][0]['fund_target_minor']==0 and '尚未設定' in p.locator('[data-fund-savings]').inner_text(),'goal form: saved empty is still no goal after a reload')
+        a=box();a.fill('2500');send();shut();go();a=box();ok(a.input_value()=='2500','goal form: a goal the owner set is filled in');a.fill('');send();shut();go();tab('fund');ok('尚未設定' in p.locator('[data-fund-savings]').inner_text(),'goal form: clearing it removes the goal')
+        p.evaluate("localStorage.setItem('pawdays-locale:'+JSON.stringify(['guest',null]),'en')");go();ok(box().get_attribute('placeholder')=='Not set','goal form: Not set in English');shut();p.evaluate("localStorage.setItem('pawdays-locale:'+JSON.stringify(['guest',null]),'zh-TW')");go()
+        tab('fund');p.locator('[data-fund-savings] button').filter(has_text='合併儲蓄').click();p.wait_for_timeout(300);a=box();ok(p.locator('form[data-form=fundPoolGoal]').count()==1 and a.input_value()=='' and a.get_attribute('placeholder')=='尚未設定','combined goal form: empty with 尚未設定')
+        send();ok(p.locator('form[data-form=fundPoolGoal]').count()==0,'combined goal form: saving it empty works');shut();tab('fund');p.locator('[data-fund-savings] button').filter(has_text='分開儲蓄').click();p.wait_for_timeout(300)
+        # an older pet still has NT$10,000 that was never confirmed in a currency: say so, and never wipe it with an empty save
+        keep=p.evaluate("localStorage['pawdays-v2-guest']");p.evaluate("(()=>{const k='pawdays-v2-guest',d=JSON.parse(localStorage[k]),x=d.state.pets[0];x.fund_target_minor=1000000;x.profile_details={};localStorage[k]=JSON.stringify(d)})()");go();a=box()
+        ok(a.input_value()=='' and '10,000' in (a.get_attribute('placeholder') or ''),'older goal: the form shows the amount it has now');send();shut();go();tab('fund');ok('10,000' in p.locator('[data-fund-savings]').inner_text(),'older goal: an empty save does not wipe it')
+        p.evaluate("v=>{localStorage['pawdays-v2-guest']=v}",keep);go()
+    def cloud_goal():
+        # the signed-in form is its own template; open it with the ledger form switched off and read the box only
+        src=(ROOT/'app.js').read_text(encoding='utf-8')+'\nwindow.__qa={meta,openModal};';hook=lambda r:r.fulfill(body=src,content_type='text/javascript');p.route('**/app.js',hook);go();tab('fund')
+        h=p.evaluate("(()=>{const {meta,openModal}=window.__qa,m=meta.mode;meta.mode='cloud';try{openModal('fundGoal','pet')}finally{meta.mode=m}const i=document.querySelector('.modal form[data-form=goal] [name=goal]');return i?[i.value,i.placeholder,i.required]:'no form'})()");p.unroute('**/app.js',hook)
+        ok(h==['','尚未設定',False],'signed-in goal form: empty with 尚未設定 '+str(h));go()
+    def fab():
+        for w,h in((320,568),(375,667),(390,844)):
+            p.set_viewport_size({'width':w,'height':h});go();tab('fund');p.wait_for_timeout(700)
+            bad=p.evaluate("""()=>{const s=document.querySelector('#screen'),b=s.querySelector('[data-fund-savings] [data-action=fundGoal]'),out=[];let seen=0;for(let y=0;y<=s.scrollHeight-s.clientHeight;y+=10){s.scrollTop=y;document.documentElement.removeAttribute('data-pd-fab-tuck');const r=b.getBoundingClientRect(),f=document.getElementById('pd-fab').getBoundingClientRect();if(r.bottom>f.top&&r.top<f.bottom)seen++;if(r.right>f.left&&r.left<f.right&&r.bottom>f.top&&r.top<f.bottom)out.push(y)}return {out,seen,fab:!document.getElementById('pd-fab').hidden,right:s.scrollWidth-s.clientWidth}}""")
+            ok(bad['fab'] and (bad['seen']>0 or h==844) and not bad['out'] and bad['right']<=0,f'{w}x{h}: 「＋」 never covers the savings goal button {bad["out"][:3]} seen {bad["seen"]}')
+        p.set_viewport_size({'width':390,'height':844});go()
     def goal():
         go();tab('fund');p.locator('#screen [data-action=fundGoal]').click();p.locator('.modal [name=amount]').fill('20000');p.locator('.modal form').evaluate('f=>f.requestSubmit()');p.wait_for_timeout(500)
         s=p.locator('#screen').inner_text();ok('20,000' in s and '0%' in s and '調整儲蓄目標' in s and '尚未設定' not in s,'a goal the owner sets shows on the fund page');go();tab('fund');ok('20,000' in p.locator('#screen').inner_text(),'and is still there after a reload')
@@ -82,6 +112,6 @@ with sync_playwright() as pw:
         q.evaluate("window._open({url:'https://example.com/quick/weight'})");q.wait_for_timeout(200);ok(q.locator('.modal').count()==0,'native shell: other addresses are ignored')
         q.evaluate("window._open({url:'pawdays://quick/expense'})");q.wait_for_timeout(400);ok(q.locator('.modal form[data-form=fund]').count()==1,'native widget button opens expense in a running app')
         q.evaluate("window.name='cold'");q.goto(BASE+'index.html');q.wait_for_selector('.tabbar button');q.wait_for_timeout(600);ok(q.locator('.modal form[data-form=quickWeight]').count()==1,'native widget button opens weight on a cold start');c.close()
-    for n,f in [('empty',empty),('add',add),('fund',fund),('goal',goal),('care',care),('agenda',agenda),('icons',icons),('quick',quick),('native',native)]:check(n,f)
+    for n,f in [('empty',empty),('add',add),('fund',fund),('goal_form',goal_form),('cloud_goal',cloud_goal),('fab',fab),('goal',goal),('care',care),('agenda',agenda),('icons',icons),('quick',quick),('native',native)]:check(n,f)
     ok(not errs,'no page errors '+str(errs[:2]));b.close()
 print('Immersive QA 2026-12-23:',f'FAIL {len(fails)}' if fails else 'PASS');sys.exit(1 if fails else 0)
