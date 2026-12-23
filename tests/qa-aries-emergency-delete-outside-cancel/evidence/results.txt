@@ -1,0 +1,9 @@
+PawDays QA item75 emergency contact delete outside-click cancel x2 (non-starred)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T12:59+08:00
+distinct from PR104 back-to-list, PR123 starred elsewhere+Esc, PR137 non-starred Esc x2: starred first + non-starred second contact, second contact delete confirmation [data-r17-confirm]+r17ContactDelNow force-asserted, click outside (sheet title) twice, Esc cleanup
+PASS width=390 non-starred contact kept; outside_dismissed=[False, False]; storage byte-identical; present after reload
+PASS width=320 non-starred contact kept; outside_dismissed=[False, False]; storage byte-identical; present after reload
+finding recorded as-is: outside_dismissed per width above (False = outside click does NOT cancel the inline delete confirmation, confirmation stays, contact kept; Esc dismisses)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
