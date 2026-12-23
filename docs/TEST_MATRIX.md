@@ -87,6 +87,7 @@
 | test_group_backup.py | 瀏覽器 | ✅ | ✅ | — |
 | test_group_home_identity.py | 瀏覽器 | ✅ | ✅ | — |
 | test_group_walk_obs.py | 瀏覽器 | ✅ | ✅ | — |
+| test_group_timer_copy.py | 瀏覽器 | ✅ | ✅ | — |
 | test_grouped_observations.py | 瀏覽器 | ✅ | ✅ | — |
 | test_guest_erase_all.py | 瀏覽器 | ✅ | ✅ | — |
 | test_guest_pet_delete.py | 瀏覽器 | ✅ | ✅ | — |
