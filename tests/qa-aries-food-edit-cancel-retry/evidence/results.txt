@@ -1,0 +1,8 @@
+PawDays QA food edit cancel retry (X button, kind=food, two different unsaved names)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T02:26+08:00
+edit entry: supplyEdit -> form[data-form=supply] (NOT in sheetHasUnsavedChanges whitelist, known since PR #67); FINDING X (.modal-top [data-action=close]) closes dirty edit sheet with NO discard warning both rounds, name changes not saved; distinct from food edit Esc-retry and edit-outside-retry
+PASS width=390 food QA原始乾糧編輯關閉取消二次 edit X-cancel-retry two different unsaved names outcomes(form,warning)=[(0, 0), (0, 0)], changes not saved, original kept, storage byte-identical, unchanged after reload; FINDING form[data-form=supply] not whitelisted, X closes dirty sheet with NO discard warning
+PASS width=320 food QA原始乾糧編輯關閉取消二次 edit X-cancel-retry two different unsaved names outcomes(form,warning)=[(0, 0), (0, 0)], changes not saved, original kept, storage byte-identical, unchanged after reload; FINDING form[data-form=supply] not whitelisted, X closes dirty sheet with NO discard warning
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
