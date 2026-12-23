@@ -1,0 +1,9 @@
+PawDays QA item47 emergency contact delete-confirm cancel (Esc / elsewhere)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T10:51+08:00
+distinct from PR104 back-to-list cancel: delete confirmation [data-r17-confirm]+r17ContactDelNow force-asserted, then click elsewhere in sheet, then Esc
+PASS width=390 emergency contact kept; elsewhere_cancels=False esc_cancels=True; storage byte-identical; present after reload
+PASS width=320 emergency contact kept; elsewhere_cancels=False esc_cancels=True; storage byte-identical; present after reload
+finding: clicking elsewhere in the sheet does NOT cancel the inline delete confirmation (elsewhere_cancels=False, confirmation stays, contact kept); Esc dismisses it (esc_cancels=True)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
