@@ -1,0 +1,8 @@
+PawDays QA deworm edit outside/backdrop cancel x2 (item 103, deworming kind=deworm)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T15:25+08:00
+edit entry: form[data-form=routine] (in sheetHasUnsavedChanges whitelist); distinct from PR #163 deworm routine edit Esc-cancel, PR #171-#178 edit backdrop x2 series, PR #68 deworm edit close-cancel and PR #146 deworm delete outside-cancel: deworming routine, title changed then backdrop clicked twice per round, two rounds, outcomes recorded honestly in PASS lines; changed title never saved
+PASS width=390 deworming routine QA驅蟲例行編輯點外取消 title edit outside/backdrop click x2 x2rounds outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], title change not saved, original title kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+PASS width=320 deworming routine QA驅蟲例行編輯點外取消 title edit outside/backdrop click x2 x2rounds outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], title change not saved, original title kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
