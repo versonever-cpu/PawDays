@@ -1,0 +1,10 @@
+PawDays QA item71 routine delete tap-outside cancel x2 (tooth-brushing, kind=dental)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed 2026-12-23T12:40+08:00
+record: care_routines kind=dental title=QA刷牙例行點外取消不刪除 next_due_on=2026-12-24
+confirm entry: two-tap arm inside routine edit sheet (data-action=routineDelete); armed state force-asserted and screenshotted; tap-outside = modal title, twice (arm->outside->re-arm->outside)
+distinct: PR100 dental single Esc; PR119 dental 5s auto-cancel + one tap-elsewhere; PR133 nail Esc x2
+PASS width=390 tooth-brushing routine QA刷牙例行點外取消不刪除 2026-12-24 delete armed, cancelled by tap-outside x2; record kept, storage byte-identical, present after reload
+PASS width=320 tooth-brushing routine QA刷牙例行點外取消不刪除 2026-12-24 delete armed, cancelled by tap-outside x2; record kept, storage byte-identical, present after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete / real device: NOT_RUN (guest localStorage only)
