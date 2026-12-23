@@ -114,11 +114,13 @@ with tempfile.TemporaryDirectory() as td:
                 if count is not None: f('r25Log','count').fill(count)
                 if who is not None: f('r25Log','who').fill(who)
                 submit('r25Log')
+            def leave():  # typed input asks first (E3b), then discarding goes on to the sheet
+                act('r25Sheet');ok('還有未儲存的修改' in M.locator('[data-draft-warning]').inner_text(),'leaving a filled-in form asks first');act('discardDraft')
             act('r25Add','place');ok(f('r25Log','count').count()==0 and order_ok()==[],'place form has no count; back left, save right');submit('r25Log');toast('請填寫地點');act('r25Sheet')
-            log('place',60,'假資料公園');toast('不能早於走失時間');act('r25Sheet')
+            log('place',60,'假資料公園');toast('不能早於走失時間');leave()
             log('place',48,'假資料河濱公園');toast('已記下')
             log('place',30,'假資料河濱公園',note='第二次');toast('已記下')
-            log('poster',40,'假資料便利商店',count='0');toast('1～999');act('r25Sheet')
+            log('poster',40,'假資料便利商店',count='0');toast('1～999');leave()
             log('poster',40,'假資料便利商店',count='12');toast('已記下')
             log('call',20,'假資料動物醫院',note='留了電話');toast('已記下')
             log('post',10,'假資料在地社團');toast('已記下')
@@ -146,7 +148,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('#screen [data-r25-home-banner]').click();page.wait_for_selector('.modal [data-r25-sheet]');ok(M.locator('[data-r25-open]').count()==1,'banner opens the log')
             # case edit: lost time later than an entry is refused
             act('r25CaseEdit');at=ago(5);f('r25Case','day').fill(at[:10]);f('r25Case','time').fill(at[11:]);submit('r25Case');toast('更早的紀錄')
-            act('r25Sheet')
+            leave()
             # F07 found + F10 checklist + F11 past cases
             act('r25Found');at2=ago(60);f('r25Found','day').fill(at2[:10]);f('r25Found','time').fill(at2[11:]);submit('r25Found');toast('不能早於走失時間')
             ft=ago(1);f('r25Found','day').fill(ft[:10]);f('r25Found','time').fill(ft[11:]);f('r25Found','place').fill('假資料鄰居家門口');submit('r25Found');toast('太好了')
