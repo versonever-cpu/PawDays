@@ -1,0 +1,8 @@
+PawDays QA item36 walk timer delete-cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T09:58+08:00, clock advanced 65s then pause
+delete entry: walk timer 取消本次計時 (walkReset) -> modal 要取消這次計時嗎？ (confirmWalkReset); cancel path 保留計時 ([data-keep-walk])
+PASS width=390 walk timer paused 65s -> walkReset confirm modal -> keep timer: seconds/draft kept, storage byte-identical, reload unfinished banner 00:01:05 paused, no walk_session
+PASS width=320 walk timer paused 65s -> walkReset confirm modal -> keep timer: seconds/draft kept, storage byte-identical, reload unfinished banner 00:01:05 paused, no walk_session
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
