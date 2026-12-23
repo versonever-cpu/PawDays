@@ -1,0 +1,8 @@
+PawDays QA medication edit outside/backdrop retry cancel (item 129)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T17:55+08:00
+edit entry: form[data-form=medicationEdit] (whitelist), instructions; distinct from item99/PR#175 medication edit outside x2: edit->backdrop x2->close sheet->reopen edit->change again->backdrop x2 retry, outcomes honestly in PASS lines; changed notes never saved
+PASS width=390 active course QA療程藥點外二次取消 instructions edit backdrop x2, close+reopen, edit again backdrop x2 (retry) outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], note change not saved, course active/original note kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+PASS width=320 active course QA療程藥點外二次取消 instructions edit backdrop x2, close+reopen, edit again backdrop x2 (retry) outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], note change not saved, course active/original note kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
