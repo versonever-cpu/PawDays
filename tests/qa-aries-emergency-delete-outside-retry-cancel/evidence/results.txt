@@ -1,0 +1,10 @@
+PawDays QA item121 emergency contact delete outside/backdrop retry cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T17:08+08:00
+entry: non-starred second contact inline delete confirmation [data-r17-confirm]+r17ContactDelNow force-asserted, backdrop/outside click x2 per round, close sheet, reopen contacts+confirmation, retry x2
+distinct from item75 sheet-title click x2, emergency confirm-cancel/Esc-cancel, items111-120 delete-outside-retry: true backdrop double click + close/reopen retry
+setup: starred QA第一緊急聯絡人 0912-111-111 + non-starred QA非星號點外二次取消 0912-333-333 (fake data, guest)
+PASS width=390 non-starred contact QA非星號點外二次取消 inline delete confirm, backdrop/outside x2 per round, close+reopen retry round, (confirm_open,sheet_open) per round=[[(True, True), (True, True)], [(True, True), (True, True)]], both contacts kept, storage byte-identical, present after reload; FINDING backdrop/outside click does NOT cancel the inline delete confirmation in either click of either round (confirm stays open, sheet stays open, contact kept); Esc/close required
+PASS width=320 non-starred contact QA非星號點外二次取消 inline delete confirm, backdrop/outside x2 per round, close+reopen retry round, (confirm_open,sheet_open) per round=[[(True, True), (True, True)], [(True, True), (True, True)]], both contacts kept, storage byte-identical, present after reload; FINDING backdrop/outside click does NOT cancel the inline delete confirmation in either click of either round (confirm stays open, sheet stays open, contact kept); Esc/close required
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
