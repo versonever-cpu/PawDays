@@ -1,0 +1,8 @@
+PawDays QA allergy delete-cancel
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T09:36+08:00
+finding: NO allergy-specific delete entry on baseline; allergies is free-text name=allergies in shared petEdit form, no recordDelete, sole delete action in modal is deletePetStart (whole-pet, guest-only); closest removal path is clearing the field and saving (no delete confirmation)
+PASS width=390 no allergy-specific delete entry (petEdit free-text only; sole delete action deletePetStart=whole pet); clear-field then discard-cancel: allergies retained, storage byte-identical, reload unchanged
+PASS width=320 no allergy-specific delete entry (petEdit free-text only; sole delete action deletePetStart=whole pet); clear-field then discard-cancel: allergies retained, storage byte-identical, reload unchanged
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save/delete, real device: NOT_RUN (guest localStorage only)
