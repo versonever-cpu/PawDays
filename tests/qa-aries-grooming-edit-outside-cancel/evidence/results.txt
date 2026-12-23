@@ -1,0 +1,8 @@
+PawDays QA grooming edit outside/backdrop cancel x2 (item 105)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T15:35+08:00
+record: grooming 洗澡 diary note 美容／護理｜洗澡 QA原始備註美容編輯點外取消 (diary_entries); edit entry form[data-form=diaryEdit] (in sheetHasUnsavedChanges whitelist); distinct from PR #165 grooming edit Esc-cancel, PR #171-#180 edit backdrop x2 series, PR #70 grooming edit close-cancel and PR #150 grooming delete outside-cancel: note changed then backdrop clicked twice per round, two rounds, outcomes recorded honestly in PASS lines; changed note never saved
+PASS width=390 bath grooming diary edit note change outside/backdrop click x2 x2rounds outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], note change not saved, entry kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+PASS width=320 bath grooming diary edit note change outside/backdrop click x2 x2rounds outcomes(closed,warning)=[[(False, 0), (False, 0)], [(False, 0), (False, 0)]], note change not saved, entry kept, storage byte-identical, unchanged after reload; FINDING backdrop/outside click does NOT close dirty edit sheet and shows NO discard warning (form stays, nothing saved; blur+Esc warning then discardDraft needed to leave)
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
