@@ -1,0 +1,9 @@
+PawDays QA custom-tracker delete Esc cancel (sleep tracker)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T11:42+08:00
+path: QA睡眠追蹤 7.5小時 record withdraw confirm form[data-form=customState], Esc cancel twice
+distinct from PR #101 close-X and PR #120 Esc/backdrop two confirmations
+PASS width=390 sleep tracker withdraw Esc-cancel x2, record kept, storage byte-identical, present after reload
+PASS width=320 sleep tracker withdraw Esc-cancel x2, record kept, storage byte-identical, present after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest local only; custom trackers local IndexedDB)
