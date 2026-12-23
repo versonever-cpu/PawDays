@@ -1,0 +1,8 @@
+PawDays QA walk edit Esc cancel x2 (item 91)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T14:23+08:00
+record: manual walk 35 min, note QA原始備註散步編輯Esc取消 (walk_sessions); edit entry walk list 編輯 (activityEdit) -> form[data-form=activityEdit]; FINDING activityEdit not in sheetHasUnsavedChanges whitelist (activityManual is), Esc while note field focused closes edit sheet directly, completely no discard warning (no 還有未儲存的修改 / 繼續編輯 / 放棄修改), same class as item 88 supply; distinct from PR #105/#124/#138/#152 walk delete variants: note edited then Esc-cancelled twice, change not saved
+PASS width=390 walk (35min) note edit Esc-cancel x2 (focused-Esc form/warning=(0,0)), note change not saved, record kept, storage byte-identical, unchanged after reload; FINDING activityEdit not in sheetHasUnsavedChanges whitelist, Esc closes edit sheet directly with no discard warning, change not saved
+PASS width=320 walk (35min) note edit Esc-cancel x2 (focused-Esc form/warning=(0,0)), note change not saved, record kept, storage byte-identical, unchanged after reload; FINDING activityEdit not in sheetHasUnsavedChanges whitelist, Esc closes edit sheet directly with no discard warning, change not saved
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save, real device: NOT_RUN (guest localStorage only)
