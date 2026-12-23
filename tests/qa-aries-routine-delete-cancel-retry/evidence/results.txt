@@ -1,0 +1,7 @@
+PawDays QA routine delete-cancel-retry
+baseline 14da2fd6f727c0d43f18afae537049c3e4371e3e
+app.js SHA-256 922b9bbe7287dc8dd92356cbd6d1c092707021f15c43f2c32291959bd1fe3ad1
+Chromium 390/320 guest fake data
+PASS width=390 routine delete armed then ✕-cancelled twice outcomes=[(False, 0), (False, 0)]; record kept storage identical reload ok
+PASS width=320 routine delete armed then ✕-cancelled twice outcomes=[(False, 0), (False, 0)]; record kept storage identical reload ok
+WebKit/cloud/real: NOT_RUN
