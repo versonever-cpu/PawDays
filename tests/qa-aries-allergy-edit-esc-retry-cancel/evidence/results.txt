@@ -1,0 +1,8 @@
+PawDays QA allergy edit Esc cancel close/reopen retry
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T01:00+08:00
+record: allergy QA原始過敏雞肉編輯Esc二次取消 in form[data-form=petEdit] [name=allergies] (whitelist); distinct from PR #170 same-value Esc x2 and PR #222 outside-retry: two rounds different text, focused-Esc, blur+Esc warning, Esc again, discardDraft, reopen restored proving unsaved; never saved
+PASS width=390 allergy edit Esc-cancel retry x2 (different unsaved text per round; reopened restored) outcomes(closed_focusedEsc,warn_focused,warn_blurEsc,warn_escAgain)=[(False, 0, 1, 1), (False, 0, 1, 1)], not saved, original kept, storage byte-identical, reload unchanged; FINDING focused-Esc warning=0 (no warning/close/save), blur+Esc shows 還有未儲存的修改, Esc again keeps warning, discardDraft closes
+PASS width=320 allergy edit Esc-cancel retry x2 (different unsaved text per round; reopened restored) outcomes(closed_focusedEsc,warn_focused,warn_blurEsc,warn_escAgain)=[(False, 0, 1, 1), (False, 0, 1, 1)], not saved, original kept, storage byte-identical, reload unchanged; FINDING focused-Esc warning=0 (no warning/close/save), blur+Esc shows 還有未儲存的修改, Esc again keeps warning, discardDraft closes
+WebKit: NOT_RUN (binary unavailable)
+Cloud save, real device: NOT_RUN (guest localStorage only)
