@@ -1,0 +1,8 @@
+PawDays QA fund expense delete-cancel-retry (round1 arm+X close, reopen disarmed, arm+X close again; X=.modal-top [data-action=close], not Esc/backdrop)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T07:40+08:00
+delete entry: two-tap arm inside fundEdit sheet (recordDelete/fund_transactions), no confirm dialog; finding: X while armed closes sheet directly, no unsaved/discard warning, delete not executed, both rounds
+PASS width=390 fund expense NT$1,200 delete armed, X-close cancelled, reopened disarmed, armed, X-close cancelled again (retry); outcomes(sheet_open,warning)=[(False, 0), (False, 0)]; record/balance kept, storage byte-identical, present after reload; balance -NT$1,200
+PASS width=320 fund expense NT$1,200 delete armed, X-close cancelled, reopened disarmed, armed, X-close cancelled again (retry); outcomes(sheet_open,warning)=[(False, 0), (False, 0)]; record/balance kept, storage byte-identical, present after reload; balance -NT$1,200
+WebKit: NOT_RUN (binary unavailable)
+Cloud save / real device: NOT_RUN (guest localStorage only)
