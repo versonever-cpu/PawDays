@@ -1,9 +1,0 @@
-PawDays QA observation batch delete-cancel
-baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
-browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T09:44+08:00
-finding: NO batch-delete entry exists for observations (batch form only creates: observationBatchSave/Repeat; no batchDelete action in app.js, force-asserted on batch form create/reopen and health screen). Deletion is per-record withdraw only (edit sheet data-action=observationDelete -> form[data-form=observationDelete] 確認撤回這一筆/取消); cancel via 取消 button
-setup: diet batch form created water usual 180 mL + dry finished 50 g (2 records)
-PASS width=390 no batch-delete entry; withdraw-confirm cancelled; both batch records kept, storage byte-identical, present after reload
-PASS width=320 no batch-delete entry; withdraw-confirm cancelled; both batch records kept, storage byte-identical, present after reload
-WebKit: NOT_RUN (binary unavailable in this environment)
-Cloud save/delete, real device: NOT_RUN (guest localStorage only)
