@@ -1,0 +1,8 @@
+PawDays QA deworm delete cancel retry (X close, kind=deworm, due 2027-01-22)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-24T07:45+08:00
+confirm entry: two-tap routineDelete in routine edit form; round1 arm+X (.modal-top [data-action=close]), reopen, round2 arm+X; armed force-asserted+screenshotted; distinct from Esc/backdrop routes
+PASS width=390 deworming routine delete armed X-close-cancelled x2 rounds (reopen between), outcomes(sheet_open,warning)=[(False, 0), (False, 0)]; record kept, storage byte-identical, present after reload
+PASS width=320 deworming routine delete armed X-close-cancelled x2 rounds (reopen between), outcomes(sheet_open,warning)=[(False, 0), (False, 0)]; record kept, storage byte-identical, present after reload
+WebKit: NOT_RUN (binary unavailable)
+Cloud/real device: NOT_RUN (guest localStorage only)
