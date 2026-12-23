@@ -1,0 +1,8 @@
+PawDays QA item61 emergency contact delete Esc cancel (second contact, twice)
+baseline develop 14da2fd6f727c0d43f18afae537049c3e4371e3e
+browser Chromium (sandboxed), widths 390/320, Asia/Taipei, fixed clock 2026-12-23T11:55+08:00
+distinct from PR104 back-to-list and PR123 elsewhere+Esc starred contact: starred first + non-starred second contact, second contact delete confirmation [data-r17-confirm]+r17ContactDelNow force-asserted, Esc, reopen, Esc again
+PASS width=390 second contact kept after Esc x2; storage byte-identical; both contacts present after reload
+PASS width=320 second contact kept after Esc x2; storage byte-identical; both contacts present after reload
+WebKit: NOT_RUN (binary unavailable in this environment)
+Cloud save / real device: NOT_RUN (guest localStorage only)
