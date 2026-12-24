@@ -21,7 +21,7 @@ const results=[],check=async(name,fn)=>{try{await fn();results.push([true,name])
 const pages=[];
 const signIn=async(p,uid,url=lab.url)=>{await p.eval(id=>localStorage.setItem('lab-session',JSON.stringify({id,email:'fake@example.invalid'})),uid);await p.reload();await ready(p)};
 const ready=p=>p.until(()=>meta.mode==='cloud'&&meta.cloudStatus==='ready'&&!meta.busy,'cloud ready');
-const device=async uid=>{const p=await browser.open(width,lab.url);pages.push(p);await p.goto(lab.url);if(uid)await signIn(p,uid);return p};
+const device=async uid=>{const p=await browser.open(width,lab.url),reload=p.reload;p.reload=async()=>{await lab.idle();return reload()};pages.push(p);await p.goto(lab.url);if(uid)await signIn(p,uid);return p};
 const act=(p,...a)=>p.eval((...x)=>{handleAction(...x)},...a),shut=p=>p.eval(()=>{if(document.querySelector('.modal'))close()});
 const pets=p=>p.eval(()=>meta.state.pets.map(x=>x.name).sort()),shot=async(p,n)=>{if(shots)await p.shot(`${shots}/${engine}-${width}-${n}.png`)};
 const refresh=async p=>{await p.reload();await ready(p)};
@@ -57,6 +57,8 @@ try{
  await check('member leaves from the family sheet; both sides agree after reopening',async()=>{await act(b,'family',P1);await b.see('.modal [data-action=familyLeave]');await fits(b);await shot(b,'7-leave');await b.click('.modal [data-action=familyLeave]');await b.click('.modal [data-action=familyLeave]');await b.until(id=>!meta.state.pets.some(x=>x.id===id),'left',P1);await refresh(b);await refresh(a);assert.deepEqual(await pets(b),['乙自己的狗']);assert.equal(await a.eval(()=>meta.sharing.rows.length),0)});
  await check('leaving after the owner already removed you ends cleanly',async()=>{await rejoin(a,b);await shut(b);await act(b,'family',P1);await b.see('.modal [data-action=familyLeave]');await db.query('delete from public.pet_members where member_id=$1',[B]);await b.click('.modal [data-action=familyLeave]');await b.click('.modal [data-action=familyLeave]');await b.until(id=>!meta.state.pets.some(x=>x.id===id),'pet gone',P1)});
  await check('a cancelled invite link no longer works',async()=>{await refresh(a);link=await invite(a);await act(a,'family',P1);await a.see('[data-invite-row] button');await a.click('[data-invite-row] button');if(await a.eval(()=>!!document.querySelector('[data-invite-row] button')))await a.click('[data-invite-row] button');await a.until(()=>!document.querySelector('[data-invite-row]'),'invite cancelled');await shut(c);await c.eval(k=>{sessionStorage.setItem('pawdays-join',k)},link.split('#join=')[1]);await refresh(c);await join(c,'路人');await c.see('.form-error');assert.deepEqual(await pets(c),[])});
- await check('no page errors and no request left this machine',async()=>{for(const p of pages){assert.deepEqual(await p.pageErrors(),[]);assert.deepEqual(p.blocked,[])}});
+ await check('no page errors',async()=>{for(const p of pages)assert.deepEqual(await p.pageErrors(),[])});
+ await check('no request left this machine',async()=>{for(const p of pages)assert.deepEqual(p.blocked,[])});
 }finally{for(const p of pages)await p.close().catch(()=>{});await browser.close();lab.close()}
+if(lab.cut)console.log('note: '+lab.cut+' app request(s) were cut off by the page');
 const bad=results.filter(r=>!r[0]).length;console.log(`${browser.name} ${width}px: ${results.length-bad}/${results.length} passed`);process.exit(bad||!results.length?1:0);
