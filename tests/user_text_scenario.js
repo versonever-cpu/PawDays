@@ -18,7 +18,7 @@
  const [walk,evil]=['散步',EVIL].map(n=>st().pets.find(p=>p.name===n));
  meta.currentPet=walk.id;render();await settle();
  await submit(()=>openModal('addMedication'),{name:'取消'},()=>st().medications.length);
- await submit(()=>handleAction('addRoutine'),{title:'體重'},()=>st().care_routines.length);
+ await submit(async()=>{await handleAction('addRoutine');await settle();$('.modal [data-action=routinePreset][data-id=custom]')?.click()},{title:'體重'},()=>st().care_routines.length);
  await submit(()=>openModal('addDiary'),{note:'備註'},()=>st().diary_entries.length);
  savePetGroups({groups:[{id:crypto.randomUUID(),name:'用藥',members:[walk.id,evil.id]}],batches:[]});
  const before=JSON.stringify(st());
