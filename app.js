@@ -273,12 +273,19 @@ function isEnglishUI(){try{return currentLocale()==='en'}catch{return false}}
 function defaultNote(zh){if(!isEnglishUI())return zh;const d=DEFAULT_NOTES.find(([z])=>z===zh);return d?d[1]:zh}
 function dataLabel(v){const s=String(v??'');if(!s||!isEnglishUI()||typeof PawDaysEnglishNative!=='object')return s;const known=(typeof FUND_CATS!=='undefined'&&FUND_CATS.some(([c])=>c===s))||DEFAULT_NOTES.some(([z])=>z===s);return known?PawDaysEnglishNative.translate(s):s}
 function noteForLocale(stored){const s=String(stored??''),d=DEFAULT_NOTES.find(x=>x[0]===s||x[1]===s);return d?(isEnglishUI()?defaultNote(d[0]):d[0]):s}
-// Same as ownText(), but the app's own ready-made wording still follows the display language.
-function ownNote(v){
- // Notes the app lays out itself (分類：…, 品牌：…, 美容／護理｜…) keep their translated heading; only the owner's part is marked.
- const s=String(v??''),m=/^(分類|品牌)：([^\n]+)(?:\n([\s\S]*))?$/.exec(s);
- if(m)return m[1]+'：'+ownTitle(m[2])+(m[3]?'\n'+ownText(m[3]):'');
- return s.includes('｜')||DEFAULT_NOTES.some(d=>d.includes(v))?v:ownText(v)}
+// Same as ownText(), but the app's own ready-made wording still follows the display language. A 分類：／品牌： first line is
+// the app's only in expense and food records, so those callers name it; anywhere else it is something the owner typed.
+const NOTE_READY={'美容／護理':/^(?:洗澡|剪指甲|刷牙|梳毛)(?=\n|$)/,'🏅 里程碑':/^(?:第一次洗澡|第一次散步|第一次看醫生|學會坐下|第一次出遠門|第一個生日)(?=｜|$)/,
+ '🫁 呼吸次數':/^\d+ 次／分鐘(?:｜(?:睡著|安靜休息|剛活動完)(?=｜|$))?/};
+function ownNote(v,heading=''){
+ const s=String(v??'');if(!isEnglishUI()||DEFAULT_NOTES.some(d=>d.includes(s)))return s;
+ let m=heading&&/^(分類|品牌)：([^\n]+)(?:\n([\s\S]*))?$/.exec(s);
+ if(m&&m[1]===heading)return m[1]+'：'+ownTitle(m[2])+(m[3]?'\n'+ownText(m[3]):'');
+ m=/^(例行照護|美容／護理|心情／睡眠|🏅 里程碑|🫁 呼吸次數|⏱️ 事件計時|🌸 生理週期(?:開始|結束))｜([\s\S]*)$/u.exec(s);if(!m)return ownText(s);
+ const [,head,rest]=m,timed=head==='⏱️ 事件計時'&&/^(.+?)｜((?:\d+ 分 )?\d+ 秒(?:｜\d\d:\d\d 開始(?=｜|$))?)(?:｜([\s\S]*))?$/.exec(rest);
+ if(timed)return head+'｜'+(/^(?:咳嗽|喘氣|抽搐|乾嘔|搔抓)$/.test(timed[1])?timed[1]:ownText(timed[1]))+'｜'+timed[2]+(timed[3]?'｜'+ownText(timed[3]):'');
+ const title=rest.split('｜')[0],ready=head==='例行照護'?(ownTitle(title)===title?title:''):NOTE_READY[head]?.exec(rest)?.[0]||'',left=rest.slice(ready.length);
+ return head+'｜'+ready+(ready&&left?left[0]+ownText(left.slice(1)):ownText(left))}
 let readyTitles=null;
 function ownTitle(v){
  // The first screen is drawn before the supplies block below has loaded; the list is complete from the next one on.
@@ -1038,8 +1045,9 @@ function currentLocale(){try{const id=localStorage.getItem('pawdays-locale:'+app
 function t(key,vars){let text=localePack(currentLocale()).strings[key]??LOCALES['zh-TW'].strings[key]??key;if(vars)for(const [name,value] of Object.entries(vars))text=text.split('{'+name+'}').join(String(value));return text}
 function uiCopy(zh,en){if(currentLocale()!=='en')return zh;if(typeof en==='string'&&/[㐀-鿿]/.test(en)&&/[A-Za-z]/.test(en)&&!authoredCopy.has(en)){if(authoredCopy.size>=300)authoredCopy.delete(authoredCopy.values().next().value);authoredCopy.add(en)}return en}
 /* Mark a value the owner typed (names, titles, notes) where it is SHOWN. Text and labels only: never in value=, data-* or
-   anything saved or exported. The two marks are invisible, and the English layer removes them. Chinese mode adds nothing. */
-function ownText(v){const s=String(v??'');return s&&isEnglishUI()?'\u2068'+s.replace(/[\u2068\u2069]/g,'')+'\u2069':s}
+   anything saved or exported. The two marks are Unicode noncharacters, which no keyboard produces, and the
+   English layer removes them; the owner's own U+2068/U+2069 are left alone. Chinese mode adds nothing. */
+function ownText(v){const s=String(v??'');return s&&isEnglishUI()?'\uFDD0'+s.replace(/[\uFDD0\uFDD1]/g,'')+'\uFDD1':s}
 const tr=t; // event listeners often bind the target to t; use tr there so the translator stays reachable.
 function applyChrome(){const id=currentLocale(),pack=localePack(id);document.documentElement.lang=pack.html;document.documentElement.dataset.locale=id;const tabs={home:t('tab.home'),diary:t('tab.diary'),health:t('tab.health'),walk:t('tab.walk'),fund:t('tab.fund')};document.querySelectorAll('.tabbar [data-tab]').forEach(btn=>{const label=btn.querySelector('small');if(label&&tabs[btn.dataset.tab])label.textContent=tabs[btn.dataset.tab]});const brand=document.querySelector('.identity small');if(brand)brand.textContent=t('brand.tagline')}
 const ACCENTS=[['forest','accent.forest','#416b54'],['blue','accent.blue','#315d86'],['plum','accent.plum','#6b4b78'],['clay','accent.clay','#7a4032'],['tide','accent.tide','#1e5c64']];
@@ -1776,7 +1784,7 @@ function observationPhotoCaption(r){const s=OBSERVATIONS[r.kind];return (s?s.emo
 function vetObservationPhotos(from,to){return observationRows().filter(r=>r.occurred_on>=from&&r.occurred_on<=to).flatMap(r=>observationPhotos(r).map(m=>({m,r})))}
 function vetPhotoSection(items){
  if(!items.length)return '';
- return '<details class="vet-photos"><summary>📷 觀察照片（'+items.length+' 張，可直接給獸醫看）</summary>'+items.map(({m,r})=>'<figure><img alt="'+esc(observationPhotoCaption(r))+'" data-vet-photo="'+esc(m.id)+'"'+(meta.photoUrls[m.id]?' src="'+esc(meta.photoUrls[m.id])+'"':'')+'><figcaption>'+esc(observationPhotoCaption(r))+(r.note?'｜'+esc(ownNote(r.note)):'')+'</figcaption></figure>').join('')+'</details>';
+ return '<details class="vet-photos"><summary>📷 觀察照片（'+items.length+' 張，可直接給獸醫看）</summary>'+items.map(({m,r})=>'<figure><img alt="'+esc(observationPhotoCaption(r))+'" data-vet-photo="'+esc(m.id)+'"'+(meta.photoUrls[m.id]?' src="'+esc(meta.photoUrls[m.id])+'"':'')+'><figcaption>'+esc(observationPhotoCaption(r))+(r.note?'｜'+esc(ownNote(r.note,r.kind==='appetite'?'品牌':'')):'')+'</figcaption></figure>').join('')+'</details>';
 }
 async function loadVetPhotos(){
  const imgs=[...document.querySelectorAll('[data-vet-photo]')];
@@ -2852,18 +2860,18 @@ function recordSearchRows(v){
  const pet=meta.state.pets.find(p=>p.id===v.search_pet);if(!pet)throw Error('找不到這隻毛孩');
  const from=v.search_from||'',to=v.search_to||'';if(from&&!validDate(from)||to&&!validDate(to)||from&&to&&from>to)throw Error('請核對搜尋日期範圍');
  if(!MEMORY_TYPES.some(([k])=>k===v.search_type))throw Error('搜尋類型不正確');
- const q=String(v.query||'').trim().toLocaleLowerCase(),rows=[],add=(type,date,title,detail,action,id)=>{if((!v.search_type||type===v.search_type)&&(!from||date>=from)&&(!to||date<=to)&&(!q||(title+' '+detail).toLocaleLowerCase().includes(q)))rows.push({type,date,title,detail,action,id,petId:pet.id})};
+ const q=String(v.query||'').trim().toLocaleLowerCase(),rows=[],add=(type,date,title,detail,action,id,shown=title,shownDetail=detail)=>{if((!v.search_type||type===v.search_type)&&(!from||date>=from)&&(!to||date<=to)&&(!q||(title+' '+detail).toLocaleLowerCase().includes(q)))rows.push({type,date,title,detail,shown,shownDetail,action,id,petId:pet.id})};
  const own=t=>activeRecords(t).filter(r=>r.pet_id===pet.id);
- own('diary_entries').forEach(r=>add('diary',r.occurred_on,r.note,'生活日記','editDiary',r.id));
- own('health_records').forEach(r=>add('health',r.occurred_on,r.note||labelKind[r.kind],[r.clinic_name,r.clinic_phone,r.visit_reason,r.weight_kg?r.weight_kg+' kg':''].filter(Boolean).join(' · '),'editHealth',r.id));
- own('health_observations').forEach(r=>add('observation',r.occurred_on,OBSERVATIONS[r.kind]?.label||'日常觀察',observationDetail(r),'editObservation',r.id));
- own('fund_transactions').forEach(r=>add('fund',r.occurred_on,fundText(r),formatMoney(r.amount_minor),'editFund',r.id));
- own('walk_sessions').forEach(r=>add('activity',localDate(new Date(r.started_at)),ACTIVITY[activityOf(r)][1],r.note||'活動紀錄','',r.id));
- own('medications').forEach(r=>add('medication',r.start_on||String(r.created_at||'').slice(0,10),r.name,[r.instructions,r.dose].filter(Boolean).join(' · '),'editMedication',r.id));
+ own('diary_entries').forEach(r=>add('diary',r.occurred_on,r.note,'生活日記','editDiary',r.id,ownNote(r.note)));
+ own('health_records').forEach(r=>{const detail=f=>[f(r.clinic_name),r.clinic_phone,f(r.visit_reason),r.weight_kg?r.weight_kg+' kg':''].filter(Boolean).join(' · ');add('health',r.occurred_on,r.note||labelKind[r.kind],detail(v=>v),'editHealth',r.id,ownNote(r.note)||labelKind[r.kind],detail(ownText))});
+ own('health_observations').forEach(r=>add('observation',r.occurred_on,OBSERVATIONS[r.kind]?.label||'日常觀察',observationDetail(r),'editObservation',r.id,undefined,observationDetail(r,ownText)));
+ own('fund_transactions').forEach(r=>add('fund',r.occurred_on,fundText(r),formatMoney(r.amount_minor),'editFund',r.id,fundTextShown(r)));
+ own('walk_sessions').forEach(r=>add('activity',localDate(new Date(r.started_at)),ACTIVITY[activityOf(r)][1],r.note||'活動紀錄','',r.id,undefined,ownNote(r.note)||'活動紀錄'));
+ own('medications').forEach(r=>add('medication',r.start_on||String(r.created_at||'').slice(0,10),r.name,[r.instructions,r.dose].filter(Boolean).join(' · '),'editMedication',r.id,ownText(r.name),[ownText(r.instructions),ownText(r.dose)].filter(Boolean).join(' · ')));
  own('media_assets').forEach(r=>add('photo',localDate(new Date(r.created_at)),'照片回憶','私人相簿','',r.id));
  return rows.sort((a,b)=>b.date.localeCompare(a.date)||a.type.localeCompare(b.type)||String(a.id).localeCompare(String(b.id)));
 }
-function renderRecordSearchResults(form){const rows=form._searchRows||[],limit=form._searchLimit||20;document.getElementById('record-search-results').innerHTML='<p class="caption">找到 '+rows.length+' 筆，顯示 '+Math.min(limit,rows.length)+' 筆</p>'+rows.slice(0,limit).map((r,i)=>row('⌕',r.title,r.date+' · '+r.detail,'<button type="button" class="mini-button" data-action="searchOpen" data-id="'+i+'">開啟</button>')).join('')+(rows.length>limit?'<button type="button" class="button secondary wide" data-action="searchMore">載入更多</button>':'')+(!rows.length?empty('沒有符合條件的紀錄，請調整關鍵字或日期。'):'')}
+function renderRecordSearchResults(form){const rows=form._searchRows||[],limit=form._searchLimit||20;document.getElementById('record-search-results').innerHTML='<p class="caption">找到 '+rows.length+' 筆，顯示 '+Math.min(limit,rows.length)+' 筆</p>'+rows.slice(0,limit).map((r,i)=>row('⌕',r.shown,r.date+' · '+r.shownDetail,'<button type="button" class="mini-button" data-action="searchOpen" data-id="'+i+'">開啟</button>')).join('')+(rows.length>limit?'<button type="button" class="button secondary wide" data-action="searchMore">載入更多</button>':'')+(!rows.length?empty('沒有符合條件的紀錄，請調整關鍵字或日期。'):'')}
 function nextAnniversary(date,today=localDate()){
  if(!validDate(date))return null;const [y,m,d]=today.split('-').map(Number),parts=date.split('-').map(Number);let year=y;
  const occurrence=n=>{const last=new Date(Date.UTC(n,parts[1],0)).getUTCDate();return n+'-'+String(parts[1]).padStart(2,'0')+'-'+String(Math.min(parts[2],last)).padStart(2,'0')};
@@ -3042,7 +3050,7 @@ function trackerSettings(){const p=trackerPrefs();modal(uiCopy('管理追蹤','M
 function fundPeriodSummary(from=localDate().slice(0,7)+'-01',to=localDate()){
  if(!currentPet()||!validDate(from)||!validDate(to)||from>to)throw Error('請核對有效的起訖日期');const all=owned('fund_transactions'),rows=all.filter(r=>r.occurred_on>=from&&r.occurred_on<=to),sum=(list,kind)=>list.filter(r=>r.kind===kind).reduce((n,r)=>{const next=n+Number(r.amount_minor);if(!Number.isSafeInteger(next)||Number(r.amount_minor)<0)throw Error('金額無法精確統計，請核對紀錄');return next},0),income=sum(rows,'deposit'),expense=sum(rows,'expense'),before=all.filter(r=>r.occurred_on<from),opening=sum(before,'deposit')-sum(before,'expense');
  if(![opening,income-expense,opening+income-expense].every(Number.isSafeInteger))throw Error('統計金額超出可精確計算範圍');
- return modal('基金期間摘要','<p class="caption">'+esc(ownText(currentPet().name))+' · '+(petCurrency()==='USD'?'美元記帳':'新台幣記帳')+'，不涉及轉帳或資金保管</p><form data-form="fundPeriod"><input type="hidden" name="scope" value="'+esc(trackerKey())+'"><div class="time-row two"><div>'+field('開始日期','period_from','date','required value="'+from+'"')+'</div><div>'+field('結束日期','period_to','date','required value="'+to+'"')+'</div></div><button type="submit" class="button wide">更新摘要</button></form><div class="fund-period-summary">'+[['期初帳面餘額',opening],['期間存入（不算消費）',income],['期間支出',expense],['期間淨變動',income-expense],['期末帳面餘額',opening+income-expense]].map(([label,n])=>'<div class="entry"><div class="entry-text"><strong>'+label+'</strong></div><strong>'+formatMoney(n)+'</strong></div>').join('')+'</div>'+fundCategoryChart(from,to)+'<p class="smallprint">共 '+rows.length+' 筆；依紀錄日期與目前毛孩計算，包含目前載入的資料。'+(petCurrency()==='USD'?'目前以美元記帳。':'目前以新台幣記帳。')+'</p>'+rows.slice().sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)).map(r=>row(r.kind==='deposit'?'＋':'−',ownNote(r.note),r.occurred_on+' · '+formatMoney(r.amount_minor),editButton('editFund',r.id))).join(''));
+ return modal('基金期間摘要','<p class="caption">'+esc(ownText(currentPet().name))+' · '+(petCurrency()==='USD'?'美元記帳':'新台幣記帳')+'，不涉及轉帳或資金保管</p><form data-form="fundPeriod"><input type="hidden" name="scope" value="'+esc(trackerKey())+'"><div class="time-row two"><div>'+field('開始日期','period_from','date','required value="'+from+'"')+'</div><div>'+field('結束日期','period_to','date','required value="'+to+'"')+'</div></div><button type="submit" class="button wide">更新摘要</button></form><div class="fund-period-summary">'+[['期初帳面餘額',opening],['期間存入（不算消費）',income],['期間支出',expense],['期間淨變動',income-expense],['期末帳面餘額',opening+income-expense]].map(([label,n])=>'<div class="entry"><div class="entry-text"><strong>'+label+'</strong></div><strong>'+formatMoney(n)+'</strong></div>').join('')+'</div>'+fundCategoryChart(from,to)+'<p class="smallprint">共 '+rows.length+' 筆；依紀錄日期與目前毛孩計算，包含目前載入的資料。'+(petCurrency()==='USD'?'目前以美元記帳。':'目前以新台幣記帳。')+'</p>'+rows.slice().sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)).map(r=>row(r.kind==='deposit'?'＋':'−',ownNote(r.note,r.kind==='expense'?'分類':''),r.occurred_on+' · '+formatMoney(r.amount_minor),editButton('editFund',r.id))).join(''));
 }
 function fundCategoryData(from,to){
  if(!currentPet()||!validDate(from)||!validDate(to)||from>to)throw Error('請核對分類統計日期');
@@ -3063,14 +3071,14 @@ function memoryNavigation(view){
 function memoryEvents(date){
  const events=[],add=(emoji,title,detail,action='',id='',tab='',planned=false)=>events.push({emoji,title,detail,action,id,tab,planned});
  observationRows('',currentPet(),date).forEach(r=>add(OBSERVATIONS[r.kind].emoji,OBSERVATIONS[r.kind].label+' · '+observationDetail(r,ownText),observationTime(r)+' · 日常觀察','editObservation',r.id));
- owned('diary_entries').filter(r=>r.occurred_on===date).forEach(r=>add('📖',r.note,'生活日記','editDiary',r.id));
+ owned('diary_entries').filter(r=>r.occurred_on===date).forEach(r=>add('📖',ownNote(r.note),'生活日記','editDiary',r.id));
  owned('health_records').forEach(r=>{
-  if(r.occurred_on===date)add(r.weight_kg?'⚖️':'🩺',(labelKind[r.kind]||'健康')+' · '+r.note,(r.weight_kg?weightLabel(r.weight_kg):'健康紀錄'),'editHealth',r.id);
-  if(r.next_visit_at&&localDate(new Date(r.next_visit_at))===date)add('🏥',r.clinic_name||'回診安排',new Date(r.next_visit_at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+' · 計畫回診','editHealth',r.id,'',true);
+  if(r.occurred_on===date)add(r.weight_kg?'⚖️':'🩺',(labelKind[r.kind]||'健康')+' · '+ownNote(r.note),(r.weight_kg?weightLabel(r.weight_kg):'健康紀錄'),'editHealth',r.id);
+  if(r.next_visit_at&&localDate(new Date(r.next_visit_at))===date)add('🏥',ownText(r.clinic_name)||'回診安排',new Date(r.next_visit_at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+' · 計畫回診','editHealth',r.id,'',true);
  });
- routineRows().filter(r=>routineOccursOn(r,date)).forEach(r=>add((ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom)[0],r.title,'例行照護 · '+(date<localDate()?'未找到完成紀錄':'依目前排程預定'),'editRoutine',r.id,'',true));
- owned('walk_sessions').filter(r=>localDate(new Date(r.started_at))===date).forEach(r=>add('🌳',ACTIVITY[activityOf(r)][1],Math.ceil(Number(r.duration_seconds)/60)+' 分鐘'+(r.note?' · '+r.note:''),'','','walk'));
- owned('fund_transactions').filter(r=>r.occurred_on===date).forEach(r=>add('🪙',fundText(r),(r.kind==='deposit'?'存入 ':'支出 ')+formatMoney(r.amount_minor),'editFund',r.id));
+ routineRows().filter(r=>routineOccursOn(r,date)).forEach(r=>add((ROUTINE_KINDS[r.kind]||ROUTINE_KINDS.custom)[0],ownTitle(r.title),'例行照護 · '+(date<localDate()?'未找到完成紀錄':'依目前排程預定'),'editRoutine',r.id,'',true));
+ owned('walk_sessions').filter(r=>localDate(new Date(r.started_at))===date).forEach(r=>add('🌳',ACTIVITY[activityOf(r)][1],Math.ceil(Number(r.duration_seconds)/60)+' 分鐘'+(r.note?' · '+ownNote(r.note):''),'','','walk'));
+ owned('fund_transactions').filter(r=>r.occurred_on===date).forEach(r=>add('🪙',fundTextShown(r),(r.kind==='deposit'?'存入 ':'支出 ')+formatMoney(r.amount_minor),'editFund',r.id));
  owned('media_assets').filter(r=>localDate(new Date(r.created_at))===date).forEach(()=>add('📷','照片回憶','開啟私人相簿','','','gallery'));
  owned('medications').forEach(m=>{
   const logs=owned('medication_logs').filter(l=>l.medication_id===m.id&&l.dose_on===date);
@@ -3231,6 +3239,7 @@ function fundNote(kind,cat,note){
  cat=fundCategoryName(cat);
  return ('分類：'+cat+(note?'\n'+note:'')).slice(0,300);
 }
+function fundTextShown(r){const f=fundParts(r);return f.cat?ownTitle(f.cat)+(f.note?' · '+ownNote(f.note):''):ownNote(f.note||r.note)}
 function fundText(r){const f=fundParts(r);return f.cat?f.cat+(f.note?' · '+f.note:''):(f.note||r.note)}
 function fundCatEmoji(cat){return (FUND_CATS.find(([c])=>c===cat)||[null,'🧾'])[1]}
 function fundCatChips(current=''){
@@ -4414,7 +4423,7 @@ function modal(title,content){meta.customViewSeq=(meta.customViewSeq||0)+1;const
  if(title!=='調整大頭照')discardAvatarCrop();
  if(title!=='加入 iPhone 行事曆')discardCalendarDraft();
  if(!['完整備份已準備好','救援本機原始資料',uiCopy('加密備份已準備好','Encrypted backup ready')].includes(title))discardPreparedBackup();
- meta.modal=String(title??'').replace(/[\u2068\u2069]/g,'');$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="${esc(uiCopy('關閉','Close'))}">✕</button></div>${content}</div></div>`;
+ meta.modal=String(title??'').replace(/[\uFDD0\uFDD1]/g,'');$('overlay').innerHTML=`<div class="modal-backdrop" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-top"><h3>${esc(title)}</h3><button type="button" class="close" data-action="close" aria-label="${esc(uiCopy('關閉','Close'))}">✕</button></div>${content}</div></div>`;
  const sheet=$('overlay').querySelector('.modal');sheet.tabIndex=-1;
  sheet.querySelectorAll('label.field:not([for])').forEach((label,i)=>{let input=label.nextElementSibling;if(!input?.matches('input,select,textarea'))input=input?.querySelector('input,select,textarea');if(input){if(!input.id)input.id='sheet-field-'+i;label.htmlFor=input.id}});
  enhanceShareSheet(sheet);sheet.querySelectorAll('form[data-form=medication],form[data-form=medicationEdit]').forEach(syncMedicationCycle);sheet.querySelectorAll('form[data-form=weightAxis]').forEach(syncWeightAxis);applyControlColors(sheet);enhanceNumericInputs(sheet);sheet._initial=modalDraftSnapshot(sheet);document.querySelector('.app-layout').inert=true;sheet.querySelector('.close').focus({preventScroll:true});
@@ -7225,10 +7234,10 @@ function fundQuickChoices(form){
   if(!Number.isSafeInteger(minor)||minor<=0||seen.has(key))return false;
   seen.add(key);items.push({kind,id,minor,label});return true;
  };
- for(const t of ftList())add('saved',t.id,ftMinor(t),t.category,t.name,t.name);
+ for(const t of ftList())add('saved',t.id,ftMinor(t),t.category,t.name,ownTitle(t.name));
  let recent=0;
  for(const row of fundQuickExpenses()){
-  const {cat,note}=fundParts(row),caption=note||cat||uiCopy('支出','Expense');
+  const {cat,note}=fundParts(row),caption=note?ownNote(note):cat?ownTitle(cat):uiCopy('支出','Expense');
   if(add('recent',row.id,Number(row.amount_minor),cat,note,caption)&&++recent===4)break;
  }
  if(!items.length)return;
@@ -7295,7 +7304,7 @@ function insightHealthKind(kind){
  const counts=Object.fromEntries(INSIGHT_KINDS.map(([k])=>[k,owned('health_records').filter(r=>r.kind===k).length]));
  const tabs='<div class="segmented insight-kinds" role="radiogroup" aria-label="'+esc(uiCopy('紀錄類型','Record type'))+'">'+INSIGHT_KINDS.map(([k,e,zh,en])=>'<button type="button" role="radio" aria-checked="'+(k===kind)+'" class="'+(k===kind?'on':'')+'" data-action="insightHealthKind" data-id="'+k+'">'+e+' '+esc(uiCopy(zh,en))+' '+counts[k]+'</button>').join('')+'</div>';
  const shown=rs.slice(0,100);
- return modal(uiCopy('依類型瀏覽健康紀錄','Health records by type'),tabs+'<div data-insight-kind="'+kind+'">'+(shown.length?shown.map(r=>row(INSIGHT_KINDS.find(k=>k[0]===kind)[1],String(r.note||'').split('\n')[0].slice(0,40)||uiCopy('（沒有內容）','(no notes)'),r.occurred_on+(Number(r.weight_kg)>0?' · '+Number(r.weight_kg)+' kg':''),editButton('editHealth',r.id))).join('')+(rs.length>shown.length?'<p class="caption">'+esc(uiCopy('只顯示最近 100 筆，共 '+rs.length+' 筆。','Showing the latest 100 of '+rs.length+'.'))+'</p>':''):empty(esc(uiCopy('這個類型還沒有紀錄','No records of this type yet'))))+'</div>');
+ return modal(uiCopy('依類型瀏覽健康紀錄','Health records by type'),tabs+'<div data-insight-kind="'+kind+'">'+(shown.length?shown.map(r=>row(INSIGHT_KINDS.find(k=>k[0]===kind)[1],ownNote(String(r.note||'').split('\n')[0].slice(0,40))||uiCopy('（沒有內容）','(no notes)'),r.occurred_on+(Number(r.weight_kg)>0?' · '+Number(r.weight_kg)+' kg':''),editButton('editHealth',r.id))).join('')+(rs.length>shown.length?'<p class="caption">'+esc(uiCopy('只顯示最近 100 筆，共 '+rs.length+' 筆。','Showing the latest 100 of '+rs.length+'.'))+'</p>':''):empty(esc(uiCopy('這個類型還沒有紀錄','No records of this type yet'))))+'</div>');
 }
 function insightWeightSeries(){
  const byDay=new Map();for(const r of owned('health_records')){const w=Number(r.weight_kg),d=String(r.occurred_on);if(w>0&&validDate(d))byDay.set(d,w)}
@@ -8071,7 +8080,7 @@ function b16Enhance(root){
    const vals=b16Values(input.name,form).filter(v=>v!==input.value.trim());if(!vals.length)continue;
    const box=document.createElement('div');box.className='insight-chips recent-chips';box.dataset.recentFor=input.name;
    const cap=document.createElement('small');cap.className='recent-label';cap.textContent=uiCopy('最近：','Recent:');box.append(cap);
-   for(const v of vals)box.append(insightChip(v,uiCopy('填入 '+v,'Fill in '+v),'recentValue',v));
+   for(const v of vals)box.append(insightChip(ownTitle(v),uiCopy('填入 '+v,'Fill in '+ownTitle(v)),'recentValue',v));
    input.after(box);
   }
  })}
@@ -12889,23 +12898,25 @@ const PawDaysEnglishNative=(()=>{
  //  1. ownText(v) marks a value where it is shown, which also settles words the app uses itself (a pet called 散步);
  //  2. anything saved in the records or in this device's PawDays storage, unless the app's own copy contains it;
  //  3. English copy that uiCopy() already built around the owner's words.
- const unmark=v=>v.replace(/[\u2068\u2069]/g,'');
- const OWN=/\u2068([^\u2069]*)\u2069/g,SLOT0=0xE000,PET0=0xE800,SLOTS=0x800;
+ const MARK=/[\uFDD0\uFDD1]/,unmark=v=>v.replace(/[\uFDD0\uFDD1]/g,'');
+ const OWN=/\uFDD0([^\uFDD1]*)\uFDD1|[\uE000-\uEFFF]/g,SLOT0=0xE000,PET0=0xE800,SLOTS=0x800;
  let own=new Map(),ownKey='',uiText='',ownStore=new Map();const ambiguous=new Map();
  function ownable(v){let a=ambiguous.get(v);if(a===undefined){uiText||=Object.keys(D).join('\n');a=!uiText.includes(v);if(ambiguous.size>20000)ambiguous.clear();ambiguous.set(v,a)}return a}
- function collect(v,out,depth=0){
+ // Notes with the app's own layout (例行照護｜…, and 分類：… / 品牌：… in the fund and observation tables): only the owner's
+ // part of a line is kept. In any other record the whole line is the owner's, whatever signs it contains.
+ const LAYOUT=/^(?:例行照護|美容／護理|心情／睡眠|🏅 里程碑|🫁 呼吸次數|⏱️ 事件計時|🌸 生理週期(?:開始|結束))｜/u;
+ function collect(v,out,depth=0,tags=true){
   if(typeof v==='string'){if(!CJK.test(v)||v.length>20000)return;
-   // Some notes carry the app's own layout (品牌：…, 分類：…, 🌸 …｜…): only the owner's part of a line is kept.
-   for(const line of v.split('\n')){const y=line.trim();if(!CJK.test(y))continue;const tag=y.match(/^([㐀-鿿]{2,6})：(.+)$/);if(tag&&!ownable(tag[1])){if(CJK.test(tag[2]))out.add(tag[2].trim());continue}
-    const parts=y.split('｜').map(x=>x.trim());if(parts.every(x=>!x||ownable(x)))out.add(y);for(const x of parts)if(CJK.test(x))out.add(x)}}
-  else if(v&&typeof v==='object'&&depth<9)for(const x of Object.values(v))collect(x,out,depth+1);
+   for(const line of v.split('\n')){const y=line.trim();if(!CJK.test(y))continue;const tag=tags&&y.match(/^([㐀-鿿]{2,6})：(.+)$/);if(tag&&!ownable(tag[1])){if(CJK.test(tag[2]))out.add(tag[2].trim());continue}
+    const parts=y.split('｜').map(x=>x.trim());if(!LAYOUT.test(y))out.add(y);for(const x of parts)if(CJK.test(x))out.add(x)}}
+  else if(v&&typeof v==='object'&&depth<9)for(const x of Object.values(v))collect(x,out,depth+1,tags);
  }
  // Ready-built English may also carry one of the app's own Chinese labels; only copy with the owner's words in it is final.
  let typed=new Set();const byOwner=new Map();
- function fromOwner(v){let a=byOwner.get(v);if(a===undefined){a=/[\u2068]/.test(v)||[...typed].some(x=>v.includes(x));if(!a)a=(v.match(/[㐀-鿿]+/g)||[]).some(x=>ownable(x));byOwner.set(v,a)}return a}
+ function fromOwner(v){let a=byOwner.get(v);if(a===undefined){a=MARK.test(v)||[...typed].some(x=>v.includes(x));if(!a)a=(v.match(/[㐀-鿿]+/g)||[]).some(x=>ownable(x));byOwner.set(v,a)}return a}
  function refreshOwn(){
   const found=new Set();
-  try{for(const [k,v] of Object.entries(meta.state||{}))collect(v,found);collect(meta.user?.user_metadata?.display_name,found)}catch{}
+  try{for(const [k,v] of Object.entries(meta.state||{}))collect(v,found,0,!/^(?:diary_entries|health_records)$/.test(k));collect(meta.user?.user_metadata?.display_name,found)}catch{}
   try{const next=new Map();for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^pawdays/i.test(k)||k===STORE_KEY)continue;const raw=localStorage.getItem(k),old=ownStore.get(k);let words=old?.raw===raw?old.words:null;
    if(!words){words=new Set();if(CJK.test(raw)||raw.includes('\\u')){let v=raw;try{v=JSON.parse(raw)}catch{}collect(v,words)}}next.set(k,{raw,words});for(const w of words)found.add(w)}ownStore=next}catch{}
   if(typed.size!==found.size||[...found].some(v=>!typed.has(v))){typed=found;byOwner.clear()}
@@ -12914,7 +12925,7 @@ const PawDaysEnglishNative=(()=>{
  }
  function protect(s){
   const slots=[],pets=[];const slot=v=>{const pet=names.includes(v),a=pet?pets:slots;if(a.length>=SLOTS)return v;a.push(v);return String.fromCharCode((pet?PET0:SLOT0)+a.length-1)};
-  let t=s.replace(OWN,(_,v)=>v?slot(v):'').replace(/[\u2068\u2069]/g,'');
+  let t=unmark(s.replace(OWN,(all,v)=>v===undefined?slot(all):v?slot(v):''));
   if(CJK.test(t)){for(const v of authoredCopy)if(t.includes(v)&&fromOwner(v))t=t.split(v).join(slot(v));
    let out='',i=0;while(i<t.length){const hit=own.get(t[i])?.find(v=>t.startsWith(v,i));if(hit){out+=slot(hit);i+=hit.length}else out+=t[i++]}t=out}
   return {t,back:r=>slots.length||pets.length?r.replace(/[\uE000-\uEFFF]/g,c=>{const n=c.charCodeAt(0);return (n>=PET0?pets[n-PET0]:slots[n-SLOT0])??c}):r};
@@ -12927,13 +12938,14 @@ const PawDaysEnglishNative=(()=>{
  const done=new WeakMap();// node -> what this layer wrote there, so its own output is not translated again
  function settled(node,key,v){return done.get(node)?.[key]===v}
  // Other code sometimes adds words around text this layer already wrote; that part is finished, whatever it contains.
- function rework(node,key,v){const was=done.get(node)?.[key];return translate(was&&CJK.test(was)&&!left.has(was)&&v.includes(was)&&!v.includes('\u2068')?v.replace(was,()=>'\u2068'+was+'\u2069'):v)}
+ // A text node may also be cut in two (an emoji moved into its own span): what is left of finished text stays finished.
+ function rework(node,key,v){const was=done.get(node)?.[key]??(key==='#text'?done.get(node.parentElement)?.['#text']:undefined);if(was&&was!==v&&CJK.test(was)&&!left.has(was)&&CJK.test(v)&&!MARK.test(v)&&was.endsWith(v))return v;return translate(was&&CJK.test(was)&&!left.has(was)&&v.includes(was)&&!MARK.test(v)?v.replace(was,()=>'\uFDD0'+was+'\uFDD1'):v)}
  function settle(node,key,v){let m=done.get(node);if(!m)done.set(node,m={});m[key]=v}
  function active(){try{return currentLocale()==='en'}catch{return false}}
  function remember(node,key,value){let m=original.get(node);if(!m){m={};original.set(node,m)}if(!(key in m))m[key]=value}
- function doText(n){const el=n.parentElement;const v=n.nodeValue;if(!v||!el||settled(n,'#text',v))return;const plain=unmark(v);if(el.closest('script,style,[contenteditable],[data-no-translate],[data-sr-preview-text],.sr-file-content,.locale-choices span')||el.closest('textarea')&&!el.closest('#care-handoff-text')){if(plain!==v)n.nodeValue=plain;return}if(!NEED.test(v))return;const t=rework(n,'#text',v);settle(n,'#text',t);if(t!==v){remember(n,'#text',plain);n.nodeValue=t;if(el.id==='care-handoff-text'&&el.value===v)el.value=t}}
+ function doText(n){const el=n.parentElement;const v=n.nodeValue;if(!v||!el||settled(n,'#text',v))return;if(el.closest('textarea')&&!el.closest('#care-handoff-text'))return;const plain=unmark(v);if(el.closest('script,style,[contenteditable],[data-no-translate],[data-sr-preview-text],.sr-file-content,.locale-choices span')){if(plain!==v)n.nodeValue=plain;return}if(!NEED.test(v)&&!MARK.test(v))return;const t=rework(n,'#text',v);settle(n,'#text',t);settle(el,'#text',t);if(t!==v){remember(n,'#text',plain);n.nodeValue=t;if(el.id==='care-handoff-text'&&el.value===v)el.value=t}}
  const ATTRS=['aria-label','placeholder','title','alt'];
- function doAttrs(el){if(el.closest&&el.closest('[data-no-translate],.locale-choices'))return;for(const a of ATTRS){const v=el.getAttribute?.(a);if(v&&NEED.test(v)&&!settled(el,a,v)){const t=rework(el,a,v);settle(el,a,t);if(t!==v){remember(el,a,unmark(v));el.setAttribute(a,t)}}}}
+ function doAttrs(el){if(el.closest&&el.closest('[data-no-translate],.locale-choices'))return;for(const a of ATTRS){const v=el.getAttribute?.(a);if(v&&(NEED.test(v)||MARK.test(v))&&!settled(el,a,v)){const t=rework(el,a,v);settle(el,a,t);if(t!==v){remember(el,a,unmark(v));el.setAttribute(a,t)}}}}
  function walk(root){
   if(root.nodeType===3){doText(root);return}
   if(root.nodeType!==1&&root.nodeType!==9&&root.nodeType!==11)return;
@@ -14009,7 +14021,7 @@ function mcTodayLog(){
  const pet=currentPet();if(!pet)throw Error(uiCopy('請先建立毛孩','Add a pet first'));
  const today=localDate(),rows=[];
  for(const l of meta.state.medication_logs.filter(l=>l.pet_id===pet.id&&l.dose_on===today&&['taken','skipped'].includes(l.status))){
-  const m=meta.state.medications.find(x=>x.id===l.medication_id);rows.push({t:l.given_at||l.created_at||'',e:'💊',label:(m?.name||uiCopy('用藥','Medicine'))+(l.dose_time?' · '+String(l.dose_time).slice(0,5):''),state:l.status==='taken'?uiCopy('已吃藥','Given'):uiCopy('略過','Skipped'),who:recorderName(l)})}
+  const m=meta.state.medications.find(x=>x.id===l.medication_id);rows.push({t:l.given_at||l.created_at||'',e:'💊',label:(ownText(m?.name)||uiCopy('用藥','Medicine'))+(l.dose_time?' · '+String(l.dose_time).slice(0,5):''),state:l.status==='taken'?uiCopy('已吃藥','Given'):uiCopy('略過','Skipped'),who:recorderName(l)})}
  for(const r of activeRecords('health_observations').filter(r=>r.pet_id===pet.id&&r.occurred_on===today&&!r.deleted_at))rows.push({t:r.occurred_at||r.created_at||'',e:'👀',label:(typeof OBSERVATIONS!=='undefined'&&OBSERVATIONS[r.kind]?.label)||r.kind,state:(typeof observationStatus==='function'&&OBSERVATIONS[r.kind]?observationStatus(r):uiCopy('已觀察','Observed')),who:recorderName(r)});
  /* C200 audit: a care routine done today shows the time it was ticked (from its completion receipt), not "—" at the top. */
  for(const t of todayTasks().filter(t=>t.state==='done'&&t.id.startsWith('routine:'))){const [,rid,slot]=t.id.split(':'),r=(meta.state.care_routines||[]).find(x=>x.id===rid),en=(r?.completion_log?.entries||[]).find(e=>e?.on===today&&Number(e.slot||0)===Number(slot||0));rows.push({t:en?.record?.created_at||'',e:'🧼',label:t.label,state:uiCopy('已完成','Done'),who:''})}
@@ -14053,10 +14065,10 @@ function mcNextItems(pet=currentPet()){
  if(!pet)return [];const items=[],now=new Date();
  const med=todayTasks().find(t=>t.id.startsWith('med:')&&t.state!=='done'&&t.state!=='skipped');
  if(med)items.push({e:'💊',label:med.label,when:(med.slot||uiCopy('今天','Today'))+(med.state==='overdue'?uiCopy(' · 已到時間',' · due now'):''),action:'todayTasks'});
- const r=routineRows(pet).filter(r=>!r.paused&&r.next_due_on)[0];if(r)items.push({e:'🧼',label:r.title,when:r.next_due_on+' · '+routineDueText(r),action:'health'});
+ const r=routineRows(pet).filter(r=>!r.paused&&r.next_due_on)[0];if(r)items.push({e:'🧼',label:ownTitle(r.title),when:r.next_due_on+' · '+routineDueText(r),action:'health'});
  const v=meta.state.health_records.filter(h=>h.pet_id===pet.id&&h.next_visit_at&&Date.parse(h.next_visit_at)>=now.getTime()).sort((a,b)=>String(a.next_visit_at).localeCompare(String(b.next_visit_at)))[0];
- if(v)items.push({e:'🏥',label:v.clinic_name||uiCopy('回診','Vet revisit'),when:localDate(new Date(v.next_visit_at))+' '+mcHHMM(v.next_visit_at),action:'health'});
- const d=mcPetDocs(pet).filter(d=>d.expires_on).sort((a,b)=>a.expires_on.localeCompare(b.expires_on))[0];if(d)items.push({e:'📄',label:d.title,when:d.expires_on+' · '+mcDueText(d.expires_on),action:'petDocuments'});
+ if(v)items.push({e:'🏥',label:ownText(v.clinic_name)||uiCopy('回診','Vet revisit'),when:localDate(new Date(v.next_visit_at))+' '+mcHHMM(v.next_visit_at),action:'health'});
+ const d=mcPetDocs(pet).filter(d=>d.expires_on).sort((a,b)=>a.expires_on.localeCompare(b.expires_on))[0];if(d)items.push({e:'📄',label:ownText(d.title),when:d.expires_on+' · '+mcDueText(d.expires_on),action:'petDocuments'});
  /* Supplies whose expiry reminder is on (claude-insights block); none for rainbow pets. */
  const sx=typeof supNextExpiry==='function'?supNextExpiry(pet):null;if(sx)items.push(sx);
  return items;
@@ -15285,6 +15297,8 @@ function r17Dot(){return isEnglishUI()?' · ':'・'}
 function r17Bullet(){return isEnglishUI()?'• ':'・'}
 function r17Sep(){return isEnglishUI()?' | ':'｜'}
 function r17Parts(note){return String(note).split(/\s*[｜|]\s*/)}
+// A ready-made chip follows the display language; a custom one, and the note, stay as typed.
+function r17Shown(v){return /^(?:第一次洗澡|第一次散步|第一次看醫生|學會坐下|第一次出遠門|第一個生日|咳嗽|喘氣|抽搐|乾嘔|搔抓|\d\d:\d\d 開始)$/.test(v)?v:ownText(v)}
 
 /* Device data: one key per mode/account. */
 function r17CleanPet(p){
@@ -15353,7 +15367,7 @@ function r17BreathSheet(){
   '<form data-form="r17Breath"><label class="field">'+esc(r17T('每分鐘呼吸次數（也可以直接輸入）','Breaths per minute (you can also type it)'))+'</label><input class="input" name="rate" inputmode="numeric" data-no-quick maxlength="3" autocomplete="off">'+
   '<p class="field" id="r17-state-label">'+esc(r17T('量的時候牠在','When measured, your pet was'))+'</p>'+r17Chips('state',[r17T('睡著','Asleep'),r17T('安靜休息','Resting quietly'),r17T('剛活動完','Just active')],r17T('睡著','Asleep'))+
   r17DateField(r17T('日期','Date'))+r17NoteField()+'<button type="submit" class="button wide">'+esc(r17T('儲存到健康紀錄','Save to health records'))+'</button></form>'+
-  r17BreathStats(pet)+r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [p[1]||r.note,r.occurred_on+(p[2]?' · '+p[2]:'')+(p[3]?' · '+p.slice(3).join(' '):'')]},r17T('還沒有呼吸次數紀錄。','No breathing-rate records yet.'))+r17Back())}
+  r17BreathStats(pet)+r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [p[1]||r.note,r.occurred_on+(p[2]?' · '+p[2]:'')+(p[3]?' · '+ownText(p.slice(3).join(' ')):'')]},r17T('還沒有呼吸次數紀錄。','No breathing-rate records yet.'))+r17Back())}
 /* Round 19: plain arithmetic over the owner's own last ten counts; no range, no judgement. */
 function r17BreathStats(pet){const nums=r17Rows('health_records','🫁',pet).slice(0,10).map(r=>Number((r17Parts(r.note)[1]||'').match(/\d+/)?.[0])).filter(n=>Number.isInteger(n)&&n>0);if(nums.length<2)return '';
  const avg=Math.round(nums.reduce((a,b)=>a+b,0)/nums.length*10)/10;return '<p class="caption" data-r17-breath-stats>'+esc(r17T('最近 '+nums.length+' 次：最低 '+Math.min(...nums)+'、最高 '+Math.max(...nums)+'、平均 '+avg+' 次／分鐘。這只是把你的紀錄算一算，數值代表什麼請問獸醫。','Last '+nums.length+' counts: lowest '+Math.min(...nums)+', highest '+Math.max(...nums)+', average '+avg+' breaths/min. This only sums up your own records; ask your vet what the numbers mean.'))+'</p>'}
@@ -15385,7 +15399,7 @@ function r17EpisodeSheet(){
   '<div class="r17-pair"><div><label class="field">'+esc(r17T('分鐘','Minutes'))+'</label><input class="input" name="minutes" inputmode="numeric" data-no-quick maxlength="4" value="0" autocomplete="off"></div><div><label class="field">'+esc(r17T('秒','Seconds'))+'</label><input class="input" name="seconds" inputmode="numeric" data-no-quick maxlength="2" value="0" autocomplete="off"></div></div>'+
   r17DateField(r17T('日期','Date'))+'<label class="field">'+esc(r17T('開始時間（可略過）','Start time (optional)'))+'</label><input class="input" type="time" name="started">'+r17NoteField()+
   '<button type="submit" class="button wide">'+esc(r17T('儲存到健康紀錄','Save to health records'))+'</button></form>'+
-  r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [(p[1]||'')+' · '+(p[2]||''),r.occurred_on+(p[3]?' · '+p.slice(3).join(' '):'')]},r17T('還沒有事件計時紀錄。','No timed episodes yet.'))+r17Back())}
+  r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [r17Shown(p[1]||'')+' · '+(p[2]||''),r.occurred_on+(p[3]?' · '+p.slice(3).map(r17Shown).join(' '):'')]},r17T('還沒有事件計時紀錄。','No timed episodes yet.'))+r17Back())}
 function r17EpPaint(){const e=r17Live.episode,box=document.querySelector('[data-r17-elapsed]');if(!e||!box){r17StopTick();return}box.textContent=r17Clock(((e.end||Date.now())-e.start)/1000)}
 function r17EpToggle(){
  const e=r17Live.episode,btn=document.querySelector('[data-r17-ep]'),form=document.querySelector('form[data-form=r17Episode]');if(!e||!btn||!form)return r17EpisodeSheet();
@@ -15426,7 +15440,7 @@ function r17MilesSheet(){
  return r17Modal(r17T(pet.name+' 的里程碑',pet.name+'’s milestones'),r17Note('把「第一次」記下來。會存成一篇日記，所以回憶頁、搜尋和備份都找得到。','Keep the “firsts”. Each one is saved as a diary entry, so it shows in memories, search and backups.')+
   '<form data-form="r17Mile"><p class="field">'+esc(r17T('哪一個里程碑','Which milestone'))+'</p>'+r17Chips('what',[r17T('第一次洗澡','First bath'),r17T('第一次散步','First walk'),r17T('第一次看醫生','First vet visit'),r17T('學會坐下','Learned to sit'),r17T('第一次出遠門','First trip'),r17T('第一個生日','First birthday')],'',30)+
   r17DateField(r17T('哪一天','Which day'))+r17NoteField()+'<button type="submit" class="button wide">'+esc(r17T('記下里程碑','Save milestone'))+'</button></form>'+
-  '<h4 class="r17-h">'+esc(r17T('已經記下的里程碑（'+rows.length+'）','Saved milestones ('+rows.length+')'))+'</h4>'+(rows.length?'<div class="r17-list" data-r17-history>'+rows.map(r=>{const p=r17Parts(r.note);return '<div class="entry"><div class="entry-emoji">🏅</div><div class="entry-text"><strong>'+esc(p[1]||ownNote(r.note))+'</strong><small>'+esc(r.occurred_on+(p[2]?' · '+p.slice(2).join(' '):''))+'</small></div><button type="button" class="mini-button" data-action="editDiary" data-id="'+esc(r.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>'}).join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有里程碑。','No milestones yet.'))+'</p>')+r17Back())}
+  '<h4 class="r17-h">'+esc(r17T('已經記下的里程碑（'+rows.length+'）','Saved milestones ('+rows.length+')'))+'</h4>'+(rows.length?'<div class="r17-list" data-r17-history>'+rows.map(r=>{const p=r17Parts(r.note);return '<div class="entry"><div class="entry-emoji">🏅</div><div class="entry-text"><strong>'+esc(p[1]?r17Shown(p[1]):ownNote(r.note))+'</strong><small>'+esc(r.occurred_on+(p[2]?' · '+ownText(p.slice(2).join(' ')):''))+'</small></div><button type="button" class="mini-button" data-action="editDiary" data-id="'+esc(r.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>'}).join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有里程碑。','No milestones yet.'))+'</p>')+r17Back())}
 async function r17MileSave(v){
  const pet=r17NeedPet(),what=r17Chip(v,'what',r17T('里程碑','the milestone'),30),date=r17Date(v.occurred_on,r17T('日期','The date')),note=r17Text(v.note,200,r17T('備註','The note'),false),s=r17Sep();
  if(r17Rows('diary_entries','🏅',pet).some(r=>r.occurred_on===date&&r17Parts(r.note)[1]===what))throw Error(r17T('這一天已經記過同一個里程碑','This milestone is already saved for that date'));
@@ -17310,7 +17324,7 @@ function r26Sheet(){
   '<details class="r26-fold" data-r26-next><summary>🗓️ '+esc(r26T('接下來 30 天（'+next.length+' 項）','Next 30 days ('+next.length+')'))+'</summary>'+(next.length?'<ul class="r26-days">'+next.map(it=>'<li><strong>'+esc(r26When(it))+'</strong> '+r26KindMeta(it.kind)[1]+' '+esc(it.title)+'</li>').join('')+'</ul><button type="button" class="button outline wide" data-action="r26CopyNext">📋 '+esc(r26T('複製這 30 天的清單','Copy this 30-day list'))+'</button>':'<p class="caption">'+esc(r26T('30 天內沒有日期。','No dates in the next 30 days.'))+'</p>')+'</details>'+
   '<details class="r26-fold" data-r26-help><summary>🧹 '+esc(r26T('怎麼刪掉行事曆裡的舊行程？','How do I remove old calendar events?'))+'</summary><ol class="steps"><li>'+esc(r26T('打開 iPhone「行事曆」，點右上角的放大鏡。','Open the iPhone Calendar app and tap the search icon.'))+'</li><li>'+esc(r26T('搜尋「'+pet.name+'」或「PawDays」，找到舊的行程。','Search for “'+pet.name+'” or “PawDays” to find the old event.'))+'</li><li>'+esc(r26T('點進行程，拉到最下面按「刪除行程」；重複的行程可選「刪除所有未來的行程」。','Open it, scroll down and tap “Delete Event”; for repeating events choose “Delete All Future Events”.'))+'</li><li>'+esc(r26T('回到這裡按「已刪掉」，這一項就會回到「還沒加入」。','Come back and tap “Removed” so the item shows as not added again.'))+'</li></ol><p class="smallprint">'+esc(r26T('PawDays 沒辦法替你刪除或修改行事曆裡的行程，也不會知道你有沒有按「加入」；這裡記的是你從 PawDays 開啟或下載的時間。','PawDays cannot delete or change events in your calendar and cannot tell whether you tapped “Add”; this page records when you opened or downloaded from PawDays.'))+'</p></details>'+
   '<label class="r26-home"><input type="checkbox" data-r26-home'+(home?' checked':'')+'> '+esc(r26T('首頁提醒「內容改過、行事曆還是舊的」項目（預設關）','Show a Home note when calendar items changed (off by default)'))+'</label></div>';
- r18Live.tool='r26Cal';return r17Modal(r26T('📅 '+pet.name+' 的行事曆總覽','📅 '+pet.name+'’s calendar overview'),html+r17Back())}
+ r18Live.tool='r26Cal';return r17Modal(r26T('📅 '+pet.name+' 的行事曆總覽','📅 '+ownText(pet.name)+'’s calendar overview'),html+r17Back())}
 async function r26Add(key){const pet=r17NeedPet(),it=r26Items(pet).find(x=>x.key===key);if(!it||it.blocked)return;await handleAction(it.act[0],it.act[1])}
 function r26Bundle(form){const pet=r17NeedPet(),keys=[...form.querySelectorAll('input[name=k]:checked')].map(i=>i.value),items=r26Items(pet).filter(it=>keys.includes(it.key)&&!it.blocked);
  if(!items.length)throw Error(r26T('請至少勾選一項','Tick at least one item'));

@@ -22,7 +22,7 @@
  await submit(()=>openModal('addDiary'),{note:'備註'},()=>st().diary_entries.length);
  savePetGroups({groups:[{id:crypto.randomUUID(),name:'用藥',members:[walk.id,evil.id]}],batches:[]});
  const before=JSON.stringify(st());
- const text=s=>$$(s).map(x=>x.textContent.trim()),marks=/[\u2068\u2069\ue800-\uefff]/;
+ const text=s=>$$(s).map(x=>x.textContent.trim()),marks=/[\ufdd0\ufdd1\ue800-\uefff]/;
 
  meta.tab='home';render();await settle();
  ok('zh home shows the name',text('#screen .hero h2').includes('散步'),text('#screen h2').join('|'));
@@ -51,6 +51,34 @@
  ok('HTML stays escaped',!window.__xss&&!$$('img').some(i=>i.getAttribute('src')==='x'));
  ok('translated page has no isolation marks',!marks.test(document.body.innerHTML));
  ok('nothing saved changed',JSON.stringify(st())===before);
+ // Fluffy #7931: the owner's own invisible direction marks, the ｜ sign and private characters are theirs too.
+ const ISO='\u2068散步\u2069｜Coco \u2068保存\u2069 08:30\n體重：\ue000\u2068\u2069',NOTES=['散步｜保存','體重：散步','分類：散步','例行照護｜散步｜保存','美容／護理｜洗澡\n保存',ISO];
+ meta.tab='diary';for(const n of NOTES)await submit(()=>openModal('addDiary'),{note:n},()=>st().diary_entries.length);
+ const rec=n=>st().diary_entries.find(d=>d.note===n),shown=()=>text('#screen .entry-text strong');
+ ok('notes are saved exactly as typed',NOTES.every(rec),NOTES.filter(n=>!rec(n)).join('|'));
+ render();await settle();
+ ok('a typed ｜ is not read as a heading',shown().includes('散步｜保存'),shown().join('|'));
+ ok('a typed heading stays as typed',shown().includes('體重：散步')&&shown().includes('分類：散步'),shown().join('|'));
+ ok('the list keeps invisible marks and private characters',shown().includes(ISO),JSON.stringify(shown()));
+ ok('the app’s own note headings still read in English',shown().some(t=>/^Routine care \| 散步｜保存$/.test(t))&&shown().some(t=>/^Grooming.*Bath/.test(t)&&t.endsWith('保存')),shown().join('|'));
+ handleAction('recordSearch');await settle();{const q=$('.modal [name=query]');q.value='散步';q.dispatchEvent(new Event('input',{bubbles:true}));q.form?.requestSubmit();await settle();await settle()}
+ const found=text('#record-search-results strong');ok('search shows the notes as typed',['散步｜保存','體重：散步','分類：散步'].every(n=>found.includes(n)),found.join('|'));
+ await handleAction('choosePet',evil.id);meta.tab='home';render();await settle();await settle();
+ ok('the pet called 散步 keeps its name in the other-pets row',text('.pd-other').some(t=>t.includes('散步')),text('.pd-other').join('|'));
+ await handleAction('choosePet',walk.id);meta.tab='calendar';render();await settle();
+ ok('calendar shows the notes as typed',shown().includes('備註')&&shown().includes('散步｜保存'),shown().join('|'));meta.tab='diary';render();await settle();
+ await submit(async()=>{await handleAction('r17Miles');await settle();$('.modal [name=what][value=__custom]').click()},{what_custom:'散步'},()=>st().diary_entries.length);await handleAction('r17Miles');await settle();
+ ok('own milestone stays as typed',text('.modal [data-r17-history] strong').includes('散步'),text('.modal strong').join('|'));
+ const edit=async n=>{close();openModal('editDiary',rec(n).id);await settle();return $('.modal form[data-form]')},warned=()=>!!$('.modal [data-draft-warning]');
+ for(const n of [ISO,'散步｜保存']){
+  let f=await edit(n);ok('edit field holds the exact note',f.elements.note.value===n,JSON.stringify(f.elements.note.value));
+  $('.modal .close').click();await settle();ok('closing without a change does not warn',!$('.modal'),warned()?'warned':'still open');
+  f=await edit(n);f.elements.note.value+='！';f.elements.note.dispatchEvent(new Event('input',{bubbles:true}));$('.modal .close').click();await settle();
+  ok('closing after a change still warns',warned());
+  f=await edit(n);const id=rec(n).id,mood=f.elements.mood,to=[...mood.options||[...f.querySelectorAll('[name=mood]')]].map(o=>o.value).find(v=>v&&v!==rec(n).mood);
+  if(mood.options)mood.value=to;else [...f.querySelectorAll('[name=mood]')].find(o=>o.value===to).checked=true;
+  f.requestSubmit();const now=()=>st().diary_entries.find(d=>d.id===id);await until(()=>now().mood===to);await settle();
+  ok('changing only the mood keeps the note exactly',now().mood===to&&now().note===n,JSON.stringify(now()));close()}
  const own=typeof ownTitle==='function'?ownTitle:v=>v,probe=document.createElement('p');
  probe.textContent=own('洗澡');document.body.append(probe);await settle();
  ok('ready-made title still reads in English',/bath/i.test(probe.textContent),probe.textContent);

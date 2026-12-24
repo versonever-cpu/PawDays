@@ -276,23 +276,25 @@ const PawDaysEnglishNative=(()=>{
  //  1. ownText(v) marks a value where it is shown, which also settles words the app uses itself (a pet called 散步);
  //  2. anything saved in the records or in this device's PawDays storage, unless the app's own copy contains it;
  //  3. English copy that uiCopy() already built around the owner's words.
- const unmark=v=>v.replace(/[\u2068\u2069]/g,'');
- const OWN=/\u2068([^\u2069]*)\u2069/g,SLOT0=0xE000,PET0=0xE800,SLOTS=0x800;
+ const MARK=/[\uFDD0\uFDD1]/,unmark=v=>v.replace(/[\uFDD0\uFDD1]/g,'');
+ const OWN=/\uFDD0([^\uFDD1]*)\uFDD1|[\uE000-\uEFFF]/g,SLOT0=0xE000,PET0=0xE800,SLOTS=0x800;
  let own=new Map(),ownKey='',uiText='',ownStore=new Map();const ambiguous=new Map();
  function ownable(v){let a=ambiguous.get(v);if(a===undefined){uiText||=Object.keys(D).join('\n');a=!uiText.includes(v);if(ambiguous.size>20000)ambiguous.clear();ambiguous.set(v,a)}return a}
- function collect(v,out,depth=0){
+ // Notes with the app's own layout (例行照護｜…, and 分類：… / 品牌：… in the fund and observation tables): only the owner's
+ // part of a line is kept. In any other record the whole line is the owner's, whatever signs it contains.
+ const LAYOUT=/^(?:例行照護|美容／護理|心情／睡眠|🏅 里程碑|🫁 呼吸次數|⏱️ 事件計時|🌸 生理週期(?:開始|結束))｜/u;
+ function collect(v,out,depth=0,tags=true){
   if(typeof v==='string'){if(!CJK.test(v)||v.length>20000)return;
-   // Some notes carry the app's own layout (品牌：…, 分類：…, 🌸 …｜…): only the owner's part of a line is kept.
-   for(const line of v.split('\n')){const y=line.trim();if(!CJK.test(y))continue;const tag=y.match(/^([㐀-鿿]{2,6})：(.+)$/);if(tag&&!ownable(tag[1])){if(CJK.test(tag[2]))out.add(tag[2].trim());continue}
-    const parts=y.split('｜').map(x=>x.trim());if(parts.every(x=>!x||ownable(x)))out.add(y);for(const x of parts)if(CJK.test(x))out.add(x)}}
-  else if(v&&typeof v==='object'&&depth<9)for(const x of Object.values(v))collect(x,out,depth+1);
+   for(const line of v.split('\n')){const y=line.trim();if(!CJK.test(y))continue;const tag=tags&&y.match(/^([㐀-鿿]{2,6})：(.+)$/);if(tag&&!ownable(tag[1])){if(CJK.test(tag[2]))out.add(tag[2].trim());continue}
+    const parts=y.split('｜').map(x=>x.trim());if(!LAYOUT.test(y))out.add(y);for(const x of parts)if(CJK.test(x))out.add(x)}}
+  else if(v&&typeof v==='object'&&depth<9)for(const x of Object.values(v))collect(x,out,depth+1,tags);
  }
  // Ready-built English may also carry one of the app's own Chinese labels; only copy with the owner's words in it is final.
  let typed=new Set();const byOwner=new Map();
- function fromOwner(v){let a=byOwner.get(v);if(a===undefined){a=/[\u2068]/.test(v)||[...typed].some(x=>v.includes(x));if(!a)a=(v.match(/[㐀-鿿]+/g)||[]).some(x=>ownable(x));byOwner.set(v,a)}return a}
+ function fromOwner(v){let a=byOwner.get(v);if(a===undefined){a=MARK.test(v)||[...typed].some(x=>v.includes(x));if(!a)a=(v.match(/[㐀-鿿]+/g)||[]).some(x=>ownable(x));byOwner.set(v,a)}return a}
  function refreshOwn(){
   const found=new Set();
-  try{for(const [k,v] of Object.entries(meta.state||{}))collect(v,found);collect(meta.user?.user_metadata?.display_name,found)}catch{}
+  try{for(const [k,v] of Object.entries(meta.state||{}))collect(v,found,0,!/^(?:diary_entries|health_records)$/.test(k));collect(meta.user?.user_metadata?.display_name,found)}catch{}
   try{const next=new Map();for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^pawdays/i.test(k)||k===STORE_KEY)continue;const raw=localStorage.getItem(k),old=ownStore.get(k);let words=old?.raw===raw?old.words:null;
    if(!words){words=new Set();if(CJK.test(raw)||raw.includes('\\u')){let v=raw;try{v=JSON.parse(raw)}catch{}collect(v,words)}}next.set(k,{raw,words});for(const w of words)found.add(w)}ownStore=next}catch{}
   if(typed.size!==found.size||[...found].some(v=>!typed.has(v))){typed=found;byOwner.clear()}
@@ -301,7 +303,7 @@ const PawDaysEnglishNative=(()=>{
  }
  function protect(s){
   const slots=[],pets=[];const slot=v=>{const pet=names.includes(v),a=pet?pets:slots;if(a.length>=SLOTS)return v;a.push(v);return String.fromCharCode((pet?PET0:SLOT0)+a.length-1)};
-  let t=s.replace(OWN,(_,v)=>v?slot(v):'').replace(/[\u2068\u2069]/g,'');
+  let t=unmark(s.replace(OWN,(all,v)=>v===undefined?slot(all):v?slot(v):''));
   if(CJK.test(t)){for(const v of authoredCopy)if(t.includes(v)&&fromOwner(v))t=t.split(v).join(slot(v));
    let out='',i=0;while(i<t.length){const hit=own.get(t[i])?.find(v=>t.startsWith(v,i));if(hit){out+=slot(hit);i+=hit.length}else out+=t[i++]}t=out}
   return {t,back:r=>slots.length||pets.length?r.replace(/[\uE000-\uEFFF]/g,c=>{const n=c.charCodeAt(0);return (n>=PET0?pets[n-PET0]:slots[n-SLOT0])??c}):r};
@@ -314,13 +316,14 @@ const PawDaysEnglishNative=(()=>{
  const done=new WeakMap();// node -> what this layer wrote there, so its own output is not translated again
  function settled(node,key,v){return done.get(node)?.[key]===v}
  // Other code sometimes adds words around text this layer already wrote; that part is finished, whatever it contains.
- function rework(node,key,v){const was=done.get(node)?.[key];return translate(was&&CJK.test(was)&&!left.has(was)&&v.includes(was)&&!v.includes('\u2068')?v.replace(was,()=>'\u2068'+was+'\u2069'):v)}
+ // A text node may also be cut in two (an emoji moved into its own span): what is left of finished text stays finished.
+ function rework(node,key,v){const was=done.get(node)?.[key]??(key==='#text'?done.get(node.parentElement)?.['#text']:undefined);if(was&&was!==v&&CJK.test(was)&&!left.has(was)&&CJK.test(v)&&!MARK.test(v)&&was.endsWith(v))return v;return translate(was&&CJK.test(was)&&!left.has(was)&&v.includes(was)&&!MARK.test(v)?v.replace(was,()=>'\uFDD0'+was+'\uFDD1'):v)}
  function settle(node,key,v){let m=done.get(node);if(!m)done.set(node,m={});m[key]=v}
  function active(){try{return currentLocale()==='en'}catch{return false}}
  function remember(node,key,value){let m=original.get(node);if(!m){m={};original.set(node,m)}if(!(key in m))m[key]=value}
- function doText(n){const el=n.parentElement;const v=n.nodeValue;if(!v||!el||settled(n,'#text',v))return;const plain=unmark(v);if(el.closest('script,style,[contenteditable],[data-no-translate],[data-sr-preview-text],.sr-file-content,.locale-choices span')||el.closest('textarea')&&!el.closest('#care-handoff-text')){if(plain!==v)n.nodeValue=plain;return}if(!NEED.test(v))return;const t=rework(n,'#text',v);settle(n,'#text',t);if(t!==v){remember(n,'#text',plain);n.nodeValue=t;if(el.id==='care-handoff-text'&&el.value===v)el.value=t}}
+ function doText(n){const el=n.parentElement;const v=n.nodeValue;if(!v||!el||settled(n,'#text',v))return;if(el.closest('textarea')&&!el.closest('#care-handoff-text'))return;const plain=unmark(v);if(el.closest('script,style,[contenteditable],[data-no-translate],[data-sr-preview-text],.sr-file-content,.locale-choices span')){if(plain!==v)n.nodeValue=plain;return}if(!NEED.test(v)&&!MARK.test(v))return;const t=rework(n,'#text',v);settle(n,'#text',t);settle(el,'#text',t);if(t!==v){remember(n,'#text',plain);n.nodeValue=t;if(el.id==='care-handoff-text'&&el.value===v)el.value=t}}
  const ATTRS=['aria-label','placeholder','title','alt'];
- function doAttrs(el){if(el.closest&&el.closest('[data-no-translate],.locale-choices'))return;for(const a of ATTRS){const v=el.getAttribute?.(a);if(v&&NEED.test(v)&&!settled(el,a,v)){const t=rework(el,a,v);settle(el,a,t);if(t!==v){remember(el,a,unmark(v));el.setAttribute(a,t)}}}}
+ function doAttrs(el){if(el.closest&&el.closest('[data-no-translate],.locale-choices'))return;for(const a of ATTRS){const v=el.getAttribute?.(a);if(v&&(NEED.test(v)||MARK.test(v))&&!settled(el,a,v)){const t=rework(el,a,v);settle(el,a,t);if(t!==v){remember(el,a,unmark(v));el.setAttribute(a,t)}}}}
  function walk(root){
   if(root.nodeType===3){doText(root);return}
   if(root.nodeType!==1&&root.nodeType!==9&&root.nodeType!==11)return;
