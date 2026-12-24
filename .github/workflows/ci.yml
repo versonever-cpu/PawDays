@@ -230,6 +230,8 @@ jobs:
         run: python tests/test_guest_pet_groups.py
       - name: P1 polish - floating button clear of row buttons, version label, fund sign note, first-open cloud message
         run: python tests/test_p1_polish.py
+      - name: P1 medicine row at 125% zoom
+        run: python tests/test_p1_zoom125.py
       - name: Pet groups in guest ZIP v6 with forged-group rejection
         run: python tests/test_group_backup.py
       - name: Group shared walk timer and shared observation
@@ -436,6 +438,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_guest_pet_groups.py
       - name: P1 polish - floating button clear of row buttons, version label, fund sign note, first-open cloud message (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_p1_polish.py
+      - name: P1 medicine row at 125% zoom on Safari WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_p1_zoom125.py
       - name: Pet groups in guest ZIP v6 with forged-group rejection (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_group_backup.py
       - name: Group shared walk timer and shared observation (WebKit)

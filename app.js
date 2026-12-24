@@ -19694,8 +19694,8 @@ function pdUxMerge(s){
          lives in that column (a row's ✏️, a section's right-hand link, the fund week list's ✏️, the health filter chips and history view switch) is
          level with it at some point and can't be tapped. PR #95 already keeps the health-record ✏️ and the observation history
          clear; these rules do the same for the remaining pages and leave those two to #95 (identical result if both land).
-   P1-1b On screens up to 360px the medicine row's decorative 💊 tile is hidden, so the name keeps at least 130px next to the
-         cleared ✏️ (c200_batch30).
+   P1-1b The medicine name keeps at least 130px next to the cleared ✏️ at 100% and at 125% zoom (c200_batch30, board
+         #7852): the row is sized by its own width, hiding the decorative 💊 tile, then moving the ✏️ under the name.
    P1-3  Fund amounts show 「−」 for money spent from the fund and 「＋」 for money added. That is intended; one short line under
          the ledger heading says so, in Chinese and English. */
 (()=>{const s=document.createElement('style');s.dataset.p1FabClear='';s.textContent=
@@ -19705,7 +19705,12 @@ function pdUxMerge(s){
  'html[data-pd-fab] #screen .entry>button.pd-edit{margin-right:44px}'+
  /* The medicine row also has a 44px 💊 tile; with the ✏️ kept clear of 「＋記一筆」 its text fell to 98px at 320. On narrow
     screens the decorative tile steps aside so the name keeps at least 130px; the ✏️ clearance and the 44px buttons stay. */
- '@media (max-width:360px){html[data-pd-fab] #screen .entry.medicate:has(>button.pd-edit){grid-template-columns:minmax(0,1fr) auto}html[data-pd-fab] #screen .entry.medicate:has(>button.pd-edit)>.entry-emoji{display:none!important}}'+
+ /* Sized by the row itself (container query), not the screen, so page zoom and text enlarging get the same result:
+    row content < 286px: the 💊 tile steps aside; < 230px: the name takes the whole first line and the ✏️ moves to its own
+    line on the left, away from 「＋記一筆」. The name always keeps >= 130px; the ✏️ and buttons stay 44px. */
+ 'html[data-pd-fab] #screen .entry.medicate:has(>button.pd-edit){container:pdmed/inline-size}'+
+ '@container pdmed (max-width:285px){html[data-pd-fab] #screen .entry.medicate:has(>button.pd-edit)>.entry-emoji{display:none!important}html[data-pd-fab] #screen .entry.medicate:has(>button.pd-edit)>.entry-text{grid-column:1/3;grid-row:1}html[data-pd-fab] #screen .entry.medicate:has(>button.pd-edit)>button.pd-edit{grid-column:3;grid-row:1}}'+
+ '@container pdmed (max-width:229px){html[data-pd-fab] #screen .entry.medicate:has(>button.pd-edit)>.entry-text{grid-column:1/-1}html[data-pd-fab] #screen .entry.medicate:has(>button.pd-edit)>button.pd-edit{grid-column:1/-1;grid-row:2;justify-self:start;margin-right:0}}'+
  'html[data-pd-fab] #screen .section-row>button,html[data-pd-fab] #screen .section-row>.pd-row-links,html[data-pd-fab] #screen .pd-stats>.pd-stats-link{margin-right:44px}'+
  'html[data-pd-fab] #screen .fw-record>div:has(>[data-action=fundWeekCommand]){padding-right:44px}'+
  'html[data-pd-fab] #screen .pd-hk,html[data-pd-fab] #screen .segmented:has(>[data-action=observationHistoryMode]){margin-right:56px}'+
