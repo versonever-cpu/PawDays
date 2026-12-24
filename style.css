@@ -166,6 +166,8 @@ details.visit-extra summary{min-height:44px;display:flex;align-items:center;font
 .dose-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .entry-main{display:flex;align-items:center;gap:inherit;flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .toast{pointer-events:none}
+/* F1 2026-12-24: a long unbroken word (e.g. a 180-letter English medicine name) wraps inside the message instead of running off screen. */
+.toast{overflow-wrap:anywhere;word-break:break-word}
 /* Routine care */
 .routine-presets{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
 .chip-button{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid #d5cec4;background:#fff;font:inherit;font-size:14px;color:#4c5a4f;cursor:pointer}
