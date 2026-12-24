@@ -115,10 +115,10 @@ function fundQuickChoices(form){
   if(!Number.isSafeInteger(minor)||minor<=0||seen.has(key))return false;
   seen.add(key);items.push({kind,id,minor,label});return true;
  };
- for(const t of ftList())add('saved',t.id,ftMinor(t),t.category,t.name,t.name);
+ for(const t of ftList())add('saved',t.id,ftMinor(t),t.category,t.name,ownTitle(t.name));
  let recent=0;
  for(const row of fundQuickExpenses()){
-  const {cat,note}=fundParts(row),caption=note||cat||uiCopy('支出','Expense');
+  const {cat,note}=fundParts(row),caption=note?ownNote(note):cat?ownTitle(cat):uiCopy('支出','Expense');
   if(add('recent',row.id,Number(row.amount_minor),cat,note,caption)&&++recent===4)break;
  }
  if(!items.length)return;
@@ -185,7 +185,7 @@ function insightHealthKind(kind){
  const counts=Object.fromEntries(INSIGHT_KINDS.map(([k])=>[k,owned('health_records').filter(r=>r.kind===k).length]));
  const tabs='<div class="segmented insight-kinds" role="radiogroup" aria-label="'+esc(uiCopy('紀錄類型','Record type'))+'">'+INSIGHT_KINDS.map(([k,e,zh,en])=>'<button type="button" role="radio" aria-checked="'+(k===kind)+'" class="'+(k===kind?'on':'')+'" data-action="insightHealthKind" data-id="'+k+'">'+e+' '+esc(uiCopy(zh,en))+' '+counts[k]+'</button>').join('')+'</div>';
  const shown=rs.slice(0,100);
- return modal(uiCopy('依類型瀏覽健康紀錄','Health records by type'),tabs+'<div data-insight-kind="'+kind+'">'+(shown.length?shown.map(r=>row(INSIGHT_KINDS.find(k=>k[0]===kind)[1],String(r.note||'').split('\n')[0].slice(0,40)||uiCopy('（沒有內容）','(no notes)'),r.occurred_on+(Number(r.weight_kg)>0?' · '+Number(r.weight_kg)+' kg':''),editButton('editHealth',r.id))).join('')+(rs.length>shown.length?'<p class="caption">'+esc(uiCopy('只顯示最近 100 筆，共 '+rs.length+' 筆。','Showing the latest 100 of '+rs.length+'.'))+'</p>':''):empty(esc(uiCopy('這個類型還沒有紀錄','No records of this type yet'))))+'</div>');
+ return modal(uiCopy('依類型瀏覽健康紀錄','Health records by type'),tabs+'<div data-insight-kind="'+kind+'">'+(shown.length?shown.map(r=>row(INSIGHT_KINDS.find(k=>k[0]===kind)[1],ownNote(String(r.note||'').split('\n')[0].slice(0,40))||uiCopy('（沒有內容）','(no notes)'),r.occurred_on+(Number(r.weight_kg)>0?' · '+Number(r.weight_kg)+' kg':''),editButton('editHealth',r.id))).join('')+(rs.length>shown.length?'<p class="caption">'+esc(uiCopy('只顯示最近 100 筆，共 '+rs.length+' 筆。','Showing the latest 100 of '+rs.length+'.'))+'</p>':''):empty(esc(uiCopy('這個類型還沒有紀錄','No records of this type yet'))))+'</div>');
 }
 function insightWeightSeries(){
  const byDay=new Map();for(const r of owned('health_records')){const w=Number(r.weight_kg),d=String(r.occurred_on);if(w>0&&validDate(d))byDay.set(d,w)}
@@ -961,7 +961,7 @@ function b16Enhance(root){
    const vals=b16Values(input.name,form).filter(v=>v!==input.value.trim());if(!vals.length)continue;
    const box=document.createElement('div');box.className='insight-chips recent-chips';box.dataset.recentFor=input.name;
    const cap=document.createElement('small');cap.className='recent-label';cap.textContent=uiCopy('最近：','Recent:');box.append(cap);
-   for(const v of vals)box.append(insightChip(v,uiCopy('填入 '+v,'Fill in '+v),'recentValue',v));
+   for(const v of vals)box.append(insightChip(ownTitle(v),uiCopy('填入 '+v,'Fill in '+ownTitle(v)),'recentValue',v));
    input.after(box);
   }
  })}

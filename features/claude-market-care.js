@@ -178,7 +178,7 @@ function mcTodayLog(){
  const pet=currentPet();if(!pet)throw Error(uiCopy('請先建立毛孩','Add a pet first'));
  const today=localDate(),rows=[];
  for(const l of meta.state.medication_logs.filter(l=>l.pet_id===pet.id&&l.dose_on===today&&['taken','skipped'].includes(l.status))){
-  const m=meta.state.medications.find(x=>x.id===l.medication_id);rows.push({t:l.given_at||l.created_at||'',e:'💊',label:(m?.name||uiCopy('用藥','Medicine'))+(l.dose_time?' · '+String(l.dose_time).slice(0,5):''),state:l.status==='taken'?uiCopy('已吃藥','Given'):uiCopy('略過','Skipped'),who:recorderName(l)})}
+  const m=meta.state.medications.find(x=>x.id===l.medication_id);rows.push({t:l.given_at||l.created_at||'',e:'💊',label:(ownText(m?.name)||uiCopy('用藥','Medicine'))+(l.dose_time?' · '+String(l.dose_time).slice(0,5):''),state:l.status==='taken'?uiCopy('已吃藥','Given'):uiCopy('略過','Skipped'),who:recorderName(l)})}
  for(const r of activeRecords('health_observations').filter(r=>r.pet_id===pet.id&&r.occurred_on===today&&!r.deleted_at))rows.push({t:r.occurred_at||r.created_at||'',e:'👀',label:(typeof OBSERVATIONS!=='undefined'&&OBSERVATIONS[r.kind]?.label)||r.kind,state:(typeof observationStatus==='function'&&OBSERVATIONS[r.kind]?observationStatus(r):uiCopy('已觀察','Observed')),who:recorderName(r)});
  /* C200 audit: a care routine done today shows the time it was ticked (from its completion receipt), not "—" at the top. */
  for(const t of todayTasks().filter(t=>t.state==='done'&&t.id.startsWith('routine:'))){const [,rid,slot]=t.id.split(':'),r=(meta.state.care_routines||[]).find(x=>x.id===rid),en=(r?.completion_log?.entries||[]).find(e=>e?.on===today&&Number(e.slot||0)===Number(slot||0));rows.push({t:en?.record?.created_at||'',e:'🧼',label:t.label,state:uiCopy('已完成','Done'),who:''})}
@@ -222,10 +222,10 @@ function mcNextItems(pet=currentPet()){
  if(!pet)return [];const items=[],now=new Date();
  const med=todayTasks().find(t=>t.id.startsWith('med:')&&t.state!=='done'&&t.state!=='skipped');
  if(med)items.push({e:'💊',label:med.label,when:(med.slot||uiCopy('今天','Today'))+(med.state==='overdue'?uiCopy(' · 已到時間',' · due now'):''),action:'todayTasks'});
- const r=routineRows(pet).filter(r=>!r.paused&&r.next_due_on)[0];if(r)items.push({e:'🧼',label:r.title,when:r.next_due_on+' · '+routineDueText(r),action:'health'});
+ const r=routineRows(pet).filter(r=>!r.paused&&r.next_due_on)[0];if(r)items.push({e:'🧼',label:ownTitle(r.title),when:r.next_due_on+' · '+routineDueText(r),action:'health'});
  const v=meta.state.health_records.filter(h=>h.pet_id===pet.id&&h.next_visit_at&&Date.parse(h.next_visit_at)>=now.getTime()).sort((a,b)=>String(a.next_visit_at).localeCompare(String(b.next_visit_at)))[0];
- if(v)items.push({e:'🏥',label:v.clinic_name||uiCopy('回診','Vet revisit'),when:localDate(new Date(v.next_visit_at))+' '+mcHHMM(v.next_visit_at),action:'health'});
- const d=mcPetDocs(pet).filter(d=>d.expires_on).sort((a,b)=>a.expires_on.localeCompare(b.expires_on))[0];if(d)items.push({e:'📄',label:d.title,when:d.expires_on+' · '+mcDueText(d.expires_on),action:'petDocuments'});
+ if(v)items.push({e:'🏥',label:ownText(v.clinic_name)||uiCopy('回診','Vet revisit'),when:localDate(new Date(v.next_visit_at))+' '+mcHHMM(v.next_visit_at),action:'health'});
+ const d=mcPetDocs(pet).filter(d=>d.expires_on).sort((a,b)=>a.expires_on.localeCompare(b.expires_on))[0];if(d)items.push({e:'📄',label:ownText(d.title),when:d.expires_on+' · '+mcDueText(d.expires_on),action:'petDocuments'});
  /* Supplies whose expiry reminder is on (claude-insights block); none for rainbow pets. */
  const sx=typeof supNextExpiry==='function'?supNextExpiry(pet):null;if(sx)items.push(sx);
  return items;

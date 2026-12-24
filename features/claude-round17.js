@@ -33,6 +33,8 @@ function r17Dot(){return isEnglishUI()?' · ':'・'}
 function r17Bullet(){return isEnglishUI()?'• ':'・'}
 function r17Sep(){return isEnglishUI()?' | ':'｜'}
 function r17Parts(note){return String(note).split(/\s*[｜|]\s*/)}
+// A ready-made chip follows the display language; a custom one, and the note, stay as typed.
+function r17Shown(v){return /^(?:第一次洗澡|第一次散步|第一次看醫生|學會坐下|第一次出遠門|第一個生日|咳嗽|喘氣|抽搐|乾嘔|搔抓|\d\d:\d\d 開始)$/.test(v)?v:ownText(v)}
 
 /* Device data: one key per mode/account. */
 function r17CleanPet(p){
@@ -101,7 +103,7 @@ function r17BreathSheet(){
   '<form data-form="r17Breath"><label class="field">'+esc(r17T('每分鐘呼吸次數（也可以直接輸入）','Breaths per minute (you can also type it)'))+'</label><input class="input" name="rate" inputmode="numeric" data-no-quick maxlength="3" autocomplete="off">'+
   '<p class="field" id="r17-state-label">'+esc(r17T('量的時候牠在','When measured, your pet was'))+'</p>'+r17Chips('state',[r17T('睡著','Asleep'),r17T('安靜休息','Resting quietly'),r17T('剛活動完','Just active')],r17T('睡著','Asleep'))+
   r17DateField(r17T('日期','Date'))+r17NoteField()+'<button type="submit" class="button wide">'+esc(r17T('儲存到健康紀錄','Save to health records'))+'</button></form>'+
-  r17BreathStats(pet)+r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [p[1]||r.note,r.occurred_on+(p[2]?' · '+p[2]:'')+(p[3]?' · '+p.slice(3).join(' '):'')]},r17T('還沒有呼吸次數紀錄。','No breathing-rate records yet.'))+r17Back())}
+  r17BreathStats(pet)+r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [p[1]||r.note,r.occurred_on+(p[2]?' · '+p[2]:'')+(p[3]?' · '+ownText(p.slice(3).join(' ')):'')]},r17T('還沒有呼吸次數紀錄。','No breathing-rate records yet.'))+r17Back())}
 /* Round 19: plain arithmetic over the owner's own last ten counts; no range, no judgement. */
 function r17BreathStats(pet){const nums=r17Rows('health_records','🫁',pet).slice(0,10).map(r=>Number((r17Parts(r.note)[1]||'').match(/\d+/)?.[0])).filter(n=>Number.isInteger(n)&&n>0);if(nums.length<2)return '';
  const avg=Math.round(nums.reduce((a,b)=>a+b,0)/nums.length*10)/10;return '<p class="caption" data-r17-breath-stats>'+esc(r17T('最近 '+nums.length+' 次：最低 '+Math.min(...nums)+'、最高 '+Math.max(...nums)+'、平均 '+avg+' 次／分鐘。這只是把你的紀錄算一算，數值代表什麼請問獸醫。','Last '+nums.length+' counts: lowest '+Math.min(...nums)+', highest '+Math.max(...nums)+', average '+avg+' breaths/min. This only sums up your own records; ask your vet what the numbers mean.'))+'</p>'}
@@ -133,7 +135,7 @@ function r17EpisodeSheet(){
   '<div class="r17-pair"><div><label class="field">'+esc(r17T('分鐘','Minutes'))+'</label><input class="input" name="minutes" inputmode="numeric" data-no-quick maxlength="4" value="0" autocomplete="off"></div><div><label class="field">'+esc(r17T('秒','Seconds'))+'</label><input class="input" name="seconds" inputmode="numeric" data-no-quick maxlength="2" value="0" autocomplete="off"></div></div>'+
   r17DateField(r17T('日期','Date'))+'<label class="field">'+esc(r17T('開始時間（可略過）','Start time (optional)'))+'</label><input class="input" type="time" name="started">'+r17NoteField()+
   '<button type="submit" class="button wide">'+esc(r17T('儲存到健康紀錄','Save to health records'))+'</button></form>'+
-  r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [(p[1]||'')+' · '+(p[2]||''),r.occurred_on+(p[3]?' · '+p.slice(3).join(' '):'')]},r17T('還沒有事件計時紀錄。','No timed episodes yet.'))+r17Back())}
+  r17History(rows,'editHealth',r=>{const p=r17Parts(r.note);return [r17Shown(p[1]||'')+' · '+(p[2]||''),r.occurred_on+(p[3]?' · '+p.slice(3).map(r17Shown).join(' '):'')]},r17T('還沒有事件計時紀錄。','No timed episodes yet.'))+r17Back())}
 function r17EpPaint(){const e=r17Live.episode,box=document.querySelector('[data-r17-elapsed]');if(!e||!box){r17StopTick();return}box.textContent=r17Clock(((e.end||Date.now())-e.start)/1000)}
 function r17EpToggle(){
  const e=r17Live.episode,btn=document.querySelector('[data-r17-ep]'),form=document.querySelector('form[data-form=r17Episode]');if(!e||!btn||!form)return r17EpisodeSheet();
@@ -174,7 +176,7 @@ function r17MilesSheet(){
  return r17Modal(r17T(pet.name+' 的里程碑',pet.name+'’s milestones'),r17Note('把「第一次」記下來。會存成一篇日記，所以回憶頁、搜尋和備份都找得到。','Keep the “firsts”. Each one is saved as a diary entry, so it shows in memories, search and backups.')+
   '<form data-form="r17Mile"><p class="field">'+esc(r17T('哪一個里程碑','Which milestone'))+'</p>'+r17Chips('what',[r17T('第一次洗澡','First bath'),r17T('第一次散步','First walk'),r17T('第一次看醫生','First vet visit'),r17T('學會坐下','Learned to sit'),r17T('第一次出遠門','First trip'),r17T('第一個生日','First birthday')],'',30)+
   r17DateField(r17T('哪一天','Which day'))+r17NoteField()+'<button type="submit" class="button wide">'+esc(r17T('記下里程碑','Save milestone'))+'</button></form>'+
-  '<h4 class="r17-h">'+esc(r17T('已經記下的里程碑（'+rows.length+'）','Saved milestones ('+rows.length+')'))+'</h4>'+(rows.length?'<div class="r17-list" data-r17-history>'+rows.map(r=>{const p=r17Parts(r.note);return '<div class="entry"><div class="entry-emoji">🏅</div><div class="entry-text"><strong>'+esc(p[1]||ownNote(r.note))+'</strong><small>'+esc(r.occurred_on+(p[2]?' · '+p.slice(2).join(' '):''))+'</small></div><button type="button" class="mini-button" data-action="editDiary" data-id="'+esc(r.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>'}).join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有里程碑。','No milestones yet.'))+'</p>')+r17Back())}
+  '<h4 class="r17-h">'+esc(r17T('已經記下的里程碑（'+rows.length+'）','Saved milestones ('+rows.length+')'))+'</h4>'+(rows.length?'<div class="r17-list" data-r17-history>'+rows.map(r=>{const p=r17Parts(r.note);return '<div class="entry"><div class="entry-emoji">🏅</div><div class="entry-text"><strong>'+esc(p[1]?r17Shown(p[1]):ownNote(r.note))+'</strong><small>'+esc(r.occurred_on+(p[2]?' · '+ownText(p.slice(2).join(' ')):''))+'</small></div><button type="button" class="mini-button" data-action="editDiary" data-id="'+esc(r.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>'}).join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有里程碑。','No milestones yet.'))+'</p>')+r17Back())}
 async function r17MileSave(v){
  const pet=r17NeedPet(),what=r17Chip(v,'what',r17T('里程碑','the milestone'),30),date=r17Date(v.occurred_on,r17T('日期','The date')),note=r17Text(v.note,200,r17T('備註','The note'),false),s=r17Sep();
  if(r17Rows('diary_entries','🏅',pet).some(r=>r.occurred_on===date&&r17Parts(r.note)[1]===what))throw Error(r17T('這一天已經記過同一個里程碑','This milestone is already saved for that date'));
