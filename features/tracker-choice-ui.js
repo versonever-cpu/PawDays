@@ -71,7 +71,7 @@
   const warning=form.querySelector('[data-choice-rebind-warning]');if(!warning)return;
   const ctx=form._customContext,active=!!form.querySelector('[name=custom_rebind]')?.checked;warning.hidden=!active;
   const originalNotice=form.querySelector('[data-choice-original-notice]');if(originalNotice)originalNotice.hidden=active;
-  const caption=form.closest('.modal').querySelector('[data-choice-record-caption]');if(caption)caption.textContent=currentPet().name+' · '+cv('自訂選項','Custom choices')+' · '+cv('第 '+ctx.schema.version+' 版','Version '+ctx.schema.version);
+  const caption=form.closest('.modal').querySelector('[data-choice-record-caption]');if(caption)caption.textContent=ownText(currentPet().name)+' · '+cv('自訂選項','Custom choices')+' · '+cv('第 '+ctx.schema.version+' 版','Version '+ctx.schema.version);
   warning.querySelector('input').disabled=!active;warning.querySelector('input').required=active;
   const option=currentOption(ctx,selected(form));warning.querySelector('[data-choice-rebind-message]').textContent=cv('這筆會改成現在的選項「'+(option?.label||'尚未選擇')+'」，原本的「'+ctx._choiceOriginalRecord.value.label+'」不會保留在這筆紀錄。','This record will use the current choice “'+(option?.label||'not selected')+'”. Its original value “'+ctx._choiceOriginalRecord.value.label+'” will be replaced.');
  }

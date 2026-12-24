@@ -183,6 +183,7 @@ const PawDaysEnglishNative=(()=>{
  function tokenize(s,q=true){
   const nums=[],dates=[],wds=[],pets=[],quotes=[];let k=s;
   if(q)k=k.replace(/「([^」]*)」/g,(_,q)=>{quotes.push(q);return '«»'});
+  k=k.replace(/[\uE800-\uEFFF]/g,n=>{pets.push(n);return '$'});
   if(names.length){const re=new RegExp(names.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');k=k.replace(re,n=>{pets.push(n);return '$'})}
   k=k.replace(/(\d{4})-(\d{2})-(\d{2})/g,(_,y,m,d)=>{dates.push([y,m,d]);return '@'});
   k=k.replace(/(\d{1,2})\/(\d{1,2})（([日一二三四五六])）/g,(_,m,d,w)=>{wds.push([m,d,w]);return '%'});
@@ -270,12 +271,53 @@ const PawDaysEnglishNative=(()=>{
   else{const lead=s.match(/^\s*/)[0],trail=s.match(/\s*$/)[0],body=s.trim();const r=core(body);if(r!==body)out=lead+polish(r)+trail;else{const p=polish(body);out=CJK.test(p)?s:lead+p+trail}}
   if(cache.size>4000)cache.clear();cache.set(s,out);return out;
  }
+ // What the owner typed is never translated. Before a string is translated, every piece of it that came from the
+ // owner becomes one opaque character, and goes back unchanged afterwards. Pieces are recognised in three ways:
+ //  1. ownText(v) marks a value where it is shown, which also settles words the app uses itself (a pet called 散步);
+ //  2. anything saved in the records or in this device's PawDays storage, unless the app's own copy contains it;
+ //  3. English copy that uiCopy() already built around the owner's words.
+ const unmark=v=>v.replace(/[\u2068\u2069]/g,'');
+ const OWN=/\u2068([^\u2069]*)\u2069/g,SLOT0=0xE000,PET0=0xE800,SLOTS=0x800;
+ let own=new Map(),ownKey='',uiText='',ownStore=new Map();const ambiguous=new Map();
+ function ownable(v){let a=ambiguous.get(v);if(a===undefined){uiText||=Object.keys(D).join('\n');a=!uiText.includes(v);if(ambiguous.size>20000)ambiguous.clear();ambiguous.set(v,a)}return a}
+ function collect(v,out,depth=0){
+  if(typeof v==='string'){if(!CJK.test(v)||v.length>20000)return;
+   // Some notes carry the app's own layout (品牌：…, 分類：…, 🌸 …｜…): only the owner's part of a line is kept.
+   for(const line of v.split('\n')){const y=line.trim();if(!CJK.test(y))continue;const tag=y.match(/^([㐀-鿿]{2,6})：(.+)$/);if(tag&&!ownable(tag[1])){if(CJK.test(tag[2]))out.add(tag[2].trim());continue}
+    const parts=y.split('｜').map(x=>x.trim());if(parts.every(x=>!x||ownable(x)))out.add(y);for(const x of parts)if(CJK.test(x))out.add(x)}}
+  else if(v&&typeof v==='object'&&depth<9)for(const x of Object.values(v))collect(x,out,depth+1);
+ }
+ // Ready-built English may also carry one of the app's own Chinese labels; only copy with the owner's words in it is final.
+ let typed=new Set();const byOwner=new Map();
+ function fromOwner(v){let a=byOwner.get(v);if(a===undefined){a=/[\u2068]/.test(v)||[...typed].some(x=>v.includes(x));if(!a)a=(v.match(/[㐀-鿿]+/g)||[]).some(x=>ownable(x));byOwner.set(v,a)}return a}
+ function refreshOwn(){
+  const found=new Set();
+  try{for(const [k,v] of Object.entries(meta.state||{}))collect(v,found);collect(meta.user?.user_metadata?.display_name,found)}catch{}
+  try{const next=new Map();for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^pawdays/i.test(k)||k===STORE_KEY)continue;const raw=localStorage.getItem(k),old=ownStore.get(k);let words=old?.raw===raw?old.words:null;
+   if(!words){words=new Set();if(CJK.test(raw)||raw.includes('\\u')){let v=raw;try{v=JSON.parse(raw)}catch{}collect(v,words)}}next.set(k,{raw,words});for(const w of words)found.add(w)}ownStore=next}catch{}
+  if(typed.size!==found.size||[...found].some(v=>!typed.has(v))){typed=found;byOwner.clear()}
+  const list=[...found].filter(ownable).sort((a,b)=>b.length-a.length),key=list.join('\u0000');if(key===ownKey)return;
+  ownKey=key;own=new Map();for(const v of list){const c=v[0];if(!own.has(c))own.set(c,[]);own.get(c).push(v)}
+ }
+ function protect(s){
+  const slots=[],pets=[];const slot=v=>{const pet=names.includes(v),a=pet?pets:slots;if(a.length>=SLOTS)return v;a.push(v);return String.fromCharCode((pet?PET0:SLOT0)+a.length-1)};
+  let t=s.replace(OWN,(_,v)=>v?slot(v):'').replace(/[\u2068\u2069]/g,'');
+  if(CJK.test(t)){for(const v of authoredCopy)if(t.includes(v)&&fromOwner(v))t=t.split(v).join(slot(v));
+   let out='',i=0;while(i<t.length){const hit=own.get(t[i])?.find(v=>t.startsWith(v,i));if(hit){out+=slot(hit);i+=hit.length}else out+=t[i++]}t=out}
+  return {t,back:r=>slots.length||pets.length?r.replace(/[\uE000-\uEFFF]/g,c=>{const n=c.charCodeAt(0);return (n>=PET0?pets[n-PET0]:slots[n-SLOT0])??c}):r};
+ }
+ function translate(s){if(typeof s!=='string'||!s)return s;const {t,back}=protect(s);return back(tx(t))}
  const original=new Map();// node -> original text / attribute map
+ const done=new WeakMap();// node -> what this layer wrote there, so its own output is not translated again
+ function settled(node,key,v){return done.get(node)?.[key]===v}
+ // Other code sometimes adds words around text this layer already wrote; that part is finished, whatever it contains.
+ function rework(node,key,v){const was=done.get(node)?.[key];return translate(was&&CJK.test(was)&&v.includes(was)&&!v.includes('\u2068')?v.replace(was,()=>'\u2068'+was+'\u2069'):v)}
+ function settle(node,key,v){let m=done.get(node);if(!m)done.set(node,m={});m[key]=v}
  function active(){try{return currentLocale()==='en'}catch{return false}}
  function remember(node,key,value){let m=original.get(node);if(!m){m={};original.set(node,m)}if(!(key in m))m[key]=value}
- function doText(n){const el=n.parentElement;if(!el||el.closest('script,style,[contenteditable],[data-no-translate],[data-sr-preview-text],.sr-file-content,.locale-choices span'))return;if(el.closest('textarea')&&!el.closest('#care-handoff-text'))return;const v=n.nodeValue;if(!v||!NEED.test(v))return;const t=tx(v);if(t!==v){remember(n,'#text',v);n.nodeValue=t;if(el.id==='care-handoff-text'&&el.value===v)el.value=t}}
+ function doText(n){const el=n.parentElement;const v=n.nodeValue;if(!v||!el||settled(n,'#text',v))return;const plain=unmark(v);if(el.closest('script,style,[contenteditable],[data-no-translate],[data-sr-preview-text],.sr-file-content,.locale-choices span')||el.closest('textarea')&&!el.closest('#care-handoff-text')){if(plain!==v)n.nodeValue=plain;return}if(!NEED.test(v))return;const t=rework(n,'#text',v);settle(n,'#text',t);if(t!==v){remember(n,'#text',plain);n.nodeValue=t;if(el.id==='care-handoff-text'&&el.value===v)el.value=t}}
  const ATTRS=['aria-label','placeholder','title','alt'];
- function doAttrs(el){if(el.closest&&el.closest('[data-no-translate],.locale-choices'))return;for(const a of ATTRS){const v=el.getAttribute?.(a);if(v&&NEED.test(v)){const t=tx(v);if(t!==v){remember(el,a,v);el.setAttribute(a,t)}}}}
+ function doAttrs(el){if(el.closest&&el.closest('[data-no-translate],.locale-choices'))return;for(const a of ATTRS){const v=el.getAttribute?.(a);if(v&&NEED.test(v)&&!settled(el,a,v)){const t=rework(el,a,v);settle(el,a,t);if(t!==v){remember(el,a,unmark(v));el.setAttribute(a,t)}}}}
  function walk(root){
   if(root.nodeType===3){doText(root);return}
   if(root.nodeType!==1&&root.nodeType!==9&&root.nodeType!==11)return;
@@ -300,8 +342,9 @@ const PawDaysEnglishNative=(()=>{
   try{
    const on=active();
    if(!on){if(lastActive)restore();lastActive=false;zhDefaults(records);return}
-   if(!lastActive){names=petNames();cache.clear();lastActive=true;walk(document.documentElement);zhWalk(document.documentElement,legacyMap());return}
+   if(!lastActive){names=petNames();cache.clear();lastActive=true;refreshOwn();walk(document.documentElement);zhWalk(document.documentElement,legacyMap());return}
    const nn=petNames();if(nn.join('\u0000')!==names.join('\u0000')){names=nn;cache.clear()}
+   if((records||[]).some(r=>r.type==='childList'&&[...r.addedNodes].some(n=>n.nodeType===1)))refreshOwn();
    for(const r of records||[]){
     if(r.type==='childList')for(const n of r.addedNodes){walk(n);zhWalk(n,legacyMap())}
     else if(r.type==='characterData')doText(r.target);
@@ -311,11 +354,11 @@ const PawDaysEnglishNative=(()=>{
   }finally{busy=false}
  }
  function wrapDialogs(){
-  for(const k of ['alert','confirm','prompt']){const f=window[k];if(typeof f!=='function'||f.__en)continue;const g=function(msg,...rest){return f.call(this,active()?tx(String(msg??'')):msg,...rest)};g.__en=true;window[k]=g}
+  for(const k of ['alert','confirm','prompt']){const f=window[k];if(typeof f!=='function'||f.__en)continue;const g=function(msg,...rest){return f.call(this,active()?translate(String(msg??'')):msg,...rest)};g.__en=true;window[k]=g}
   const C=window.CanvasRenderingContext2D?.prototype;
-  if(C&&!C.__en){for(const k of ['fillText','strokeText','measureText']){const f=C[k];if(typeof f!=='function')continue;C[k]=function(text,...rest){return f.call(this,active()&&typeof text==='string'?tx(text):text,...rest)}}C.__en=true}
+  if(C&&!C.__en){for(const k of ['fillText','strokeText','measureText']){const f=C[k];if(typeof f!=='function')continue;C[k]=function(text,...rest){return f.call(this,active()&&typeof text==='string'?translate(text):text,...rest)}}C.__en=true}
   const nav=window.navigator;
-  if(nav?.share&&!nav.share.__en){const f=nav.share.bind(nav);const g=d=>{const editor=document.querySelector('#care-handoff-text');const authoredDraft=editor&&typeof d?.text==='string'&&d.text===editor.value;return f(active()&&d&&!authoredDraft?{...d,...(d.title?{title:tx(d.title)}:{}),...(d.text?{text:tx(d.text)}:{})}:d)};g.__en=true;try{nav.share=g}catch{}}
+  if(nav?.share&&!nav.share.__en){const f=nav.share.bind(nav);const g=d=>{const editor=document.querySelector('#care-handoff-text');const authoredDraft=editor&&typeof d?.text==='string'&&d.text===editor.value;return f(active()&&d&&!authoredDraft?{...d,...(d.title?{title:translate(d.title)}:{}),...(d.text?{text:translate(d.text)}:{})}:d)};g.__en=true;try{nav.share=g}catch{}}
  }
  function install(){
   if(typeof document==='undefined'||typeof MutationObserver==='undefined')return;
@@ -327,6 +370,6 @@ const PawDaysEnglishNative=(()=>{
   sweep(null);
   window.addEventListener('storage',()=>sweep([]));
  }
- return {install,translate:tx,refresh:()=>{lastActive=false;sweep(null)}};
+ return {install,translate,refresh:()=>{lastActive=false;sweep(null)}};
 })();
 if(typeof document!=='undefined')PawDaysEnglishNative.install();
