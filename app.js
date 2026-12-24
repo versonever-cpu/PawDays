@@ -18442,6 +18442,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(()=>{
   '.pd-fab-item .pd-ic{width:20px;height:20px;margin:0}.pd-fab-t{display:flex;flex-direction:column;gap:2px}.pd-fab-t small{font-size:12px;font-weight:400;opacity:.8}'+
   /* floating save notice: above the tab bar, never under 「＋記一筆」; only the undo button takes taps */
   '#screen>.pd-snack{position:absolute;z-index:45;left:16px;right:84px;bottom:calc(var(--pd-tab-h,75px) + 16px);display:flex;flex-direction:column;align-items:flex-start;gap:'+G+';margin:0;pointer-events:none}'+
+  /* while the notice is up the page ends above it (8 px gap), so it never lies over a button; no notice = no gap */
+  'html:not([data-pd-typing]) #screen{margin-bottom:calc(var(--pd-snack-h,-24px) + 24px)}'+
   'html:not([data-pd-fab]) #screen>.pd-snack{right:16px}'+
   'html[data-pd-typing] #screen>.pd-snack{top:calc(var(--usable-viewport-top,0px) + 8px);bottom:auto;right:16px}'+
   ':root:root #screen>.pd-snack>.card-note{pointer-events:none;width:100%;margin:0!important;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--success-bg,var(--paper));color:var(--success-ink,var(--ink));border:1px solid var(--success-line,var(--line));box-shadow:0 10px 24px #10251f33;font-size:14px;line-height:1.4;animation:pd-snack-in .18s ease-out}'+
