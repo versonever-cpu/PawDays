@@ -251,6 +251,8 @@ jobs:
           python tests/test_pending_task_color.py
       - name: English weight and daily reminder forms
         run: python tests/test_english_weight_reminders.py
+      - name: Text typed by the owner is not translated
+        run: python tests/test_user_text_not_translated.py
       - name: Locale drafts, gram keypad and optional dark colors
         run: python tests/test_locale_numpad_theme.py
       - name: Verify editable records and ledger accuracy
@@ -455,5 +457,7 @@ jobs:
           for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope test_family_sharing_ui; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
       - name: English weight and daily reminder forms (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_english_weight_reminders.py
+      - name: Text typed by the owner is not translated (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_user_text_not_translated.py
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py

@@ -411,7 +411,7 @@ function pdFeedHealth(){const t=localDate(),from=addDays(t,-6),w=weightRecords()
  else if(lw)wHtml='<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('scale')+esc(pdT('體重','Weight'))+'</span><strong>'+weightNumber(lw.weight_kg)+' kg</strong></div><p class="pd-feed-hint">'+esc(week.length===1?pdT('再記 1 筆就能看到這週的變化','Log one more to see this week’s trend'):pdT('上次記錄在 '+pdMd(lw.occurred_on)+'，這週還沒量','Last logged '+pdMd(lw.occurred_on)+'; none this week yet'))+'</p>';
  else wHtml='<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('scale')+esc(pdT('體重','Weight'))+'</span><button type="button" class="mini-link" data-pd-act="quickWeight">'+esc(pdT('記第一筆','Log the first one'))+'</button></div>';
  const r=routineRows().find(x=>!x.paused),v=upcomingVisits()[0];
- const care=r?'<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('calendar')+esc(pdT('下次照護','Next care'))+'</span><span class="pd-feed-v">'+esc(r.title)+pdT('・',' · ')+esc(routineDueText(r))+'</span></div>':'';
+ const care=r?'<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('calendar')+esc(pdT('下次照護','Next care'))+'</span><span class="pd-feed-v">'+esc(ownTitle(r.title))+pdT('・',' · ')+esc(routineDueText(r))+'</span></div>':'';
  const visit=v?'<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('hospital')+esc(pdT('回診','Vet visit'))+'</span><span class="pd-feed-v">'+esc(pdMd(localDate(new Date(v.next_visit_at))))+'</span></div>':'';
  return wHtml+care+visit+'<div class="pd-feed-more"><button type="button" class="mini-link" data-pd-act="goTab" data-pd-id="health">'+esc(pdT('看健康頁','Open Health'))+' ›</button></div>'}
 function pdFeedMemory(){const d=owned('diary_entries').slice().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
@@ -857,7 +857,7 @@ function pdLastMed(m){const f=m.querySelector('form[data-form=medication]');if(!
   .filter(x=>{const k=String(x.name||'').trim();if(!k||seen.has(k))return false;seen.add(k);return true}).slice(0,3);if(!list.length)return;
  const w=pdEl('div','pd-last-row');w.dataset.pdLast='med';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('帶入之前用過的藥','Start from a medicine used before'));
  w.append(pdEl('span','caption',esc(pdT('↺ 帶入之前用過的：','↺ Start from one used before:'))));
- for(const x of list){const b=pdEl('button','mini-link');b.type='button';b.dataset.pdAct='medLast';b.dataset.pdId=x.id;b.textContent=x.name;w.append(b)}f.prepend(w)}
+ for(const x of list){const b=pdEl('button','mini-link');b.type='button';b.dataset.pdAct='medLast';b.dataset.pdId=x.id;b.textContent=ownText(x.name);w.append(b)}f.prepend(w)}
 function pdMedLast(id){const f=document.querySelector('.modal form[data-form=medication]'),x=(meta.state.medications||[]).find(r=>r.id===id);if(!f||!x)return;
  pdSet(f,'name',x.name);if(f.elements.dose)pdSet(f,'dose',x.dose||'');const t=medTimes(x);pdSet(f,'reminder_time',t[0]||'');if(f.elements.time2)pdSet(f,'time2',t[1]||'');if(f.elements.time3)pdSet(f,'time3',t[2]||'');
  const sel=f.elements.repeat_kind;if(sel&&!x.dose_pattern){pdSet(f,'repeat_kind',medRepeat(x));if(medRepeat(x)==='every_n_days')pdSet(f,'repeat_interval',x.repeat_interval);
@@ -949,8 +949,8 @@ function pdCopyKeys(r){const k=['schedule_anchor_on','kind','title','repeat_unit
 function pdRoutineCopy(id){const r=(meta.state.care_routines||[]).find(x=>x.id===id);if(!r)return;const from=currentPet();
  const others=meta.state.pets.filter(x=>x.id!==from?.id&&!isMemorialPet(x)&&!pdIsArchived(x)),dup=p=>(meta.state.care_routines||[]).some(x=>x.pet_id===p.id&&!x.deleted_at&&x.kind===r.kind&&String(x.title).trim()===String(r.title).trim());
  modal(pdT('複製到其他毛孩','Copy to another pet'),'<form data-form="pdRoutineCopy" data-pd-copy-id="'+esc(id)+'"><p class="caption">'+esc(pdT('會替勾選的毛孩各建立一筆相同設定的照護；完成紀錄不會複製，日期請再確認。','Each ticked pet gets the same schedule; past completions are not copied. Check the dates.'))+'</p>'+
-  '<div class="pd-copy-preview" role="note"><strong>'+esc(r.title)+'</strong><span>'+esc(routineEveryText(r))+'</span><span>'+esc(pdT('下次 ','Next ')+mdText(r.next_due_on))+'</span></div>'+
-  '<fieldset class="pd-copy-pets"><legend>'+esc(pdT('複製給','Copy to'))+'</legend>'+others.map(p=>'<label class="pd-copy-pet"><input type="checkbox" name="pd_pet" value="'+esc(p.id)+'"'+(dup(p)?' disabled':'')+'> <span>'+esc(p.name)+(dup(p)?'<small>'+esc(pdT('（已有同名照護，略過）','(already has it)'))+'</small>':'')+'</span></label>').join('')+'</fieldset>'+
+  '<div class="pd-copy-preview" role="note"><strong>'+esc(ownTitle(r.title))+'</strong><span>'+esc(routineEveryText(r))+'</span><span>'+esc(pdT('下次 ','Next ')+mdText(r.next_due_on))+'</span></div>'+
+  '<fieldset class="pd-copy-pets"><legend>'+esc(pdT('複製給','Copy to'))+'</legend>'+others.map(p=>'<label class="pd-copy-pet"><input type="checkbox" name="pd_pet" value="'+esc(p.id)+'"'+(dup(p)?' disabled':'')+'> <span>'+esc(ownText(p.name))+(dup(p)?'<small>'+esc(pdT('（已有同名照護，略過）','(already has it)'))+'</small>':'')+'</span></label>').join('')+'</fieldset>'+
   '<button type="button" class="button wide" data-pd-act="routineCopyGo" data-pd-id="'+esc(id)+'" disabled>'+esc(pdT('建立','Create'))+'</button></form>');
  const f=document.querySelector('.modal form[data-form=pdRoutineCopy]'),go=f?.querySelector('[data-pd-act=routineCopyGo]');
  f?.addEventListener('change',()=>{const n=f.querySelectorAll('input[name=pd_pet]:checked').length;go.disabled=!n;go.textContent=n?pdT('建立 '+n+' 筆','Create '+n):pdT('建立','Create')})}
@@ -1040,7 +1040,7 @@ function pdR3Multi(m){const f=m.querySelector('form[data-form=routine]:not([data
  const sub=f.querySelector('button[type=submit]');if(!sub)return;
  pdR3Keep(m,()=>{const fs=pdEl('fieldset','pd-copy-pets pd-rmulti');fs.dataset.pdRmulti='';
   fs.innerHTML='<legend>'+esc(pdT('也幫其他毛孩建立（可略過）','Also set up for (optional)'))+'</legend><p class="smallprint">'+esc(pdT('存好後會先列出預覽，確認才建立。','After saving you’ll see a preview before anything is created.'))+'</p>'+
-   others.map(p=>'<label class="pd-copy-pet"><input type="checkbox" name="pd_rmulti" value="'+esc(p.id)+'"> <span>'+esc(p.name)+'</span></label>').join('');
+   others.map(p=>'<label class="pd-copy-pet"><input type="checkbox" name="pd_rmulti" value="'+esc(p.id)+'"> <span>'+esc(ownText(p.name))+'</span></label>').join('');
   (sub.closest('.sheet-savebar,.sheet-actions,.two-buttons')||sub).before(fs)})}
 document.addEventListener('submit',ev=>{const f=ev.target;if(!f?.matches?.('form[data-form=routine]:not([data-id])'))return;
  const ids=[...f.querySelectorAll('input[name=pd_rmulti]:checked')].map(c=>c.value);
@@ -1112,7 +1112,7 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
  const soon='<p class="pd-plan-soon" data-pd-plan-soon>'+esc(pdT('訂閱版規劃中，目前未開放付費。','Subscription plans are in development. Payments are currently unavailable.'))+'</p>'+
   '<p class="pd-plan-price" data-pd-plan-price><strong>'+esc(pdT('月費 NT$'+PD_PLAN.price.month+'／年費 NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'（年繳約省 10%）','Monthly NT$'+PD_PLAN.price.month+' / Yearly NT$'+PD_PLAN.price.year.toLocaleString('en-US')+' (about 10% off yearly)'))+'</strong><span>'+esc(pdT('第一次訂閱多送 1 個月','First subscription: 1 extra month free'))+'</span></p>';
  const trial='<p class="smallprint">'+esc(pdT('免費試用 '+PD_PLAN.trialDays+' 天：一般試用或好友邀請二選一，每個 Email 一次，到期不自動續訂。','Free '+PD_PLAN.trialDays+'-day trial: regular or friend invite, one or the other, once per email; no auto-renew.'))+'</p>';
- const archived=arch.length?'<h4 class="pd-plan-h" data-pd-plan-archived>'+esc(pdT('已封存的毛孩','Archived pets'))+'</h4>'+arch.map(p=>'<div class="pd-plan-pet"><span>'+esc(p.name||'')+'</span><span class="pd-badge">'+esc(pdT('只能看','View only'))+'</span></div>').join('')+
+ const archived=arch.length?'<h4 class="pd-plan-h" data-pd-plan-archived>'+esc(pdT('已封存的毛孩','Archived pets'))+'</h4>'+arch.map(p=>'<div class="pd-plan-pet"><span>'+esc(ownText(p.name)||'')+'</span><span class="pd-badge">'+esc(pdT('只能看','View only'))+'</span></div>').join('')+
   '<button type="button" class="button outline wide" disabled data-pd-plan-repick>'+esc(pdT('重選繼續使用的 '+PD_PLAN.free.pets+' 隻（上線後開放）','Re-pick your '+PD_PLAN.free.pets+' active pets (after launch)'))+'</button><p class="smallprint">'+esc(pdT('每 '+PD_PLAN.swapDays+' 天可以換一次。','You can switch once every '+PD_PLAN.swapDays+' days.'))+'</p>':'';
  const rules='<details class="pd-plan-rules" data-pd-plan-rules><summary>'+esc(pdT('到期或降回免費版會怎樣？','What happens when it ends or you go back to Free?'))+'</summary><ul>'+
   [pdT('紀錄都留著，隨時能看、能匯出。','Every record stays; you can always view and export it.'),
@@ -1417,7 +1417,7 @@ function pdSkipped(t){try{return localStorage.getItem(pdSkipKey(t))==='1'}catch{
  for(const t of tasks)if(t.id.startsWith('routine:')&&t.state!=='done'&&pdSkipped(t)){t.state='skipped';t.pdSkip=true}
  return tasks.sort((x,y)=>order[x.state]-order[y.state]||x.sort.localeCompare(y.sort)||x.id.localeCompare(y.id))}}
 {const base=todayTaskEntry;todayTaskEntry=function(t,...a){const html=base.call(this,t,...a);if(!t.id.startsWith('routine:')||t.state==='done')return html;
- const on=t.state==='skipped',btn='<button type="button" class="mini-button secondary pd-skip" data-action="pdRoutineSkip" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot??'')+'" aria-pressed="'+on+'" aria-label="'+esc(t.label+pdT(on?' 取消今天略過':' 今天先略過',on?': undo skip for today':': skip for today'))+'">'+esc(on?pdT('取消略過','Undo skip'):pdT('今天先略過','Skip today'))+'</button>';
+ const on=t.state==='skipped',btn='<button type="button" class="mini-button secondary pd-skip" data-action="pdRoutineSkip" data-id="'+esc(t.recordId)+'" data-slot="'+esc(t.slot??'')+'" aria-pressed="'+on+'" aria-label="'+esc(ownTitle(t.label)+pdT(on?' 取消今天略過':' 今天先略過',on?': undo skip for today':': skip for today'))+'">'+esc(on?pdT('取消略過','Undo skip'):pdT('今天先略過','Skip today'))+'</button>';
  return html.replace(/<\/div>$/,btn+'</div>')}}
 {const base=handleAction;handleAction=async function(action,...a){
  if(action==='pdRoutineSkip'){const id=a[0],slotRaw=a[1]==null?'':String(a[1]);if(!id)return;const b=document.activeElement,t={recordId:id,slot:slotRaw===''?null:Number(slotRaw)},k=pdSkipKey(t);
@@ -1480,7 +1480,7 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
   if(cur&&ps.length>=2){const saved=meta.currentPet,items=[];
    try{for(const q of ps){if(q.id===cur.id)continue;meta.currentPet=q.id;const t=todayTasks(),od=t.filter(x=>x.state==='overdue').length,n=od+t.filter(x=>x.state==='pending').length;items.push([q,n,od,t.length])}}
    finally{meta.currentPet=saved}
-   html=items.map(([q,n,od,all])=>'<button type="button" class="pd-other" data-action="pdOtherPet" data-id="'+esc(q.id)+'">'+(q.species==='cat'?'🐱':'🐶')+' '+esc(q.name)+' · '+esc(pdIsArchived(q)?pdT('已封存・只能看','archived · view only'):od?pdT(od+' 件逾時','overdue '+od):n?pdT(n+' 件待辦',n+' to do'):all?pdT('今日待辦已完成','today’s to-dos done'):pdT('今天沒有待辦','nothing due today'))+'</button>').join('')}}
+   html=items.map(([q,n,od,all])=>'<button type="button" class="pd-other" data-action="pdOtherPet" data-id="'+esc(q.id)+'">'+(q.species==='cat'?'🐱':'🐶')+' '+esc(ownText(q.name))+' · '+esc(pdIsArchived(q)?pdT('已封存・只能看','archived · view only'):od?pdT(od+' 件逾時','overdue '+od):n?pdT(n+' 件待辦',n+' to do'):all?pdT('今日待辦已完成','today’s to-dos done'):pdT('今天沒有待辦','nothing due today'))+'</button>').join('')}}
  if(!html){old?.remove();return}
  if(old&&old.dataset.pdHtml===html)return;
  const w=old||pdEl('div','pd-others');w.dataset.pdOthers='';w.dataset.pdBlk='pet';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('其他毛孩今天','Other pets today'));w.dataset.pdHtml=html;
@@ -1563,7 +1563,7 @@ function pdQlHtml(){const pet=currentPet();if(!pet||isMemorialPet(pet))return ''
 /* C200-051..054: with 2+ living pets, name chips under 快記 switch the pet without leaving 「記一筆」. Switching goes through
    changePet (so an open activity timer still blocks it) and rebuilds the sheet for the new pet; nothing is saved by switching. */
 function pdQlPets(pet){const ps=(meta.state.pets||[]).filter(x=>!isMemorialPet(x));if(ps.length<2)return '';
- return '<div class="pd-ql-pets" role="group" aria-label="'+esc(pdT('換毛孩','Switch pet'))+'">'+ps.map(x=>'<button type="button" class="mini-button pd-ql-pet'+(x.id===pet.id?' on':'')+'" data-pd-act="qlPet" data-pd-id="'+esc(x.id)+'" aria-pressed="'+(x.id===pet.id)+'">'+esc(x.name)+pdQlLeft(x)+'</button>').join('')+'</div>'}
+ return '<div class="pd-ql-pets" role="group" aria-label="'+esc(pdT('換毛孩','Switch pet'))+'">'+ps.map(x=>'<button type="button" class="mini-button pd-ql-pet'+(x.id===pet.id?' on':'')+'" data-pd-act="qlPet" data-pd-id="'+esc(x.id)+'" aria-pressed="'+(x.id===pet.id)+'">'+esc(ownText(x.name))+pdQlLeft(x)+'</button>').join('')+'</div>'}
 /* C200-115: each pet chip says how many quick-log rows are still unlogged today (「還差 3」/「記完了」), so with several pets you
    can see who still needs logging without switching. */
 function pdQlLeft(x){let n=0;try{n=pdQlOpen(x,pdQlRows()).length}catch{return ''}
@@ -1654,7 +1654,7 @@ function pdForPetNeeded(sheet){if(!sheet||sheet.querySelector('[data-pd-for-pet]
 function pdForPetMark(){try{if((meta.state?.pets||[]).length<2)return;const sheet=document.querySelector('.modal'),pet=currentPet();if(!pet||!pdForPetNeeded(sheet))return;
  const body=[...sheet.children].filter(n=>!n.classList.contains('modal-top')).map(n=>n.innerText||n.textContent||'').join(' ');if(body.includes(pet.name))return;
  const top=sheet.querySelector('.modal-top');if(!top)return;const n=document.createElement('p');n.className='pd-for-pet';n.dataset.pdForPet=pet.id;
- n.innerHTML='<span class="pd-for-pet-k">'+esc(pdT('記給','For'))+'</span><span class="pd-for-pet-face" aria-hidden="true">'+(typeof petEmoji==='function'?petEmoji(pet):'🐾')+'</span><strong>'+esc(pet.name)+'</strong>'+(isMemorialPet(pet)?'<small>'+esc(pdT('紀念模式','Memorial'))+'</small>':'');
+ n.innerHTML='<span class="pd-for-pet-k">'+esc(pdT('記給','For'))+'</span><span class="pd-for-pet-face" aria-hidden="true">'+(typeof petEmoji==='function'?petEmoji(pet):'🐾')+'</span><strong>'+esc(ownText(pet.name))+'</strong>'+(isMemorialPet(pet)?'<small>'+esc(pdT('紀念模式','Memorial'))+'</small>':'');
  top.after(n)}catch{}}
 {const base=modal;modal=function(...a){const r=base.apply(this,a);pdForPetMark();return r}}
 (()=>{const st=document.createElement('style');st.dataset.pdForPet='';st.textContent='.pd-for-pet{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--green2);font-size:15px;line-height:1.35}'+
@@ -1866,7 +1866,7 @@ const PD_SH_KIND={'照護交接卡':'careHandoff','看診準備包':'vetSummary'
 function pdShPets(sheet){const kind=PD_SH_KIND[meta.modal],pet=currentPet();if(!kind||!sheet||!pet||sheet.querySelector('[data-pd-shpets]'))return;
  const ps=(meta.state.pets||[]).filter(x=>!isMemorialPet(x));if(ps.length<2||isMemorialPet(pet))return;
  const top=sheet.querySelector('.modal-top');if(!top)return;const box=document.createElement('div');box.className='pd-ql-pets pd-sh-pets';box.dataset.pdShpets='';box.setAttribute('role','group');box.setAttribute('aria-label',pdT('換毛孩','Switch pet'));
- box.innerHTML=ps.map(x=>'<button type="button" class="mini-button pd-ql-pet'+(x.id===pet.id?' on':'')+'" data-pd-act="shPet" data-pd-id="'+esc(x.id)+'" aria-pressed="'+(x.id===pet.id)+'">'+esc(x.name)+'</button>').join('');top.after(box)}
+ box.innerHTML=ps.map(x=>'<button type="button" class="mini-button pd-ql-pet'+(x.id===pet.id?' on':'')+'" data-pd-act="shPet" data-pd-id="'+esc(x.id)+'" aria-pressed="'+(x.id===pet.id)+'">'+esc(ownText(x.name))+'</button>').join('');top.after(box)}
 {const base=enhanceShareSheet;enhanceShareSheet=function(sheet,...a){const r=base.call(this,sheet,...a);try{pdShPets(sheet)}catch{}return r}}
 {const base=pdAct;pdAct=async function(a,id){if(a!=='shPet')return base.call(this,a,id);
  const kind=PD_SH_KIND[meta.modal],p=(meta.state.pets||[]).find(x=>x.id===id);if(!kind||!p||isMemorialPet(p)||id===currentPet()?.id)return;

@@ -33,7 +33,7 @@ function r27Fields(id){const d=r27Read(),x=id?r27Of(d,id):r27Clean({}),pets=meta
  const filled=x.pets.length||x.roles.length||x.role_other||x.until||x.msg||x.share.join()!=='basic';
  return '<details class="r27-fold" data-r27-auth'+(filled?' open':'')+'><summary>🔐 '+esc(r27T('授權與分享（可不填）','Trust and sharing (optional)'))+'</summary>'+
   '<p class="caption">'+esc(r27T('只存在這台裝置，用來整理誰負責哪隻毛孩、可以做什麼，以及複製「資料卡」時要放哪些內容。','Stored on this device only: who helps with which pet, what they may do, and what a copied data card contains.'))+'</p>'+
-  '<p class="field">'+esc(r27T('負責哪些毛孩（都不勾＝全部）','Which pets (none ticked = all)'))+'</p><div class="r27-checks" data-r27-pets>'+pets.map(p=>box('r27_pets',p.id,esc(p.name),x.pets.includes(p.id))).join('')+'</div>'+
+  '<p class="field">'+esc(r27T('負責哪些毛孩（都不勾＝全部）','Which pets (none ticked = all)'))+'</p><div class="r27-checks" data-r27-pets>'+pets.map(p=>box('r27_pets',p.id,esc(ownText(p.name)),x.pets.includes(p.id))).join('')+'</div>'+
   '<p class="field">'+esc(r27T('可以做的事（可複選，再點一下取消）','Trusted with (tick any; tap again to untick)'))+'</p><div class="r27-checks" data-r27-roles>'+R27_ROLES.map(([k,e,zh,en])=>box('r27_roles',k,e+' '+esc(r27T(zh,en)),x.roles.includes(k))).join('')+'</div>'+
   '<label class="field" for="r27-auth-role-other">✏️ '+esc(r27T('自填一項（可略過）','Your own item (optional)'))+'</label><input class="input" id="r27-auth-role-other" name="r27_role_other" maxlength="20" value="'+esc(x.role_other)+'" autocomplete="off">'+
   '<label class="field" for="r27-auth-limit">'+esc(r27T('就醫決定金額上限（'+cur+'，可略過）','Vet decision limit ('+cur+', optional)'))+'</label><input class="input" id="r27-auth-limit" name="r27_limit" inputmode="numeric" data-no-quick maxlength="9" value="'+esc(x.limit?String(x.limit/100):'')+'" autocomplete="off">'+
@@ -103,7 +103,7 @@ async function r27Auth(){const pet=r17NeedPet(),d=r27Read(),people=r17Read().con
 function r27Sos(){const m=document.querySelector('.modal');if(!m||m.querySelector('[data-r27-sos]'))return;const anchor=m.querySelector('[data-action=emergencyCard]');if(!anchor)return;const pet=currentPet();if(!pet)return;const d=r27Read();
  const people=r17Read().contacts.filter(c=>{const x=r27Of(d,c.id);return !x.archived&&r27For(x,pet)&&(c.star||x.roles.includes('pickup')||x.roles.includes('vet'))&&!r27Expired(x)}).sort((a,b)=>Number(b.star)-Number(a.star)).slice(0,6);if(!people.length)return;
  anchor.insertAdjacentHTML('beforebegin','<div class="r27-sos" data-r27-sos data-no-translate><p class="field">☎️ '+esc(r27T('可以馬上聯絡的人','People to call right away'))+'</p>'+people.map(c=>{const x=r27Of(d,c.id),why=[c.star?'⭐':'',...R27_ROLES.filter(r=>['pickup','vet'].includes(r[0])&&x.roles.includes(r[0])).map(r=>r[1])].filter(Boolean).join(' ');
-  return '<a class="button outline wide r27-call" href="tel:'+esc(c.phone.replace(/[^0-9+#]/g,''))+'" data-r27-call>📞 '+esc(c.name)+(why?' · '+esc(why):'')+'</a>'}).join('')+'</div>')}
+  return '<a class="button outline wide r27-call" href="tel:'+esc(c.phone.replace(/[^0-9+#]/g,''))+'" data-r27-call>📞 '+esc(ownText(c.name))+(why?' · '+esc(why):'')+'</a>'}).join('')+'</div>')}
 emergencySheet=(function(base){return function(...a){const r=base.apply(this,a);try{r27Sos()}catch(e){r17Report(e)}return r}})(emergencySheet);
 
 const R27_ACTIONS={r27Card:id=>r27Card(id),r27Touch:id=>r27Touch(id),r27Archive:id=>r27Archive(id),r27Auth:()=>r27Auth()};
