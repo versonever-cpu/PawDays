@@ -4832,7 +4832,7 @@ async function recheckSharing(force=false){
   const gone=new Set(lost.map(p=>p.id));close();
   for(const [table,rows] of Object.entries(meta.state))if(Array.isArray(rows))meta.state[table]=rows.filter(r=>!gone.has(table==='pets'?r.id:r?.pet_id));
   meta.photoUrls={};chooseValidPet();await loadCloud();
-  const names=lost.filter(p=>!meta.state.pets.some(x=>x.id===p.id)).map(p=>p.name).join('、');
+  const names=lost.filter(p=>!meta.state.pets.some(x=>x.id===p.id)).map(p=>p.name).join(uiCopy('、',', '));
   if(names)toast(uiCopy('你已不是「'+names+'」的家人，這隻毛孩不再顯示','You no longer have access to '+names),'warning')
  }catch{/* 讀不到就保留現況，下次回到前景或恢復連線再查；資料庫仍會擋讀寫 */}finally{sharingChecking=false}}
 function recheckAfterDenied(petId){if(isSharedPet(meta.state.pets.find(p=>p.id===petId)))setTimeout(()=>recheckSharing(true),0)}
