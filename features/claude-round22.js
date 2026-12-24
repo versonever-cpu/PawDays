@@ -154,6 +154,8 @@ render=function(...args){const r=r22BaseRender.apply(this,args);try{r22Paint()}c
  '.r22-docs{display:grid;gap:4px}.r22-due-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.r22-due-chips>.chip{width:100%;margin:0;min-height:44px;justify-content:center;text-align:center}'+
  '.r22-log{margin:4px 0 8px;font-size:14px;color:var(--muted,#6b6b6b)}.r22-log p{margin:0}'+
  '.r22-pick{display:grid;gap:8px;margin:8px 0}.r22-pick-btn{display:flex;justify-content:space-between;gap:8px;text-align:left;min-height:48px}.r22-pick-btn>span:first-child{min-width:0;overflow-wrap:anywhere}'+
- '[data-r22-sheet] .wide{margin-top:8px}[data-r22-copy]{width:100%;font-size:16px}.r22-home{border-left:6px solid var(--sup-soon,#8a5300)}.r22-home p{margin:0 0 4px}';
+ '[data-r22-sheet] .wide{margin-top:8px}[data-r22-copy]{width:100%;font-size:16px}.r22-home{border-left:6px solid var(--sup-soon,#8a5300)}.r22-home p{margin:0 0 4px}'+
+ /* 「＋記一筆」 covers the last 56px + 16px of the page and the panel ends 18px from the edge: keep the Fund tool tiles out of that column so none of them (願望清單、保險理賠…) can sit under it at any scroll position. */
+ 'html[data-pd-fab] #screen [data-pd-group=fund-tools]>.pd-grid{margin-right:60px;border-right:1px solid var(--cl-div)}';
  document.head.append(s)})();
 try{r22Paint()}catch(e){r22Report(e)}

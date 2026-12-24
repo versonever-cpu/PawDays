@@ -142,6 +142,8 @@ jobs:
         run: python tests/test_offline_ui.py
       - name: Reopen cached PWA offline and preserve on-device data
         run: python tests/test_offline_pwa_shell.py
+      - name: Floating button never covers a Fund tool tile
+        run: python tests/test_fund_tools_fab.py
       - name: Preserve unreadable on-device records and offer raw rescue
         run: python tests/test_corrupt_guest_rescue.py
       - name: Confirm iPhone Home Screen guide safeguards guest data
@@ -314,6 +316,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_real_indexeddb_restore.py
       - name: Reopen parameterized PWA offline without caching Auth tokens (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_offline_pwa_shell.py
+      - name: Floating button never covers a Fund tool tile (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_fund_tools_fab.py
       - name: Isolate cross-account viewers and verify ZIP associations (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_integrity_races.py
       - name: Verify local Magic Link handoff on iPhone WebKit

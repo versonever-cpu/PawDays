@@ -91,6 +91,7 @@
 | test_guest_erase_all.py | 瀏覽器 | ✅ | ✅ | — |
 | test_guest_pet_delete.py | 瀏覽器 | ✅ | ✅ | — |
 | test_guest_pet_groups.py | 瀏覽器 | ✅ | ✅ | — |
+| test_fund_tools_fab.py | 瀏覽器 | ✅ | ✅ | — |
 | test_guest_restore.py | 瀏覽器 | ✅ | — | — |
 | test_image_header.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | test_inline_tasks.py | 瀏覽器 | ✅ | ✅ | — |
