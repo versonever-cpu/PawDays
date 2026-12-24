@@ -46,6 +46,7 @@ run node tests/check_v43_v44_pglite.mjs
 run node tests/check_v45_pglite.mjs
 run node tests/check_r45_pglite.mjs
 run node tests/check_v46_pglite.mjs
+run node tests/check_v52_delete_pet_storage_pglite.mjs
 run node scripts/check_secrets_and_deps.cjs --self-test
 run python3 tests/check_checklist_consistency.py
 run node scripts/check_release_consistency.cjs
