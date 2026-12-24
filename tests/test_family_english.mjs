@@ -15,7 +15,7 @@ await db.query("insert into public.pet_invites(pet_id,owner_id,code_hash,expires
 const lab=await startLab(db),browser=await (engine==='webkit'?launchWebKit:launchChromium)(),results=[];
 const check=async(name,fn)=>{try{await fn();results.push(true);console.log('ok   '+name)}catch(e){results.push(false);console.log('FAIL '+name+' :: '+String(e.message).split('\n').slice(0,3).join(' | '))}};
 const ready=p=>p.until(()=>meta.mode==='cloud'&&meta.cloudStatus==='ready'&&!meta.busy,'cloud ready'),refresh=async p=>{await p.reload();await ready(p)};
-const device=async uid=>{const p=await browser.open(width,lab.url);await p.goto(lab.url);await p.eval(id=>{localStorage.setItem('lab-session',JSON.stringify({id,email:'fake@example.invalid'}))},uid);await refresh(p);
+const device=async uid=>{const p=await browser.open(width,lab.url),reload=p.reload;p.reload=async()=>{await lab.idle();return reload()};await p.goto(lab.url);await p.eval(id=>{localStorage.setItem('lab-session',JSON.stringify({id,email:'fake@example.invalid'}))},uid);await refresh(p);
  await p.eval(()=>{localStorage.setItem('pawdays-locale:'+appearanceScope(),'en')});await refresh(p);assert.equal(await p.eval(()=>currentLocale()),'en');return p};
 const CJK=/[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/,english=(t,want)=>{assert.match(t,want);assert.doesNotMatch(t.replace(/小黑|花花|媽媽/g,''),CJK,t)};
 const toastIs=async(p,want)=>{await p.until(s=>{const n=document.querySelector('#toast');return n.classList.contains('show')&&new RegExp(s).test(n.innerText)},'toast '+want,want.source);english(await p.text('#toast'),want)};

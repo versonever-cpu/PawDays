@@ -22,7 +22,10 @@ async function query(tx,c){const p=[],arg=v=>'$'+p.push(v);
  if(c.single){if(rows.length===1)return rows[0];if(c.single==='maybe'&&!rows.length)return null;throw Object.assign(Error('JSON object requested, multiple (or no) rows returned'),{code:'PGRST116'})}
  return c.returning||c.op==='select'?rows:null}
 export async function startLab(db){
- const lab={cloud:true,fail:null,loseNextReply:null,log:[]};
+ const lab={cloud:true,fail:null,loseNextReply:null,log:[],cut:0};let open=0,last=0;
+ // Resolves once no app request has been open for 150 ms. Reloading earlier cuts a read off, and Playwright's WebKit
+ // reports the cut read as a page error ("due to access control checks") although the app handles it.
+ lab.idle=async(ms=8000)=>{const end=Date.now()+ms;while((open||Date.now()-last<150)&&Date.now()<end)await new Promise(r=>setTimeout(r,20))};
  const api={query:(tx,b)=>query(tx,b),
   rpc:async(tx,{fn,args={}})=>{const ks=Object.keys(args);return (await tx.query(`select public.${id(fn)}(${ks.map((k,i)=>id(k)+'=>$'+(i+1))}) r`,ks.map(k=>lit(args[k])))).rows[0].r},
   sign:async(tx,{bucket,path})=>{const r=await tx.query('select 1 from storage.objects where bucket_id=$1 and name=$2',[bucket,path]);if(!r.rows.length)throw Error('Object not found');return {signedUrl:'/icons/icon-192.png?signed='+encodeURIComponent(path)}},
@@ -30,13 +33,14 @@ export async function startLab(db){
   remove:async(tx,{bucket,paths})=>(await tx.query('delete from storage.objects where bucket_id=$1 and name=any($2) returning name',[bucket,paths])).rows};
  const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://x').pathname;
   try{if(path.startsWith('/lab/')&&req.method==='POST'){
+    open++;res.on('close',()=>{open--;last=Date.now();if(!res.writableFinished&&!req.socket.labCut)lab.cut++});const cut=()=>{req.socket.labCut=true;req.socket.destroy()};
     let raw='';for await(const d of req)raw+=d;const b=JSON.parse(raw),kind=path.slice(5);
-    if(!lab.cloud)return req.socket.destroy();if(lab.fail&&lab.fail===b.table){res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify({data:null,error:{message:'lab failure',code:'57014'}}))}
+    if(!lab.cloud)return cut();if(lab.fail&&lab.fail===b.table){res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify({data:null,error:{message:'lab failure',code:'57014'}}))}
     let out;try{out={data:await asUser(db,b.uid,tx=>api[kind](tx,b)),error:null}}catch(e){out={data:null,error:{message:e.message,code:e.code||''}}}
     lab.log.push({uid:b.uid,kind,table:b.table||b.fn||b.path,op:b.op,error:out.error?.message||null});
     if(lab.loseNextReply&&lab.loseNextReply===(b.fn||b.table)){lab.loseNextReply=null;
      // Headers first, then cut: Chromium silently resends a POST whose reused connection died before any reply byte.
-     res.writeHead(200,{'content-type':'application/json','content-length':'999'});res.write('{');return setTimeout(()=>req.socket.destroy(),50)}
+     res.writeHead(200,{'content-type':'application/json','content-length':'999'});res.write('{');return setTimeout(cut,50)}
     res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify(out))}
    let body,type=TYPES[path.split('.').pop()]||'text/html';
    if(path==='/config.js')body='window.PAWDAYS_CONFIG={supabaseUrl:"https://lab.invalid",supabasePublishableKey:"sb_publishable_lab"};';
