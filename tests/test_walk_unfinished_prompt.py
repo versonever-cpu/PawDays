@@ -31,7 +31,7 @@ with sync_playwright() as pw:
   ev=p.evaluate;prompt=p.locator('.modal [data-walk-unfinished]');go=p.locator('.modal [data-action=walkContinue]');restart=p.locator('.modal [data-action=walkRestart]')
   elapsed=lambda:ev('walkElapsed()')
   def asked(n=1):p.wait_for_function('n=>document.querySelectorAll(".modal [data-walk-unfinished]").length===n',arg=n)
-  def quiet():p.wait_for_timeout(1200);assert prompt.count()==0,p.locator('.modal').all_inner_texts()
+  def quiet():p.wait_for_function("!document.querySelector('#toast.show')");p.wait_for_timeout(1200);assert prompt.count()==0,p.locator('.modal').all_inner_texts()
   def fits():
    assert ev('document.documentElement.scrollWidth<=innerWidth')
    for x in p.locator('.modal [data-action=walkContinue],.modal [data-action=walkRestart]').all():
@@ -153,8 +153,12 @@ with sync_playwright() as pw:
   d=[x for x in ev('__walks()') if x[0]==cloud][0][1];assert d['runningSince'] is None and d['seconds']==900,d;ev('close()')
   # another account: not asked, nothing on the activity page, and the walk is still there
   at(p,10);slow(20,[mine]);answer('acct-b');p.wait_for_function("meta.cloudStatus==='ready'");quiet();ev("meta.tab='walk';render()");assert p.locator('#screen [data-walk-draft]').count()==0 and ev('__walks()')[0][0]==cloud and ev('__walks()')[0][1]['seconds']==300
-  # the answer is an error (offline): the guest is told so and still gets the reminder
-  at(p,10);slow(20,[mine,[['guest',None,'g1'],60,False]],['g1']);quiet();ev("__answer({data:{session:null},error:Error('offline')})");asked();t=p.locator('.modal').inner_text();assert '訪客狗' in t and '假犬甲' not in t and p.locator('#toast').inner_text().strip(),t;ev('close()')
+  # the answer is an error (offline): the guest is told so, the notice stays long enough to read, and only then the reminder comes
+  at(p,10);slow(20,[mine,[['guest',None,'g1'],60,False]],['g1']);quiet();ev("__answer({data:{session:null},error:Error('offline')})");p.wait_for_function("document.querySelector('#toast.show')")
+  p.wait_for_timeout(700)  # longer than the 0.2 s fade: a notice that a sheet has already dismissed is not readable
+  n=ev("()=>{const t=document.querySelector('#toast'),s=getComputedStyle(t);return [t.classList.contains('show'),+s.opacity,t.innerText.trim()]}")
+  assert n[0] and n[1]==1 and re.search('雲端尚未連線|沒有連上雲端|Not connected to the cloud',n[2]),n
+  p.wait_for_function("!document.querySelector('#toast.show')");asked();t=p.locator('.modal').inner_text();assert '訪客狗' in t and '假犬甲' not in t,t;ev('close()')
   assert not errors,errors
   print(f'ok   {W}: a slow session answer asks only the right person, after it arrives, from the stopped time');c.close()
  b.close()

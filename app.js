@@ -3548,6 +3548,7 @@ function walkUnfinishedSheet(rows){
 }
 function askUnfinishedWalks(){
  if(!meta.walkPromptDue||meta.modal||meta.busy||meta.walkSaving||meta.cloudStarting)return; // who is signed in is not known yet: wait for the answer, however slow
+ if($('toast')?.classList.contains('show'))return; // opening a sheet dismisses the notice on screen (e.g. "not connected to the cloud"): let it be read first
  if(!meta.openingDone&&performance.now()<9000||pendingJoinCode()&&performance.now()<4000)return; // the opening sound or an opened invitation goes first
  if(meta.mode==='cloud'&&meta.cloudStatus!=='ready'||meta.guestError)return;
  // A timer started after coming back is not "the last walk".
