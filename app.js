@@ -19694,6 +19694,8 @@ function pdUxMerge(s){
          lives in that column (a row's ✏️, a section's right-hand link, the fund week list's ✏️, the health filter chips and history view switch) is
          level with it at some point and can't be tapped. PR #95 already keeps the health-record ✏️ and the observation history
          clear; these rules do the same for the remaining pages and leave those two to #95 (identical result if both land).
+   P1-1b On screens up to 360px the medicine row's decorative 💊 tile is hidden, so the name keeps at least 130px next to the
+         cleared ✏️ (c200_batch30).
    P1-3  Fund amounts show 「−」 for money spent from the fund and 「＋」 for money added. That is intended; one short line under
          the ledger heading says so, in Chinese and English. */
 (()=>{const s=document.createElement('style');s.dataset.p1FabClear='';s.textContent=
@@ -19701,6 +19703,9 @@ function pdUxMerge(s){
  'html[data-pd-fab] #screen .entry:has(>.entry-end>button):not(:has(>.entry-end>[data-action=editHealth])):not(.observation-history .entry)>.entry-text{flex:1 1 0;min-width:min(60%,9em)}'+
  'html[data-pd-fab] #screen .entry>.entry-end:has(>button):not(:has(>[data-action=editHealth])):not(.observation-history .entry-end){margin-left:auto;margin-right:44px}'+
  'html[data-pd-fab] #screen .entry>button.pd-edit{margin-right:44px}'+
+ /* The medicine row also has a 44px 💊 tile; with the ✏️ kept clear of 「＋記一筆」 its text fell to 98px at 320. On narrow
+    screens the decorative tile steps aside so the name keeps at least 130px; the ✏️ clearance and the 44px buttons stay. */
+ '@media (max-width:360px){html[data-pd-fab] #screen .entry.medicate:has(>button.pd-edit){grid-template-columns:minmax(0,1fr) auto}html[data-pd-fab] #screen .entry.medicate:has(>button.pd-edit)>.entry-emoji{display:none!important}}'+
  'html[data-pd-fab] #screen .section-row>button,html[data-pd-fab] #screen .section-row>.pd-row-links,html[data-pd-fab] #screen .pd-stats>.pd-stats-link{margin-right:44px}'+
  'html[data-pd-fab] #screen .fw-record>div:has(>[data-action=fundWeekCommand]){padding-right:44px}'+
  'html[data-pd-fab] #screen .pd-hk,html[data-pd-fab] #screen .segmented:has(>[data-action=observationHistoryMode]){margin-right:56px}'+

@@ -112,6 +112,19 @@ with sync_playwright() as pw:
             ok(not re.search(r'v\d+\.\d+\.\d+',tx),f'{W} {loc}: no second version number on screen: {tx}')
             ok(tx.strip()==word,f'{W} {loc}: only the version is shown, no build tag: {tx}')
             ok(v.get_attribute('data-app-build')==cache.replace('pawdays-app-shell-',''),f'{W} {loc}: the offline build stays in data-app-build for support')
+        # ---- P1-1b medicine row (c200_batch30): name keeps >=130px next to the cleared ✏️, two fake pets, zh/en ----
+        p.evaluate("""()=>{const at=new Date().toISOString();if(!meta.state.pets.some(x=>x.id==='p2'))meta.state.pets.push({id:'p2',name:'假二號',species:'cat',joined_on:'2025-01-01',created_at:at});
+         meta.state.medications.push({id:'m2',pet_id:'p2',name:'假藥二號',instructions:'',reminder_time:'09:00',active:true,created_at:at});saveGuest()}""")
+        for pet in ('p1','p2'):
+            for loc in ('zh','en'):
+                p.evaluate(f"()=>{{localStorage.setItem('pawdays-locale:'+appearanceScope(),'{'en' if loc=='en' else 'zh-TW'}');meta.currentPet='{pet}';close();meta.tab='health';render()}}");p.wait_for_timeout(400)
+                m=p.evaluate("""()=>[...document.querySelectorAll('#screen .entry.medicate')].map(e=>{const t=e.querySelector('.entry-text').getBoundingClientRect(),bs=[...e.querySelectorAll('button.pd-edit,[data-action=dose],[data-action=doseOn],[data-action=medCalendar]')].filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect());
+                  const r=e.getBoundingClientRect();return {tw:Math.round(t.width),minH:Math.round(Math.min(...bs.map(b=>b.height))),inside:bs.every(b=>b.left>=r.left-1&&b.right<=r.right+1),emoji:!!e.querySelector('.entry-emoji')?.offsetWidth,name:e.querySelector('strong')?.textContent}})""")
+                own=[x for x in m if ('二號' in (x['name'] or ''))==(pet=='p2')]
+                ok(len(m)==1 and own,f'{W} {loc} {pet}: only this pet\'s medicine row {m}')
+                ok(all(x['tw']>=130 and x['minH']>=44 and x['inside'] for x in m),f'{W} {loc} {pet}: medicine name >=130px, buttons >=44px inside the row {m}')
+                ok(all(x['emoji']==(W>360) for x in m),f'{W} {loc} {pet}: 💊 tile shown only above 360px {m}')
+        p.evaluate("()=>{localStorage.setItem('pawdays-locale:'+appearanceScope(),'zh-TW');meta.currentPet='p1';render()}")
         ok(not errs,f'{W}: no page errors {errs[:2]}')
         p.close()
 ok(cache=='pawdays-app-shell-v2.6.8-dev-claude-batch8-20261105' and re.search(r"const SHELL_CACHE='([^']+)'",R('sw.js')).group(1)==cache,'offline cache name unchanged in app.js and sw.js')
