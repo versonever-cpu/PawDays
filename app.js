@@ -16615,7 +16615,9 @@ render=function(...args){const r=r22BaseRender.apply(this,args);try{r22Paint()}c
  '.r22-pick{display:grid;gap:8px;margin:8px 0}.r22-pick-btn{display:flex;justify-content:space-between;gap:8px;text-align:left;min-height:48px}.r22-pick-btn>span:first-child{min-width:0;overflow-wrap:anywhere}'+
  '[data-r22-sheet] .wide{margin-top:8px}[data-r22-copy]{width:100%;font-size:16px}.r22-home{border-left:6px solid var(--sup-soon,#8a5300)}.r22-home p{margin:0 0 4px}'+
  /* 「＋記一筆」 covers the last 56px + 16px of the page and the panel ends 18px from the edge: keep the Fund tool tiles out of that column so none of them (願望清單、保險理賠…) can sit under it at any scroll position. */
- 'html[data-pd-fab] #screen [data-pd-group=fund-tools]>.pd-grid{margin-right:60px;border-right:1px solid var(--cl-div)}';
+ 'html[data-pd-fab] #screen [data-pd-group=fund-tools]>.pd-grid{margin-right:60px;border-right:1px solid var(--cl-div)}'+
+ /* the same column on this page, inside cards (their content ends 36px from the edge, so 42px is enough): 最大筆支出、自訂快捷金額 and 新增常用或固定支出 */
+ 'html[data-pd-fab] #screen .fi-panel[data-cl-tools=fund]{margin-right:42px}html[data-pd-fab] #screen .fund-recurring>.ft-manage.ft-manage{width:calc(100% - 42px)}';
  document.head.append(s)})();
 try{r22Paint()}catch(e){r22Report(e)}
 /* END GENERATED CLAUDE ROUND 22 */
