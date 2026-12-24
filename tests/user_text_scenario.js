@@ -53,7 +53,11 @@
  ok('nothing saved changed',JSON.stringify(st())===before);
  const own=typeof ownTitle==='function'?ownTitle:v=>v,probe=document.createElement('p');
  probe.textContent=own('洗澡');document.body.append(probe);await settle();
- ok('ready-made title still reads in English',/bath/i.test(probe.textContent),probe.textContent);probe.remove();
+ ok('ready-made title still reads in English',/bath/i.test(probe.textContent),probe.textContent);
+ // Mixed sentences: a symbol in front of the owner's word, and text that needs a second pass, still end up in English.
+ for(const [name,zh,keep] of [['symbol before a name','🐾 '+ownText('散步')+' 的文件','散步'],['date that needs two passes','每天 23:50 · 12/21（一） 起 · 準時','Dec 21']]){
+  probe.textContent=zh;await settle();ok(name,!/[㐀-鿿]/.test(probe.textContent.replace(keep,''))&&probe.textContent.includes(keep),probe.textContent)}
+ probe.remove();
  meta.tab='home';await setLocale('zh');
  ok('back to Chinese',text('#screen .hero h2').includes('散步')&&!marks.test(document.body.innerHTML)&&/健康/.test(document.body.textContent));
  await setLocale('en');

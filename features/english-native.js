@@ -173,7 +173,7 @@ const PawDaysEnglishNative=(()=>{
   [/^(.+?)：$/,m=>{const t=tx(m[1]);return t===m[1]?null:t+':'}],
   [/^(.+?)：(.+)$/,m=>{const a=tx(m[1]);return a===m[1]?null:a+': '+tx(m[2])}],
  ];
- const SPLITS=[[/^[^\p{L}\p{N}　-〿㐀-鿿＀-￯]*/u,/[^\p{L}\p{N}　-〿㐀-鿿＀-￯]*$/u],[/^[^\p{L}\p{N}　-〿㐀-鿿＀-￯]*/u,/[^、-。㐀-鿿」】）]*$/u],[/^[^㐀-鿿「【（]*/u,/[^\p{L}\p{N}　-〿㐀-鿿＀-￯]*$/u],[/^[^㐀-鿿「【（]*/u,/[^、-。㐀-鿿」】）]*$/u]];
+ const SPLITS=[[/^[^\p{L}\p{N}\uE000-\uEFFF　-〿㐀-鿿＀-￯]*/u,/[^\p{L}\p{N}\uE000-\uEFFF　-〿㐀-鿿＀-￯]*$/u],[/^[^\p{L}\p{N}\uE000-\uEFFF　-〿㐀-鿿＀-￯]*/u,/[^、-。㐀-鿿」】）]*$/u],[/^[^㐀-鿿「【（]*/u,/[^\p{L}\p{N}\uE000-\uEFFF　-〿㐀-鿿＀-￯]*$/u],[/^[^㐀-鿿「【（]*/u,/[^、-。㐀-鿿」】）]*$/u]];
  const punct=x=>x.replace(/[（）：，、；｜～＋－。「」『』！？・／]/g,c=>PUNCT[c]).replace(/ {2,}/g,' ');
  const SEP=/( · |・|｜| \| |；|，|、|：|。)/;
  const PUNCT={'（':' (','）':')','：':': ','，':', ','、':', ','；':'; ','｜':' | ','～':' – ','＋':'+','－':'−','。':'. ','「':'“','」':'”','『':'“','』':'”','！':'!','？':'?','…':'…','・':' · ','／':' / '};
@@ -306,12 +306,15 @@ const PawDaysEnglishNative=(()=>{
    let out='',i=0;while(i<t.length){const hit=own.get(t[i])?.find(v=>t.startsWith(v,i));if(hit){out+=slot(hit);i+=hit.length}else out+=t[i++]}t=out}
   return {t,back:r=>slots.length||pets.length?r.replace(/[\uE000-\uEFFF]/g,c=>{const n=c.charCodeAt(0);return (n>=PET0?pets[n-PET0]:slots[n-SLOT0])??c}):r};
  }
- function translate(s){if(typeof s!=='string'||!s)return s;const {t,back}=protect(s);return back(tx(t))}
+ // A mixed sentence may need a second pass (one step turns the date into English, the next one the words around it).
+ // Passes run while the owner's words are still placeholders; `left` keeps results that still hold interface Chinese.
+ const left=new Set();
+ function translate(s){if(typeof s!=='string'||!s)return s;const {t,back}=protect(s);let r=tx(t);for(let i=0;i<2&&CJK.test(r);i++){const n=tx(r);if(n===r)break;r=n}const v=back(r);if(CJK.test(r)){if(left.size>4000)left.clear();left.add(v)}else left.delete(v);return v}
  const original=new Map();// node -> original text / attribute map
  const done=new WeakMap();// node -> what this layer wrote there, so its own output is not translated again
  function settled(node,key,v){return done.get(node)?.[key]===v}
  // Other code sometimes adds words around text this layer already wrote; that part is finished, whatever it contains.
- function rework(node,key,v){const was=done.get(node)?.[key];return translate(was&&CJK.test(was)&&v.includes(was)&&!v.includes('\u2068')?v.replace(was,()=>'\u2068'+was+'\u2069'):v)}
+ function rework(node,key,v){const was=done.get(node)?.[key];return translate(was&&CJK.test(was)&&!left.has(was)&&v.includes(was)&&!v.includes('\u2068')?v.replace(was,()=>'\u2068'+was+'\u2069'):v)}
  function settle(node,key,v){let m=done.get(node);if(!m)done.set(node,m={});m[key]=v}
  function active(){try{return currentLocale()==='en'}catch{return false}}
  function remember(node,key,value){let m=original.get(node);if(!m){m={};original.set(node,m)}if(!(key in m))m[key]=value}
