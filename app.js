@@ -19100,7 +19100,8 @@ function pdSyncText(){if(meta.mode!=='cloud'||PD_SYNC.uid!==(meta.user?.id||''))
  return t?pdT('最後同步：'+day+hm,'Last synced: '+day+hm):''}
 function pdSyncNote(m){const b=m.querySelector('[data-action=syncNow]');if(!b)return;const txt=pdSyncText();let n=m.querySelector('[data-pd-sync]');
  if(!txt){n?.remove();return}if(!n){n=pdEl('p','caption pd-sync');n.dataset.pdSync='';n.setAttribute('role','status');b.after(n)}
- if(n.textContent!==txt)n.textContent=txt;n.classList.toggle('pd-sync-err',!!PD_SYNC.err)}
+ /* compare with what was last written here, not with what is shown: English turns 19:22 into 7:22 PM, and writing it back each time never ends */
+ if(n._pdRaw!==txt){n._pdRaw=txt;n.textContent=txt}n.classList.toggle('pd-sync-err',!!PD_SYNC.err)}
 /* #13 */
 function pdLoginWhy(m){if(meta.mode==='cloud'||m.querySelector('[data-pd-login-why]'))return;const h=[...m.querySelectorAll(':scope>h3[data-settings-group]')].find(x=>/^(登入與帳號|Sign-in and account)$/.test(x.textContent.trim()));if(!h)return;
  const p=pdEl('p','caption pd-login-why');p.dataset.pdLoginWhy='';p.textContent=pdT('本機試用不用帳號；登入後才能在多台裝置看到同一份資料。','The local trial needs no account; sign in to see the same records on more than one device.');h.after(p)}
