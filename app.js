@@ -247,7 +247,7 @@ const STORE_KEY = 'pawdays-v2-guest';
 const BUCKET = 'pawdays-private';
 const CORE_TABLES = ['pets','diary_entries','health_records','medications','medication_logs','fund_transactions','walk_sessions','media_assets'];
 const TABLES = [...CORE_TABLES,'health_observations','care_routines','memorial_records'];
-/* R45 (decision id79, Verso 12/14): for a rainbow pet, anything recorded with a date after the passing day is kept as a
+/* R45 (decision id79, Verso 12/14; boundary revised by decision id89: the passing day itself counts): for a rainbow pet, anything recorded with a date on or after the passing day is kept as a
    memorial record instead of a health, fund, activity, diary or medication record. Local and cloud; the cloud needs the
    prepared memorial_records table (supabase/patches/r45-memorial-records-PREPARED-ONLY.sql) and fails closed without it. */
 const MEMORIAL_SOURCES={diary_entries:'occurred_on',health_records:'occurred_on',medications:null,medication_logs:'dose_on',fund_transactions:'occurred_on',walk_sessions:'started_at',health_observations:'occurred_on'};
@@ -1893,7 +1893,50 @@ async function afterObservationWrite(c,form,success){
   try{await loadCloud()}catch{if(observationContextAlive(c)){if(form?.isConnected)close();toast('雲端操作已完成，但重新讀取失敗；請勿重複新增，稍後重新讀取')}return}
  }
  if(!observationContextAlive(c))return;
- if(form?.isConnected)close();render();toast(success);
+ if(form?.isConnected)close();render();toast(success);return true;
+}
+/* id140 (12/17, H59/R21 redo on develop 03679c5): after withdrawing one daily observation, offer an instant undo for
+   5 seconds (same length as the delete undo, decision id139) with its own dismiss button. Each withdrawal gets its own
+   card, pinned to the withdrawn row; it disappears on pet/account switch, archive, history restore or timeout.
+   History restore under 健康 → 觀察歷史 stays available afterwards. */
+const OBS_WITHDRAW_UNDO_MS=5000;
+function offerObservationRestore(context,row){
+ const c={...context,original:{...row}},screen=$('screen');if(!screen)return;
+ const until=Date.now()+OBS_WITHDRAW_UNDO_MS;
+ function valid(){
+  if(Date.now()>=until||!observationContextAlive(c)||pdIsArchived(currentPet()))return false;
+  if(c.mode==='cloud'&&(!c.owner||meta.observationWithdrawalSchema!==true||!sharedCan(c.petId,'observe')||
+   (isSharedPet(currentPet())&&row.recorded_by!==c.owner)))return false;
+  return row.id===c.id&&row.pet_id===c.petId&&withdrawnObservations().some(r=>r.id===c.id&&r.revision===row.revision&&r.withdrawn_at===row.withdrawn_at);
+ }
+ if(!valid())return;
+ let panel=$('observation-withdrawals');
+ if(!panel){panel=document.createElement('div');panel.id='observation-withdrawals';screen.before(panel)}
+ const card=document.createElement('div');card.className='obs-wd-card';card.dataset.observationWithdrawal=c.id;
+ const label=document.createElement('p');label.className='obs-wd-label';label.setAttribute('role','status');
+ label.textContent=uiCopy('已撤回「'+OBSERVATIONS[row.kind].label+'」'+row.occurred_on+' '+observationTime(row)+'。5 秒內可按「立即復原」。','Withdrew “'+OBSERVATIONS[row.kind].label+'” '+row.occurred_on+' '+observationTime(row)+'. Tap “Undo” within 5 seconds.');
+ const dismiss=document.createElement('button'),undo=document.createElement('button');
+ for(const b of [dismiss,undo])b.type='button';
+ dismiss.className='button secondary';dismiss.textContent=uiCopy('關閉提示','Dismiss');
+ undo.className='button';undo.textContent=uiCopy('立即復原','Undo');undo.dataset.observationUndoNow=c.id;
+ card.append(label,dismiss,undo);panel.prepend(card);
+ const observer=new MutationObserver(()=>{if(!valid())remove()});observer.observe(screen,{childList:true});
+ const timer=setTimeout(remove,Math.max(0,until-Date.now()));
+ function remove(){clearTimeout(timer);observer.disconnect();card.remove();if(!panel.childElementCount)panel.remove()}
+ dismiss.onclick=remove;
+ undo.onclick=async()=>{
+  if(!card.isConnected||!valid()){remove();return}
+  undo.disabled=true;
+  try{
+   const restored=await writeObservation(c,{withdrawn_at:null},'update');
+   if(restored?.id!==c.id||restored?.pet_id!==c.petId||restored?.withdrawn_at!=null)throw Error(uiCopy('無法確認還原，請重新讀取','Could not confirm restore. Refresh your records.'));
+   remove();
+   await afterObservationWrite(c,null,uiCopy('已還原這筆觀察','Observation restored'));
+  }catch(error){
+   if(!valid())remove();else undo.disabled=false;
+   if(observationContextAlive(c))toast(error.message,'error');
+  }
+ };
 }
 function observationUndoNotice(){
  const u=meta.observationUndo,list=u?.batch||(u?[u]:[]);if(!u||!observationContextAlive(u)||!list.some(x=>observationRows().some(r=>r.id===x.id)))return '';
@@ -4030,12 +4073,44 @@ function medScheduleText(m){
  const span=m.start_on?' · '+mdText(m.start_on)+' 起'+(m.end_on?'至 '+mdText(m.end_on):'（長期）'):'';
  return every+' '+times+span;
 }
+function medAmountIssue(dose){
+ if(dose.length>100)return uiCopy('每次份量請在 100 字內。','Use at most 100 characters for the amount.');
+ if(!dose)return '';
+ const text=dose.normalize('NFKC').replace(/[−﹣]/g,'-').replace(/⁄/g,'/').trim();
+ const invalid=uiCopy('請核對每次份量的格式：數字須為正數，分母不可為零；也可留白。','Check the amount format: use positive numbers and nonzero denominators, or leave it blank.');
+ if(/(?:^|[^a-z])(?:[+-]?(?:nan|inf(?:inity)?)(?![a-z])|[+-]?∞)/i.test(text))return invalid;
+ const numeric=text.replace(/\b\d{1,3}(?:,\d{3})+(?![\d,])/g,group=>group.replace(/,/g,''));
+ if(/^\+?\d{8,}$/.test(numeric))return uiCopy('純整數份量限 7 位，請核對輸入格式。','Use at most 7 digits for an amount written as a whole number.');
+ // A hyphen between two numbers is a range, not a negative sign.
+ const scanned=numeric.replace(/(\d)\s*[-–—]\s*(?=\d|\.\d)/g,'$1 ');
+ if(/(?:^|[^A-Za-z0-9_])[-–—]\s*(?=[.\d])/.test(scanned))return invalid;
+ const quantities=/(?:^|[^A-Za-z0-9_.,])\+?(\d+(?:\.\d+)?|\.\d+)(?![A-Za-z0-9_.,])/g;
+ for(const part of scanned.matchAll(quantities))if(!/[1-9]/.test(part[1]))return invalid;
+ if(/(?:^|[^A-Za-z0-9_])\+?0+(?:\.0+)?(?=\s*(?:mg|ml|iu|mcg|g|µg|μg)\b)/i.test(scanned))return invalid;
+ if(/(?:^|[^A-Za-z0-9_])\d+(?:\.\d+)?[eE][+-]?\d/.test(numeric)||/\d\s*\/\s*0+(?![\d.])/.test(numeric))return invalid;
+ if(/^[+\d.]/.test(numeric)){
+  const first=/^\+?(?:\d+(?:\.\d+)?|\.\d+)/.exec(numeric);
+  if(!first||!/[\d]/.test(first[0])||!/[1-9]/.test(first[0]))return invalid;
+  const rest=numeric.slice(first[0].length).trimStart();
+  if(/^(?:[.,]|[+-]{2})/.test(rest))return invalid;
+  if(rest.startsWith('/')&&!/^\/\s*[1-9]\d*(?![\d./])/.test(rest))return invalid;
+ }
+ return '';
+}
+function medLegacyAmountWarning(){
+ return uiCopy('原份量格式需核對。若不更改份量，會保留原紀錄。','Check the existing amount format. If unchanged, the original amount will be kept.');
+}
 function medForm(m){
  const editing=Boolean(m),ready=v25Ready(),kind=m?.dose_pattern?'cycle':m?medRepeat(m):'daily',times=m?medTimes(m):['20:00'];
  const timeInput=(name,i,label)=>'<input class="input time-input" type="time" name="'+name+'" aria-label="'+label+'" value="'+esc(times[i]||'')+'"'+(i===0&&ready?' required':'')+'>';
  let html='<form data-form="'+(editing?'medicationEdit':'medication')+'" data-had-cycle="'+Boolean(m?.dose_pattern)+'">'+(editing?'<input type="hidden" name="recordId" value="'+esc(m.id)+'">':'')+
   field('藥物名稱','name','text','maxlength="200" required value="'+esc(m?.name||'')+'" placeholder="照藥袋上的名稱"');
- if(ready)html+=field('每次份量（可略過）','dose','text','maxlength="100" value="'+esc(m?.dose||'')+'" placeholder="照處方填寫，例如：1 顆、0.5 ml"');
+ if(ready){
+  const legacyDose=String(m?.dose??'');
+  const legacyWarning=editing&&Boolean(medAmountIssue(legacyDose.trim())||/[\r\n]/.test(legacyDose));
+  html+=field('每次份量（可略過）','dose','text','value="'+esc(m?.dose??'')+'" placeholder="照處方填寫，例如：1 顆、0.5 ml"'+(legacyWarning?' aria-describedby="med-legacy-amount-note"':''));
+  if(legacyWarning)html+='<p class="caption" id="med-legacy-amount-note" role="status">'+esc(medLegacyAmountWarning())+'</p>';
+ }
  html+='<div data-med-standard'+(kind==='cycle'?' hidden':'')+'><label class="field">'+(ready?'每天幾點吃（最多 3 個時間）':'每日時間')+'</label><div class="time-row">'+timeInput('reminder_time',0,'第 1 個時間')+(ready?timeInput('time2',1,'第 2 個時間')+timeInput('time3',2,'第 3 個時間'):'')+'</div></div>';
  if(ready){
   const weekdays=m?medWeekdays(m):[];
@@ -4056,12 +4131,12 @@ function medForm(m){
   '<p class="smallprint">「僅儲存」只保存紀錄，不設定手機通知。選擇行事曆後會直接開啟行程預覽，仍須在系統確認加入；修改或停用用藥後，請同步處理行事曆舊行程。PawDays 不提供劑量建議，請依獸醫處方。</p></form>';
  return html;
 }
-function parseMedForm(v,form){
+function parseMedForm(v,form,existing=null){
  if(v.repeat_kind==='cycle'){
   if(!frequencyReady())throw Error('雲端資料庫版本較舊，請重新讀取雲端紀錄後再試');
   const count=Number(v.cycle_times);if(!Number.isInteger(count)||count<1||count>12)throw Error('每個週期請填 1 至 12 次');
   const p=validateDosePattern({version:1,days:Number(v.cycle_days),slots:Array.from({length:count},(_,i)=>({day:v['cycle_day_'+i]===''?-1:Number(v['cycle_day_'+i]),time:String(v['cycle_time_'+i]||'')}))});
-  const base=parseMedForm({...v,repeat_kind:'daily',reminder_time:p.slots[0].time,time2:'',time3:''},form);return {...base,dose_pattern:p,dose_times:[...new Set(p.slots.map(s=>s.time))].slice(0,3)};
+  const base=parseMedForm({...v,repeat_kind:'daily',reminder_time:p.slots[0].time,time2:'',time3:''},form,existing);return {...base,dose_pattern:p,dose_times:[...new Set(p.slots.map(s=>s.time))].slice(0,3)};
  }
  const name=String(v.name||'').trim(),instructions=String(v.instructions||'').trim();
  if(!name||name.length>200||instructions.length>2000)throw Error('請填寫藥物名稱（200 字內）與獸醫指示（2000 字內）');
@@ -4071,7 +4146,15 @@ function parseMedForm(v,form){
  const out={name,instructions,reminder_time:times[0]||null};
  if(!v25Ready())return out;
  if(!times.length)throw Error('請至少設定一個用藥時間');
- const dose=String(v.dose||'').trim();if(dose.length>100)throw Error('份量請在 100 字內');
+ const rawDose=String(v.dose??'');
+ const dose=rawDose.trim();
+ const issue=medAmountIssue(dose);
+ // Only the owner-scoped record already resolved by the edit handler can grandfather an unchanged value.
+ // Text inputs drop line breaks, so a stored amount with line breaks comes back without them when left unchanged.
+ const storedDose=existing?String(existing.dose??''):'';
+ const unchangedDose=Boolean(existing)&&rawDose===storedDose.replace(/[\r\n]/g,'');
+ const keepLegacy=unchangedDose&&(Boolean(issue)||rawDose!==storedDose);
+ if(issue&&!keepLegacy)throw Error(issue);
  const kind=['daily','every_n_days','weekly','once'].includes(v.repeat_kind)?v.repeat_kind:'daily';
  const start=String(v.start_on||'').trim();
  if(!validDate(start))throw Error('請選擇正確的開始日期');
@@ -4083,7 +4166,7 @@ function parseMedForm(v,form){
  if(kind==='weekly'&&!weekdays.length)throw Error('請至少選一個星期');
  const alarms=String(v.alarm||'0').split(',').map(Number);
  if(!alarms.length||alarms.length>2||alarms.some(a=>!Number.isInteger(a)||a<0||a>10080))throw Error('提醒設定不正確');
- return {...out,dose,repeat_kind:kind,repeat_interval:interval,weekdays,start_on:start,end_on:end,dose_times:times,alarm_offsets:alarms,...(form?.dataset.hadCycle==='true'?{dose_pattern:null}:{})};
+ return {...out,...(keepLegacy?{}:{dose}),repeat_kind:kind,repeat_interval:interval,weekdays,start_on:start,end_on:end,dose_times:times,alarm_offsets:alarms,...(form?.dataset.hadCycle==='true'?{dose_pattern:null}:{})};
 }
 
 async function afterMedicationWrite(id,withCalendar,origin){
@@ -4824,13 +4907,19 @@ async function loadCloud(){
 }
 function memorialCutoff(petId){const d=meta.state.pets.find(x=>x.id===petId)?.profile_details?.stopped_on;return /^\d{4}-\d{2}-\d{2}$/.test(d||'')?d:null}
 function memorialRecordDate(table,v){const k=MEMORIAL_SOURCES[table];if(k===null)return localDate();if(table==='health_observations'&&!v?.occurred_on&&v?.occurred_at){const t=new Date(v.occurred_at);return Number.isFinite(t.getTime())?localDate(t):''}const raw=String(v?.[k]||'');if(!raw)return '';if(k==='started_at'){const t=new Date(raw);return Number.isFinite(t.getTime())?localDate(t):''}return raw.slice(0,10)}
-function memorialTarget(table,v){if(!Object.hasOwn(MEMORIAL_SOURCES,table)||!v?.pet_id)return null;const cut=memorialCutoff(v.pet_id);if(!cut)return null;const day=memorialRecordDate(table,v);return /^\d{4}-\d{2}-\d{2}$/.test(day)&&day>cut?day:null}
-function memorialSavedText(){return uiCopy('離世日之後的紀錄已另存為紀念紀錄，不會列入健康紀錄','Saved as a memorial record (after the passing date); it is not added to health records')}
+function memorialTarget(table,v){if(!Object.hasOwn(MEMORIAL_SOURCES,table)||!v?.pet_id)return null;const cut=memorialCutoff(v.pet_id);if(!cut)return null;const day=memorialRecordDate(table,v);return /^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=cut?day:null}
+// CC-10 (decision id130): move-back compares the memorial row's stored occurred_on, never a day recomputed
+// from the payload in the current timezone. A record with no explicit calendar date (walk/observation
+// timestamp, medication) keeps the day it was attributed when saved: e.g. 2026-09-30T15:50:00Z is 9/30 in
+// Taipei and 10/01 in Auckland; stored as 9/30 it stays a regular record for a 10/01 passing date.
+function memorialStoredDay(r){const d=String(r?.occurred_on||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:null}
+function memorialStillAfter(r){const cut=memorialCutoff(r?.pet_id);if(!cut)return false;const day=memorialStoredDay(r);return !day||day>=cut}
+function memorialSavedText(){return uiCopy('離世日起的紀錄已另存為紀念紀錄，不會列入健康紀錄','Saved as a memorial record (from the passing date); it is not added to health records')}
 function validateMemorialRecord(r){
  if(!r||typeof r!=='object'||!Object.hasOwn(MEMORIAL_SOURCES,r.source_table)||typeof r.occurred_on!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.occurred_on)||!r.payload||typeof r.payload!=='object'||Array.isArray(r.payload)||JSON.stringify(r.payload).length>20000)throw Error(uiCopy('紀念紀錄格式不正確','A memorial record is not valid'));
  return r}
 async function memorialInsert(table,values,day){
- if(meta.mode==='cloud'&&meta.memorialSchema!==true)throw Error(uiCopy('雲端資料庫還沒啟用紀念紀錄；離世日之後的這筆紀錄沒有保存，也沒有寫進健康紀錄','Memorial records are not enabled in the cloud database yet; this entry after the passing date was not saved anywhere'));
+ if(meta.mode==='cloud'&&meta.memorialSchema!==true)throw Error(uiCopy('雲端資料庫還沒啟用紀念紀錄；離世日起的這筆紀錄沒有保存，也沒有寫進健康紀錄','Memorial records are not enabled in the cloud database yet; this entry from the passing date was not saved anywhere'));
  const {id,owner_id,pet_id,created_at,updated_at,revision,...payload}=values;
  const saved=await write('memorial_records',validateMemorialRecord({pet_id,source_table:table,occurred_on:day,payload}),'insert');
  meta.memorialSaved=true;return saved&&typeof saved==='object'?{...saved,_memorial:true}:saved}
@@ -4845,7 +4934,7 @@ function memorialSummary(r){const p=r.payload||{};const min=Number(p.duration_se
 function memorialRecordsSection(){
  const p=currentPet();if(!p)return '';
  const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===p.id);if(!isMemorialPet(p)&&!rows.length)return '';rows.sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')));
- return '<section data-memorial-records>'+section(uiCopy('🌈 紀念紀錄（'+rows.length+' 筆）','🌈 Memorial records ('+rows.length+')'))+'<p class="smallprint">'+esc(isMemorialPet(p)?uiCopy('離世日（'+p.profile_details.stopped_on+'）之後記下的內容放在這裡，不列入健康紀錄、統計和提醒。','Anything recorded after the passing date ('+p.profile_details.stopped_on+') is kept here, outside health records, totals and reminders.'):uiCopy('這些紀念紀錄還沒搬回一般紀錄；資料都保留著，可以重新儲存毛孩資料再試一次。','These memorial records have not moved back yet. Nothing was deleted; save the pet profile again to retry.'))+'</p>'+
+ return '<section data-memorial-records>'+section(uiCopy('🌈 紀念紀錄（'+rows.length+' 筆）','🌈 Memorial records ('+rows.length+')'))+'<p class="smallprint">'+esc(isMemorialPet(p)?uiCopy('離世日（'+p.profile_details.stopped_on+'）起記下的內容放在這裡，不列入健康紀錄、統計和提醒。','Anything recorded from the passing date ('+p.profile_details.stopped_on+') is kept here, outside health records, totals and reminders.'):uiCopy('這些紀念紀錄還沒搬回一般紀錄；資料都保留著，可以重新儲存毛孩資料再試一次。','These memorial records have not moved back yet. Nothing was deleted; save the pet profile again to retry.'))+'</p>'+
   (rows.length?rows.map(r=>'<div class="entry" data-memorial-id="'+esc(r.id)+'"><div class="entry-text"><strong>'+esc(uiCopy(...MEMORIAL_LABELS[r.source_table])+' · '+r.occurred_on)+'</strong><small>'+esc(memorialSummary(r))+'</small></div><button type="button" class="mini-button" data-action="memorialDelete" data-id="'+esc(r.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div>').join(''):'<p class="smallprint" data-memorial-empty>'+esc(uiCopy('還沒有紀念紀錄。','No memorial records yet.'))+'</p>')+'</section>'}
 // R45b copy: zh is the product voice; en is Nero's final wording (board 1594). Never 要堅強／振作／節哀.
 function rainbowCopy(kind,name){const n=String(name||'');return {
@@ -4865,7 +4954,7 @@ function rainbowAsk(form,pet,kind,clearOnConfirm=false){
  box.scrollIntoView?.({block:'center'});box.querySelector('h4').focus()}
 function rainbowCondolence(pet){const c=rainbowCopy('set',pet?.name);modal(uiCopy('🌈 '+(pet?.name||''),'🌈 '+(pet?.name||'')),'<div class="rainbow-condolence" data-rainbow-condolence><div class="entry-emoji pet-face">'+petFace(pet)+'</div><p>'+esc(c.thanks)+'</p><p>'+esc(c.stay)+'</p><button type="button" class="button wide" data-action="close">'+esc(uiCopy('好','OK'))+'</button></div>')}
 function memorialMoveText(r){return r.failed?uiCopy('已更新；'+r.moved+' 筆紀念紀錄已搬回一般紀錄，'+r.failed+' 筆仍留在紀念紀錄，沒有刪除','Updated; '+r.moved+' memorial records moved back, '+r.failed+' still kept as memorial records (nothing deleted)'):uiCopy('已取消設定；'+r.moved+' 筆紀念紀錄已搬回一般紀錄','Setting cancelled; '+r.moved+' memorial records moved back to regular records')}
-// R45b (decision id84): records no longer after the passing date go back to their own table; nothing is deleted.
+// R45b (decision id84): records no longer on/after the passing date go back to their own table; nothing is deleted.
 // Insert first, then remove the memorial copy, so a failure never loses the entry. The moved row keeps the
 // fixed id derived from the memorial row's id (memorialMovedId): stable across retries, yet never equal to the
 // memorial id, because backups require every id to be unique across tables. The memorial copy is removed only when
@@ -4896,17 +4985,19 @@ async function memorialFindMoved(r,petId){
  const c=await getClient();const {data,error}=await c.from(r.source_table).select('*').eq('id',mid).eq('pet_id',petId).maybeSingle();
  if(error)throw error;return data||null}
 async function memorialMoveBack(petId){
- const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===petId&&!memorialTarget(r.source_table,{...r.payload,pet_id:petId}));let moved=0,failed=0;const owner_id=meta.user?.id;
+ const rows=(meta.state.memorial_records||[]).filter(r=>r.pet_id===petId&&!memorialStillAfter(r));let moved=0,failed=0;const owner_id=meta.user?.id;
  for(const r of rows){try{const {id,owner_id:_o,pet_id:_p,created_at,updated_at,revision,...payload}=r.payload||{};
   const mid=memorialMovedId(r.id);let target=meta.state[r.source_table]?.find(x=>x.id===mid)||null;
-  if(!target){try{target=await write(r.source_table,{...payload,id:mid,pet_id:petId,...(owner_id?{owner_id}:{})},'insert');if(!target||target?._memorial)throw Error('not moved')}catch(e){if(e?.code!=='23505')throw e;target=await memorialFindMoved(r,petId)}}
+  // memorialMovingBack gate: the re-insert is a move-back, not a new record, so write() must not re-route it
+  // to memorial records by recomputing its day in the current timezone (CC-10/id130).
+  if(!target){meta.memorialMovingBack=(meta.memorialMovingBack||0)+1;try{target=await write(r.source_table,{...payload,id:mid,pet_id:petId,...(owner_id?{owner_id}:{})},'insert');if(!target||target?._memorial)throw Error('not moved')}catch(e){if(e?.code!=='23505')throw e;target=await memorialFindMoved(r,petId)}finally{meta.memorialMovingBack--}}
   if(!memorialMovedMatches(target,r,petId))throw Error('moved row not confirmed');
   await write('memorial_records',null,'delete',r.id);moved++}catch{failed++}}
  return rows.length?{moved,failed}:null}
 function memorialWriteRoute(table,values,mode,matchId){
  if(table==='memorial_records')return null;
- if(mode==='insert'){const day=memorialTarget(table,values);return day?memorialInsert(table,values,day):null}
- if(mode==='update'&&Object.hasOwn(MEMORIAL_SOURCES,table)){const row=meta.state[table]?.find(x=>x.id===matchId);if(row&&!memorialTarget(table,row)&&memorialTarget(table,{...row,...values}))throw Error(uiCopy('這個日期在離世日之後；請改用新增，紀錄會另存為紀念紀錄','This date is after the passing date; add it as a new entry so it is kept as a memorial record'));return null}
+ if(mode==='insert'){if(meta.memorialMovingBack)return null;const day=memorialTarget(table,values);return day?memorialInsert(table,values,day):null}
+ if(mode==='update'&&Object.hasOwn(MEMORIAL_SOURCES,table)){const row=meta.state[table]?.find(x=>x.id===matchId);if(row&&!memorialTarget(table,row)&&memorialTarget(table,{...row,...values}))throw Error(uiCopy('這個日期在離世日起；請改用新增，紀錄會另存為紀念紀錄','This date is on or after the passing date; add it as a new entry so it is kept as a memorial record'));return null}
  if(mode==='delete'&&!meta.state[table]?.some(x=>x.id===matchId)&&meta.state.memorial_records?.some(x=>x.id===matchId))return write('memorial_records',null,'delete',matchId);
  return null}
 async function write(table,values,mode='insert',matchId){
@@ -6009,12 +6100,15 @@ if(type==='observation'||type==='observationDelete'){
  const photoPlan=withdrawing?null:observationPhotoPlan(form,c);
  const row=await writeObservation(c,values,operation);
  if(!observationContextAlive(c))return;
+ if(withdrawing&&(row?.id!==c.id||row?.pet_id!==c.petId||!row?.withdrawn_at))throw Error(uiCopy('無法確認撤回，請重新讀取','Could not confirm withdrawal. Refresh your records.'));
  const photoWarn=row?._memorial?(photoPlan?uiCopy('；紀念紀錄暫不保存照片','; photos are not kept with memorial records yet'):''):photoPlan?await applyObservationPhotos(c,row,photoPlan):'';
  if(!observationContextAlive(c))return;
  if(operation==='insert'&&!row?._memorial)meta.observationUndo={...c,original:{...row}};
  else if(meta.observationUndo?.id===c.id)meta.observationUndo=null;
  if(row?._memorial)meta.memorialSaved=false;
- await afterObservationWrite(c,form,(row?._memorial?memorialSavedText():withdrawing?uiCopy('已撤回。可到「健康 → 觀察歷史 → 已撤回的觀察」還原。','Observation withdrawn. Restore it from Health → Observation history → Withdrawn observations.'):operation==='update'?'觀察已更新':'觀察已記錄，可復原這筆觀察')+photoWarn);return;
+ const refreshed=await afterObservationWrite(c,form,(row?._memorial?memorialSavedText():withdrawing?uiCopy('已撤回。5 秒內可按「立即復原」；之後可到「健康 → 觀察歷史 → 已撤回的觀察」還原。','Observation withdrawn. Tap “Undo” within 5 seconds, or restore it later from Health → Observation history → Withdrawn observations.'):operation==='update'?'觀察已更新':'觀察已記錄，可復原這筆觀察')+photoWarn);
+ if(withdrawing&&refreshed&&!row?._memorial)offerObservationRestore(c,row);
+ return;
 }
 if(type==='avatarUpload'){
  const pet=meta.state.pets.find(x=>x.id===v.petId);if(!pet||pet.id!==p?.id)throw Error('找不到目前毛孩');
@@ -6103,7 +6197,7 @@ if(type==='fundEdit'||type==='medicationEdit'){
   update={kind:v.kind,amount_minor:amountMinor,note,occurred_on:v.occurred_on};
  }else{
   if(!['yes','no'].includes(v.active))throw Error('用藥狀態不正確');
-  update={...parseMedForm(v,form),active:v.active==='yes'};
+  update={...parseMedForm(v,form,row),active:v.active==='yes'};
  }
  await write(table,update,'update',row.id);if(type==='medicationEdit')await afterMedicationWrite(row.id,saveCalendar,saveOrigin);else await afterWrite('紀錄已更新');return;
 }
@@ -6562,7 +6656,7 @@ if(action==='recordDelete'){
  const r=meta.state[table].find(x=>x.id===id),why=recordDeleteBlocked(table,r);if(why)throw Error(why);
  const btn=document.querySelector('[data-action=recordDelete][data-id="'+CSS.escape(id)+'"]');if(!btn)return;
  const groupShare=table==='fund_transactions'&&/群組「|Group “/.test(String(r.note||''));
- if(btn.dataset.confirm!=='1'){btn.dataset.confirm='1';btn.textContent=uiCopy('再按一次確認刪除'+(groupShare?'（只刪這隻的分攤）':'')+'，無法復原','Tap again to delete'+(groupShare?' (this pet’s share only)':'')+' — cannot be undone');return}
+ if(btn.dataset.confirm!=='1'){btn.dataset.confirm='1';btn.textContent=meta.mode==='guest'?uiCopy('再按一次確認刪除'+(groupShare?'（只刪這隻的分攤）':'')+'，刪除後 5 秒內可復原','Tap again to delete'+(groupShare?' (this pet’s share only)':'')+' — you can undo for 5 seconds'):uiCopy('再按一次確認刪除'+(groupShare?'（只刪這隻的分攤）':'')+'，無法復原','Tap again to delete'+(groupShare?' (this pet’s share only)':'')+' — cannot be undone');return}
  await write(table,{},'delete',r.id);
  return afterWrite(uiCopy('已刪除這筆'+RECORD_DELETE_TABLES[table][0]+(groupShare?'；其他毛孩的分攤保留':''),'Deleted this '+RECORD_DELETE_TABLES[table][1]+(groupShare?'; other pets’ shares are kept':'')));
 }
@@ -9345,7 +9439,7 @@ function activityEditSheet(id){const p=currentPet(),r=meta.state.walk_sessions.f
   '<div class="quick-minutes" role="group" aria-label="'+esc(uiCopy('快速選擇分鐘','Quick minutes'))+'">'+[10,20,30,45,60].map(n=>'<button type="button" class="chip-button" data-action="pickMinutes" data-id="'+n+'">'+n+uiCopy(' 分',' min')+'</button>').join('')+'</div>'+
   (v25?'<label class="field" for="ae-note">'+esc(uiCopy('備註（可略過）','Note (optional)'))+'</label><input class="input" id="ae-note" name="note" maxlength="500" value="'+esc(r.note||'')+'">':'')+
   '<button type="submit" class="button wide">'+esc(uiCopy('保存修改','Save changes'))+'</button></form><div class="line"></div>'+aeBaseDeleteButton('walk_sessions',r.id,true)+
-  '<p class="caption">'+esc(uiCopy('刪除要按兩次確認，無法復原。','Delete needs two taps and cannot be undone.'))+'</p>')}
+  '<p class="caption">'+esc(meta.mode==='guest'?uiCopy('刪除要按兩次確認；刪除後 5 秒內可按「復原剛剛的刪除」。','Delete needs two taps; for 5 seconds afterwards you can tap “Undo that delete”.'):uiCopy('刪除要按兩次確認，無法復原。','Delete needs two taps and cannot be undone.'))+'</p>')}
 async function activityEditSubmit(form){const p=currentPet(),r=meta.state.walk_sessions.find(x=>x.id===form.dataset.id&&x.pet_id===p?.id);
  if(!p||!r||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換或紀錄已不存在，這次沒有保存','The pet changed or the record is gone, so nothing was saved'));
  const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why.replace('再刪除','再修改'));
@@ -19215,14 +19309,15 @@ function pdDelErr(msg){const m=String(msg||'');
  return pdT('這次沒有刪除成功，內容都還在；稍後再試','The delete did not finish. Everything is still there; try again later.')}
 const PD_UNDO_ACTS=new Set(['recordDelete','diaryDelete','routineDelete','r21SupDel']);
 function pdSnap(){const o={};for(const k of TABLES)o[k]=meta.state[k];return JSON.stringify(o)}
-let pdUndoTimer=0;
+/* id139 (12/17): the undo stays 5 seconds; every visible line about it says 5 seconds (H25 / UX S4 copy) */
+const PD_UNDO_MS=5000;let pdUndoTimer=0;
 function pdUndoHide(){clearTimeout(pdUndoTimer);document.getElementById('pd-undo')?.remove()}
-function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';const b=pdEl('button','pd-undo-btn');b.type='button';b.textContent='↩︎ '+pdT('復原剛剛的刪除','Undo that delete');w.append(b);
+function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';const b=pdEl('button','pd-undo-btn');b.type='button';b.textContent='↩︎ '+pdT('復原剛剛的刪除（5 秒內）','Undo that delete (5 s)');w.append(b);
  ([...document.querySelectorAll('.modal-backdrop')].filter(x=>!x.closest('[inert]')).pop()||document.querySelector('.phone')||document.body).append(w);pdLive(pdT('5 秒內可以按「復原剛剛的刪除」','You can undo within 5 seconds'));
  b.addEventListener('click',()=>{pdUndoHide();if(meta.mode!=='guest'||pdSnap()!==after){toast(pdT('之後資料又有變動，這次無法復原','Something changed since; this cannot be undone'),'warning');return}
   const o=JSON.parse(before);for(const k of TABLES)meta.state[k]=o[k];try{saveGuest()}catch(e){toast(e.message||String(e),'error');return}
   render();if(sup&&document.querySelector('.modal [data-action=supplyAdd]'))SUP_ACTIONS.supplyOpen();toast(pdT('已復原','Restored'),'success');pdLive(pdT('已復原','Restored'))});
- pdUndoTimer=setTimeout(pdUndoHide,5000)}
+ pdUndoTimer=setTimeout(pdUndoHide,PD_UNDO_MS)}
 {const base=handleAction;handleAction=async function(action,...a){
  if(action==='pdOtherPet')return base.call(this,'choosePet',...a);
  const undo=meta.mode==='guest'&&PD_UNDO_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
