@@ -6,6 +6,8 @@ const root=new URL('../..',import.meta.url),read=f=>readFileSync(new URL(f,root)
 // Same order as the CC-12 PG16 kit (workboard row 3009), then the approved R45 patch.
 export const ORDER=['fix-private-photo-policies-approval-required','pet-profile-details','v25-features-approval-required','v27-care-routines-approval-required','v30-offline-op-ledger-approval-required','v32-pet-groups-approval-required','v33-safe-deletion-approval-required','v34-media-diary-index-approval-required','v35-pet-documents-approval-required','v36-dose-actual-time-approval-required','v40-backup-snapshot-approval-required','v41-document-expiry-approval-required','v42-pet-profile-keys-approval-required','v261-observations-approval-required','v261-observations-fk-index','care-brushing-fixed-anchor','frequency-and-care-reversal','h25-observation-withdrawal-approval-required','routine-atomic-transactions','v28-family-sharing-approval-required','v29-record-archive-approval-required','v37-observation-photos-approval-required','v38-recorder-indexes-approval-required','v39-web-push-approval-required','v43-family-sharing-approved-20261128','v44-push-housekeeping-approved-20261128','v45-subscription-entitlements-approved-20261128','r45-memorial-records-PREPARED-ONLY'];
 export const GUARDS=['v47b-pet-members-guard-v2-approval-required','v49-pet-invites-one-use-approval-required'];
+// Decision 2026-12-22 (workboard 6325, item 3 B): a hand-over is logged once.
+export const TRANSFER='v50-member-transfer-event-approval-required';
 // Unlike the minimal stubs, this reproduces Supabase's default privileges: new public tables are fully granted to
 // the app roles, so only RLS, explicit revokes and triggers protect them.
 const STUB=`create role anon nologin;create role authenticated nologin;create role service_role nologin bypassrls;
@@ -26,11 +28,12 @@ alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1]$$;
 grant select,insert,update,delete on storage.objects to authenticated;`;
 export const patchSQL=p=>read(`supabase/patches/${p}.sql`);
-export async function createDb({guards=true}={}){
+export async function createDb({guards=true,transfer=guards}={}){
  const db=new PGlite({parsers:{1082:v=>v}});await db.exec(STUB);
  await db.exec(read('supabase/001_init.sql').replace(/create extension if not exists pgcrypto;/i,''));
  for(const p of ORDER)try{await db.exec(patchSQL(p).replace(/create extension if not exists pgcrypto[^;]*;/ig,''))}catch(e){throw Error(p+': '+e.message)}
  if(guards)for(const p of GUARDS)await db.exec(patchSQL(p));
+ if(transfer)await db.exec(patchSQL(TRANSFER));
  return db}
 // One request = one transaction as the signed-in app role, the way PostgREST runs it.
 export const asUser=(db,uid,fn)=>db.transaction(async tx=>{
