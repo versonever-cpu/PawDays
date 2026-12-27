@@ -21,6 +21,7 @@ await db.exec(read('supabase/001_init.sql').replace(/create extension if not exi
 const PROD=['v25-features-approval-required','v261-observations-approval-required','v261-observations-fk-index','pet-profile-details',
   'v27-care-routines-approval-required','routine-atomic-transactions','care-brushing-fixed-anchor','frequency-and-care-reversal',
   'v29-record-archive-approval-required','v28-family-sharing-approval-required','v37-observation-photos-approval-required','v38-recorder-indexes-approval-required'];
+await db.exec(read('supabase/patches/fix-private-photo-policies-approval-required.sql')); // in production since 2026-10-27
 for(const p of PROD)await db.exec(read(`supabase/patches/${p}.sql`));
 const BATCH=(process.env.PAWDAYS_BATCH||'v33-safe-deletion,v35-pet-documents,v40-backup-snapshot,v39-web-push').split(',');
 for(const p of BATCH)await db.exec(read(`supabase/patches/${p}-approval-required.sql`));
@@ -41,6 +42,21 @@ const snap=(await one(`select public.pawdays_backup_snapshot(null) j`)).j;
 check('v40 snapshot runs for a signed-in owner after v39',!!snap);
 const pp=(await one(`select public.pawdays_delete_pet_preview('${PA}') j`)).j;
 check('v33 pet preview works after v39',pp.name==='假橘');
+// Cloud photo deletion as the app does it, with the production Storage rules: row → queue → file → confirm.
+await db.exec(`reset role;grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;
+insert into public.media_assets(pet_id,owner_id,object_path,mime_type,size_bytes) values('${PA}','${A}','${A}/${PA}/own.jpg','image/jpeg',100);
+insert into public.media_assets(pet_id,owner_id,recorded_by,object_path,mime_type,size_bytes) values('${PA}','${A}','${B}','${B}/${PA}/family.jpg','image/jpeg',100);
+insert into storage.objects(bucket_id,name) values('pawdays-private','${A}/${PA}/own.jpg'),('pawdays-private','${B}/${PB}/b.jpg');`);
+await as(A);
+const confirmPath=async p=>(await one(`select public.pawdays_storage_cleanup_confirm(array['${p}']) j`)).j,dropFile=async p=>(await db.query(`delete from storage.objects where name='${p}' returning name`)).rows.length;
+await db.exec(`delete from public.media_assets where object_path='${A}/${PA}/own.jpg'`);
+check('photo row deleted, file still there: confirm refuses to clear the queue',(await confirmPath(`${A}/${PA}/own.jpg`)).still_present.length===1);
+check('owner can remove the file after the row is gone, then confirm clears the queue',await dropFile(`${A}/${PA}/own.jpg`)===1&&(await confirmPath(`${A}/${PA}/own.jpg`)).removed.length===1);
+check('another account\'s file cannot be removed',await dropFile(`${B}/${PB}/b.jpg`)===0);
+// Known v33 gap (why the app refuses these): the queue only accepts paths in the owner's own folder.
+let fam=null;try{await db.exec(`delete from public.media_assets where object_path='${B}/${PA}/family.jpg'`)}catch(e){fam=e.code}
+check('family-uploaded photo: v33 rejects the whole delete and keeps the row',fam==='23514'&&(await one(`select count(*)::int c from public.media_assets where object_path='${B}/${PA}/family.jpg'`)).c===1);
+await db.exec(`reset role;alter table public.media_assets disable trigger pawdays_media_cleanup;delete from public.media_assets where object_path='${B}/${PA}/family.jpg';alter table public.media_assets enable trigger pawdays_media_cleanup;`);await as(A);
 let mp=(await one('select public.pawdays_delete_my_data_preview() j')).j;
 let err=null;try{await db.query(`select public.pawdays_delete_my_data('刪除全部資料','${mp.fingerprint}')`)}catch(e){err=e.message}
 check('v33 account-wide delete works after v39 closed pawdays_private (got: '+(err||'ok')+')',err===null);

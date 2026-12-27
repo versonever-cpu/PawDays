@@ -52,6 +52,7 @@
 | test_claude_bugfix_20261030.py | 瀏覽器 | ✅ | ✅ | — |
 | test_cloud_mock.py | 瀏覽器 | ✅ | — | — |
 | test_cloud_pagination.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
+| test_cloud_photo_delete.py | 瀏覽器 | ✅ | ✅ | — |
 | test_cloud_races.py | 瀏覽器 | ✅ | — | — |
 | test_content_guards.py | 瀏覽器 | ✅ | ✅ | — |
 | test_control_accessibility_audit.cjs | 靜態／Node | ✅ | 不適用 | ✅ |

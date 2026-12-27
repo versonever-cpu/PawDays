@@ -1464,7 +1464,7 @@ function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo'
  const undo=meta.mode==='guest'&&PD_UNDO_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
  const before=undo?pdSnap():null,cloudDel=meta.mode==='cloud'&&(action==='photoDelete'||action==='diaryDelete');
  let r;try{r=await base.call(this,action,...a)}
- catch(e){if(cloudDel){const raw=e?.message||String(e),lead=action==='diaryDelete'?pdT('日記沒有刪除，照片也都還在。','The diary entry was not deleted and its photos are safe. '):'';throw Error(lead+pdDelErr(raw))}throw e}
+ catch(e){if(cloudDel&&!e?.pdPlain){const raw=e?.message||String(e),lead=action==='diaryDelete'?pdT('日記沒有刪除，照片也都還在。','The diary entry was not deleted and its photos are safe. '):'';throw Error(lead+pdDelErr(raw))}throw e}
  if(undo){const after=pdSnap();if(after!==before)pdUndoOffer(before,after,action==='r21SupDel')}
  return r}}
 function pdLastMinutes(pet,kind){const rows=(meta.state.walk_sessions||[]).filter(r=>r.pet_id===pet?.id&&activityOf(r)===kind&&Number(r.duration_seconds)>=60).sort((x,y)=>String(y.started_at).localeCompare(String(x.started_at)));

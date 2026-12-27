@@ -5068,8 +5068,54 @@ function diaryPhotoSection(d){
  return '<div class="diary-photo-list" aria-label="這篇日記的照片">'+list.map(m=>'<div class="diary-photo-item"><span class="diary-photo-thumb">'+(meta.photoUrls[m.id]?'<img src="'+esc(meta.photoUrls[m.id])+'" alt="日記照片">':'📷')+'</span><button type="button" class="mini-button" data-action="diaryPhotoDetach" data-id="'+esc(m.id)+'">移出日記（保留在相簿）</button></div>').join('')+'</div>';
 }
 async function detachDiaryPhotos(list){for(const m of list){await write('media_assets',{diary_id:null},'update',m.id);if(meta.mode==='guest')m.diary_id=null}}
+/* Cloud photo deletion (v33, docs/SAFE_DELETION_V33.md): delete the row → the database queues the file path → remove the file with the
+   Storage API → pawdays_storage_cleanup_confirm checks that the file is really gone. A failed row delete never reads as deleted, and an
+   unconfirmed file is always reported. Photos uploaded by a family member are refused: v33's queue only accepts paths in the owner's
+   own folder, so the database would reject the whole delete. */
+function cloudPhotoDeleteBlock(m){
+ if(isSharedPet(meta.state.pets.find(p=>p.id===m.pet_id)))return uiCopy('這是家人共享的毛孩，目前不能在這裡刪除照片。','This pet is shared with you, so its photos can’t be deleted here yet.');
+ if(!String(m.object_path||'').startsWith(meta.user?.id+'/'+m.pet_id+'/'))return uiCopy('這張是家人上傳的照片，目前還不能刪除。','A family member uploaded this photo, so it can’t be deleted yet.');
+ if(meta.state.pets.some(x=>x.avatar_media_id===m.id))return uiCopy('這張是大頭照；要刪除請先更換大頭照或改回貓狗圖示。','This is a profile photo. Change it or go back to the pet icon before deleting.');
+ return ''}
+function photoDeleteError(message){const e=Error(message);e.pdPlain=true;return e}
+/* true = gone, false = still there, null = could not tell */
+async function cloudPhotoGone(c,id){try{const {data,error}=await c.from('media_assets').select('id').eq('id',id);return error||!Array.isArray(data)?null:data.length===0}catch{return null}}
+async function removeCloudPhotoFiles(c,path,owner){
+ let paths=[path];
+ /* also retry files an earlier delete left behind; never a path a photo still uses, or a folder whose pet is gone (Storage refuses those) */
+ try{const {data,error}=await c.from('storage_cleanup_queue').select('object_path,bucket_id').eq('owner_id',owner).limit(100);
+  if(!error&&Array.isArray(data)){const used=new Set(meta.state.media_assets.map(x=>x.object_path)),pets=new Set(meta.state.pets.map(p=>p.id));
+   paths=[...new Set([path,...data.filter(q=>q.bucket_id===BUCKET&&String(q.object_path).startsWith(owner+'/')&&pets.has(String(q.object_path).split('/')[1])&&!used.has(q.object_path)).map(q=>q.object_path)])].slice(0,100)}}catch{}
+ if(meta.mode!=='cloud'||meta.user?.id!==owner)return false;
+ try{const r=await c.storage.from(BUCKET).remove(paths);if(r?.error)return false;
+  const {data,error}=await c.rpc('pawdays_storage_cleanup_confirm',{p_paths:paths});
+  return !error&&Array.isArray(data?.removed)&&data.removed.includes(path)}catch{return false}}
+const cloudPhotoDeleting=new Set();
+async function deleteCloudPhoto(id){
+ if(cloudPhotoDeleting.has(id))throw photoDeleteError(uiCopy('這張照片正在刪除，請稍候','This photo is already being deleted. Please wait.'));
+ cloudPhotoDeleting.add(id);try{return await deleteCloudPhotoOnce(id)}finally{cloudPhotoDeleting.delete(id)}
+}
+async function deleteCloudPhotoOnce(id){
+ const owner=meta.user?.id,p=currentPet(),m=meta.state.media_assets.find(x=>x.id===id&&x.pet_id===p?.id);
+ if(meta.mode!=='cloud'||!owner)throw Error('無有效雲端登入狀態');if(!m)throw photoDeleteError(uiCopy('找不到這張照片','Photo not found'));
+ const block=cloudPhotoDeleteBlock(m);if(block)throw photoDeleteError(block);
+ const switched=()=>meta.mode!=='cloud'||meta.user?.id!==owner,c=await getClient();
+ if(switched())throw photoDeleteError(uiCopy('登入帳號已變更，照片沒有刪除','The account changed. The photo was not deleted.'));
+ try{await write('media_assets',{},'delete',id)}catch(error){
+  if(switched())throw photoDeleteError(uiCopy('登入帳號已變更，請重新登入後確認照片是否還在','The account changed. Sign in again and check whether the photo is still there.'));
+  /* the reply can be lost after the database already deleted the row, so ask before saying which one happened */
+  const gone=navigator.onLine===false&&/離線/.test(error?.message||'')?false:await cloudPhotoGone(c,id);
+  if(gone===false)throw error;
+  if(gone===null)throw photoDeleteError(uiCopy('無法確認照片有沒有刪除。請連線後按「立即重新讀取雲端紀錄」再看一次。','Could not confirm whether the photo was deleted. Reconnect, refresh cloud records and check again.'));
+ }
+ if(switched())return {switched:true};
+ const cleaned=await removeCloudPhotoFiles(c,m.object_path,owner);
+ if(switched())return {switched:true};
+ meta.state.media_assets=meta.state.media_assets.filter(x=>x.id!==id);delete meta.photoUrls[id];
+ return {warn:cleaned?'':uiCopy('，但雲端檔案還沒確認清除；下次刪除照片時會再清一次',', but the cloud file is not confirmed as removed. It will be retried the next time you delete a photo')};
+}
 async function deleteGuestPhoto(id){
- if(meta.mode!=='guest'||meta.user)throw Error('雲端照片刪除尚未開通；需先完成安全刪除升級');
+ if(meta.mode!=='guest'||meta.user)throw Error('這個動作只適用本機試用資料');
  const p=currentPet(),m=meta.state.media_assets.find(x=>x.id===id&&x.pet_id===p?.id);if(!m)throw Error('找不到這張照片');
  if(meta.state.pets.some(x=>x.avatar_media_id===id))throw Error('這張照片正在當大頭照；請先更換大頭照或改回貓狗圖示，再刪除');
  if(meta.busy||meta.restoring||meta.exporting)throw Error('目前有其他資料操作進行中，請稍後再試');
@@ -6644,6 +6690,7 @@ if(action==='diaryDelete'){
 if(action==='photoDelete'){
  const btn=document.querySelector('[data-action=photoDelete][data-id="'+CSS.escape(id)+'"]');
  if(btn&&btn.dataset.confirm!=='1'){btn.dataset.confirm='1';btn.textContent='再按一次確認永久刪除這張照片';return}
+ if(meta.mode==='cloud'){const r=await deleteCloudPhoto(id);if(r.switched)return;if(btn?.isConnected)close();render();toast(uiCopy('照片已刪除','Photo deleted')+r.warn,r.warn?'warning':'success');return}
  const warn=await deleteGuestPhoto(id);close();render();toast('照片已刪除'+warn,warn?'warning':'success');return;
 }
 if(action==='photoReload'){
@@ -7008,7 +7055,7 @@ if(['walkReset','discardWalkDraft','confirmWalkReset','confirmDiscardWalkDraft']
 if(action==='walkToggle'&&!meta.activeWalk&&isMemorialPet(currentPet()))throw Error('紀念模式中不開始新的計時；過去的活動可以用「補記活動」加入');
 if(action==='walkToggle'){if(!walkSessionOpen()&&meta.mode==='guest'&&currentPet()){const gw=petInRunningGroupWalk(currentPet().id);if(gw)throw Error('「'+currentPet().name+'」正在群組「'+gw.name+'」的共同活動計時中，請先在群組結束或取消')}if(!walkSessionOpen()&&readWalkDraft())throw Error(uiCopy('請先接續或取消未結束的活動，原計時已保留','Continue or cancel the unfinished activity first. The timer is kept.'));if(meta.walkSaveAttempt)throw Error('上一筆保存結果尚待確認，請先重試保存');if(meta.activeWalk){meta.walkSeconds=walkElapsed();meta.activeWalk=null}else meta.activeWalk=Date.now();checkpointWalk();render();return}
 if(action==='walkSave')return saveCurrentWalk();
-if(action==='viewPhoto'){const ownerId=meta.user?.id,petId=currentPet()?.id;if(meta.mode==='cloud'&&(Date.now()>=meta.photoLinksExpiresAt||!meta.photoUrls[id])){await refreshGalleryPhotos();if(meta.mode!=='cloud'||meta.user?.id!==ownerId||currentPet()?.id!==petId||meta.tab!=='gallery')return;if(Date.now()>=meta.photoLinksExpiresAt)return toast('照片連結更新失敗，請稍後重試')}const media=meta.state.media_assets.find(x=>x.id===id),url=meta.photoUrls[id];if(!media||!url)return toast('照片尚未載入，請重新開啟相簿');return modal('照片回憶',`<img style="width:100%;max-height:60dvh;object-fit:contain;border-radius:13px" alt="毛孩照片" src="${esc(url)}"><p class="smallprint">${esc(new Date(media.created_at).toLocaleString('zh-TW'))} · 私人照片${media.diary_id?' · 附在日記中':''}${observationForPhoto(media)?' · 附在健康觀察：'+esc(observationPhotoCaption(observationForPhoto(media))):''}</p><a class="button wide" style="text-decoration:none;display:block;text-align:center" href="${esc(url)}" download="pawdays-photo">查看／儲存照片</a>${meta.mode==='guest'?(meta.state.pets.some(x=>x.avatar_media_id===media.id)?'<p class="smallprint">這張是大頭照；要刪除請先更換大頭照或改回貓狗圖示。</p>':`<button type="button" class="button danger wide" data-action="photoDelete" data-id="${esc(media.id)}">刪除這張照片…</button><p class="smallprint">刪除後無法復原，建議先做完整備份。附在日記的文字會保留。</p>`):'<p class="smallprint">雲端照片刪除尚未開通，需先完成安全刪除升級。</p>'}`)}
+if(action==='viewPhoto'){const ownerId=meta.user?.id,petId=currentPet()?.id;if(meta.mode==='cloud'&&(Date.now()>=meta.photoLinksExpiresAt||!meta.photoUrls[id])){await refreshGalleryPhotos();if(meta.mode!=='cloud'||meta.user?.id!==ownerId||currentPet()?.id!==petId||meta.tab!=='gallery')return;if(Date.now()>=meta.photoLinksExpiresAt)return toast('照片連結更新失敗，請稍後重試')}const media=meta.state.media_assets.find(x=>x.id===id),url=meta.photoUrls[id];if(!media||!url)return toast('照片尚未載入，請重新開啟相簿');return modal('照片回憶',`<img style="width:100%;max-height:60dvh;object-fit:contain;border-radius:13px" alt="毛孩照片" src="${esc(url)}"><p class="smallprint">${esc(new Date(media.created_at).toLocaleString('zh-TW'))} · ${esc(uiCopy('私人照片','Private photo'))}${media.diary_id?' · '+esc(uiCopy('附在日記中','In a diary entry')):''}${observationForPhoto(media)?' · 附在健康觀察：'+esc(observationPhotoCaption(observationForPhoto(media))):''}</p><a class="button wide" style="text-decoration:none;display:block;text-align:center" href="${esc(url)}" download="pawdays-photo">${esc(uiCopy('查看／儲存照片','View / save photo'))}</a>${meta.mode==='guest'?(meta.state.pets.some(x=>x.avatar_media_id===media.id)?'<p class="smallprint">這張是大頭照；要刪除請先更換大頭照或改回貓狗圖示。</p>':`<button type="button" class="button danger wide" data-action="photoDelete" data-id="${esc(media.id)}">${esc(uiCopy('刪除這張照片…','Delete this photo…'))}</button><p class="smallprint">刪除後無法復原，建議先做完整備份。附在日記的文字會保留。</p>`):cloudPhotoDeleteBlock(media)?'<p class="smallprint">'+esc(cloudPhotoDeleteBlock(media))+'</p>':'<button type="button" class="button danger wide" data-action="photoDelete" data-id="'+esc(media.id)+'">'+esc(uiCopy('刪除這張照片…','Delete this photo…'))+'</button><p class="smallprint">'+esc(uiCopy('會從相簿和雲端一起刪除，無法復原，建議先做完整備份。附在日記的文字會保留。','Removes it from the album and the cloud. This can’t be undone, so back up first. Diary text is kept.'))+'</p>'}`)}
 if(action==='sharePreparedBackup'){
  const backup=meta.preparedBackup;
  if(!backup?.shareable||!backup.file)throw Error('尚未準備好手機備份，請重新執行');
@@ -12596,7 +12643,6 @@ const PAWDAYS_EN_STRINGS={
  "請選擇今天以前、最多 366 天的有效日期範圍":"Choose a valid range of up to 366 days, ending today or earlier.",
  "活動類型不正確":"Invalid activity type.",
  "帳號或毛孩已切換，請重新開啟活動統計":"The account or pet changed. Reopen activity stats.",
- "雲端照片刪除\u5c1a未開通；需先完成安全刪除升級":"Deleting cloud photos isn’t available yet; it needs the secure delete upgrade first.",
  "ZIP 中缺少文件原檔，或大小與紀錄不符":"The ZIP is missing a document file, or its size doesn’t match the record.",
  "文件內容與格式不符":"A document’s contents don’t match its format.",
  "ZIP 包含多餘的非備份檔案":"The ZIP contains extra files that aren’t part of a backup.",
@@ -19328,7 +19374,7 @@ function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo'
  const undo=meta.mode==='guest'&&PD_UNDO_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
  const before=undo?pdSnap():null,cloudDel=meta.mode==='cloud'&&(action==='photoDelete'||action==='diaryDelete');
  let r;try{r=await base.call(this,action,...a)}
- catch(e){if(cloudDel){const raw=e?.message||String(e),lead=action==='diaryDelete'?pdT('日記沒有刪除，照片也都還在。','The diary entry was not deleted and its photos are safe. '):'';throw Error(lead+pdDelErr(raw))}throw e}
+ catch(e){if(cloudDel&&!e?.pdPlain){const raw=e?.message||String(e),lead=action==='diaryDelete'?pdT('日記沒有刪除，照片也都還在。','The diary entry was not deleted and its photos are safe. '):'';throw Error(lead+pdDelErr(raw))}throw e}
  if(undo){const after=pdSnap();if(after!==before)pdUndoOffer(before,after,action==='r21SupDel')}
  return r}}
 function pdLastMinutes(pet,kind){const rows=(meta.state.walk_sessions||[]).filter(r=>r.pet_id===pet?.id&&activityOf(r)===kind&&Number(r.duration_seconds)>=60).sort((x,y)=>String(y.started_at).localeCompare(String(x.started_at)));
