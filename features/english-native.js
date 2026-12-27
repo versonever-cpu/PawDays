@@ -124,7 +124,15 @@ const PawDaysEnglishNative=(()=>{
  // Long-tail messages live in features/english-native-strings.js (synced just above this block); entries here win.
  if(typeof PAWDAYS_EN_STRINGS==='object')for(const k of Object.keys(PAWDAYS_EN_STRINGS))if(!Object.hasOwn(D,k))D[k]=PAWDAYS_EN_STRINGS[k];
  /* Regex rules for copy whose structure the token keys can't express. Each returns English or null. */
+ const groupNames=v=>v.replace(/、/g,', ').replace(/（已刪除的毛孩）/g,'(deleted pet)');
  const RULES=[
+  // Group activities: pet and group names are shown exactly as typed.
+  [/^將為 (\d+) 隻各記一筆[：:](.+)$/s,m=>'One entry for each of '+m[1]+' pets: '+groupNames(m[2])],
+  [/^計時中，結束時將為 (\d+) 隻各記一筆[：:](.+)$/s,m=>'Timer running. Finishing saves one entry for each of '+m[1]+' pets: '+groupNames(m[2])],
+  [/^共同(散步|玩耍|其他活動|日記|支出|觀察)[：:](.+)$/s,m=>({散步:'Group walk',玩耍:'Group play',其他活動:'Group activity',日記:'Group journal',支出:'Shared expense',觀察:'Group observation'})[m[1]]+': '+m[2]],
+  [/^「(.+)」一起記錄$/s,m=>'Log together: '+m[1]],
+  [/^👥 (.+)（(\d+) 隻）$/su,m=>'👥 '+m[1]+' ('+m[2]+' pets)'],
+  [/^已為 (.+) 各記一筆(散步|玩耍|其他活動)（([\d:]+)）$/s,m=>({散步:'Walk',玩耍:'Play',其他活動:'Activity'})[m[2]]+' saved for '+groupNames(m[1])+' ('+m[3]+')'],
   [/^未能儲存[：:]\s*(.+)$/s,m=>'Could not save: '+tx(m[1])],
   [/^Safari 無法啟用[：:]\s*(.+)$/s,m=>'Safari could not be enabled: '+tx(m[1])],
   [/^下次 (.+?)（今天）\s*·\s*(.+)$/,m=>'Next '+polish(m[1])+' (today) · '+tx(m[2])],

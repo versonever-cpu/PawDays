@@ -950,7 +950,14 @@ with sync_playwright() as pw:
         ok(not errs,f'{W}: no page errors {errs}')
         if not p.evaluate("walkSessionOpen()||!!readWalkDraft()||isMemorialPet(currentPet())"):
             p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());document.querySelectorAll('[inert]').forEach(e=>e.removeAttribute('inert'));meta.tab='walk';render();handleAction('walkToggle')");p.wait_for_timeout(2300)
-            p.reload();p.wait_for_timeout(1200);p.evaluate("meta.tab='walk';render()");p.wait_for_timeout(1200)
+            p.reload()
+            # Coming back asks about the unfinished walk first; "decide later" keeps it, so Home and the activity page still offer it below
+            p.wait_for_function("document.querySelectorAll('.modal [data-walk-unfinished]').length===1",timeout=15000)
+            wq=p.evaluate("(()=>{const m=document.querySelector('.modal');return [m.innerText,!!m.querySelector('[data-action=walkContinue]'),!!m.querySelector('[data-action=walkRestart]')]})()")
+            ok('上一次的散步尚未結束' in wq[0] and wq[1] and wq[2],f'{W}: reopening asks about the unfinished walk with both choices {wq}')
+            p.locator('.modal [data-action=close].wide').click();p.wait_for_timeout(700)
+            ok(p.evaluate("!document.querySelector('.modal')&&!!readWalkDraft()"),f'{W}: decide later closes the reminder and keeps the walk')
+            p.evaluate("meta.tab='walk';render()");p.wait_for_timeout(1200)
             tm=p.evaluate("(document.querySelector('#screen').innerText.match(/\\d\\d:\\d\\d:\\d\\d/)||[''])[0]")
             ok(tm and tm>='00:00:02',f'{W}: a running timer survives a reload ({tm})')
             # Round 3 batch 3 #20: Home says the timer is still going and leads back to it
