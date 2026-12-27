@@ -52,6 +52,7 @@ run node scripts/check_release_consistency.cjs
 run python3 scripts/trace_requirements.py
 run python3 scripts/check_test_coverage.py
 run node scripts/check_release_scope.cjs
+run python3 tests/test_settings_sync_note.py
 run python3 tests/test_storage_policy_patch.py
 run python3 tests/test_a11y_axe.py
 run python3 tests/test_r45_memorial_records.py
