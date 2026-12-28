@@ -71,6 +71,18 @@ node tests/test_pd103_mutations.mjs --ui          # 9 個畫面假案，都要�
 - `features/temporary-sitter.js`：畫面；由 `scripts/sync_temporary_sitter.cjs` 複製到 `app.js` 結尾。
 - 資料庫還沒套用時，App 其他功能不受影響，打開「臨時保姆」只會說明尚未啟用。
 
+## 和團隊原始模型的交叉比對
+
+用 `pd103-original-20261229.zip`（SHA-256 `eb037c645678558cda06d1ebea107728a72dcec1762339ada3157668f9c71899`）裡的 `pd103_matrix.py` 算出 288 格預期答案（1／14 天 × 撤銷與否 × 8 個時間點 × 3 種人與毛孩 × 3 種動作），再逐格問這份 SQL：288/288 一致。
+
+原始模型有三處和規格不同，這份實作沒有沿用：
+
+1. `create_grant` 只擋 0 和超過 14 天，1 秒到 23 小時 59 分 59 秒也會通過。規格是 1–14 天，這裡只收整數天。
+2. `pd103_core.py` 的 `authorize` 只看冒號前的字，`read_care_card:任何字` 都會通過；`pd103_matrix.py` 已修，但 `pd103_audit_cache.py` 還在用舊版。
+3. `check_with_audit` 只有第二次勾選的提示，仍會直接寫入；投藥要先確認才寫，這裡在資料庫就擋下。
+
+`versofighting` 靜態核對（.md SHA-256 `8cb314348478922fb8c8d0cc2d21ba51500485eeb7e07f7caf1d4f88cc8b0f41`）列出的 PD-103 缺案是 12–20、24、25，以及產品整合層。這 11 案和畫面在隔離環境都補上了；正式環境仍未驗。
+
 ## 還沒驗（正式 0/25 的原因）
 
 1. 正式 Supabase：需要 Verso 另外核准套用 SQL，再用兩個以上測試帳號驗。
