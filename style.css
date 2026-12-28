@@ -673,3 +673,17 @@ fieldset{min-width:0;max-width:100%}
    1px edge and a drawn check instead of an emoji; every state keeps >=4.5:1 text and >=3:1 edge contrast. */
 :root:root:root :is(.dose-check,.routine-check,.task-state){display:inline-flex;align-items:center;justify-content:center;gap:0;border-radius:999px;font-weight:700;letter-spacing:.01em;padding-inline:14px;box-shadow:none!important}
 :root :is(.dose-check,.routine-check,.task-state).done::before{content:"";display:inline-block;width:.42em;height:.78em;margin:0 .5em .14em 0;border:solid currentColor;border-width:0 .16em .16em 0;transform:rotate(45deg);vertical-align:middle}
+/* PD-103 temporary sitter */
+.sitter-home{margin-bottom:12px}
+.sitter-home .button small{display:block;font-weight:500;font-size:.8rem}
+.sitter-tasks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+:root:root .sitter-tasks .sitter-task{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;min-width:0;min-height:88px;margin:0;padding:8px}
+.sitter-task span{font-size:1.5rem;line-height:1.2}.sitter-task small{font-size:.8rem;font-weight:500}
+.sitter-med,.sitter-grant{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.sitter-med>div,.sitter-grant>div{min-width:0;overflow-wrap:anywhere}.sitter-med p,.sitter-grant p{margin:2px 0 0}
+:root:root :is(.sitter-med,.sitter-grant)>.button{flex:none;width:auto;min-height:44px;margin:0}
+.sitter-given,.sitter-state{flex:none;font-weight:700;font-size:.85rem}
+.sitter-info{margin:0}.sitter-row{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.sitter-row dt{font-weight:700}.sitter-row dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.sitter-row a{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700}
+.sitter-log{margin:0;padding-left:1.1em;font-size:.85rem;line-height:1.7;overflow-wrap:anywhere}
+[data-invite-link]+.two-buttons,[data-sitter-repeat] .two-buttons,form[data-form^=sitter] .two-buttons{margin-top:12px}

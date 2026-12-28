@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 155 個測試檔；CI 執行 155 個，其中 93 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
+共 161 個測試檔；CI 執行 161 個，其中 96 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@
 | check_observations_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_offline_ops_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_patch_rollbacks_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_pd103_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_documents_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_groups_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_profile_keys_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | — |
@@ -124,6 +125,9 @@
 | test_offline_queue.py | 瀏覽器 | ✅ | ✅ | — |
 | test_offline_scope.py | 瀏覽器 | ✅ | ✅ | — |
 | test_offline_ui.py | 瀏覽器 | ✅ | — | — |
+| test_pd103_concurrency.py | 瀏覽器 | ✅ | — | ✅ |
+| test_pd103_mutations.mjs | 靜態／Node | ✅ | 不適用 | ✅ |
+| test_pd103_sitter_ui.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_pending_task_color.py | 瀏覽器 | ✅ | ✅ | — |
 | test_performance_budget.py | 瀏覽器 | ✅ | ✅ | — |
 | test_pet_detail.py | 瀏覽器 | ✅ | ✅ | — |
@@ -146,6 +150,7 @@
 | test_routine_cloud_atomic.py | 瀏覽器 | ✅ | ✅ | — |
 | test_routine_suggestions.py | 瀏覽器 | ✅ | ✅ | — |
 | test_settings_entry.py | 瀏覽器 | ✅ | ✅ | — |
+| test_settings_sync_note.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_storage_failclosed.py | 瀏覽器 | ✅ | — | — |
 | test_storage_policy_patch.py | 瀏覽器 | ✅ | — | ✅ |
 | test_sw_push.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
