@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 160 個測試檔；CI 執行 158 個，其中 95 個也在 WebKit（Safari 引擎）執行；只在本機執行 2 個。
+共 162 個測試檔；CI 執行 160 個，其中 96 個也在 WebKit（Safari 引擎）執行；只在本機執行 2 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -12,6 +12,7 @@
 | check_document_expiry_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_dose_actual_time_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_family_invites_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_family_transfer_event_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_media_diary_index_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_observation_photos_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_observations_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
@@ -82,6 +83,7 @@
 | test_english_dose_copy.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | test_english_weight_reminders.py | 瀏覽器 | ✅ | ✅ | — |
 | test_family_english.mjs | 靜態／Node | — | 不適用 | ✅ |
+| test_family_join_with_walk.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_family_lab.mjs | 靜態／Node | — | 不適用 | ✅ |
 | test_family_sharing_ui.py | 瀏覽器 | ✅ | ✅ | — |
 | test_first_run_minimal.py | 瀏覽器 | ✅ | ✅ | — |

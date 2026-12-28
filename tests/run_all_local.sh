@@ -59,6 +59,7 @@ run python3 tests/test_storage_policy_patch.py
 run python3 tests/test_a11y_axe.py
 run python3 tests/test_r45_memorial_records.py
 run python3 tests/test_r45b_rainbow_confirm.py
+run python3 tests/test_family_join_with_walk.py
 run node tests/test_family_lab.mjs chromium 390
 run node tests/test_family_lab.mjs chromium 320
 run node tests/test_family_english.mjs chromium 390
