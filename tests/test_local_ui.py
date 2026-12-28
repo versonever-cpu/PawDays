@@ -107,6 +107,8 @@ with sync_playwright() as pw:
     page2=context.new_page()
     page2.on('pageerror',lambda err:errors.append(str(err)))
     mount(page2,paused_store)
+    # 12/22: a reopened app asks about the unfinished activity first; deciding later keeps the draft
+    page2.locator('.modal [data-walk-unfinished]').wait_for();page2.locator('.modal [data-action=close].wide').click()
     pd_nav(page2,'walk')
     discard=page2.locator('[data-action=discardWalkDraft]')
     discard.click()
