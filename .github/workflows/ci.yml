@@ -260,7 +260,7 @@ jobs:
       - name: Number fields keep the first typed digit
         run: python tests/test_number_first_digit.py
       - name: Care and fund entries, including correcting an amount
-        run: python tests/c100_care_fund.py
+        run: for w in 390 320; do PAWDAYS_WIDTH=$w python tests/c100_care_fund.py; done
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -472,4 +472,4 @@ jobs:
       - name: Number fields keep the first typed digit (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_number_first_digit.py
       - name: Care and fund entries, including correcting an amount (WebKit)
-        run: PAWDAYS_BROWSER=webkit python tests/c100_care_fund.py
+        run: for w in 390 320; do PAWDAYS_WIDTH=$w PAWDAYS_BROWSER=webkit python tests/c100_care_fund.py; done
