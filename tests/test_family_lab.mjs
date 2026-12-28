@@ -16,7 +16,7 @@ insert into public.pets(id,owner_id,name,species,joined_on) values('${P1}','${A}
 insert into public.diary_entries(id,pet_id,owner_id,recorded_by,occurred_on,mood,note) values('40000000-0000-4000-8000-000000000001','${P1}','${A}','${A}','2026-12-01','happy','甲的舊日記'),(gen_random_uuid(),'${P2}','${A}','${A}','2026-12-01','happy','乙貓的秘密'),(gen_random_uuid(),'${P3}','${B}','${B}','2026-12-01','happy','B 自己的日記');
 insert into public.media_assets(id,pet_id,owner_id,diary_id,object_path,mime_type,size_bytes) values('${PHOTO}','${P1}','${A}','40000000-0000-4000-8000-000000000001','${A}/${P1}/fake.jpg','image/jpeg',10);
 insert into storage.objects(bucket_id,name,owner) values('pawdays-private','${A}/${P1}/fake.jpg','${A}');`);
-const lab=await startLab(db),browser=await (engine==='webkit'?launchWebKit:launchChromium)(),one=async(sql,p=[])=>(await db.query(sql,p)).rows[0];
+const lab=await startLab(db),browser=await (engine==='webkit'?launchWebKit:launchChromium)(engine),one=async(sql,p=[])=>(await db.query(sql,p)).rows[0];
 const results=[],check=async(name,fn)=>{try{await fn();results.push([true,name]);console.log('ok   '+name)}catch(e){results.push([false,name]);console.log('FAIL '+name+' :: '+String(e.message).split('\n').slice(0,3).join(' | '))}};
 const pages=[];
 const signIn=async(p,uid,url=lab.url)=>{await p.eval(id=>localStorage.setItem('lab-session',JSON.stringify({id,email:'fake@example.invalid'})),uid);await p.reload();await ready(p)};

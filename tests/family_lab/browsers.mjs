@@ -1,4 +1,4 @@
-// One tiny page API over two engines: Chromium through Playwright, WebKit through WebKitGTK's own WebKitWebDriver
+// One tiny page API: Chromium or WebKit (engine pw-webkit) through Playwright, WebKit through WebKitGTK's own WebKitWebDriver
 // (W3C protocol, no extra package). WebKitGTK is a real WebKit engine but not Safari and not an iPhone.
 import {spawn} from 'node:child_process';
 import {createRequire} from 'node:module';
@@ -11,9 +11,9 @@ const common=page=>Object.assign(page,{
  until:(fn,label,...args)=>until(page,fn,args,label),
  see:sel=>until(page,s=>{const n=document.querySelector(s);return !!n&&n.getClientRects().length>0},[sel],sel),
  text:(sel='body')=>page.eval(s=>document.querySelector(s)?.innerText||'',sel)});
-export async function launchChromium(){
- const {chromium}=createRequire(import.meta.url)('playwright'),browser=await chromium.launch(process.env.PAWDAYS_CHROMIUM?{executablePath:process.env.PAWDAYS_CHROMIUM}:{});
- return {name:'Chromium '+browser.version(),close:()=>browser.close(),async open(width,base){
+export async function launchChromium(engine='chromium'){
+ const pw=createRequire(import.meta.url)('playwright'),browser=engine==='pw-webkit'?await pw.webkit.launch():await pw.chromium.launch(process.env.PAWDAYS_CHROMIUM?{executablePath:process.env.PAWDAYS_CHROMIUM}:{});
+ return {name:(engine==='pw-webkit'?'Playwright WebKit ':'Chromium ')+browser.version(),close:()=>browser.close(),async open(width,base){
   const ctx=await browser.newContext({viewport:{width,height:844},locale:'zh-TW',timezoneId:'Asia/Taipei',deviceScaleFactor:2}),p=await ctx.newPage(),errors=[],blocked=[];
   await ctx.route(u=>!u.href.startsWith(base),r=>{blocked.push(r.request().url());return r.abort()});p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
   return common({errors,blocked,goto:u=>p.goto(u),reload:()=>p.reload(),eval:(fn,...a)=>p.evaluate(`${inApp(fn)}(...${JSON.stringify(a)})`),click:s=>p.locator(s).first().click(),fill:(s,v)=>p.locator(s).first().fill(v),

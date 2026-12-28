@@ -12,7 +12,7 @@ const u=n=>`00000000-0000-4000-8000-00000000000${n}`,A=u(1),B=u(2),C=u(3),pid=n=
 const db=await createDb();await db.exec(`insert into auth.users(id,email) values('${A}','a@example.invalid'),('${B}','b@example.invalid'),('${C}','c@example.invalid');
 insert into public.pets(id,owner_id,name,species,joined_on) values('${P1}','${A}','小黑','dog','2025-01-01'),('${P2}','${A}','花花','cat','2025-01-01')`);
 await db.query("insert into public.pet_invites(pet_id,owner_id,code_hash,expires_at) values($1,$2,$3,now()+interval '6 days')",[P1,A,createHash('sha256').update(CODE).digest('hex')]);
-const lab=await startLab(db),browser=await (engine==='webkit'?launchWebKit:launchChromium)(),results=[];
+const lab=await startLab(db),browser=await (engine==='webkit'?launchWebKit:launchChromium)(engine),results=[];
 const check=async(name,fn)=>{try{await fn();results.push(true);console.log('ok   '+name)}catch(e){results.push(false);console.log('FAIL '+name+' :: '+String(e.message).split('\n').slice(0,3).join(' | '))}};
 const ready=p=>p.until(()=>meta.mode==='cloud'&&meta.cloudStatus==='ready'&&!meta.busy,'cloud ready'),refresh=async p=>{await p.reload();await ready(p)};
 const device=async uid=>{const p=await browser.open(width,lab.url),reload=p.reload;p.reload=async()=>{await lab.idle();return reload()};await p.goto(lab.url);await p.eval(id=>{localStorage.setItem('lab-session',JSON.stringify({id,email:'fake@example.invalid'}))},uid);await refresh(p);
