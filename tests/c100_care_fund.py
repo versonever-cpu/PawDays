@@ -1,4 +1,4 @@
-"""C100-051..060 (#31): care schedule and fund acceptance, one living fake dog and one rainbow fake cat, 390px, light and dark.
+"""C100-051..060 (#31): care schedule and fund acceptance, one living fake dog and one rainbow fake cat, 390px or PAWDAYS_WIDTH, light and dark.
 Care (051..055): month-end, leap day, 今天先略過, 復原這次完成, 補記 with an earlier date — all through the real forms.
 Fund (056..060, Codex area, verify only): no goal yet, goal reached once, original currency, balance after a correction,
 period summary across two pets. Guest mode only; nothing here touches a cloud account."""
@@ -6,13 +6,14 @@ from pathlib import Path
 import os, shutil, sys
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
+WIDTH=int(os.environ.get('PAWDAYS_WIDTH') or 390)
 fails=[]
 def ok(c,msg):
     print(('ok   ' if c else 'FAIL ')+msg);(None if c else fails.append(msg))
 def at(p,day):p.clock.set_fixed_time(day+'T19:00:00+08:00')
 def boot(pw,dark,day):
     b=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
-    p=b.new_page(viewport={'width':390,'height':844},timezone_id='Asia/Taipei',color_scheme='dark' if dark else 'light')
+    p=b.new_page(viewport={'width':WIDTH,'height':844},timezone_id='Asia/Taipei',color_scheme='dark' if dark else 'light')
     at(p,day);errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
     p.set_content((ROOT/'index.html').read_text());p.add_style_tag(content=(ROOT/'style.css').read_text())
     p.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=String(v),removeItem:k=>delete __store[k],key:i=>Object.keys(__store)[i]??null,get length(){return Object.keys(__store).length}}});window.PAWDAYS_CONFIG={}}""")
@@ -31,7 +32,7 @@ def layout(p,tag,scope='.modal'):
       const small=[...m.querySelectorAll('button:not([hidden]),[role=button]')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<43.5).map(e=>e.textContent.trim().slice(0,14));
       const cut=[...m.querySelectorAll('button,label,legend,small,strong')].filter(e=>e.offsetParent&&!e.closest('.pd-ic,[data-ic]')&&e.textContent.trim().length>2&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).overflow!=='visible').map(e=>e.textContent.trim().slice(0,14));
       return {over:document.documentElement.scrollWidth>innerWidth,small,cut}}""",scope)
-    ok(not r['over'] and not r['cut'],f'{tag}: 390px, no sideways scroll, no clipped text {r["cut"][:4]}')
+    ok(not r['over'] and not r['cut'],f'{tag}: {WIDTH}px, no sideways scroll, no clipped text {r["cut"][:4]}')
     ok(not r['small'],f'{tag}: buttons at least 44px tall {r["small"][:5]}')
 def add_routine(p,title,every,unit,due,anchor):
     tab(p,'health');p.locator('.care-routines [data-action=addRoutine]').first.click();p.wait_for_timeout(200)
