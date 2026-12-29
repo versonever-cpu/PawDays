@@ -645,7 +645,7 @@ with sync_playwright() as pw:
                 p.evaluate(CLR+f";meta.currentPet='{gr[0][1]}';render();handleAction('editObservation','{gr[0][0]}')");p.wait_for_timeout(400)
                 p.evaluate(f"handleAction('observationDelete','{gr[0][0]}')");p.wait_for_timeout(300)
                 p.evaluate("document.querySelector('.modal form[data-form=observationDelete]').requestSubmit()");p.wait_for_timeout(700)
-                left=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}'&&!r.deleted_at),!!meta.state.health_observations.find(r=>r.id==='{gr[1][0]}'&&!r.deleted_at)]")
+                left=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}'&&!r.withdrawn_at),!!meta.state.health_observations.find(r=>r.id==='{gr[1][0]}'&&!r.withdrawn_at)]")
                 ok(left==[False,True],f'{W}: removing one pet\'s copy leaves the other pet\'s row {left}')
                 p.evaluate(CLR+f";meta.currentPet='{cur}';render()")
             p.evaluate(CLR+";savePetGroups({groups:[],batches:[]})")
