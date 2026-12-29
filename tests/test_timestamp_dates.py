@@ -1,0 +1,48 @@
+"""A stored timestamp must be shown on the owner's own day. In Taiwan anything saved before 08:00 used to get the day before
+(the UTC day); west of Greenwich an evening record got the day after. Fake data, guest mode; the cloud reads are stubbed."""
+import json, os, sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tests'))
+from fixtures.document_browser_cases import document_test_page
+from fixtures.record_photo_cases import pd_nav
+
+# zone, the moment everything is saved, that moment's local day, the day the old code showed
+CASES = [('Asia/Taipei', '2026-12-30T22:30:00.000Z', '2026-12-31', '2026-12-30'),
+         ('America/Los_Angeles', '2026-12-31T05:30:00.000Z', '2026-12-30', '2026-12-31')]
+
+
+def run(pw, zone, at, day, wrong):
+    with document_test_page(pw, ROOT, zone) as (p, _):
+        errors = []; p.on('pageerror', lambda e: errors.append(str(e))); p.clock.set_fixed_time(at)
+        assert p.evaluate('localDate()') == day, 'the test clock must be in the zone under test'
+        p.locator('[data-action=addPet]').click(); p.locator('[name=name]').fill('假狗日期'); p.locator('form[data-form=pet] button:not([type=button])').click()
+        p.evaluate("""async at=>{const id=currentPet().id,c=document.createElement('canvas');c.width=c.height=4;const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+          await idbPut('td-photo',blob);meta.state.media_assets=[{id:'td-photo',pet_id:id,diary_id:null,object_path:'local:td-photo',mime_type:'image/png',size_bytes:blob.size,file_name:'fake.png',created_at:at}];
+          meta.state.medications=[{id:'td-med',pet_id:id,name:'假保健品',dose:'一顆',instructions:'',active:true,created_at:at}];
+          meta.state.health_records=[{id:'td-health',pet_id:id,kind:'checkup',occurred_on:localDate(),note:'假健檢',created_at:at}];saveGuest();render()}""", at)
+        # record search: the medicine is found on its own day and not on the neighbouring one
+        pd_nav(p, 'diary'); p.locator('[data-action=recordSearch]').click(); p.locator('[name=search_type]').select_option('medication')
+        def found(d):
+            p.locator('[name=search_from]').fill(d); p.locator('[name=search_to]').fill(d); p.locator('form[data-form=recordSearch] button[type=submit]').click()
+            return p.locator('#record-search-results .entry').count()
+        assert found(day) == 1, ('medicine missing on its own day', zone)
+        assert found(wrong) == 0, ('medicine found on the wrong day', zone)
+        # photos of a record: the picker and the family view
+        p.evaluate("close();meta.tab='health';render()"); p.locator('[data-action=rpOpen]').first.click(); p.locator('[data-rp-field=table]').select_option('health_records'); p.locator('[data-rp-field=record]').select_option('td-health')
+        pick = p.locator('label:has([data-rp-pick="td-photo"])'); expect(pick).to_contain_text(day); expect(pick).not_to_contain_text(wrong)
+        p.evaluate('close()')
+        # invites, archive deletion day
+        text = p.evaluate("at=>b18InviteList('p',[{id:'i',created_at:at,expires_at:new Date(Date.parse(at)+864e5).toISOString()}])", at); assert day in text and wrong not in text, text
+        text = p.evaluate("""async at=>{retentionOwnsPet=()=>true;getClient=async()=>({});retentionArchiveRows=async()=>[{source_table:'health_records',id:'a',record_on:'2026-01-05',row_data:{kind:'checkup'},purge_after:at}];
+          await retentionArchiveSheet();return document.querySelector('.retention-archive-list').innerText}""", at); assert day in text and wrong not in text, text
+        # documents: an undated file sorts by the day it was added
+        order = p.evaluate("""at=>{const t=Date.parse(at),iso=n=>new Date(n).toISOString();return [stampDate(at),stampDate(''),stampDate(null),stampDate('not a date'),stampDate(iso(t))]}""", at)
+        assert order == [day, '', '', '', day], order
+        assert not errors, errors
+    print(f'PASS timestamp days: {zone}')
+
+
+with sync_playwright() as pw:
+    for case in CASES: run(pw, *case)
