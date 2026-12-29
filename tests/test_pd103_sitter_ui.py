@@ -39,6 +39,7 @@ MUTATIONS = {
  'ui-keep-on-signout': ("returnToGuest=function(...a){sitterReset();return base", "returnToGuest=function(...a){return base"),
  'ui-keep-on-close': ("if(sitter.card){sitter.card=null;sitterClearCard()}return r", "return r"),
  'ui-new-op-each-tap': ("if(!sitter.ops.has(key))sitter.ops.set", "sitter.ops.set"),
+ 'ui-home-folded': ("box.dataset.pdBlk='top';", ""),
  'ui-store-card': ("sitterArm();return sitter.card}", "localStorage.setItem('x',JSON.stringify(data));sitterArm();return sitter.card}"),
  'ui-no-repeat-warning': ("if(result?.status==='already_recorded')return sitterRepeat(med,slot);", ""),
  'ui-send-code': ("starts:start?start.toISOString():null,device:sitterDevice()", "starts:start?start.toISOString():null,device:code"),
@@ -163,6 +164,29 @@ def not_enabled(browser, base):
         pg.evaluate("handleAction('sitterOwner',%s)" % json.dumps(P)); pg.wait_for_selector('[data-sitter-unavailable]'); print('PASS 資料庫未啟用：既有雲端功能不受影響，只顯示說明')
     finally: db.close()
 
+def own_pets_home(browser, base, width, lang):
+    """保姆自己也有毛孩、同時照顧兩隻：首頁會分區，照護卡要一直看得到、按得到，兩張卡之間至少 8px。"""
+    zh = lang == 'zh'; db = Db(); own = ['20000000-0000-4000-8000-00000000000%d' % i for i in (1, 2)]; second = '10000000-0000-4000-8000-000000000002'
+    try:
+        db(clock='2026-12-28T12:00:00+08:00')
+        db.sql("insert into public.pets(id,owner_id,name,species,joined_on) values" + ','.join(f"('{p}','{S}','自家{i}','dog','2025-01-01')" for i, p in enumerate(own)))
+        db.sql("insert into public.pet_sitter_grants(pet_id,owner_id,sitter_id,code_hash,code_expires_at,starts_at,ends_at,accepted_at,created_at) values" + ','.join(
+            f"('{p}','{o}','{S}',repeat('{h}',64),'2026-12-28T05:00Z','2026-12-28T03:00Z','2026-12-30T03:00Z','2026-12-28T03:30Z','2026-12-28T03:00Z')" for p, o, h in ((P, O, 'a'), (second, X, 'b'))))
+        ctx = browser.new_context(color_scheme='dark' if DARK else 'light', viewport={'width': width, 'height': 844}, timezone_id='Asia/Taipei', service_workers='block')
+        pg = ctx.new_page(); errors = []; pg.on('pageerror', lambda e: errors.append(str(e))); pg.expose_function('__db', lambda raw: json.dumps(db(**json.loads(raw))))
+        pg.clock.install(time='2026-12-28T04:00:00Z'); pg.goto(base); pg.evaluate(CLIENT); pg.evaluate(LOGIN, [2, S]); pg.evaluate("l=>{localStorage.setItem('pawdays-locale:'+appearanceScope(),l);render()}", 'zh-TW' if zh else 'en')
+        def seen(label):
+            pg.wait_for_timeout(120); boxes = pg.evaluate("[...document.querySelectorAll('[data-sitter-home] [data-action=sitterCard]')].map(e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom,r.width,r.height]})")
+            assert len(boxes) == 2 and all(b[2] > width * .7 and b[3] >= 44 for b in boxes), ('照護卡入口看不到', label, width, lang, boxes)
+            assert boxes[1][0] - boxes[0][1] >= 8, ('兩張照護卡靠太近', label, width, lang, boxes); assert pg.evaluate('document.documentElement.scrollWidth<=innerWidth'), label
+        pg.wait_for_selector('.pet-overview'); assert pg.evaluate("pdHomePrefs().show.summary") is False, '要用預設首頁測'
+        seen('first'); pg.evaluate("changePet(%s)" % json.dumps(own[1])); seen('switch pet'); pg.locator('.tabbar [data-tab=health]').click(); assert pg.locator('#screen [data-sitter-home]').count() == 0
+        pg.locator('.tabbar [data-tab=home]').click(); seen('back home')
+        for i in (0, 1):
+            pg.locator('[data-sitter-home] [data-action=sitterCard]').nth(i).click(); pg.wait_for_selector('[data-sitter-card]'); pg.locator('.modal .close').click(); seen('after card')
+        assert not errors, errors; print(f"PASS {'WebKit' if WEBKIT else 'Chromium'} {width}px {lang}：保姆有自己的毛孩＋兩張照護卡，首頁都看得到")
+    finally: db.close()
+
 if __name__ == '__main__':
     combos = [(390, 'zh'), (320, 'zh'), (390, 'en'), (320, 'en')]
     if os.environ.get('PD103_VIEW'): w, l = os.environ['PD103_VIEW'].split('-'); combos = [(int(w), l)]
@@ -177,6 +201,7 @@ if __name__ == '__main__':
         with sync_playwright() as pw:
             browser = launch(pw)
             for c in combos: scenario(browser, base, *c)
+            for c in combos: own_pets_home(browser, base, *c)
             if (390, 'zh') in combos: not_enabled(browser, base)
             browser.close()
         srv.shutdown()

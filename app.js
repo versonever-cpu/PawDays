@@ -19889,7 +19889,7 @@ function sitterHome(){const host=document.getElementById('screen');if(!host)retu
   ?'<button type="button" class="button secondary wide" data-action="sitterCard" data-id="'+esc(g.pet_id)+'">🐾 '+esc(g.pet_name||'')+'<small>'+esc(sitterT('到 '+sitterWhen(g.ends_at)+' 為止','Until '+sitterWhen(g.ends_at)))+'</small></button>'
   :'<p class="card-note" data-sitter-upcoming>'+esc(sitterT('有一個照護授權將在 '+sitterWhen(g.starts_at)+' 開始，開始前看不到照護卡。','A sitting access starts '+sitterWhen(g.starts_at)+'. The care card is hidden until then.'))+'</p>').join('');
  if(old){if(old._html!==html){old.innerHTML=html;old._html=html}return}
- const box=document.createElement('section');box.dataset.sitterHome='';box.className='sitter-home';box.innerHTML=html;box._html=html;const head=host.querySelector(':scope>.heading,:scope>header,:scope>.page-title')||host.firstElementChild;if(head)head.after(box);else host.append(box)}
+ const box=document.createElement('section');box.dataset.sitterHome='';box.dataset.pdBlk='top';box.className='sitter-home'; /* top：首頁固定顯示；沒標會被收進預設關閉的「今天的摘要與工具」 */box.innerHTML=html;box._html=html;const head=host.querySelector(':scope>.heading,:scope>header,:scope>.page-title')||host.firstElementChild;if(head)head.after(box);else host.append(box)}
 
 function sitterSlots(m,day){const med={...m,active:true};if(!medDueOn(med,day))return [];if(m.dose_pattern)return medSlots(med,day);const t=medTimes(med);return t.length?t:['']}
 function sitterCardSheet(){const c=sitter.card;if(!c)return;if(sitterOver(c.limit))return sitterEnded();
