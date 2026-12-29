@@ -94,6 +94,8 @@ jobs:
           node tests/fixtures/claude_p4_choice_contract_cases.cjs
       - name: Full vet report - generated browser copy
         run: node scripts/sync_vet_full_report.cjs --check
+      - name: Generated block names - begin and end must match
+        run: python3 tests/test_generated_block_contract.py
       - name: Verify additive schema, per-dose uniqueness and account isolation locally
         run: |
           npm ci --ignore-scripts

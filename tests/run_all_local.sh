@@ -65,6 +65,7 @@ for t in test_local_ui test_mobile_layout test_offline_ui test_offline_pwa_shell
   run python3 "tests/$t.py"
 done
 for extra in tests/test_v25*.py; do [ -e "$extra" ] && run python3 "$extra"; done
+run python3 tests/test_generated_block_contract.py
 run python3 tests/test_vet_full_report.py
 if [ "${WEBKIT:-0}" = 1 ]; then
   run python3 tests/test_webkit_smoke.py
