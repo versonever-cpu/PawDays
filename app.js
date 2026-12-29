@@ -524,7 +524,9 @@ function validDocMeta(d){
   (d.pages==null||Number.isInteger(d.pages)&&d.pages>=1&&d.pages<=2000))}
 function readDocs(){let d=null;try{d=JSON.parse(localStorage.getItem(DOC_KEY)||'null')}catch{d=null}return (Array.isArray(d?.docs)?d.docs:[]).filter(validDocMeta)}
 function saveDocs(list){try{localStorage.setItem(DOC_KEY,JSON.stringify({version:1,docs:list}))}catch{throw Error('本機儲存空間不足，文件資訊未保存')}}
-function petDocs(petId){return readDocs().filter(d=>d.pet_id===petId).sort((a,b)=>(b.doc_date||b.created_at).localeCompare(a.doc_date||a.created_at)||a.id.localeCompare(b.id))}
+function petDocs(petId){return readDocs().filter(d=>d.pet_id===petId).sort((a,b)=>{return docDay(b).localeCompare(docDay(a))||a.id.localeCompare(b.id)})}
+// Undated documents sort by the owner's day they were added, then by time.
+function docDay(d){return String(d.doc_date||stampDate(d.created_at)+d.created_at)}
 function sniffDocMime(b){
  if(b.length>=5&&String.fromCharCode(...b.subarray(0,5))==='%PDF-')return 'application/pdf';
  if(b.length>=3&&b[0]===255&&b[1]===216&&b[2]===255)return 'image/jpeg';
@@ -13973,7 +13975,7 @@ async function mcLoadDocs(pet,force=false){
  const c=await getClient();if(!mcSameIdentity(origin))return [];const {data,error}=await c.from('pet_documents').select('*').eq('pet_id',pet.id).eq('owner_id',origin.owner).order('created_at',{ascending:false});
  if(!mcSameIdentity(origin))return [];
  if(error)throw Error(uiCopy('讀不到雲端文件，請稍後再試','Could not load cloud documents; please try again'));
- const list=(data||[]).slice().sort((a,b)=>String(b.doc_date||b.created_at).localeCompare(String(a.doc_date||a.created_at))||String(a.id).localeCompare(String(b.id)));
+ const list=(data||[]).slice().sort((a,b)=>docDay(b).localeCompare(docDay(a))||String(a.id).localeCompare(String(b.id)));
  mcState.docs.set(key,list);mcState.failed.delete(key);return list;
 }
 /* CQ01/CQ02 (11/09, Claude as proxy for GPT): every await below can outlive an account or pet switch. Remember who and which pet

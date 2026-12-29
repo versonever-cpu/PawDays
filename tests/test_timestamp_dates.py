@@ -36,16 +36,20 @@ def run(pw, zone, at, day, wrong):
         p.locator('[data-action=rpCompare]').click(); expect(p.locator('.rp-compare figcaption')).to_have_text([day, day])
         p.evaluate('close()')
         # invites, archive deletion day
-        text = p.evaluate("at=>b18InviteList('p',[{id:'i',created_at:at,expires_at:new Date(Date.parse(at)+864e5).toISOString()}])", at); assert day in text and wrong not in text, text
+        for lang, label in (('zh-Hant', '建立於 '), ('en', 'Created ')):
+            text = p.evaluate("([at,lang])=>{const key='pawdays-locale:'+appearanceScope(),old=localStorage.getItem(key);if(lang==='en')localStorage.setItem(key,lang);const html=b18InviteList('p',[{id:'i',created_at:at,expires_at:new Date(Date.parse(at)+864e5).toISOString()}]);if(old===null)localStorage.removeItem(key);else localStorage.setItem(key,old);return html}", [at, lang])
+            assert label + day in text and wrong not in text, text
         text = p.evaluate("""async at=>{retentionOwnsPet=()=>true;getClient=async()=>({});retentionArchiveRows=async()=>[{source_table:'health_records',id:'a',record_on:'2026-01-05',row_data:{kind:'checkup'},purge_after:at}];
           await retentionArchiveSheet();return document.querySelector('.retention-archive-list').innerText}""", at); assert day in text and wrong not in text, text
         # documents: an undated file sorts by the owner's day it was added; the dated file sits on the day the old code used
-        p.evaluate("""async([at,wrong,late])=>{close();const doc=(id,date,t)=>({id,pet_id:currentPet().id,category:DOC_TYPES[0][0],title:id,doc_date:date,note:'',mime_type:'application/pdf',size_bytes:9,file_name:id+'.pdf',created_at:new Date(t).toISOString()}),t=Date.parse(at);
-          saveDocs([doc('td-undated','',t),doc('td-dated',wrong,t+(late?36e5:-36e5))]);await docPutMany(['td-undated','td-dated'].map(id=>({id,mime:'application/pdf',bytes:new TextEncoder().encode('%PDF-1.4\\n')})))}""", [at, wrong, day > wrong])
-        p.evaluate("handleAction('petDocuments')"); p.locator('[data-docb-entry]').click(); pane = p.locator('[data-document-browser]')
-        newest = ['td-undated', 'td-dated'] if day > wrong else ['td-dated', 'td-undated']
-        for order, want in (('newest', newest), ('oldest', newest[::-1])):
-            pane.locator('[data-docb-filter=order]').select_option(order); got = pane.locator('article[data-docb-id]').evaluate_all('n=>n.map(x=>x.dataset.docbId)'); assert got == want, (zone, order, got)
+        for flip in (False, True):  # both input orders, so each side of the comparison is exercised
+            p.evaluate("""async([at,wrong,late,flip])=>{close();const doc=(id,date,t)=>({id,pet_id:currentPet().id,category:DOC_TYPES[0][0],title:id,doc_date:date,note:'',mime_type:'application/pdf',size_bytes:9,file_name:id+'.pdf',created_at:new Date(t).toISOString()}),t=Date.parse(at);
+              const docs=[doc('td-undated','',t),doc('td-dated',wrong,t+(late?36e5:-36e5))];saveDocs(flip?docs.reverse():docs);await docPutMany(['td-undated','td-dated'].map(id=>({id,mime:'application/pdf',bytes:new TextEncoder().encode('%PDF-1.4\\n')})))}""", [at, wrong, day > wrong, flip])
+            assert p.evaluate('petDocs(currentPet().id).map(d=>d.id)') == (['td-undated', 'td-dated'] if day > wrong else ['td-dated', 'td-undated']), ('document list', zone)
+            p.evaluate("handleAction('petDocuments')"); p.locator('[data-docb-entry]').click(); pane = p.locator('[data-document-browser]')
+            newest = ['td-undated', 'td-dated'] if day > wrong else ['td-dated', 'td-undated']
+            for order, want in (('newest', newest), ('oldest', newest[::-1])):
+                pane.locator('[data-docb-filter=order]').select_option(order); got = pane.locator('article[data-docb-id]').evaluate_all('n=>n.map(x=>x.dataset.docbId)'); assert got == want, (zone, order, got)
         # the lost poster's album names each photo by its day
         p.evaluate("close();meta.photoUrls={...meta.photoUrls,'td-photo':'data:image/gif;base64,R0lGODlhAQABAAAAACw='};handleAction('lostPoster')"); p.locator('[data-b20-main=album]').click()
         name = p.locator('[data-b20-album="td-photo"]').get_attribute('aria-label'); assert name == '照片 ' + day, name
