@@ -170,6 +170,8 @@ jobs:
         run: python tests/test_pet_detail.py
       - name: Search, calendar filters and anniversary dates
         run: python tests/test_record_search.py
+      - name: Stored timestamps show the owner's own day
+        run: python tests/test_timestamp_dates.py
       - name: Anniversary reminder, tracking preferences and fund summary
         run: python tests/test_preferences_and_fund.py
       - name: Grouped observations and statistical vet prep
@@ -363,6 +365,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_pet_detail.py
       - name: Search and calendar filters on WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_record_search.py
+      - name: Stored timestamps show the owner's own day (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_timestamp_dates.py
       - name: Independent preferences and fund summary on WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_preferences_and_fund.py
       - name: Grouped observations and vet statistics on WebKit
