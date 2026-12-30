@@ -57,6 +57,7 @@ run python3 tests/test_billing_prereqs_ui.py --mutations
 run node tests/check_family_invites_pglite.mjs
 run node tests/check_family_transfer_event_pglite.mjs
 run node tests/check_v53_pglite.mjs
+run node tests/check_v52_delete_pet_storage_pglite.mjs
 run node scripts/check_secrets_and_deps.cjs --self-test
 run python3 tests/check_checklist_consistency.py
 run node scripts/check_release_consistency.cjs
