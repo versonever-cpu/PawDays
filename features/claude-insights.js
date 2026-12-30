@@ -1061,8 +1061,13 @@ async function b18CancelInvite(id,petId,button){
  if(error)throw Error(uiCopy('取消失敗，請稍後再試','Could not cancel the invite'));
  if(!sharingAlive(ctx))return;
  const gone=Array.isArray(data)&&data.length>0;
- document.querySelector('.modal [data-invite-row="'+CSS.escape(id)+'"]')?.remove();
+ const row=document.querySelector('.modal [data-invite-row="'+CSS.escape(id)+'"]');
+ const focusTarget=row?.contains(document.activeElement)
+  ? row.nextElementSibling?.querySelector('[data-action=familyInviteCancel]')||row.closest('.modal')?.querySelector('[data-action=close]')
+  : null;
+ row?.remove();
  const list=document.querySelector('.modal [data-invite-list]');if(list&&!list.children.length)list.outerHTML=b18InviteList(p.id,[]);
+ focusTarget?.focus();
  if(gone){toast(uiCopy('已取消邀請，那個連結不能再用了','Invite cancelled; that link no longer works'),'success');return}
  /* Nothing deleted: the link was used in the meantime (someone joined) or already expired. Show the current family. */
  toast(uiCopy('這個邀請剛好已被使用或過期，已重新整理家人名單','That invite was already used or expired; family list refreshed'),'warning');
