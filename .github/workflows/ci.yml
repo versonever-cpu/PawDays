@@ -92,10 +92,16 @@ jobs:
           node scripts/sync_custom_trackers.cjs --check
           node tests/test_custom_trackers_contract.cjs
           node tests/fixtures/claude_p4_choice_contract_cases.cjs
+      - name: PD-103 temporary sitter - generated browser copy
+        run: node scripts/sync_temporary_sitter.cjs --check
       - name: Verify additive schema, per-dose uniqueness and account isolation locally
         run: |
           npm ci --ignore-scripts
           npm run test:database
+      - name: PD-103 temporary sitter - broken SQL is caught, and real PostgreSQL concurrency
+        run: |
+          node tests/test_pd103_mutations.mjs
+          python tests/test_pd103_concurrency.py
       - name: Verify Netlify releases contain public assets only
         run: |
           python3 - <<'PY'
@@ -265,6 +271,14 @@ jobs:
         run: python tests/test_english_weight_reminders.py
       - name: Locale drafts, gram keypad and optional dark colors
         run: python tests/test_locale_numpad_theme.py
+      - name: PD-103 temporary sitter - owner and sitter screens
+        run: |
+          python tests/test_pd103_sitter_ui.py
+          node tests/test_pd103_mutations.mjs --ui
+      - name: Billing prerequisites - App plan status matches the database (switch stays off)
+        run: |
+          python tests/test_billing_prereqs_ui.py
+          python tests/test_billing_prereqs_ui.py --mutations
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -479,5 +493,9 @@ jobs:
           for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope test_family_sharing_ui; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
       - name: English weight and daily reminder forms (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_english_weight_reminders.py
+      - name: PD-103 temporary sitter - owner and sitter screens (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_pd103_sitter_ui.py
+      - name: Billing prerequisites - App plan status matches the database (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_billing_prereqs_ui.py
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py

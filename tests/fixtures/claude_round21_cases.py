@@ -22,7 +22,10 @@ ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 21 — edit features/claude-round21.js */';_end='/* END GENERATED CLAUDE ROUND 21 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round21.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round21.cjs before testing'
-assert __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE (?:ROUND 2[2-9]|ROUND 3\d)[\s\S]*/\* END GENERATED CLAUDE (?:ROUND 2[2-9]|ROUND 3\d) \*/\s*$','',_app).rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 18 */')<_app.index(_start),'the round-21 block must follow round 18 and come before any later Claude round only'
+import sys as _sys;_sys.path.insert(0,str(Path(__file__).resolve().parent))
+from generated_block_contract import check_tail
+assert _app.index('/* END GENERATED CLAUDE ROUND 18 */')<_app.index(_start),'this block must follow round 18'
+check_tail(_app,_end)
 print('PASS claude round-21 block is in sync and is the last block of app.js')
 SHOTS=os.environ.get('PAWDAYS_R21_SHOTS')
 class Quiet(SimpleHTTPRequestHandler):
