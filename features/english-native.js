@@ -119,6 +119,8 @@ const PawDaysEnglishNative=(()=>{
  '僅合計已填數值；不同項目、食物、單位分開，不推估全天總量。':'Only amounts you filled in are added up. Items, foods and units are kept separate, and no full-day total is estimated.',
  '帶入上次內容（保留本次時間）':'Use last entry (keep this time)','查看更多（目前 # / # 筆）':'Show more ({0} of {1})','復原這次 # 項':'Undo these {0} item{s0}','已復原這次 # 項觀察':'Undid {0} observation{s0}',
  '# / # 天有明確數據 · 已填合計 # 筆':'Clear data on {0} of {1} days · {2} logged','吃完':'Finished it','和平常差不多':'About the same as usual','成形':'Well formed','有嘔吐':'Vomited','棕色':'Brown','淡黃色':'Pale yellow','吐毛球':'Hairball','毛髮':'hair','貓砂盆':'Litter box','尿尿':'Pee','精神':'Energy','乾糧':'Dry food','罐頭':'Wet food','零食':'Treats',
+ '查看待完成 # 項（還有 # 項）→':'See all {0} tasks ({1} more) →','已過預定日 @':'Overdue since {@0}','預定 @（# 天後）':'Due {@0} (in {0} day{s0})',
+ '選一個用藥，可修改名稱、時間與提醒，再加入 iPhone 行事曆。':'Pick a medication to change its name, times and reminders, then add it to iPhone Calendar.',
  '每 # 個月':'every {0} month{s0}','每 # 週':'every {0} week{s0}','每 # 天':'every {0} day{s0}',
  };
  // Long-tail messages live in features/english-native-strings.js (synced just above this block); entries here win.
@@ -138,6 +140,10 @@ const PawDaysEnglishNative=(()=>{
   [/^下次 (.+?)（今天）\s*·\s*(.+)$/,m=>'Next '+polish(m[1])+' (today) · '+tx(m[2])],
   [/^下次 (.+)$/s,m=>'Next '+tx(m[1])],
   [/^([\d、-]+)。遇到不存在的日期，以當月最後一天安排；下一期回到原日期。$/,m=>polish(m[1]) + '. If a date does not exist, the last day of that month is used. The next occurrence returns to the original date.'],
+  [/^下次日期會從完成日期起算（(.+)）。這裡補記目前這一期；早於上一筆完成的歷史請至健康紀錄新增。完成會記錄到醫療時間軸。$/,m=>'The next date counts from the day it was done ('+tx(m[1])+'). This logs the current occurrence. Add older history in Health records. Completion is saved to the medical timeline.'],
+  [/^還沒填：(.+)。都可以略過，之後想到再回來補；不會再跳出提醒。$/,m=>'Not filled in yet: '+m[1].split('、').map(x=>tx(x).replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())).join(', ')+'. You can skip any of these and add them later — we won’t remind you again.'],
+  [/^(.+) 未設定時間$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+', no time set'}],
+  [/^([^·|]+) 起（長期）$/,m=>{const t=polish(tx(m[1]));return CJK.test(t)?null:'from '+t+' (ongoing)'}],
   [/^固定日期：下次仍依原排程（(.+)）。這裡補記目前這一期；早於上一筆完成的歷史請至健康紀錄新增。完成會記錄到醫療時間軸。$/,m=>'Fixed dates: the next occurrence stays on the original schedule ('+tx(m[1])+'). This logs the current occurrence. Add older history in Health records. Completion appears on the medical timeline.'],
   [/^(.+?) (\d+) 筆$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+' ('+m[2]+')'}],
   [/^(.+?) (\d+) 天$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+' ('+m[2]+' day'+(m[2]==='1'?'':'s')+')'}],
