@@ -5,17 +5,23 @@
        ...
        /* END GENERATED <NAME> */
    and both markers carry exactly the same <NAME>. Any other end name is an error.
-2. features/<file>.js exists. Blocks do not nest or overlap, and a <NAME> is used once.
-3. After the block of round N only later rounds may follow, in ascending order. Blocks that are not a Claude
-   round (such as VET FULL REPORT) come after the last round, because they wrap the final functions.
+2. features/<file>.js exists and belongs to <NAME>: round N comes from claude-roundN.js, any other block is
+   listed with its file in scripts/generated_tail_blocks.json. Blocks do not nest or overlap, and a <NAME> is
+   used once.
+3. After the block of round N only later rounds may follow, in ascending order. The listed blocks (such as
+   VET FULL REPORT) come after the last round, in the order of the list, because they wrap the final functions.
 4. Only white space may stand between the blocks and after the last one.
 """
+import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MARKER = re.compile(r'/\* (BEGIN|END) GENERATED ([^*\n]*?)(?: — edit (features/[\w.-]+\.js))? \*/')
 ROUND = re.compile(r'CLAUDE ROUND (\d+)')
+BLOCKS = json.loads((ROOT / 'scripts' / 'generated_tail_blocks.json').read_text(encoding='utf-8'))
+SOURCES = {b['name']: b['source'] for b in BLOCKS}
+ORDER = list(SOURCES)
 
 
 def tail_errors(app, own_end):
@@ -25,7 +31,8 @@ def tail_errors(app, own_end):
     own = MARKER.fullmatch(own_end)
     if not own or own.group(1) != 'END':
         return [f'{own_end} is not an end marker']
-    last, others, names, opened, errors = int(ROUND.fullmatch(own.group(2)).group(1)), False, {own.group(2)}, None, []
+    last, place, names, opened = int(ROUND.fullmatch(own.group(2)).group(1)), -1, {own.group(2)}, None
+    errors = [f'{n} is used twice' for n in ORDER if app.count(f'/* BEGIN GENERATED {n} ') > 1]
     tail = app[app.index(own_end) + len(own_end):]
     at = 0
     for m in MARKER.finditer(tail):
@@ -41,12 +48,19 @@ def tail_errors(app, own_end):
                 errors.append(f'{name} is used twice')
             names.add(name)
             number = ROUND.fullmatch(name)
+            expected = f'features/claude-round{number.group(1)}.js' if number else SOURCES.get(name)
+            if not expected:
+                errors.append(f'{name} is not a registered block')
+            elif source != expected:
+                errors.append(f'{name} must name {expected}, not {source}')
             if number:
-                if others or int(number.group(1)) <= last:
+                if place >= 0 or int(number.group(1)) <= last:
                     errors.append(f'{name} is out of order')
                 last = int(number.group(1))
-            else:
-                others = True
+            elif name in SOURCES:
+                if ORDER.index(name) < place:
+                    errors.append(f'{name} is out of order')
+                place = ORDER.index(name)
             opened = name
         else:
             if source or opened != name:
