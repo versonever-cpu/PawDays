@@ -77,7 +77,20 @@ try:
     code = 'z' * 28; psql(f"select public.pawdays_sitter_invite('{P}','{hashlib.sha256(code.encode()).hexdigest()}',1);", O)
     bs = [Bg(f"select public.pawdays_sitter_accept('{code}');", S) for _ in range(6)]; assert sum(b.done().returncode == 0 for b in bs) == 1
     print('PASS 同一邀請碼 6 條連線同時使用：只有 1 次成功')
-    print('PASS PD-103 真 PostgreSQL 並發 6/6（' + psql('show server_version;') + '，本機臨時叢集）')
+    # v54 草稿：打開收費（只在這個臨時叢集），免費 1 次在同時送出時也只會成功 1 次
+    psql((ROOT/'supabase/drafts/v54-paid-feature-uses-DRAFT.sql').read_text())
+    psql("create or replace function public.pawdays_billing_enforced() returns boolean language sql stable set search_path='' as $$ select true $$;")
+    F, P2, P3 = (str(uuid.uuid4()) for _ in range(3)); people = [str(uuid.uuid4()) for _ in range(6)]; codes = [c * 28 for c in 'abcdef']
+    psql(f"insert into auth.users(id) values('{F}')," + ','.join(f"('{u}')" for u in people) + f"; insert into public.pets(id,owner_id,name,species,joined_on) values('{P2}','{F}','假狗二','dog','2025-01-01'),('{P3}','{F}','假狗三','dog','2025-01-01');")
+    for i, c in enumerate(codes): psql(f"select public.pawdays_sitter_invite('{(P2, P3)[i % 2]}','{hashlib.sha256(c.encode()).hexdigest()}',3);", F)
+    bs = [Bg(f"select public.pawdays_sitter_accept('{c}');", u) for c, u in zip(codes, people)]; rs = [b.done() for b in bs]
+    assert sum(r.returncode == 0 for r in rs) == 1 and all('owner cannot add sitter' in r.stderr for r in rs if r.returncode), [r.stderr[:200] for r in rs]
+    assert psql(f"select count(*) from public.pet_sitter_grants where owner_id='{F}' and accepted_at is not null;") == '1'
+    print('PASS v54：6 人同時接受 6 張免費邀請（兩隻毛孩），只有 1 人成功')
+    bs = [Bg(f"select public.pawdays_use_vet_report('{P2}','2026-12-01','2026-12-{10 + i}');", F) for i in range(6)]; rs = [b.done() for b in bs]
+    assert sum(r.returncode == 0 for r in rs) == 1 and all('free use finished' in r.stderr for r in rs if r.returncode), [r.stderr[:200] for r in rs]
+    print('PASS v54：6 條連線同時輸出不同期間的報告，只有 1 份成功')
+    print('PASS PD-103 真 PostgreSQL 並發 6/6＋v54 2/2（' + psql('show server_version;') + '，本機臨時叢集）')
 finally:
     subprocess.run((['setpriv', '--reuid=nobody', '--clear-groups'] if root else []) + [str(BIN/'pg_ctl'), '-D', str(tmp/'d'), '-m', 'immediate', 'stop'], capture_output=True, cwd='/')
     shutil.rmtree(tmp, ignore_errors=True)

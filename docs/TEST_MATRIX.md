@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 161 個測試檔；CI 執行 161 個，其中 96 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
+共 163 個測試檔；CI 執行 163 個，其中 97 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -36,6 +36,7 @@
 | check_v43_v44_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_v45_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_v46_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_v54_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_web_push_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | test_a11y_axe.py | 瀏覽器 | ✅ | — | ✅ |
 | test_accessibility_basics.py | 瀏覽器 | ✅ | ✅ | — |
@@ -46,6 +47,7 @@
 | test_backup_ungated_drill.py | 瀏覽器 | ✅ | ✅ | — |
 | test_batch8_features.py | 瀏覽器 | ✅ | ✅ | — |
 | test_batch_observations.py | 瀏覽器 | ✅ | ✅ | — |
+| test_billing_prereqs_ui.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_boundary_data.py | 瀏覽器 | ✅ | ✅ | — |
 | test_brushing_schedules.py | 瀏覽器 | ✅ | ✅ | — |
 | test_calendar_privacy.cjs | 靜態／Node | ✅ | 不適用 | ✅ |

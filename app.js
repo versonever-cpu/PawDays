@@ -18998,20 +18998,36 @@ function pdR3EarFill(){const f=document.querySelector('.modal form[data-form=rou
    本機試用與雲端在收費開關打開前一律是免費版。伺服器端的上限由 v45 擋，這裡只負責說明與隱藏新增入口。 */
 const PD_BILLING_ON=false;
 const PD_PLAN={free:{pets:2,photos:100,docs:30,family:1},paid:{pets:10,storage:'5 GB',family:5},price:{month:120,year:1290},familyPlan:{month:180,year:1890,seats:5,storage:'10 GB'},trialDays:14,swapDays:30};
+const PD_GRACE_MS=864e5; /* 和資料庫 pawdays_grace_interval() 一樣：扣款失敗寬限 24 小時 */
+/* 和資料庫 pawdays_effective_plan() 同一套規則：試用、使用中、已取消都用到本期結束；扣款失敗多 24 小時。真正的限制由資料庫擋，這裡只決定畫面。 */
+function pdSubscriptionActive(sub,now=Date.now()){const end=Date.parse(sub?.current_period_end||'');if(!Number.isFinite(end))return false;
+ return ['trialing','active','canceled'].includes(sub.status)?end>now:sub.status==='past_due'&&end+PD_GRACE_MS>now}
+/* 讀自己的訂閱。granted＝資料庫說是訂閱版、但不是自己這筆訂閱給的。讀不到時保留同帳號上次的結果；換帳號一定清掉。 */
+async function pdLoadSubscription(){
+ if(!PD_BILLING_ON||meta.mode!=='cloud'||!meta.user)return;const user=meta.user.id;if(meta.subscription?.user_id!==user)meta.subscription=null;
+ try{const c=await getClient(),[row,ent]=await Promise.all([c.from('subscriptions').select('user_id,status,period,current_period_end').eq('user_id',user).limit(1),c.rpc('pawdays_my_entitlements',{})]);
+  if(meta.mode!=='cloud'||meta.user?.id!==user||row.error||ent.error)return;const sub=row.data?.[0]||{user_id:user,status:'none',period:null,current_period_end:null};
+  meta.subscription={...sub,granted:ent.data?.plan==='subscriber'&&!pdSubscriptionActive(sub)}}catch{/* 斷線：沿用上次結果 */}}
+{const base=loadCloud;loadCloud=async function(...a){const r=await base.apply(this,a);await pdLoadSubscription();return r}}
+{const base=enterCloudUser;enterCloudUser=function(user){const r=base.call(this,user);if(meta.subscription&&meta.subscription.user_id!==meta.user?.id)meta.subscription=null;return r}}
+{const base=returnToGuest;returnToGuest=function(...a){meta.subscription=null;return base.apply(this,a)}}
 function pdEntitlement(){
- const sub=PD_BILLING_ON&&meta.mode==='cloud'?meta.subscription||null:null;
- const paid=!!sub&&['active','trialing','grace'].includes(sub.status);
+ const sub=PD_BILLING_ON&&meta.mode==='cloud'&&meta.subscription?.user_id===meta.user?.id?meta.subscription||null:null;
+ const paid=pdSubscriptionActive(sub)||!!sub?.granted;
  const end=sub?.current_period_end?new Date(sub.current_period_end):null;
  const trialLeft=sub?.status==='trialing'&&end?Math.max(0,Math.ceil((end-Date.now())/864e5)):null;
- return {plan:paid?'paid':'free',status:sub?.status||'free',period:sub?.period||null,trialLeft,
+ const endsAt=end?new Date(end.getTime()+(sub.status==='past_due'?PD_GRACE_MS:0)):null;
+ return {plan:paid?'paid':'free',status:sub?.status||'free',endsAt,period:sub?.period||null,trialLeft,
   petLimit:paid?PD_PLAN.paid.pets:PD_PLAN.free.pets,photoLimit:paid?null:PD_PLAN.free.photos,
   familyLimit:paid?PD_PLAN.paid.family:PD_PLAN.free.family,billingOn:PD_BILLING_ON,source:meta.mode==='cloud'?'cloud':'local',invites:Number(sub?.referral_count||0)}}
+function pdPlanWhen(d){return d.toLocaleString(currentLocale()==='en'?'en-GB':'zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}
 function pdIsArchived(p){return !!p?.archived_at}
 function pdArchivedPets(){return (meta.state.pets||[]).filter(pdIsArchived)}
 function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchivedPets();
  const row=(k,f,s)=>'<tr><th scope="row">'+esc(k)+'</th><td>'+esc(f)+'</td><td>'+esc(s)+'</td></tr>';
  const now='<div class="pd-plan-now" data-pd-plan-now><small>'+esc(pdT('目前方案','Current plan'))+'</small><strong>'+esc(paid?pdT('訂閱版','Subscription'):pdT('免費版','Free'))+'</strong>'+
   (e.trialLeft!=null?'<span class="pd-plan-pill">'+esc(pdT('試用剩 '+e.trialLeft+' 天・到期不自動續訂','Trial: '+e.trialLeft+' days left, no auto-renew'))+'</span>':'')+
+  (paid&&e.endsAt&&(e.status==='canceled'||e.status==='past_due')?'<span class="pd-plan-pill" data-pd-plan-ends>'+esc(e.status==='canceled'?pdT('已取消・可用到 '+pdPlanWhen(e.endsAt),'Cancelled, works until '+pdPlanWhen(e.endsAt)):pdT('扣款失敗・可用到 '+pdPlanWhen(e.endsAt),'Payment failed, works until '+pdPlanWhen(e.endsAt)))+'</span>':'')+
   '<span class="pd-plan-src">'+esc(e.source==='cloud'?pdT('雲端帳號','Cloud account'):pdT('本機試用','Local trial'))+'</span></div>';
  const table='<table class="pd-plan-table" data-pd-plan-table><thead><tr><th scope="col"><span class="pd-sr">'+esc(pdT('項目','Feature'))+'</span></th><th scope="col">'+esc(pdT('免費版','Free'))+'<br><small>NT$0</small></th><th scope="col">'+esc(pdT('訂閱版（月費／年費）','Subscription (monthly / yearly)'))+'<br><small>'+esc(pdT('NT$'+PD_PLAN.price.month+'／月・NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'／年','NT$'+PD_PLAN.price.month+'/mo · NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'/yr'))+'</small></th></tr></thead><tbody>'+
   row(pdT('毛孩','Pets'),pdT(PD_PLAN.free.pets+' 隻',PD_PLAN.free.pets+' pets'),pdT(PD_PLAN.paid.pets+' 隻',PD_PLAN.paid.pets+' pets'))+
@@ -19942,7 +19958,7 @@ async function sitterInvite(form,v){
  const start=v.starts?new Date(v.starts):null;if(start&&(!Number.isFinite(start.getTime())||start<Date.now()-6e5||start>Date.now()+60*864e5))throw Error(sitterT('開始時間要在現在到 60 天內','Start must be within the next 60 days'));
  const ctx=sitterContext(),code=randomInviteCode(),hash=await sha256Hex(code),c=await getClient();if(!sitterAlive(ctx))return;
  const {data,error}=await c.rpc('pawdays_sitter_invite',{target_pet:p.id,invite_hash:hash,days,starts:start?start.toISOString():null,device:sitterDevice()});if(!sitterAlive(ctx))return;
- if(error)throw Error(/limit/.test(error.message||'')?sitterT('每隻毛孩最多同時 5 個臨時授權，請先撤銷不用的','Up to 5 active sitter accesses per pet. Revoke one first'):sitterMissing(error)?sitterT('臨時保姆還沒在雲端啟用','Temporary sitters are not enabled in the cloud yet'):sitterT('沒有建立成功，請稍後再試','Could not create the invite. Please try again'));
+ if(error)throw Error(/free use finished/.test(error.message||'')?sitterT('免費的 1 次已用完。照護交接文字仍可免費使用。','Your 1 free use is finished. Care handover text is still free.'):/free sitter active/.test(error.message||'')?sitterT('免費版同時只能有 1 位臨時保姆，請等目前的授權到期或先撤銷','The free plan allows 1 sitter at a time. Wait until the current access ends, or revoke it first'):/limit/.test(error.message||'')?sitterT('每隻毛孩最多同時 5 個臨時授權，請先撤銷不用的','Up to 5 active sitter accesses per pet. Revoke one first'):sitterMissing(error)?sitterT('臨時保姆還沒在雲端啟用','Temporary sitters are not enabled in the cloud yet'):sitterT('沒有建立成功，請稍後再試','Could not create the invite. Please try again'));
  const link=location.origin+location.pathname+'#sit='+code;
  modal(sitterT('臨時保姆邀請','Sitter invite')+'：'+p.name,'<div class="card-note">'+esc(sitterT('把連結傳給保姆。48 小時內有效，只能使用一次；對方要先登入 PawDays 雲端帳號。授權時間：'+sitterWhen(data.starts_at)+' 到 '+sitterWhen(data.ends_at)+'。','Send this link to your sitter. It works once, within 48 hours, and they need a PawDays cloud account. Access: '+sitterWhen(data.starts_at)+' to '+sitterWhen(data.ends_at)+'.'))+'</div><input class="input" readonly data-invite-link value="'+esc(link)+'" aria-label="'+esc(sitterT('邀請連結','Invite link'))+'"><div class="two-buttons"><button type="button" class="button outline" data-action="sitterOwner" data-id="'+esc(p.id)+'">'+esc(sitterT('返回','Back'))+'</button><button type="button" class="button" data-action="familyInviteCopy">'+esc(sitterT('複製連結','Copy link'))+'</button></div><p class="smallprint">'+esc(sitterT('連結就是鑰匙，只傳給你信任的人。關閉後無法再看到這個連結。','Anyone with the link can use it, so only send it to someone you trust. It cannot be shown again.'))+'</p>')}
 async function sitterRevoke(petId,grantId){const b=document.querySelector('.modal [data-action=sitterRevoke][data-slot="'+CSS.escape(grantId||'')+'"]');
@@ -19960,7 +19976,7 @@ function sitterJoinSheet(){if(!sitterCode())return;const title=sitterT('臨時�
 async function sitterJoin(form,v){const ctx=sitterContext(),code=sitterCode(),name=String(v.display_name||'').trim();if(!code)throw Error(sitterT('找不到邀請，請重新打開邀請連結','Invite not found. Open the link again'));if(!name||name.length>40)throw Error(sitterT('請填寫 1–40 字的稱呼','Enter a name of 1–40 characters'));
  const c=await getClient();if(!sitterAlive(ctx))return;const {error}=await c.rpc('pawdays_sitter_accept',{invite_code:code,sitter_name:name,device:sitterDevice()});if(!sitterAlive(ctx))return;
  if(error){if(error.code!=='22023')throw Error(sitterMissing(error)?sitterT('臨時保姆還沒在雲端啟用','Temporary sitters are not enabled in the cloud yet'):sitterT('暫時無法加入，請稍後再試','Could not join right now. Please try again'));sitterForget();
-  throw Error(/own pet/.test(error.message)?sitterT('這是你自己的毛孩，不需要加入','This is your own pet'):/family/.test(error.message)?sitterT('你已經是這隻毛孩的家人，不需要臨時授權','You are already family for this pet'):sitterT('邀請已過期、已被使用或不正確，請主照顧者重新邀請','This invite has expired, was used, or is not valid. Ask for a new one'))}
+  throw Error(/own pet/.test(error.message)?sitterT('這是你自己的毛孩，不需要加入','This is your own pet'):/family/.test(error.message)?sitterT('你已經是這隻毛孩的家人，不需要臨時授權','You are already family for this pet'):/owner cannot add/.test(error.message)?sitterT('主照顧者目前無法新增臨時保姆，請和對方確認','The caregiver can’t add a sitter right now. Please check with them'):sitterT('邀請已過期、已被使用或不正確，請主照顧者重新邀請','This invite has expired, was used, or is not valid. Ask for a new one'))}
  sitterForget();close();meta.tab='home';render();await sitterLoad();toast(sitterT('已加入，可在首頁打開照護卡','Joined. Open the care card from Home'),'success')}
 
 const SITTER_ACTIONS={sitterOwner:id=>sitterOwnerSheet(id),sitterRevoke:(id,slot)=>sitterRevoke(id,slot),sitterCard:id=>sitterOpen(id),sitterCheck:id=>sitterSend(id),sitterDose:(id,slot)=>sitterSend('medication_given',id,slot),
