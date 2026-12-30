@@ -273,6 +273,8 @@ jobs:
           python tests/test_pending_task_color.py
       - name: English weight and daily reminder forms
         run: python tests/test_english_weight_reminders.py
+      - name: Family invitation opened while a walk is unfinished
+        run: python tests/test_family_join_with_walk.py
       - name: Locale drafts, gram keypad and optional dark colors
         run: python tests/test_locale_numpad_theme.py
       - name: PD-103 temporary sitter - owner and sitter screens
@@ -507,5 +509,7 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_billing_prereqs_ui.py
       - name: Full vet report - preview and A4 layout (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_vet_full_report.py
+      - name: Family invitation opened while a walk is unfinished (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_family_join_with_walk.py
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py
