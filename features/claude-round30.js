@@ -1123,7 +1123,7 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
   row(pdT('毛孩','Pets'),pdT(PD_PLAN.free.pets+' 隻',PD_PLAN.free.pets+' pets'),pdT(PD_PLAN.paid.pets+' 隻',PD_PLAN.paid.pets+' pets'))+
   row(pdT('雲端照片','Cloud photos'),pdT(PD_PLAN.free.photos+' 張',PD_PLAN.free.photos+' photos'),pdT('共 '+PD_PLAN.paid.storage,PD_PLAN.paid.storage+' total'))+
   row(pdT('雲端文件','Cloud documents'),pdT(PD_PLAN.free.docs+' 份（和照片分開算）',PD_PLAN.free.docs+' (counted apart from photos)'),pdT('含在 '+PD_PLAN.paid.storage,'Within '+PD_PLAN.paid.storage))+
-  row(pdT('家人共享','Family sharing'),pdT('1 位・試用 14 天','1 person, 14-day trial'),pdT('每隻最多 '+PD_PLAN.paid.family+' 位','Up to '+PD_PLAN.paid.family+' per pet'))+
+  row(pdT('家人共享','Family sharing'),pdT('1 位・長期','1 person, no time limit'),pdT('每隻最多 '+PD_PLAN.paid.family+' 位','Up to '+PD_PLAN.paid.family+' per pet'))+
   row(pdT('推播提醒','Push reminders'),'—','✓')+
   row(pdT('每日紀錄・走失卡・匯出','Daily records, lost-pet card, export'),'✓','✓')+'</tbody></table>';
  const soon='<p class="pd-plan-soon" data-pd-plan-soon>'+esc(pdT('訂閱版規劃中，目前未開放付費。','Subscription plans are in development. Payments are currently unavailable.'))+'</p>'+
@@ -1135,7 +1135,7 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
   [pdT('紀錄都留著，隨時能看、能匯出。','Every record stays; you can always view and export it.'),
    pdT('預設保留最早加入的 '+PD_PLAN.free.pets+' 隻繼續記錄，其他毛孩封存成「只能看」。','The '+PD_PLAN.free.pets+' earliest pets stay active; the rest become view only.'),
    pdT('超過 '+PD_PLAN.free.photos+' 張的照片不刪，只是不能再上傳新的。','Photos over '+PD_PLAN.free.photos+' aren’t deleted; you just can’t add new ones.'),
-   pdT('共享給家人的毛孩停在降級當天：家人只能看，不能新增。重新訂閱就恢復。','Shared pets freeze on the day you go back: family can view but not add. Subscribe again to restore.'),
+   pdT('可以留 1 位家人繼續一起記錄，由你選；沒選就保留最早加入的那位。其他家人只能看之前的紀錄，重新訂閱就恢復。','One family member of your choice keeps recording with you (the earliest to join if you don’t choose). Others can only view earlier records. Subscribe again to restore everyone.'),
    pdT('推播提醒停止，App 裡的待辦照常顯示。','Push reminders stop; in-app to-dos still show.'),
    pdT('扣款失敗有 24 小時寬限，期間功能照常。','A failed payment has a 24-hour grace period with everything working.'),
    pdT('取消後可以用到這期結束。','After cancelling, you keep it until the end of the current period.'),
