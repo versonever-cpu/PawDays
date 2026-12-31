@@ -393,7 +393,7 @@ function pdTodayStatus(){const t=localDate(),p=currentPet(),rows=k=>observationR
  const elimDone=rows('stool').length||rows('urine').length,w=weightRecords(),lw=w.at(-1),wToday=lw&&lw.occurred_on===t;
  const cells=[['food','bowl',pdT('飲食','Food'),food.length?pdHm(food[0].occurred_at):'','obsGroup','diet'],
   ['water','drop',pdT('喝水','Water'),water.length?pdHm(water[0].occurred_at):'','obsGroup','diet'],
-  ['elim','paw',pdT('排泄','Toilet'),elimDone?pdT((stool.length+urine.length)+' 次',(stool.length+urine.length)+'×'):'','obsGroup','elimination'],
+  ['elim','paw',pdT('排泄','Potty'),elimDone?pdT((stool.length+urine.length)+' 次',(stool.length+urine.length)+'×'):'','obsGroup','elimination'],
   ['weight','scale',pdT('體重','Weight'),wToday?weightNumber(lw.weight_kg)+' kg':'','quickWeight','']];
  const g=pdEl('div','pd-status');g.dataset.pdStatus='';g.setAttribute('role','group');g.setAttribute('aria-label',pdT('今天的狀態','Today so far'));
  const ready=observationsReady();
@@ -868,7 +868,7 @@ let PD_WALK_JUST=null;
  try{const row=(meta.state.walk_sessions||[]).find(x=>x.id===id);if(row&&!had){PD_WALK_JUST={id,petId:row.pet_id,type:row.activity_type,at:Date.now()};if(meta.tab==='walk')render()}}catch(e){/* layout only */}return r}}
 function pdWalkObs(s){const old=s.querySelector(':scope>[data-pd-walk-obs]'),j=PD_WALK_JUST,p=currentPet();
  const live=j&&p&&j.petId===p.id&&Date.now()-j.at<30*60e3&&meta.tab==='walk';if(!live){old?.remove();if(j&&(!p||j.petId!==p.id||Date.now()-j.at>=30*60e3))PD_WALK_JUST=null;return}if(old)return;
- const w=pdEl('div','pd-walk-obs');w.dataset.pdWalkObs='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('順手記錄排便尿尿','Log toilet too'));
+ const w=pdEl('div','pd-walk-obs');w.dataset.pdWalkObs='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('順手記錄排便尿尿','Log potty too'));
  w.innerHTML='<span>'+esc(pdT((j.type==='play'?'剛玩完':'剛散步回來')+'，順手記錄：',(j.type==='play'?'Play saved':'Walk saved')+' — also log:'))+'</span>'+
   '<button type="button" class="button outline" data-pd-act="walkObs" data-pd-id="elimination">'+esc(pdT('💩 便便／💧 尿尿','💩 Poo / 💧 Pee'))+'</button>'+
   '<button type="button" class="mini-link" data-pd-act="walkObsNo">'+esc(pdT('不用了','No thanks'))+'</button>';

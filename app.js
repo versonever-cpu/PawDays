@@ -1258,7 +1258,7 @@ function celebrationBanner(p,today=localDate()){
 }
 function petIntro(){const p=currentPet();if(!p)return `<div class="empty">🐾 從建立第一隻毛孩開始吧。<button class="button" data-action="addPet">＋ 建立毛孩檔案</button></div>`;const d=p.profile_details||{},end=d.stopped_on||localDate(),days=Math.max(1,dayNumber(end)-dayNumber(p.joined_on)+1);return '<section class="pet-overview"><div class="hero" style="--pet-accent:'+esc(d.color||'#416b54')+'"><button type="button" class="avatar avatar-button" data-action="avatarMenu" aria-label="更換 '+esc(p.name)+' 的大頭照">'+petFace(p)+'<span class="avatar-edit">📷</span></button><div><h2>'+esc(p.name)+'</h2><p>'+esc([p.breed|| (p.species==='cat'?'貓咪':'狗狗'),petAgeText(p),p.sex==='male'?'男孩':p.sex==='female'?'女孩':'性別未填'].filter(Boolean).join(' · '))+'</p><button class="mini-button" data-action="petProfile" data-id="'+esc(p.id)+'">編輯毛孩資料</button>'+(d.stopped_on?'':' <button class="mini-button" data-action="emergencySheet">🆘 緊急／走失</button>')+'</div></div><div class="pet-date-grid"><div><small>生日</small><strong>'+esc(p.birthday||'尚未填寫')+'</strong></div><div><small>'+esc(petJoinedLabel(p))+'</small><strong>'+esc(p.joined_on)+'</strong></div><div><small>我們相伴</small><strong>'+days.toLocaleString('zh-TW')+' 天</strong></div><div><small>'+ (d.stopped_on?'奔向彩虹的日子':'年齡')+'</small><strong>'+esc(d.stopped_on||petAgeText(p)||'生日未知')+'</strong></div></div>'+(d.stopped_on?'':celebrationBanner(p))+(d.stopped_on?'<p class="rainbow-memorial">🌈在彩虹橋🍀悠遊 '+Math.max(0,dayNumber(localDate())-dayNumber(d.stopped_on)).toLocaleString('zh-TW')+' 天</p>':'')+'</section>'}
 // petEdit uses application validation: WebKit marks a cleared optional date invalid.
-function profileExtraFields(p){if(meta.mode==='cloud'&&!meta.profileSchema)return '';const d=p.profile_details||{};return '<fieldset class="profile-group"><legend>個人化與備忘</legend>'+'<input type="hidden" name="profile_color" value="'+esc(d.color||'#416b54')+'"><label class="field">識別色</label><button type="button" class="profile-color-button input" data-action="editProfileColor"><span class="profile-color-swatch" style="background:'+esc(d.color||'#416b54')+'" aria-hidden="true"></span><span data-profile-color-text>'+esc(d.color||'#416b54')+'</span><span>選擇顏色 ›</span></button>'+'<label class="field" for="profile-memo">毛孩備忘錄</label><textarea id="profile-memo" class="input" name="profile_memo" maxlength="2000">'+esc(d.memo||'')+'</textarea>'+field('奔向彩虹的日子（可留空）','stopped_on','date','value="'+esc(d.stopped_on||'')+'"')+emergencyFields(d.emergency)+'<button type="button" class="mini-button" data-action="clearRainbowDate">'+esc(uiCopy('取消彩虹毛孩設定','Cancel rainbow setting'))+'</button><p class="smallprint">設定後，年齡與相伴天數留在那一天，首頁會顯示在彩虹橋畔悠遊的天數，並切換成「紀念模式」：首頁改為回憶，不再顯示今日提醒與快速記錄，也不開始新的計時。所有紀錄都保留；用藥與例行照護請另外結束，iPhone 行事曆中的提醒需自行刪除。清除日期即恢復一般模式。</p></fieldset>'}
+function profileExtraFields(p){if(meta.mode==='cloud'&&!meta.profileSchema)return '';const d=p.profile_details||{};return '<fieldset class="profile-group"><legend>個人化與備忘</legend>'+'<input type="hidden" name="profile_color" value="'+esc(d.color||'#416b54')+'"><label class="field">識別色</label><button type="button" class="profile-color-button input" data-action="editProfileColor"><span class="profile-color-swatch" style="background:'+esc(d.color||'#416b54')+'" aria-hidden="true"></span><span data-profile-color-text>'+esc(d.color||'#416b54')+'</span><span>選擇顏色 ›</span></button>'+'<label class="field" for="profile-memo">毛孩備忘錄</label><textarea id="profile-memo" class="input" name="profile_memo" maxlength="2000">'+esc(d.memo||'')+'</textarea>'+field('奔向彩虹的日子（可留空）','stopped_on','date','value="'+esc(d.stopped_on||'')+'"')+emergencyFields(d.emergency)+'<button type="button" class="mini-button" data-action="clearRainbowDate">'+esc(uiCopy('取消彩虹毛孩設定','Remove from memorial mode'))+'</button><p class="smallprint">設定後，年齡與相伴天數留在那一天，首頁會顯示在彩虹橋畔悠遊的天數，並切換成「紀念模式」：首頁改為回憶，不再顯示今日提醒與快速記錄，也不開始新的計時。所有紀錄都保留；用藥與例行照護請另外結束，iPhone 行事曆中的提醒需自行刪除。清除日期即恢復一般模式。</p></fieldset>'}
 function petJoinedDateField(p){
  const editable=meta.mode==='guest'||meta.profileSchema;
  return '<div class="profile-date-heading"><label class="field" for="field-joined_on" data-joined-date-label>'+esc(petJoinedLabel(p))+'</label>'+(editable?'<button type="button" class="mini-button" data-action="editJoinedLabel" aria-label="編輯收編日名稱">✎</button>':'')+'</div>'+(editable?'<input type="hidden" name="joined_label" value="'+esc(petJoinedLabel(p))+'">':'')+'<input class="input" id="field-joined_on" name="joined_on" type="date" value="'+esc(p.joined_on)+'" min="'+DATE_MIN+'" max="'+localDate()+'" required>';
@@ -4735,7 +4735,7 @@ async function readRoutineCloud(client,required=false){
  return {available:true,rows:rows.map(r=>({...r,reminder_time:String(r.reminder_time).slice(0,5)}))};
 }
 // ---- PD-13 家人共享（v28）：主照顧者逐項開放權限、移除家人、移交主照顧者 ----
-const SHARE_AREAS=[['can_diary','diary','寫日記（含照片）','Journal & photos'],['can_observe','observe','健康觀察','Health observations'],['can_dose','dose','吃藥打勾','Medicine ticks'],['can_health','health','體重與健康紀錄','Weight & health records'],['can_activity','activity','散步與活動','Walks & activity']];
+const SHARE_AREAS=[['can_diary','diary','寫日記（含照片）','Journal & photos'],['can_observe','observe','健康觀察','Health observations'],['can_dose','dose','吃藥打勾','Mark doses as given'],['can_health','health','體重與健康紀錄','Weight & health records'],['can_activity','activity','散步與活動','Walks & activity']];
 const SHARE_TABLE_AREA={diary_entries:'diary',media_assets:'diary',health_observations:'observe',medication_logs:'dose',health_records:'health',walk_sessions:'activity'};
 const SHARE_MAX=5,JOIN_KEY='pawdays-join',INVITE_DAYS=7;
 function shareAreaLabel(area){const a=SHARE_AREAS.find(x=>x[1]===area);return a?uiCopy(a[2],a[3]):area}
@@ -4918,7 +4918,7 @@ function rainbowCopy(kind,name){const n=String(name||'');return {
  setTitle:uiCopy('要把 '+n+' 設為彩虹毛孩嗎？','Set '+n+' as a rainbow pet?'),
  setBody:uiCopy('之後新增的紀錄會收在紀念紀錄裡，不算進基金。','New entries will be kept in Memorial Records and will not count toward the fund.'),
  setNote:uiCopy('之後如果改變心意，可以在毛孩資料裡取消設定。','If you change your mind, you can cancel this in the pet profile.'),
- cancelTitle:uiCopy('要取消 '+n+' 的彩虹毛孩設定嗎？','Cancel the rainbow setting for '+n+'?'),
+ cancelTitle:uiCopy('要取消 '+n+' 的彩虹毛孩設定嗎？','Remove '+n+' from memorial mode?'),
  cancelBody:uiCopy('紀念紀錄會搬回一般紀錄，不會刪除任何資料。','Memorial records move back to the regular records. Nothing is deleted.'),
  ok:uiCopy('確認','Confirm'),rethink:uiCopy('再想想','Not yet'),
  thanks:uiCopy('謝謝你一直這麼用心照顧 '+n+'。','Thank you for taking such loving care of '+n+'.'),
@@ -18309,7 +18309,7 @@ function pdTodayStatus(){const t=localDate(),p=currentPet(),rows=k=>observationR
  const elimDone=rows('stool').length||rows('urine').length,w=weightRecords(),lw=w.at(-1),wToday=lw&&lw.occurred_on===t;
  const cells=[['food','bowl',pdT('飲食','Food'),food.length?pdHm(food[0].occurred_at):'','obsGroup','diet'],
   ['water','drop',pdT('喝水','Water'),water.length?pdHm(water[0].occurred_at):'','obsGroup','diet'],
-  ['elim','paw',pdT('排泄','Toilet'),elimDone?pdT((stool.length+urine.length)+' 次',(stool.length+urine.length)+'×'):'','obsGroup','elimination'],
+  ['elim','paw',pdT('排泄','Potty'),elimDone?pdT((stool.length+urine.length)+' 次',(stool.length+urine.length)+'×'):'','obsGroup','elimination'],
   ['weight','scale',pdT('體重','Weight'),wToday?weightNumber(lw.weight_kg)+' kg':'','quickWeight','']];
  const g=pdEl('div','pd-status');g.dataset.pdStatus='';g.setAttribute('role','group');g.setAttribute('aria-label',pdT('今天的狀態','Today so far'));
  const ready=observationsReady();
@@ -18784,7 +18784,7 @@ let PD_WALK_JUST=null;
  try{const row=(meta.state.walk_sessions||[]).find(x=>x.id===id);if(row&&!had){PD_WALK_JUST={id,petId:row.pet_id,type:row.activity_type,at:Date.now()};if(meta.tab==='walk')render()}}catch(e){/* layout only */}return r}}
 function pdWalkObs(s){const old=s.querySelector(':scope>[data-pd-walk-obs]'),j=PD_WALK_JUST,p=currentPet();
  const live=j&&p&&j.petId===p.id&&Date.now()-j.at<30*60e3&&meta.tab==='walk';if(!live){old?.remove();if(j&&(!p||j.petId!==p.id||Date.now()-j.at>=30*60e3))PD_WALK_JUST=null;return}if(old)return;
- const w=pdEl('div','pd-walk-obs');w.dataset.pdWalkObs='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('順手記錄排便尿尿','Log toilet too'));
+ const w=pdEl('div','pd-walk-obs');w.dataset.pdWalkObs='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('順手記錄排便尿尿','Log potty too'));
  w.innerHTML='<span>'+esc(pdT((j.type==='play'?'剛玩完':'剛散步回來')+'，順手記錄：',(j.type==='play'?'Play saved':'Walk saved')+' — also log:'))+'</span>'+
   '<button type="button" class="button outline" data-pd-act="walkObs" data-pd-id="elimination">'+esc(pdT('💩 便便／💧 尿尿','💩 Poo / 💧 Pee'))+'</button>'+
   '<button type="button" class="mini-link" data-pd-act="walkObsNo">'+esc(pdT('不用了','No thanks'))+'</button>';
