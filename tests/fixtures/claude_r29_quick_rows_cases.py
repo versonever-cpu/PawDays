@@ -2,7 +2,7 @@
 under the form's own 剛剛／30 分鐘前／1 小時前／2 小時前, so 1 小時前 twice) and r29 rows wrapped unevenly (前天 alone with a gap).
 Fake data, guest mode, Chromium only."""
 from pathlib import Path
-import shutil, tempfile
+import os, shutil, tempfile
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
@@ -25,7 +25,7 @@ ROWS="""[...document.querySelectorAll('.modal [data-r29-quick]')].map(r=>{const 
  return {kind:r.dataset.r29Quick,tops:new Set(bs.map(b=>Math.round(b.top))).size,widths:bs.map(b=>Math.round(b.width)),gap:Math.round(rr.right-bs[bs.length-1].right),
  minH:Math.min(...bs.map(b=>b.height)),clip:[...r.querySelectorAll('button')].some(b=>b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)}})"""
 with sync_playwright() as pw:
-    b=pw.chromium.launch(executable_path=shutil.which('chromium') or '/opt/pw-browsers/chromium',args=['--no-sandbox'])
+    b=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or '/opt/pw-browsers/chromium',args=['--no-sandbox'])
     for W in (390,320):
         ctx=b.new_context(viewport={'width':W,'height':844},is_mobile=True,has_touch=True)
         p=ctx.new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
