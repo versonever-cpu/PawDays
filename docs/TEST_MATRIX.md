@@ -104,6 +104,7 @@
 | test_inline_tasks.py | 瀏覽器 | ✅ | ✅ | — |
 | test_install_guidance.py | 瀏覽器 | ✅ | — | — |
 | test_integrity_races.py | 瀏覽器 | ✅ | ✅ | — |
+| test_launch_scope_hide.py | 瀏覽器 | ✅ | ✅ | — |
 | test_legacy_blob_photos.py | 瀏覽器 | ✅ | — | — |
 | test_legacy_lossless.py | 瀏覽器 | ✅ | ✅ | — |
 | test_local_ui.py | 瀏覽器 | ✅ | — | — |

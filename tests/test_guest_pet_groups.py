@@ -120,8 +120,12 @@ with sync_playwright() as pw:
     open_pets();assert p.locator('.modal [data-action=petGroupEdit]:not([data-id])').count()==0 and '最多 20 個群組' in p.locator('.modal').inner_text()
     print('ok   20-group limit enforced in the UI')
     ev("()=>{meta.mode='cloud';meta.user={id:'u1'};close();openModal('pets')}")
+    # Launch scope id186: the cloud group entry is hidden at launch; with the flag off the notice returns.
+    assert p.locator('.modal [data-action=petGroupEdit],.modal [data-action=petGroupRecord]').count()==0 and '寵物群組' not in p.locator('.modal').inner_text()
+    ev("()=>{LAUNCH_HIDE.cloudGroups=false;close();openModal('pets')}")
     assert p.locator('.modal [data-action=petGroupEdit],.modal [data-action=petGroupRecord]').count()==0 and '尚未開通' in p.locator('.modal').inner_text()
-    print('ok   cloud mode shows not-yet-available instead of group controls')
+    ev("()=>{LAUNCH_HIDE.cloudGroups=true}")
+    print('ok   cloud mode hides group controls (entry hidden at launch, notice when shown)')
     assert not errors,errors
     b.close()
 print('PASS guest pet groups')

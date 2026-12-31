@@ -62,7 +62,7 @@ for t in test_local_ui test_home_first_layout test_mobile_layout test_offline_ui
          test_undo_notice_cover test_diet_brand test_quick_observation_templates test_observation_history_browse test_observations_cloud test_observations_backup test_pet_detail test_record_search \
          test_preferences_and_fund test_grouped_observations test_batch_observations test_care_routines test_brushing_schedules test_reminder_choices_activity test_today_tasks_and_forms test_inline_tasks \
          test_routine_cloud_atomic test_frequency_recovery test_trends_age_axes test_reports_themes test_v262_maintenance test_retention_frontend test_claude_bugfix_20261030 test_guest_pet_delete \
-         test_guest_pet_groups test_f1_save_esc test_group_backup test_group_walk_obs test_walk_unfinished_prompt test_group_home_identity test_pet_documents \
+         test_guest_pet_groups test_launch_scope_hide test_f1_save_esc test_group_backup test_group_walk_obs test_walk_unfinished_prompt test_group_home_identity test_pet_documents \
          test_archive_backup test_offline_queue test_med_not_today test_fund_categories test_fund_native_keyboard test_video_mobile_numeric test_backup_preferences test_backup_preferences_restore \
          test_custom_trackers_ui test_custom_trackers_backup test_custom_trackers_concurrency test_custom_fund_categories test_fund_pagination test_csv_export test_csv_export_guardrails test_dose_csv_followup \
          test_record_editing test_storage_failclosed test_postsave_reporting test_cloud_mock test_cloud_races test_photo_account_switch test_profile_backup test_mobile_backup_share \
