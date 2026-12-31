@@ -154,6 +154,7 @@
 | test_tabs_memories.py | 瀏覽器 | ✅ | ✅ | — |
 | test_today_tasks_and_forms.py | 瀏覽器 | ✅ | ✅ | — |
 | test_trends_age_axes.py | 瀏覽器 | ✅ | ✅ | — |
+| test_undo_notice_cover.py | 瀏覽器 | ✅ | ✅ | — |
 | test_v252_cloud_flows.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v252_mobile_flows.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v25_cloud_schema.py | 瀏覽器 | ✅ | ✅ | ✅ |
