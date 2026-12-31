@@ -737,6 +737,14 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-act=v
   '.modal .pd-vet-png{margin-top:var(--pd-gap,8px)!important}.modal .pd-vet-png .pd-ic{margin-right:6px}'+
   '.modal .pd-vet-note{margin:var(--pd-gap,8px) 0 0}';
  document.head.append(s)})();
+/* tool tiles, 待吃藥／完成, the savings percentage and empty-page words keep out of the column where 「＋記一筆」 rests */
+(function(){if(document.getElementById('pd-fab-clear'))return;const s=document.createElement('style');s.id='pd-fab-clear';
+ s.textContent=
+  'html[data-pd-fab] #screen :is(.cl-panel .cl-tools,.pd-group .pd-grid){margin-right:68px;border-right:1px solid var(--cl-div,var(--line))}'+
+  'html[data-pd-fab] #screen :is(.med-actions,[data-fund-savings]>.stat){padding-right:44px}'+
+  'html[data-pd-fab] #screen:not([data-focus-tab=gallery])>.empty{padding-left:60px;padding-right:60px}'+
+  '@media(min-width:360px){html[data-pd-fab] #screen .task-entry>.dose-check{margin-right:44px}}';
+ document.head.append(s)})();
 /* owner 11/24 20:10 D (accepted plan 0a56942): bottom nav is 首頁／健康／回憶·活動／基金／設定. 回憶 and 活動 share one tab with a
    「回憶｜活動」 switch that remembers the last side; 我的帳號 becomes the 設定 tab. The app's own tab values (diary, gallery, calendar,
    walk, account) are unchanged, so every existing path still lands where it did. Nothing is deleted: moved buttons keep their
