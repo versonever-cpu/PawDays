@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     ev("handleAction('account')");assert page.locator('[data-action=pushSettings]').count()==1
     # v39 missing
     ev("window.__key={data:null,error:{code:'PGRST202',message:'not found'}}")
-    page.locator('[data-action=pushSettings]').click();page.wait_for_function("document.querySelector('.modal')?.innerText.includes('v39')")
+    page.locator('[data-action=pushSettings]').click();page.wait_for_function("document.querySelector('.modal')?.innerText.includes('雲端背景通知尚未開通')");assert 'v39' not in page.locator('.modal').inner_text()
     assert page.locator('[data-action=pushEnable]').count()==0
     ev("window.__key={data:null,error:null}");ev("handleAction('pushSettings')");page.wait_for_function("document.querySelector('.modal')?.innerText.includes('10 分鐘')")
     print('ok   guest / v39 missing / key warming explained, no enable button')

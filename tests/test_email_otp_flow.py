@@ -48,7 +48,8 @@ with sync_playwright() as pw:
  page.goto('http://localhost:8766/',wait_until='domcontentloaded')
  page.add_style_tag(content=(ROOT/'style.css').read_text())
  page.evaluate(BOOT)
- page.evaluate((ROOT/'app.js').read_text()+MOCK)
+ # The email-code option is hidden at launch (decision id191); switch it back on here to keep testing that code path.
+ page.evaluate((ROOT/'app.js').read_text()+MOCK+'\nLAUNCH_HIDE.emailOtp=false;')
  page.evaluate("""() => window.__store['pawdays-v2-guest']=JSON.stringify({state:{
   pets:[{id:'p1',name:'keep-the-pet',species:'cat',joined_on:'2026-01-01'}]
  },currentPet:'p1'})""")
@@ -112,9 +113,12 @@ with sync_playwright() as pw:
  disabled.evaluate(BOOT.replace('emailOtpEnabled:true','emailOtpEnabled:false'))
  disabled.evaluate((ROOT/'app.js').read_text())
  disabled.locator('#account-btn').click()
- assert disabled.get_by_text('六位數驗證碼登入尚未開通').count()==1
+ # Launch scope id191: only the sign-in link is offered; no email-code notice or internal service name.
+ assert disabled.get_by_text('六位數驗證碼登入尚未開通').count()==0
  assert disabled.get_by_text('寄送六位數驗證碼').count()==0
  assert disabled.locator('form[data-form=verifyEmailOtp]').count()==0
- assert disabled.locator('#overlay details').count()==1
+ assert disabled.locator('#overlay details').count()==0
+ assert disabled.locator('#overlay form[data-form=login] button',has_text='寄送登入連結').count()==1
+ assert 'Supabase' not in disabled.locator('#overlay').inner_text()
  browser.close()
 print('PASS: 6-digit OTP UI, verify type=email, invalid code stays guest, original local pet preserved')
