@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const source=fs.readFileSync('app.js','utf8');
 let english=true,html='';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const context=vm.createContext({uiCopy:(zh,en)=>english?en:zh,meta:{mode:'guest',user:null},esc,
+const context=vm.createContext({uiCopy:(zh,en)=>english?en:zh,ownText:v=>String(v??''),ownNote:v=>String(v??''),meta:{mode:'guest',user:null},esc,
  localDate:()=> '2026-11-04',hhmm:()=> '00:15',mdText:d=>d,dayNumber:()=>1,
  modal:(title,body)=>{html=title+'\n'+body},empty:m=>m,
  document:{querySelector:()=>null},medDueOn:()=>true,medSlots:()=>['08:00'],owned:()=>[],currentPet:()=>({id:'synthetic-pet'}),

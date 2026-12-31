@@ -115,10 +115,10 @@ function fundQuickChoices(form){
   if(!Number.isSafeInteger(minor)||minor<=0||seen.has(key))return false;
   seen.add(key);items.push({kind,id,minor,label});return true;
  };
- for(const t of ftList())add('saved',t.id,ftMinor(t),t.category,t.name,t.name);
+ for(const t of ftList())add('saved',t.id,ftMinor(t),t.category,t.name,ownTitle(t.name));
  let recent=0;
  for(const row of fundQuickExpenses()){
-  const {cat,note}=fundParts(row),caption=note||cat||uiCopy('支出','Expense');
+  const {cat,note}=fundParts(row),caption=note?ownNote(note):cat?ownTitle(cat):uiCopy('支出','Expense');
   if(add('recent',row.id,Number(row.amount_minor),cat,note,caption)&&++recent===4)break;
  }
  if(!items.length)return;
@@ -185,7 +185,7 @@ function insightHealthKind(kind){
  const counts=Object.fromEntries(INSIGHT_KINDS.map(([k])=>[k,owned('health_records').filter(r=>r.kind===k).length]));
  const tabs='<div class="segmented insight-kinds" role="radiogroup" aria-label="'+esc(uiCopy('紀錄類型','Record type'))+'">'+INSIGHT_KINDS.map(([k,e,zh,en])=>'<button type="button" role="radio" aria-checked="'+(k===kind)+'" class="'+(k===kind?'on':'')+'" data-action="insightHealthKind" data-id="'+k+'">'+e+' '+esc(uiCopy(zh,en))+' '+counts[k]+'</button>').join('')+'</div>';
  const shown=rs.slice(0,100);
- return modal(uiCopy('依類型瀏覽健康紀錄','Health records by type'),tabs+'<div data-insight-kind="'+kind+'">'+(shown.length?shown.map(r=>row(INSIGHT_KINDS.find(k=>k[0]===kind)[1],String(r.note||'').split('\n')[0].slice(0,40)||uiCopy('（沒有內容）','(no notes)'),r.occurred_on+(Number(r.weight_kg)>0?' · '+Number(r.weight_kg)+' kg':''),editButton('editHealth',r.id))).join('')+(rs.length>shown.length?'<p class="caption">'+esc(uiCopy('只顯示最近 100 筆，共 '+rs.length+' 筆。','Showing the latest 100 of '+rs.length+'.'))+'</p>':''):empty(esc(uiCopy('這個類型還沒有紀錄','No records of this type yet'))))+'</div>');
+ return modal(uiCopy('依類型瀏覽健康紀錄','Health records by type'),tabs+'<div data-insight-kind="'+kind+'">'+(shown.length?shown.map(r=>row(INSIGHT_KINDS.find(k=>k[0]===kind)[1],ownNote(String(r.note||'').split('\n')[0].slice(0,40))||uiCopy('（沒有內容）','(no notes)'),r.occurred_on+(Number(r.weight_kg)>0?' · '+Number(r.weight_kg)+' kg':''),editButton('editHealth',r.id))).join('')+(rs.length>shown.length?'<p class="caption">'+esc(uiCopy('只顯示最近 100 筆，共 '+rs.length+' 筆。','Showing the latest 100 of '+rs.length+'.'))+'</p>':''):empty(esc(uiCopy('這個類型還沒有紀錄','No records of this type yet'))))+'</div>');
 }
 function insightWeightSeries(){
  const byDay=new Map();for(const r of owned('health_records')){const w=Number(r.weight_kg),d=String(r.occurred_on);if(w>0&&validDate(d))byDay.set(d,w)}
@@ -508,8 +508,8 @@ function launchItems(){
  if(!running&&l.play&&v25Ready())items.push({kind:'start',type:'play',html:'<button type="button" class="button outline wide" data-action="launchStart" data-id="play">🧶 '+esc(uiCopy('開始玩耍','Start play time'))+'</button>'});
  let tasks=[];try{tasks=todayTasks()}catch{}
  const due=t=>t.state==='pending'||t.state==='overdue';
- if(l.meds)for(const t of tasks.filter(t=>t.id.startsWith('med:')&&due(t)))items.push({kind:'task',html:'<li>💊 '+esc(t.label)+' · '+esc(t.detail)+(t.state==='overdue'?' · <strong>'+esc(uiCopy('已過時間','overdue'))+'</strong>':'')+'</li>'});
- if(l.routines)for(const t of tasks.filter(t=>t.id.startsWith('routine:')&&due(t)))items.push({kind:'task',html:'<li>🛁 '+esc(t.label)+' · '+esc(t.detail)+'</li>'});
+ if(l.meds)for(const t of tasks.filter(t=>t.id.startsWith('med:')&&due(t)))items.push({kind:'task',html:'<li>💊 '+esc(ownTitle(t.label))+' · '+esc(t.detail)+(t.state==='overdue'?' · <strong>'+esc(uiCopy('已過時間','overdue'))+'</strong>':'')+'</li>'});
+ if(l.routines)for(const t of tasks.filter(t=>t.id.startsWith('routine:')&&due(t)))items.push({kind:'task',html:'<li>🛁 '+esc(ownTitle(t.label))+' · '+esc(t.detail)+'</li>'});
  return items;
 }
 function launchPrompt(){
@@ -558,7 +558,7 @@ function voiceStop(){const r=meta.voiceRec;if(!r)return;clearInterval(r.timer);c
 async function voiceManage(){
  const sheetTitle=uiCopy('毛孩的聲音','Pet voice');let list=[];try{await voiceMarkerSync();list=await voiceList()}catch(e){return modal(sheetTitle,'<p class="card-note">'+esc(e.message||String(e))+'</p>')}
  const pr=voicePrefs(),limit=voiceLimit(),pets=Object.fromEntries(meta.state.pets.map(p=>[p.id,p.name]));
- const rows=list.map(c=>'<div class="entry voice-row" data-voice-id="'+esc(c.id)+'"><div class="entry-emoji">🎙</div><div class="entry-text"><strong>'+esc(c.name)+'</strong><small>'+esc((pets[c.pet_id]||'')+' · '+Number(c.duration).toFixed(1)+uiCopy(' 秒',' s'))+(pr.launch_id===c.id?' · '+esc(uiCopy('開場聲音','Opening sound')):'')+'</small></div><div class="voice-btns"><button type="button" class="mini-button" data-action="voicePlay" data-id="'+esc(c.id)+'" aria-label="'+esc(uiCopy('播放 '+c.name,'Play '+c.name))+'">▶</button><button type="button" class="mini-button" data-action="voiceEdit" data-id="'+esc(c.id)+'">'+esc(uiCopy('剪輯','Trim'))+'</button>'+(pr.launch_id===c.id?'':'<button type="button" class="mini-button" data-action="voiceLaunch" data-id="'+esc(c.id)+'">'+esc(uiCopy('設為開場','Use on open'))+'</button>')+'<button type="button" class="mini-button record-delete" data-action="voiceDelete" data-id="'+esc(c.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></div>').join('');
+ const rows=list.map(c=>'<div class="entry voice-row" data-voice-id="'+esc(c.id)+'"><div class="entry-emoji">🎙</div><div class="entry-text"><strong>'+esc(ownText(c.name))+'</strong><small>'+esc((pets[c.pet_id]||'')+' · '+Number(c.duration).toFixed(1)+uiCopy(' 秒',' s'))+(pr.launch_id===c.id?' · '+esc(uiCopy('開場聲音','Opening sound')):'')+'</small></div><div class="voice-btns"><button type="button" class="mini-button" data-action="voicePlay" data-id="'+esc(c.id)+'" aria-label="'+esc(uiCopy('播放 '+ownText(c.name),'Play '+ownText(c.name)))+'">▶</button><button type="button" class="mini-button" data-action="voiceEdit" data-id="'+esc(c.id)+'">'+esc(uiCopy('剪輯','Trim'))+'</button>'+(pr.launch_id===c.id?'':'<button type="button" class="mini-button" data-action="voiceLaunch" data-id="'+esc(c.id)+'">'+esc(uiCopy('設為開場','Use on open'))+'</button>')+'<button type="button" class="mini-button record-delete" data-action="voiceDelete" data-id="'+esc(c.id)+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></div>').join('');
  return modal(sheetTitle,'<div data-voice-manage><p class="caption" data-voice-plan>'+esc(uiCopy('免費方案可保存 '+limit+' 段錄音（目前 '+list.length+' 段）。付費方案預計可保存 '+VOICE_PLANS.plus.limit+' 段，尚未開通，不會收費。','Free plan keeps '+limit+' clip ('+list.length+' saved). A paid plan is planned for '+VOICE_PLANS.plus.limit+' clips; it is not available and nothing is charged.'))+'</p>'+
   (rows||empty(esc(uiCopy('還沒有錄音。錄下牠的叫聲，打開 App 時就能先聽到。','No clips yet. Record a bark or meow to hear it when the app opens.'))))+
   (list.length<limit?'<button type="button" class="button wide" data-action="voiceRecord">🎙 '+esc(uiCopy('錄一段（最長 10 秒）','Record (up to 10 s)'))+'</button>':'<p class="card-note" data-voice-full>'+esc(uiCopy('已達免費上限。要換一段聲音，可以「剪輯」現有錄音，或先刪除再錄。','Free limit reached. Trim the existing clip, or delete it and record again.'))+'</p>')+
@@ -962,7 +962,7 @@ function b16Enhance(root){
    const vals=b16Values(input.name,form).filter(v=>v!==input.value.trim());if(!vals.length)continue;
    const box=document.createElement('div');box.className='insight-chips recent-chips';box.dataset.recentFor=input.name;
    const cap=document.createElement('small');cap.className='recent-label';cap.textContent=uiCopy('最近：','Recent:');box.append(cap);
-   for(const v of vals)box.append(insightChip(v,uiCopy('填入 '+v,'Fill in '+v),'recentValue',v));
+   for(const v of vals)box.append(insightChip(ownTitle(v),uiCopy('填入 '+v,'Fill in '+ownTitle(v)),'recentValue',v));
    input.after(box);
   }
  })}
@@ -1742,7 +1742,7 @@ function supExpLine(s){const e=supExpState(s);if(e==='none')return '';const l=su
 function supRow(s){const st=supState(s),ex=supExpState(s),k=SUP_KINDS[s.kind],pct=Math.max(0,Math.min(100,Math.round(supLeft(s)/s.days*100))),learn=supLearned(s);
  /* The pill shows the more urgent of "runs out" and "expires": expired > restock now > expiring > running low > enough. */
  const [pillState,label]=ex==='expired'?['out',uiCopy('已過期','Expired')]:st==='out'?['out',uiCopy('需要補貨','Restock now')]:ex==='soon'?['soon',uiCopy('快過期','Expiring')]:st==='soon'?['soon',uiCopy('快用完','Running low')]:['ok',uiCopy('足夠','Enough')];
- return '<li class="sup-item" data-sup="'+esc(s.id)+'" data-state="'+st+'" data-exp="'+supExpState(s)+'"><div class="sup-head"><span class="sup-name">'+k[0]+' '+esc(s.name)+'</span><span class="sup-pill" data-state="'+pillState+'">'+esc(label)+'</span></div>'+
+ return '<li class="sup-item" data-sup="'+esc(s.id)+'" data-state="'+st+'" data-exp="'+supExpState(s)+'"><div class="sup-head"><span class="sup-name">'+k[0]+' '+esc(ownTitle(s.name))+'</span><span class="sup-pill" data-state="'+pillState+'">'+esc(label)+'</span></div>'+
   '<div class="sup-bar" role="img" aria-label="'+esc(supLeftText(s))+'"><span style="width:'+pct+'%"></span></div>'+
   '<p class="caption">'+esc(supLeftText(s))+' · '+esc(uiCopy('開封 '+s.opened_on+'，預估 '+s.days+' 天','Opened '+s.opened_on+', lasts ~'+s.days+' days'))+'</p>'+supExpLine(s)+
   (learn&&Math.abs(learn-s.days)>=2?'<p class="caption sup-learn">'+esc(uiCopy('依最近補貨，實際約 '+learn+' 天用完','Recent refills last about '+learn+' days'))+' <button type="button" class="mini-link" data-action="supplyUseLearned" data-id="'+esc(s.id)+'">'+esc(uiCopy('改用 '+learn+' 天','Use '+learn+' days'))+'</button></p>':'')+
@@ -1850,7 +1850,7 @@ function supPaint(){const s=document.getElementById('screen'),p=currentPet();if(
 /* Home: in-app reminder for items whose expiry reminder is on and inside the chosen window. Current pet only; none for rainbow pets. */
 function supHomePaint(){const scr=document.getElementById('screen'),p=currentPet();if(!scr||meta.tab!=='home'||!p)return;const old=scr.querySelector('[data-sup-exp-note]'),r=supReminders(p);
  const key=p.id+'|'+uiCopy('zh','en')+'|'+r.map(s=>s.id+':'+supExpLeft(s)).join(',');if(old&&old.dataset.key===key)return;
- const html=r.length?'<div class="card-note sup-exp-note" data-sup-exp-note data-key="'+esc(key)+'" data-exp="'+(r.some(s=>supExpState(s)==='expired')?'expired':'soon')+'"><p><strong>'+esc(uiCopy('🔔 有效期限提醒','🔔 Expiry reminder'))+'</strong></p>'+r.slice(0,3).map(s=>'<p>'+({expired:'⛔',soon:'⚠️',ok:'📅'}[supExpState(s)])+' '+esc(s.name)+'：'+esc(supExpCount(supExpLeft(s)))+'</p>').join('')+(r.length>3?'<p class="caption">'+esc(uiCopy('另外還有 '+(r.length-3)+' 項','and '+(r.length-3)+' more'))+'</p>':'')+'<button type="button" class="button outline wide" data-action="supplyOpen">'+esc(uiCopy('查看用品','View supplies'))+'</button></div>':'';
+ const html=r.length?'<div class="card-note sup-exp-note" data-sup-exp-note data-key="'+esc(key)+'" data-exp="'+(r.some(s=>supExpState(s)==='expired')?'expired':'soon')+'"><p><strong>'+esc(uiCopy('🔔 有效期限提醒','🔔 Expiry reminder'))+'</strong></p>'+r.slice(0,3).map(s=>'<p>'+({expired:'⛔',soon:'⚠️',ok:'📅'}[supExpState(s)])+' '+esc(ownTitle(s.name))+'：'+esc(supExpCount(supExpLeft(s)))+'</p>').join('')+(r.length>3?'<p class="caption">'+esc(uiCopy('另外還有 '+(r.length-3)+' 項','and '+(r.length-3)+' more'))+'</p>':'')+'<button type="button" class="button outline wide" data-action="supplyOpen">'+esc(uiCopy('查看用品','View supplies'))+'</button></div>':'';
  old?.remove();if(!html)return;const at=scr.querySelector('section.pet-overview');if(at)at.insertAdjacentHTML('afterend',html)}
 /* Cloud bug found 11/09: production pets_check only allows color/joined_label/memo/stopped_on in profile_details, so cloud saves of
    emergency info, fund currency, age estimate, memorial words and supplies were refused. v42 (pets_profile_details_shape) was confirmed
@@ -1944,7 +1944,7 @@ function fsSummary(){const p=currentPet();if(!p)return '';const savings=fundSavi
  const per=pets.map(x=>[x,totals.get(x.id)||0]).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),perTotal=per.reduce((sum,[,v])=>sum+v,0);
  return '<div class="panel insight-panel" data-fund-summary><h3 class="insight-title">🧾 '+esc(uiCopy('本月統計','Monthly statistics'))+'</h3><p class="caption">'+esc(savings.combined?uiCopy('合併本月支出','Combined spending this month'):uiCopy(p.name+' 本月支出',p.name+'’s spending this month'))+'</p><div class="fs-total"><strong class="fund-month-total">'+esc(formatMoney(now,cur))+'</strong><small data-fs-vs="'+(!prev?'none':diff>0?'up':diff<0?'down':'same')+'">'+esc(vs)+'</small></div>'+
   (now?'':'<p class="caption">'+esc(uiCopy('本月還沒有支出','No spending yet this month'))+'</p>')+
-  (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('各毛孩本月支出（同幣別）','Monthly spending by pet (same currency)'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(x.name)+(isMemorialPet(x)?' <small>'+esc(uiCopy('（紀念）','(In memory)'))+'</small>':'')+'</span><span>'+esc(formatMoney(v,cur))+'</span><span class="fs-track" aria-hidden="true"><i style="width:'+Math.round(v/perTotal*100)+'%"></i></span></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.some(x=>petCurrency(x)!==cur)?'<p class="caption">'+esc(uiCopy('只比較相同幣別的支出','Only spending in the same currency is compared'))+'</p>':''):'')+fundMonthChart(rows,month,now)+'</div>'}
+  (pets.length>1?'<h4 class="fs-sub">'+esc(uiCopy('各毛孩本月支出（同幣別）','Monthly spending by pet (same currency)'))+'</h4>'+(per.length?'<ul class="fs-cats" data-fs-pets>'+per.map(([x,v])=>'<li><span>'+esc(ownText(x.name))+(isMemorialPet(x)?' <small>'+esc(uiCopy('（紀念）','(In memory)'))+'</small>':'')+'</span><span>'+esc(formatMoney(v,cur))+'</span><span class="fs-track" aria-hidden="true"><i style="width:'+Math.round(v/perTotal*100)+'%"></i></span></li>').join('')+'</ul>':'<p class="caption">'+esc(uiCopy('其他毛孩本月也還沒有支出','No pet has spending this month'))+'</p>')+(meta.state.pets.some(x=>petCurrency(x)!==cur)?'<p class="caption">'+esc(uiCopy('只比較相同幣別的支出','Only spending in the same currency is compared'))+'</p>':''):'')+fundMonthChart(rows,month,now)+'</div>'}
 (function(){if(document.getElementById('fs-css'))return;const s=document.createElement('style');s.id='fs-css';s.textContent=
  '.fs-total{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.fs-total strong{font-size:26px}.fs-total small{font-weight:700;color:var(--muted)}'+
  '.fs-cats{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.fs-cats li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:14px}'+
@@ -2068,7 +2068,7 @@ async function ftUse(id){
 function ftCats(){return [...new Set([...FUND_CATS.map(([c])=>c),...insightExpenses().map(r=>fundParts(r).cat).filter(Boolean)])].slice(0,16)}
 function ftSheet(editId){const p=currentPet();if(!p)return;const list=ftList(),e=list.find(x=>x.id===editId)||null,rep=e?.repeat||'none',cats=ftCats(),cat=e?.category||'';
  const radio=(name,val,label,on)=>'<label class="cp-opt"><input type="radio" name="'+name+'" value="'+esc(val)+'"'+(on?' checked':'')+'><span>'+esc(label)+'</span></label>';
- const item=t=>{const next=ftNext(t),pend=ftPending(t,p.id).length;return '<li class="ft-item" data-ft-item="'+esc(t.id)+'"><div class="ft-item-top"><strong>'+esc(t.name)+'</strong><strong class="money-neg">'+esc(formatMoney(ftMinor(t)))+'</strong></div>'+
+ const item=t=>{const next=ftNext(t),pend=ftPending(t,p.id).length;return '<li class="ft-item" data-ft-item="'+esc(t.id)+'"><div class="ft-item-top"><strong>'+esc(ownText(t.name))+'</strong><strong class="money-neg">'+esc(formatMoney(ftMinor(t)))+'</strong></div>'+
   '<p class="ft-item-sub">'+esc([t.category,t.repeat==='none'?uiCopy('常用（按一下帶入）','Saved (tap to fill in)'):ftWhen(t)].filter(Boolean).join(' · '))+(t.repeat!=='none'?'<br>'+esc(next?uiCopy('下次：'+next,'Next: '+next):uiCopy('次數已用完','All occurrences passed'))+(pend?' · <b class="ft-late">'+esc(uiCopy(pend+' 次還沒記',pend+' not recorded'))+'</b>':''):'')+'</p>'+
   '<div class="ft-item-actions">'+(t.repeat!=='none'?'<button type="button" class="ft-switch" role="switch" aria-checked="'+t.auto+'" data-action="ftAuto" data-id="'+esc(t.id)+'"><span class="ft-knob" aria-hidden="true"></span>'+esc(uiCopy('自動記帳','Auto-record'))+'</button>':'')+
   '<button type="button" class="button outline" data-action="ftEdit" data-id="'+esc(t.id)+'">'+esc(uiCopy('編輯','Edit'))+'</button><button type="button" class="button outline ft-del" data-action="ftDelete" data-id="'+esc(t.id)+'" data-ft-scope="'+esc(fundEntryScope())+'">'+esc(uiCopy('刪除','Delete'))+'</button></div></li>'};
@@ -2518,7 +2518,7 @@ function vqClear(btn){const p=currentPet(),f=document.querySelector('.modal form
 /* P6 */
 function diaryRandom(skip){const list=owned('diary_entries').filter(d=>validDate(String(d.occurred_on))&&d.occurred_on<localDate()&&d.id!==skip);if(!list.length){toast(uiCopy('還沒有以前的日記可以回顧','No earlier entries to look back on yet'),'info');return}
  const d=list[Math.floor(Math.random()*list.length)],n=dayNumber(localDate())-dayNumber(d.occurred_on);
- modal(uiCopy('隨機回憶','A random memory'),'<div data-diary-random="'+esc(d.id)+'"><p class="caption">'+esc(d.occurred_on+uiCopy('（'+n+' 天前）',' ('+n+' days ago)'))+'</p><p class="p25-memory">'+(moodIcon[d.mood]||'🐾')+' '+esc(d.note||uiCopy('（沒有文字）','(no text)'))+'</p>'+
+ modal(uiCopy('隨機回憶','A random memory'),'<div data-diary-random="'+esc(d.id)+'"><p class="caption">'+esc(d.occurred_on+uiCopy('（'+n+' 天前）',' ('+n+' days ago)'))+'</p><p class="p25-memory">'+(moodIcon[d.mood]||'🐾')+' '+esc(ownNote(d.note)||uiCopy('（沒有文字）','(no text)'))+'</p>'+
   '<div class="two-buttons"><button type="button" class="button" data-action="diaryRandom" data-id="'+esc(d.id)+'">'+esc(uiCopy('🎲 再看一篇','🎲 Another one'))+'</button><button type="button" class="button outline" data-action="editDiary" data-id="'+esc(d.id)+'">'+esc(uiCopy('編輯這篇','Edit this entry'))+'</button></div></div>')}
 /* P8 */
 /* Year navigation: two equal buttons, or one full-width button when only one direction exists (no half-empty row). */

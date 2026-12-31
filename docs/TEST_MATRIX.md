@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 162 個測試檔；CI 執行 162 個，其中 99 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
+共 163 個測試檔；CI 執行 163 個，其中 100 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -158,6 +158,7 @@
 | test_today_tasks_and_forms.py | 瀏覽器 | ✅ | ✅ | — |
 | test_trends_age_axes.py | 瀏覽器 | ✅ | ✅ | — |
 | test_undo_notice_cover.py | 瀏覽器 | ✅ | ✅ | — |
+| test_user_text_not_translated.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v252_cloud_flows.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v252_mobile_flows.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v25_cloud_schema.py | 瀏覽器 | ✅ | ✅ | ✅ |
