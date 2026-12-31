@@ -1,4 +1,4 @@
-"""English at 100% and 125%, 390 and 320 wide: no word is split across two lines, no text runs under a button, nothing is wider than the screen, no app text is left in Chinese.
+"""English at 100% and 125%, 390 and 320 wide: no word is split across two lines, no text runs under a button, nothing is wider than the screen, no app text is left in Chinese, 日記 is always Journal.
 Opens every page and every sheet reachable from its buttons (local guest, made-up data). Not covered: signed-in pages, sheets opened from inside a sheet."""
 import collections, os, re, sys, types
 from concurrent.futures import ProcessPoolExecutor
@@ -8,13 +8,14 @@ ROOT = Path(__file__).resolve().parent.parent
 TABS = ('home', 'health', 'diary', 'gallery', 'calendar', 'fund', 'walk', 'account')
 FAKE = ('假動物醫院', '假回診一', '假回診二', '假回診三', '假媽媽', '假藥一號', '半顆', '彩虹假貓咪咪')   # typed by the made-up user: stays as typed
 SKIP = re.compile('close|delete|remove|logout|toggle|walkSave|export|download|print|share|png', re.I)
-READ = r"""([root,fake])=>{const el=document.querySelector(root);if(!el)return null;const o={split:[],zh:[],over:[],wide:el.scrollWidth>el.clientWidth+1};
+READ = r"""([root,fake])=>{const el=document.querySelector(root);if(!el)return null;const o={split:[],zh:[],over:[],diary:[],wide:el.scrollWidth>el.clientWidth+1};
  const lift=e=>{for(;e&&e!==el;e=e.parentElement)if(['sticky','fixed'].includes(getComputedStyle(e).position))return true;return false},unseen=e=>{for(;e&&e!==el;e=e.parentElement)if(getComputedStyle(e).clipPath!=='none')return true;return false}; // save bars float over a sheet on purpose; clipped text is for screen readers only
  const btn=[...el.querySelectorAll('button,summary,a[href],input:not([type=checkbox],[type=radio]),select')].filter(e=>e.checkVisibility()&&!e.closest('#pd-fab,.tabbar,.toast,[role=status]')&&!lift(e)).map(e=>[e,e.getBoundingClientRect()]);
  const w=document.createTreeWalker(el,4),g=document.createRange();let n;
  while(n=w.nextNode()){const e=n.parentElement;if(!n.nodeValue.trim()||e.closest('script,style,textarea,pre')||!e.checkVisibility({visibilityProperty:true}))continue;
   if(!e.closest('#pd-fab,.tabbar,.toast,[role=status],.sr-only,.topbar,.pd-ic,.modal-top')&&!lift(e)&&!unseen(e)){g.selectNodeContents(n);for(const r of g.getClientRects())for(const [b,q] of btn)if(!b.contains(e)&&!e.contains(b)&&e.getBoundingClientRect().width>2&&Math.min(r.right,q.right)-Math.max(r.left,q.left)>3&&Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top)>5)o.over.push(n.nodeValue.trim().slice(0,30)+' x '+(b.dataset.action||b.name||b.className||b.tagName))}
   let t=n.nodeValue;for(const f of fake)t=t.replaceAll(f,'');if(/[\u4e00-\u9fff]/.test(t))o.zh.push(t.trim().slice(0,50));
+  if(/\bdiar(y|ies)\b/i.test(t))o.diary.push(t.trim().slice(0,50)); // one name for one thing: Journal
   for(const m of n.nodeValue.matchAll(/[A-Za-z’']{4,}/g)){g.setStart(n,m.index);g.setEnd(n,m.index+m[0].length);const q=[...g.getClientRects()].filter(r=>r.width>1);
    if(q.length>1&&Math.abs(q[0].top-q[q.length-1].top)>4)o.split.push(m[0]+' in '+n.nodeValue.trim().slice(0,40))}}
  return o}"""
@@ -41,7 +42,7 @@ if __name__ == '__main__':
     with ProcessPoolExecutor(int(os.environ.get('WORKERS', 4))) as ex: res = list(ex.map(cell, [(w, z, t) for z in (125, 100) for w in (320, 390) for t in TABS]))
     views = [v for r, _ in res for v in r]; errs = [e for _, x in res for e in x]; bad = collections.OrderedDict()
     for w, z, t, a, o in views:
-        for k in ('split', 'zh', 'over'):
+        for k in ('split', 'zh', 'over', 'diary'):
             for x in o[k]: bad.setdefault((k, x), []).append(f'{w}/{z}% {t} {a}')
         if o['wide']: bad.setdefault(('wide', t + ' ' + a), []).append(f'{w}/{z}%')
     for (k, x), at in bad.items(): print('FAIL', k, repr(x), len(at), at[0])

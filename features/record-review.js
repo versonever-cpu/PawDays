@@ -11,7 +11,7 @@ const PawDaysRecordReview = (() => {
     ['medication', 'medication_logs', '實際用藥紀錄', 'Medication logs'],
     ['activity', 'walk_sessions', '活動', 'Activities'],
     ['fund', 'fund_transactions', '基金收支', 'Fund transactions'],
-    ['diary', 'diary_entries', '日記', 'Diary']
+    ['diary', 'diary_entries', '日記', 'Journal']
   ];
   const KINDS = [['appetite','食慾','Appetite'],['water','喝水','Water'],['stool','便便','Stool'],['urine','尿尿','Urine'],['vomit','嘔吐','Vomiting'],['energy','精神','Energy']];
   const KNOWN_STATUS={appetite:['finished','left','refused'],water:['usual','less','more','none'],stool:['formed','soft','liquid','hard','none'],urine:['usual','less','more','none'],vomit:['happened','none'],energy:['usual','lively','tired']};

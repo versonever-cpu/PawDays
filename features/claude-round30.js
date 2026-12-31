@@ -415,7 +415,7 @@ function pdFeedHealth(){const t=localDate(),from=addDays(t,-6),w=weightRecords()
  const visit=v?'<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('hospital')+esc(pdT('回診','Vet visit'))+'</span><span class="pd-feed-v">'+esc(pdMd(localDate(new Date(v.next_visit_at))))+'</span></div>':'';
  return wHtml+care+visit+'<div class="pd-feed-more"><button type="button" class="mini-link" data-pd-act="goTab" data-pd-id="health">'+esc(pdT('看健康頁','Open Health'))+' ›</button></div>'}
 function pdFeedMemory(){const d=owned('diary_entries').slice().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
- if(!d)return '<p class="pd-feed-hint">'+esc(pdT('還沒有日記，寫下今天的一件小事吧','No diary yet. Write one small thing about today.'))+'</p><div class="pd-feed-more"><button type="button" class="mini-link" data-pd-act="addDiary">'+esc(pdT('寫第一篇','Write the first one'))+' ›</button></div>';
+ if(!d)return '<p class="pd-feed-hint">'+esc(pdT('還沒有日記，寫下今天的一件小事吧','No journal entry yet. Write one small thing about today.'))+'</p><div class="pd-feed-more"><button type="button" class="mini-link" data-pd-act="addDiary">'+esc(pdT('寫第一篇','Write the first one'))+' ›</button></div>';
  const note=String(d.note||'').trim()||pdT('（沒有文字）','(no text)');
  return '<button type="button" class="pd-memory" data-pd-act="goTab" data-pd-id="diary" aria-label="'+esc(pdT('打開回憶：','Open memories: ')+pdMd(d.occurred_on)+' '+note.slice(0,40))+'"><span class="pd-memory-emo" aria-hidden="true">'+(PD_MOOD_EMO[d.mood]||'📖')+'</span><span class="pd-memory-t"><small>'+esc(pdMd(d.occurred_on))+'</small><span class="pd-memory-note">'+esc(note)+'</span></span><span class="pd-memory-go" aria-hidden="true">›</span></button>'}
 function pdFeedPaint(sec){const v=pdStore(PD_FEED_KEY)==='memory'?'memory':'health';
@@ -536,7 +536,7 @@ function pdFab(){const ph=document.querySelector('.phone');if(!ph)return;let b=d
   /* the sheet's return focus lands while the button is still hidden; hand it back once the sheet is gone (keyboard users) */
   const ae=document.activeElement;if(on&&b._pdRefocus&&(!ae||ae===document.body))b.focus({preventScroll:true});if(on)b._pdRefocus=false}const de=document.documentElement;if(on&&!de.hasAttribute('data-pd-fab'))de.setAttribute('data-pd-fab','');else if(!on&&de.hasAttribute('data-pd-fab'))de.removeAttribute('data-pd-fab');
  const tb=document.querySelector('.tabbar');if(tb){const h=tb.offsetHeight+'px';if(de.style.getPropertyValue('--pd-tab-h')!==h)de.style.setProperty('--pd-tab-h',h)}}
-const PD_FAB_ITEMS=[['abnormal','warn','異常快記','Something’s off','嘔吐、精神不好時先記下時間','Vomiting or low energy: note the time first'],['quickWeight','scale','體重','Weight','',''],['addDiary','book','日記／照片','Diary / photo','',''],
+const PD_FAB_ITEMS=[['abnormal','warn','異常快記','Something’s off','嘔吐、精神不好時先記下時間','Vomiting or low energy: note the time first'],['quickWeight','scale','體重','Weight','',''],['addDiary','book','日記／照片','Journal / photo','',''],
  ['fundExpense','receipt','支出','Expense','',''],['play','yarn','開始玩耍計時','Start a play timer','',''],['groomingMenu','scissors','梳理／美容','Grooming','',''],['todayTasks','pill','用藥打卡','Medicine check-in','','']];
 /* 多隻一起記: only when the current pet belongs to a local group of 2+ pets; opens the existing group form, nothing is written until 儲存 */
 function pdFabGroup(){try{if(meta.mode!=='guest'||typeof readPetGroups!=='function')return null;const cur=currentPet();if(!cur)return null;
@@ -1465,7 +1465,7 @@ function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo'
  const undo=meta.mode==='guest'&&PD_UNDO_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
  const before=undo?pdSnap():null,cloudDel=meta.mode==='cloud'&&(action==='photoDelete'||action==='diaryDelete');
  let r;try{r=await base.call(this,action,...a)}
- catch(e){if(cloudDel&&!e?.pdPlain){const raw=e?.message||String(e),lead=action==='diaryDelete'?pdT('日記沒有刪除，照片也都還在。','The diary entry was not deleted and its photos are safe. '):'';throw Error(lead+pdDelErr(raw))}throw e}
+ catch(e){if(cloudDel&&!e?.pdPlain){const raw=e?.message||String(e),lead=action==='diaryDelete'?pdT('日記沒有刪除，照片也都還在。','The journal entry was not deleted and its photos are safe. '):'';throw Error(lead+pdDelErr(raw))}throw e}
  if(undo){const after=pdSnap();if(after!==before)pdUndoOffer(before,after,action==='r21SupDel')}
  return r}}
 function pdLastMinutes(pet,kind){const rows=(meta.state.walk_sessions||[]).filter(r=>r.pet_id===pet?.id&&activityOf(r)===kind&&Number(r.duration_seconds)>=60).sort((x,y)=>String(y.started_at).localeCompare(String(x.started_at)));

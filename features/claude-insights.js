@@ -260,7 +260,7 @@ function insightActivityHours(){
 /* 13. Record overview for the current pet (home tab). */
 function insightOverview(){
  const p=currentPet();if(!p)throw Error(uiCopy('請先建立毛孩檔案','Create a pet profile first'));
- const tables=[['health_records','🩺','健康紀錄','Health records'],['medications','💊','用藥','Medications'],['diary_entries','📔','日記','Diary entries'],['fund_transactions','💰','基金收支','Fund entries'],['walk_sessions','🌳','活動','Activities']];
+ const tables=[['health_records','🩺','健康紀錄','Health records'],['medications','💊','用藥','Medications'],['diary_entries','📔','日記','Journal entries'],['fund_transactions','💰','基金收支','Fund entries'],['walk_sessions','🌳','活動','Activities']];
  const counts=tables.map(([t,e,zh,en])=>[e,uiCopy(zh,en),Array.isArray(meta.state[t])?meta.state[t].filter(r=>r.pet_id===p.id).length:0]);
  const dates=[...owned('health_records').map(r=>r.occurred_on),...(meta.state.diary_entries||[]).filter(r=>r.pet_id===p.id).map(r=>r.occurred_on),...owned('fund_transactions').map(r=>r.occurred_on),...insightSessions().map(x=>x.day)].map(String).filter(validDate).sort();
  const together=p.joined_on&&validDate(p.joined_on)?dayNumber(isMemorialPet(p)?p.profile_details.stopped_on:localDate())-dayNumber(p.joined_on)+1:0;
@@ -401,15 +401,15 @@ function goalCelebrate(p,e){
   '<p>'+esc(uiCopy('目標 '+formatMoney(e.goal_minor)+' 已達成','Goal of '+formatMoney(e.goal_minor)+' reached'))+'</p><p class="caption" data-goal-time>'+esc(uiCopy('達成時間：','Reached: ')+b11Stamp(e.achieved_at))+'</p>'+
   '<p>'+esc(uiCopy('要設定新的儲蓄目標嗎？','Set a new savings goal?'))+'</p>'+
   '<button type="button" class="button wide" data-action="fundGoal" data-id="pet">'+esc(uiCopy('設定新的儲蓄目標','Set a new goal'))+'</button>'+
-  '<button type="button" class="button outline wide" data-action="goalDiary" data-id="'+esc(e.achieved_at)+'">'+esc(uiCopy('📔 寫進日記留念','📔 Save to diary'))+'</button>'+
+  '<button type="button" class="button outline wide" data-action="goalDiary" data-id="'+esc(e.achieved_at)+'">'+esc(uiCopy('📔 寫進日記留念','📔 Save to journal'))+'</button>'+
   '<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('先不用','Not now'))+'</button>'+
-  '<p class="smallprint">'+esc(uiCopy('達成紀錄保存在這台裝置；寫進日記才會跟著帳號同步與備份。','The record is kept on this device; saving to the diary syncs and backs it up with your account.'))+'</p></div>');
+  '<p class="smallprint">'+esc(uiCopy('達成紀錄保存在這台裝置；寫進日記才會跟著帳號同步與備份。','The record is kept on this device; saving to the journal syncs and backs it up with your account.'))+'</p></div>');
 }
 async function goalDiary(at){
  const p=currentPet(),e=goalHistory(p).find(x=>x.achieved_at===at);if(!p||!e)throw Error(uiCopy('找不到這次達成紀錄','Achievement not found'));
  const note=uiCopy('🎉 基金達成儲蓄目標 '+formatMoney(e.goal_minor)+'（'+b11Stamp(e.achieved_at)+'，當時餘額 '+formatMoney(e.balance_minor)+'）','🎉 Fund goal of '+formatMoney(e.goal_minor)+' reached ('+b11Stamp(e.achieved_at)+', balance '+formatMoney(e.balance_minor)+')');
  const row={pet_id:p.id,occurred_on:localDate(new Date(e.achieved_at)),mood:'happy',note};if(meta.user?.id)row.owner_id=meta.user.id;
- const saved=await write('diary_entries',row);if(!saved)return;await afterWrite(uiCopy('已寫進日記','Saved to diary'));
+ const saved=await write('diary_entries',row);if(!saved)return;await afterWrite(uiCopy('已寫進日記','Saved to journal'));
 }
 function goalHistoryLine(){
  const list=goalHistory();if(!list.length)return '';
@@ -1890,7 +1890,7 @@ b13Paint=function(root){supBasePaint(root);try{supPaint();supHomePaint()}catch(e
  document.head.append(s)})();
 /* ======================= Claude batch 23 (2026-11-09): display preferences (owner picks P11/P12) =======================
    Device-only, per account scope (like appearance): start tab, week starts Monday, age down to days, 男孩／女孩 wording. */
-const DP_TABS=[['home','首頁','Home'],['diary','日記','Diary'],['health','健康','Health'],['walk','活動','Activity'],['fund','基金','Fund']];
+const DP_TABS=[['home','首頁','Home'],['diary','日記','Journal'],['health','健康','Health'],['walk','活動','Activity'],['fund','基金','Fund']];
 function dpKey(){return 'pawdays-display:'+appearanceScope()}
 function dpRead(){try{const v=JSON.parse(localStorage.getItem(dpKey())||'null')||{};return {start:DP_TABS.some(([k])=>k===v.start)?v.start:'home',week:v.week==='mon'?'mon':'sun',ageDays:v.ageDays===true,sexWords:v.sexWords==='bg'?'bg':'mf',unit:v.unit==='lb'?'lb':'kg',density:v.density==='compact'?'compact':'normal',lines:['1','2'].includes(v.lines)?v.lines:'all',cards:v.cards==='1'?'1':'2'}}catch{return {start:'home',week:'sun',ageDays:false,sexWords:'mf',unit:'kg',density:'normal',lines:'all',cards:'2'}}}
 function displayPrefsSheet(){const d=dpRead(),r=(n,v,l,on)=>'<label><input type="radio" name="'+n+'" value="'+v+'"'+(on?' checked':'')+'>'+esc(l)+'</label>';

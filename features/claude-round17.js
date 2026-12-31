@@ -171,7 +171,7 @@ async function r17HeatSave(v){
 /* 4. Milestones ("firsts") kept as diary entries so they appear in memories and backups. */
 function r17MilesSheet(){
  const pet=r17NeedPet(),rows=r17Rows('diary_entries','🏅',pet);
- return r17Modal(r17T(pet.name+' 的里程碑',pet.name+'’s milestones'),r17Note('把「第一次」記下來。會存成一篇日記，所以回憶頁、搜尋和備份都找得到。','Keep the “firsts”. Each one is saved as a diary entry, so it shows in memories, search and backups.')+
+ return r17Modal(r17T(pet.name+' 的里程碑',pet.name+'’s milestones'),r17Note('把「第一次」記下來。會存成一篇日記，所以回憶頁、搜尋和備份都找得到。','Keep the “firsts”. Each one is saved as a journal entry, so it shows in memories, search and backups.')+
   '<form data-form="r17Mile"><p class="field">'+esc(r17T('哪一個里程碑','Which milestone'))+'</p>'+r17Chips('what',[r17T('第一次洗澡','First bath'),r17T('第一次散步','First walk'),r17T('第一次看醫生','First vet visit'),r17T('學會坐下','Learned to sit'),r17T('第一次出遠門','First trip'),r17T('第一個生日','First birthday')],'',30)+
   r17DateField(r17T('哪一天','Which day'))+r17NoteField()+'<button type="submit" class="button wide">'+esc(r17T('記下里程碑','Save milestone'))+'</button></form>'+
   '<h4 class="r17-h">'+esc(r17T('已經記下的里程碑（'+rows.length+'）','Saved milestones ('+rows.length+')'))+'</h4>'+(rows.length?'<div class="r17-list" data-r17-history>'+rows.map(r=>{const p=r17Parts(r.note);return '<div class="entry"><div class="entry-emoji">🏅</div><div class="entry-text"><strong>'+esc(p[1]||r.note)+'</strong><small>'+esc(r.occurred_on+(p[2]?' · '+p.slice(2).join(' '):''))+'</small></div><button type="button" class="mini-button" data-action="editDiary" data-id="'+esc(r.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>'}).join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有里程碑。','No milestones yet.'))+'</p>')+r17Back())}
@@ -234,7 +234,7 @@ function r17RecapData(pet,kind){
  return {from,to,diary:diary.length,moods:R17_MOODS.map(([k,e])=>[e,diary.filter(r=>r.mood===k).length]).filter(x=>x[1]),walks:walks.length,minutes:Math.round(walks.reduce((n,r)=>n+Number(r.duration_seconds||0),0)/60),
   health:health.length,visits:health.filter(r=>r.kind==='visit').length,vaccines:health.filter(r=>r.kind==='vaccine').length,weightFrom:weights[0]?Number(weights[0].weight_kg):null,weightTo:weights.length>1?Number(weights.at(-1).weight_kg):null,deposit:sum('deposit'),expense:sum('expense'),cur:petCurrency(pet)}}
 function r17RecapText(pet,d){
- const lines=[r17T(pet.name+' 的回顧（'+r17Md(d.from)+'～'+r17Md(d.to)+'）',pet.name+' recap ('+r17Md(d.from)+' to '+r17Md(d.to)+')'),r17T('日記 '+d.diary+' 篇','Diary entries: '+d.diary)+(d.moods.length?'　'+d.moods.map(m=>m[0]+'×'+m[1]).join(' '):''),
+ const lines=[r17T(pet.name+' 的回顧（'+r17Md(d.from)+'～'+r17Md(d.to)+'）',pet.name+' recap ('+r17Md(d.from)+' to '+r17Md(d.to)+')'),r17T('日記 '+d.diary+' 篇','Journal entries: '+d.diary)+(d.moods.length?'　'+d.moods.map(m=>m[0]+'×'+m[1]).join(' '):''),
   r17T('活動 '+d.walks+' 次，共 '+d.minutes+' 分鐘','Activities: '+d.walks+', '+d.minutes+' min in total'),r17T('健康紀錄 '+d.health+' 筆（看診 '+d.visits+'、疫苗 '+d.vaccines+'）','Health records: '+d.health+' (visits '+d.visits+', vaccines '+d.vaccines+')')];
  if(d.weightFrom!==null)lines.push(d.weightTo!==null?r17T('體重 '+d.weightFrom.toFixed(2)+' → '+d.weightTo.toFixed(2)+' kg','Weight '+d.weightFrom.toFixed(2)+' → '+d.weightTo.toFixed(2)+' kg'):r17T('體重 '+d.weightFrom.toFixed(2)+' kg','Weight '+d.weightFrom.toFixed(2)+' kg'));
  lines.push(r17T('基金存入 +'+formatMoney(d.deposit,d.cur)+'，支出 −'+formatMoney(d.expense,d.cur),'Fund deposits +'+formatMoney(d.deposit,d.cur)+', spending −'+formatMoney(d.expense,d.cur)));return lines.join('\n')}
@@ -243,10 +243,10 @@ function r17RecapSheet(kind){
  const stat=(e,label,value,cls='')=>'<div class="r17-stat"><span aria-hidden="true">'+e+'</span><small>'+esc(label)+'</small><strong class="'+cls+'">'+esc(value)+'</strong></div>';
  return r17Modal(r17T('期間回顧','Recap'),'<div class="r17-seg" role="group" aria-label="'+esc(r17T('期間','Period'))+'">'+tabs.map(([id,label])=>'<button type="button" data-action="r17Recap" data-id="'+id+'" class="'+(id===k?'on':'')+'" aria-pressed="'+(id===k)+'">'+esc(label)+'</button>').join('')+'</div>'+
   '<p class="caption" data-r17-recap-range>'+esc(pet.name+r17Dot()+r17Md(d.from)+r17T(' ～ ',' to ')+r17Md(d.to))+'</p><div class="r17-stats" data-r17-recap>'+
-  stat('📔',r17T('日記','Diary'),r17T(d.diary+' 篇',String(d.diary)))+stat('🐾',r17T('活動','Activity'),r17T(d.walks+' 次・'+d.minutes+' 分鐘',d.walks+' · '+d.minutes+' min'))+
+  stat('📔',r17T('日記','Journal'),r17T(d.diary+' 篇',String(d.diary)))+stat('🐾',r17T('活動','Activity'),r17T(d.walks+' 次・'+d.minutes+' 分鐘',d.walks+' · '+d.minutes+' min'))+
   stat('🩺',r17T('健康紀錄','Health records'),r17T(d.health+' 筆',String(d.health)))+stat('⚖️',r17T('體重','Weight'),d.weightFrom===null?r17T('沒有紀錄','No records'):d.weightTo===null?d.weightFrom.toFixed(2)+' kg':d.weightFrom.toFixed(2)+' → '+d.weightTo.toFixed(2)+' kg')+
   stat('💰',r17T('基金存入','Fund deposits'),(d.deposit?'+':'')+formatMoney(d.deposit,d.cur),d.deposit?'r17-pos':'')+stat('🧾',r17T('基金支出','Fund spending'),(d.expense?'−':'')+formatMoney(d.expense,d.cur),d.expense?'r17-neg':'')+'</div>'+
-  (d.moods.length?'<p class="caption" data-r17-recap-moods>'+esc(r17T('日記心情：','Diary moods: ')+d.moods.map(m=>m[0]+' ×'+m[1]).join('　'))+'</p>':'')+
+  (d.moods.length?'<p class="caption" data-r17-recap-moods>'+esc(r17T('日記心情：','Journal moods: ')+d.moods.map(m=>m[0]+' ×'+m[1]).join('　'))+'</p>':'')+
   '<button type="button" class="button wide" data-action="r17RecapCopy">'+esc(r17T('複製這段回顧文字','Copy this recap as text'))+'</button>'+r17Back())}
 async function r17RecapCopy(){const pet=r17NeedPet(),text=r17RecapText(pet,r17RecapData(pet,r17Live.recap));try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼到訊息或備忘錄','Copied; paste it into a message or note'),'success')}catch{throw Error(r17T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'))}}
 
@@ -257,13 +257,13 @@ function r17MoodSheet(month){
  for(const r of meta.state.diary_entries.filter(r=>r.pet_id===pet.id&&String(r.occurred_on).startsWith(m)).sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||''))))byDay.set(r.occurred_on,[...(byDay.get(r.occurred_on)||[]),r]);
  const emoji=k=>(R17_MOODS.find(x=>x[0]===k)||R17_MOODS[4])[1],week=isEnglishUI()?['S','M','T','W','T','F','S']:['日','一','二','三','四','五','六'],cells=[];
  for(let i=0;i<lead;i++)cells.push('<span class="r17-cal-pad"></span>');
- for(let d=1;d<=days;d++){const date=m+'-'+String(d).padStart(2,'0'),list=byDay.get(date);cells.push(list?'<button type="button" class="r17-cal-day has" data-action="r17CalDay" data-id="'+date+'" aria-label="'+esc(date+' '+r17T(list.length+' 篇日記',list.length+' diary entries'))+'"><span>'+d+'</span><b aria-hidden="true">'+emoji(list.at(-1).mood)+'</b></button>':'<span class="r17-cal-day"><span>'+d+'</span></span>')}
+ for(let d=1;d<=days;d++){const date=m+'-'+String(d).padStart(2,'0'),list=byDay.get(date);cells.push(list?'<button type="button" class="r17-cal-day has" data-action="r17CalDay" data-id="'+date+'" aria-label="'+esc(date+' '+r17T(list.length+' 篇日記',list.length+' journal entries'))+'"><span>'+d+'</span><b aria-hidden="true">'+emoji(list.at(-1).mood)+'</b></button>':'<span class="r17-cal-day"><span>'+d+'</span></span>')}
  const counts=R17_MOODS.map(([k,e,zh,en])=>[e,r17T(zh,en),[...byDay.values()].flat().filter(r=>r.mood===k).length]);
  if(r17Live.day.slice(0,7)!==m)r17Live.day='';const picked=byDay.get(r17Live.day)||[];
  return r17Modal(r17T('心情月曆','Mood calendar'),'<div class="r17-cal-nav"><button type="button" class="button outline" data-action="r17Moods" data-id="'+r17ShiftMonths(m+'-01',-1).slice(0,7)+'"'+(m<='1990-01'?' disabled':'')+'>← '+esc(r17T('上個月','Previous'))+'</button><strong data-r17-cal-month>'+esc(pet.name+r17Dot()+m)+'</strong><button type="button" class="button outline" data-action="r17Moods" data-id="'+r17ShiftMonths(m+'-01',1).slice(0,7)+'"'+(m>=now?' disabled':'')+'>'+esc(r17T('下個月','Next'))+' →</button></div>'+
   '<div class="r17-cal" data-r17-cal>'+week.map(w=>'<span class="r17-cal-head">'+w+'</span>').join('')+cells.join('')+'</div>'+
   '<p class="caption" data-r17-mood-counts>'+esc(counts.map(c=>c[0]+' '+c[1]+' '+c[2]).join('　'))+'</p>'+
-  (picked.length?'<h4 class="r17-h">'+esc(r17Live.day)+'</h4><div class="r17-list" data-r17-day>'+picked.map(r=>'<div class="entry"><div class="entry-emoji">'+emoji(r.mood)+'</div><div class="entry-text"><strong>'+esc([...String(r.note)].slice(0,120).join(''))+'</strong></div><button type="button" class="mini-button" data-action="editDiary" data-id="'+esc(r.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>').join('')+'</div>':'<p class="smallprint">'+esc(r17T('有表情的日子可以點開看當天的日記。表情是那天最後一篇日記選的心情。','Tap a day with a face to read that day’s diary. The face is the mood of that day’s latest entry.'))+'</p>')+r17Back())}
+  (picked.length?'<h4 class="r17-h">'+esc(r17Live.day)+'</h4><div class="r17-list" data-r17-day>'+picked.map(r=>'<div class="entry"><div class="entry-emoji">'+emoji(r.mood)+'</div><div class="entry-text"><strong>'+esc([...String(r.note)].slice(0,120).join(''))+'</strong></div><button type="button" class="mini-button" data-action="editDiary" data-id="'+esc(r.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>').join('')+'</div>':'<p class="smallprint">'+esc(r17T('有表情的日子可以點開看當天的日記。表情是那天最後一篇日記選的心情。','Tap a day with a face to read that day’s journal. The face is the mood of that day’s latest entry.'))+'</p>')+r17Back())}
 function r17CalDay(date){if(validDate(String(date||'')))r17Live.day=date;return r17MoodSheet(r17Live.cal)}
 
 /* 9. Vet and care contacts (this device, shared by every pet of this account). */
@@ -523,12 +523,12 @@ function r20Counts(pet,from,to){const inR=d=>d>=from&&d<=to,walks=meta.state.wal
 r17RecapSheet=r20Wrap(r17RecapSheet,()=>{
  const pet=currentPet(),stats=r20Sheet()?.querySelector('[data-r17-recap]');if(!pet||!stats)return;const [f,t]=r17Range(r17Live.recap),[pf,pt]=r20PrevRange(r17Live.recap),now=r20Counts(pet,f,t),was=r20Counts(pet,pf,pt);
  (stats.parentElement.querySelector('[data-r17-recap-moods]')||stats).after(r20Html('<p class="caption" data-r20-recap-delta>'+esc(r17T('和前一段（'+r17Md(pf)+' ～ '+r17Md(pt)+'）比：日記 '+r20Delta(now.diary-was.diary)+'、活動 '+r20Delta(now.walks-was.walks,' 次')+'、活動時間 '+r20Delta(now.minutes-was.minutes,' 分鐘')+'、健康紀錄 '+r20Delta(now.health-was.health),
-  'Compared with the period before ('+r17Md(pf)+' to '+r17Md(pt)+'): diary '+r20Delta(now.diary-was.diary)+', activities '+r20Delta(now.walks-was.walks)+', activity time '+r20Delta(now.minutes-was.minutes,' min')+', health records '+r20Delta(now.health-was.health)))+'</p>'))});
+  'Compared with the period before ('+r17Md(pf)+' to '+r17Md(pt)+'): journal '+r20Delta(now.diary-was.diary)+', activities '+r20Delta(now.walks-was.walks)+', activity time '+r20Delta(now.minutes-was.minutes,' min')+', health records '+r20Delta(now.health-was.health)))+'</p>'))});
 
 /* F15 the mood calendar counts the days with an entry and offers a way back to this month. */
 r17MoodSheet=r20Wrap(r17MoodSheet,()=>{
  const pet=currentPet(),host=r20Sheet(),cal=host?.querySelector('[data-r17-cal]');if(!pet||!cal)return;const m=r17Live.cal,now=localDate().slice(0,7),days=new Set(meta.state.diary_entries.filter(r=>r.pet_id===pet.id&&String(r.occurred_on).startsWith(m)).map(r=>String(r.occurred_on))).size;
- cal.after(r20Html('<p class="caption" data-r20-mood-days>'+esc(r17T('這個月有 '+days+' 天寫了日記','Diary entries on '+days+(days===1?' day':' days')+' this month'))+'</p>'));
+ cal.after(r20Html('<p class="caption" data-r20-mood-days>'+esc(r17T('這個月有 '+days+' 天寫了日記','Journal entries on '+days+(days===1?' day':' days')+' this month'))+'</p>'));
  if(m!==now)host.querySelector('.r17-cal-nav')?.after(r20Html('<button type="button" class="button outline wide" data-action="r17Moods" data-id="'+now+'" data-r20-mood-now>'+esc(r17T('回到本月','Back to this month'))+'</button>'))});
 
 Object.assign(R17_ACTIONS,{r20EpCopy:()=>r20EpCopy(),r20TargetFill:()=>r20TargetFill(),r20TripOnly:()=>r20TripOnly()});

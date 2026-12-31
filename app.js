@@ -251,7 +251,7 @@ const TABLES = [...CORE_TABLES,'health_observations','care_routines','memorial_r
    memorial record instead of a health, fund, activity, diary or medication record. Local and cloud; the cloud needs the
    prepared memorial_records table (supabase/patches/r45-memorial-records-PREPARED-ONLY.sql) and fails closed without it. */
 const MEMORIAL_SOURCES={diary_entries:'occurred_on',health_records:'occurred_on',medications:null,medication_logs:'dose_on',fund_transactions:'occurred_on',walk_sessions:'started_at',health_observations:'occurred_on'};
-const MEMORIAL_LABELS={diary_entries:['日記','Diary'],health_records:['健康紀錄','Health record'],medications:['用藥','Medication'],medication_logs:['用藥紀錄','Dose'],fund_transactions:['基金','Fund'],walk_sessions:['活動','Activity'],health_observations:['日常觀察','Observation']};
+const MEMORIAL_LABELS={diary_entries:['日記','Journal'],health_records:['健康紀錄','Health record'],medications:['用藥','Medication'],medication_logs:['用藥紀錄','Dose'],fund_transactions:['基金','Fund'],walk_sessions:['活動','Activity'],health_observations:['日常觀察','Observation']};
 const fresh = () => Object.fromEntries(TABLES.map(t=>[t,[]]));
 const uuid = () => crypto.randomUUID?.() || `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const localDate = (d = new Date()) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -4735,7 +4735,7 @@ async function readRoutineCloud(client,required=false){
  return {available:true,rows:rows.map(r=>({...r,reminder_time:String(r.reminder_time).slice(0,5)}))};
 }
 // ---- PD-13 家人共享（v28）：主照顧者逐項開放權限、移除家人、移交主照顧者 ----
-const SHARE_AREAS=[['can_diary','diary','寫日記（含照片）','Diary & photos'],['can_observe','observe','健康觀察','Health observations'],['can_dose','dose','吃藥打勾','Medicine ticks'],['can_health','health','體重與健康紀錄','Weight & health records'],['can_activity','activity','散步與活動','Walks & activity']];
+const SHARE_AREAS=[['can_diary','diary','寫日記（含照片）','Journal & photos'],['can_observe','observe','健康觀察','Health observations'],['can_dose','dose','吃藥打勾','Medicine ticks'],['can_health','health','體重與健康紀錄','Weight & health records'],['can_activity','activity','散步與活動','Walks & activity']];
 const SHARE_TABLE_AREA={diary_entries:'diary',media_assets:'diary',health_observations:'observe',medication_logs:'dose',health_records:'health',walk_sessions:'activity'};
 const SHARE_MAX=5,JOIN_KEY='pawdays-join',INVITE_DAYS=7;
 function shareAreaLabel(area){const a=SHARE_AREAS.find(x=>x[1]===area);return a?uiCopy(a[2],a[3]):area}
@@ -5228,7 +5228,7 @@ const CSV_SCHEMAS={
 const CSV_NAMES={diary_entries:'日記',health_records:'健康與就醫',fund_transactions:'基金流水帳',
  walk_sessions:'活動',health_observations:'日常觀察',care_routines:'例行照護',medications:'用藥',
  medication_logs:'用藥執行'};
-function csvName(table){return uiCopy(CSV_NAMES[table],{"diary_entries": "Diary", "health_records": "Health and vet visits", "fund_transactions": "Fund transactions", "walk_sessions": "Activities", "health_observations": "Daily observations", "care_routines": "Routine care", "medications": "Medications", "medication_logs": "Medication administration"}[table])}
+function csvName(table){return uiCopy(CSV_NAMES[table],{"diary_entries": "Journal", "health_records": "Health and vet visits", "fund_transactions": "Fund transactions", "walk_sessions": "Activities", "health_observations": "Daily observations", "care_routines": "Routine care", "medications": "Medications", "medication_logs": "Medication administration"}[table])}
 function csvExportScope(){return [meta.mode,meta.user?.id||null,currentPet()?.id||null]}
 function csvExportReady(){
  if(!currentPet())throw Error(uiCopy("請先選擇一隻毛孩","Select a pet first."));
@@ -5841,7 +5841,7 @@ async function decryptBackupFiles(files,password){
 }
 function backupPasswordField(kind){return '<label class="field" for="'+kind+'-password">'+esc(uiCopy('備份密碼（只有加密備份需要）','Backup password (encrypted backups only)'))+'</label><input class="input" id="'+kind+'-password" type="password" name="archive_password" autocomplete="off" maxlength="128">'}
 function backupEncryptSection(){
- return '<p class="smallprint" data-backup-unencrypted>'+esc(uiCopy('🔓 這份備份沒有加密：任何拿到檔案的人都能看到日記與照片。','🔓 This backup is not encrypted: anyone with the file can read the diary and photos.'))+'</p>'+
+ return '<p class="smallprint" data-backup-unencrypted>'+esc(uiCopy('🔓 這份備份沒有加密：任何拿到檔案的人都能看到日記與照片。','🔓 This backup is not encrypted: anyone with the file can read the journal and photos.'))+'</p>'+
   '<details class="backup-encrypt"><summary>'+esc(uiCopy('🔒 改存成加密備份（需要設定密碼）','🔒 Save an encrypted copy instead (needs a password)'))+'</summary>'+
   '<form data-form="encryptBackup"><p class="smallprint">'+esc(uiCopy('密碼不會存在 App、檔案或任何地方。忘記密碼就無法還原，PawDays 也救不回來。','The password is not stored in the app, the file or anywhere else. If you forget it, the backup cannot be restored, not even by PawDays.'))+'</p>'+
   '<label class="field" for="encrypt-password">'+esc(uiCopy('備份密碼（8 字元以上）','Backup password (8+ characters)'))+'</label><input class="input" id="encrypt-password" type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required>'+
@@ -7055,7 +7055,7 @@ if(['walkReset','discardWalkDraft','confirmWalkReset','confirmDiscardWalkDraft']
 if(action==='walkToggle'&&!meta.activeWalk&&isMemorialPet(currentPet()))throw Error('紀念模式中不開始新的計時；過去的活動可以用「補記活動」加入');
 if(action==='walkToggle'){if(!walkSessionOpen()&&meta.mode==='guest'&&currentPet()){const gw=petInRunningGroupWalk(currentPet().id);if(gw)throw Error('「'+currentPet().name+'」正在群組「'+gw.name+'」的共同活動計時中，請先在群組結束或取消')}if(!walkSessionOpen()&&readWalkDraft())throw Error(uiCopy('請先接續或取消未結束的活動，原計時已保留','Continue or cancel the unfinished activity first. The timer is kept.'));if(meta.walkSaveAttempt)throw Error('上一筆保存結果尚待確認，請先重試保存');if(meta.activeWalk){meta.walkSeconds=walkElapsed();meta.activeWalk=null}else meta.activeWalk=Date.now();checkpointWalk();render();return}
 if(action==='walkSave')return saveCurrentWalk();
-if(action==='viewPhoto'){const ownerId=meta.user?.id,petId=currentPet()?.id;if(meta.mode==='cloud'&&(Date.now()>=meta.photoLinksExpiresAt||!meta.photoUrls[id])){await refreshGalleryPhotos();if(meta.mode!=='cloud'||meta.user?.id!==ownerId||currentPet()?.id!==petId||meta.tab!=='gallery')return;if(Date.now()>=meta.photoLinksExpiresAt)return toast('照片連結更新失敗，請稍後重試')}const media=meta.state.media_assets.find(x=>x.id===id),url=meta.photoUrls[id];if(!media||!url)return toast('照片尚未載入，請重新開啟相簿');return modal('照片回憶',`<img style="width:100%;max-height:60dvh;object-fit:contain;border-radius:13px" alt="毛孩照片" src="${esc(url)}"><p class="smallprint">${esc(new Date(media.created_at).toLocaleString('zh-TW'))} · ${esc(uiCopy('私人照片','Private photo'))}${media.diary_id?' · '+esc(uiCopy('附在日記中','In a diary entry')):''}${observationForPhoto(media)?' · 附在健康觀察：'+esc(observationPhotoCaption(observationForPhoto(media))):''}</p><a class="button wide" style="text-decoration:none;display:block;text-align:center" href="${esc(url)}" download="pawdays-photo">${esc(uiCopy('查看／儲存照片','View / save photo'))}</a>${meta.mode==='guest'?(meta.state.pets.some(x=>x.avatar_media_id===media.id)?'<p class="smallprint">這張是大頭照；要刪除請先更換大頭照或改回貓狗圖示。</p>':`<button type="button" class="button danger wide" data-action="photoDelete" data-id="${esc(media.id)}">${esc(uiCopy('刪除這張照片…','Delete this photo…'))}</button><p class="smallprint">刪除後無法復原，建議先做完整備份。附在日記的文字會保留。</p>`):cloudPhotoDeleteBlock(media)?'<p class="smallprint">'+esc(cloudPhotoDeleteBlock(media))+'</p>':'<button type="button" class="button danger wide" data-action="photoDelete" data-id="'+esc(media.id)+'">'+esc(uiCopy('刪除這張照片…','Delete this photo…'))+'</button><p class="smallprint">'+esc(uiCopy('會從相簿和雲端一起刪除，無法復原，建議先做完整備份。附在日記的文字會保留。','Removes it from the album and the cloud. This can’t be undone, so back up first. Diary text is kept.'))+'</p>'}`)}
+if(action==='viewPhoto'){const ownerId=meta.user?.id,petId=currentPet()?.id;if(meta.mode==='cloud'&&(Date.now()>=meta.photoLinksExpiresAt||!meta.photoUrls[id])){await refreshGalleryPhotos();if(meta.mode!=='cloud'||meta.user?.id!==ownerId||currentPet()?.id!==petId||meta.tab!=='gallery')return;if(Date.now()>=meta.photoLinksExpiresAt)return toast('照片連結更新失敗，請稍後重試')}const media=meta.state.media_assets.find(x=>x.id===id),url=meta.photoUrls[id];if(!media||!url)return toast('照片尚未載入，請重新開啟相簿');return modal('照片回憶',`<img style="width:100%;max-height:60dvh;object-fit:contain;border-radius:13px" alt="毛孩照片" src="${esc(url)}"><p class="smallprint">${esc(new Date(media.created_at).toLocaleString('zh-TW'))} · ${esc(uiCopy('私人照片','Private photo'))}${media.diary_id?' · '+esc(uiCopy('附在日記中','In a journal entry')):''}${observationForPhoto(media)?' · 附在健康觀察：'+esc(observationPhotoCaption(observationForPhoto(media))):''}</p><a class="button wide" style="text-decoration:none;display:block;text-align:center" href="${esc(url)}" download="pawdays-photo">${esc(uiCopy('查看／儲存照片','View / save photo'))}</a>${meta.mode==='guest'?(meta.state.pets.some(x=>x.avatar_media_id===media.id)?'<p class="smallprint">這張是大頭照；要刪除請先更換大頭照或改回貓狗圖示。</p>':`<button type="button" class="button danger wide" data-action="photoDelete" data-id="${esc(media.id)}">${esc(uiCopy('刪除這張照片…','Delete this photo…'))}</button><p class="smallprint">刪除後無法復原，建議先做完整備份。附在日記的文字會保留。</p>`):cloudPhotoDeleteBlock(media)?'<p class="smallprint">'+esc(cloudPhotoDeleteBlock(media))+'</p>':'<button type="button" class="button danger wide" data-action="photoDelete" data-id="'+esc(media.id)+'">'+esc(uiCopy('刪除這張照片…','Delete this photo…'))+'</button><p class="smallprint">'+esc(uiCopy('會從相簿和雲端一起刪除，無法復原，建議先做完整備份。附在日記的文字會保留。','Removes it from the album and the cloud. This can’t be undone, so back up first. Journal text is kept.'))+'</p>'}`)}
 if(action==='sharePreparedBackup'){
  const backup=meta.preparedBackup;
  if(!backup?.shareable||!backup.file)throw Error('尚未準備好手機備份，請重新執行');
@@ -7473,7 +7473,7 @@ function insightActivityHours(){
 /* 13. Record overview for the current pet (home tab). */
 function insightOverview(){
  const p=currentPet();if(!p)throw Error(uiCopy('請先建立毛孩檔案','Create a pet profile first'));
- const tables=[['health_records','🩺','健康紀錄','Health records'],['medications','💊','用藥','Medications'],['diary_entries','📔','日記','Diary entries'],['fund_transactions','💰','基金收支','Fund entries'],['walk_sessions','🌳','活動','Activities']];
+ const tables=[['health_records','🩺','健康紀錄','Health records'],['medications','💊','用藥','Medications'],['diary_entries','📔','日記','Journal entries'],['fund_transactions','💰','基金收支','Fund entries'],['walk_sessions','🌳','活動','Activities']];
  const counts=tables.map(([t,e,zh,en])=>[e,uiCopy(zh,en),Array.isArray(meta.state[t])?meta.state[t].filter(r=>r.pet_id===p.id).length:0]);
  const dates=[...owned('health_records').map(r=>r.occurred_on),...(meta.state.diary_entries||[]).filter(r=>r.pet_id===p.id).map(r=>r.occurred_on),...owned('fund_transactions').map(r=>r.occurred_on),...insightSessions().map(x=>x.day)].map(String).filter(validDate).sort();
  const together=p.joined_on&&validDate(p.joined_on)?dayNumber(isMemorialPet(p)?p.profile_details.stopped_on:localDate())-dayNumber(p.joined_on)+1:0;
@@ -7614,15 +7614,15 @@ function goalCelebrate(p,e){
   '<p>'+esc(uiCopy('目標 '+formatMoney(e.goal_minor)+' 已達成','Goal of '+formatMoney(e.goal_minor)+' reached'))+'</p><p class="caption" data-goal-time>'+esc(uiCopy('達成時間：','Reached: ')+b11Stamp(e.achieved_at))+'</p>'+
   '<p>'+esc(uiCopy('要設定新的儲蓄目標嗎？','Set a new savings goal?'))+'</p>'+
   '<button type="button" class="button wide" data-action="fundGoal" data-id="pet">'+esc(uiCopy('設定新的儲蓄目標','Set a new goal'))+'</button>'+
-  '<button type="button" class="button outline wide" data-action="goalDiary" data-id="'+esc(e.achieved_at)+'">'+esc(uiCopy('📔 寫進日記留念','📔 Save to diary'))+'</button>'+
+  '<button type="button" class="button outline wide" data-action="goalDiary" data-id="'+esc(e.achieved_at)+'">'+esc(uiCopy('📔 寫進日記留念','📔 Save to journal'))+'</button>'+
   '<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('先不用','Not now'))+'</button>'+
-  '<p class="smallprint">'+esc(uiCopy('達成紀錄保存在這台裝置；寫進日記才會跟著帳號同步與備份。','The record is kept on this device; saving to the diary syncs and backs it up with your account.'))+'</p></div>');
+  '<p class="smallprint">'+esc(uiCopy('達成紀錄保存在這台裝置；寫進日記才會跟著帳號同步與備份。','The record is kept on this device; saving to the journal syncs and backs it up with your account.'))+'</p></div>');
 }
 async function goalDiary(at){
  const p=currentPet(),e=goalHistory(p).find(x=>x.achieved_at===at);if(!p||!e)throw Error(uiCopy('找不到這次達成紀錄','Achievement not found'));
  const note=uiCopy('🎉 基金達成儲蓄目標 '+formatMoney(e.goal_minor)+'（'+b11Stamp(e.achieved_at)+'，當時餘額 '+formatMoney(e.balance_minor)+'）','🎉 Fund goal of '+formatMoney(e.goal_minor)+' reached ('+b11Stamp(e.achieved_at)+', balance '+formatMoney(e.balance_minor)+')');
  const row={pet_id:p.id,occurred_on:localDate(new Date(e.achieved_at)),mood:'happy',note};if(meta.user?.id)row.owner_id=meta.user.id;
- const saved=await write('diary_entries',row);if(!saved)return;await afterWrite(uiCopy('已寫進日記','Saved to diary'));
+ const saved=await write('diary_entries',row);if(!saved)return;await afterWrite(uiCopy('已寫進日記','Saved to journal'));
 }
 function goalHistoryLine(){
  const list=goalHistory();if(!list.length)return '';
@@ -9103,7 +9103,7 @@ b13Paint=function(root){supBasePaint(root);try{supPaint();supHomePaint()}catch(e
  document.head.append(s)})();
 /* ======================= Claude batch 23 (2026-11-09): display preferences (owner picks P11/P12) =======================
    Device-only, per account scope (like appearance): start tab, week starts Monday, age down to days, 男孩／女孩 wording. */
-const DP_TABS=[['home','首頁','Home'],['diary','日記','Diary'],['health','健康','Health'],['walk','活動','Activity'],['fund','基金','Fund']];
+const DP_TABS=[['home','首頁','Home'],['diary','日記','Journal'],['health','健康','Health'],['walk','活動','Activity'],['fund','基金','Fund']];
 function dpKey(){return 'pawdays-display:'+appearanceScope()}
 function dpRead(){try{const v=JSON.parse(localStorage.getItem(dpKey())||'null')||{};return {start:DP_TABS.some(([k])=>k===v.start)?v.start:'home',week:v.week==='mon'?'mon':'sun',ageDays:v.ageDays===true,sexWords:v.sexWords==='bg'?'bg':'mf',unit:v.unit==='lb'?'lb':'kg',density:v.density==='compact'?'compact':'normal',lines:['1','2'].includes(v.lines)?v.lines:'all',cards:v.cards==='1'?'1':'2'}}catch{return {start:'home',week:'sun',ageDays:false,sexWords:'mf',unit:'kg',density:'normal',lines:'all',cards:'2'}}}
 function displayPrefsSheet(){const d=dpRead(),r=(n,v,l,on)=>'<label><input type="radio" name="'+n+'" value="'+v+'"'+(on?' checked':'')+'>'+esc(l)+'</label>';
@@ -10023,7 +10023,7 @@ const PawDaysRecordReview = (() => {
     ['medication', 'medication_logs', '實際用藥紀錄', 'Medication logs'],
     ['activity', 'walk_sessions', '活動', 'Activities'],
     ['fund', 'fund_transactions', '基金收支', 'Fund transactions'],
-    ['diary', 'diary_entries', '日記', 'Diary']
+    ['diary', 'diary_entries', '日記', 'Journal']
   ];
   const KINDS = [['appetite','食慾','Appetite'],['water','喝水','Water'],['stool','便便','Stool'],['urine','尿尿','Urine'],['vomit','嘔吐','Vomiting'],['energy','精神','Energy']];
   const KNOWN_STATUS={appetite:['finished','left','refused'],water:['usual','less','more','none'],stool:['formed','soft','liquid','hard','none'],urine:['usual','less','more','none'],vomit:['happened','none'],energy:['usual','lively','tired']};
@@ -13229,7 +13229,7 @@ const PawDaysWorkbench=(()=>{
   seen('documents',data.documents.length);
   const fileNames=new Map();for(const d of data.documents){const key=clean(d.file_name).toLocaleLowerCase();if(key)fileNames.set(key,(fileNames.get(key)||0)+1)}
   data.documents.forEach((r,i)=>{const title=r.title||cv('文件 ','Document ')+(i+1);if(!clean(r.title)||!clean(r.file_name)||!validDate(r.doc_date))add('documents','info',title,r.doc_date,'標題、檔名或文件日期未填完整；原檔案未讀取或更動。','A title, filename or document date is incomplete. Original file bytes were not read or changed.',r.note);if(fileNames.get(clean(r.file_name).toLocaleLowerCase())>1)add('documents','review',title,r.doc_date,'有相同檔名候選，並非已確認相同內容；請自行核對。','A matching filename exists. This does not confirm identical file contents. Review manually.',r.note)});
-  const historical=[['diary_entries','日記','Diary'],['health_records','健康紀錄','Health record'],['fund_transactions','基金紀錄','Fund record'],['health_observations','觀察紀錄','Observation']];
+  const historical=[['diary_entries','日記','Journal'],['health_records','健康紀錄','Health record'],['fund_transactions','基金紀錄','Fund record'],['health_observations','觀察紀錄','Observation']];
   seen('similar',historical.slice(0,3).reduce((n,[t])=>n+data[t].length,0));
   for(const [table,z,e] of historical.slice(0,3)){const groups=new Map();data[table].forEach((r,i)=>{const key=JSON.stringify([r.occurred_on,r.kind??r.mood??'',r.note??'',r.weight_kg??null,r.amount_minor??null]);const entries=groups.get(key)||[];entries.push([r,i]);groups.set(key,entries)});for(const list of groups.values())if(list.length>1)for(const [r,i] of list)add('similar','review',cv(z,e)+' '+(i+1),r.occurred_on,'日期、類別、備註與數值相同的候選；可能是合法的重複紀錄，未刪除或合併。','A candidate has matching date, kind, note and values. Repeated records may be intentional. Nothing was deleted or merged.',r.note)}
   seen('dates',historical.reduce((n,[t])=>n+data[t].length,0));
@@ -15511,7 +15511,7 @@ async function r17HeatSave(v){
 /* 4. Milestones ("firsts") kept as diary entries so they appear in memories and backups. */
 function r17MilesSheet(){
  const pet=r17NeedPet(),rows=r17Rows('diary_entries','🏅',pet);
- return r17Modal(r17T(pet.name+' 的里程碑',pet.name+'’s milestones'),r17Note('把「第一次」記下來。會存成一篇日記，所以回憶頁、搜尋和備份都找得到。','Keep the “firsts”. Each one is saved as a diary entry, so it shows in memories, search and backups.')+
+ return r17Modal(r17T(pet.name+' 的里程碑',pet.name+'’s milestones'),r17Note('把「第一次」記下來。會存成一篇日記，所以回憶頁、搜尋和備份都找得到。','Keep the “firsts”. Each one is saved as a journal entry, so it shows in memories, search and backups.')+
   '<form data-form="r17Mile"><p class="field">'+esc(r17T('哪一個里程碑','Which milestone'))+'</p>'+r17Chips('what',[r17T('第一次洗澡','First bath'),r17T('第一次散步','First walk'),r17T('第一次看醫生','First vet visit'),r17T('學會坐下','Learned to sit'),r17T('第一次出遠門','First trip'),r17T('第一個生日','First birthday')],'',30)+
   r17DateField(r17T('哪一天','Which day'))+r17NoteField()+'<button type="submit" class="button wide">'+esc(r17T('記下里程碑','Save milestone'))+'</button></form>'+
   '<h4 class="r17-h">'+esc(r17T('已經記下的里程碑（'+rows.length+'）','Saved milestones ('+rows.length+')'))+'</h4>'+(rows.length?'<div class="r17-list" data-r17-history>'+rows.map(r=>{const p=r17Parts(r.note);return '<div class="entry"><div class="entry-emoji">🏅</div><div class="entry-text"><strong>'+esc(p[1]||r.note)+'</strong><small>'+esc(r.occurred_on+(p[2]?' · '+p.slice(2).join(' '):''))+'</small></div><button type="button" class="mini-button" data-action="editDiary" data-id="'+esc(r.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>'}).join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有里程碑。','No milestones yet.'))+'</p>')+r17Back())}
@@ -15574,7 +15574,7 @@ function r17RecapData(pet,kind){
  return {from,to,diary:diary.length,moods:R17_MOODS.map(([k,e])=>[e,diary.filter(r=>r.mood===k).length]).filter(x=>x[1]),walks:walks.length,minutes:Math.round(walks.reduce((n,r)=>n+Number(r.duration_seconds||0),0)/60),
   health:health.length,visits:health.filter(r=>r.kind==='visit').length,vaccines:health.filter(r=>r.kind==='vaccine').length,weightFrom:weights[0]?Number(weights[0].weight_kg):null,weightTo:weights.length>1?Number(weights.at(-1).weight_kg):null,deposit:sum('deposit'),expense:sum('expense'),cur:petCurrency(pet)}}
 function r17RecapText(pet,d){
- const lines=[r17T(pet.name+' 的回顧（'+r17Md(d.from)+'～'+r17Md(d.to)+'）',pet.name+' recap ('+r17Md(d.from)+' to '+r17Md(d.to)+')'),r17T('日記 '+d.diary+' 篇','Diary entries: '+d.diary)+(d.moods.length?'　'+d.moods.map(m=>m[0]+'×'+m[1]).join(' '):''),
+ const lines=[r17T(pet.name+' 的回顧（'+r17Md(d.from)+'～'+r17Md(d.to)+'）',pet.name+' recap ('+r17Md(d.from)+' to '+r17Md(d.to)+')'),r17T('日記 '+d.diary+' 篇','Journal entries: '+d.diary)+(d.moods.length?'　'+d.moods.map(m=>m[0]+'×'+m[1]).join(' '):''),
   r17T('活動 '+d.walks+' 次，共 '+d.minutes+' 分鐘','Activities: '+d.walks+', '+d.minutes+' min in total'),r17T('健康紀錄 '+d.health+' 筆（看診 '+d.visits+'、疫苗 '+d.vaccines+'）','Health records: '+d.health+' (visits '+d.visits+', vaccines '+d.vaccines+')')];
  if(d.weightFrom!==null)lines.push(d.weightTo!==null?r17T('體重 '+d.weightFrom.toFixed(2)+' → '+d.weightTo.toFixed(2)+' kg','Weight '+d.weightFrom.toFixed(2)+' → '+d.weightTo.toFixed(2)+' kg'):r17T('體重 '+d.weightFrom.toFixed(2)+' kg','Weight '+d.weightFrom.toFixed(2)+' kg'));
  lines.push(r17T('基金存入 +'+formatMoney(d.deposit,d.cur)+'，支出 −'+formatMoney(d.expense,d.cur),'Fund deposits +'+formatMoney(d.deposit,d.cur)+', spending −'+formatMoney(d.expense,d.cur)));return lines.join('\n')}
@@ -15583,10 +15583,10 @@ function r17RecapSheet(kind){
  const stat=(e,label,value,cls='')=>'<div class="r17-stat"><span aria-hidden="true">'+e+'</span><small>'+esc(label)+'</small><strong class="'+cls+'">'+esc(value)+'</strong></div>';
  return r17Modal(r17T('期間回顧','Recap'),'<div class="r17-seg" role="group" aria-label="'+esc(r17T('期間','Period'))+'">'+tabs.map(([id,label])=>'<button type="button" data-action="r17Recap" data-id="'+id+'" class="'+(id===k?'on':'')+'" aria-pressed="'+(id===k)+'">'+esc(label)+'</button>').join('')+'</div>'+
   '<p class="caption" data-r17-recap-range>'+esc(pet.name+r17Dot()+r17Md(d.from)+r17T(' ～ ',' to ')+r17Md(d.to))+'</p><div class="r17-stats" data-r17-recap>'+
-  stat('📔',r17T('日記','Diary'),r17T(d.diary+' 篇',String(d.diary)))+stat('🐾',r17T('活動','Activity'),r17T(d.walks+' 次・'+d.minutes+' 分鐘',d.walks+' · '+d.minutes+' min'))+
+  stat('📔',r17T('日記','Journal'),r17T(d.diary+' 篇',String(d.diary)))+stat('🐾',r17T('活動','Activity'),r17T(d.walks+' 次・'+d.minutes+' 分鐘',d.walks+' · '+d.minutes+' min'))+
   stat('🩺',r17T('健康紀錄','Health records'),r17T(d.health+' 筆',String(d.health)))+stat('⚖️',r17T('體重','Weight'),d.weightFrom===null?r17T('沒有紀錄','No records'):d.weightTo===null?d.weightFrom.toFixed(2)+' kg':d.weightFrom.toFixed(2)+' → '+d.weightTo.toFixed(2)+' kg')+
   stat('💰',r17T('基金存入','Fund deposits'),(d.deposit?'+':'')+formatMoney(d.deposit,d.cur),d.deposit?'r17-pos':'')+stat('🧾',r17T('基金支出','Fund spending'),(d.expense?'−':'')+formatMoney(d.expense,d.cur),d.expense?'r17-neg':'')+'</div>'+
-  (d.moods.length?'<p class="caption" data-r17-recap-moods>'+esc(r17T('日記心情：','Diary moods: ')+d.moods.map(m=>m[0]+' ×'+m[1]).join('　'))+'</p>':'')+
+  (d.moods.length?'<p class="caption" data-r17-recap-moods>'+esc(r17T('日記心情：','Journal moods: ')+d.moods.map(m=>m[0]+' ×'+m[1]).join('　'))+'</p>':'')+
   '<button type="button" class="button wide" data-action="r17RecapCopy">'+esc(r17T('複製這段回顧文字','Copy this recap as text'))+'</button>'+r17Back())}
 async function r17RecapCopy(){const pet=r17NeedPet(),text=r17RecapText(pet,r17RecapData(pet,r17Live.recap));try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼到訊息或備忘錄','Copied; paste it into a message or note'),'success')}catch{throw Error(r17T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'))}}
 
@@ -15597,13 +15597,13 @@ function r17MoodSheet(month){
  for(const r of meta.state.diary_entries.filter(r=>r.pet_id===pet.id&&String(r.occurred_on).startsWith(m)).sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||''))))byDay.set(r.occurred_on,[...(byDay.get(r.occurred_on)||[]),r]);
  const emoji=k=>(R17_MOODS.find(x=>x[0]===k)||R17_MOODS[4])[1],week=isEnglishUI()?['S','M','T','W','T','F','S']:['日','一','二','三','四','五','六'],cells=[];
  for(let i=0;i<lead;i++)cells.push('<span class="r17-cal-pad"></span>');
- for(let d=1;d<=days;d++){const date=m+'-'+String(d).padStart(2,'0'),list=byDay.get(date);cells.push(list?'<button type="button" class="r17-cal-day has" data-action="r17CalDay" data-id="'+date+'" aria-label="'+esc(date+' '+r17T(list.length+' 篇日記',list.length+' diary entries'))+'"><span>'+d+'</span><b aria-hidden="true">'+emoji(list.at(-1).mood)+'</b></button>':'<span class="r17-cal-day"><span>'+d+'</span></span>')}
+ for(let d=1;d<=days;d++){const date=m+'-'+String(d).padStart(2,'0'),list=byDay.get(date);cells.push(list?'<button type="button" class="r17-cal-day has" data-action="r17CalDay" data-id="'+date+'" aria-label="'+esc(date+' '+r17T(list.length+' 篇日記',list.length+' journal entries'))+'"><span>'+d+'</span><b aria-hidden="true">'+emoji(list.at(-1).mood)+'</b></button>':'<span class="r17-cal-day"><span>'+d+'</span></span>')}
  const counts=R17_MOODS.map(([k,e,zh,en])=>[e,r17T(zh,en),[...byDay.values()].flat().filter(r=>r.mood===k).length]);
  if(r17Live.day.slice(0,7)!==m)r17Live.day='';const picked=byDay.get(r17Live.day)||[];
  return r17Modal(r17T('心情月曆','Mood calendar'),'<div class="r17-cal-nav"><button type="button" class="button outline" data-action="r17Moods" data-id="'+r17ShiftMonths(m+'-01',-1).slice(0,7)+'"'+(m<='1990-01'?' disabled':'')+'>← '+esc(r17T('上個月','Previous'))+'</button><strong data-r17-cal-month>'+esc(pet.name+r17Dot()+m)+'</strong><button type="button" class="button outline" data-action="r17Moods" data-id="'+r17ShiftMonths(m+'-01',1).slice(0,7)+'"'+(m>=now?' disabled':'')+'>'+esc(r17T('下個月','Next'))+' →</button></div>'+
   '<div class="r17-cal" data-r17-cal>'+week.map(w=>'<span class="r17-cal-head">'+w+'</span>').join('')+cells.join('')+'</div>'+
   '<p class="caption" data-r17-mood-counts>'+esc(counts.map(c=>c[0]+' '+c[1]+' '+c[2]).join('　'))+'</p>'+
-  (picked.length?'<h4 class="r17-h">'+esc(r17Live.day)+'</h4><div class="r17-list" data-r17-day>'+picked.map(r=>'<div class="entry"><div class="entry-emoji">'+emoji(r.mood)+'</div><div class="entry-text"><strong>'+esc([...String(r.note)].slice(0,120).join(''))+'</strong></div><button type="button" class="mini-button" data-action="editDiary" data-id="'+esc(r.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>').join('')+'</div>':'<p class="smallprint">'+esc(r17T('有表情的日子可以點開看當天的日記。表情是那天最後一篇日記選的心情。','Tap a day with a face to read that day’s diary. The face is the mood of that day’s latest entry.'))+'</p>')+r17Back())}
+  (picked.length?'<h4 class="r17-h">'+esc(r17Live.day)+'</h4><div class="r17-list" data-r17-day>'+picked.map(r=>'<div class="entry"><div class="entry-emoji">'+emoji(r.mood)+'</div><div class="entry-text"><strong>'+esc([...String(r.note)].slice(0,120).join(''))+'</strong></div><button type="button" class="mini-button" data-action="editDiary" data-id="'+esc(r.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div>').join('')+'</div>':'<p class="smallprint">'+esc(r17T('有表情的日子可以點開看當天的日記。表情是那天最後一篇日記選的心情。','Tap a day with a face to read that day’s journal. The face is the mood of that day’s latest entry.'))+'</p>')+r17Back())}
 function r17CalDay(date){if(validDate(String(date||'')))r17Live.day=date;return r17MoodSheet(r17Live.cal)}
 
 /* 9. Vet and care contacts (this device, shared by every pet of this account). */
@@ -15863,12 +15863,12 @@ function r20Counts(pet,from,to){const inR=d=>d>=from&&d<=to,walks=meta.state.wal
 r17RecapSheet=r20Wrap(r17RecapSheet,()=>{
  const pet=currentPet(),stats=r20Sheet()?.querySelector('[data-r17-recap]');if(!pet||!stats)return;const [f,t]=r17Range(r17Live.recap),[pf,pt]=r20PrevRange(r17Live.recap),now=r20Counts(pet,f,t),was=r20Counts(pet,pf,pt);
  (stats.parentElement.querySelector('[data-r17-recap-moods]')||stats).after(r20Html('<p class="caption" data-r20-recap-delta>'+esc(r17T('和前一段（'+r17Md(pf)+' ～ '+r17Md(pt)+'）比：日記 '+r20Delta(now.diary-was.diary)+'、活動 '+r20Delta(now.walks-was.walks,' 次')+'、活動時間 '+r20Delta(now.minutes-was.minutes,' 分鐘')+'、健康紀錄 '+r20Delta(now.health-was.health),
-  'Compared with the period before ('+r17Md(pf)+' to '+r17Md(pt)+'): diary '+r20Delta(now.diary-was.diary)+', activities '+r20Delta(now.walks-was.walks)+', activity time '+r20Delta(now.minutes-was.minutes,' min')+', health records '+r20Delta(now.health-was.health)))+'</p>'))});
+  'Compared with the period before ('+r17Md(pf)+' to '+r17Md(pt)+'): journal '+r20Delta(now.diary-was.diary)+', activities '+r20Delta(now.walks-was.walks)+', activity time '+r20Delta(now.minutes-was.minutes,' min')+', health records '+r20Delta(now.health-was.health)))+'</p>'))});
 
 /* F15 the mood calendar counts the days with an entry and offers a way back to this month. */
 r17MoodSheet=r20Wrap(r17MoodSheet,()=>{
  const pet=currentPet(),host=r20Sheet(),cal=host?.querySelector('[data-r17-cal]');if(!pet||!cal)return;const m=r17Live.cal,now=localDate().slice(0,7),days=new Set(meta.state.diary_entries.filter(r=>r.pet_id===pet.id&&String(r.occurred_on).startsWith(m)).map(r=>String(r.occurred_on))).size;
- cal.after(r20Html('<p class="caption" data-r20-mood-days>'+esc(r17T('這個月有 '+days+' 天寫了日記','Diary entries on '+days+(days===1?' day':' days')+' this month'))+'</p>'));
+ cal.after(r20Html('<p class="caption" data-r20-mood-days>'+esc(r17T('這個月有 '+days+' 天寫了日記','Journal entries on '+days+(days===1?' day':' days')+' this month'))+'</p>'));
  if(m!==now)host.querySelector('.r17-cal-nav')?.after(r20Html('<button type="button" class="button outline wide" data-action="r17Moods" data-id="'+now+'" data-r20-mood-now>'+esc(r17T('回到本月','Back to this month'))+'</button>'))});
 
 Object.assign(R17_ACTIONS,{r20EpCopy:()=>r20EpCopy(),r20TargetFill:()=>r20TargetFill(),r20TripOnly:()=>r20TripOnly()});
@@ -17634,7 +17634,7 @@ function r28Facts(pet,c,health){const inR=d=>d>=c.from&&d<=c.to,diary=r28Diary(p
  const w=health?(meta.state.health_records||[]).filter(r=>r.pet_id===pet.id&&r.kind==='weight'&&Number(r.weight_kg)>0&&inR(r.occurred_on)).sort((a,b)=>a.occurred_on.localeCompare(b.occurred_on)):[];
  return {diary,miles,exps,walks:walks.length,mins,weight:w.length?[Number(w[0].weight_kg),Number(w.at(-1).weight_kg)]:null}}
 function r28Range(c){return c.from.replace(/-/g,'/').slice(0,7)+' – '+c.to.replace(/-/g,'/').slice(0,7)}
-function r28FactLine(f){return [f.diary.length?r28T(f.diary.length+' 篇日記',f.diary.length+' diary entries'):'',f.miles.length?r28T(f.miles.length+' 個里程碑',f.miles.length+' milestones'):'',f.exps.length?r28T(f.exps.length+' 個新體驗',f.exps.length+' new experiences'):'',f.walks?r28T(f.walks+' 次活動・'+f.mins+' 分鐘',f.walks+' activities · '+f.mins+' min'):'',f.weight?r28T('體重 '+f.weight[0]+' → '+f.weight[1]+' 公斤','weight '+f.weight[0]+' → '+f.weight[1]+' kg'):''].filter(Boolean).join('・')||r28T('這段期間還沒有紀錄','No records in this period yet')}
+function r28FactLine(f){return [f.diary.length?r28T(f.diary.length+' 篇日記',f.diary.length+' journal entries'):'',f.miles.length?r28T(f.miles.length+' 個里程碑',f.miles.length+' milestones'):'',f.exps.length?r28T(f.exps.length+' 個新體驗',f.exps.length+' new experiences'):'',f.walks?r28T(f.walks+' 次活動・'+f.mins+' 分鐘',f.walks+' activities · '+f.mins+' min'):'',f.weight?r28T('體重 '+f.weight[0]+' → '+f.weight[1]+' 公斤','weight '+f.weight[0]+' → '+f.weight[1]+' kg'):''].filter(Boolean).join('・')||r28T('這段期間還沒有紀錄','No records in this period yet')}
 function r28Starter(pet,c,f){const parts=[r28T('這段時間（'+r28Range(c)+'），'+pet.name,'From '+r28Range(c)+', '+pet.name)];
  if(f.miles.length)parts.push(r28T('經歷了「'+f.miles.slice(0,3).join('」「')+'」',' had these firsts: '+f.miles.slice(0,3).join(', ')));
  if(f.exps.length)parts.push(r28T('第一次接觸了'+f.exps.slice(0,3).join('、'),' tried '+f.exps.slice(0,3).join(', ')+' for the first time'));
@@ -17645,7 +17645,7 @@ function r28Sheet(){const pet=r17NeedPet(),st=r28Pet(pet),list=r28Chapters(pet);
  const card=c=>{const f=r28Facts(pet,c,st.health);return '<div class="r28-ch" data-r28-ch="'+esc(c.key)+'" data-hidden="'+c.hide+'"><div class="r28-ch-head"><strong>'+esc(c.emoji)+' '+esc(c.title)+'</strong><small>'+esc(r28Range(c))+(c.custom?r28T('・自訂章節',' · your chapter'):'')+(c.hide?r28T('・不放進故事',' · left out of the story'):'')+'</small></div>'+
   '<small class="r28-facts">'+esc(r28FactLine(f))+'</small>'+(c.text?'<p class="r28-text">'+esc(c.text.length>120?c.text.slice(0,120)+'…':c.text)+'</p>':'<p class="caption">'+esc(r28T('還沒寫內容','Nothing written yet'))+'</p>')+
   '<div class="r28-acts"><button type="button" class="button outline" data-action="r28Edit" data-id="'+esc(c.key)+'">✏️ '+esc(r28T('寫這一章','Write'))+'</button><button type="button" class="button outline" data-action="r28Hide" data-id="'+esc(c.key)+'">'+(c.hide?'👁 '+esc(r28T('放回故事','Put back')):'🙈 '+esc(r28T('不放進故事','Leave out')))+'</button></div></div>'};
- const html='<div data-r28-story>'+r17Note('依照時間把 '+pet.name+' 的日子分成幾章：每章會整理那段期間的日記、里程碑、新體驗和活動，你可以自己寫下故事、挑幾篇日記放進去，再整份複製或下載。只存在這台裝置。',pet.name+'’s days are split into chapters by time. Each chapter gathers the diary entries, milestones, new experiences and activity of that period; write the story yourself, pick a few entries, then copy or download it. Stored on this device only.')+seg+
+ const html='<div data-r28-story>'+r17Note('依照時間把 '+pet.name+' 的日子分成幾章：每章會整理那段期間的日記、里程碑、新體驗和活動，你可以自己寫下故事、挑幾篇日記放進去，再整份複製或下載。只存在這台裝置。',pet.name+'’s days are split into chapters by time. Each chapter gathers the journal entries, milestones, new experiences and activity of that period; write the story yourself, pick a few entries, then copy or download it. Stored on this device only.')+seg+
   (list.length?'<div class="r28-list" data-r28-list>'+list.map(card).join('')+'</div>':'<p class="caption" data-r28-empty>'+esc(r28T('還沒有可以整理的日期。','No dates to build chapters from yet.'))+'</p>')+
   '<button type="button" class="button outline wide" data-action="r28Edit" data-id="new">＋ '+esc(r28T('自訂一章（例如搬家那段時間）','Add your own chapter (e.g. the moving months)'))+'</button>'+
   '<label class="r28-check"><input type="checkbox" data-r28-health'+(st.health?' checked':'')+'> '+esc(r28T('故事裡放體重變化（預設不放健康資料）','Include weight changes (health data is left out by default)'))+'</label>'+
@@ -17663,7 +17663,7 @@ function r28Form(key){const pet=r17NeedPet(),isNew=key==='new',c=isNew?null:r28F
   (isNew||c?.custom?'<label class="field">'+esc(r28T('從哪一天','From'))+'</label><input class="input" type="date" name="from" value="'+esc(c?.from||'')+'"><label class="field">'+esc(r28T('到哪一天','To'))+'</label><input class="input" type="date" name="to" value="'+esc(c?.to||'')+'">':'')+
   '<label class="field">'+esc(r28T('這一章的故事','The story of this chapter'))+' <small data-r28-count>'+((c?.text||'').length)+'／1000</small></label><textarea class="input r28-area" name="text" maxlength="1000">'+esc(c?.text||'')+'</textarea>'+
   (c?'<button type="button" class="button outline wide" data-action="r28Starter" data-id="'+esc(c.key)+'">✨ '+esc(r28T('用紀錄幫我起個頭','Start it from the records'))+'</button>':'')+
-  (f&&f.diary.length?'<p class="field">'+esc(r28T('挑幾篇日記放進這一章（最多 5 篇）','Pick diary entries for this chapter (up to 5)'))+'</p><div class="r28-picks" data-r28-picks>'+f.diary.slice(-30).reverse().map(r=>'<label class="r28-check"><input type="checkbox" name="picks" value="'+esc(r.id)+'"'+(c.picks.includes(r.id)?' checked':'')+'><span>'+esc(r.occurred_on+' '+String(r.note||'').slice(0,40))+'</span></label>').join('')+'</div>':'')+
+  (f&&f.diary.length?'<p class="field">'+esc(r28T('挑幾篇日記放進這一章（最多 5 篇）','Pick journal entries for this chapter (up to 5)'))+'</p><div class="r28-picks" data-r28-picks>'+f.diary.slice(-30).reverse().map(r=>'<label class="r28-check"><input type="checkbox" name="picks" value="'+esc(r.id)+'"'+(c.picks.includes(r.id)?' checked':'')+'><span>'+esc(r.occurred_on+' '+String(r.note||'').slice(0,40))+'</span></label>').join('')+'</div>':'')+
   '<div class="r17-save-row"><button type="button" class="button outline" data-action="r28Back">← '+esc(r28T('回故事','Back to the story'))+'</button><button type="submit" class="button">'+esc(r28T('儲存','Save'))+'</button></div></form>'+
   (c?.custom?(asking?'<div class="card-note" role="alert" data-r28-confirm>'+esc(r28T('確定刪除「'+c.title+'」這一章？','Delete the chapter “'+c.title+'”?'))+'</div><button type="button" class="button danger wide" data-action="r28Del" data-id="'+esc(c.key)+'">'+esc(r28T('確定刪除','Yes, delete'))+'</button>':'<button type="button" class="button outline wide r17-del" data-action="r28Del" data-id="'+esc(c.key)+'">'+esc(r28T('刪除這一章','Delete this chapter'))+'</button>'):'');
  return r17Modal(isNew?r28T('自訂一章','Your own chapter'):r28T('寫這一章','Write this chapter'),html)}
@@ -17671,7 +17671,7 @@ function r28ChSave(v,form){const pet=r17NeedPet(),key=String(v.key||''),isNew=ke
  const title=r28Str(v.title,30).replace(/\n/g,' ');if((isNew||c.custom)&&!title)throw Error(r28T('請填章節名稱','Enter a chapter title'));
  let emoji=v.emoji==='__custom'?r28Str(v.emoji_custom,4).replace(/\s/g,''):String(v.emoji||'');if(v.emoji==='__custom'&&!emoji)throw Error(r28T('請自填一個表情符號，或選一個圖示','Type an emoji or choose an icon'));
  const text=r28Str(v.text,1000);if(String(v.text||'').trim().length>1000)throw Error(r28T('故事最多 1000 個字','The story can be at most 1000 characters'));
- const picks=[...form.querySelectorAll('input[name=picks]:checked')].map(i=>i.value);if(picks.length>5)throw Error(r28T('最多挑 5 篇日記','Pick at most 5 diary entries'));
+ const picks=[...form.querySelectorAll('input[name=picks]:checked')].map(i=>i.value);if(picks.length>5)throw Error(r28T('最多挑 5 篇日記','Pick at most 5 journal entries'));
  let from=null,to=null;if(isNew||c.custom){from=String(v.from||'');to=String(v.to||'');if(!validDate(from)||!validDate(to))throw Error(r28T('請選擇開始和結束日期','Choose a start and an end date'));
   if(to<from)throw Error(r28T('結束日期不能早於開始日期','The end date cannot be before the start date'));if(to>r28End(pet))throw Error(r28T('結束日期不能晚於今天','The end date cannot be after today'))}
  r28Save(pet,p=>{if(isNew)p.custom.push({id:r17Id(),title,text,emoji:emoji||'⭐',hide:false,picks,from,to});else if(c.custom)Object.assign(p.custom.find(x=>'x:'+x.id===key),{title,text,emoji,picks,from,to});
@@ -17706,7 +17706,7 @@ render=function(...args){const r=r28BaseRender.apply(this,args);try{r28Fold()}ca
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-r28-fold]');if(!b)return;e.preventDefault();e.stopPropagation();handleAction('r28Fold',b.dataset.r28Fold)},true);
 document.addEventListener('change',e=>{const t=e.target;if(t?.matches?.('.modal [data-r28-health]')){try{const pet=r17NeedPet();r28Save(pet,p=>{p.health=t.checked});r28Sheet()}catch(err){t.checked=!t.checked;toast(err.message,'error')}}
  if(t?.matches?.('.modal form[data-form=r28Ch] input[name=emoji]')){const c=t.form.querySelector('[name=emoji_custom]');if(c)c.hidden=t.value!=='__custom'}
- if(t?.matches?.('.modal form[data-form=r28Ch] input[name=picks]')&&t.checked&&t.form.querySelectorAll('input[name=picks]:checked').length>5){t.checked=false;toast(r28T('最多挑 5 篇日記','Pick at most 5 diary entries'),'warning')}});
+ if(t?.matches?.('.modal form[data-form=r28Ch] input[name=picks]')&&t.checked&&t.form.querySelectorAll('input[name=picks]:checked').length>5){t.checked=false;toast(r28T('最多挑 5 篇日記','Pick at most 5 journal entries'),'warning')}});
 document.addEventListener('input',e=>{const t=e.target;if(t?.matches?.('.modal form[data-form=r28Ch] [name=text]')){const n=t.form.querySelector('[data-r28-count]');if(n)n.textContent=t.value.length+'／1000'}});
 (function(){if(document.getElementById('r28-css'))return;const s=document.createElement('style');s.id='r28-css';s.textContent=
  '.r28-folded{display:none!important}.r28-fold{margin-top:6px}'+
@@ -18331,7 +18331,7 @@ function pdFeedHealth(){const t=localDate(),from=addDays(t,-6),w=weightRecords()
  const visit=v?'<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('hospital')+esc(pdT('回診','Vet visit'))+'</span><span class="pd-feed-v">'+esc(pdMd(localDate(new Date(v.next_visit_at))))+'</span></div>':'';
  return wHtml+care+visit+'<div class="pd-feed-more"><button type="button" class="mini-link" data-pd-act="goTab" data-pd-id="health">'+esc(pdT('看健康頁','Open Health'))+' ›</button></div>'}
 function pdFeedMemory(){const d=owned('diary_entries').slice().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
- if(!d)return '<p class="pd-feed-hint">'+esc(pdT('還沒有日記，寫下今天的一件小事吧','No diary yet. Write one small thing about today.'))+'</p><div class="pd-feed-more"><button type="button" class="mini-link" data-pd-act="addDiary">'+esc(pdT('寫第一篇','Write the first one'))+' ›</button></div>';
+ if(!d)return '<p class="pd-feed-hint">'+esc(pdT('還沒有日記，寫下今天的一件小事吧','No journal entry yet. Write one small thing about today.'))+'</p><div class="pd-feed-more"><button type="button" class="mini-link" data-pd-act="addDiary">'+esc(pdT('寫第一篇','Write the first one'))+' ›</button></div>';
  const note=String(d.note||'').trim()||pdT('（沒有文字）','(no text)');
  return '<button type="button" class="pd-memory" data-pd-act="goTab" data-pd-id="diary" aria-label="'+esc(pdT('打開回憶：','Open memories: ')+pdMd(d.occurred_on)+' '+note.slice(0,40))+'"><span class="pd-memory-emo" aria-hidden="true">'+(PD_MOOD_EMO[d.mood]||'📖')+'</span><span class="pd-memory-t"><small>'+esc(pdMd(d.occurred_on))+'</small><span class="pd-memory-note">'+esc(note)+'</span></span><span class="pd-memory-go" aria-hidden="true">›</span></button>'}
 function pdFeedPaint(sec){const v=pdStore(PD_FEED_KEY)==='memory'?'memory':'health';
@@ -18452,7 +18452,7 @@ function pdFab(){const ph=document.querySelector('.phone');if(!ph)return;let b=d
   /* the sheet's return focus lands while the button is still hidden; hand it back once the sheet is gone (keyboard users) */
   const ae=document.activeElement;if(on&&b._pdRefocus&&(!ae||ae===document.body))b.focus({preventScroll:true});if(on)b._pdRefocus=false}const de=document.documentElement;if(on&&!de.hasAttribute('data-pd-fab'))de.setAttribute('data-pd-fab','');else if(!on&&de.hasAttribute('data-pd-fab'))de.removeAttribute('data-pd-fab');
  const tb=document.querySelector('.tabbar');if(tb){const h=tb.offsetHeight+'px';if(de.style.getPropertyValue('--pd-tab-h')!==h)de.style.setProperty('--pd-tab-h',h)}}
-const PD_FAB_ITEMS=[['abnormal','warn','異常快記','Something’s off','嘔吐、精神不好時先記下時間','Vomiting or low energy: note the time first'],['quickWeight','scale','體重','Weight','',''],['addDiary','book','日記／照片','Diary / photo','',''],
+const PD_FAB_ITEMS=[['abnormal','warn','異常快記','Something’s off','嘔吐、精神不好時先記下時間','Vomiting or low energy: note the time first'],['quickWeight','scale','體重','Weight','',''],['addDiary','book','日記／照片','Journal / photo','',''],
  ['fundExpense','receipt','支出','Expense','',''],['play','yarn','開始玩耍計時','Start a play timer','',''],['groomingMenu','scissors','梳理／美容','Grooming','',''],['todayTasks','pill','用藥打卡','Medicine check-in','','']];
 /* 多隻一起記: only when the current pet belongs to a local group of 2+ pets; opens the existing group form, nothing is written until 儲存 */
 function pdFabGroup(){try{if(meta.mode!=='guest'||typeof readPetGroups!=='function')return null;const cur=currentPet();if(!cur)return null;
@@ -19381,7 +19381,7 @@ function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo'
  const undo=meta.mode==='guest'&&PD_UNDO_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
  const before=undo?pdSnap():null,cloudDel=meta.mode==='cloud'&&(action==='photoDelete'||action==='diaryDelete');
  let r;try{r=await base.call(this,action,...a)}
- catch(e){if(cloudDel&&!e?.pdPlain){const raw=e?.message||String(e),lead=action==='diaryDelete'?pdT('日記沒有刪除，照片也都還在。','The diary entry was not deleted and its photos are safe. '):'';throw Error(lead+pdDelErr(raw))}throw e}
+ catch(e){if(cloudDel&&!e?.pdPlain){const raw=e?.message||String(e),lead=action==='diaryDelete'?pdT('日記沒有刪除，照片也都還在。','The journal entry was not deleted and its photos are safe. '):'';throw Error(lead+pdDelErr(raw))}throw e}
  if(undo){const after=pdSnap();if(after!==before)pdUndoOffer(before,after,action==='r21SupDel')}
  return r}}
 function pdLastMinutes(pet,kind){const rows=(meta.state.walk_sessions||[]).filter(r=>r.pet_id===pet?.id&&activityOf(r)===kind&&Number(r.duration_seconds)>=60).sort((x,y)=>String(y.started_at).localeCompare(String(x.started_at)));
