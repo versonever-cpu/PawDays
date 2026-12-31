@@ -88,7 +88,7 @@ const R17_TOOLS=[['r17Breath','🫁','呼吸計數','Breath count'],['r17Episode
  ['r17Goal','🎯','活動目標','Activity goal'],['r17Target','🧭','目標體重','Target weight']];
 function r17Tools(){
  const pet=r17NeedPet();r17StopTick();r17Live.confirm='';
- return r17Modal(r17T('照護工具箱','Care toolbox'),'<p class="caption" data-r17-tools-for>'+esc(r17T('目前毛孩：'+pet.name+'。這些工具只幫你記錄和整理，不做健康判斷。','Current pet: '+pet.name+'. These tools only record and organise; they never judge health.'))+'</p>'+
+ return r17Modal(r17T('照護工具箱','Care toolbox'),'<p class="caption" data-r17-tools-for>'+esc(r17T('目前毛孩：'+pet.name+'。這些工具只幫你記錄和整理，不做健康判斷。','Current pet: '+pet.name+'. These tools only record and organize; they never judge health.'))+'</p>'+
   '<div class="r17-tiles" data-r17-tiles>'+R17_TOOLS.map(([a,e,zh,en])=>'<button type="button" class="r17-tile" data-action="'+a+'"><span class="r17-tile-icon" aria-hidden="true">'+e+'</span><span class="r17-tile-text">'+esc(r17T(zh,en))+'</span></button>').join('')+'</div>')}
 
 /* 1. Breathing-rate counter. */
@@ -321,10 +321,10 @@ function r17TripToggle(id){const pet=r17NeedPet(),d=r17Read(),list=r17List(r17Pe
 function r17TripReset(){const pet=r17NeedPet(),d=r17Read();r17List(r17PetData(d,pet),'trip').forEach(x=>x.done=false);r17Save(d);return r17TripSheet()}
 function r17TricksSheet(){
  const pet=r17NeedPet(),list=r17PetView(pet).tricks,done=list.filter(x=>x.status==='done').length,presets=[r17T('坐下','Sit'),r17T('握手','Shake'),r17T('趴下','Down'),r17T('等待','Stay'),r17T('過來','Come'),r17T('定點上廁所','Potty spot')].filter(n=>!list.some(x=>x.name===n));
- return r17Modal(r17T(pet.name+' 的訓練紀錄',pet.name+'’s training log'),r17Note('記下正在練的指令；每次練習按「今天練了」加一次。存在這台裝置。','List the cues you are practising; tap “Practised today” after each session. Stored on this device.')+
+ return r17Modal(r17T(pet.name+' 的訓練紀錄',pet.name+'’s training log'),r17Note('記下正在練的指令；每次練習按「今天練了」加一次。存在這台裝置。','List the cues you are practicing; tap “Practiced today” after each session. Stored on this device.')+
   '<p class="caption" data-r17-trick-count>'+esc(r17T('已學會 '+done+'／'+list.length,done+' of '+list.length+' learned'))+'</p>'+
   (list.length?'<div class="r17-list" data-r17-tricks>'+list.map(x=>'<div class="r17-contact" data-r17-trick="'+esc(x.id)+'"><div class="r17-contact-text"><strong>'+(x.status==='done'?'🎓 ':'📖 ')+esc(x.name)+'</strong><small>'+esc((x.status==='done'?r17T('已學會','Learned'):r17T('學習中','Learning'))+' · '+r17T('練習 '+x.count+' 次',x.count+' sessions')+(x.last?' · '+r17T('上次 '+x.last,'last '+x.last):''))+'</small></div>'+
-   '<div class="r17-contact-actions"><button type="button" class="button" data-action="r17TrickPractice" data-id="'+esc(x.id)+'">＋1 '+esc(r17T('今天練了','Practised today'))+'</button><button type="button" class="button outline" data-action="r17ItemEdit" data-id="tricks:'+esc(x.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div></div>').join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有指令。','No cues yet.'))+'</p>')+
+   '<div class="r17-contact-actions"><button type="button" class="button" data-action="r17TrickPractice" data-id="'+esc(x.id)+'">＋1 '+esc(r17T('今天練了','Practiced today'))+'</button><button type="button" class="button outline" data-action="r17ItemEdit" data-id="tricks:'+esc(x.id)+'">'+esc(r17T('編輯','Edit'))+'</button></div></div>').join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有指令。','No cues yet.'))+'</p>')+
   (list.length<R17_MAX.tricks?(presets.length?'<div class="r17-chips">'+presets.map(n=>'<button type="button" class="r17-chip r17-chip-btn" data-action="r17TrickPreset" data-id="'+esc(n)+'"><span>＋ '+esc(n)+'</span></button>').join('')+'</div>':'')+r17AddRow('tricks',r17T('自填指令，例如「轉圈」','Your own cue, e.g. “Spin”')):'')+r17Back())}
 function r17TrickPractice(id){const pet=r17NeedPet(),d=r17Read(),x=r17PetData(d,pet).tricks.find(i=>i.id===id);if(x&&x.count<99999){x.count++;x.last=localDate();r17Save(d)}return r17TricksSheet()}
 function r17PinsSheet(){

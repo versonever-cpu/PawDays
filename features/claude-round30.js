@@ -705,7 +705,7 @@ function pdVetUi(){const m=document.querySelector('.modal');const ta=m?.querySel
  if(r14&&!m.querySelector('[data-b20-vet=range][data-value="30"]')){const r=r14.cloneNode(true);r.dataset.value='30';r.textContent=pdT('近 30 天','Last 30 days');r.removeAttribute('aria-pressed');r14.after(r)}
  const row=m.querySelector('[data-action=shareCareText]')?.parentElement;
  if(row&&!m.querySelector('[data-pd-act=vetPng]')){const b=pdEl('button','button outline wide pd-vet-png');b.type='button';b.dataset.pdAct='vetPng';b.innerHTML=pdIc('camera')+esc(pdT('存成圖片（PNG）','Save as image (PNG)'));row.after(b);
-  const p=pdEl('p','smallprint pd-vet-note');p.dataset.pdVetNote='';p.textContent=pdT(PD_VET_NOTE+'。圖片只在這支手機產生，不會上傳。','This only gathers what you logged and gives no medical judgement. The image is made on this phone and is not uploaded.');b.after(p)}}
+  const p=pdEl('p','smallprint pd-vet-note');p.dataset.pdVetNote='';p.textContent=pdT(PD_VET_NOTE+'。圖片只在這支手機產生，不會上傳。','This only gathers what you logged and gives no medical judgment. The image is made on this phone and is not uploaded.');b.after(p)}}
 function pdWrap(ctx,text,maxW){const out=[];for(const raw of String(text).split('\n')){if(!raw){out.push('');continue}let line='';
  for(const ch of Array.from(raw)){if(ctx.measureText(line+ch).width>maxW&&line){out.push(line);line=ch.trim()?ch:''}else line+=ch}out.push(line)}return out}
 function pdVetPngDraw(text){const W=1080,P=72,F=34,LH=Math.round(F*1.55),c=document.createElement('canvas'),x=c.getContext('2d');
@@ -833,7 +833,7 @@ function pdSettingsExtras(m){if(!m.querySelector(':scope>[data-settings-group]')
    #22 after a walk or play is saved, an inline strip offers 便便／尿尿 (opens the record sheet; never writes by itself).
    #12 健康小工具 shows its 3 most-used tools; the rest fold behind 「更多工具」. Nothing is removed. */
 const PD_ABN=[['vomit','嘔吐','Vomiting','vomit','vomit','happened'],['soft','軟便','Soft stool','elimination','stool','soft'],
- ['liquid','拉肚子（水狀）','Diarrhoea','elimination','stool','liquid'],['tired','精神不好','Low energy','vomit','energy','tired'],
+ ['liquid','拉肚子（水狀）','Diarrhea','elimination','stool','liquid'],['tired','精神不好','Low energy','vomit','energy','tired'],
  ['nowater','不太喝水','Not drinking much','diet','water','less'],['pee','尿尿跟平常不一樣','Peeing differently','elimination','urine','']];
 function pdAbnSheet(){modal(pdT('異常快記','Something’s off'),'<p class="caption">'+esc(pdT('先選發生了什麼，下一步確認時間就能存下；外觀和備註之後再補也可以。這裡只做紀錄，不做判斷。','Pick what happened, then check the time and save. Details can wait. This only keeps a record; it does not assess anything.'))+'</p>'+
  '<div class="pd-abn" role="list">'+PD_ABN.map(([k,zh,en])=>'<button type="button" role="listitem" class="button outline wide" data-pd-act="abnPick" data-pd-id="'+k+'">'+esc(pdT(zh,en))+'</button>').join('')+'</div>'+
@@ -1122,7 +1122,7 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
    pdT('共享給家人的毛孩停在降級當天：家人只能看，不能新增。重新訂閱就恢復。','Shared pets freeze on the day you go back: family can view but not add. Subscribe again to restore.'),
    pdT('推播提醒停止，App 裡的待辦照常顯示。','Push reminders stop; in-app to-dos still show.'),
    pdT('扣款失敗有 24 小時寬限，期間功能照常。','A failed payment has a 24-hour grace period with everything working.'),
-   pdT('取消後可以用到這期結束。','After cancelling, you keep it until the end of the current period.'),
+   pdT('取消後可以用到這期結束。','After canceling, you keep it until the end of the current period.'),
    pdT('折價券一次只能用一張。','Only one coupon can be used at a time.')].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>';
  /* 家庭方案（站長 11/28 核准的規則）：只說明、規劃中，沒有購買按鈕；v46 未套用 */
  const fam='<details class="pd-plan-rules" data-pd-plan-family><summary>'+esc(pdT('家庭方案（規劃中）','Family plan (coming later)'))+'</summary>'+
@@ -1393,14 +1393,14 @@ function pdDisarm(b,say){clearTimeout(pdArmTimer);if(pdArmBtn===b)pdArmBtn=null;
  if(b.dataset.confirm==='1'){delete b.dataset.confirm;if(o){b.innerHTML=o.html;o.label==null?b.removeAttribute('aria-label'):b.setAttribute('aria-label',o.label)}}
  b.classList.remove('pd-armed');if(say&&b.isConnected)pdLive(say)}
 document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-action]');
- if(pdArmBtn&&!(b&&b===pdArmBtn))pdDisarm(pdArmBtn,pdT('已取消刪除','Delete cancelled'));
+ if(pdArmBtn&&!(b&&b===pdArmBtn))pdDisarm(pdArmBtn,pdT('已取消刪除','Delete canceled'));
  if(b&&PD_ARM_ACTS.has(b.dataset.action)&&b.dataset.confirm!=='1')PD_ARM_ORIG.set(b,{html:b.innerHTML,label:b.getAttribute('aria-label')})},true);
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&pdArmBtn){pdDisarm(pdArmBtn,pdT('已取消刪除','Delete cancelled'));ev.stopPropagation()}},true);
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&pdArmBtn){pdDisarm(pdArmBtn,pdT('已取消刪除','Delete canceled'));ev.stopPropagation()}},true);
 {const base=handleAction;handleAction=async function(action,...a){const r=await base.call(this,action,...a);
  if(PD_ARM_ACTS.has(action)){const b=[...document.querySelectorAll('[data-action='+action+'][data-confirm="1"]')].find(x=>x.isConnected&&x.offsetParent);
   if(b&&b!==pdArmBtn){if(pdArmBtn)pdDisarm(pdArmBtn);pdArmBtn=b;b.classList.add('pd-armed');const t=b.textContent.trim();b.setAttribute('aria-label',t);
    pdLive(pdT('再按一次就會刪除；5 秒內沒按會自動取消','Tap again to delete. It cancels by itself in 5 seconds.'));
-   pdArmTimer=setTimeout(()=>{if(pdArmBtn===b)pdDisarm(b,pdT('已自動取消刪除','Delete cancelled'))},5000)}}
+   pdArmTimer=setTimeout(()=>{if(pdArmBtn===b)pdDisarm(b,pdT('已自動取消刪除','Delete canceled'))},5000)}}
  return r}}
 (()=>{const s=document.createElement('style');s.textContent='.pd-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;margin:-1px!important;padding:0!important;border:0!important}'+
  ':is(.pd-armed,[data-action=memorialWordDelete][data-armed]){background:#fbe3da!important;color:#8a3f2f!important;border:2px solid #9a503f!important;font-weight:800!important;white-space:normal!important;height:auto!important;min-height:44px;line-height:1.35}'+

@@ -11,7 +11,7 @@ const R29_TOASTS=[['std','一般','Normal',0],['long','較久（6 秒）','Longe
 const R29_READ=[['bold','粗體文字','Bold text','說明和小字也用粗體，比較好認。','Captions and small print turn bold.'],
  ['spacing','行距加大','More line spacing','段落行距加大，長說明比較不擠。','Longer line spacing for paragraphs.'],
  ['motion','減少動態','Reduce motion','關掉淡入、滑動等動畫。','Turns off fades and sliding animations.'],
- ['underline','可點的字加底線','Underline tappable text','不靠顏色也看得出哪些字可以點。','Links show an underline, not just a colour.'],
+ ['underline','可點的字加底線','Underline tappable text','不靠顏色也看得出哪些字可以點。','Links show an underline, not just a color.'],
  ['bigtap','按鈕與焦點框加大','Bigger buttons & focus ring','按鈕至少 52 px 高，鍵盤焦點框加粗。','Buttons at least 52 px tall; a thicker focus ring.']];
 const R29_INPUT=[['dates','日期快捷：今天／昨天／前天','Date shortcuts: today / yesterday / 2 days ago','原本沒有快捷的日期欄位（例如生日、開始／結束日期），下方多三顆按鈕，點一下就填好。','Date fields that had no shortcuts (birthday, start / end dates…) get three one-tap buttons.'],
  ['now','時間快捷：現在／15 分鐘前／1 小時前','Time shortcuts: now / 15 min ago / 1 h ago','時間欄位下方多三顆按鈕，補記剛剛發生的事比較快。','Three buttons under each time field for things that just happened.'],

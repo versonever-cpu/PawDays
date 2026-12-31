@@ -88,7 +88,7 @@ function insightFundYear(year){
  const rows=insightExpenses().filter(r=>String(r.occurred_on).startsWith(year+'-')),deposits=fundInsightTransactions('deposit').filter(r=>String(r.occurred_on).startsWith(year+'-')).reduce((s,r)=>s+Number(r.amount_minor||0),0);
  const months=Array.from({length:12},(_,i)=>rows.filter(r=>Number(r.occurred_on.slice(5,7))===i+1).reduce((s,r)=>s+Number(r.amount_minor||0),0));
  const total=months.reduce((a,b)=>a+b,0),elapsed=year===thisYear?Number(localDate().slice(5,7)):12,max=Math.max(...months,1);
- const cats={};for(const r of rows){const c=fundParts(r).cat||uiCopy('未分類','Uncategorised');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)}
+ const cats={};for(const r of rows){const c=fundParts(r).cat||uiCopy('未分類','Uncategorized');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)}
  const catRows=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
  const years=[...new Set(owned('fund_transactions').map(r=>Number(String(r.occurred_on).slice(0,4))).filter(y=>y>=1990&&y<=thisYear))];
  const nav=p25YearNav('insightFundYear',year,years.some(y=>y<year),year<thisYear);
@@ -208,7 +208,7 @@ function insightWeight(){
   const diff=Math.round((lastW-past[1])*100)/100,pct=past[1]?diff/past[1]*100:0,sign=diff>0?'+':diff<0?'−':'±';
   return '<li data-weight-span="'+n+'">'+esc(uiCopy('與 '+zh+'前（'+past[0]+'，'+past[1]+' kg）相比：','Versus '+en+' ago ('+past[0]+', '+past[1]+' kg): '))+'<strong>'+sign+Math.abs(diff).toFixed(2)+' kg'+uiCopy('（',' (')+sign+Math.abs(pct).toFixed(1)+'%'+uiCopy('）',')')+'</strong></li>';
  }).join('');
- return modal(uiCopy('體重變化','Weight change'),'<div data-insight-weight><p>'+esc(uiCopy('最新：'+lastW+' kg（'+lastDay+'）','Latest: '+lastW+' kg ('+lastDay+')'))+'</p><ul class="insight-since">'+rows+'</ul><p class="smallprint">'+esc(uiCopy('只是把你記錄的數字相減，不代表健康判斷；體重變化有疑問請詢問獸醫。','This only subtracts the numbers you recorded and is not a health judgement; ask your vet about any concern.'))+'</p></div>');
+ return modal(uiCopy('體重變化','Weight change'),'<div data-insight-weight><p>'+esc(uiCopy('最新：'+lastW+' kg（'+lastDay+'）','Latest: '+lastW+' kg ('+lastDay+')'))+'</p><ul class="insight-since">'+rows+'</ul><p class="smallprint">'+esc(uiCopy('只是把你記錄的數字相減，不代表健康判斷；體重變化有疑問請詢問獸醫。','This only subtracts the numbers you recorded and is not a health judgment; ask your vet about any concern.'))+'</p></div>');
 }
 /* fundText for copied text: the DOM English layer never sees the clipboard, so translate default category names here. */
 function insightFundCopyText(r){const f=fundParts(r),c=f.cat&&typeof dataLabel==='function'?dataLabel(f.cat):f.cat;return c?c+(f.note?' · '+f.note:''):(f.note||r.note)}
@@ -1056,14 +1056,14 @@ async function b18CancelInvite(id,petId,button){
  const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===petId);
  if(!id||!p||isSharedPet(p))throw Error(uiCopy('只有主照顧者可以取消邀請','Only the primary caregiver can cancel invites'));
  if(button&&button.dataset.confirm!=='1'){button.dataset.confirm='1';button.textContent=uiCopy('再按一次確認取消','Tap again to cancel');return}
- const c=await getClient();if(!sharingAlive(ctx))throw Error(uiCopy('帳號已切換，未取消邀請','Account changed; nothing cancelled'));
+ const c=await getClient();if(!sharingAlive(ctx))throw Error(uiCopy('帳號已切換，未取消邀請','Account changed; nothing canceled'));
  const {data,error}=await c.from('pet_invites').delete().eq('id',id).eq('pet_id',p.id).is('used_at',null).select('id');
  if(error)throw Error(uiCopy('取消失敗，請稍後再試','Could not cancel the invite'));
  if(!sharingAlive(ctx))return;
  const gone=Array.isArray(data)&&data.length>0;
  document.querySelector('.modal [data-invite-row="'+CSS.escape(id)+'"]')?.remove();
  const list=document.querySelector('.modal [data-invite-list]');if(list&&!list.children.length)list.outerHTML=b18InviteList(p.id,[]);
- if(gone){toast(uiCopy('已取消邀請，那個連結不能再用了','Invite cancelled; that link no longer works'),'success');return}
+ if(gone){toast(uiCopy('已取消邀請，那個連結不能再用了','Invite canceled; that link no longer works'),'success');return}
  /* Nothing deleted: the link was used in the meantime (someone joined) or already expired. Show the current family. */
  toast(uiCopy('這個邀請剛好已被使用或過期，已重新整理家人名單','That invite was already used or expired; family list refreshed'),'warning');
  try{await refreshSharing();if(sharingAlive(ctx)&&document.querySelector('.modal'))familySheet(p.id)}catch(e){}
@@ -1269,7 +1269,7 @@ function b20PosterUi(form){
  const chip=p?.profile_details?.emergency?.chip;
  box.innerHTML='<p class="field">'+esc(uiCopy('主照片','Main photo'))+'</p><div class="b20-seg" role="group" data-b20-main-group></div><div class="b20-album" data-b20-album hidden></div><input type="file" accept="image/*" data-b20-main-file hidden>'+
   '<p class="field">'+esc(uiCopy('特徵照片（最多 4 張，可留空）','Feature photos (up to 4, optional)'))+'</p><div class="b20-feats" data-b20-feats></div><div class="b20-row"><input type="file" accept="image/*" multiple data-b20-feat-file hidden></div>'+
-  '<p class="field">'+esc(uiCopy('海報顏色','Poster colour'))+'</p><div class="b20-seg" role="group" data-b20-colors></div>'+
+  '<p class="field">'+esc(uiCopy('海報顏色','Poster color'))+'</p><div class="b20-seg" role="group" data-b20-colors></div>'+
   (chip?'<label class="b20-check"><input type="checkbox" data-b20-chip'+(b20Poster.chip?' checked':'')+'> '+esc(uiCopy('海報上顯示晶片號碼','Show chip number'))+'</label>':'')+
   '<p class="smallprint">'+esc(uiCopy('照片只用來產生這張海報，不會保存或上傳。','Photos are only used for this poster; nothing is saved or uploaded.'))+'</p>';
  const main=box.querySelector('[data-b20-main-group]');
@@ -1605,7 +1605,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'){const v=doc
  const t=event.target;if(t?.matches?.('[data-b21-big],[data-b21-big-close],[data-b21-question],[data-b21-reward],[data-b21-since]')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();t.click()}},true);
 /* F15 poster reward picks + B1 English for batch-20 quick picks. */
 const B20_EN_WORDS={'有戴項圈':'Wearing a collar','有晶片':'Microchipped','已結紮':'Neutered','怕生，請勿追趕':'Shy — please do not chase','請勿餵食':'Please do not feed','親人':'Friendly','膽小會躲起來':'Timid, may hide'};
-const B20_EN_VET={'食慾變差':'Eating less','嘔吐':'Vomiting','拉肚子':'Diarrhoea','便秘':'Constipation','精神差':'Low energy','咳嗽':'Coughing','皮膚癢':'Itchy skin','走路怪怪的':'Walking oddly','喝水變多':'Drinking more','體重變化':'Weight change','今天':'Today','昨天':'Yesterday','3 天前':'3 days ago','1 週前':'1 week ago','近 3 天':'Last 3 days','近 7 天':'Last 7 days','近 14 天':'Last 14 days','紅':'Red','橘':'Orange','藍':'Blue','綠':'Green','深灰':'Charcoal'};
+const B20_EN_VET={'食慾變差':'Eating less','嘔吐':'Vomiting','拉肚子':'Diarrhea','便秘':'Constipation','精神差':'Low energy','咳嗽':'Coughing','皮膚癢':'Itchy skin','走路怪怪的':'Walking oddly','喝水變多':'Drinking more','體重變化':'Weight change','今天':'Today','昨天':'Yesterday','3 天前':'3 days ago','1 週前':'1 week ago','近 3 天':'Last 3 days','近 7 天':'Last 7 days','近 14 天':'Last 14 days','紅':'Red','橘':'Orange','藍':'Blue','綠':'Green','深灰':'Charcoal'};
 function b21English(modalEl){if(!isEnglishUI())return;
  modalEl.querySelectorAll('[data-b20-word]').forEach(s=>{const en=B20_EN_WORDS[s.dataset.b20Word];if(en){s.textContent=en;s.dataset.b20Word=en}});
  modalEl.querySelectorAll('[data-b20-vet],[data-b20-color]').forEach(s=>{const zh=s.textContent;if(B20_EN_VET[zh]){s.textContent=B20_EN_VET[zh];if(s.dataset.b20Vet==='word')s.dataset.value=B20_EN_VET[zh]}})}
@@ -2348,7 +2348,7 @@ function n24FundPaint(s){const p=currentPet();if(!p)return;const cur=petCurrency
  const header=s.querySelector('[data-ft] h4');if(header&&!s.querySelector('[data-ft-year]')){const year=ftList().filter(t=>t.repeat!=='none').reduce((sum,t)=>{const per=t.repeat==='week'?52:t.repeat==='month'?12:1;return sum+ftMinor(t)*(Number(t.count)>0?Math.min(per,Number(t.count)):per)},0);
   if(year>0)header.insertAdjacentHTML('afterend','<p class="caption" data-ft-year>'+esc(uiCopy('固定支出一年大約 ','Recurring expenses come to about '))+n24Neg(year,cur)+esc(uiCopy('（平均每月 ',' a year (about '))+n24Neg(Math.round(year/12),cur)+esc(uiCopy('），依目前的設定估算。',' a month), estimated from the current settings.'))+'</p>')}
  /* N5 */
- const diff=s.querySelector('[data-fund-summary] [data-fs-vs]');if(diff&&!s.querySelector('[data-fm-cat]')){const prevKey=fsPrevMonth(month),by=key=>{const m={};exps.filter(r=>insightMonthKey(r.occurred_on)===key).forEach(r=>{const c=fundParts(r).cat||uiCopy('未分類','Uncategorised');m[c]=(m[c]||0)+Number(r.amount_minor||0)});return m},a=by(month),b=by(prevKey);
+ const diff=s.querySelector('[data-fund-summary] [data-fs-vs]');if(diff&&!s.querySelector('[data-fm-cat]')){const prevKey=fsPrevMonth(month),by=key=>{const m={};exps.filter(r=>insightMonthKey(r.occurred_on)===key).forEach(r=>{const c=fundParts(r).cat||uiCopy('未分類','Uncategorized');m[c]=(m[c]||0)+Number(r.amount_minor||0)});return m},a=by(month),b=by(prevKey);
   if(Object.keys(b).length){const top=[...new Set([...Object.keys(a),...Object.keys(b)])].map(c=>[c,(a[c]||0)-(b[c]||0)]).filter(([,d])=>d).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]))[0];
    if(top)diff.parentElement.insertAdjacentHTML('afterend','<small class="caption" data-fm-cat data-fs-vs="'+(top[1]>0?'up':'down')+'">'+esc(uiCopy('和上月比，變最多的是 ','Biggest change vs last month: ')+fundCatEmoji(top[0])+' '+top[0]+' '+(top[1]>0?'+':'−')+formatMoney(Math.abs(top[1]),cur))+'</small>')}}}
 /* N6 N7 N8 */
@@ -2609,7 +2609,7 @@ function p26ModalPaint(){const m=document.querySelector('.modal');if(!m)return;c
 function healthYearCopy(){const hy=document.querySelector('.modal [data-health-year]');if(!hy)return;const p=currentPet();
  return p26Copy([uiCopy((p?.name||'')+' '+hy.dataset.healthYear+' 年健康小結',(p?.name||'')+' — '+hy.dataset.healthYear+' health summary'),...p26Entries(hy),hy.querySelector('[data-hy-vs]')?.textContent||'',uiCopy('（只是紀錄的次數，不做任何判斷）','(Counts of records only; nothing is assessed.)')].filter(Boolean).join('\n'))}
 function insightYearCopy(){const yr=document.querySelector('.modal [data-insight-year]');if(!yr)return;const p=currentPet(),cur=petCurrency(p),y=Number(yr.dataset.insightYear),ex=insightExpenses().filter(r=>r.occurred_on.startsWith(y+'-')),cats={};
- ex.forEach(r=>{const c=fundParts(r).cat||uiCopy('未分類','Uncategorised');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)});
+ ex.forEach(r=>{const c=fundParts(r).cat||uiCopy('未分類','Uncategorized');cats[c]=(cats[c]||0)+Number(r.amount_minor||0)});
  const lines=[uiCopy((p?.name||'')+' '+y+' 年花費',(p?.name||'')+' — '+y+' spending'),uiCopy('全年支出 −','Total spent −')+formatMoney(n24Sum(ex),cur)];
  for(let i=1;i<=12;i++){const v=n24Sum(ex.filter(r=>Number(r.occurred_on.slice(5,7))===i));if(v)lines.push(uiCopy('• '+i+' 月 −','• Month '+i+' −')+formatMoney(v,cur))}
  Object.entries(cats).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>lines.push('• '+(typeof dataLabel==='function'?dataLabel(c):c)+' −'+formatMoney(v,cur)));return p26Copy(lines.join('\n'))}
@@ -2663,7 +2663,7 @@ const SUPP_GUIDE=[
  ['🦴','關節','Joints',[['軟骨保養','Cartilage care',[['葡萄糖胺','Glucosamine'],['軟骨素','Chondroitin']]],['關節靈活','Joint mobility',[['UC-II 非變性二型膠原蛋白','UC-II collagen']]],['日常抗氧化','Daily antioxidant',[['薑黃素','Curcumin']]]]],
  ['🐟','皮膚／毛髮','Skin and coat',[['皮毛健康','Skin and coat',[['Omega-3（EPA＋DHA）','Omega-3 (EPA + DHA)']]],['皮膚屏障','Skin barrier',[['神經醯胺','Ceramides']]],['毛髮營養','Coat nutrition',[['生物素','Biotin'],['鋅','Zinc']]]]],
  ['👀','眼睛','Eyes',[['視網膜保養','Retina care',[['葉黃素','Lutein'],['玉米黃素','Zeaxanthin']]],['抗氧化','Antioxidant',[['花青素','Anthocyanins'],['蝦紅素','Astaxanthin']]],['視網膜營養','Retina nutrition',[['DHA','DHA']]]]],
- ['🛡️','免疫','Immunity',[['日常防護','Daily defence',[['β-葡聚糖','Beta-glucan']]],['維持菌叢與防護力','Flora and defence',[['益生菌','Probiotics'],['後生元','Postbiotics']]],['抗氧化','Antioxidant',[['維生素 E','Vitamin E']]]]],
+ ['🛡️','免疫','Immunity',[['日常防護','Daily defense',[['β-葡聚糖','Beta-glucan']]],['維持菌叢與防護力','Flora and defense',[['益生菌','Probiotics'],['後生元','Postbiotics']]],['抗氧化','Antioxidant',[['維生素 E','Vitamin E']]]]],
  ['❤️','心血管','Heart',[['心血管保養','Heart care',[['Omega-3（EPA＋DHA）','Omega-3 (EPA + DHA)']]],['心肌營養','Heart muscle nutrition',[['牛磺酸','Taurine'],['輔酶 Q10','CoQ10']]]]]];
 /* Adds one custom row to the diet batch list (Codex's OBS_BATCH_ROWS); its records are ordinary appetite observations with the supplement as food type. */
 if(typeof OBS_BATCH_ROWS==='object'&&Array.isArray(OBS_BATCH_ROWS.diet)&&!OBS_BATCH_ROWS.diet.some(r=>r.key==='supp')){const i=OBS_BATCH_ROWS.diet.findIndex(r=>r.key==='other');OBS_BATCH_ROWS.diet.splice(i<0?OBS_BATCH_ROWS.diet.length:i,0,{key:'supp',kind:'appetite',label:'🌿 保健品',custom:true})}
