@@ -22,7 +22,6 @@ for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest','offli
 (td/'index.html').write_text((ROOT/'index.html').read_text().replace('<script type="module" src="app.js"></script>','<script src="app.js"></script>'))
 shutil.copytree(ROOT/'icons',td/'icons'); (td/'config.js').write_text('window.PAWDAYS_CONFIG={};\n')
 srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(td)));Thread(target=srv.serve_forever,daemon=True).start()
-import subprocess
 
 
 def pd_nav(pg,t):
@@ -46,7 +45,9 @@ CONTRAST="""((el,bg)=>{const rgb=c=>{const m=c.match(/[\\d.]+/g).map(Number);ret
  let b=bg;let col=getComputedStyle(b).backgroundColor;while(b&&(/rgba\\(.*,\\s*0\\)$/.test(col)||col==='transparent')){b=b.parentElement;col=b?getComputedStyle(b).backgroundColor:'rgb(255,255,255)'}
  const cs=getComputedStyle(el);let f=cs.fill;if(!f||f==='none')f=cs.color;const op=Number(cs.opacity||1);let fr=rgb(f),br=rgb(col);fr=fr.map((x,i)=>x*op+br[i]*(1-op));
  const a=L('rgb('+fr.join(',')+')'),c=L(col);return Math.round(((Math.max(a,c)+.05)/(Math.min(a,c)+.05))*100)/100})"""
-ok(subprocess.run(['node','scripts/sync_claude_round30.cjs','--check'],cwd=ROOT).returncode==0,'polish block in sync with app.js')
+# Compared here instead of through the Node sync script: the WebKit CI image has no Node
+_src=(ROOT/'features/claude-round30.js').read_text().rstrip()
+ok((ROOT/'app.js').read_text().count('/* BEGIN GENERATED CLAUDE ROUND 30 — edit features/claude-round30.js */\n'+_src+'\n/* END GENERATED CLAUDE ROUND 30 */\n')==1,'polish block in sync with app.js')
 with sync_playwright() as pw:
     engine=os.environ.get('PAWDAYS_BROWSER','chromium')
     if engine=='webkit':
