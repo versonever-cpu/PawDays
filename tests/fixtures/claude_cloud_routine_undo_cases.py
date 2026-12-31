@@ -3,7 +3,7 @@ failed with 「這筆完成紀錄已修改」. The cloud table adds recorded_by 
 does not carry. That marker is now accepted; any real edit (note, date, another recorder) still blocks the undo.
 Mocked cloud client (no network, fake data, Chromium)."""
 from pathlib import Path
-import shutil
+import os, shutil
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[2]
 passed=0
@@ -28,7 +28,7 @@ STUB="""()=>{
  meta.currentPet='p1';meta.tab='home';render();
 }"""
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=shutil.which('chromium') or '/opt/pw-browsers/chromium',args=['--no-sandbox'])
+    browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or '/opt/pw-browsers/chromium',args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content((ROOT/'index.html').read_text());page.add_style_tag(content=(ROOT/'style.css').read_text())
