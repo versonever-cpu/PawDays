@@ -46,8 +46,16 @@ CONTRAST="""((el,bg)=>{const rgb=c=>{const m=c.match(/[\\d.]+/g).map(Number);ret
  const cs=getComputedStyle(el);let f=cs.fill;if(!f||f==='none')f=cs.color;const op=Number(cs.opacity||1);let fr=rgb(f),br=rgb(col);fr=fr.map((x,i)=>x*op+br[i]*(1-op));
  const a=L('rgb('+fr.join(',')+')'),c=L(col);return Math.round(((Math.max(a,c)+.05)/(Math.min(a,c)+.05))*100)/100})"""
 # Compared here instead of through the Node sync script: the WebKit CI image has no Node
-_src=(ROOT/'features/claude-round30.js').read_text().rstrip()
-ok((ROOT/'app.js').read_text().count('/* BEGIN GENERATED CLAUDE ROUND 30 — edit features/claude-round30.js */\n'+_src+'\n/* END GENERATED CLAUDE ROUND 30 */\n')==1,'polish block in sync with app.js')
+def in_sync(app):
+    start,end='/* BEGIN GENERATED CLAUDE ROUND 30 — edit features/claude-round30.js */','/* END GENERATED CLAUDE ROUND 30 */'
+    src=(ROOT/'features/claude-round30.js').read_text().rstrip()
+    return app.count(start)==app.count(end)==1 and start+'\n'+src+'\n'+end+'\n' in app
+_app=(ROOT/'app.js').read_text();_s,_e='/* BEGIN GENERATED CLAUDE ROUND 30 — edit features/claude-round30.js */\n','/* END GENERATED CLAUDE ROUND 30 */\n'
+_block=_app[_app.index(_s):_app.index(_e)+len(_e)]
+ok(in_sync(_app),'polish block in sync with app.js')
+# and the check itself refuses every broken shape: a stray marker on either side, a second block, a missing block, an edited block
+for _name,_bad in {'stray start before':_s+_app,'stray end before':_e+_app,'stray start after':_app+_s,'stray end after':_app+_e,'two blocks':_app+_block,'no block':_app.replace(_block,''),'edited block':_app.replace(_e,'//x\n'+_e)}.items():
+    ok(not in_sync(_bad),f'sync check refuses: {_name}')
 with sync_playwright() as pw:
     engine=os.environ.get('PAWDAYS_BROWSER','chromium')
     if engine=='webkit':

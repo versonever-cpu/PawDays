@@ -179,6 +179,13 @@ with tempfile.TemporaryDirectory() as td:
             # and that self-closing: after a switch, any screen change removes the other pet's sheet without a tap
             ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text')
             ev(f"meta.currentPet='{B}';document.getElementById('screen').append(document.createElement('i'));0");page.wait_for_function("!document.querySelector('.modal')");ev(f"meta.currentPet='{A}';render();0")
+            # the way a person does it: prepared file, then the pet switched from the pets sheet with real taps
+            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text');nameA,nameB=ev(f"[meta.state.pets.find(p=>p.id==='{A}').name,meta.state.pets.find(p=>p.id==='{B}').name]");assert nameA in page.locator('#care-handoff-text').input_value()
+            page.locator('.modal [data-action=prepareCareDocument]').click();page.wait_for_selector('.modal [data-care-document] a[download]');u3=page.locator('.modal [data-care-document] a[download]').get_attribute('href');assert nameA in ev(grab,u3)
+            ev("handleAction('pets')");page.locator(f'.modal [data-action=choosePet][data-id="{B}"]').click();page.wait_for_function(f"currentPet().id==='{B}'&&!document.querySelector('#care-handoff-text')");assert ev(grab,u3)=='REVOKED'
+            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text');page.locator('.modal [data-action=prepareCareDocument]').click();page.wait_for_selector('.modal [data-care-document] a[download]')
+            docB=ev(grab,page.locator('.modal [data-care-document] a[download]').get_attribute('href'));assert nameB in docB and nameA not in docB,docB[-300:]
+            ev(f"close();meta.currentPet='{A}';render();0")
             # ---- home: milestones and the tile panels
             ms=lambda:page.locator('#screen [data-milestone]')
             ev("meta.tab='home';render()");page.wait_for_selector('#screen [data-cl-tools=home]');assert ms().count()==0
