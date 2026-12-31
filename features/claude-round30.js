@@ -535,6 +535,8 @@ function pdFab(){const ph=document.querySelector('.phone');if(!ph)return;let b=d
  const on=pdFabShow();if(b.hidden===on){b.hidden=!on;
   /* the sheet's return focus lands while the button is still hidden; hand it back once the sheet is gone (keyboard users) */
   const ae=document.activeElement;if(on&&b._pdRefocus&&(!ae||ae===document.body))b.focus({preventScroll:true});if(on)b._pdRefocus=false}const de=document.documentElement;if(on&&!de.hasAttribute('data-pd-fab'))de.setAttribute('data-pd-fab','');else if(!on&&de.hasAttribute('data-pd-fab'))de.removeAttribute('data-pd-fab');
+ /* text set larger than standard: the button gets a row of its own under the page (styles in pd-fab-clear) */
+ de.toggleAttribute('data-pd-fab-row',parseFloat(de.style.getPropertyValue('--r29-zoom'))>1);
  const tb=document.querySelector('.tabbar');if(tb){const h=tb.offsetHeight+'px';if(de.style.getPropertyValue('--pd-tab-h')!==h)de.style.setProperty('--pd-tab-h',h)}}
 const PD_FAB_ITEMS=[['abnormal','warn','異常快記','Something’s off','嘔吐、精神不好時先記下時間','Vomiting or low energy: note the time first'],['quickWeight','scale','體重','Weight','',''],['addDiary','book','日記／照片','Diary / photo','',''],
  ['fundExpense','receipt','支出','Expense','',''],['play','yarn','開始玩耍計時','Start a play timer','',''],['groomingMenu','scissors','梳理／美容','Grooming','',''],['todayTasks','pill','用藥打卡','Medicine check-in','','']];
@@ -689,7 +691,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(()=>{
 /* ---- round 1 batch 3 ---- */
 /* A 「＋記一筆」 steps aside while the page scrolls down and comes back on the way up or at the end, so it never sits on a button for long */
 let pdFabY=0,pdFabEl=null,pdFabTab='',pdFabTabT=0;
-function pdFabTuck(on){const de=document.documentElement;if(on===de.hasAttribute('data-pd-fab-tuck'))return;if(on)de.setAttribute('data-pd-fab-tuck','');else de.removeAttribute('data-pd-fab-tuck')}
+function pdFabTuck(on){const de=document.documentElement;if(de.hasAttribute('data-pd-fab-row'))on=false;if(on===de.hasAttribute('data-pd-fab-tuck'))return;if(on)de.setAttribute('data-pd-fab-tuck','');else de.removeAttribute('data-pd-fab-tuck')}
 function pdFabScroll(e){const s=e.currentTarget,dy=s.scrollTop-pdFabY;pdFabY=s.scrollTop;
  const end=s.scrollTop+s.clientHeight>=s.scrollHeight-4,fab=document.getElementById('pd-fab');
  if(fab&&document.activeElement===fab||end||s.scrollTop<8||dy<-6)return pdFabTuck(false);
@@ -737,13 +739,21 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-act=v
   '.modal .pd-vet-png{margin-top:var(--pd-gap,8px)!important}.modal .pd-vet-png .pd-ic{margin-right:6px}'+
   '.modal .pd-vet-note{margin:var(--pd-gap,8px) 0 0}';
  document.head.append(s)})();
-/* tool tiles, 待吃藥／完成, the savings percentage and empty-page words keep out of the column where 「＋記一筆」 rests */
+/* what 「＋記一筆」 rests on. Standard text size: tool tiles, 待吃藥／完成, full-width buttons, the savings percentage and empty-page words keep out
+   of its column, so the right end of a button is the button's. Larger text: the words no longer fit beside it, so the page ends above it instead. */
 (function(){if(document.getElementById('pd-fab-clear'))return;const s=document.createElement('style');s.id='pd-fab-clear';
+ const N='html[data-pd-fab]:not([data-pd-fab-row]) #screen ',R=':root[data-pd-fab][data-pd-fab-row]';
  s.textContent=
-  'html[data-pd-fab] #screen :is(.cl-panel .cl-tools,.pd-group .pd-grid){margin-right:68px;border-right:1px solid var(--cl-div,var(--line))}'+
-  'html[data-pd-fab] #screen :is(.med-actions,[data-fund-savings]>.stat){padding-right:44px}'+
-  'html[data-pd-fab] #screen:not([data-focus-tab=gallery])>.empty{padding-left:60px;padding-right:60px}'+
-  '@media(min-width:360px){html[data-pd-fab] #screen .task-entry>.dose-check{margin-right:44px}}';
+  N+':is(.cl-panel .cl-tools,.pd-group .pd-grid){margin-right:68px;border-right:1px solid var(--cl-div,var(--line))}'+
+  N+':is(.med-actions,[data-fund-savings]>.stat){padding-right:44px}'+
+  N.trim()+':not([data-focus-tab=gallery])>.empty{padding-left:60px;padding-right:60px}'+
+  '@media(min-width:360px){'+N+'.task-entry>.dose-check{margin-right:44px}}'+
+  N+':is([data-action=addActivity].wide,.pd-more>.pd-more-sum){width:calc(100% - 68px)}'+
+  N+':is([data-action=fundGoal],.ft-manage).wide{width:calc(100% - 48px)}'+
+  N+'.two-buttons:has(>[data-action=walkSave]){margin-right:40px}'+
+  N.trim()+'>.pd-note{padding-right:62px}'+
+  R+' #screen.body-area.body-area{margin-bottom:72px;padding-bottom:24px}'+
+  ':root'+R+' .pd-fab{bottom:calc(var(--pd-tab-h,75px) + 8px)}';
  document.head.append(s)})();
 /* owner 11/24 20:10 D (accepted plan 0a56942): bottom nav is 首頁／健康／回憶·活動／基金／設定. 回憶 and 活動 share one tab with a
    「回憶｜活動」 switch that remembers the last side; 我的帳號 becomes the 設定 tab. The app's own tab values (diary, gallery, calendar,
