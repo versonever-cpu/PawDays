@@ -1,9 +1,10 @@
 name: PawDays checks
 
-# Minutes budget: every push gets only quick-checks (about 1 billed minute). The full Chromium + WebKit suite
-# (65-80 minutes) runs when a draft PR is marked ready for review, or by hand: Actions > PawDays checks > Run workflow.
-# A push after "ready" does not rerun the full suite: run it by hand on that branch before merging.
-# Opening a pull request as non-draft does not start it either; use Run workflow for those.
+# quick-checks runs on every push to main and on every pull request into main or develop, drafts included.
+# The full Chromium + database suite and the WebKit suite run on every pull request that is not a draft, again after each
+# new push to it, and by hand (Actions > PawDays checks > Run workflow). The Chromium suite also runs on pushes to main.
+# A skipped job is not a pass. Changing a pull request's base does not start this workflow: set the base first, then
+# mark it ready, or run it by hand. Standard runners cost nothing while the repository is public.
 
 on:
   push:
@@ -31,7 +32,7 @@ permissions:
 jobs:
   quick-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -115,9 +116,9 @@ jobs:
 
   browser-smoke:
     needs: quick-checks
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.action == 'ready_for_review')
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -320,9 +321,9 @@ jobs:
   webkit-mobile:
     name: Safari-engine mobile testing
     needs: quick-checks
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.action == 'ready_for_review')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     container:
       image: mcr.microsoft.com/playwright/python:v1.64.1-noble
       options: --user 1001
