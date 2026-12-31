@@ -547,8 +547,11 @@ with sync_playwright() as pw:
             ok(p.evaluate("meta.state.care_routines.length")==n0+1 and cp['title']=='洗澡（假）' and not cp.get('completion_log') and not cp.get('last_done_on') and cp['pet_id']!=p.evaluate('currentPet().id'),f'{W}: one copy for the other pet, without completions')
         p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());handleAction('account')");p.wait_for_timeout(300)
         ok(p.locator('.modal [data-pd-set-search][data-action=recordSearch]').count()==1,f'{W}: 設定 has 搜尋所有紀錄')
-        gp=p.evaluate("[...document.querySelectorAll('.modal>[data-settings-group]')].slice(1).map(e=>parseFloat(getComputedStyle(e).marginTop))")
-        ok(all(abs(x-16)<0.5 for x in gp),f'{W}: settings groups start 16px apart {gp}')
+        # A heading with a lifted link may start further down, only as far as needed to keep that link 8px below the button above.
+        # How far depends on the font's line height, so it differs between machines (18px on GitHub's runner, 16px elsewhere).
+        gp=p.evaluate("""[...document.querySelectorAll('.modal>[data-settings-group]')].slice(1).map(e=>{const l=e.nextElementSibling?.querySelector('.pd-lift>.mini-link'),b=e.previousElementSibling;
+          return [parseFloat(getComputedStyle(e).marginTop),l&&b?l.getBoundingClientRect().top-b.getBoundingClientRect().bottom:null]})""")
+        ok(len(gp)>=4 and all(abs(m-16)<0.5 or (m>16 and g is not None and 7.5<=g<9.5) for m,g in gp),f'{W}: settings groups start 16px apart, or just enough to keep a lifted link 8px clear {gp}')
         small=p.evaluate("[...document.querySelectorAll('.modal button,.modal [role=button],.modal label.reminder-toggle')].filter(e=>e.offsetParent&&!e.closest('.smallprint,details:not([open])')).filter(e=>{const r=e.getBoundingClientRect();return r.height<43.5}).map(e=>e.textContent.trim().slice(0,12))")
         ok(not small,f'{W}: settings controls are at least 44px tall {small}')
         p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());handleAction('appearance')");p.wait_for_timeout(300)
@@ -645,8 +648,17 @@ with sync_playwright() as pw:
                 p.evaluate(CLR+f";meta.currentPet='{gr[0][1]}';render();handleAction('editObservation','{gr[0][0]}')");p.wait_for_timeout(400)
                 p.evaluate(f"handleAction('observationDelete','{gr[0][0]}')");p.wait_for_timeout(300)
                 p.evaluate("document.querySelector('.modal form[data-form=observationDelete]').requestSubmit()");p.wait_for_timeout(700)
-                left=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}'&&!r.deleted_at),!!meta.state.health_observations.find(r=>r.id==='{gr[1][0]}'&&!r.deleted_at)]")
+                # 撤回 is a soft withdrawal (withdrawn_at), not deleted_at; only the chosen pet's copy is withdrawn
+                left=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}'&&!r.withdrawn_at&&!r.deleted_at),!!meta.state.health_observations.find(r=>r.id==='{gr[1][0]}'&&!r.withdrawn_at&&!r.deleted_at)]")
                 ok(left==[False,True],f'{W}: removing one pet\'s copy leaves the other pet\'s row {left}')
+                # the other pet still shows its copy on its own health page; restore and a reload keep both rows right
+                p.evaluate(CLR+f";meta.currentPet='{gr[1][1]}';meta.tab='health';render()");p.wait_for_timeout(400)
+                ok(p.locator(f'#screen [data-action=editObservation][data-id="{gr[1][0]}"]').count()>=1,f'{W}: the other pet still lists its copy on its health page')
+                p.evaluate(CLR+f";meta.currentPet='{gr[0][1]}';render();handleAction('observationRestore','{gr[0][0]}')");p.wait_for_timeout(700)
+                both=lambda:p.evaluate(f"['{gr[0][0]}','{gr[1][0]}'].map(id=>{{const r=meta.state.health_observations.find(x=>x.id===id);return !!r&&!r.withdrawn_at&&!r.deleted_at}})")
+                ok(both()==[True,True],f'{W}: restoring the withdrawn copy brings it back; the other copy is unchanged {both()}')
+                p.reload();p.wait_for_selector('#screen');p.wait_for_timeout(500)
+                ok(both()==[True,True],f'{W}: both copies are still active after reopening the app {both()}')
                 p.evaluate(CLR+f";meta.currentPet='{cur}';render()")
             p.evaluate(CLR+";savePetGroups({groups:[],batches:[]})")
             # Round 3 batch 3 #18／#22: 清耳朵 template fills the form only; a new routine can also be set up for other pets after a preview
