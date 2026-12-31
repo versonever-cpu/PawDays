@@ -25,7 +25,10 @@ ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 23 — edit features/claude-round23.js */';_end='/* END GENERATED CLAUDE ROUND 23 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round23.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round23.cjs before testing'
-assert __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND (?:2[4-9]|[3-9]\d)[\s\S]*/\* END GENERATED CLAUDE ROUND (?:2[4-9]|[3-9]\d) \*/\s*$','',_app).rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 22 */')<_app.index(_start),'the round-23 block must follow round 22 and come before any later Claude round only'
+import sys as _sys;_sys.path.insert(0,str(Path(__file__).resolve().parent))
+from generated_block_contract import check_tail
+assert _app.index('/* END GENERATED CLAUDE ROUND 22 */')<_app.index(_start),'this block must follow round 22'
+check_tail(_app,_end)
 print('PASS claude round-23 block is in sync and is the last block of app.js')
 SHOTS=os.environ.get('PAWDAYS_R23_SHOTS')
 R26_VIA={'r17Target':('r17Hold','health'),'r17Episode':('r17Breath','health'),'r24Routes':('r17Trip','walk'),'r18Ideas':('r18Pals','walk'),'r17Goal':('insightGoal','walk')}  # ROUND 26 merged these into two-in-one tiles

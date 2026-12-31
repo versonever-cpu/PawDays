@@ -1,0 +1,4 @@
+[
+  {"name": "PD-103 TEMPORARY SITTER", "source": "features/temporary-sitter.js"},
+  {"name": "VET FULL REPORT", "source": "features/vet-full-report.js"}
+]

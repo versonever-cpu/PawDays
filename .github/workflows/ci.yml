@@ -92,10 +92,22 @@ jobs:
           node scripts/sync_custom_trackers.cjs --check
           node tests/test_custom_trackers_contract.cjs
           node tests/fixtures/claude_p4_choice_contract_cases.cjs
+      - name: PD-103 temporary sitter - generated browser copy
+        run: node scripts/sync_temporary_sitter.cjs --check
+      - name: Full vet report - generated browser copy
+        run: node scripts/sync_vet_full_report.cjs --check
+      - name: Generated block names - begin and end must match
+        run: |
+          python3 tests/test_generated_block_contract.py
+          python3 tests/test_generated_block_sync.py
       - name: Verify additive schema, per-dose uniqueness and account isolation locally
         run: |
           npm ci --ignore-scripts
           npm run test:database
+      - name: PD-103 temporary sitter - broken SQL is caught, and real PostgreSQL concurrency
+        run: |
+          node tests/test_pd103_mutations.mjs
+          python tests/test_pd103_concurrency.py
       - name: Verify Netlify releases contain public assets only
         run: |
           python3 - <<'PY'
@@ -170,6 +182,14 @@ jobs:
         run: python tests/test_pet_detail.py
       - name: Search, calendar filters and anniversary dates
         run: python tests/test_record_search.py
+      - name: Stored timestamps show the owner's own day
+        run: python tests/test_timestamp_dates.py
+      - name: A refused backup file leaves nothing behind
+        run: python tests/test_refused_backup_no_trace.py
+      - name: English screens have no Chinese sentences left
+        run: python tests/test_english_sentence_leaks.py
+      - name: An activity logged afterwards does not end in the future
+        run: python tests/test_activity_finished_time.py
       - name: Anniversary reminder, tracking preferences and fund summary
         run: python tests/test_preferences_and_fund.py
       - name: Grouped observations and statistical vet prep
@@ -255,8 +275,26 @@ jobs:
           python tests/test_pending_task_color.py
       - name: English weight and daily reminder forms
         run: python tests/test_english_weight_reminders.py
+      - name: Family invitation opened while a walk is unfinished
+        run: python tests/test_family_join_with_walk.py
       - name: Locale drafts, gram keypad and optional dark colors
         run: python tests/test_locale_numpad_theme.py
+      - name: PD-103 temporary sitter - owner and sitter screens
+        run: |
+          python tests/test_pd103_sitter_ui.py
+          node tests/test_pd103_mutations.mjs --ui
+      - name: Billing prerequisites - App plan status matches the database (switch stays off)
+        run: |
+          python tests/test_billing_prereqs_ui.py
+          python tests/test_billing_prereqs_ui.py --mutations
+      - name: Full vet report - preview and A4 layout
+        run: |
+          command -v pdftotext || { sudo apt-get update && sudo apt-get install -y poppler-utils; }
+          python tests/test_vet_full_report.py
+      - name: Number fields keep the first typed digit
+        run: python tests/test_number_first_digit.py
+      - name: Care and fund entries, including correcting an amount
+        run: for w in 390 320; do PAWDAYS_WIDTH=$w python tests/c100_care_fund.py; done
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -363,6 +401,14 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_pet_detail.py
       - name: Search and calendar filters on WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_record_search.py
+      - name: Stored timestamps show the owner's own day (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_timestamp_dates.py
+      - name: A refused backup file leaves nothing behind (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_refused_backup_no_trace.py
+      - name: English screens have no Chinese sentences left (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_english_sentence_leaks.py
+      - name: An activity logged afterwards does not end in the future (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_activity_finished_time.py
       - name: Independent preferences and fund summary on WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_preferences_and_fund.py
       - name: Grouped observations and vet statistics on WebKit
@@ -463,5 +509,17 @@ jobs:
           for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope test_family_sharing_ui; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
       - name: English weight and daily reminder forms (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_english_weight_reminders.py
+      - name: PD-103 temporary sitter - owner and sitter screens (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_pd103_sitter_ui.py
+      - name: Billing prerequisites - App plan status matches the database (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_billing_prereqs_ui.py
+      - name: Full vet report - preview and A4 layout (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_vet_full_report.py
+      - name: Family invitation opened while a walk is unfinished (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_family_join_with_walk.py
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py
+      - name: Number fields keep the first typed digit (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_number_first_digit.py
+      - name: Care and fund entries, including correcting an amount (WebKit)
+        run: for w in 390 320; do PAWDAYS_WIDTH=$w PAWDAYS_BROWSER=webkit python tests/c100_care_fund.py; done

@@ -1034,7 +1034,7 @@ let b18Seq=0;
 function b18Days(iso){return Math.max(1,Math.ceil((Date.parse(iso)-Date.now())/864e5))}
 function b18InviteList(petId,rows){
  if(!rows.length)return '<p class="smallprint" data-invite-none>'+esc(uiCopy('沒有尚未使用的邀請。','No open invites.'))+'</p>';
- return '<ul class="invite-list" data-invite-list>'+rows.map(r=>'<li data-invite-row="'+esc(r.id)+'"><span>'+esc(uiCopy('建立於 '+String(r.created_at).slice(0,10)+'・還有 '+b18Days(r.expires_at)+' 天有效','Created '+String(r.created_at).slice(0,10)+' · '+b18Days(r.expires_at)+' days left'))+'</span><button type="button" class="mini-button" data-action="familyInviteCancel" data-id="'+esc(r.id)+'" data-slot="'+esc(petId)+'">'+esc(uiCopy('取消邀請','Cancel invite'))+'</button></li>').join('')+'</ul>';
+ return '<ul class="invite-list" data-invite-list>'+rows.map(r=>'<li data-invite-row="'+esc(r.id)+'"><span>'+esc(uiCopy('建立於 '+stampDate(r.created_at)+'・還有 '+b18Days(r.expires_at)+' 天有效','Created '+stampDate(r.created_at)+' · '+b18Days(r.expires_at)+' days left'))+'</span><button type="button" class="mini-button" data-action="familyInviteCancel" data-id="'+esc(r.id)+'" data-slot="'+esc(petId)+'">'+esc(uiCopy('取消邀請','Cancel invite'))+'</button></li>').join('')+'</ul>';
 }
 async function b18LoadInvites(petId){
  const sheet=document.querySelector('.modal'),p=meta.state.pets.find(x=>x.id===petId);
@@ -1061,8 +1061,13 @@ async function b18CancelInvite(id,petId,button){
  if(error)throw Error(uiCopy('取消失敗，請稍後再試','Could not cancel the invite'));
  if(!sharingAlive(ctx))return;
  const gone=Array.isArray(data)&&data.length>0;
- document.querySelector('.modal [data-invite-row="'+CSS.escape(id)+'"]')?.remove();
+ const row=document.querySelector('.modal [data-invite-row="'+CSS.escape(id)+'"]');
+ const focusTarget=row?.contains(document.activeElement)
+  ? row.nextElementSibling?.querySelector('[data-action=familyInviteCancel]')||row.closest('.modal')?.querySelector('[data-action=close]')
+  : null;
+ row?.remove();
  const list=document.querySelector('.modal [data-invite-list]');if(list&&!list.children.length)list.outerHTML=b18InviteList(p.id,[]);
+ focusTarget?.focus();
  if(gone){toast(uiCopy('已取消邀請，那個連結不能再用了','Invite cancelled; that link no longer works'),'success');return}
  /* Nothing deleted: the link was used in the meantime (someone joined) or already expired. Show the current family. */
  toast(uiCopy('這個邀請剛好已被使用或過期，已重新整理家人名單','That invite was already used or expired; family list refreshed'),'warning');
@@ -1106,7 +1111,7 @@ function b19Enhance(root){
    b19Box(el.next_visit_date,'',[['+2 週','w2'],['+1 個月','m1'],['+3 個月','m3'],['+6 個月','m6'],['+1 年','m12']].map(([t,v])=>[uiCopy(t,t.replace('週','wk').replace('個月','mo').replace('年','yr')),v,uiCopy('下次回診設為記錄日期'+t,'Next visit '+t)]));
    if(el.next_visit_time)b19Box(el.next_visit_time,'',['09:00','10:30','14:00','16:00','19:00'].map(t=>[t,t,uiCopy('時間設為 '+t,'Time '+t)]));
   }
-  if(el.start_time&&form.dataset.form==='activityManual')b19Box(el.start_time,'',[[uiCopy('剛剛','Just now'),'0'],[uiCopy('30 分鐘前','30 min ago'),'30'],[uiCopy('1 小時前','1 hr ago'),'60'],[uiCopy('2 小時前','2 hr ago'),'120']].map(([t,v])=>[t,'ago'+v,uiCopy('開始時間設為'+t,'Start '+t)])); /* F3 */
+  if(el.start_time&&form.dataset.form==='activityManual')b19Box(el.start_time,'',[[uiCopy('剛結束','Just ended'),'0'],[uiCopy('30 分鐘前','30 min ago'),'30'],[uiCopy('1 小時前','1 hr ago'),'60'],[uiCopy('2 小時前','2 hr ago'),'120']].map(([t,v])=>[t,'ago'+v,v==='0'?uiCopy('剛結束，依分鐘數往前推算開始時間','Just ended: works out the start from the minutes'):uiCopy('開始時間設為'+t,'Start '+t)])); /* F3 */
   if(form.dataset.form==='medication'&&el.reminder_time){ /* F4 + F5 */
    const row=el.reminder_time.closest('.time-row');
    if(row&&!row.parentElement.querySelector(':scope>[data-b19-for=med_times]')){const box=document.createElement('div');box.className='insight-chips b19-chips';box.dataset.b19For='med_times';
@@ -1166,7 +1171,7 @@ document.addEventListener('click',event=>{
  if(name==='next_visit_date'){const base=validDate(el.occurred_on?.value||'')?el.occurred_on.value:localDate();b19Set(input,v==='w2'?addDays(base,14):b19AddMonths(base,Number(v.slice(1))));return}
  if(name==='end_on'){if(v==='clear'){b19Set(input,'');return}const start=validDate(el.start_on?.value||'')?el.start_on.value:localDate();b19Set(input,addDays(start,Number(v.slice(1))-1));return}
  if(name==='next_due_on'){const today=localDate();b19Set(input,v==='tm1'?b19AddMonths(today,1):addDays(today,Number(v.slice(1))));return}
- if(name==='start_time'&&v.startsWith('ago')){const d=new Date(Date.now()-Number(v.slice(3))*60000);b19Set(input,b19Hm(d));if(el.occurred_on&&!el.occurred_on.readOnly)b19Set(el.occurred_on,b19Ymd(d));return}
+ if(name==='start_time'&&v.startsWith('ago')){const n=Number(el.minutes?.value),ago=Number(v.slice(3))||(Number.isInteger(n)&&n>0&&n<=600?n:0),d=new Date(Date.now()-ago*60000);b19Set(input,b19Hm(d));if(el.occurred_on&&!el.occurred_on.readOnly)b19Set(el.occurred_on,b19Ymd(d));return}
  b19Set(input,v)});
 /* B1: when the browser blocks a submit for a min/max/step/required rule, say why in Chinese inside the form and mark the field. */
 function b19ClearInvalid(input){input.classList.remove('b19-invalid');input.removeAttribute('aria-invalid')}
@@ -1287,7 +1292,7 @@ function b20PosterPaint(form){
  const album=box.querySelector('[data-b20-album]'),mode=box.dataset.albumFor||'';
  album.hidden=!mode;album.innerHTML='';
  if(mode){const list=b20AlbumPhotos();if(!list.length)album.innerHTML='<p class="caption">'+esc(uiCopy('相簿裡還沒有已載入的照片，可改用「從手機選」。','No album photos loaded yet — use "From phone".'))+'</p>';
-  for(const m of list){const on=mode==='main'?b20Poster.mainMedia===m.id:b20Poster.feats.some(f=>f.media===m.id);const b=b20Span('',{b20Album:m.id},'b20-thumb');b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',uiCopy('照片 '+(m.taken_on||String(m.created_at||'').slice(0,10)),'Photo'));const img=document.createElement('img');img.src=meta.photoUrls[m.id];img.alt='';b.append(img);album.append(b)}
+  for(const m of list){const on=mode==='main'?b20Poster.mainMedia===m.id:b20Poster.feats.some(f=>f.media===m.id);const b=b20Span('',{b20Album:m.id},'b20-thumb');b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',uiCopy('照片 '+(m.taken_on||stampDate(m.created_at)),'Photo'));const img=document.createElement('img');img.src=meta.photoUrls[m.id];img.alt='';b.append(img);album.append(b)}
   const done=b20Span(uiCopy('完成','Done'),{b20AlbumDone:'1'});album.append(done)}
  const feats=box.querySelector('[data-b20-feats]');feats.innerHTML='';
  b20Poster.feats.forEach((f,i)=>{const row=document.createElement('div');row.className='b20-feat';row.innerHTML='<img alt="" src="'+esc(f.url)+'"><input class="input" maxlength="12" data-b20-caption="'+i+'" placeholder="'+esc(uiCopy('說明，例如：右耳缺口','Caption, e.g. notch in right ear'))+'" value="'+esc(f.caption||'')+'" aria-label="'+esc(uiCopy('特徵照片 '+(i+1)+' 說明','Feature photo '+(i+1)+' caption'))+'">';row.append(b20Span(uiCopy('移除','Remove'),{b20Remove:String(i)},'mini-button b20-remove'));feats.append(row)});
@@ -2260,7 +2265,7 @@ async function activityEditSubmit(form){const p=currentPet(),r=meta.state.walk_s
  if(!validRecordDate(date)||date<'1990-01-01'||!TIME_RE.test(time))throw Error(uiCopy('請填寫正確的日期與開始時間','Enter a valid date and start time'));
  if(!Number.isInteger(minutes)||minutes<1||minutes>ACT_EDIT_MAX_MIN)throw Error(uiCopy('時間請填 1 到 '+ACT_EDIT_MAX_MIN+' 分鐘','Minutes must be 1–'+ACT_EDIT_MAX_MIN));
  const start=new Date(date+'T'+time+':00');if(!Number.isFinite(start.getTime())||start.getTime()>Date.now())throw Error(uiCopy('開始時間不可晚於現在','The start time cannot be in the future'));
- const values={started_at:start.toISOString(),ended_at:new Date(start.getTime()+minutes*60000).toISOString(),duration_seconds:minutes*60};
+ const values={started_at:start.toISOString(),ended_at:activityEnd(start,minutes).toISOString(),duration_seconds:minutes*60};
  if(v25Ready()){const k=form.querySelector('input[name=activity_type]:checked')?.value;if(k&&Object.hasOwn(ACTIVITY,k))values.activity_type=k;const note=String(el.note?.value||'').trim();if(note.length>500)throw Error(uiCopy('備註請在 500 字內','Note: up to 500 characters'));values.note=note}
  const row=await write('walk_sessions',values,'update',r.id);if(!row)return;await afterWrite(uiCopy('已更新活動紀錄','Activity updated'))}
 /* One month comparison is enough: the summary at the top carries it (coloured), so the older insight line is dropped. */

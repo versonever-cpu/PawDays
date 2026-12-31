@@ -255,6 +255,8 @@ const MEMORIAL_LABELS={diary_entries:['日記','Diary'],health_records:['健康�
 const fresh = () => Object.fromEntries(TABLES.map(t=>[t,[]]));
 const uuid = () => crypto.randomUUID?.() || `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const localDate = (d = new Date()) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+// The day a stored timestamp falls on for the owner. Cutting the text gives the UTC day, which is the day before until 08:00 in Taiwan.
+const stampDate = iso => Number.isFinite(Date.parse(iso)) ? localDate(new Date(iso)) : '';
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Claude (11/07): fund currency per pet. TWD stays the default for every existing pet; USD is stored as
    pets.profile_details.currency (no new column). Amounts are never converted between currencies. */
@@ -522,7 +524,9 @@ function validDocMeta(d){
   (d.pages==null||Number.isInteger(d.pages)&&d.pages>=1&&d.pages<=2000))}
 function readDocs(){let d=null;try{d=JSON.parse(localStorage.getItem(DOC_KEY)||'null')}catch{d=null}return (Array.isArray(d?.docs)?d.docs:[]).filter(validDocMeta)}
 function saveDocs(list){try{localStorage.setItem(DOC_KEY,JSON.stringify({version:1,docs:list}))}catch{throw Error('本機儲存空間不足，文件資訊未保存')}}
-function petDocs(petId){return readDocs().filter(d=>d.pet_id===petId).sort((a,b)=>(b.doc_date||b.created_at).localeCompare(a.doc_date||a.created_at)||a.id.localeCompare(b.id))}
+function petDocs(petId){return readDocs().filter(d=>d.pet_id===petId).sort((a,b)=>{return docDay(b).localeCompare(docDay(a))||a.id.localeCompare(b.id)})}
+// Undated documents sort by the owner's day they were added, then by time.
+function docDay(d){return String(d.doc_date||stampDate(d.created_at)+d.created_at)}
 function sniffDocMime(b){
  if(b.length>=5&&String.fromCharCode(...b.subarray(0,5))==='%PDF-')return 'application/pdf';
  if(b.length>=3&&b[0]===255&&b[1]===216&&b[2]===255)return 'image/jpeg';
@@ -1220,7 +1224,7 @@ async function retentionArchiveSheet(limit=50){
  const pet=currentPet();if(!retentionOwnsPet(pet))throw Error('只有主照顧者可以查看封存紀錄');
  const c=await getClient(),rows=await retentionArchiveRows(c,pet.id,Math.min(limit,200));
  meta.retentionArchiveRows=rows;meta.retentionArchiveLimit=limit;
- return modal('封存紀錄','<p class="smallprint">毛孩：'+esc(pet.name)+' · 由新到舊。勾選後按「還原」，紀錄會回到日常清單。</p>'+(rows.length?'<form data-form="retentionRestore"><div class="retention-archive-list">'+rows.map(a=>'<label class="retention-check"><input type="checkbox" name="item" value="'+esc(a.source_table+':'+a.id)+'"> <span>'+esc(mdText(a.record_on))+' · '+esc(retentionArchiveLabel(a))+(a.purge_after?' <small class="form-error">'+esc(String(a.purge_after).slice(0,10))+' 後刪除</small>':'')+'</span></label>').join('')+'</div>'+(rows.length>=limit&&limit<200?'<button type="button" class="button outline wide" data-action="retentionArchiveMore">顯示更多</button>':'')+'<button type="submit" class="button wide">還原選取的紀錄</button></form>':'<div class="card-note">目前沒有封存紀錄。</div>')+'<button type="button" class="button outline wide" data-action="retentionSettings">返回保留設定</button>');
+ return modal('封存紀錄','<p class="smallprint">毛孩：'+esc(pet.name)+' · 由新到舊。勾選後按「還原」，紀錄會回到日常清單。</p>'+(rows.length?'<form data-form="retentionRestore"><div class="retention-archive-list">'+rows.map(a=>'<label class="retention-check"><input type="checkbox" name="item" value="'+esc(a.source_table+':'+a.id)+'"> <span>'+esc(mdText(a.record_on))+' · '+esc(retentionArchiveLabel(a))+(a.purge_after?' <small class="form-error">'+esc(stampDate(a.purge_after))+' 後刪除</small>':'')+'</span></label>').join('')+'</div>'+(rows.length>=limit&&limit<200?'<button type="button" class="button outline wide" data-action="retentionArchiveMore">顯示更多</button>':'')+'<button type="submit" class="button wide">還原選取的紀錄</button></form>':'<div class="card-note">目前沒有封存紀錄。</div>')+'<button type="button" class="button outline wide" data-action="retentionSettings">返回保留設定</button>');
 }
 async function retentionRestore(form){
  const pet=currentPet(),items=[...form.querySelectorAll('input[name=item]:checked')].map(n=>{const [table,id]=n.value.split(':');return {table,id}});
@@ -2843,7 +2847,7 @@ function recordSearchRows(v){
  own('health_observations').forEach(r=>add('observation',r.occurred_on,OBSERVATIONS[r.kind]?.label||'日常觀察',observationDetail(r),'editObservation',r.id));
  own('fund_transactions').forEach(r=>add('fund',r.occurred_on,fundText(r),formatMoney(r.amount_minor),'editFund',r.id));
  own('walk_sessions').forEach(r=>add('activity',localDate(new Date(r.started_at)),ACTIVITY[activityOf(r)][1],r.note||'活動紀錄','',r.id));
- own('medications').forEach(r=>add('medication',r.start_on||String(r.created_at||'').slice(0,10),r.name,[r.instructions,r.dose].filter(Boolean).join(' · '),'editMedication',r.id));
+ own('medications').forEach(r=>add('medication',r.start_on||stampDate(r.created_at),r.name,[r.instructions,r.dose].filter(Boolean).join(' · '),'editMedication',r.id));
  own('media_assets').forEach(r=>add('photo',localDate(new Date(r.created_at)),'照片回憶','私人相簿','',r.id));
  return rows.sort((a,b)=>b.date.localeCompare(a.date)||a.type.localeCompare(b.type)||String(a.id).localeCompare(String(b.id)));
 }
@@ -2897,6 +2901,8 @@ function customReadPair(store,key,done,fail){
  const finish=()=>{if(++ready!==3)return;const raw=a.result??null,deleted=b.result??[],epoch=c.result??0;if(!Number.isSafeInteger(epoch)||epoch<0||raw!==null&&typeof raw!=='string'||!Array.isArray(deleted)||deleted.length>5000||new Set(deleted).size!==deleted.length||deleted.some(id=>typeof id!=='string'||! /^[a-zA-Z0-9_-]{1,128}$/.test(id))){fail(Error('自訂追蹤儲存格式或刪除狀態不正確'));return}done({raw,deleted,epoch})};a.onsuccess=finish;b.onsuccess=finish;c.onsuccess=finish;
 }
 async function customStoredState(key=CUSTOM_GUEST_KEY){if(location.origin==='null')return {raw:null,deleted:[],epoch:0};return customDataTx('readonly',(store,done,fail)=>customReadPair(store,key,done,fail))}
+// Same answer without creating the database, so a refused backup file leaves nothing behind.
+async function customStoredPeek(){const dbs=location.origin!=='null'&&typeof indexedDB.databases==='function'?await indexedDB.databases().catch(()=>null):null;return dbs&&!dbs.some(d=>d.name==='pawdays-custom-tracker-data-v1')?{raw:null,deleted:[],epoch:0}:customStoredState()}
 async function replaceCustomSnapshot(raw,expected,guards=null,key=CUSTOM_GUEST_KEY){
  if(raw!==null)CT.validate(JSON.parse(raw));
  if(guards&&(!Array.isArray(guards.after)||guards.after.length>5000||new Set(guards.after).size!==guards.after.length||guards.after.some(id=>typeof id!=='string'||! /^[a-zA-Z0-9_-]{1,128}$/.test(id))||!Number.isSafeInteger(guards.epochBefore)||!Number.isSafeInteger(guards.epochAfter)||guards.epochBefore<0||guards.epochAfter<0))throw Error('本機刪除防護已滿或格式不正確，原資料未更動');
@@ -4222,15 +4228,31 @@ function currentActivityType(){
 function activityModal(){
  const pet=currentPet();if(!pet)throw Error('請先建立毛孩');
  if(!v25Ready())return modal('補登活動','<div class="card-note">☁️ 雲端資料庫尚未升級到 V2.5，暫時無法補登；可以用計時器記錄。</div>');
- const now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
+ const first=activityJustFinished(20);
  modal('補登一筆活動','<form data-form="activityManual">'+
   '<label class="field" for="field-activity_type">活動</label><select class="input" id="field-activity_type" name="activity_type">'+
   editOptions(Object.entries(ACTIVITY).map(([k,[em,label]])=>[k,em+' '+label]),activityDefault(pet))+'</select>'+
-  '<div class="time-row two"><div>'+field('日期','occurred_on','date','required value="'+localDate()+'" max="'+localDate()+'"')+'</div><div>'+field('開始時間','start_time','time','required value="'+hh+':'+mm+'"')+'</div></div>'+
+  '<div class="time-row two"><div>'+field('日期','occurred_on','date','required value="'+first.date+'" max="'+localDate()+'"')+'</div><div>'+field('開始時間','start_time','time','required value="'+first.time+'"')+'</div></div>'+
   field('多久（分鐘）','minutes','number','required min="1" max="600" step="1" inputmode="numeric" value="20"')+
   '<div class="quick-minutes" role="group" aria-label="快速選擇分鐘">'+[10,20,30,45,60].map(n=>'<button type="button" class="chip-button" data-action="pickMinutes" data-id="'+n+'">'+n+' 分</button>').join('')+'</div>'+
   field('備註（可略過）','note','text','maxlength="500" placeholder="例如：公園繞一圈、逗貓棒"')+
   '<button class="button wide" type="submit">保存活動</button></form>');
+ // Until the owner picks a time, the activity is taken to have just ended, so the start follows the minutes.
+ const form=document.querySelector('form[data-form=activityManual]'),el=form.elements;let auto=true;
+ form.addEventListener('input',e=>{
+  if(e.target===el.start_time||e.target===el.occurred_on)auto=false;
+  else if(e.target===el.minutes&&auto){const at=activityJustFinished(el.minutes.value);if(at){el.start_time.value=at.time;el.occurred_on.value=at.date}}
+ });
+}
+function activityJustFinished(minutes){
+ const n=Number(minutes);if(!Number.isInteger(n)||n<1||n>600)return null;
+ const d=new Date(Date.now()-n*60000);
+ return {date:localDate(d),time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+}
+function activityEnd(start,minutes){
+ const end=new Date(start.getTime()+minutes*60000);
+ if(end.getTime()>Date.now())throw Error(uiCopy('結束時間不可晚於現在，請把開始時間改早或縮短分鐘數','The activity cannot end in the future. Use an earlier start time or fewer minutes.'));
+ return end;
 }
 
 /* ---------- iPhone calendar (.ics generated by sw.js on the phone) ---------- */
@@ -4739,8 +4761,8 @@ const SHARE_AREAS=[['can_diary','diary','寫日記（含照片）','Diary & phot
 const SHARE_TABLE_AREA={diary_entries:'diary',media_assets:'diary',health_observations:'observe',medication_logs:'dose',health_records:'health',walk_sessions:'activity'};
 const SHARE_MAX=5,JOIN_KEY='pawdays-join',INVITE_DAYS=7;
 function shareAreaLabel(area){const a=SHARE_AREAS.find(x=>x[1]===area);return a?uiCopy(a[2],a[3]):area}
-// 只有讀到家人共享資料後，才把別人的毛孩視為共享；沒有 v28 時資料庫只會回傳自己的毛孩
-function isSharedPet(pet){return meta.mode==='cloud'&&meta.sharing?.available===true&&!!pet&&!!meta.user&&!!pet.owner_id&&pet.owner_id!==meta.user.id}
+// 擁有人不是自己就是共享毛孩；家人名單讀不到時也一樣，而且沒有名單就沒有任何新增權限（只能看）
+function isSharedPet(pet){return meta.mode==='cloud'&&!!pet&&!!meta.user&&!!pet.owner_id&&pet.owner_id!==meta.user.id}
 function petOwnerOf(petId){return meta.state.pets.find(p=>p.id===petId)?.owner_id||meta.user?.id}
 function petMembers(petId){return (meta.sharing?.rows||[]).filter(m=>m.pet_id===petId)}
 function myMembership(petId){return petMembers(petId).find(m=>m.member_id===meta.user?.id)||null}
@@ -4750,6 +4772,7 @@ function sharedAreas(petId){return SHARE_AREAS.filter(a=>sharedCan(petId,a[1])).
 function sharedGuard(table,mode,petId,row){
  const pet=meta.state.pets.find(p=>p.id===petId);if(!isSharedPet(pet))return null;
  const area=SHARE_TABLE_AREA[table];
+ if(area&&!meta.sharing?.available)throw Error(uiCopy('目前讀不到家人共享資料，請重新讀取雲端紀錄後再試','Family sharing data could not be read; refresh and try again'));
  if(!area)throw Error(uiCopy('這項資料只有主照顧者可以修改','Only the primary caregiver can change this'));
  if(!sharedCan(pet.id,area))throw Error(uiCopy('主照顧者尚未開放「'+shareAreaLabel(area)+'」權限給你','The primary caregiver has not turned on “'+shareAreaLabel(area)+'” for you'));
  if(mode!=='insert'&&row?.recorded_by!==meta.user.id)throw Error(uiCopy('家人只能修改或刪除自己記錄的紀錄','Family members can only change entries they recorded'));
@@ -4779,7 +4802,11 @@ function randomInviteCode(){const abc='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqr
 async function sha256Hex(text){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 function captureJoinCode(){try{const m=/^#join=([A-Za-z0-9]{24,64})$/.exec(location.hash||'');if(!m)return;sessionStorage.setItem(JOIN_KEY,m[1]);history.replaceState(null,'',location.pathname+location.search)}catch{}}
 function pendingJoinCode(){try{const c=sessionStorage.getItem(JOIN_KEY);return /^[A-Za-z0-9]{24,64}$/.test(c||'')?c:null}catch{return null}}
-function clearJoinCode(){try{sessionStorage.removeItem(JOIN_KEY)}catch{}}
+function clearJoinCode(){try{sessionStorage.removeItem(JOIN_KEY);sessionStorage.removeItem(JOIN_KEY+'-try')}catch{}}
+// 送出加入後沒收到回應時，邀請可能已經成功；記下送出前的共享毛孩，重新讀取後多出來的那隻就是剛加入的
+function markJoinTry(){try{const k=JOIN_KEY+'-try';if(!sessionStorage.getItem(k))sessionStorage.setItem(k,JSON.stringify([meta.user.id,...meta.state.pets.filter(isSharedPet).map(p=>p.id)]))}catch{}}
+function joinedByTry(){try{const [uid,...had]=JSON.parse(sessionStorage.getItem(JOIN_KEY+'-try')||'[]');return uid&&uid===meta.user?.id?meta.state.pets.find(p=>isSharedPet(p)&&!had.includes(p.id))||null:null}catch{return null}}
+function finishJoin(petId){clearJoinCode();close();if(meta.state.pets.some(p=>p.id===petId)){meta.currentPet=petId;render()}toast(uiCopy('已加入家人共享','Joined'),'success')}
 function sharingContext(){if(meta.mode!=='cloud'||!meta.user)throw Error(uiCopy('家人共享需要登入雲端帳號','Family sharing needs a cloud account'));if(meta.cloudStatus!=='ready'||navigator.onLine===false)throw Error(uiCopy('請連線並重新讀取雲端紀錄後再試','Go online and refresh first'));if(!meta.sharing?.available)throw Error(uiCopy('目前讀不到家人共享資料，請重新讀取雲端紀錄後再試','Family sharing data could not be read; refresh and try again'));return {user:meta.user.id}}
 function sharingAlive(ctx){return meta.mode==='cloud'&&meta.user?.id===ctx.user}
 function familySheet(petId){
@@ -4794,6 +4821,28 @@ function familySheet(petId){
  return modal(title,'<div class="card-note">'+esc(uiCopy('你是主照顧者。家人加入後預設只能看；下面逐項開放可以新增的內容。家人只能修改自己記的紀錄，毛孩資料、藥品清單、例行照護和基金只有你能改。','You are the primary caregiver. New family members can only view until you turn areas on.'))+'</div>'+
   (members.length<SHARE_MAX?'<button class="button wide" data-action="familyInvite" data-id="'+esc(p.id)+'">'+esc(uiCopy('＋ 邀請家人','+ Invite family'))+'</button>':'<p class="smallprint">'+esc(uiCopy('每隻毛孩最多 '+SHARE_MAX+' 位家人。','Up to '+SHARE_MAX+' family members per pet.'))+'</p>')+
   '<h3 class="settings-group">'+esc(uiCopy('家人','Family'))+'（'+members.length+'/'+SHARE_MAX+'）</h3>'+(rows||'<p class="smallprint" data-family-empty>'+esc(uiCopy('還沒有家人加入。','No family members yet.'))+'</p>'))}
+// 已經開著的頁面要跟上主照顧者的變更：回到前景、恢復連線、共享毛孩寫入被拒後，重讀自己的家人資格
+let sharingCheckAt=0,sharingChecking=false;
+async function recheckSharing(force=false){
+ if(sharingChecking||meta.mode!=='cloud'||meta.cloudStatus!=='ready'||meta.busy||navigator.onLine===false||!meta.sharing?.available)return;
+ const shared=meta.state.pets.filter(isSharedPet);if(!shared.length||!force&&Date.now()-sharingCheckAt<15000)return;
+ const uid=meta.user.id,seq=meta.cloudReadSeq,mine=rows=>JSON.stringify(rows.filter(m=>m.member_id===uid).map(m=>[m.pet_id,...SHARE_AREAS.map(a=>m[a[0]]===true)]).sort());
+ sharingChecking=true;sharingCheckAt=Date.now();
+ try{
+  const now=await readSharingCloud(await getClient());
+  if(meta.mode!=='cloud'||meta.user?.id!==uid||meta.cloudReadSeq!==seq||!now.available||mine(now.rows)===mine(meta.sharing.rows))return;
+  const lost=shared.filter(p=>!now.rows.some(m=>m.pet_id===p.id&&m.member_id===uid));meta.sharing=now;
+  if(!lost.length){if(!meta.modal)render();return}
+  // 先關掉表單並清掉這隻毛孩，再重讀；避免開著的表單改存到自己的毛孩，重讀失敗時也不會留下舊資料
+  const gone=new Set(lost.map(p=>p.id));close();
+  for(const [table,rows] of Object.entries(meta.state))if(Array.isArray(rows))meta.state[table]=rows.filter(r=>!gone.has(table==='pets'?r.id:r?.pet_id));
+  meta.photoUrls={};chooseValidPet();await loadCloud();
+  const names=lost.filter(p=>!meta.state.pets.some(x=>x.id===p.id)).map(p=>p.name).join(uiCopy('、',', '));
+  if(names)toast(uiCopy('你已不是「'+names+'」的家人，這隻毛孩不再顯示','You no longer have access to '+names),'warning')
+ }catch{/* 讀不到就保留現況，下次回到前景或恢復連線再查；資料庫仍會擋讀寫 */}finally{sharingChecking=false}}
+function recheckAfterDenied(petId){if(isSharedPet(meta.state.pets.find(p=>p.id===petId)))setTimeout(()=>recheckSharing(true),0)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recheckSharing()});
+window.addEventListener('online',()=>setTimeout(()=>recheckSharing(true),1500));
 async function refreshSharing(){const c=await getClient();const s=await readSharingCloud(c);if(meta.mode==='cloud')meta.sharing=s;return s}
 async function familyInvite(petId){
  const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===petId);if(!p||isSharedPet(p))throw Error(uiCopy('只有主照顧者可以邀請家人','Only the primary caregiver can invite'));
@@ -4820,7 +4869,7 @@ async function familyRemove(petId,memberId,button){
  const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換');
  const {data,error}=await c.from('pet_members').delete().eq('pet_id',p.id).eq('member_id',m.member_id).select();
  if(error||!data?.length)throw Error(uiCopy('移除失敗，請重新讀取後再試','Could not remove'));
- if(!sharingAlive(ctx))return;meta.sharing.rows=meta.sharing.rows.filter(x=>!(x.pet_id===p.id&&x.member_id===m.member_id));familySheet(p.id);toast(uiCopy('已移除，對方立即看不到這隻毛孩；對方以前記的紀錄會保留','Removed. Their past entries are kept'),'success')}
+ if(!sharingAlive(ctx))return;meta.sharing.rows=meta.sharing.rows.filter(x=>!(x.pet_id===p.id&&x.member_id===m.member_id));familySheet(p.id);toast(uiCopy('已移除，對方不能再讀取或新增這隻毛孩的紀錄；對方以前記的紀錄會保留','Removed. Their past entries are kept'),'success')}
 function familyTransferAsk(petId,memberId){
  sharingContext();const p=meta.state.pets.find(x=>x.id===petId),m=petMembers(petId).find(x=>x.member_id===memberId);if(!p||isSharedPet(p)||!m)throw Error(uiCopy('找不到這位家人','Member not found'));
  const docs=typeof readDocs==='function'?readDocs().filter(d=>d.pet_id===p.id).length:0;
@@ -4832,16 +4881,45 @@ async function familyTransfer(form,v){
  if(meta.activeWalk)throw Error(uiCopy('活動計時中，請先結束再移交','Finish the running timer first'));
  const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換，未移交');
  const {error}=await c.rpc('pawdays_transfer_pet',{target_pet:p.id,new_owner:m.member_id});
- if(error)throw Error(/document/i.test(error.message||'')?uiCopy('這隻毛孩有雲端文件，暫時無法移交','This pet has cloud documents and cannot be handed over yet'):uiCopy('移交失敗，資料沒有改變。請重新讀取後再試','Hand-over failed; nothing changed'));
- if(!sharingAlive(ctx))return;close();await loadCloud();toast(uiCopy('已移交給「'+(m.display_name||'家人')+'」，你現在是家人','Handed over; you are now a family member'),'success')}
+ if(error&&/document/i.test(error.message||''))throw Error(uiCopy('這隻毛孩有雲端文件，暫時無法移交','This pet has cloud documents and cannot be handed over yet'));
+ const move={user:ctx.user,pet:p.id,name:m.display_name||''};
+ if(!error)return finishTransfer(move);
+ // 回應可能在移交成功後才遺失：先看雲端現在的主照顧者是誰，不直接說失敗
+ const state=await transferState(move);if(!sharingAlive(ctx))return;
+ if(state==='moved'||state==='gone')return finishTransfer(move,state);
+ if(state==='mine')throw Object.assign(Error(transferNotDone()),{pdKept:true});
+ meta.transferCheck=move;throw Object.assign(Error(uiCopy('還沒有確認移交是否完成，請不要當成失敗。恢復連線後會自動確認，也可以再按一次確認','The hand-over is not confirmed yet; it may have worked. It will be checked when you are back online, or tap again to check')),{pdKept:true})}
+function transferNotDone(){return uiCopy('移交沒有完成，你仍是主照顧者，資料沒有改變。可以再試一次','The hand-over did not go through. You are still the primary caregiver and nothing changed. You can try again')}
+// moved：主照顧者已經不是我；mine：還是我；gone：已經看不到這隻毛孩；unknown：讀不到
+async function transferState(move){try{const {data,error}=await (await getClient()).from('pets').select('id,owner_id').eq('id',move.pet);if(error||!Array.isArray(data))return 'unknown';return !data.length?'gone':data[0].owner_id===move.user?'mine':'moved'}catch{return 'unknown'}}
+async function finishTransfer(move,state){
+ meta.transferCheck=null;if(!sharingAlive(move))return;close();
+ const done=state==='gone'?uiCopy('你的帳號現在看不到這隻毛孩，清單已重新讀取','Your account can no longer see this pet; the list was refreshed'):uiCopy('已移交給「'+(move.name||'家人')+'」，你現在是家人','Handed over; you are now a family member');
+ try{await loadCloud()}catch{toast(done+uiCopy('。畫面還沒更新，請重新讀取雲端','. Refresh the cloud data to update this screen'),'warning');return}
+ if(sharingAlive(move))toast(done,'success')}
+let transferChecking=false;
+async function settleTransfer(){
+ const move=meta.transferCheck;if(!move||transferChecking||meta.busy||navigator.onLine===false)return;
+ if(!sharingAlive(move)){meta.transferCheck=null;return}
+ transferChecking=true;
+ try{
+  const state=await transferState(move);if(state==='unknown'||meta.transferCheck!==move||meta.busy)return;
+  if(!sharingAlive(move)){meta.transferCheck=null;return}
+  if(state==='moved'||state==='gone')return await finishTransfer(move,state);
+  meta.transferCheck=null;const box=document.querySelector('.modal form[data-form=familyTransfer] .form-error');if(box)box.textContent=transferNotDone();else toast(transferNotDone(),'warning')
+ }finally{transferChecking=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')settleTransfer()});
+window.addEventListener('online',settleTransfer);
 async function familyLeave(petId,button){
  const ctx=sharingContext(),p=meta.state.pets.find(x=>x.id===petId);if(!p||!isSharedPet(p))throw Error(uiCopy('找不到共享的毛孩','Shared pet not found'));
  if(button&&button.dataset.confirm!=='1'){button.dataset.confirm='1';button.textContent=uiCopy('再按一次確認退出「'+p.name+'」','Tap again to leave');return}
  const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換');
  const {data,error}=await c.from('pet_members').delete().eq('pet_id',p.id).eq('member_id',meta.user.id).select();
- if(error||!data?.length)throw Error(uiCopy('退出失敗，請稍後再試','Could not leave'));
- if(!sharingAlive(ctx))return;close();await loadCloud();toast(uiCopy('已退出，不會再看到「'+p.name+'」','You left '+p.name),'success')}
+ if(error)throw Error(uiCopy('退出失敗，請稍後再試','Could not leave'));
+ // 沒有刪到資料＝主照顧者已先移除你，結果相同；重新讀取後仍看得到才算失敗
+ if(!sharingAlive(ctx))return;close();await loadCloud();if(meta.state.pets.some(x=>x.id===p.id))throw Error(uiCopy('退出失敗，請稍後再試','Could not leave'));toast(uiCopy('已退出，不會再看到「'+p.name+'」','You left '+p.name),'success')}
 function familyJoinSheet(){const code=pendingJoinCode();if(!code)return;
+ const done=meta.mode==='cloud'?joinedByTry():null;if(done)return finishJoin(done.id);
  if(meta.mode!=='cloud')return modal(uiCopy('家人邀請','Family invite'),'<div class="card-note" data-join-needs-login>'+esc(uiCopy('你收到一個家人共享邀請。請先在「帳號與資料安全」登入雲端帳號，登入後會再詢問是否加入。','Sign in to a cloud account first; you will be asked again after signing in.'))+'</div><button class="button wide" data-action="account">'+esc(uiCopy('前往登入','Sign in'))+'</button><button class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('不加入','Ignore'))+'</button>');
  if(!meta.sharing?.available)return modal(uiCopy('家人邀請','Family invite'),'<div class="card-note">'+esc(uiCopy('目前讀不到家人共享資料，暫時無法加入。請重新讀取雲端紀錄後再打開邀請連結。','Family sharing data could not be read; refresh and open the invite link again.'))+'</div><button class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('關閉','Close'))+'</button>');
  return modal(uiCopy('加入家人共享','Join family sharing'),'<div class="card-note">'+esc(uiCopy('加入後你可以查看這隻毛孩的紀錄與照片。能新增哪些內容由主照顧者決定，預設只能看。','After joining you can view this pet. The primary caregiver decides what you can add.'))+'</div><form data-form="familyJoin">'+field(uiCopy('主照顧者看到的你的稱呼','Your name shown to the caregiver'),'display_name','text','maxlength="40" required placeholder="'+esc(uiCopy('例如：媽媽','e.g. Mum'))+'"')+'<button class="button wide" type="submit">'+esc(uiCopy('加入','Join'))+'</button><button type="button" class="button outline wide" data-action="familyJoinDismiss">'+esc(uiCopy('不加入','Ignore'))+'</button></form>')}
@@ -4849,10 +4927,12 @@ async function familyJoin(form,v){
  const ctx=sharingContext(),code=pendingJoinCode();if(!code)throw Error(uiCopy('找不到邀請，請重新打開邀請連結','Invite not found'));
  const name=String(v.display_name||'').trim();if(!name||name.length>40)throw Error('請填寫 1–40 字的稱呼');
  const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換，未加入');
- const {data,error}=await c.rpc('pawdays_accept_invite',{invite_code:code,member_name:name});
- if(error){if(/pet quota/i.test(error.message||''))throw Error(uiCopy('你的帳號已有 2 隻毛孩（共享的也算），暫時無法再加入','Your account already has 2 pets (shared pets count too), so you can’t join another'));if(/limit/i.test(error.message||''))throw Error(uiCopy('這隻毛孩的家人已滿 5 位','This pet already has 5 family members'));if(/own pet/i.test(error.message||'')){clearJoinCode();throw Error(uiCopy('這是你自己的毛孩，不需要加入','This is your own pet'))}clearJoinCode();throw Error(uiCopy('邀請已過期、已被使用或不正確，請請主照顧者重新邀請','The invite has expired or was already used'))}
- clearJoinCode();if(!sharingAlive(ctx))return;close();await loadCloud();if(typeof data==='string'&&meta.state.pets.some(p=>p.id===data)){meta.currentPet=data;render()}
- toast(uiCopy('已加入家人共享','Joined'),'success')}
+ markJoinTry();const {data,error}=await c.rpc('pawdays_accept_invite',{invite_code:code,member_name:name});
+ if(error){if(/pet quota/i.test(error.message||''))throw Error(uiCopy('你的帳號已有 2 隻毛孩（共享的也算），暫時無法再加入','Your account already has 2 pets (shared pets count too), so you can’t join another'));if(/limit/i.test(error.message||''))throw Error(uiCopy('這隻毛孩的家人已滿 5 位','This pet already has 5 family members'));if(/own pet/i.test(error.message||'')){clearJoinCode();throw Error(uiCopy('這是你自己的毛孩，不需要加入','This is your own pet'))}
+  // 只有資料庫明確說邀請無效才丟掉邀請碼；斷線或伺服器暫時出錯時保留，讓人可以再按一次
+  if(!/invalid invite/i.test(error.message||''))throw Error(uiCopy('還沒有確認加入成功。邀請還留著，請確認連線後再按一次「加入」','Joining is not confirmed yet. The invite is kept; check your connection and tap Join again'));
+  await loadCloud();if(!sharingAlive(ctx))return;const done=joinedByTry();if(done)return finishJoin(done.id);clearJoinCode();throw Error(uiCopy('邀請已過期、已被使用或不正確，請主照顧者重新邀請','The invite has expired or was already used'))}
+ clearJoinCode();if(!sharingAlive(ctx))return;close();await loadCloud();finishJoin(data)}
 async function loadCloud(){
  if(meta.mode!=='cloud')return;
  const requestUserId=meta.user?.id,requestSeq=++meta.cloudReadSeq;
@@ -5009,7 +5089,9 @@ async function write(table,values,mode='insert',matchId){
   else if(mode==='update')q=q.update(values).eq('id',matchId).select().single();
   else q=q.delete().eq('id',matchId).select().single();
   const {data,error}=await q;
-  if(error)throw error;
+  if(error){recheckAfterDenied(values?.pet_id||meta.state[table].find(x=>x.id===matchId)?.pet_id);
+   if(error.code==='42501'&&isSharedPet(meta.state.pets.find(p=>p.id===(values?.pet_id||meta.state[table].find(x=>x.id===matchId)?.pet_id))))throw Object.assign(Error(uiCopy('主照顧者已變更你的權限，這筆沒有存進雲端','The main caregiver changed your access; this entry was not saved')),{code:error.code,pdKept:true});
+   throw error}
   if(meta.mode!==startMode||meta.user?.id!==startUser)throw Error('登入帳號已變更，請重新登入後檢查該筆紀錄是否保存');
   return data;
  }finally{meta.busy=false}
@@ -6140,7 +6222,7 @@ if(type==='activityManual'){
  if(note.length>500)throw Error('備註請在 500 字內');
  const start=new Date(v.occurred_on+'T'+v.start_time+':00');
  if(!Number.isFinite(start.getTime())||start.getTime()>Date.now())throw Error('開始時間不可晚於現在');
- const end=new Date(start.getTime()+minutes*60000);
+ const end=activityEnd(start,minutes);
  await write('walk_sessions',inject({pet_id:p.id,started_at:start.toISOString(),ended_at:end.toISOString(),duration_seconds:minutes*60,activity_type:kind,entry_mode:'manual',note}));
  await afterWrite(ACTIVITY[kind][1]+'紀錄已補登');return;
 }
@@ -6168,7 +6250,7 @@ if(type==='verifyBackup'){
  }
 if(type==='restoreGuest'){
  if(meta.mode!=='guest'||v.accept!=='yes')throw Error('還原前請確認本機試用及資料保護條件');
- const file=form.elements.archive.files[0]||v.archive,initial=backupStorageSnapshot([STORE_KEY,PET_GROUP_KEY,DOC_KEY]),customInitialState=await customStoredState(),customInitial=customInitialState.raw;
+ const file=form.elements.archive.files[0]||v.archive,initial=backupStorageSnapshot([STORE_KEY,PET_GROUP_KEY,DOC_KEY]),customInitialState=await customStoredPeek(),customInitial=customInitialState.raw;
  if(v.archive_password&&file)backupPasswords.set(file,String(v.archive_password));
  if(!form._restoreReview){
   const checked=await readGuestBackupFile(file);
@@ -6934,7 +7016,7 @@ if(action==='familyLeave')return familyLeave(id,document.querySelector('[data-ac
 if(action==='familyJoinDismiss'){clearJoinCode();close();return}
 if(action==='restoreGuest'||action==='verifyBackup'||action==='storageCheck'||action==='orphanClean'||action==='eraseGuest')return openModal(action);
 if(action==='medCalendar')return openCalendarConfirm('med',id);
-if(action==='pickMinutes'){const input=document.querySelector('form[data-form=activityManual] [name=minutes]');if(input){input.value=String(Number(id));document.querySelectorAll('[data-action=pickMinutes]').forEach(b=>b.classList.toggle('on',b.dataset.id===id))}return}
+if(action==='pickMinutes'){const input=document.querySelector('form[data-form=activityManual] [name=minutes]');if(input){input.value=String(Number(id));input.dispatchEvent(new Event('input',{bubbles:true}));document.querySelectorAll('[data-action=pickMinutes]').forEach(b=>b.classList.toggle('on',b.dataset.id===id))}return}
 if(action==='addRoutine')return routineForm();
 if(action==='editRoutine'){const r=routineRows().find(x=>x.id===id);if(!r)throw Error('找不到這個例行照護');return routineForm(r)}
 if(action==='routinePreset'){
@@ -7189,6 +7271,7 @@ window.addEventListener('offline',()=>{if(meta.mode==='cloud'){meta.cloudStale=t
 window.addEventListener('online',()=>{if(meta.mode==='cloud')render();updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(appearancePrefs().mode==='system')applyAppearance()});
 window.addEventListener('pagehide',checkpointWalk);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')checkpointWalk()});setInterval(()=>{if(meta.activeWalk)checkpointWalk()},10000);
+window.addEventListener('hashchange',()=>{if(!/^#join=/.test(location.hash))return;captureJoinCode();if(pendingJoinCode()&&!meta.modal&&meta.cloudStatus!=='loading')familyJoinSheet()});
 captureJoinCode();loadGuest();meta.walkPromptDue=Date.now();render();loadLocalAvatars();if(configured)initializeCloud();
 if(pendingJoinCode()&&!configured)setTimeout(()=>{if(!meta.modal)familyJoinSheet()},400);else if(pendingJoinCode())setTimeout(()=>{if(meta.mode==='guest'&&!meta.modal)familyJoinSheet()},2500);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
@@ -8247,7 +8330,7 @@ let b18Seq=0;
 function b18Days(iso){return Math.max(1,Math.ceil((Date.parse(iso)-Date.now())/864e5))}
 function b18InviteList(petId,rows){
  if(!rows.length)return '<p class="smallprint" data-invite-none>'+esc(uiCopy('沒有尚未使用的邀請。','No open invites.'))+'</p>';
- return '<ul class="invite-list" data-invite-list>'+rows.map(r=>'<li data-invite-row="'+esc(r.id)+'"><span>'+esc(uiCopy('建立於 '+String(r.created_at).slice(0,10)+'・還有 '+b18Days(r.expires_at)+' 天有效','Created '+String(r.created_at).slice(0,10)+' · '+b18Days(r.expires_at)+' days left'))+'</span><button type="button" class="mini-button" data-action="familyInviteCancel" data-id="'+esc(r.id)+'" data-slot="'+esc(petId)+'">'+esc(uiCopy('取消邀請','Cancel invite'))+'</button></li>').join('')+'</ul>';
+ return '<ul class="invite-list" data-invite-list>'+rows.map(r=>'<li data-invite-row="'+esc(r.id)+'"><span>'+esc(uiCopy('建立於 '+stampDate(r.created_at)+'・還有 '+b18Days(r.expires_at)+' 天有效','Created '+stampDate(r.created_at)+' · '+b18Days(r.expires_at)+' days left'))+'</span><button type="button" class="mini-button" data-action="familyInviteCancel" data-id="'+esc(r.id)+'" data-slot="'+esc(petId)+'">'+esc(uiCopy('取消邀請','Cancel invite'))+'</button></li>').join('')+'</ul>';
 }
 async function b18LoadInvites(petId){
  const sheet=document.querySelector('.modal'),p=meta.state.pets.find(x=>x.id===petId);
@@ -8274,8 +8357,13 @@ async function b18CancelInvite(id,petId,button){
  if(error)throw Error(uiCopy('取消失敗，請稍後再試','Could not cancel the invite'));
  if(!sharingAlive(ctx))return;
  const gone=Array.isArray(data)&&data.length>0;
- document.querySelector('.modal [data-invite-row="'+CSS.escape(id)+'"]')?.remove();
+ const row=document.querySelector('.modal [data-invite-row="'+CSS.escape(id)+'"]');
+ const focusTarget=row?.contains(document.activeElement)
+  ? row.nextElementSibling?.querySelector('[data-action=familyInviteCancel]')||row.closest('.modal')?.querySelector('[data-action=close]')
+  : null;
+ row?.remove();
  const list=document.querySelector('.modal [data-invite-list]');if(list&&!list.children.length)list.outerHTML=b18InviteList(p.id,[]);
+ focusTarget?.focus();
  if(gone){toast(uiCopy('已取消邀請，那個連結不能再用了','Invite cancelled; that link no longer works'),'success');return}
  /* Nothing deleted: the link was used in the meantime (someone joined) or already expired. Show the current family. */
  toast(uiCopy('這個邀請剛好已被使用或過期，已重新整理家人名單','That invite was already used or expired; family list refreshed'),'warning');
@@ -8319,7 +8407,7 @@ function b19Enhance(root){
    b19Box(el.next_visit_date,'',[['+2 週','w2'],['+1 個月','m1'],['+3 個月','m3'],['+6 個月','m6'],['+1 年','m12']].map(([t,v])=>[uiCopy(t,t.replace('週','wk').replace('個月','mo').replace('年','yr')),v,uiCopy('下次回診設為記錄日期'+t,'Next visit '+t)]));
    if(el.next_visit_time)b19Box(el.next_visit_time,'',['09:00','10:30','14:00','16:00','19:00'].map(t=>[t,t,uiCopy('時間設為 '+t,'Time '+t)]));
   }
-  if(el.start_time&&form.dataset.form==='activityManual')b19Box(el.start_time,'',[[uiCopy('剛剛','Just now'),'0'],[uiCopy('30 分鐘前','30 min ago'),'30'],[uiCopy('1 小時前','1 hr ago'),'60'],[uiCopy('2 小時前','2 hr ago'),'120']].map(([t,v])=>[t,'ago'+v,uiCopy('開始時間設為'+t,'Start '+t)])); /* F3 */
+  if(el.start_time&&form.dataset.form==='activityManual')b19Box(el.start_time,'',[[uiCopy('剛結束','Just ended'),'0'],[uiCopy('30 分鐘前','30 min ago'),'30'],[uiCopy('1 小時前','1 hr ago'),'60'],[uiCopy('2 小時前','2 hr ago'),'120']].map(([t,v])=>[t,'ago'+v,v==='0'?uiCopy('剛結束，依分鐘數往前推算開始時間','Just ended: works out the start from the minutes'):uiCopy('開始時間設為'+t,'Start '+t)])); /* F3 */
   if(form.dataset.form==='medication'&&el.reminder_time){ /* F4 + F5 */
    const row=el.reminder_time.closest('.time-row');
    if(row&&!row.parentElement.querySelector(':scope>[data-b19-for=med_times]')){const box=document.createElement('div');box.className='insight-chips b19-chips';box.dataset.b19For='med_times';
@@ -8379,7 +8467,7 @@ document.addEventListener('click',event=>{
  if(name==='next_visit_date'){const base=validDate(el.occurred_on?.value||'')?el.occurred_on.value:localDate();b19Set(input,v==='w2'?addDays(base,14):b19AddMonths(base,Number(v.slice(1))));return}
  if(name==='end_on'){if(v==='clear'){b19Set(input,'');return}const start=validDate(el.start_on?.value||'')?el.start_on.value:localDate();b19Set(input,addDays(start,Number(v.slice(1))-1));return}
  if(name==='next_due_on'){const today=localDate();b19Set(input,v==='tm1'?b19AddMonths(today,1):addDays(today,Number(v.slice(1))));return}
- if(name==='start_time'&&v.startsWith('ago')){const d=new Date(Date.now()-Number(v.slice(3))*60000);b19Set(input,b19Hm(d));if(el.occurred_on&&!el.occurred_on.readOnly)b19Set(el.occurred_on,b19Ymd(d));return}
+ if(name==='start_time'&&v.startsWith('ago')){const n=Number(el.minutes?.value),ago=Number(v.slice(3))||(Number.isInteger(n)&&n>0&&n<=600?n:0),d=new Date(Date.now()-ago*60000);b19Set(input,b19Hm(d));if(el.occurred_on&&!el.occurred_on.readOnly)b19Set(el.occurred_on,b19Ymd(d));return}
  b19Set(input,v)});
 /* B1: when the browser blocks a submit for a min/max/step/required rule, say why in Chinese inside the form and mark the field. */
 function b19ClearInvalid(input){input.classList.remove('b19-invalid');input.removeAttribute('aria-invalid')}
@@ -8500,7 +8588,7 @@ function b20PosterPaint(form){
  const album=box.querySelector('[data-b20-album]'),mode=box.dataset.albumFor||'';
  album.hidden=!mode;album.innerHTML='';
  if(mode){const list=b20AlbumPhotos();if(!list.length)album.innerHTML='<p class="caption">'+esc(uiCopy('相簿裡還沒有已載入的照片，可改用「從手機選」。','No album photos loaded yet — use "From phone".'))+'</p>';
-  for(const m of list){const on=mode==='main'?b20Poster.mainMedia===m.id:b20Poster.feats.some(f=>f.media===m.id);const b=b20Span('',{b20Album:m.id},'b20-thumb');b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',uiCopy('照片 '+(m.taken_on||String(m.created_at||'').slice(0,10)),'Photo'));const img=document.createElement('img');img.src=meta.photoUrls[m.id];img.alt='';b.append(img);album.append(b)}
+  for(const m of list){const on=mode==='main'?b20Poster.mainMedia===m.id:b20Poster.feats.some(f=>f.media===m.id);const b=b20Span('',{b20Album:m.id},'b20-thumb');b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',uiCopy('照片 '+(m.taken_on||stampDate(m.created_at)),'Photo'));const img=document.createElement('img');img.src=meta.photoUrls[m.id];img.alt='';b.append(img);album.append(b)}
   const done=b20Span(uiCopy('完成','Done'),{b20AlbumDone:'1'});album.append(done)}
  const feats=box.querySelector('[data-b20-feats]');feats.innerHTML='';
  b20Poster.feats.forEach((f,i)=>{const row=document.createElement('div');row.className='b20-feat';row.innerHTML='<img alt="" src="'+esc(f.url)+'"><input class="input" maxlength="12" data-b20-caption="'+i+'" placeholder="'+esc(uiCopy('說明，例如：右耳缺口','Caption, e.g. notch in right ear'))+'" value="'+esc(f.caption||'')+'" aria-label="'+esc(uiCopy('特徵照片 '+(i+1)+' 說明','Feature photo '+(i+1)+' caption'))+'">';row.append(b20Span(uiCopy('移除','Remove'),{b20Remove:String(i)},'mini-button b20-remove'));feats.append(row)});
@@ -9473,7 +9561,7 @@ async function activityEditSubmit(form){const p=currentPet(),r=meta.state.walk_s
  if(!validRecordDate(date)||date<'1990-01-01'||!TIME_RE.test(time))throw Error(uiCopy('請填寫正確的日期與開始時間','Enter a valid date and start time'));
  if(!Number.isInteger(minutes)||minutes<1||minutes>ACT_EDIT_MAX_MIN)throw Error(uiCopy('時間請填 1 到 '+ACT_EDIT_MAX_MIN+' 分鐘','Minutes must be 1–'+ACT_EDIT_MAX_MIN));
  const start=new Date(date+'T'+time+':00');if(!Number.isFinite(start.getTime())||start.getTime()>Date.now())throw Error(uiCopy('開始時間不可晚於現在','The start time cannot be in the future'));
- const values={started_at:start.toISOString(),ended_at:new Date(start.getTime()+minutes*60000).toISOString(),duration_seconds:minutes*60};
+ const values={started_at:start.toISOString(),ended_at:activityEnd(start,minutes).toISOString(),duration_seconds:minutes*60};
  if(v25Ready()){const k=form.querySelector('input[name=activity_type]:checked')?.value;if(k&&Object.hasOwn(ACTIVITY,k))values.activity_type=k;const note=String(el.note?.value||'').trim();if(note.length>500)throw Error(uiCopy('備註請在 500 字內','Note: up to 500 characters'));values.note=note}
  const row=await write('walk_sessions',values,'update',r.id);if(!row)return;await afterWrite(uiCopy('已更新活動紀錄','Activity updated'))}
 /* One month comparison is enough: the summary at the top carries it (coloured), so the older insight line is dropped. */
@@ -10828,7 +10916,7 @@ const PawDaysDocumentBrowser=(()=>{
   function statusName(key){return ({ok:cv('檔頭／大小符合','Header and size match'),missing:cv('缺少原檔','Original missing'),mismatch:cv('格式或大小不符','Format or size mismatch'),error:cv('無法檢查','Could not check')})[key]||cv('尚未檢查','Not checked');}
   function filtered(u=view){
     const q=normal(u.query).trim(),r=u.range;return u.rows.filter(d=>(!u.category||d.category===u.category)&&(!u.format||(u.format==='pdf'?d.mime_type==='application/pdf':d.mime_type!=='application/pdf'))&&(!u.date||(u.date==='dated'?!!d.doc_date:!d.doc_date))&&(!u.issues||['missing','mismatch','error'].includes(u.results.get(d.id)))&&(!u.onlySelected||u.selected.has(d.id))&&(!r.from||d.doc_date&&d.doc_date>=r.from)&&(!r.to||d.doc_date&&d.doc_date<=r.to)&&(r.min===null||d.size_bytes>=r.min)&&(r.max===null||d.size_bytes<=r.max)&&(!q||[d.title,d.file_name,d.doc_date,u.notes?d.note:''].some(v=>normal(v).includes(q))))
-      .slice().sort((a,b)=>{if(u.order==='title')return normal(a.title).localeCompare(normal(b.title))||a.id.localeCompare(b.id);if(u.order==='filename')return normal(a.file_name).localeCompare(normal(b.file_name))||a.id.localeCompare(b.id);if(u.order==='size')return b.size_bytes-a.size_bytes||a.id.localeCompare(b.id);const n=(a.doc_date||a.created_at.slice(0,10)).localeCompare(b.doc_date||b.created_at.slice(0,10))||a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id);return u.order==='oldest'?n:-n;});
+      .slice().sort((a,b)=>{if(u.order==='title')return normal(a.title).localeCompare(normal(b.title))||a.id.localeCompare(b.id);if(u.order==='filename')return normal(a.file_name).localeCompare(normal(b.file_name))||a.id.localeCompare(b.id);if(u.order==='size')return b.size_bytes-a.size_bytes||a.id.localeCompare(b.id);const n=(a.doc_date||stampDate(a.created_at)).localeCompare(b.doc_date||stampDate(b.created_at))||a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id);return u.order==='oldest'?n:-n;});
   }
   function selectedRows(u=view){return filtered(u).filter(d=>u.selected.has(d.id));}
   function exportRows(u,list){return list.map(d=>({title:d.title,filename:d.file_name,category:d.category,date:d.doc_date,mime_type:d.mime_type,size_bytes:d.size_bytes,note:u.notes?d.note:'',file_check:u.results.get(d.id)||'not_checked',checked_at:u.times.get(d.id)||''}));}
@@ -12852,6 +12940,8 @@ const PawDaysEnglishNative=(()=>{
  '僅合計已填數值；不同項目、食物、單位分開，不推估全天總量。':'Only amounts you filled in are added up. Items, foods and units are kept separate, and no full-day total is estimated.',
  '帶入上次內容（保留本次時間）':'Use last entry (keep this time)','查看更多（目前 # / # 筆）':'Show more ({0} of {1})','復原這次 # 項':'Undo these {0} item{s0}','已復原這次 # 項觀察':'Undid {0} observation{s0}',
  '# / # 天有明確數據 · 已填合計 # 筆':'Clear data on {0} of {1} days · {2} logged','吃完':'Finished it','和平常差不多':'About the same as usual','成形':'Well formed','有嘔吐':'Vomited','棕色':'Brown','淡黃色':'Pale yellow','吐毛球':'Hairball','毛髮':'hair','貓砂盆':'Litter box','尿尿':'Pee','精神':'Energy','乾糧':'Dry food','罐頭':'Wet food','零食':'Treats',
+ '查看待完成 # 項（還有 # 項）→':'See all {0} tasks ({1} more) →','已過預定日 @':'Overdue since {@0}','預定 @（# 天後）':'Due {@0} (in {0} day{s0})',
+ '選一個用藥，可修改名稱、時間與提醒，再加入 iPhone 行事曆。':'Pick a medication to change its name, times and reminders, then add it to iPhone Calendar.',
  '每 # 個月':'every {0} month{s0}','每 # 週':'every {0} week{s0}','每 # 天':'every {0} day{s0}',
  };
  // Long-tail messages live in features/english-native-strings.js (synced just above this block); entries here win.
@@ -12871,6 +12961,10 @@ const PawDaysEnglishNative=(()=>{
   [/^下次 (.+?)（今天）\s*·\s*(.+)$/,m=>'Next '+polish(m[1])+' (today) · '+tx(m[2])],
   [/^下次 (.+)$/s,m=>'Next '+tx(m[1])],
   [/^([\d、-]+)。遇到不存在的日期，以當月最後一天安排；下一期回到原日期。$/,m=>polish(m[1]) + '. If a date does not exist, the last day of that month is used. The next occurrence returns to the original date.'],
+  [/^下次日期會從完成日期起算（(.+)）。這裡補記目前這一期；早於上一筆完成的歷史請至健康紀錄新增。完成會記錄到醫療時間軸。$/,m=>'The next date counts from the day it was done ('+tx(m[1])+'). This logs the current occurrence. Add older history in Health records. Completion is saved to the medical timeline.'],
+  [/^還沒填：(.+)。都可以略過，之後想到再回來補；不會再跳出提醒。$/,m=>'Not filled in yet: '+m[1].split('、').map(x=>tx(x).replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())).join(', ')+'. You can skip any of these and add them later — we won’t remind you again.'],
+  [/^(.+) 未設定時間$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+', no time set'}],
+  [/^([^·|]+) 起（長期）$/,m=>{const t=polish(tx(m[1]));return CJK.test(t)?null:'from '+t+' (ongoing)'}],
   [/^固定日期：下次仍依原排程（(.+)）。這裡補記目前這一期；早於上一筆完成的歷史請至健康紀錄新增。完成會記錄到醫療時間軸。$/,m=>'Fixed dates: the next occurrence stays on the original schedule ('+tx(m[1])+'). This logs the current occurrence. Add older history in Health records. Completion appears on the medical timeline.'],
   [/^(.+?) (\d+) 筆$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+' ('+m[2]+')'}],
   [/^(.+?) (\d+) 天$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+' ('+m[2]+' day'+(m[2]==='1'?'':'s')+')'}],
@@ -13971,7 +14065,7 @@ async function mcLoadDocs(pet,force=false){
  const c=await getClient();if(!mcSameIdentity(origin))return [];const {data,error}=await c.from('pet_documents').select('*').eq('pet_id',pet.id).eq('owner_id',origin.owner).order('created_at',{ascending:false});
  if(!mcSameIdentity(origin))return [];
  if(error)throw Error(uiCopy('讀不到雲端文件，請稍後再試','Could not load cloud documents; please try again'));
- const list=(data||[]).slice().sort((a,b)=>String(b.doc_date||b.created_at).localeCompare(String(a.doc_date||a.created_at))||String(a.id).localeCompare(String(b.id)));
+ const list=(data||[]).slice().sort((a,b)=>docDay(b).localeCompare(docDay(a))||String(a.id).localeCompare(String(b.id)));
  mcState.docs.set(key,list);mcState.failed.delete(key);return list;
 }
 /* CQ01/CQ02 (11/09, Claude as proxy for GPT): every await below can outlive an account or pet switch. Remember who and which pet
@@ -14495,7 +14589,7 @@ document.addEventListener('click',event=>{const link=event.target.closest?.('[da
   const recordSelect='<label class="field" for="rp-record">'+esc(cv('已保存的紀錄','Saved record'))+'</label><select class="input" data-no-translate id="rp-record" data-rp-field="record"><option value="">'+esc(cv('請選擇紀錄','Choose a record'))+'</option>'+records.map(r=>'<option value="'+esc(r.id)+'"'+(u.record===r.id?' selected':'')+'>'+esc(label(r,u.table))+'</option>').join('')+'</select>';
   const rows=photos.map((photo,i)=>{const asset=assets.find(a=>a.id===photo.asset_id);return '<article class="rp-photo" data-rp-photo="'+esc(photo.asset_id)+'"><strong>'+esc(cv('照片 '+(i+1),'Photo '+(i+1)))+(i===0?' · '+esc(cv('封面','Cover')):'')+'</strong><p>'+txt(asset?.file_name||photo.asset_id)+(asset?'':' · '+esc(cv('找不到原檔資訊','File metadata is missing')))+'</p><label class="field" for="rp-caption-'+i+'">'+esc(cv('照片說明','Photo caption'))+'</label><input class="input" data-no-translate id="rp-caption-'+i+'" data-rp-caption="'+esc(photo.asset_id)+'" maxlength="120" value="'+esc(photo.caption)+'"><div class="rp-buttons">'+button('rpView',cv('放大／取回原檔','View / download original'),photo.asset_id)+button('rpCover',cv('設為封面','Use as cover'),photo.asset_id)+button('rpUp',cv('上移','Move up'),photo.asset_id)+button('rpReplace',cv('更換這張','Replace this photo'),photo.asset_id)+button('rpTransform',cv('裁切／旋轉副本','Crop / rotate a copy'),photo.asset_id)+button('rpDetachAsk',cv('拆下這張','Detach this photo'),photo.asset_id)+'</div></article>';}).join('');
   const selected=new Set(photos.map(p=>p.asset_id));
-  modal(cv('紀錄照片：','Record photos: ')+currentPet().name,'<div data-record-photo-editor><p>'+esc(cv('只修改照片關聯，不重記文字或金額；原圖仍留在相簿。按「保存關聯」才會保存本次編排。','Edit photo relationships without creating another record or transaction. Originals stay in the album. Use Save relationships to save this arrangement.'))+'</p>'+tableSelect+recordSelect+'<h4>'+esc(cv('這筆紀錄的照片','Photos for this record'))+'</h4>'+rows+(u.record?'<h4>'+esc(cv('加入本機照片','Add local photos'))+'</h4><label class="field" for="rp-file">'+esc(cv('選取JPG、PNG或WebP（每張5MB內）','Choose JPG, PNG or WebP files (up to 5 MB each)'))+'</label><input class="input" type="file" id="rp-file" data-rp-files accept="image/jpeg,image/png,image/webp" multiple><div class="rp-buttons">'+button('rpUpload',cv('加入選取的檔案','Add selected files'))+button('rpRetry',cv('重試失敗檔案','Retry failed files'))+'</div><p role="status" data-rp-status>'+esc(u.status||'')+'</p><label class="field" for="rp-search">'+esc(cv('尋找相簿照片','Find an album photo'))+'</label><input class="input" id="rp-search" data-rp-field="search" maxlength="120" value="'+esc(u.search||'')+'"><div class="rp-album">'+assets.filter(a=>!selected.has(a.id)&&[a.file_name||'',a.id,a.created_at||''].join(' ').toLowerCase().includes((u.search||'').toLowerCase())).slice(0,60).map(a=>'<label class="rp-pick"><input type="checkbox" data-rp-pick="'+esc(a.id)+'">'+txt(a.file_name||a.id)+' '+txt(a.created_at?.slice(0,10)||'')+'</label>').join('')+'</div><div class="rp-buttons">'+button('rpAttach',cv('附加勾選照片','Attach checked photos'))+button('rpCompare',cv('並看勾選的兩張','Compare two checked photos'))+button('rpPack',cv('準備這筆原檔包','Prepare this record’s photo pack'))+button('rpSource',cv('開啟來源紀錄','Open source record'))+'</div><button type="button" class="button wide" data-action="rpSave">'+esc(cv('保存關聯','Save relationships'))+'</button>':'<p>'+esc(cv('先選擇已保存的紀錄，才可附照片。','Choose a saved record before attaching photos.')))+'<p role="alert" data-rp-error></p><div data-rp-extra></div></div>');u.view=meta.customViewSeq;active=u;
+  modal(cv('紀錄照片：','Record photos: ')+currentPet().name,'<div data-record-photo-editor><p>'+esc(cv('只修改照片關聯，不重記文字或金額；原圖仍留在相簿。按「保存關聯」才會保存本次編排。','Edit photo relationships without creating another record or transaction. Originals stay in the album. Use Save relationships to save this arrangement.'))+'</p>'+tableSelect+recordSelect+'<h4>'+esc(cv('這筆紀錄的照片','Photos for this record'))+'</h4>'+rows+(u.record?'<h4>'+esc(cv('加入本機照片','Add local photos'))+'</h4><label class="field" for="rp-file">'+esc(cv('選取JPG、PNG或WebP（每張5MB內）','Choose JPG, PNG or WebP files (up to 5 MB each)'))+'</label><input class="input" type="file" id="rp-file" data-rp-files accept="image/jpeg,image/png,image/webp" multiple><div class="rp-buttons">'+button('rpUpload',cv('加入選取的檔案','Add selected files'))+button('rpRetry',cv('重試失敗檔案','Retry failed files'))+'</div><p role="status" data-rp-status>'+esc(u.status||'')+'</p><label class="field" for="rp-search">'+esc(cv('尋找相簿照片','Find an album photo'))+'</label><input class="input" id="rp-search" data-rp-field="search" maxlength="120" value="'+esc(u.search||'')+'"><div class="rp-album">'+assets.filter(a=>!selected.has(a.id)&&[a.file_name||'',a.id,a.created_at||''].join(' ').toLowerCase().includes((u.search||'').toLowerCase())).slice(0,60).map(a=>'<label class="rp-pick"><input type="checkbox" data-rp-pick="'+esc(a.id)+'">'+txt(a.file_name||a.id)+' '+txt(stampDate(a.created_at))+'</label>').join('')+'</div><div class="rp-buttons">'+button('rpAttach',cv('附加勾選照片','Attach checked photos'))+button('rpCompare',cv('並看勾選的兩張','Compare two checked photos'))+button('rpPack',cv('準備這筆原檔包','Prepare this record’s photo pack'))+button('rpSource',cv('開啟來源紀錄','Open source record'))+'</div><button type="button" class="button wide" data-action="rpSave">'+esc(cv('保存關聯','Save relationships'))+'</button>':'<p>'+esc(cv('先選擇已保存的紀錄，才可附照片。','Choose a saved record before attaching photos.')))+'<p role="alert" data-rp-error></p><div data-rp-extra></div></div>');u.view=meta.customViewSeq;active=u;
  }
  function freshIfOpen(u,initial){if(!initial)return fresh(u);if(active!==null||meta.mode!=='guest'||currentPet()?.id!==u.pet)fail('請在原本毛孩的本機試用模式重新開啟。','Reopen in local mode for the original pet.');return context();}
  async function open(){if(meta.mode!=='guest')return modal(cv('紀錄照片','Record photos'),'<p>'+esc(cv('這項照片關聯目前只支援本機試用，尚未開放雲端關聯。','These photo relationships currently support local mode. Cloud relationships are not enabled.'))+'</p>');const token=++seq,pet=currentPet()?.id,owner=meta.user?.id||null,view=meta.customViewSeq;await refreshCustomTrackers();if(token!==seq||pet!==currentPet()?.id||meta.mode!=='guest'||(meta.user?.id||null)!==owner||view!==meta.customViewSeq)return null;const p=currentPet(),doc=P.validate(p.profile_details?.record_photos||P.empty());active=null;const opened={pet,profile:JSON.stringify(p.profile_details||{}),draft:doc,table:'health_records',record:'',search:'',status:'',queue:[],base:JSON.stringify(doc)};show(opened,true);return opened;}
@@ -14508,7 +14602,7 @@ document.addEventListener('click',event=>{const link=event.target.closest?.('[da
   captions(u);fresh(u);if(u.uploading)return;if(!retry){const files=[...document.querySelector('[data-rp-files]').files];if(!files.length)fail('請先選取檔案。','Choose files first.');if(files.length+P.forRecord(u.draft,u.table,u.record).length>3)fail('每筆最多三張照片。','Each record can have up to three photos.');u.queue=files.map(file=>({file,state:'pending',error:''}));}
   u.uploading=true;try{for(const item of u.queue.filter(q=>q.state!=='done')){try{fresh(u);const id=item.id||await savePhoto(item.file,null,u.pet);item.id=id;fresh(u);if(!P.forRecord(u.draft,u.table,u.record).some(p=>p.asset_id===id))mutate(u,'attach',{asset_id:id,caption:''});item.state='done';item.error='';}catch(e){item.state='failed';item.error=String(e.message||e);scoped(u);}}u.status=u.queue.map((q,i)=>cv('檔案 ','File ')+(i+1)+': '+(q.state==='done'?cv('已加入','Added'):q.error)).join(' · ');show(u);}finally{u.uploading=false;}
  }
- const actions={rpOpen:()=>open(),rpSave:()=>save(active),rpAttach:()=>{const u=active;captions(u);const ids=[...document.querySelectorAll('[data-rp-pick]:checked')].map(n=>n.dataset.rpPick);mutate(u,'attach_many',{photos:ids.map(asset_id=>({asset_id,caption:''}))});show(u)},rpCover:id=>{captions(active);mutate(active,'cover',{asset_id:id});show(active)},rpUp:id=>{const u=active;captions(u);const list=P.forRecord(u.draft,u.table,u.record),i=list.findIndex(p=>p.asset_id===id);mutate(u,'move',{asset_id:id,position:Math.max(0,i-1)});show(u)},rpDetachAsk:id=>extra(active,'<p>'+esc(cv('只拆下這個關聯，原圖仍留在相簿。','Detach this relationship? The original stays in the album.'))+'</p>'+button('rpDetachNow',cv('確認拆下','Confirm detach'),id)+button('rpCancel',cv('取消','Cancel'))),rpDetachNow:id=>{captions(active);mutate(active,'detach',{asset_id:id});show(active)},rpCancel:()=>extra(active,''),rpUpload:()=>uploads(active),rpRetry:()=>uploads(active,true),rpReplace:id=>{const u=active;captions(u);fresh(u);extra(u,'<label class="field" for="rp-replacement">'+esc(cv('用哪張相簿照片替換？','Replace with which album photo?'))+'</label><select class="input" id="rp-replacement" data-rp-replacement>'+context().assets.filter(a=>!P.forRecord(u.draft,u.table,u.record).some(p=>p.asset_id===a.id)).map(a=>'<option value="'+esc(a.id)+'">'+esc(a.file_name||a.id)+'</option>').join('')+'</select>'+button('rpReplaceNow',cv('確認替換','Confirm replacement'),id)+button('rpCancel',cv('取消','Cancel')))},rpReplaceNow:id=>{mutate(active,'replace',{asset_id:id,replacement_id:document.querySelector('[data-rp-replacement]').value});show(active)},rpView:async id=>{const u=active,{asset,blob}=await original(u,id),url=blobUrl(blob);extra(u,'<img class="rp-large" src="'+esc(url)+'" alt="'+esc(cv('原始照片','Original photo'))+'"><a class="button wide" data-rp-download href="'+esc(url)+'" download="'+esc((asset.file_name||asset.id)+'.'+({ 'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[blob.type]||'bin'))+'">'+esc(cv('取回原檔','Download original'))+'</a>'+button('rpCancel',cv('關閉檢視','Close preview')))},rpCompare:async()=>{const u=active,ids=[...document.querySelectorAll('[data-rp-pick]:checked')].map(n=>n.dataset.rpPick);if(ids.length!==2)fail('請勾選兩張同毛孩的相簿照片。','Check two album photos for this pet.');const result=[];for(const id of ids){const {asset,blob}=await original(u,id);result.push('<figure><img class="rp-large" src="'+esc(blobUrl(blob))+'" alt="'+esc(cv('主人選取的照片','Owner-selected photo'))+'"><figcaption>'+txt(asset.created_at?.slice(0,10)||'')+'</figcaption></figure>');}extra(u,'<div class="rp-compare">'+result.join('')+'</div>'+button('rpCancel',cv('關閉並看','Close comparison')))},rpPack:async()=>{const u=active;captions(u);fresh(u);const items=P.forRecord(u.draft,u.table,u.record),entries=[],manifest=[];if(!items.length)fail('這筆紀錄還沒有照片。','This record has no photos.');for(const item of items){const {blob,asset}=await original(u,item.asset_id),ext=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'})[blob.type]||'bin',path=item.asset_id+'.'+ext;entries.push({name:path,data:new Uint8Array(await blob.arrayBuffer())});fresh(u);manifest.push({...item,path,original_created_at:asset.created_at||''});}entries.push({name:'relationships.json',data:new TextEncoder().encode(JSON.stringify({version:1,pet_id:u.pet,table:u.table,record_id:u.record,photos:manifest},null,2))});const cell=v=>{let text=String(v??'');if(/^[\s\u200B-\u200D\uFEFF]*[=+@-]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"'};const columns=['pet_id','table','record_id','asset_id','position','path','caption','original_created_at','added_at'];const csv='\uFEFF'+[columns,...manifest.map((m,i)=>[u.pet,u.table,u.record,m.asset_id,i+1,m.path,m.caption,m.original_created_at,m.added_at])].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';entries.push({name:'relationships.csv',data:new TextEncoder().encode(csv)});const blob=PawDaysBackup.zip(entries),url=blobUrl(blob);extra(u,'<a class="button wide" data-rp-pack href="'+esc(url)+'" download="record-photos.zip">'+esc(cv('下載這筆原檔包','Download this record’s photo pack'))+'</a>'+button('rpCancel',cv('取消準備','Cancel preparation')))},rpSource:async()=>{const u=active;fresh(u);const action={health_records:'editHealth',fund_transactions:'editFund',custom_tracking:'customEditRecord'}[u.table];await handleAction(action,u.record)},rpTransform:async id=>{const u=active,{blob}=await original(u,id),url=blobUrl(blob);extra(u,'<img class="rp-large" data-rp-transform src="'+esc(url)+'" alt="'+esc(cv('待處理副本','Copy to transform'))+'"><label class="field" for="rp-turn">'+esc(cv('旋轉方向','Rotation'))+'</label><select class="input" id="rp-turn" data-rp-turn><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select><label class="rp-pick"><input type="checkbox" data-rp-square>'+esc(cv('裁切中央正方形','Crop to a centered square'))+'</label>'+button('rpTransformNow',cv('確認建立副本並替換','Create copy and replace'),id)+button('rpCancel',cv('取消','Cancel')))},rpTransformNow:async id=>{const u=active;fresh(u);let img=document.querySelector('[data-rp-transform]');try{await img.decode()}catch{const {blob}=await original(u,id);const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error(cv('照片副本讀取失敗。','The photo copy could not be read.')));reader.readAsDataURL(blob)});fresh(u);img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error(cv('照片無法解碼，原圖保留。','The photo could not be decoded. The original is kept.')));image.src=data;})}fresh(u);if(img.naturalWidth*img.naturalHeight>24000000)fail('照片尺寸太大，請先縮小。','This image is too large. Resize it first.');const square=document.querySelector('[data-rp-square]').checked,angle=Number(document.querySelector('[data-rp-turn]').value);if(![0,90,180,270].includes(angle))throw Error('Invalid rotation');const side=Math.min(img.naturalWidth,img.naturalHeight),sw=square?side:img.naturalWidth,sh=square?side:img.naturalHeight,scale=Math.min(1,1600/Math.max(sw,sh)),w=Math.round(sw*scale),h=Math.round(sh*scale),canvas=document.createElement('canvas');canvas.width=angle%180?h:w;canvas.height=angle%180?w:h;const ctx=canvas.getContext('2d');ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/180);ctx.drawImage(img,square?(img.naturalWidth-side)/2:0,square?(img.naturalHeight-side)/2:0,sw,sh,-w/2,-h/2,w,h);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.85));fresh(u);if(!blob)throw Error('Image copy failed');const replacement=await savePhoto(new File([blob],'record-photo-copy.jpg',{type:'image/jpeg'}),null,u.pet);fresh(u);mutate(u,'replace',{asset_id:id,replacement_id:replacement});u.status=cv('副本已建立，原圖保留；請保存關聯。','Copy created; original kept. Save relationships to apply.');show(u)}};
+ const actions={rpOpen:()=>open(),rpSave:()=>save(active),rpAttach:()=>{const u=active;captions(u);const ids=[...document.querySelectorAll('[data-rp-pick]:checked')].map(n=>n.dataset.rpPick);mutate(u,'attach_many',{photos:ids.map(asset_id=>({asset_id,caption:''}))});show(u)},rpCover:id=>{captions(active);mutate(active,'cover',{asset_id:id});show(active)},rpUp:id=>{const u=active;captions(u);const list=P.forRecord(u.draft,u.table,u.record),i=list.findIndex(p=>p.asset_id===id);mutate(u,'move',{asset_id:id,position:Math.max(0,i-1)});show(u)},rpDetachAsk:id=>extra(active,'<p>'+esc(cv('只拆下這個關聯，原圖仍留在相簿。','Detach this relationship? The original stays in the album.'))+'</p>'+button('rpDetachNow',cv('確認拆下','Confirm detach'),id)+button('rpCancel',cv('取消','Cancel'))),rpDetachNow:id=>{captions(active);mutate(active,'detach',{asset_id:id});show(active)},rpCancel:()=>extra(active,''),rpUpload:()=>uploads(active),rpRetry:()=>uploads(active,true),rpReplace:id=>{const u=active;captions(u);fresh(u);extra(u,'<label class="field" for="rp-replacement">'+esc(cv('用哪張相簿照片替換？','Replace with which album photo?'))+'</label><select class="input" id="rp-replacement" data-rp-replacement>'+context().assets.filter(a=>!P.forRecord(u.draft,u.table,u.record).some(p=>p.asset_id===a.id)).map(a=>'<option value="'+esc(a.id)+'">'+esc(a.file_name||a.id)+'</option>').join('')+'</select>'+button('rpReplaceNow',cv('確認替換','Confirm replacement'),id)+button('rpCancel',cv('取消','Cancel')))},rpReplaceNow:id=>{mutate(active,'replace',{asset_id:id,replacement_id:document.querySelector('[data-rp-replacement]').value});show(active)},rpView:async id=>{const u=active,{asset,blob}=await original(u,id),url=blobUrl(blob);extra(u,'<img class="rp-large" src="'+esc(url)+'" alt="'+esc(cv('原始照片','Original photo'))+'"><a class="button wide" data-rp-download href="'+esc(url)+'" download="'+esc((asset.file_name||asset.id)+'.'+({ 'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[blob.type]||'bin'))+'">'+esc(cv('取回原檔','Download original'))+'</a>'+button('rpCancel',cv('關閉檢視','Close preview')))},rpCompare:async()=>{const u=active,ids=[...document.querySelectorAll('[data-rp-pick]:checked')].map(n=>n.dataset.rpPick);if(ids.length!==2)fail('請勾選兩張同毛孩的相簿照片。','Check two album photos for this pet.');const result=[];for(const id of ids){const {asset,blob}=await original(u,id);result.push('<figure><img class="rp-large" src="'+esc(blobUrl(blob))+'" alt="'+esc(cv('主人選取的照片','Owner-selected photo'))+'"><figcaption>'+txt(stampDate(asset.created_at))+'</figcaption></figure>');}extra(u,'<div class="rp-compare">'+result.join('')+'</div>'+button('rpCancel',cv('關閉並看','Close comparison')))},rpPack:async()=>{const u=active;captions(u);fresh(u);const items=P.forRecord(u.draft,u.table,u.record),entries=[],manifest=[];if(!items.length)fail('這筆紀錄還沒有照片。','This record has no photos.');for(const item of items){const {blob,asset}=await original(u,item.asset_id),ext=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'})[blob.type]||'bin',path=item.asset_id+'.'+ext;entries.push({name:path,data:new Uint8Array(await blob.arrayBuffer())});fresh(u);manifest.push({...item,path,original_created_at:asset.created_at||''});}entries.push({name:'relationships.json',data:new TextEncoder().encode(JSON.stringify({version:1,pet_id:u.pet,table:u.table,record_id:u.record,photos:manifest},null,2))});const cell=v=>{let text=String(v??'');if(/^[\s\u200B-\u200D\uFEFF]*[=+@-]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"'};const columns=['pet_id','table','record_id','asset_id','position','path','caption','original_created_at','added_at'];const csv='\uFEFF'+[columns,...manifest.map((m,i)=>[u.pet,u.table,u.record,m.asset_id,i+1,m.path,m.caption,m.original_created_at,m.added_at])].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';entries.push({name:'relationships.csv',data:new TextEncoder().encode(csv)});const blob=PawDaysBackup.zip(entries),url=blobUrl(blob);extra(u,'<a class="button wide" data-rp-pack href="'+esc(url)+'" download="record-photos.zip">'+esc(cv('下載這筆原檔包','Download this record’s photo pack'))+'</a>'+button('rpCancel',cv('取消準備','Cancel preparation')))},rpSource:async()=>{const u=active;fresh(u);const action={health_records:'editHealth',fund_transactions:'editFund',custom_tracking:'customEditRecord'}[u.table];await handleAction(action,u.record)},rpTransform:async id=>{const u=active,{blob}=await original(u,id),url=blobUrl(blob);extra(u,'<img class="rp-large" data-rp-transform src="'+esc(url)+'" alt="'+esc(cv('待處理副本','Copy to transform'))+'"><label class="field" for="rp-turn">'+esc(cv('旋轉方向','Rotation'))+'</label><select class="input" id="rp-turn" data-rp-turn><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select><label class="rp-pick"><input type="checkbox" data-rp-square>'+esc(cv('裁切中央正方形','Crop to a centered square'))+'</label>'+button('rpTransformNow',cv('確認建立副本並替換','Create copy and replace'),id)+button('rpCancel',cv('取消','Cancel')))},rpTransformNow:async id=>{const u=active;fresh(u);let img=document.querySelector('[data-rp-transform]');try{await img.decode()}catch{const {blob}=await original(u,id);const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error(cv('照片副本讀取失敗。','The photo copy could not be read.')));reader.readAsDataURL(blob)});fresh(u);img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error(cv('照片無法解碼，原圖保留。','The photo could not be decoded. The original is kept.')));image.src=data;})}fresh(u);if(img.naturalWidth*img.naturalHeight>24000000)fail('照片尺寸太大，請先縮小。','This image is too large. Resize it first.');const square=document.querySelector('[data-rp-square]').checked,angle=Number(document.querySelector('[data-rp-turn]').value);if(![0,90,180,270].includes(angle))throw Error('Invalid rotation');const side=Math.min(img.naturalWidth,img.naturalHeight),sw=square?side:img.naturalWidth,sh=square?side:img.naturalHeight,scale=Math.min(1,1600/Math.max(sw,sh)),w=Math.round(sw*scale),h=Math.round(sh*scale),canvas=document.createElement('canvas');canvas.width=angle%180?h:w;canvas.height=angle%180?w:h;const ctx=canvas.getContext('2d');ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/180);ctx.drawImage(img,square?(img.naturalWidth-side)/2:0,square?(img.naturalHeight-side)/2:0,sw,sh,-w/2,-h/2,w,h);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.85));fresh(u);if(!blob)throw Error('Image copy failed');const replacement=await savePhoto(new File([blob],'record-photo-copy.jpg',{type:'image/jpeg'}),null,u.pet);fresh(u);mutate(u,'replace',{asset_id:id,replacement_id:replacement});u.status=cv('副本已建立，原圖保留；請保存關聯。','Copy created; original kept. Save relationships to apply.');show(u)}};
  const originalAction=handleAction,originalRender=render;
  actions.rpFor=async id=>{const sheet=document.querySelector('.modal');if(sheet&&sheet._initial&&modalDraftSnapshot(sheet)!==sheet._initial){let warning=sheet.querySelector('[data-rp-leave-source]');if(!warning){warning=document.createElement('div');warning.dataset.rpLeaveSource='';sheet.append(warning)}warning.innerHTML='<p>'+esc(cv('先前尚未保存的文字會被捨棄。前往照片？','Unsaved record edits will be discarded. Continue to photos?'))+'</p>'+button('rpForConfirm',cv('確認前往','Continue to photos'),id)+button('rpStay',cv('留在原表單','Stay on this form'));return;}return actions.rpForConfirm(id)};
  actions.rpStay=()=>document.querySelector('[data-rp-leave-source]')?.remove();
@@ -17862,7 +17956,7 @@ for(const ev of ['mouseup','touchend'])document.addEventListener(ev,e=>{const t=
 /* Other number helpers may move the caret after focus (and iOS often drops a focus selection), so the promise
    "typing replaces the number" is kept directly: the first typed character or delete after focusing clears the old value. */
 document.addEventListener('beforeinput',e=>{const t=e.target;if(!t?._r29Fresh)return;t._r29Fresh=false;if(!r29Read().selectnum||!/^(insert|delete)/.test(e.inputType||''))return;
- if(t.value&&!(t.selectionStart===0&&t.selectionEnd===t.value.length)){if(/^delete/.test(e.inputType)){e.preventDefault();t.value='';r29Fire(t)}else t.value=''}},true);
+ if(t.value&&!(t.selectionStart===0&&t.selectionEnd===t.value.length)){if(/^delete/.test(e.inputType)){e.preventDefault();t.value='';r29Fire(t)}else t.select()/* not value='': WebKit then drops the typed character (4000 became 000) */}},true);
 document.addEventListener('focusout',e=>{if(e.target)e.target._r29Fresh=false},true);
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey)return;
  if(!t?.matches?.('.modal form input')||['checkbox','radio','submit','button','file'].includes(t.type)||!r29Read().enternext)return;
@@ -18998,26 +19092,42 @@ function pdR3EarFill(){const f=document.querySelector('.modal form[data-form=rou
    本機試用與雲端在收費開關打開前一律是免費版。伺服器端的上限由 v45 擋，這裡只負責說明與隱藏新增入口。 */
 const PD_BILLING_ON=false;
 const PD_PLAN={free:{pets:2,photos:100,docs:30,family:1},paid:{pets:10,storage:'5 GB',family:5},price:{month:120,year:1290},familyPlan:{month:180,year:1890,seats:5,storage:'10 GB'},trialDays:14,swapDays:30};
+const PD_GRACE_MS=864e5; /* 和資料庫 pawdays_grace_interval() 一樣：扣款失敗寬限 24 小時 */
+/* 和資料庫 pawdays_effective_plan() 同一套規則：試用、使用中、已取消都用到本期結束；扣款失敗多 24 小時。真正的限制由資料庫擋，這裡只決定畫面。 */
+function pdSubscriptionActive(sub,now=Date.now()){const end=Date.parse(sub?.current_period_end||'');if(!Number.isFinite(end))return false;
+ return ['trialing','active','canceled'].includes(sub.status)?end>now:sub.status==='past_due'&&end+PD_GRACE_MS>now}
+/* 讀自己的訂閱。granted＝資料庫說是訂閱版、但不是自己這筆訂閱給的。讀不到時保留同帳號上次的結果；換帳號一定清掉。 */
+async function pdLoadSubscription(){
+ if(!PD_BILLING_ON||meta.mode!=='cloud'||!meta.user)return;const user=meta.user.id;if(meta.subscription?.user_id!==user)meta.subscription=null;
+ try{const c=await getClient(),[row,ent]=await Promise.all([c.from('subscriptions').select('user_id,status,period,current_period_end').eq('user_id',user).limit(1),c.rpc('pawdays_my_entitlements',{})]);
+  if(meta.mode!=='cloud'||meta.user?.id!==user||row.error||ent.error)return;const sub=row.data?.[0]||{user_id:user,status:'none',period:null,current_period_end:null};
+  meta.subscription={...sub,granted:ent.data?.plan==='subscriber'&&!pdSubscriptionActive(sub)}}catch{/* 斷線：沿用上次結果 */}}
+{const base=loadCloud;loadCloud=async function(...a){const r=await base.apply(this,a);await pdLoadSubscription();return r}}
+{const base=enterCloudUser;enterCloudUser=function(user){const r=base.call(this,user);if(meta.subscription&&meta.subscription.user_id!==meta.user?.id)meta.subscription=null;return r}}
+{const base=returnToGuest;returnToGuest=function(...a){meta.subscription=null;return base.apply(this,a)}}
 function pdEntitlement(){
- const sub=PD_BILLING_ON&&meta.mode==='cloud'?meta.subscription||null:null;
- const paid=!!sub&&['active','trialing','grace'].includes(sub.status);
+ const sub=PD_BILLING_ON&&meta.mode==='cloud'&&meta.subscription?.user_id===meta.user?.id?meta.subscription||null:null;
+ const paid=pdSubscriptionActive(sub)||!!sub?.granted;
  const end=sub?.current_period_end?new Date(sub.current_period_end):null;
  const trialLeft=sub?.status==='trialing'&&end?Math.max(0,Math.ceil((end-Date.now())/864e5)):null;
- return {plan:paid?'paid':'free',status:sub?.status||'free',period:sub?.period||null,trialLeft,
+ const endsAt=end?new Date(end.getTime()+(sub.status==='past_due'?PD_GRACE_MS:0)):null;
+ return {plan:paid?'paid':'free',status:sub?.status||'free',endsAt,period:sub?.period||null,trialLeft,
   petLimit:paid?PD_PLAN.paid.pets:PD_PLAN.free.pets,photoLimit:paid?null:PD_PLAN.free.photos,
   familyLimit:paid?PD_PLAN.paid.family:PD_PLAN.free.family,billingOn:PD_BILLING_ON,source:meta.mode==='cloud'?'cloud':'local',invites:Number(sub?.referral_count||0)}}
+function pdPlanWhen(d){return d.toLocaleString(currentLocale()==='en'?'en-GB':'zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}
 function pdIsArchived(p){return !!p?.archived_at}
 function pdArchivedPets(){return (meta.state.pets||[]).filter(pdIsArchived)}
 function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchivedPets();
  const row=(k,f,s)=>'<tr><th scope="row">'+esc(k)+'</th><td>'+esc(f)+'</td><td>'+esc(s)+'</td></tr>';
  const now='<div class="pd-plan-now" data-pd-plan-now><small>'+esc(pdT('目前方案','Current plan'))+'</small><strong>'+esc(paid?pdT('訂閱版','Subscription'):pdT('免費版','Free'))+'</strong>'+
   (e.trialLeft!=null?'<span class="pd-plan-pill">'+esc(pdT('試用剩 '+e.trialLeft+' 天・到期不自動續訂','Trial: '+e.trialLeft+' days left, no auto-renew'))+'</span>':'')+
+  (paid&&e.endsAt&&(e.status==='canceled'||e.status==='past_due')?'<span class="pd-plan-pill" data-pd-plan-ends>'+esc(e.status==='canceled'?pdT('已取消・可用到 '+pdPlanWhen(e.endsAt),'Cancelled, works until '+pdPlanWhen(e.endsAt)):pdT('扣款失敗・可用到 '+pdPlanWhen(e.endsAt),'Payment failed, works until '+pdPlanWhen(e.endsAt)))+'</span>':'')+
   '<span class="pd-plan-src">'+esc(e.source==='cloud'?pdT('雲端帳號','Cloud account'):pdT('本機試用','Local trial'))+'</span></div>';
  const table='<table class="pd-plan-table" data-pd-plan-table><thead><tr><th scope="col"><span class="pd-sr">'+esc(pdT('項目','Feature'))+'</span></th><th scope="col">'+esc(pdT('免費版','Free'))+'<br><small>NT$0</small></th><th scope="col">'+esc(pdT('訂閱版（月費／年費）','Subscription (monthly / yearly)'))+'<br><small>'+esc(pdT('NT$'+PD_PLAN.price.month+'／月・NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'／年','NT$'+PD_PLAN.price.month+'/mo · NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'/yr'))+'</small></th></tr></thead><tbody>'+
   row(pdT('毛孩','Pets'),pdT(PD_PLAN.free.pets+' 隻',PD_PLAN.free.pets+' pets'),pdT(PD_PLAN.paid.pets+' 隻',PD_PLAN.paid.pets+' pets'))+
   row(pdT('雲端照片','Cloud photos'),pdT(PD_PLAN.free.photos+' 張',PD_PLAN.free.photos+' photos'),pdT('共 '+PD_PLAN.paid.storage,PD_PLAN.paid.storage+' total'))+
   row(pdT('雲端文件','Cloud documents'),pdT(PD_PLAN.free.docs+' 份（和照片分開算）',PD_PLAN.free.docs+' (counted apart from photos)'),pdT('含在 '+PD_PLAN.paid.storage,'Within '+PD_PLAN.paid.storage))+
-  row(pdT('家人共享','Family sharing'),pdT('1 位・試用 14 天','1 person, 14-day trial'),pdT('每隻最多 '+PD_PLAN.paid.family+' 位','Up to '+PD_PLAN.paid.family+' per pet'))+
+  row(pdT('家人共享','Family sharing'),pdT('1 位・長期','1 person, no time limit'),pdT('每隻最多 '+PD_PLAN.paid.family+' 位','Up to '+PD_PLAN.paid.family+' per pet'))+
   row(pdT('推播提醒','Push reminders'),'—','✓')+
   row(pdT('每日紀錄・走失卡・匯出','Daily records, lost-pet card, export'),'✓','✓')+'</tbody></table>';
  const soon='<p class="pd-plan-soon" data-pd-plan-soon>'+esc(pdT('訂閱版規劃中，目前未開放付費。','Subscription plans are in development. Payments are currently unavailable.'))+'</p>'+
@@ -19029,7 +19139,7 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
   [pdT('紀錄都留著，隨時能看、能匯出。','Every record stays; you can always view and export it.'),
    pdT('預設保留最早加入的 '+PD_PLAN.free.pets+' 隻繼續記錄，其他毛孩封存成「只能看」。','The '+PD_PLAN.free.pets+' earliest pets stay active; the rest become view only.'),
    pdT('超過 '+PD_PLAN.free.photos+' 張的照片不刪，只是不能再上傳新的。','Photos over '+PD_PLAN.free.photos+' aren’t deleted; you just can’t add new ones.'),
-   pdT('共享給家人的毛孩停在降級當天：家人只能看，不能新增。重新訂閱就恢復。','Shared pets freeze on the day you go back: family can view but not add. Subscribe again to restore.'),
+   pdT('可以留 1 位家人繼續一起記錄，由你選；沒選就保留最早加入的那位。其他家人只能看之前的紀錄，重新訂閱就恢復。','One family member of your choice keeps recording with you (the earliest to join if you don’t choose). Others can only view earlier records. Subscribe again to restore everyone.'),
    pdT('推播提醒停止，App 裡的待辦照常顯示。','Push reminders stop; in-app to-dos still show.'),
    pdT('扣款失敗有 24 小時寬限，期間功能照常。','A failed payment has a 24-hour grace period with everything working.'),
    pdT('取消後可以用到這期結束。','After cancelling, you keep it until the end of the current period.'),
@@ -19268,7 +19378,7 @@ function pdLoginWhy(m){if(meta.mode==='cloud'||m.querySelector('[data-pd-login-w
 /* ======================= 連線恢復重新確認＋雲端沒收下的內容留草稿（2026-11-28，GPT 審查意見；不改產品規則） =======================
    雲端模式：恢復連線時，若沒有開著的表單就自動重新讀取雲端（毛孩封存狀態、權益之後接 v45 也在這裡更新）；有表單開著就只提示，不打斷輸入。
    雲端沒收下的表單內容（離線、權限或上限被擋）先存在這台手機，下次開同一張表單時可以一鍵填回；成功保存後自動清掉。不保存密碼、驗證碼與檔案。 */
-const PD_UNSAVED_SKIP=/^(login|verify|account|delete|restore|import|avatarUpload|r22Pin|password)/i;
+const PD_UNSAVED_SKIP=/^(login|verify|account|delete|restore|import|avatarUpload|r22Pin|password|family)/i;
 const PD_UNSAVED_DAYS=7;
 function pdUnsavedKey(form){return 'pawdays-unsaved:'+JSON.stringify([meta.user?.id||null,currentPet()?.id||null,form.dataset.form])}
 function pdFormValues(form){return [...form.querySelectorAll('input[name],select[name],textarea[name]')].filter(e=>!['password','file','hidden','submit','button'].includes(e.type)&&!/otp|code|token/i.test(e.name)).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?(e.checked?e.value||'on':null):e.value,e.type])}
@@ -19414,9 +19524,9 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
 /* C100-092 (11/30): forms that save nothing no longer report 「未能儲存」 when they fail — same class as the 11/17 tool fix.
    The email sign-in form reads like the other sign-in forms (登入未完成); the lost poster, period summaries, trends and
    search read 操作失敗. Both prefixes already have English. Nothing else about the error changes. */
-{const PD_NOSAVE={login:'登入未完成：',lostPoster:'操作失敗：',fundPeriod:'操作失敗：',activityPeriod:'操作失敗：',observationTrends:'操作失敗：',recordSearch:'操作失敗：'};let pdLastForm=null;
+{const PD_NOSAVE={login:'登入未完成：',lostPoster:'操作失敗：',fundPeriod:'操作失敗：',activityPeriod:'操作失敗：',observationTrends:'操作失敗：',recordSearch:'操作失敗：',familyTransfer:()=>pdT('移交主照顧者：','Hand-over: ')};let pdLastForm=null;
  document.addEventListener('submit',e=>{pdLastForm=e.target?.dataset?.form||null},true);
- const base=toast;toast=function(msg,...a){if(typeof msg==='string'&&msg.startsWith('未能儲存：')&&PD_NOSAVE[pdLastForm])msg=PD_NOSAVE[pdLastForm]+msg.slice(5);return base.call(this,msg,...a)}}
+ const base=toast;toast=function(msg,...a){if(typeof msg==='string'&&msg.startsWith('未能儲存：')&&PD_NOSAVE[pdLastForm]){const pre=PD_NOSAVE[pdLastForm];msg=(typeof pre==='function'?pre():pre)+msg.slice(5)};return base.call(this,msg,...a)}}
 /* C200-001..005 (11/30): fixes from the C100 acceptance run.
    001 用藥打卡：「近 7 天有吃 0/7 天」reads as "didn't eat" when nothing was logged → 「近 7 天已記吃藥 0/7 天」; English comes from pdT directly.
    003/004 a raw English browser network error (alone, or after a Chinese toast prefix: module load, Failed to fetch, Load failed, NetworkError) becomes a plain Chinese reason.
@@ -19832,3 +19942,311 @@ function pdUxMerge(s){
  ':root:root .pd-stats>.insight-panel{padding-top:4px}:root:root .pd-ux-card{margin:0 0 var(--pd-gap,12px);padding:0;border:1px solid var(--line);border-radius:20px;background:var(--paper,#fff);overflow:hidden}:root:root .pd-ux-card>.insight-panel{margin:0;border:0;border-radius:0;box-shadow:none;background:none}:root:root .pd-ux-card>.pd-ux-sub{border-top:1px solid var(--line)}:root:root .pd-ux-cap{margin:-4px 4px var(--pd-gap,12px)}:root:root [data-pd-group=fund-tools] [data-action=fcOpen]{flex-direction:column}';
  document.head.append(s)})();
 /* END GENERATED CLAUDE ROUND 30 */
+/* BEGIN GENERATED PD-103 TEMPORARY SITTER — edit features/temporary-sitter.js */
+/* PD-103 臨時保姆限時授權（畫面層）。真正的權限一律由資料庫判斷（supabase/patches/pd103-temporary-sitter-approval-required.sql）；
+   這裡只負責顯示與送出。照護卡只放在記憶體：不寫 localStorage／IndexedDB／Service Worker，不進 meta.state，所以不會被備份或匯出。
+   到期、撤銷、被拒絕、登出、換帳號、重新連線確認失敗時立刻清掉畫面與記憶體。 */
+const SITTER_KEY='pawdays-sit',SITTER_CODE=/^[A-Za-z0-9]{24,64}$/;
+const SITTER_TASKS=[['feed','🍚','餵食','Feed'],['water','💧','換水','Water'],['walk','🦮','散步','Walk'],['toilet','🚽','上廁所','Toilet']];
+const sitter={user:null,seq:0,available:null,grants:[],card:null,timer:0,poll:0,watch:0,checked:0,ops:new Map(),busy:false};
+const sitterT=(zh,en)=>uiCopy(zh,en);
+const sitterTitle=()=>sitterT('臨時照護卡','Sitter care card');
+function sitterWhen(iso){const d=new Date(iso);return Number.isFinite(d.getTime())?d.toLocaleString(currentLocale()==='en'?'en-GB':'zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):''}
+function sitterDevice(){const u=navigator.userAgent||'',os=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'Other',b=/Edg\//.test(u)?'Edge':/CriOS|Chrome\//.test(u)?'Chrome':/FxiOS|Firefox/.test(u)?'Firefox':/Safari/.test(u)?'Safari':'Browser';return os+' '+b}
+const sitterDenied=e=>e?.code==='42501'||e?.status===403||e?.code==='PGRST301';
+const sitterMissing=e=>e?.code==='PGRST202'||e?.code==='PGRST205'||e?.code==='42883'||e?.code==='42P01';
+function sitterContext(){if(meta.mode!=='cloud'||!meta.user)throw Error(sitterT('臨時保姆需要登入雲端帳號','Pet sitting needs a cloud account'));if(navigator.onLine===false)throw Error(sitterT('目前離線，請連線後再試','You are offline. Reconnect and try again'));return {user:meta.user.id,seq:sitter.seq}}
+const sitterAlive=ctx=>meta.mode==='cloud'&&meta.user?.id===ctx.user&&sitter.seq===ctx.seq;
+
+/* 清除：記憶體、計時器、畫面上的卡片一起清。 */
+function sitterClearCard(message){clearTimeout(sitter.timer);clearInterval(sitter.poll);sitter.timer=0;sitter.poll=0;const had=Boolean(sitter.card);sitter.card=null;sitter.ops.clear();
+ if(document.querySelector('.modal [data-sitter-card]'))close();if(message&&had)toast(message,'warning')}
+function sitterReset(){sitter.seq++;sitter.user=null;sitter.available=null;sitter.grants=[];sitter.busy=false;clearTimeout(sitter.watch);sitterClearCard();document.querySelector('#screen [data-sitter-home]')?.remove()}
+function sitterEnded(){const id=sitter.card?.grant_id;sitterClearCard(sitterT('臨時照護授權已結束，照護卡已從這台裝置清除','Your sitting access has ended. The care card was cleared from this device'));if(id)sitter.grants=sitter.grants.filter(g=>g.grant_id!==id);sitterHome()}
+/* 本機時鐘只會讓畫面更早清除，不會延長：裝置時間或經過時間任一個到了就清。 */
+const sitterLimit=(server,ends)=>{const left=Date.parse(ends)-Date.parse(server);return {perf:performance.now()+left,wall:Date.now()+left}};
+const sitterOver=l=>performance.now()>=l.perf||Date.now()>=l.wall;
+function sitterArm(){clearTimeout(sitter.timer);clearInterval(sitter.poll);const c=sitter.card;if(!c)return;if(sitterOver(c.limit))return sitterEnded();
+ sitter.timer=setTimeout(sitterArm,Math.max(20,Math.min(c.limit.perf-performance.now(),c.limit.wall-Date.now(),3e4)));
+ sitter.poll=setInterval(()=>{if(document.visibilityState==='visible')sitterRevalidate()},6e4)}
+
+async function sitterLoad(){
+ if(meta.mode!=='cloud'||!meta.user||meta.cloudStatus!=='ready')return;const ctx={user:meta.user.id,seq:sitter.seq};
+ try{const c=await getClient(),{data,error}=await c.rpc('pawdays_sitter_mine',{});if(!sitterAlive(ctx))return;
+  if(error){if(sitterMissing(error))sitter.available=false;if(sitterMissing(error)||sitterDenied(error)){sitter.grants=[];sitterClearCard()}sitterHome();return}
+  sitter.available=true;sitter.user=ctx.user;sitter.grants=(Array.isArray(data?.grants)?data.grants:[]).map(g=>({...g,limit:sitterLimit(data.server_now,g.ends_at),opens:performance.now()+Date.parse(g.starts_at)-Date.parse(data.server_now)}));sitterWatch();
+  if(sitter.card&&!sitter.grants.some(g=>g.pet_id===sitter.card.pet.id&&g.state==='active'))sitterEnded();
+  sitterHome();if(sitterCode()&&!meta.modal)sitterJoinSheet()}catch{/* 功能未啟用或暫時斷線：首頁不顯示，不影響其他資料 */}}
+async function sitterFetch(petId,refresh=false){
+ const ctx=sitterContext(),c=await getClient(),{data,error}=await c.rpc('pawdays_sitter_card',{target_pet:petId});
+ if(!sitterAlive(ctx))return null;
+ if(error){if(sitterDenied(error)){sitter.grants=sitter.grants.filter(g=>g.pet_id!==petId);if(sitter.card?.pet.id===petId)sitterEnded();sitterHome();throw Error(sitterT('這個授權已到期、已撤銷或還沒開始，無法查看','This access has ended, was revoked, or has not started yet'))}
+  throw Error(sitterT('照護卡讀取失敗，請稍後再試','Could not load the care card. Please try again'))}
+ if(refresh&&!document.querySelector('.modal [data-sitter-card]'))return null; /* 確認期間已關閉：不再放回記憶體 */
+ sitter.card={...data,limit:sitterLimit(data.server_now,data.ends_at)};sitterArm();return sitter.card}
+async function sitterRevalidate(){const c=sitter.card;if(!c||sitter.busy)return;if(sitterOver(c.limit))return sitterEnded();if(navigator.onLine===false)return;
+ const petId=c.pet.id,open=Boolean(document.querySelector('.modal [data-sitter-card]'));try{if(await sitterFetch(petId,true)&&open&&!document.querySelector('.modal [data-sitter-repeat]'))sitterCardSheet();if(!document.querySelector('.modal [data-sitter-card]'))sitterClearCard()}catch(e){/* 沒有網路時保留到期限為止；被拒絕時 sitterFetch 已清除 */}}
+
+/* 到開始時間向伺服器再問一次；到結束時間從首頁拿掉（名字也不留在畫面或記憶體） */
+function sitterWatch(){clearTimeout(sitter.watch);const next=sitter.grants.map(g=>g.state==='active'?Math.min(g.limit.perf-performance.now(),g.limit.wall-Date.now()):g.opens-performance.now());if(!next.length)return;
+ sitter.watch=setTimeout(()=>{const open=sitter.grants.some(g=>g.state!=='active'&&g.opens<=performance.now());sitter.grants=sitter.grants.filter(g=>!sitterOver(g.limit));sitterHome();if(open)sitterLoad();else sitterWatch()},Math.max(50,Math.min(6e4,...next)))}
+
+/* 首頁：正在臨時照顧的毛孩 */
+function sitterHome(){const host=document.getElementById('screen');if(!host)return;const old=host.querySelector('[data-sitter-home]');
+ const rows=meta.mode==='cloud'&&sitter.user===meta.user?.id?sitter.grants.filter(g=>!sitterOver(g.limit)):[];
+ if(meta.tab!=='home'||!rows.length){old?.remove();return}
+ const html='<h3 class="settings-group">'+esc(sitterT('我正在臨時照顧','Pets I’m sitting'))+'</h3>'+rows.map(g=>g.state==='active'
+  ?'<button type="button" class="button secondary wide" data-action="sitterCard" data-id="'+esc(g.pet_id)+'">🐾 '+esc(g.pet_name||'')+'<small>'+esc(sitterT('到 '+sitterWhen(g.ends_at)+' 為止','Until '+sitterWhen(g.ends_at)))+'</small></button>'
+  :'<p class="card-note" data-sitter-upcoming>'+esc(sitterT('有一個照護授權將在 '+sitterWhen(g.starts_at)+' 開始，開始前看不到照護卡。','A sitting access starts '+sitterWhen(g.starts_at)+'. The care card is hidden until then.'))+'</p>').join('');
+ if(old){if(old._html!==html){old.innerHTML=html;old._html=html}return}
+ const box=document.createElement('section');box.dataset.sitterHome='';box.dataset.pdBlk='top';box.className='sitter-home'; /* top：首頁固定顯示；沒標會被收進預設關閉的「今天的摘要與工具」 */box.innerHTML=html;box._html=html;const head=host.querySelector(':scope>.heading,:scope>header,:scope>.page-title')||host.firstElementChild;if(head)head.after(box);else host.append(box)}
+
+function sitterSlots(m,day){const med={...m,active:true};if(!medDueOn(med,day))return [];if(m.dose_pattern)return medSlots(med,day);const t=medTimes(med);return t.length?t:['']}
+function sitterCardSheet(){const c=sitter.card;if(!c)return;if(sitterOver(c.limit))return sitterEnded();
+ const p=c.pet,e=c.emergency||{},day=localDate(),today=(c.events||[]).filter(x=>localDate(new Date(x.at))===day);
+ const age=p.birthday?p.birthday:'',row=(k,v)=>v?'<div class="sitter-row"><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>':'',tel=(k,name,no)=>name||no?'<div class="sitter-row"><dt>'+esc(k)+'</dt><dd>'+esc(name||'')+(no?' <a href="tel:'+esc(String(no).replace(/[^0-9+#]/g,''))+'">'+esc(no)+'</a>':'')+'</dd></div>':'';
+ const tasks=SITTER_TASKS.map(([k,icon,zh,en])=>{const done=today.filter(x=>x.kind===k);return '<button type="button" class="button secondary sitter-task" data-action="sitterCheck" data-id="'+k+'"><span aria-hidden="true">'+icon+'</span><strong>'+esc(sitterT(zh,en))+'</strong><small>'+esc(done.length?sitterT('今天 '+done.length+' 次・'+sitterWhen(done[0].at).split(' ').pop(),done.length+' today · '+sitterWhen(done[0].at).split(' ').pop()):sitterT('今天還沒記','Not yet today'))+'</small></button>'}).join('');
+ const meds=(c.medications||[]).flatMap(m=>sitterSlots(m,day).map(t=>{const same=x=>x.medication_id===m.id&&x.dose_on===day&&(x.dose_time==null||String(x.dose_time).slice(0,5)===t);const log=(c.dose_logs||[]).find(same),given=log?.status==='taken'||(c.events||[]).some(x=>x.kind==='medication_given'&&same(x));
+  return '<div class="sitter-med"><div><strong>'+esc(m.name)+'</strong><p class="smallprint">'+esc([t,m.dose,m.instructions].filter(Boolean).join('・'))+'</p></div>'+(given?'<span class="sitter-given">'+esc(sitterT('已記錄 ✅','Recorded ✅'))+'</span>':log?.status==='skipped'?'<span class="sitter-given">'+esc(sitterT('主照顧者記為略過','Marked skipped'))+'</span>':'<button type="button" class="button secondary" data-action="sitterDose" data-id="'+esc(m.id)+'" data-slot="'+esc(t)+'">'+esc(sitterT('回報已投藥','Report given'))+'</button>')+'</div>'})).join('');
+ modal(sitterTitle(),'<div data-sitter-card="'+esc(p.id)+'"><h3 class="settings-group">'+esc(p.name)+'</h3><p class="card-note">'+esc(sitterT('臨時授權到 '+sitterWhen(c.ends_at)+' 為止，之後會自動失效並從這台裝置清除。','Access ends '+sitterWhen(c.ends_at)+', then this card is cleared from this device.'))+'</p>'+
+  '<h3 class="settings-group">'+esc(sitterT('今天的照護','Today’s care'))+'</h3><div class="sitter-tasks">'+tasks+'</div>'+(meds?'<h3 class="settings-group">'+esc(sitterT('今天的用藥','Today’s medicine'))+'</h3>'+meds:'')+
+  '<h3 class="settings-group">'+esc(sitterT('照護資訊','Care info'))+'</h3><dl class="sitter-info">'+row(sitterT('品種','Breed'),p.breed)+row(sitterT('生日','Birthday'),age)+row(sitterT('過敏','Allergies'),p.allergies)+row(sitterT('照護備註','Care notes'),p.care_notes)+tel(sitterT('緊急聯絡人','Emergency contact'),e.contact_name,e.contact_phone)+tel(sitterT('動物醫院','Vet clinic'),e.clinic,e.clinic_phone)+'</dl>'+
+  '<p class="smallprint">'+esc(sitterT('你勾選的每一筆都會留下時間與裝置，主照顧者看得到，送出後不能修改。用藥內容由主照顧者填寫，有疑問請先聯絡對方。','Each check is saved with its time and device for the caregiver to see, and cannot be edited. Medicine details come from the caregiver; contact them if unsure.'))+'</p></div>')}
+async function sitterOpen(petId){if(!await sitterFetch(petId))return;sitterCardSheet()}
+async function sitterSend(task,med=null,slot=null,confirmRepeat=false){
+ const c=sitter.card;if(!c||sitter.busy)return;if(sitterOver(c.limit))return sitterEnded();
+ const ctx=sitterContext(),day=med?localDate():null,key=[task,med,day,slot,confirmRepeat].join('|');if(!sitter.ops.has(key))sitter.ops.set(key,crypto.randomUUID()); /* 沒收到回覆就重按：沿用同一編號，不會變兩筆 */
+ sitter.busy=true;document.querySelectorAll('.modal [data-sitter-card] button').forEach(b=>b.disabled=true);let result=null;
+ try{const cl=await getClient();if(!sitterAlive(ctx))return;
+  const {data,error}=await cl.rpc('pawdays_sitter_check',{target_pet:c.pet.id,op:sitter.ops.get(key),task,device:sitterDevice(),medication:med,dose_day:day,dose_slot:slot||null,confirm_repeat:confirmRepeat});
+  if(!sitterAlive(ctx))return;
+  if(error){if(sitterDenied(error)){sitterEnded();throw Error(sitterT('授權已結束，這次沒有記錄','Access has ended. Nothing was recorded'))}throw Error(sitterT('還沒確認記錄成功，請再按一次；同一次不會重複記錄','Not confirmed yet. Tap again; it will not be recorded twice'))}
+  result=data;sitter.ops.delete(key)
+ }finally{sitter.busy=false;document.querySelectorAll('.modal [data-sitter-card] button').forEach(b=>b.disabled=false)}
+ if(result?.status==='already_recorded')return sitterRepeat(med,slot);
+ toast(sitterT('已記錄','Recorded'),'success');try{await sitterFetch(c.pet.id,true)}catch(e){return}if(document.querySelector('.modal [data-sitter-card]'))sitterCardSheet()}
+/* 同一劑已有紀錄：先提醒，要再按一次才會多記一筆 */
+function sitterRepeat(med,slot){const host=document.querySelector('.modal [data-sitter-card]');if(!host)return;host.querySelector('[data-sitter-repeat]')?.remove();
+ const n=document.createElement('div');n.dataset.sitterRepeat='';n.className='card-note';n.setAttribute('role','alert');n.innerHTML='<strong>'+esc(sitterT('這一劑已經有紀錄了','This dose is already recorded'))+'</strong><p>'+esc(sitterT('可能有人剛剛餵過。請先跟主照顧者確認，不要重複投藥。','Someone may have just given it. Check with the caregiver before giving it again.'))+'</p><div class="two-buttons"><button type="button" class="button outline" data-action="sitterRepeatNo">'+esc(sitterT('不記錄','Don’t record'))+'</button><button type="button" class="button" data-action="sitterRepeatYes" data-id="'+esc(med)+'" data-slot="'+esc(slot||'')+'">'+esc(sitterT('仍要多記一筆','Record again'))+'</button></div>';
+ host.prepend(n);n.querySelector('button').focus();document.querySelector('.modal').scrollTop=0}
+
+/* 主照顧者：建立、查看、撤銷 */
+async function sitterOwnerSheet(petId){
+ const p=meta.state.pets.find(x=>x.id===petId);if(!p||isSharedPet(p))throw Error(sitterT('只有主照顧者可以授權臨時保姆','Only the primary caregiver can add a sitter'));
+ const ctx=sitterContext(),title=sitterT('臨時保姆','Temporary sitter')+'：'+p.name,c=await getClient();
+ const [g,ev]=await Promise.all([c.from('pet_sitter_grants').select('id,pet_id,display_name,code_expires_at,starts_at,ends_at,accepted_at,revoked_at,created_at').eq('pet_id',p.id).order('created_at',{ascending:false}).limit(20),
+  c.from('pet_sitter_events').select('id,grant_id,actor_role,kind,medication_name,dose_time,repeat_confirmed,device,created_at').eq('pet_id',p.id).order('id',{ascending:false}).limit(30)]);
+ if(!sitterAlive(ctx))return;
+ if(g.error||ev.error)return modal(title,'<div class="card-note" data-sitter-unavailable>'+esc(sitterMissing(g.error||ev.error)?sitterT('臨時保姆還沒在雲端啟用，目前無法使用。','Temporary sitters are not enabled in the cloud yet.'):sitterT('目前讀不到臨時保姆資料，請稍後再試。','Could not load sitter access. Please try again.'))+'</div>'+sitterBack(p));
+ const now=Date.now(),rows=(g.data||[]).map(x=>{const over=Date.parse(x.ends_at)<=now,wait=!x.accepted_at,dead=wait&&Date.parse(x.code_expires_at)<=now,state=x.revoked_at?sitterT('已撤銷','Revoked'):over?sitterT('已到期','Ended'):dead?sitterT('邀請已失效','Invite expired'):wait?sitterT('等待對方加入','Waiting to join'):Date.parse(x.starts_at)>now?sitterT('尚未開始','Not started'):sitterT('使用中','Active');
+  return '<div class="sitter-grant" data-sitter-grant="'+esc(x.id)+'"><div><strong>'+esc(x.display_name||sitterT('臨時保姆','Sitter'))+'</strong> <span class="sitter-state">'+esc(state)+'</span><p class="smallprint">'+esc(sitterWhen(x.starts_at)+' – '+sitterWhen(x.ends_at))+'</p></div>'+(x.revoked_at||over||dead?'':'<button type="button" class="button danger" data-action="sitterRevoke" data-id="'+esc(p.id)+'" data-slot="'+esc(x.id)+'">'+esc(sitterT('撤銷','Revoke'))+'</button>')+'</div>'}).join('');
+ const KIND={grant_created:['建立授權','Access created'],grant_accepted:['保姆加入','Sitter joined'],grant_revoked:['撤銷授權','Access revoked'],medication_given:['回報已投藥','Medicine given'],...Object.fromEntries(SITTER_TASKS.map(t=>[t[0],[t[2],t[3]]]))},ROLE={owner:['主照顧者','Caregiver'],temporary_sitter:['臨時保姆','Sitter'],system:['系統','System']};
+ const log=(ev.data||[]).map(x=>'<li>'+esc([sitterWhen(x.created_at),sitterT(...(ROLE[x.actor_role]||['','']))+' '+sitterT(...(KIND[x.kind]||['',''])),x.medication_name?x.medication_name+(x.dose_time?' '+String(x.dose_time).slice(0,5):''):'',x.repeat_confirmed?sitterT('同一劑重複回報','repeat report'):'',x.device].filter(Boolean).join('・'))+'</li>').join('');
+ modal(title,'<div class="card-note">'+esc(sitterT('保姆只能看照護卡（品種、過敏、照護備註、今天的用藥、緊急聯絡方式）、勾選餵食／換水／散步／上廁所，以及回報已投藥。看不到日記、照片、基金、文件，也不能修改任何資料。時間到會自動失效。','A sitter only sees the care card (breed, allergies, care notes, today’s medicine, emergency contacts), can check off feeding, water, walks and toilet, and can report medicine given. Diary, photos, fund and documents stay hidden. Access ends by itself.'))+'</div>'+
+  '<form data-form="sitterInvite"><input type="hidden" name="pet_id" value="'+esc(p.id)+'"><label class="field" for="sitter-days">'+esc(sitterT('授權幾天','How many days'))+'</label><select class="input" id="sitter-days" name="days">'+Array.from({length:14},(_,i)=>'<option value="'+(i+1)+'">'+esc(sitterT((i+1)+' 天',(i+1)+(i?' days':' day')))+'</option>').join('')+'</select><label class="field" for="sitter-start">'+esc(sitterT('開始時間（留空＝現在）','Starts (blank = now)'))+'</label><input class="input" id="sitter-start" name="starts" type="datetime-local" data-r29-now><div class="two-buttons"><button type="button" class="button outline" data-action="family" data-id="'+esc(p.id)+'">'+esc(sitterT('返回','Back'))+'</button><button type="submit" class="button">'+esc(sitterT('建立邀請連結','Create invite link'))+'</button></div></form>'+
+  '<h3 class="settings-group">'+esc(sitterT('授權紀錄','Access'))+'</h3>'+(rows||'<p class="smallprint">'+esc(sitterT('還沒有臨時保姆。','No sitters yet.'))+'</p>')+(log?'<h3 class="settings-group">'+esc(sitterT('照護與授權紀錄','Care and access log'))+'</h3><ul class="sitter-log">'+log+'</ul>':''))}
+const sitterBack=p=>'<button type="button" class="button outline wide" data-action="family" data-id="'+esc(p.id)+'">'+esc(sitterT('返回','Back'))+'</button>';
+async function sitterInvite(form,v){
+ const p=meta.state.pets.find(x=>x.id===v.pet_id),days=Number(v.days);if(!p||isSharedPet(p))throw Error(sitterT('只有主照顧者可以授權臨時保姆','Only the primary caregiver can add a sitter'));
+ if(!Number.isInteger(days)||days<1||days>14)throw Error(sitterT('授權天數只能是 1–14 天','Access must be 1–14 days'));
+ const start=v.starts?new Date(v.starts):null;if(start&&(!Number.isFinite(start.getTime())||start<Date.now()-6e5||start>Date.now()+60*864e5))throw Error(sitterT('開始時間要在現在到 60 天內','Start must be within the next 60 days'));
+ const ctx=sitterContext(),code=randomInviteCode(),hash=await sha256Hex(code),c=await getClient();if(!sitterAlive(ctx))return;
+ const {data,error}=await c.rpc('pawdays_sitter_invite',{target_pet:p.id,invite_hash:hash,days,starts:start?start.toISOString():null,device:sitterDevice()});if(!sitterAlive(ctx))return;
+ if(error)throw Error(/free use finished/.test(error.message||'')?sitterT('免費的 1 次已用完。照護交接文字仍可免費使用。','Your 1 free use is finished. Care handover text is still free.'):/free sitter active/.test(error.message||'')?sitterT('免費版同時只能有 1 位臨時保姆，請等目前的授權到期或先撤銷','The free plan allows 1 sitter at a time. Wait until the current access ends, or revoke it first'):/limit/.test(error.message||'')?sitterT('每隻毛孩最多同時 5 個臨時授權，請先撤銷不用的','Up to 5 active sitter accesses per pet. Revoke one first'):sitterMissing(error)?sitterT('臨時保姆還沒在雲端啟用','Temporary sitters are not enabled in the cloud yet'):sitterT('沒有建立成功，請稍後再試','Could not create the invite. Please try again'));
+ const link=location.origin+location.pathname+'#sit='+code;
+ modal(sitterT('臨時保姆邀請','Sitter invite')+'：'+p.name,'<div class="card-note">'+esc(sitterT('把連結傳給保姆。48 小時內有效，只能使用一次；對方要先登入 PawDays 雲端帳號。授權時間：'+sitterWhen(data.starts_at)+' 到 '+sitterWhen(data.ends_at)+'。','Send this link to your sitter. It works once, within 48 hours, and they need a PawDays cloud account. Access: '+sitterWhen(data.starts_at)+' to '+sitterWhen(data.ends_at)+'.'))+'</div><input class="input" readonly data-invite-link value="'+esc(link)+'" aria-label="'+esc(sitterT('邀請連結','Invite link'))+'"><div class="two-buttons"><button type="button" class="button outline" data-action="sitterOwner" data-id="'+esc(p.id)+'">'+esc(sitterT('返回','Back'))+'</button><button type="button" class="button" data-action="familyInviteCopy">'+esc(sitterT('複製連結','Copy link'))+'</button></div><p class="smallprint">'+esc(sitterT('連結就是鑰匙，只傳給你信任的人。關閉後無法再看到這個連結。','Anyone with the link can use it, so only send it to someone you trust. It cannot be shown again.'))+'</p>')}
+async function sitterRevoke(petId,grantId){const b=document.querySelector('.modal [data-action=sitterRevoke][data-slot="'+CSS.escape(grantId||'')+'"]');
+ if(b&&b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent=sitterT('再按一次撤銷','Tap again to revoke');return}
+ const ctx=sitterContext(),c=await getClient();if(!sitterAlive(ctx))return;const {error}=await c.rpc('pawdays_sitter_revoke',{target_grant:grantId,device:sitterDevice()});if(!sitterAlive(ctx))return;
+ if(error)throw Error(sitterT('撤銷沒有成功，保姆可能仍有權限，請再試一次','Not revoked. The sitter may still have access; please try again'));await sitterOwnerSheet(petId);toast(sitterT('已撤銷，保姆立刻失去權限','Revoked. The sitter lost access immediately'),'success')}
+
+/* 保姆：打開邀請連結 */
+function sitterCapture(){try{const m=/^#sit=([A-Za-z0-9]{24,64})$/.exec(location.hash||'');if(!m)return false;sessionStorage.setItem(SITTER_KEY,m[1]);history.replaceState(null,'',location.pathname+location.search);return true}catch{return false}}
+function sitterCode(){try{const c=sessionStorage.getItem(SITTER_KEY);return SITTER_CODE.test(c||'')?c:null}catch{return null}}
+function sitterForget(){try{sessionStorage.removeItem(SITTER_KEY)}catch{}}
+function sitterJoinSheet(){if(!sitterCode())return;const title=sitterT('臨時保姆邀請','Sitter invite'),no='<button type="button" class="button outline" data-action="sitterDismiss">'+esc(sitterT('不加入','Ignore'))+'</button>';
+ if(meta.mode!=='cloud')return modal(title,'<div class="card-note" data-sitter-needs-login>'+esc(sitterT('有人請你臨時照顧毛孩。請先登入雲端帳號，登入後會再詢問是否加入。','Someone asked you to look after their pet. Sign in to a cloud account first; you will be asked again.'))+'</div><div class="two-buttons">'+no+'<button type="button" class="button" data-action="account">'+esc(sitterT('前往登入','Sign in'))+'</button></div>');
+ modal(title,'<div class="card-note">'+esc(sitterT('加入後，你可以在授權時間內查看照護卡、勾選日常照護、回報已投藥。時間到會自動失效。你的每一筆勾選都會留下時間與裝置給主照顧者看。','During the access period you can view the care card, check off daily care and report medicine given. Access ends by itself. Every check is saved with its time and device for the caregiver.'))+'</div><form data-form="sitterJoin">'+field(esc(sitterT('主照顧者看到的你的稱呼','Your name shown to the caregiver')),'display_name','text','maxlength="40" required')+'<div class="two-buttons">'+no+'<button type="submit" class="button">'+esc(sitterT('加入','Join'))+'</button></div></form>')}
+async function sitterJoin(form,v){const ctx=sitterContext(),code=sitterCode(),name=String(v.display_name||'').trim();if(!code)throw Error(sitterT('找不到邀請，請重新打開邀請連結','Invite not found. Open the link again'));if(!name||name.length>40)throw Error(sitterT('請填寫 1–40 字的稱呼','Enter a name of 1–40 characters'));
+ const c=await getClient();if(!sitterAlive(ctx))return;const {error}=await c.rpc('pawdays_sitter_accept',{invite_code:code,sitter_name:name,device:sitterDevice()});if(!sitterAlive(ctx))return;
+ if(error){if(error.code!=='22023')throw Error(sitterMissing(error)?sitterT('臨時保姆還沒在雲端啟用','Temporary sitters are not enabled in the cloud yet'):sitterT('暫時無法加入，請稍後再試','Could not join right now. Please try again'));sitterForget();
+  throw Error(/own pet/.test(error.message)?sitterT('這是你自己的毛孩，不需要加入','This is your own pet'):/family/.test(error.message)?sitterT('你已經是這隻毛孩的家人，不需要臨時授權','You are already family for this pet'):/owner cannot add/.test(error.message)?sitterT('主照顧者目前無法新增臨時保姆，請和對方確認','The caregiver can’t add a sitter right now. Please check with them'):sitterT('邀請已過期、已被使用或不正確，請主照顧者重新邀請','This invite has expired, was used, or is not valid. Ask for a new one'))}
+ sitterForget();close();meta.tab='home';render();await sitterLoad();toast(sitterT('已加入，可在首頁打開照護卡','Joined. Open the care card from Home'),'success')}
+
+const SITTER_ACTIONS={sitterOwner:id=>sitterOwnerSheet(id),sitterRevoke:(id,slot)=>sitterRevoke(id,slot),sitterCard:id=>sitterOpen(id),sitterCheck:id=>sitterSend(id),sitterDose:(id,slot)=>sitterSend('medication_given',id,slot),
+ sitterRepeatYes:(id,slot)=>sitterSend('medication_given',id,slot,true),sitterRepeatNo:()=>document.querySelector('.modal [data-sitter-repeat]')?.remove(),sitterDismiss:()=>{sitterForget();close()}};
+{const base=handleAction;handleAction=async function(action,id,slot,...rest){if(Object.hasOwn(SITTER_ACTIONS,action))return SITTER_ACTIONS[action](id,slot);return base.call(this,action,id,slot,...rest)}}
+{const base=handleSubmit;handleSubmit=async function(form,...rest){const run={sitterInvite,sitterJoin}[form?.dataset?.form];if(run)return run(form,Object.fromEntries(new FormData(form)));return base.call(this,form,...rest)}}
+{const base=familySheet;familySheet=function(petId){const r=base.call(this,petId),sheet=document.querySelector('.modal'),p=meta.state.pets.find(x=>x.id===petId)||currentPet();
+ if(sheet&&p&&meta.mode==='cloud'&&meta.sharing?.available&&!isSharedPet(p)&&!isMemorialPet(p)){const b=document.createElement('div');b.dataset.sitterEntry='';b.innerHTML='<h3 class="settings-group">'+esc(sitterT('臨時保姆','Temporary sitter'))+'</h3><button type="button" class="button outline wide" data-action="sitterOwner" data-id="'+esc(p.id)+'">⏱ '+esc(sitterT('限時授權 1–14 天','Timed access, 1–14 days'))+'</button>';sheet.append(b)}return r}}
+{const base=render;render=function(...a){const r=base.apply(this,a);sitterHome();return r}}
+{const base=enterCloudUser;enterCloudUser=function(user){const r=base.call(this,user);if(r)sitterReset();return r}}
+{const base=returnToGuest;returnToGuest=function(...a){sitterReset();return base.apply(this,a)}}
+{const base=loadCloud;loadCloud=async function(...a){const r=await base.apply(this,a);await sitterLoad();return r}}
+/* 回到前景、重新連線：先看本機期限，再向伺服器確認；確認不過就清除 */
+for(const [target,type] of [[document,'visibilitychange'],[window,'focus'],[window,'online'],[window,'pageshow']])target.addEventListener(type,()=>{if(document.visibilityState!=='visible')return;if(sitter.card)sitterRevalidate();if(sitter.grants.length&&Date.now()-sitter.checked>2000){sitter.checked=Date.now();sitterLoad()}});
+{const base=close;close=function(...a){const r=base.apply(this,a);if(sitter.card){sitter.card=null;sitterClearCard()}return r}}
+window.addEventListener('pagehide',()=>sitterClearCard());
+window.addEventListener('hashchange',()=>{if(sitterCapture()&&!meta.modal)sitterJoinSheet()});
+if(sitterCapture()||sitterCode())setTimeout(()=>{if(meta.mode==='guest'&&!meta.modal&&!pendingJoinCode())sitterJoinSheet()},configured?2500:400);
+/* END GENERATED PD-103 TEMPORARY SITTER */
+/* BEGIN GENERATED VET FULL REPORT — edit features/vet-full-report.js */
+/* 完整看診報告 (docs/SPEC_PAID_REPORT_AND_SITTER_DRAFT.md §二, step 1: preview and A4 layout only).
+   Weight curve, day-by-day medication table, observation timeline and chosen photos in one A4 document, built on this
+   device and never uploaded. It opens inside the 看診準備包 sheet, so text already typed there is kept.
+   Not here yet: use counting, plan screens and saved reports. PD_BILLING_ON is false, so nothing is counted or blocked. */
+const VR_MAX_DAYS=90,VR_MAX_PHOTOS=12,VR_MED_COLS=4;
+const vrTr=s=>pdIsEn()&&typeof PawDaysEnglishNative==='object'?PawDaysEnglishNative.translate(String(s??'')):String(s??'');
+const vrSheet=()=>document.querySelector('.modal');
+function vrDays(from,to){const out=[];for(let d=from;d<=to;d=addDays(d,1))out.push(d);return out}
+function vrRange(from,to){
+ if(!validRecordDate(from)||!validRecordDate(to))throw Error(pdT('請填寫今天或之前的有效日期','Choose valid dates up to today'));
+ if(from>to)throw Error(pdT('開始日期不可晚於結束日期','The start date must not be after the end date'));
+ if(dayNumber(to)-dayNumber(from)+1>VR_MAX_DAYS)throw Error(pdT('一份報告最多 '+VR_MAX_DAYS+' 天，請縮短期間','A report covers up to '+VR_MAX_DAYS+' days. Choose a shorter period'));
+}
+/* Owner text stays as typed; only labels that PawDays wrote itself are translated. */
+function vrObsText(r){const brand=foodBrandParts(r),d=observationAttributes({...r,note:brand.note});
+ return [vrTr(observationStatus(r)),...Object.values(d.attrs).map(vrTr),r.food_type||'',brand.brand?pdT('品牌：','Brand: ')+brand.brand:'',r.amount!=null?Number(r.amount)+' '+r.unit:'',r.event_count!=null?pdT(r.event_count+' 次','×'+r.event_count):'',d.note||''].filter(Boolean).join(' · ')}
+const vrObsLabel=r=>vrTr(OBSERVATIONS[r.kind].label);
+/* One medication on one day. A slot with no log is 沒有紀錄, never "given" or "missed". A medication without a start date counts from the day it was added. */
+function vrDoses(m,date){
+ const since=m.start_on||(m.created_at?localDate(new Date(m.created_at)):''),due=medDueOn(m,date)&&(!since||date>=since),rows=new Map();
+ if(due)for(const slot of medSlots(m,date))rows.set(slot,doseLog(m,date,slot)||null);
+ const used=new Set([...rows.values()].filter(Boolean).map(l=>l.id)),extra=[];
+ for(const l of owned('medication_logs'))if(l.medication_id===m.id&&l.dose_on===date&&!used.has(l.id)){const s=String(l.dose_time||'').slice(0,5);if(rows.has(s)&&!rows.get(s))rows.set(s,l);else extra.push([s,l])}
+ return [...rows,...extra].sort((a,b)=>a[0].localeCompare(b[0])).map(([slot,log])=>({slot,log,state:!log?'none':log.status==='taken'?'taken':'skipped'}));
+}
+function vrMedData(days){return owned('medications').map(m=>{const byDay=new Map(days.map(d=>[d,vrDoses(m,d)])),all=[...byDay.values()].flat();return {m,byDay,all}}).filter(x=>x.all.length)}
+function vrWeightSvg(rows,from,to){
+ const W=680,H=230,L=52,R=16,T=20,B=34,v=rows.map(r=>Number(r.weight_kg)),min=Math.min(...v),max=Math.max(...v),pad=Math.max((max-min)*.2,max*.02,.05),lo=Math.max(0,min-pad),hi=max+pad,span=Math.max(1,dayNumber(to)-dayNumber(from));
+ const x=d=>L+(from===to?.5:(dayNumber(d)-dayNumber(from))/span)*(W-L-R),y=n=>T+(hi-n)/(hi-lo)*(H-T-B),pts=rows.map(r=>[x(r.occurred_on),y(Number(r.weight_kg))]);
+ const ticks=[0,1,2,3].map(i=>lo+(hi-lo)*i/3),mid=addDays(from,Math.round(span/2)),dates=span>=4?[from,mid,to]:from===to?[from]:[from,to];
+ const labelAll=rows.length<=8;
+ return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(pdT('體重曲線，單位公斤，共 '+rows.length+' 筆','Weight curve in kilograms, '+rows.length+' records'))+'">'+
+  ticks.map(n=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(n).toFixed(1)+'" y2="'+y(n).toFixed(1)+'" stroke="#d9dfda"/><text x="'+(L-6)+'" y="'+(y(n)+4).toFixed(1)+'" text-anchor="end">'+esc(n.toFixed(2))+'</text>').join('')+
+  dates.map((d,i)=>'<text x="'+x(d).toFixed(1)+'" y="'+(H-10)+'" text-anchor="'+(dates.length===1?'middle':i===0?'start':i===dates.length-1?'end':'middle')+'">'+esc(d)+'</text>').join('')+
+  (pts.length>1?'<polyline fill="none" stroke="#2f5a43" stroke-width="2" points="'+pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')+'"/>':'')+
+  pts.map((p,i)=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.5" fill="#2f5a43"/>'+(labelAll||i===0||i===pts.length-1?'<text class="v" x="'+p[0].toFixed(1)+'" y="'+(p[1]-8).toFixed(1)+'" text-anchor="'+(p[0]<L+20?'start':p[0]>W-R-20?'end':'middle')+'">'+esc(weightNumber(rows[i].weight_kg))+'</text>':'')).join('')+'</svg>';
+}
+const vrNone=()=>pdT('沒有紀錄','No record');
+function vrWeightHtml(o){
+ const rows=weightRecords().filter(r=>r.occurred_on>=o.from&&r.occurred_on<=o.to);if(!rows.length)return '<p>'+esc(vrNone())+'</p>';
+ const diff=Number(rows.at(-1).weight_kg)-Number(rows[0].weight_kg);
+ return '<div class="keep">'+vrWeightSvg(rows,o.from,o.to)+(rows.length>1?'<p>'+esc(pdT('第一筆到最後一筆：','First to last record: ')+(diff>0?'+':diff<0?'−':'')+weightNumber(Math.abs(diff))+' kg')+'</p>':'')+'</div>'+
+  '<table><thead><tr><th class="d">'+esc(pdT('日期','Date'))+'</th><th class="n">'+esc(pdT('體重（kg）','Weight (kg)'))+'</th><th>'+esc(pdT('備註','Note'))+'</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.occurred_on)+'</td><td>'+esc(weightNumber(r.weight_kg))+'</td><td>'+esc(r.note||'')+'</td></tr>').join('')+'</tbody></table>';
+}
+function vrDoseCell(list,date){
+ if(!list.length)return '<td class="off">'+esc(pdT('未排定','Not scheduled'))+'</td>';
+ const word={taken:pdT('已給','Given'),skipped:pdT('略過','Skipped'),none:date===localDate()?pdT('尚未記錄','Not logged yet'):vrNone()};
+ return '<td>'+list.map(d=>{const at=d.state==='taken'&&d.log.given_at?new Date(d.log.given_at):null,on=at&&localDate(at),hm=at&&(on===date?'':shortMd(on)+' ')+String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0');
+  return '<div class="'+d.state+'">'+esc((d.slot?d.slot+' ':'')+word[d.state])+(hm&&hm!==d.slot?'<small> '+esc(pdT('實際 ','at ')+hm)+'</small>':'')+(d.log?.note?'<small class="note">'+esc(d.log.note)+'</small>':'')+'</div>'}).join('')+'</td>';
+}
+function vrMedHtml(days){
+ const meds=vrMedData(days);if(!meds.length)return '<p>'+esc(pdT('這段期間沒有排定的用藥，也沒有用藥紀錄。','No scheduled medication and no medication records in this period.'))+'</p>';
+ const count=(x,s)=>x.all.filter(d=>d.state===s).length;let out='<ul>'+meds.map(x=>'<li><b>'+esc(x.m.name)+'</b>'+(x.m.dose?'｜'+esc(x.m.dose):'')+'｜'+esc(vrTr(medScheduleText(x.m)))+(x.m.instructions?'｜'+esc(x.m.instructions):'')+(x.m.active?'':'｜'+esc(pdT('已停用','Stopped')))+'<br><small>'+esc(pdT('已給 '+count(x,'taken')+'、略過 '+count(x,'skipped')+'、沒有紀錄 '+count(x,'none'),'Given '+count(x,'taken')+', skipped '+count(x,'skipped')+', no record '+count(x,'none')))+'</small></li>').join('')+'</ul><p><small>'+esc(pdT('排定時段依目前設定回推；期間內改過用藥時間的話，請以有紀錄的為準。「沒有紀錄」不代表沒有給藥。','Scheduled times follow the current settings. If they changed during this period, rely on the logged entries. “No record” does not mean the dose was missed.'))+'</small></p>';
+ for(let i=0;i<meds.length;i+=VR_MED_COLS){const part=meds.slice(i,i+VR_MED_COLS);
+  out+='<table class="med"><thead><tr><th class="d">'+esc(pdT('日期','Date'))+'</th>'+part.map(x=>'<th>'+esc(x.m.name)+'</th>').join('')+'</tr></thead><tbody>'+days.map(d=>'<tr><td>'+esc(d)+'</td>'+part.map(x=>vrDoseCell(x.byDay.get(d),d)).join('')+'</tr>').join('')+'</tbody></table>'}
+ return out;
+}
+function vrTimelineHtml(days){
+ const by=new Map();for(const r of observationRows())if(r.occurred_on>=days[0]&&r.occurred_on<=days.at(-1))(by.get(r.occurred_on)||by.set(r.occurred_on,[]).get(r.occurred_on)).push(r);
+ let rows='',gap=[];const flush=()=>{if(gap.length)rows+='<tr class="gap"><td>'+esc(gap[0])+(gap.length>1?'<br>～ '+esc(gap.at(-1)):'')+'</td><td colspan="3">'+esc(vrNone())+(gap.length>1?esc(pdT('（'+gap.length+' 天）',' ('+gap.length+' days)')):'')+'</td></tr>';gap=[]};
+ for(const d of days){const list=by.get(d);if(!list){gap.push(d);continue}flush();
+  rows+=list.slice().reverse().map((r,i)=>'<tr><td>'+(i?'':esc(d))+'</td><td>'+esc(observationTime(r))+'</td><td>'+esc(vrObsLabel(r))+'</td><td>'+esc(vrObsText(r))+'</td></tr>').join('')}
+ flush();
+ return '<table class="tl"><thead><tr><th class="d">'+esc(pdT('日期','Date'))+'</th><th class="t">'+esc(pdT('時間','Time'))+'</th><th class="k">'+esc(pdT('項目','Item'))+'</th><th>'+esc(pdT('紀錄','Record'))+'</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function vrHealthHtml(o){
+ const rows=owned('health_records').filter(h=>h.kind!=='weight'&&h.occurred_on>=o.from&&h.occurred_on<=o.to).sort((a,b)=>a.occurred_on.localeCompare(b.occurred_on));if(!rows.length)return '<p>'+esc(vrNone())+'</p>';
+ return '<table><thead><tr><th class="d">'+esc(pdT('日期','Date'))+'</th><th class="k">'+esc(pdT('類型','Type'))+'</th><th>'+esc(pdT('內容','Details'))+'</th></tr></thead><tbody>'+rows.map(h=>'<tr><td>'+esc(h.occurred_on)+'</td><td>'+esc(vrTr(labelKind[h.kind]||'其他'))+'</td><td>'+esc([h.note,h.weight_kg?weightNumber(h.weight_kg)+' kg':'',h.clinic_name].filter(Boolean).join('｜'))+'</td></tr>').join('')+'</tbody></table>';
+}
+function vrPetHtml(p,o){
+ const e=p.profile_details?.emergency||{},rows=[[pdT('種類','Species'),[p.species==='cat'?pdT('貓','Cat'):pdT('狗','Dog'),p.breed].filter(Boolean).join('・')],[pdT('性別','Sex'),[p.sex==='male'?pdT('公','Male'):p.sex==='female'?pdT('母','Female'):'',p.neutered===true?pdT('已結紮','Neutered'):p.neutered===false?pdT('未結紮','Not neutered'):''].filter(Boolean).join('・')],[pdT('年齡','Age'),vrTr(petAgeText(p)||'')],[pdT('生日','Birthday'),p.birthday||''],[pdT('過敏／不能吃','Allergies / must not eat'),p.allergies||'']];
+ if(o.chip)rows.push([pdT('晶片號碼','Microchip'),p.microchip_no||e.chip||'']);
+ if(o.contact)rows.push([pdT('聯絡人','Contact'),[e.contact_name,e.contact_phone].filter(Boolean).join(' ')],[pdT('常去的醫院','Usual clinic'),[e.clinic,e.clinic_phone].filter(Boolean).join(' ')]);
+ return '<dl>'+rows.filter(r=>r[1]).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>';
+}
+const VR_PARTS=[['weight',()=>pdT('體重曲線','Weight curve')],['meds',()=>pdT('逐日用藥表','Daily medication table')],['timeline',()=>pdT('觀察時間軸','Observation timeline')],['health',()=>pdT('就醫、疫苗與檢查','Vet visits, vaccines and tests')],['questions',()=>pdT('想問獸醫的事','Questions for the vet')]];
+const VR_CSS='*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;color:#1f2b24;background:#fff;width:794px;max-width:100%;margin:0 auto;padding:40px;font-size:13px;line-height:1.55;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{font-size:24px;margin:0;line-height:1.3}h2{font-size:17px;margin:24px 0 8px;padding-bottom:4px;border-bottom:2px solid #2f5a43;break-after:avoid;page-break-after:avoid}p{margin:6px 0}small{color:#4d5c53;font-size:11px}.note{display:block}.pre{white-space:pre-wrap}ul{padding-left:18px;margin:6px 0}dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;margin:12px 0 0}dl div{display:flex;gap:8px}dt{color:#4d5c53;flex:none}dd{margin:0;min-width:0}table{width:100%;border-collapse:collapse;margin:8px 0 14px;table-layout:fixed}thead{display:table-header-group}tr,figure,.keep{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #c9d2cc;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef3ef}.d{width:92px}.t{width:56px}.k{width:96px}.n{width:110px}.off,.gap td,.none{color:#5d6b62}.taken{font-weight:600}svg{display:block;width:100%;height:auto}svg text{font-size:11px;fill:#4d5c53}svg .v{fill:#1f2b24;font-weight:600}.photos{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0}figure img{display:block;width:100%;height:240px;object-fit:contain;background:#f4f6f4;border:1px solid #c9d2cc}figcaption{font-size:11px;padding-top:3px}footer{margin-top:22px;padding-top:8px;border-top:1px solid #c9d2cc}.bar{position:sticky;top:0;background:#fff;padding:8px 0 14px}.bar button{font:inherit;font-size:16px;font-weight:700;min-height:48px;width:100%;border:0;border-radius:12px;background:#2f5a43;color:#fff}@page{size:A4;margin:14mm;@bottom-right{content:counter(page) " / " counter(pages);font-size:9pt;color:#4d5c53}}@media print{body{width:auto;margin:0;padding:0}.bar{display:none}}';
+/* photos: [{src,caption}] with src already a data: URL, so the finished file has no links to private storage. */
+function vrHtml(p,o,photos,bar){
+ const days=vrDays(o.from,o.to),questions=o.parts.includes('questions')?vqList(p):[],title=pdT('看診報告','Vet report')+'｜'+p.name,body={weight:()=>vrWeightHtml(o),meds:()=>vrMedHtml(days),timeline:()=>vrTimelineHtml(days),health:()=>vrHealthHtml(o),questions:()=>questions.length?'<ol>'+questions.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ol>':''};
+ return '\ufeff<!doctype html><html lang="'+(pdIsEn()?'en':'zh-Hant')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+VR_CSS+'</style></head><body>'+
+  (bar?'<div class="bar"><button type="button" onclick="print()">'+esc(pdT('列印或存成 PDF','Print or save as PDF'))+'</button></div>':'')+
+  '<header><h1>'+esc(title)+'</h1><p>'+esc(o.from+' ～ '+o.to+pdT('（'+days.length+' 天）',' ('+days.length+(days.length===1?' day)':' days)')))+' · '+esc(pdT('製作日期 ','Made on ')+localDate())+'</p>'+vrPetHtml(p,o)+'</header>'+
+  (o.now?'<section><h2>'+esc(pdT('這次的狀況','What’s going on this time'))+'</h2><p class="pre">'+esc(o.now)+'</p></section>':'')+
+  VR_PARTS.filter(([k])=>o.parts.includes(k)).map(([k,name])=>{const h=body[k]();return h?'<section data-part="'+k+'"><h2>'+esc(name())+'</h2>'+h+'</section>':''}).join('')+
+  (photos.length?'<section data-part="photos"><h2>'+esc(pdT('照片','Photos'))+'</h2><div class="photos">'+photos.map(x=>'<figure><img alt="" src="'+esc(x.src)+'"><figcaption>'+esc(x.caption)+'</figcaption></figure>').join('')+'</div></section>':'')+
+  '<footer><small>'+esc(pdT('本報告只整理飼主自己填寫的紀錄，不判斷正常或異常，也不提供診斷、用藥或劑量建議。沒有紀錄不代表正常。','This report only gathers what the owner logged. It does not judge what is normal and gives no diagnosis, medication or dosing advice. No record does not mean normal.'))+'</small></footer></body></html>';
+}
+/* Shrinks to 1000 px JPEG so 12 photos stay a reasonable size to print or send. */
+async function vrPhotoData(m){
+ const url=await photoUrlFor(m);if(!url)return null;let u=null;
+ try{const res=await fetch(url);if(!res.ok)return null;u=URL.createObjectURL(await res.blob());const img=new Image();await new Promise((ok,bad)=>{img.onload=ok;img.onerror=()=>bad(Error('photo'));img.src=u});
+  const k=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
+ catch{return null}finally{if(u)URL.revokeObjectURL(u)}
+}
+const vrCaption=r=>r.occurred_on+' '+observationTime(r)+'｜'+vrObsLabel(r)+'｜'+vrObsText(r);
+function vrAlive(sheet){if(!sheet?.isConnected||!shareSheetAlive(sheet))throw Error(pdT('帳號或毛孩已切換，請重新開啟看診準備包','The account or pet changed. Open the vet visit pack again'))}
+function vrView(sheet,name){
+ sheet.classList.toggle('vr-on',name!=='pack');for(const v of ['form','preview']){const e=sheet.querySelector('[data-vr-view='+v+']');if(e)e.hidden=v!==name}
+ sheet.querySelector('.modal-top h3').textContent=name==='pack'?sheet._vrTitle:name==='form'?pdT('完整看診報告','Full vet report'):pdT('報告預覽','Report preview');sheet.scrollTop=0;
+}
+/* The text already typed under 【這次的狀況】 in the pack, without the empty prompts. */
+function vrNow(text){const lines=String(text).split('\n'),i=lines.findIndex(l=>/^【(這次的狀況|What’s going on this time)】/.test(l));if(i<0)return '';const out=[];for(const l of lines.slice(i+1)){if(/^【/.test(l))break;if(l.trim()&&!/^•[^：:]*[：:]\s*$/.test(l))out.push(l.trim())}return out.join('\n')}
+function vrPhotoList(sheet){
+ const from=sheet.querySelector('#vr-from').value,to=sheet.querySelector('#vr-to').value,box=sheet.querySelector('[data-vr-photos]'),keep=new Set([...box.querySelectorAll('input:checked')].map(i=>i.value));
+ const items=validDate(from)&&validDate(to)?vetObservationPhotos(from,to):[];
+ box.innerHTML=items.length?'<div class="vr-grid">'+items.map(({m,r})=>'<label><input type="checkbox" value="'+esc(m.id)+'"'+(keep.has(m.id)?' checked':'')+'><img alt="" data-vr-thumb="'+esc(m.id)+'"><span>'+esc(shortMd(r.occurred_on)+' '+vrObsLabel(r))+'</span></label>').join('')+'</div>':'<p class="caption">'+esc(pdT('這段期間的觀察沒有附照片。','No photos are attached to observations in this period.'))+'</p>';
+ vrPhotoCount(sheet);const run=sheet._vrThumbs=(sheet._vrThumbs||0)+1;
+ (async()=>{for(const img of box.querySelectorAll('[data-vr-thumb]')){const url=await photoUrlFor(meta.state.media_assets.find(x=>x.id===img.dataset.vrThumb));if(run!==sheet._vrThumbs||!img.isConnected)return;if(url)img.src=url}})();
+}
+function vrPhotoCount(sheet){const n=sheet.querySelectorAll('[data-vr-photos] input:checked').length;sheet.querySelector('[data-vr-count]').textContent=pdT('已選 '+n+'／'+VR_MAX_PHOTOS+' 張',n+' of '+VR_MAX_PHOTOS+' chosen')}
+function vrPeriod(sheet){const f=sheet.querySelector('#vr-from').value,t=sheet.querySelector('#vr-to').value;sheet.querySelectorAll('[data-vr=days]').forEach(b=>b.setAttribute('aria-pressed',String(t===localDate()&&f===addDays(t,1-Number(b.dataset.n)))));vrPhotoList(sheet)}
+function vrOpen(sheet){
+ vrAlive(sheet);if(meta.mode==='cloud'&&meta.cloudStatus!=='ready')throw Error(pdT('雲端資料尚未讀取完成','Cloud data has not finished loading'));
+ if(!sheet.querySelector('[data-vr-view=form]')){
+  sheet._vrTitle=sheet.querySelector('.modal-top h3').textContent;const to=sheet.querySelector('#vet-to')?.value||localDate(),from=sheet.querySelector('#vet-from')?.value||addDays(to,-13);
+  const check=(attr,label,on)=>'<label><input type="checkbox" '+attr+(on?' checked':'')+'> '+esc(label)+'</label>',view=pdEl('div','vr');view.dataset.vrView='form';
+  view.innerHTML='<p class="caption">'+esc(pdT('把體重曲線、用藥表、觀察和照片排成一份 A4。只在這支手機產生，不會上傳。','Puts the weight curve, medication table, observations and photos into one A4 report. Made on this phone and not uploaded.'))+'</p>'+
+   '<h4>'+esc(pdT('期間','Period'))+'</h4><div class="vr-days" role="group" aria-label="'+esc(pdT('期間','Period'))+'">'+[7,14,30,90].map(n=>'<button type="button" class="mini-button" data-vr="days" data-n="'+n+'">'+esc(pdT('近 '+n+' 天',n+' days'))+'</button>').join('')+'</div>'+
+   '<div class="vr-two"><div><label class="field" for="vr-from">'+esc(pdT('從','From'))+'</label><input class="input" type="date" data-r29-date="" id="vr-from" max="'+localDate()+'" value="'+esc(from)+'"></div><div><label class="field" for="vr-to">'+esc(pdT('到','To'))+'</label><input class="input" type="date" data-r29-date="" id="vr-to" max="'+localDate()+'" value="'+esc(to)+'"></div></div>'+
+   '<label class="field" for="vr-now">'+esc(pdT('這次的狀況（可略過）','What’s going on this time (optional)'))+'</label><textarea class="input" id="vr-now" rows="3" maxlength="1000">'+esc(vrNow(sheet.querySelector('#care-handoff-text').value))+'</textarea>'+
+   '<h4>'+esc(pdT('要放哪些內容','What to include'))+'</h4><div class="vr-checks">'+VR_PARTS.map(([k,name])=>check('data-vr-part="'+k+'"',name(),true)).join('')+'</div>'+
+   '<h4>'+esc(pdT('個人資料（預設不放）','Personal details (left out by default)'))+'</h4><div class="vr-checks">'+check('data-vr-chip',pdT('晶片號碼','Microchip number'))+check('data-vr-contact',pdT('聯絡人與醫院電話','Contact and clinic phone numbers'))+'</div>'+
+   '<h4>'+esc(pdT('照片','Photos'))+' <small data-vr-count role="status"></small></h4><div data-vr-photos></div>'+
+   '<div class="two-buttons vr-actions"><button type="button" class="button secondary" data-vr="pack">'+esc(pdT('返回','Back'))+'</button><button type="button" class="button" data-vr="preview">'+esc(pdT('看預覽','Preview'))+'</button></div>';
+  sheet.append(view);const pv=pdEl('div','vr');pv.dataset.vrView='preview';pv.hidden=true;sheet.append(pv);
+ }
+ vrView(sheet,'form');vrPeriod(sheet);
+}
+function vrOptions(sheet){
+ const o={from:sheet.querySelector('#vr-from').value,to:sheet.querySelector('#vr-to').value,now:sheet.querySelector('#vr-now').value.trim(),parts:[...sheet.querySelectorAll('[data-vr-part]:checked')].map(i=>i.dataset.vrPart),chip:sheet.querySelector('[data-vr-chip]').checked,contact:sheet.querySelector('[data-vr-contact]').checked,photos:[...sheet.querySelectorAll('[data-vr-photos] input:checked')].map(i=>i.value)};
+ vrRange(o.from,o.to);if(!o.parts.length&&!o.photos.length&&!o.now)throw Error(pdT('請至少選一項內容','Choose at least one thing to include'));return o;
+}
+function vrDropUrl(sheet){if(sheet._customExportURL)URL.revokeObjectURL(sheet._customExportURL);sheet._customExportURL=null}
+function vrFit(sheet){const box=sheet.querySelector('.vr-paper'),f=box?.querySelector('iframe'),d=f?.contentDocument;if(!d?.body||!box.clientWidth)return;const k=box.clientWidth/794*(box.classList.contains('big')?2:1),h=Math.ceil(d.documentElement.getBoundingClientRect().height);f.style.height=h+'px';f.style.transform='scale('+k+')';f.parentElement.style.height=Math.ceil(h*k)+'px';f.parentElement.style.width=Math.floor(794*k)+'px'}
+async function vrPreview(sheet,button){
+ vrAlive(sheet);const p=currentPet(),o=vrOptions(sheet),chosen=vetObservationPhotos(o.from,o.to).filter(x=>o.photos.includes(x.m.id)).reverse(),photos=[];let missing=0;
+ button.disabled=true;try{for(const {m,r} of chosen){const src=await vrPhotoData(m);vrAlive(sheet);if(src)photos.push({src,caption:vrCaption(r)});else missing++}}finally{button.disabled=false}
+ vrDropUrl(sheet);const url=sheet._customExportURL=URL.createObjectURL(new Blob([vrHtml(p,o,photos,true)],{type:'text/html;charset=utf-8'})),view=sheet.querySelector('[data-vr-view=preview]');
+ view.innerHTML=(missing?'<p class="card-note" role="alert">'+esc(pdT('有 '+missing+' 張照片讀不到，沒有放進報告。',missing+' photo(s) could not be read and are not in the report.'))+'</p>':'')+
+  '<button type="button" class="button outline wide" data-vr="zoom" aria-pressed="false">'+esc(pdT('放大預覽','Zoom in'))+'</button><div class="vr-paper" tabindex="0" role="region" aria-label="'+esc(pdT('報告內容','Report content'))+'"><div><iframe sandbox="allow-same-origin" title="'+esc(pdT('報告預覽','Report preview'))+'"></iframe></div></div>'+
+  '<p class="smallprint">'+esc(pdT('按下後會開新頁，再按頁面上的「列印或存成 PDF」。沒有開新頁時，請改用「下載檔案」。','This opens a new page; tap “Print or save as PDF” there. If no page opens, use “Download file”.'))+'</p>'+
+  '<a class="button outline wide" data-vr-out="file" href="'+url+'" download="PawDays_vet_report_'+esc(o.from)+'_'+esc(o.to)+'.html">'+esc(pdT('下載檔案','Download file'))+'</a>'+
+  '<div class="two-buttons vr-actions"><button type="button" class="button secondary" data-vr="form">'+esc(pdT('返回修改','Back to edit'))+'</button><a class="button" data-vr-out="print" target="_blank" rel="noopener noreferrer" href="'+url+'">'+esc(pdT('列印或存成 PDF','Print or save as PDF'))+'</a></div>';
+ vrView(sheet,'preview');const f=view.querySelector('iframe');f.onload=()=>vrFit(sheet);f.srcdoc=vrHtml(p,o,photos,false);
+}
+function vrButton(){const m=vrSheet(),ta=m?.querySelector('#care-handoff-text');if(!ta||!m.querySelector('[data-action=vetSummaryFilter]')||m.querySelector('[data-vr=open]'))return;
+ const b=pdEl('button','button outline wide');b.type='button';b.dataset.vr='open';b.innerHTML=pdIc('book')+esc(pdT('做成完整報告','Make a full report'));(m.querySelector('[data-pd-vet-note]')||m.querySelector('[data-action=shareCareText]').parentElement).after(b)}
+{const base=pdVetUi;pdVetUi=function(){base();vrButton()}}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-vr]');if(!b)return;e.preventDefault();e.stopPropagation();const sheet=b.closest('.modal'),k=b.dataset.vr;
+ (async()=>{if(k==='open')vrOpen(sheet);else if(k==='days'){const t=localDate();sheet.querySelector('#vr-to').value=t;sheet.querySelector('#vr-from').value=addDays(t,1-Number(b.dataset.n));vrPeriod(sheet)}
+  else if(k==='preview')await vrPreview(sheet,b);else if(k==='zoom'){const on=sheet.querySelector('.vr-paper').classList.toggle('big');b.setAttribute('aria-pressed',String(on));b.textContent=on?pdT('縮回整頁寬度','Fit to width'):pdT('放大預覽','Zoom in');vrFit(sheet)}
+  else{if(k==='form'){vrDropUrl(sheet);sheet.querySelector('[data-vr-view=preview]').replaceChildren()}vrView(sheet,k)}})().catch(err=>toast(err.message||String(err),'error'))},true);
+document.addEventListener('change',e=>{const sheet=e.target.closest?.('.modal');if(!sheet||!e.target.closest('[data-vr-view=form]'))return;
+ if(e.target.matches('#vr-from,#vr-to'))vrPeriod(sheet);
+ else if(e.target.closest('[data-vr-photos]')){if(sheet.querySelectorAll('[data-vr-photos] input:checked').length>VR_MAX_PHOTOS){e.target.checked=false;toast(pdT('一份報告最多 '+VR_MAX_PHOTOS+' 張照片','A report holds up to '+VR_MAX_PHOTOS+' photos'),'error')}vrPhotoCount(sheet)}});
+window.addEventListener('resize',()=>{const s=vrSheet();if(s?.querySelector('.vr-paper'))vrFit(s)});
+(function(){const s=document.createElement('style');s.id='vr-css';s.textContent='.modal.vr-on>:not(.modal-top):not(.vr):not([data-draft-warning]){display:none!important}.vr[hidden]{display:none}.vr h4{font-size:16px;margin:18px 0 8px}.vr h4 small{font-weight:400;color:var(--muted)}.vr-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.vr-days .mini-button{min-height:44px;width:100%;margin:0;padding:4px}.vr-days [aria-pressed=true]{background:var(--action-bg);color:var(--action-ink)}.vr-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vr-two .input{min-width:0;width:100%}.vr-checks{display:grid;gap:4px}.vr-checks label{display:flex;align-items:center;gap:10px;min-height:44px}.vr input[type=checkbox]{width:22px;height:22px;flex:none;margin:0}.vr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vr-grid label{position:relative;display:block;min-height:44px}.vr-grid input{position:absolute;top:6px;left:6px}.vr-grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--line)}.vr-grid span{display:block;font-size:12px;overflow-wrap:anywhere}.vr-actions{position:sticky;bottom:0;background:var(--paper);padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:2;box-shadow:0 40px 0 var(--paper)}.vr-actions>*{margin:0;min-height:48px}.vr .button.wide{margin:8px 0;min-height:48px}.vr a.button{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}.vr-paper{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;overscroll-behavior:contain}.vr-paper>div{overflow:hidden}.vr-paper iframe{border:0;width:794px;transform-origin:0 0;display:block;pointer-events:none}';document.head.append(s)})();
+/* END GENERATED VET FULL REPORT */

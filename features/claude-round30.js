@@ -1088,26 +1088,42 @@ function pdR3EarFill(){const f=document.querySelector('.modal form[data-form=rou
    本機試用與雲端在收費開關打開前一律是免費版。伺服器端的上限由 v45 擋，這裡只負責說明與隱藏新增入口。 */
 const PD_BILLING_ON=false;
 const PD_PLAN={free:{pets:2,photos:100,docs:30,family:1},paid:{pets:10,storage:'5 GB',family:5},price:{month:120,year:1290},familyPlan:{month:180,year:1890,seats:5,storage:'10 GB'},trialDays:14,swapDays:30};
+const PD_GRACE_MS=864e5; /* 和資料庫 pawdays_grace_interval() 一樣：扣款失敗寬限 24 小時 */
+/* 和資料庫 pawdays_effective_plan() 同一套規則：試用、使用中、已取消都用到本期結束；扣款失敗多 24 小時。真正的限制由資料庫擋，這裡只決定畫面。 */
+function pdSubscriptionActive(sub,now=Date.now()){const end=Date.parse(sub?.current_period_end||'');if(!Number.isFinite(end))return false;
+ return ['trialing','active','canceled'].includes(sub.status)?end>now:sub.status==='past_due'&&end+PD_GRACE_MS>now}
+/* 讀自己的訂閱。granted＝資料庫說是訂閱版、但不是自己這筆訂閱給的。讀不到時保留同帳號上次的結果；換帳號一定清掉。 */
+async function pdLoadSubscription(){
+ if(!PD_BILLING_ON||meta.mode!=='cloud'||!meta.user)return;const user=meta.user.id;if(meta.subscription?.user_id!==user)meta.subscription=null;
+ try{const c=await getClient(),[row,ent]=await Promise.all([c.from('subscriptions').select('user_id,status,period,current_period_end').eq('user_id',user).limit(1),c.rpc('pawdays_my_entitlements',{})]);
+  if(meta.mode!=='cloud'||meta.user?.id!==user||row.error||ent.error)return;const sub=row.data?.[0]||{user_id:user,status:'none',period:null,current_period_end:null};
+  meta.subscription={...sub,granted:ent.data?.plan==='subscriber'&&!pdSubscriptionActive(sub)}}catch{/* 斷線：沿用上次結果 */}}
+{const base=loadCloud;loadCloud=async function(...a){const r=await base.apply(this,a);await pdLoadSubscription();return r}}
+{const base=enterCloudUser;enterCloudUser=function(user){const r=base.call(this,user);if(meta.subscription&&meta.subscription.user_id!==meta.user?.id)meta.subscription=null;return r}}
+{const base=returnToGuest;returnToGuest=function(...a){meta.subscription=null;return base.apply(this,a)}}
 function pdEntitlement(){
- const sub=PD_BILLING_ON&&meta.mode==='cloud'?meta.subscription||null:null;
- const paid=!!sub&&['active','trialing','grace'].includes(sub.status);
+ const sub=PD_BILLING_ON&&meta.mode==='cloud'&&meta.subscription?.user_id===meta.user?.id?meta.subscription||null:null;
+ const paid=pdSubscriptionActive(sub)||!!sub?.granted;
  const end=sub?.current_period_end?new Date(sub.current_period_end):null;
  const trialLeft=sub?.status==='trialing'&&end?Math.max(0,Math.ceil((end-Date.now())/864e5)):null;
- return {plan:paid?'paid':'free',status:sub?.status||'free',period:sub?.period||null,trialLeft,
+ const endsAt=end?new Date(end.getTime()+(sub.status==='past_due'?PD_GRACE_MS:0)):null;
+ return {plan:paid?'paid':'free',status:sub?.status||'free',endsAt,period:sub?.period||null,trialLeft,
   petLimit:paid?PD_PLAN.paid.pets:PD_PLAN.free.pets,photoLimit:paid?null:PD_PLAN.free.photos,
   familyLimit:paid?PD_PLAN.paid.family:PD_PLAN.free.family,billingOn:PD_BILLING_ON,source:meta.mode==='cloud'?'cloud':'local',invites:Number(sub?.referral_count||0)}}
+function pdPlanWhen(d){return d.toLocaleString(currentLocale()==='en'?'en-GB':'zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}
 function pdIsArchived(p){return !!p?.archived_at}
 function pdArchivedPets(){return (meta.state.pets||[]).filter(pdIsArchived)}
 function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchivedPets();
  const row=(k,f,s)=>'<tr><th scope="row">'+esc(k)+'</th><td>'+esc(f)+'</td><td>'+esc(s)+'</td></tr>';
  const now='<div class="pd-plan-now" data-pd-plan-now><small>'+esc(pdT('目前方案','Current plan'))+'</small><strong>'+esc(paid?pdT('訂閱版','Subscription'):pdT('免費版','Free'))+'</strong>'+
   (e.trialLeft!=null?'<span class="pd-plan-pill">'+esc(pdT('試用剩 '+e.trialLeft+' 天・到期不自動續訂','Trial: '+e.trialLeft+' days left, no auto-renew'))+'</span>':'')+
+  (paid&&e.endsAt&&(e.status==='canceled'||e.status==='past_due')?'<span class="pd-plan-pill" data-pd-plan-ends>'+esc(e.status==='canceled'?pdT('已取消・可用到 '+pdPlanWhen(e.endsAt),'Cancelled, works until '+pdPlanWhen(e.endsAt)):pdT('扣款失敗・可用到 '+pdPlanWhen(e.endsAt),'Payment failed, works until '+pdPlanWhen(e.endsAt)))+'</span>':'')+
   '<span class="pd-plan-src">'+esc(e.source==='cloud'?pdT('雲端帳號','Cloud account'):pdT('本機試用','Local trial'))+'</span></div>';
  const table='<table class="pd-plan-table" data-pd-plan-table><thead><tr><th scope="col"><span class="pd-sr">'+esc(pdT('項目','Feature'))+'</span></th><th scope="col">'+esc(pdT('免費版','Free'))+'<br><small>NT$0</small></th><th scope="col">'+esc(pdT('訂閱版（月費／年費）','Subscription (monthly / yearly)'))+'<br><small>'+esc(pdT('NT$'+PD_PLAN.price.month+'／月・NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'／年','NT$'+PD_PLAN.price.month+'/mo · NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'/yr'))+'</small></th></tr></thead><tbody>'+
   row(pdT('毛孩','Pets'),pdT(PD_PLAN.free.pets+' 隻',PD_PLAN.free.pets+' pets'),pdT(PD_PLAN.paid.pets+' 隻',PD_PLAN.paid.pets+' pets'))+
   row(pdT('雲端照片','Cloud photos'),pdT(PD_PLAN.free.photos+' 張',PD_PLAN.free.photos+' photos'),pdT('共 '+PD_PLAN.paid.storage,PD_PLAN.paid.storage+' total'))+
   row(pdT('雲端文件','Cloud documents'),pdT(PD_PLAN.free.docs+' 份（和照片分開算）',PD_PLAN.free.docs+' (counted apart from photos)'),pdT('含在 '+PD_PLAN.paid.storage,'Within '+PD_PLAN.paid.storage))+
-  row(pdT('家人共享','Family sharing'),pdT('1 位・試用 14 天','1 person, 14-day trial'),pdT('每隻最多 '+PD_PLAN.paid.family+' 位','Up to '+PD_PLAN.paid.family+' per pet'))+
+  row(pdT('家人共享','Family sharing'),pdT('1 位・長期','1 person, no time limit'),pdT('每隻最多 '+PD_PLAN.paid.family+' 位','Up to '+PD_PLAN.paid.family+' per pet'))+
   row(pdT('推播提醒','Push reminders'),'—','✓')+
   row(pdT('每日紀錄・走失卡・匯出','Daily records, lost-pet card, export'),'✓','✓')+'</tbody></table>';
  const soon='<p class="pd-plan-soon" data-pd-plan-soon>'+esc(pdT('訂閱版規劃中，目前未開放付費。','Subscription plans are in development. Payments are currently unavailable.'))+'</p>'+
@@ -1119,7 +1135,7 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
   [pdT('紀錄都留著，隨時能看、能匯出。','Every record stays; you can always view and export it.'),
    pdT('預設保留最早加入的 '+PD_PLAN.free.pets+' 隻繼續記錄，其他毛孩封存成「只能看」。','The '+PD_PLAN.free.pets+' earliest pets stay active; the rest become view only.'),
    pdT('超過 '+PD_PLAN.free.photos+' 張的照片不刪，只是不能再上傳新的。','Photos over '+PD_PLAN.free.photos+' aren’t deleted; you just can’t add new ones.'),
-   pdT('共享給家人的毛孩停在降級當天：家人只能看，不能新增。重新訂閱就恢復。','Shared pets freeze on the day you go back: family can view but not add. Subscribe again to restore.'),
+   pdT('可以留 1 位家人繼續一起記錄，由你選；沒選就保留最早加入的那位。其他家人只能看之前的紀錄，重新訂閱就恢復。','One family member of your choice keeps recording with you (the earliest to join if you don’t choose). Others can only view earlier records. Subscribe again to restore everyone.'),
    pdT('推播提醒停止，App 裡的待辦照常顯示。','Push reminders stop; in-app to-dos still show.'),
    pdT('扣款失敗有 24 小時寬限，期間功能照常。','A failed payment has a 24-hour grace period with everything working.'),
    pdT('取消後可以用到這期結束。','After cancelling, you keep it until the end of the current period.'),
@@ -1358,7 +1374,7 @@ function pdLoginWhy(m){if(meta.mode==='cloud'||m.querySelector('[data-pd-login-w
 /* ======================= 連線恢復重新確認＋雲端沒收下的內容留草稿（2026-11-28，GPT 審查意見；不改產品規則） =======================
    雲端模式：恢復連線時，若沒有開著的表單就自動重新讀取雲端（毛孩封存狀態、權益之後接 v45 也在這裡更新）；有表單開著就只提示，不打斷輸入。
    雲端沒收下的表單內容（離線、權限或上限被擋）先存在這台手機，下次開同一張表單時可以一鍵填回；成功保存後自動清掉。不保存密碼、驗證碼與檔案。 */
-const PD_UNSAVED_SKIP=/^(login|verify|account|delete|restore|import|avatarUpload|r22Pin|password)/i;
+const PD_UNSAVED_SKIP=/^(login|verify|account|delete|restore|import|avatarUpload|r22Pin|password|family)/i;
 const PD_UNSAVED_DAYS=7;
 function pdUnsavedKey(form){return 'pawdays-unsaved:'+JSON.stringify([meta.user?.id||null,currentPet()?.id||null,form.dataset.form])}
 function pdFormValues(form){return [...form.querySelectorAll('input[name],select[name],textarea[name]')].filter(e=>!['password','file','hidden','submit','button'].includes(e.type)&&!/otp|code|token/i.test(e.name)).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?(e.checked?e.value||'on':null):e.value,e.type])}
@@ -1504,9 +1520,9 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
 /* C100-092 (11/30): forms that save nothing no longer report 「未能儲存」 when they fail — same class as the 11/17 tool fix.
    The email sign-in form reads like the other sign-in forms (登入未完成); the lost poster, period summaries, trends and
    search read 操作失敗. Both prefixes already have English. Nothing else about the error changes. */
-{const PD_NOSAVE={login:'登入未完成：',lostPoster:'操作失敗：',fundPeriod:'操作失敗：',activityPeriod:'操作失敗：',observationTrends:'操作失敗：',recordSearch:'操作失敗：'};let pdLastForm=null;
+{const PD_NOSAVE={login:'登入未完成：',lostPoster:'操作失敗：',fundPeriod:'操作失敗：',activityPeriod:'操作失敗：',observationTrends:'操作失敗：',recordSearch:'操作失敗：',familyTransfer:()=>pdT('移交主照顧者：','Hand-over: ')};let pdLastForm=null;
  document.addEventListener('submit',e=>{pdLastForm=e.target?.dataset?.form||null},true);
- const base=toast;toast=function(msg,...a){if(typeof msg==='string'&&msg.startsWith('未能儲存：')&&PD_NOSAVE[pdLastForm])msg=PD_NOSAVE[pdLastForm]+msg.slice(5);return base.call(this,msg,...a)}}
+ const base=toast;toast=function(msg,...a){if(typeof msg==='string'&&msg.startsWith('未能儲存：')&&PD_NOSAVE[pdLastForm]){const pre=PD_NOSAVE[pdLastForm];msg=(typeof pre==='function'?pre():pre)+msg.slice(5)};return base.call(this,msg,...a)}}
 /* C200-001..005 (11/30): fixes from the C100 acceptance run.
    001 用藥打卡：「近 7 天有吃 0/7 天」reads as "didn't eat" when nothing was logged → 「近 7 天已記吃藥 0/7 天」; English comes from pdT directly.
    003/004 a raw English browser network error (alone, or after a Chinese toast prefix: module load, Failed to fetch, Load failed, NetworkError) becomes a plain Chinese reason.

@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 155 個測試檔；CI 執行 155 個，其中 93 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
+共 178 個測試檔；CI 執行 176 個，其中 104 個也在 WebKit（Safari 引擎）執行；只在本機執行 2 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -11,11 +11,14 @@
 | check_checklist_consistency.py | 靜態／Node | ✅ | 不適用 | ✅ |
 | check_document_expiry_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_dose_actual_time_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_family_invites_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_family_transfer_event_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_media_diary_index_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_observation_photos_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_observations_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_offline_ops_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_patch_rollbacks_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_pd103_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_documents_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_groups_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_profile_keys_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | — |
@@ -35,9 +38,13 @@
 | check_v43_v44_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_v45_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_v46_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_v52_delete_pet_storage_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_v53_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_v54_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_web_push_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | test_a11y_axe.py | 瀏覽器 | ✅ | — | ✅ |
 | test_accessibility_basics.py | 瀏覽器 | ✅ | ✅ | — |
+| test_activity_finished_time.py | 瀏覽器 | ✅ | ✅ | — |
 | test_archive_backup.py | 瀏覽器 | ✅ | ✅ | — |
 | test_backup_encryption.py | 瀏覽器 | ✅ | ✅ | — |
 | test_backup_preferences.py | 瀏覽器 | ✅ | ✅ | — |
@@ -45,6 +52,7 @@
 | test_backup_ungated_drill.py | 瀏覽器 | ✅ | ✅ | — |
 | test_batch8_features.py | 瀏覽器 | ✅ | ✅ | — |
 | test_batch_observations.py | 瀏覽器 | ✅ | ✅ | — |
+| test_billing_prereqs_ui.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_boundary_data.py | 瀏覽器 | ✅ | ✅ | — |
 | test_brushing_schedules.py | 瀏覽器 | ✅ | ✅ | — |
 | test_calendar_privacy.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
@@ -79,7 +87,11 @@
 | test_email_otp_flow.py | 瀏覽器 | ✅ | ✅ | — |
 | test_empty_states.py | 瀏覽器 | ✅ | ✅ | — |
 | test_english_dose_copy.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
+| test_english_sentence_leaks.py | 瀏覽器 | ✅ | ✅ | — |
 | test_english_weight_reminders.py | 瀏覽器 | ✅ | ✅ | — |
+| test_family_english.mjs | 靜態／Node | — | 不適用 | ✅ |
+| test_family_join_with_walk.py | 瀏覽器 | ✅ | ✅ | ✅ |
+| test_family_lab.mjs | 靜態／Node | — | 不適用 | ✅ |
 | test_family_sharing_ui.py | 瀏覽器 | ✅ | ✅ | — |
 | test_first_run_minimal.py | 瀏覽器 | ✅ | ✅ | — |
 | test_frequency_recovery.py | 瀏覽器 | ✅ | ✅ | — |
@@ -89,6 +101,8 @@
 | test_fund_pagination.py | 瀏覽器 | ✅ | ✅ | — |
 | test_fund_pie_chart.py | 瀏覽器 | ✅ | ✅ | — |
 | test_gallery_paging_orphans.py | 瀏覽器 | ✅ | ✅ | — |
+| test_generated_block_contract.py | 瀏覽器 | ✅ | — | ✅ |
+| test_generated_block_sync.py | 瀏覽器 | ✅ | — | ✅ |
 | test_google_social_auth.py | 瀏覽器 | ✅ | ✅ | — |
 | test_group_backup.py | 瀏覽器 | ✅ | ✅ | — |
 | test_group_home_identity.py | 瀏覽器 | ✅ | ✅ | — |
@@ -114,6 +128,7 @@
 | test_memories_calendar.py | 瀏覽器 | ✅ | ✅ | — |
 | test_mobile_backup_share.py | 瀏覽器 | ✅ | — | — |
 | test_mobile_layout.py | 瀏覽器 | ✅ | — | — |
+| test_number_first_digit.py | 瀏覽器 | ✅ | ✅ | — |
 | test_observation_history_browse.py | 瀏覽器 | ✅ | ✅ | — |
 | test_observation_photos.py | 瀏覽器 | ✅ | ✅ | — |
 | test_observation_photos_cloud.py | 瀏覽器 | ✅ | — | — |
@@ -124,6 +139,9 @@
 | test_offline_queue.py | 瀏覽器 | ✅ | ✅ | — |
 | test_offline_scope.py | 瀏覽器 | ✅ | ✅ | — |
 | test_offline_ui.py | 瀏覽器 | ✅ | — | — |
+| test_pd103_concurrency.py | 瀏覽器 | ✅ | — | ✅ |
+| test_pd103_mutations.mjs | 靜態／Node | ✅ | 不適用 | ✅ |
+| test_pd103_sitter_ui.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_pending_task_color.py | 瀏覽器 | ✅ | ✅ | — |
 | test_performance_budget.py | 瀏覽器 | ✅ | ✅ | — |
 | test_pet_detail.py | 瀏覽器 | ✅ | ✅ | — |
@@ -139,6 +157,7 @@
 | test_record_delete.py | 瀏覽器 | ✅ | ✅ | — |
 | test_record_editing.py | 瀏覽器 | ✅ | — | — |
 | test_record_search.py | 瀏覽器 | ✅ | ✅ | — |
+| test_refused_backup_no_trace.py | 瀏覽器 | ✅ | ✅ | — |
 | test_reminder_choices_activity.py | 瀏覽器 | ✅ | ✅ | — |
 | test_reports_themes.py | 瀏覽器 | ✅ | ✅ | — |
 | test_retention_cloud.py | 瀏覽器 | ✅ | ✅ | — |
@@ -146,10 +165,12 @@
 | test_routine_cloud_atomic.py | 瀏覽器 | ✅ | ✅ | — |
 | test_routine_suggestions.py | 瀏覽器 | ✅ | ✅ | — |
 | test_settings_entry.py | 瀏覽器 | ✅ | ✅ | — |
+| test_settings_sync_note.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_storage_failclosed.py | 瀏覽器 | ✅ | — | — |
 | test_storage_policy_patch.py | 瀏覽器 | ✅ | — | ✅ |
 | test_sw_push.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | test_tabs_memories.py | 瀏覽器 | ✅ | ✅ | — |
+| test_timestamp_dates.py | 瀏覽器 | ✅ | ✅ | — |
 | test_today_tasks_and_forms.py | 瀏覽器 | ✅ | ✅ | — |
 | test_trends_age_axes.py | 瀏覽器 | ✅ | ✅ | — |
 | test_v252_cloud_flows.py | 瀏覽器 | ✅ | ✅ | ✅ |
@@ -157,6 +178,7 @@
 | test_v25_cloud_schema.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v25_features.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v262_maintenance.py | 瀏覽器 | ✅ | ✅ | — |
+| test_vet_full_report.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_video_mobile_numeric.py | 瀏覽器 | ✅ | ✅ | — |
 | test_visual_feedback.py | 瀏覽器 | ✅ | ✅ | — |
 | test_walk_unfinished_prompt.py | 瀏覽器 | ✅ | ✅ | — |
