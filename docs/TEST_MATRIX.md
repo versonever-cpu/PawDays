@@ -80,6 +80,7 @@
 | test_empty_states.py | 瀏覽器 | ✅ | ✅ | — |
 | test_english_dose_copy.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | test_english_weight_reminders.py | 瀏覽器 | ✅ | ✅ | — |
+| test_f1_save_esc.py | 瀏覽器 | ✅ | ✅ | — |
 | test_family_sharing_ui.py | 瀏覽器 | ✅ | ✅ | — |
 | test_first_run_minimal.py | 瀏覽器 | ✅ | ✅ | — |
 | test_frequency_recovery.py | 瀏覽器 | ✅ | ✅ | — |

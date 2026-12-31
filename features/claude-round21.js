@@ -89,7 +89,9 @@ supSummary=function(list){const base=r21BaseSummary(list),p=currentPet(),cur=pet
 
 /* ---- Edit sheet: spare packs, lot, after-opening days, pause switch, and delete with a second tap ---- */
 const r21BaseForm=supplyForm;
-supplyForm=function(id){r21Live.confirm='';const r=r21BaseForm(id);try{r21DecorateForm(id)}catch(e){r21Report(e)}return r};
+supplyForm=function(id){r21Live.confirm='';const r=r21BaseForm(id);try{r21DecorateForm(id)}catch(e){r21Report(e)}
+ /* The spare/lot/open fields are added after the sheet's unsaved-change baseline was taken; take it again so Esc without a change closes silently (F1 #7648). */
+ const sheet=document.querySelector('form[data-form=supply]')?.closest('.modal');if(sheet)sheet._initial=modalDraftSnapshot(sheet);return r};
 function r21DecorateForm(id){const f=document.querySelector('form[data-form=supply]');if(!f||f.querySelector('[data-r21-more]'))return;
  const p=currentPet(),s=id?supList(p).find(x=>x.id===id):null,o=r21Of(s);
  const html='<div data-r21-more data-no-translate><p class="sup-supp-head">'+esc(r21T('📦 包裝與備品（都可以留空）','📦 Packs and spares (all optional)'))+'</p>'+
