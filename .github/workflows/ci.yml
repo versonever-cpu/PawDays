@@ -232,6 +232,8 @@ jobs:
         run: python tests/test_guest_pet_delete.py
       - name: Guest pet groups with shared diary and split expenses
         run: python tests/test_guest_pet_groups.py
+      - name: Diet batch saves on the first tap; supply and walk edits ask before Esc discards
+        run: python tests/test_f1_save_esc.py
       - name: Pet groups in guest ZIP v6 with forged-group rejection
         run: python tests/test_group_backup.py
       - name: Group shared walk timer and shared observation
@@ -340,6 +342,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_v25_cloud_schema.py
       - name: Camera entry, framing and save-to-calendar on Safari WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_v252_mobile_flows.py
+      - name: Diet batch first-tap save and supply/walk Esc prompt on Safari WebKit
+        run: PAWDAYS_BROWSER=webkit python tests/test_f1_save_esc.py
       - name: Cloud save intent and stale reminder isolation on Safari WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_v252_cloud_flows.py
 
