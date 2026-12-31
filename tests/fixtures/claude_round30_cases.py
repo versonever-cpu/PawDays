@@ -645,8 +645,17 @@ with sync_playwright() as pw:
                 p.evaluate(CLR+f";meta.currentPet='{gr[0][1]}';render();handleAction('editObservation','{gr[0][0]}')");p.wait_for_timeout(400)
                 p.evaluate(f"handleAction('observationDelete','{gr[0][0]}')");p.wait_for_timeout(300)
                 p.evaluate("document.querySelector('.modal form[data-form=observationDelete]').requestSubmit()");p.wait_for_timeout(700)
-                left=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}'&&!r.deleted_at),!!meta.state.health_observations.find(r=>r.id==='{gr[1][0]}'&&!r.deleted_at)]")
+                # 撤回 is a soft withdrawal (withdrawn_at), not deleted_at; only the chosen pet's copy is withdrawn
+                left=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}'&&!r.withdrawn_at&&!r.deleted_at),!!meta.state.health_observations.find(r=>r.id==='{gr[1][0]}'&&!r.withdrawn_at&&!r.deleted_at)]")
                 ok(left==[False,True],f'{W}: removing one pet\'s copy leaves the other pet\'s row {left}')
+                # the other pet still shows its copy on its own health page; restore and a reload keep both rows right
+                p.evaluate(CLR+f";meta.currentPet='{gr[1][1]}';meta.tab='health';render()");p.wait_for_timeout(400)
+                ok(p.locator(f'#screen [data-action=editObservation][data-id="{gr[1][0]}"]').count()>=1,f'{W}: the other pet still lists its copy on its health page')
+                p.evaluate(CLR+f";meta.currentPet='{gr[0][1]}';render();handleAction('observationRestore','{gr[0][0]}')");p.wait_for_timeout(700)
+                both=lambda:p.evaluate(f"['{gr[0][0]}','{gr[1][0]}'].map(id=>{{const r=meta.state.health_observations.find(x=>x.id===id);return !!r&&!r.withdrawn_at&&!r.deleted_at}})")
+                ok(both()==[True,True],f'{W}: restoring the withdrawn copy brings it back; the other copy is unchanged {both()}')
+                p.reload();p.wait_for_selector('#screen');p.wait_for_timeout(500)
+                ok(both()==[True,True],f'{W}: both copies are still active after reopening the app {both()}')
                 p.evaluate(CLR+f";meta.currentPet='{cur}';render()")
             p.evaluate(CLR+";savePetGroups({groups:[],batches:[]})")
             # Round 3 batch 3 #18／#22: 清耳朵 template fills the form only; a new routine can also be set up for other pets after a preview
