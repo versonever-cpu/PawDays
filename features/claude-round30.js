@@ -1323,7 +1323,8 @@ function pdNotesSolo(s){if(meta.tab!=='home')return;const row=s.querySelector(':
  if(!solo){if(btn.style.cssText)btn.style.cssText='';return}
  if(!btn.getAttribute('aria-label'))btn.setAttribute('aria-label',pdT('記事本與備忘','Notes & memos'));
  const hr=head.getBoundingClientRect(),swr=sw.getBoundingClientRect(),rr=row.getBoundingClientRect();
- const right=Math.round(hr.right-swr.left+8),top=Math.round(swr.top-rr.top+(swr.height-44)/2);
+ const z=parseFloat(getComputedStyle(row).zoom)||1; /* rects are on-screen px, the style below is scaled again by 閱讀輔助's text size */
+ const right=Math.round((hr.right-swr.left)/z+8),top=Math.round((swr.top-rr.top+(swr.height-44*z)/2)/z);
  const css='right:'+right+'px;top:'+top+'px';if(btn.style.cssText.replace(/\s/g,'')!==css.replace(/\s/g,'')+';')btn.style.cssText=css}
 /* #12 */
 let PD_SYNC={uid:'',at:0,err:''};

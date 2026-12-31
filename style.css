@@ -673,3 +673,32 @@ fieldset{min-width:0;max-width:100%}
    1px edge and a drawn check instead of an emoji; every state keeps >=4.5:1 text and >=3:1 edge contrast. */
 :root:root:root :is(.dose-check,.routine-check,.task-state){display:inline-flex;align-items:center;justify-content:center;gap:0;border-radius:999px;font-weight:700;letter-spacing:.01em;padding-inline:14px;box-shadow:none!important}
 :root :is(.dose-check,.routine-check,.task-state).done::before{content:"";display:inline-block;width:.42em;height:.78em;margin:0 .5em .14em 0;border:solid currentColor;border-width:0 .16em .16em 0;transform:rotate(45deg);vertical-align:middle}
+
+/* English words are longer than the Chinese labels these rows were sized for: wrap between words, never inside one.
+   `anywhere` stays on everything that can hold text the user typed. */
+html[lang^=en] :is(.r29-quick,.insight-kinds){display:flex;flex-wrap:wrap}
+html[lang^=en] :is(.r29-quick,.insight-kinds)>button{flex:1 0 auto;width:auto;max-width:100%}
+html[lang^=en] .assessment-table table{table-layout:auto}
+html[lang^=en] .assessment-table th{overflow-wrap:break-word}
+html[lang^=en] .glance-cell strong{word-break:normal;overflow-wrap:anywhere}
+html[lang^=en] .r17-seg button,html[lang^=en] .section-row .mini-link{overflow-wrap:break-word}
+html[lang^=en][data-r29-size] .section-row{flex-wrap:wrap}
+html[lang^=en][data-r29-size] :is(.cl-tile,.memory-nav>button,.fund-savings-mode>button){padding-inline:0!important;letter-spacing:-.02em}
+html[lang^=en][data-r29-size] :is(.supp-picks,.supp-need-picks){display:flex;flex-wrap:wrap}
+html[lang^=en][data-r29-size] :is(.supp-picks,.supp-need-picks)>.chip-button{flex:1 0 auto;width:auto;max-width:100%}
+html[lang^=en] :is([data-action=r17Moods],.b20-pick){overflow-wrap:break-word}
+html[lang^=en][data-r29-size] .fc-grid>.button{padding-inline:4px}
+html[lang^=en][data-r29-size] .fc-totals{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
+html[lang^=en][data-r29-size] .pet-card{flex-wrap:wrap}
+html[lang^=en][data-r29-size] .pet-card>.pet-meta{flex:1 1 120px}
+html[lang^=en][data-r29-size] label.entry-text{min-width:104px}
+html[lang^=en][data-r29-size] .hero{gap:12px;padding-inline:14px}
+html[lang^=en][data-r29-size] .hero h2{font-size:25px}
+html[lang^=en][data-r29-size] .hero .mini-button{padding-inline:5px}
+html[lang^=en][data-r29-size] .pd-ql-ago{display:flex;flex-wrap:wrap}
+html[lang^=en][data-r29-size] .pd-ql-ago>button{flex:1 0 auto;width:auto}
+html[lang^=en][data-r29-size] .calc-ops>.chip{padding-inline:0}
+html[lang^=en][data-r29-size]:root:root:root:root:root .pd-hero-actions>.mini-button{padding-inline:0!important;letter-spacing:-.02em}
+html[lang^=en] .glance{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:379px){html[lang^=en][data-r29-size] .heading.pd-notes-room{flex-wrap:wrap}html[lang^=en][data-r29-size] .heading.pd-notes-room>div{flex:1 1 100%}html[lang^=en][data-r29-size] .heading.pd-notes-room>.pet-switch{margin-inline-start:auto}}
+html[lang^=en][data-r29-size] .pd-ql-ch:not([data-n="4"]){display:flex;flex-wrap:wrap}
