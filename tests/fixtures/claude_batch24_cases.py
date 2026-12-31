@@ -172,8 +172,13 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('.modal [data-action=prepareCareDocument]').click();page.wait_for_selector('.modal [data-care-document] a[download]');u2=page.locator('.modal [data-care-document] a[download]').get_attribute('href')
             doc2=ev(grab,u2);assert u2!=u1 and '照護檔案' not in doc2 and '雞肉過敏' not in doc2 and '想問獸醫的問題' in doc2,doc2[-300:]
             ev("close()");assert ev(grab,u2)=='REVOKED'   # closing the sheet revokes the file too
-            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text');ev(f"meta.currentPet='{B}';0");page.locator('.modal [data-action=prepareCareDocument]').click()
+            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text')
+            # switch and tap in one step: the app also closes this sheet by itself on the next screen change, so a separate tap could find it gone
+            ev(f"meta.currentPet='{B}';document.querySelector('.modal [data-action=prepareCareDocument]').click()")
             wait_toast('已切換');assert page.locator('.modal [data-care-document] a').count()==0;ev(f"meta.currentPet='{A}';close();0")
+            # and that self-closing: after a switch, any screen change removes the other pet's sheet without a tap
+            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text')
+            ev(f"meta.currentPet='{B}';document.getElementById('screen').append(document.createElement('i'));0");page.wait_for_function("!document.querySelector('.modal')");ev(f"meta.currentPet='{A}';render();0")
             # ---- home: milestones and the tile panels
             ms=lambda:page.locator('#screen [data-milestone]')
             ev("meta.tab='home';render()");page.wait_for_selector('#screen [data-cl-tools=home]');assert ms().count()==0
