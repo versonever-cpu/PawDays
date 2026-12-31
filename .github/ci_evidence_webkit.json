@@ -1,0 +1,18 @@
+[
+ "PAWDAYS_BROWSER=webkit python tests/fixtures/claude_r29_quick_rows_cases.py",
+ "PAWDAYS_BROWSER=webkit python tests/fixtures/claude_round30_cases.py",
+ "PAWDAYS_BROWSER=webkit python tests/fixtures/claude_cloud_routine_undo_cases.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_tabs_memories.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_gallery_paging_orphans.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_date_inputs.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_routine_suggestions.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_performance_budget.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_legacy_lossless.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_dose_conflict_sync.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_backup_encryption.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_guest_erase_all.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_offline_scope.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_family_sharing_ui.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_english_weight_reminders.py",
+ "PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py"
+]
