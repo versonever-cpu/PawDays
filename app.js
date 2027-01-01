@@ -18614,6 +18614,8 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-act=v
   N+':is([data-action=fundGoal],.ft-manage).wide{width:calc(100% - 48px)}'+
   N+'.two-buttons:has(>[data-action=walkSave]){margin-right:40px}'+
   N.trim()+'>.pd-note{padding-right:62px}'+
+  /* English words are wider and wrap on a 320px phone, which puts these two beside the button */
+  '@media(max-width:359px){html[lang^=en]'+N.slice(4)+'.pd-hero-actions{padding-right:45px}html[lang^=en]'+N.slice(4)+'.walk-circle>.eyeline{padding-left:42px;padding-right:42px}}'+
   R+' #screen.body-area.body-area{margin-bottom:72px;padding-bottom:24px}'+
   ':root'+R+' .pd-fab{bottom:calc(var(--pd-tab-h,75px) + 8px)}';
  document.head.append(s)})();

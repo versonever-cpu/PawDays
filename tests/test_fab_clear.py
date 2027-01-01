@@ -1,5 +1,5 @@
 """「＋記一筆」 at rest must not cover text or take taps meant for another control. Fake data, local server only.
-usage: PAWDAYS=<product folder> python3 test_fab_clear.py [--shots DIR] [--drop-rule] [--big-en | --en125]
+usage: PAWDAYS=<product folder> python3 test_fab_clear.py [--shots DIR] [--drop-rule] [--big-en | --en125 | --en]
 Each cell = theme x size x tab x (top | bottom of page). Recorded separately per cell:
  text   words really under the button     near   words closer than 4px, not touching
  taps   a tool tile or medicine button partly under it, or any control whose middle is under it (checked with elementFromPoint)
@@ -10,7 +10,7 @@ Each cell = theme x size x tab x (top | bottom of page). Recorded separately per
 Words hidden for screen readers only (clip-path inset 50%) and words in a closed section are not on screen and are not counted;
 neither is the part of a line that the page's own bottom edge cuts off.
 --drop-rule removes the new CSS rules from the page: the test must then fail (exit 1).
---en125 runs the same cells in English at 125% text size, --big-en at 135%.
+--en125 runs the same cells in English at 125% text size, --big-en at 135%, --en at standard size.
 Text larger than standard also has to give the button its own row: the page ends above it, and it stays while the page scrolls down.
 exit 0 only if every cell shows the button, has no text/near/taps/column/edge/miss, no sideways scroll, no cut label and no page error."""
 import json, os, subprocess, sys, types
@@ -20,6 +20,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(os.environ.get('PAWDAYS') or Path(__file__).resolve().parents[1]).resolve()
 SHOTS = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else ''
 PCT = 135 if '--big-en' in sys.argv else 125 if '--en125' in sys.argv else 0
+EN = PCT or '--en' in sys.argv
 BAD = ('text', 'near', 'taps', 'column', 'edge', 'miss', 'cut', 'wide', 'row')
 DROP = '--drop-rule' in sys.argv
 VIEWS = [(390, 599), (390, 664), (390, 700), (390, 844), (320, 568), (320, 640)]
@@ -73,7 +74,8 @@ def run(job):
         b, p, errs = m.boot(pw, dark); engine = b.browser_type.name + ' ' + b.version
         p.evaluate("()=>{currentPet().birthday='2025-02-10';saveGuest();meta.tab='home';render()}"); p.set_viewport_size({'width': w, 'height': h}); p.wait_for_timeout(300)
         cdp = p.context.new_cdp_session(p) if engine.startswith('chromium') else None  # the touch check needs Chromium; elsewhere it is not run
-        if PCT: p.evaluate("n=>{r29Write({...r29Now(),size:'custom',sizePct:n});r29Apply();localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()}", PCT); p.wait_for_timeout(300)
+        if PCT: p.evaluate("n=>{r29Write({...r29Now(),size:'custom',sizePct:n});r29Apply()}", PCT)
+        if EN: p.evaluate("()=>{localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()}"); p.wait_for_timeout(300); assert p.evaluate("document.documentElement.lang").startswith('en')
         if DROP: assert p.evaluate("()=>{const s=document.getElementById('pd-fab-clear');s?.remove();return !!s}"), 'the new rules are not on this page'
         for tab in p.evaluate("[...document.querySelectorAll('.tabbar [data-id],.tabbar [data-tab]')].map(e=>e.dataset.id||e.dataset.tab)"):
             p.evaluate("t=>{meta.tab=t;render()}", tab); p.wait_for_timeout(300)
