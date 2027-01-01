@@ -1,5 +1,5 @@
-"""R45 (decision id79): every record dated after a pet's passing date (stopped_on) is a memorial record.
-Fake data only. Covers all record types, the passing day itself (normal), one day before (normal), one day after
+"""R45 (decision id79, boundary revised by id89): every record dated on or after a pet's passing date (stopped_on) is a memorial record.
+Fake data only. Covers all record types, the passing day itself (memorial), one day before (normal), one day after
 (memorial), a pet with no passing date (normal), pet switching, update guard, delete/undo routing, local reload,
 ZIP export -> restore, and cloud fail-closed without the prepared table. Chromium 320/390 x zh/en.
 Prints one line per check; exits 1 on any failure so the baseline run shows the old behaviour."""
@@ -32,7 +32,7 @@ def scenario(p,width,lang,full):
     p.evaluate(SEED)
     if lang=='en':p.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');applyChrome();render()")
     for t,mk in ROWS.items():
-        for d,exp in [('2026-09-30','normal'),('2026-10-01','normal'),('2026-10-02','memorial')]:
+        for d,exp in [('2026-09-30','normal'),('2026-10-01','memorial'),('2026-10-02','memorial')]:
             base,mem=count(p,t),count(p,'memorial_records')
             r=p.evaluate(W,[t,{'pet_id':'pa',**mk(d)}])
             if t=='medication_logs'and d!='2026-09-30'and 'err'in r:pass
@@ -75,10 +75,10 @@ def scenario(p,width,lang,full):
     p.evaluate("meta.tab='diary';render()");ok(p.locator('[data-memorial-records]').count()==1,f'{tag} memorial list on memories tab')
     # update guard: move a pre-passing diary past the date
     did=p.evaluate("meta.state.diary_entries.find(r=>r.pet_id==='pa'&&r.occurred_on==='2026-09-30').id")
-    r=p.evaluate("async id=>{try{await write('diary_entries',{occurred_on:'2026-10-05'},'update',id);return 'saved'}catch(e){return e.message}}",did)
+    r=p.evaluate("async id=>{try{await write('diary_entries',{occurred_on:'2026-10-01'},'update',id);return 'saved'}catch(e){return e.message}}",did)
     ok(r!='saved' and p.evaluate(f"meta.state.diary_entries.find(r=>r.id==='{did}').occurred_on")=='2026-09-30',f'{tag} update past passing date refused: {r}')
     # delete through the list button and delete-by-old-table routing
-    mid=p.evaluate("meta.state.memorial_records[0].id");p.evaluate("meta.tab='health';render()")
+    p.evaluate("meta.tab='health';render()");mid=p.evaluate("[...document.querySelectorAll('[data-memorial-id]')].find(el=>el.offsetParent)?.dataset.memorialId")  # id89: more rows, tail is folded; delete a visible one
     p.once('dialog',lambda d:d.accept());p.locator(f'[data-memorial-id="{mid}"] [data-action=memorialDelete]').click();p.wait_for_timeout(250)
     ok(not p.evaluate(f"meta.state.memorial_records.some(r=>r.id==='{mid}')"),f'{tag} delete from memorial list')
     mid=p.evaluate("meta.state.memorial_records.find(r=>r.source_table==='walk_sessions').id")

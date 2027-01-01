@@ -22,7 +22,10 @@ ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 29 — edit features/claude-round29.js */';_end='/* END GENERATED CLAUDE ROUND 29 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round29.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round29.cjs before testing'
-assert __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND (?:[3-9]\d)[\s\S]*/\* END GENERATED [^*]+\*/\s*$','',_app).rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 28 */')<_app.index(_start),'the round-29 block must come after round 28 and be the last block (later Claude rounds may follow)'
+import sys as _sys;_sys.path.insert(0,str(Path(__file__).resolve().parent))
+from generated_block_contract import check_tail
+assert _app.index('/* END GENERATED CLAUDE ROUND 28 */')<_app.index(_start),'this block must follow round 28'
+check_tail(_app,_end)
 print('PASS claude round-29 block is in sync and is the last block of app.js')
 assert 'globalThis[' not in _src and 'window[' not in _src,'round 29 must not reach functions through window/globalThis (module mode)'
 assert 'pawdays-r29' not in (ROOT/'backup.js').read_text(),'reading aids are device preferences, not backup data'
@@ -110,7 +113,7 @@ with tempfile.TemporaryDirectory() as td:
             def radio(n,v): tap(M.locator(f'form[data-form=r29Prefs] input[name={n}][value={v}]'))
             # ---- A. settings entry, all off by default (F14/F15) ----
             state("handleAction('account')");btn=M.locator('[data-action=r29Sheet]')
-            ok(btn.count()==1 and (btn.get_attribute('aria-label') or btn.inner_text()).endswith('閱讀與輸入輔助（目前關閉）') and '♿' in btn.inner_text(),'A1 Settings › 顯示與偏好 has 「♿ 閱讀與輸入輔助（目前關閉）」')
+            ok(btn.count()==1 and (btn.get_attribute('aria-label') or btn.inner_text()).endswith('文字大小與閱讀輔助（目前關閉）') and '♿' in btn.inner_text(),'A1 Settings › 顯示與偏好 has 「♿ 文字大小與閱讀輔助（目前關閉）」')
             ok(state("document.querySelector('.modal [data-action=r29Sheet]').previousElementSibling.dataset.action")=='appearance','A2 it sits right after 外觀 in the same group')
             btn.click();page.wait_for_selector('.modal form[data-form=r29Prefs]')
             ok(M.locator('[data-r29-tog]:checked').count()==0 and M.locator('[data-r29-tog]').count()==5,'A3 the 5 reading toggles start off')
@@ -129,7 +132,7 @@ with tempfile.TemporaryDirectory() as td:
             pf('sizePct').fill('200');submit('r29Prefs');toast('90～160');ok(stored() is None,'B5 200 % is refused')
             pf('sizePct').fill('');submit('r29Prefs');toast('90～160')
             pf('sizePct').fill('12.5');submit('r29Prefs');toast('90～160')
-            pf('sizePct').fill('130');submit('r29Prefs');toast('已儲存閱讀與輸入輔助')
+            pf('sizePct').fill('130');submit('r29Prefs');toast('已儲存文字大小與閱讀輔助')
             ok(stored()['size']=='custom' and stored()['sizePct']==130 and attrs()==['r29Size'],'B6 130 % saved and applied')
             state("handleAction('account')");ok('已開啟 1 項' in M.locator('[data-action=r29Sheet]').inner_text(),'B7 the settings button shows 已開啟 1 項')
             for t in ['home','diary','health','walk','fund']:
@@ -209,7 +212,7 @@ with tempfile.TemporaryDirectory() as td:
             page.reload();page.wait_for_function("meta.state.pets.length>=2");ok('r29Bold' in attrs() and 'r29Size' in attrs(),'G1 after reload the aids are still applied')
             # ---- H. English ----
             state("close()");state("handleAction('language')");state("document.querySelector('.modal input[name=locale_id][value=en]').click()");submit('locale');page.wait_for_function("isEnglishUI()");state("close()")
-            state("handleAction('account')");ok('Reading & input aids' in M.locator('[data-action=r29Sheet]').inner_text() and 'on: 7' in M.locator('[data-action=r29Sheet]').inner_text(),'H1 English settings button')
+            state("handleAction('account')");ok('Text size & reading aids' in M.locator('[data-action=r29Sheet]').inner_text() and 'on: 7' in M.locator('[data-action=r29Sheet]').inner_text(),'H1 English settings button')
             tap(M.locator('[data-action=r29Sheet]'));ok(not cjk.search(M.inner_text()),'H2 the whole sheet is English: '+''.join(cjk.findall(M.inner_text()))[:40])
             ok('15 min ago' in M.inner_text() and 'Back to top' in M.inner_text(),'H3 English names for the time shortcuts and back-to-top')
             state("close()");state("handleAction('addPet')");page.wait_for_timeout(100);ok(M.locator('[data-r29-quick=date]').first.locator('button').all_inner_texts()==['Today','Yesterday','2 days ago'],'H4 English date shortcuts on the birthday field')

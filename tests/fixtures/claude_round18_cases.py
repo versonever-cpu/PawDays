@@ -26,7 +26,10 @@ _start='/* BEGIN GENERATED CLAUDE ROUND 18 — edit features/claude-round18.js *
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round18.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app.count(_end)==1,'generated round-18 markers missing'
 assert _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round18.cjs before testing'
-assert _app.index('/* END GENERATED CLAUDE ROUND 17 */')<_app.index(_start) and __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE (?:ROUND 2\d|ROUND 3\d)[\s\S]*/\* END GENERATED [^*]+\*/\s*$','',_app).rstrip().endswith(_end),'the round-18 block must follow round 17 and stay at the end of app.js'
+import sys as _sys;_sys.path.insert(0,str(Path(__file__).resolve().parent))
+from generated_block_contract import check_tail
+assert _app.index('/* END GENERATED CLAUDE ROUND 17 */')<_app.index(_start),'this block must follow round 17'
+check_tail(_app,_end)
 print('PASS claude round-18 block in app.js matches features/claude-round18.js')
 SHOTS=os.environ.get('PAWDAYS_R18_SHOTS')
 R26_VIA={'r17Target':('r17Hold','health'),'r17Episode':('r17Breath','health'),'r24Routes':('r17Trip','walk'),'r18Ideas':('r18Pals','walk'),'r17Goal':('insightGoal','walk')}  # ROUND 26 merged these into two-in-one tiles

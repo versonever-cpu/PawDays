@@ -10,6 +10,6 @@ const begin=app.indexOf(start),finish=app.indexOf(end);
 if((begin<0)!==(finish<0))throw Error('Incomplete generated round18 markers');
 if(app.indexOf(r17end)<0)throw Error('The round17 block is missing; run node scripts/sync_claude_round17.cjs first');
 const next=begin<0?app.replace(/\n*$/,'\n')+block:app.slice(0,begin)+block+app.slice(finish+end.length).replace(/^\n/,'');
-if(next.indexOf(r17end)>next.indexOf(start)||!next.trimEnd().replace(/\/\* BEGIN GENERATED PD-103 TEMPORARY SITTER[\s\S]*\/\* END GENERATED PD-103 TEMPORARY SITTER \*\/$/,'').trimEnd().replace(/\/\* BEGIN GENERATED CLAUDE (?:ROUND 2\d|ROUND 3\d)[\s\S]*\/\* END GENERATED CLAUDE (?:ROUND 2\d|ROUND 3\d) \*\/$/,'').trimEnd().endsWith(end))throw Error('The round18 block must follow round17 and end app.js');
+if(next.indexOf(r17end)>next.indexOf(start)||!next.trimEnd().replace(/(?:\/\* BEGIN GENERATED (?!CLAUDE )([^*\n]+?) — edit features\/[\w.-]+\.js \*\/[\s\S]*?\/\* END GENERATED \1 \*\/\s*)+$/,'').trimEnd().replace(/\/\* BEGIN GENERATED CLAUDE (?:ROUND 2\d|ROUND 3\d)[\s\S]*\/\* END GENERATED CLAUDE (?:ROUND 2\d|ROUND 3\d) \*\/$/,'').trimEnd().endsWith(end))throw Error('The round18 block must follow round17 and end app.js');
 if(process.argv.includes('--check')){if(next!==app)throw Error('Run node scripts/sync_claude_round18.cjs before testing');console.log('PASS claude round18 block in app.js matches features/claude-round18.js')}
 else fs.writeFileSync('app.js',next);

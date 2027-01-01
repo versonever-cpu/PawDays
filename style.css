@@ -675,6 +675,7 @@ fieldset{min-width:0;max-width:100%}
 :root :is(.dose-check,.routine-check,.task-state).done::before{content:"";display:inline-block;width:.42em;height:.78em;margin:0 .5em .14em 0;border:solid currentColor;border-width:0 .16em .16em 0;transform:rotate(45deg);vertical-align:middle}
 /* PD-103 temporary sitter */
 .sitter-home{margin-bottom:12px}
+.sitter-home>*+.button,.sitter-home>*+.card-note{margin-top:12px}
 .sitter-home .button small{display:block;font-weight:500;font-size:.8rem}
 .sitter-tasks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 :root:root .sitter-tasks .sitter-task{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;min-width:0;min-height:88px;margin:0;padding:8px}
@@ -687,3 +688,13 @@ fieldset{min-width:0;max-width:100%}
 .sitter-row dt{font-weight:700}.sitter-row dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.sitter-row a{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700}
 .sitter-log{margin:0;padding-left:1.1em;font-size:.85rem;line-height:1.7;overflow-wrap:anywhere}
 [data-invite-link]+.two-buttons,[data-sitter-repeat] .two-buttons,form[data-form^=sitter] .two-buttons{margin-top:12px}
+
+/* id140 (12/17): instant undo after withdrawing a daily observation; sits above the screen, survives redraws */
+#observation-withdrawals{flex:none;max-height:35dvh;overflow:auto;background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)}
+.obs-wd-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 16px}
+.obs-wd-card .obs-wd-label{grid-column:1/-1;margin:0;font-size:14px;overflow-wrap:anywhere}
+.obs-wd-card .button{min-height:44px;margin:0}
+.empty.empty-first{display:block}.empty-first .button{display:block;margin:14px auto 0}
+[data-fund-entry-actions]{margin-bottom:12px!important}
+/* the floating 「＋」 can rest beside this button on small phones: keep it clear, as the home card does */
+html[data-pd-fab] #screen [data-fund-savings] [data-action=fundGoal]{width:calc(100% - 68px)!important}
