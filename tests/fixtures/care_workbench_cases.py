@@ -16,6 +16,7 @@ def assert_workbench_sync(root):
 
 def seed(page):
     page.clock.set_fixed_time('2026-11-09T12:00:00+08:00')
+    page.wait_for_function('renderedLocalDay===localDate()')  # the app redraws the page once when the day changes; a tap during that redraw is lost
     page.evaluate("""()=>{
       meta.state.pets=[{id:'wb-a',name:'Mochi',species:'cat',joined_on:'2024-01-01',profile_details:{currency:'USD'}},{id:'wb-b',name:'Biscuit',species:'dog',joined_on:'2024-01-01'}];meta.currentPet='wb-a';meta.tab='home';
       const base={pet_id:'wb-a',dose:'Owner-entered label',instructions:'PRIVATE DIRECTIONS',active:true,start_on:'2026-11-09',end_on:'',repeat_kind:'daily',reminder_time:'08:00',created_at:'2026-01-01T00:00:00Z'};

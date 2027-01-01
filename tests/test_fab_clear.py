@@ -92,6 +92,10 @@ def rest_clear(size=(390, 599)):
                 if off and not over: n['needless'].append([tab, y])
                 if over and 120 < y < end - 120 and not spot: spot = (tab, y)
         got['no stop covers anything'] = n['stops'] > 40 and not n['covering']; got['stays where nothing is under it'] = not n['needless'] and n['hidden'] < n['stops']
+        # a control that reaches exactly 1px under the button counts for the app as it does for the check above
+        got['1px under it counts'] = p.evaluate("""()=>{meta.tab='health';render();const s=document.getElementById('screen'),f=document.getElementById('pd-fab').getBoundingClientRect(),c=document.createElement('button');document.documentElement.removeAttribute('data-pd-fab-tuck');
+         c.textContent=' ';c.style.cssText='position:fixed;z-index:0;margin:0;padding:0;min-height:0;height:40px;width:200px;left:'+(f.right-200)+'px;top:'+(f.top-39)+'px';const old=[...s.children];old.forEach(e=>{if(e.id!=='pd-fab')e.style.display='none'});s.append(c);
+         const q=c.getBoundingClientRect(),at=pdFabCovers(s,document.getElementById('pd-fab'));c.style.top=f.top-40+'px';const beside=pdFabCovers(s,document.getElementById('pd-fab'));c.remove();old.forEach(e=>e.style.display='');return Math.abs(q.bottom-f.top-1)<.01&&at&&!beside}""")
         tab, y = spot
         def stop():  # arrive at the covering place from below
             p.evaluate("t=>{meta.tab=t;render()}", tab); p.wait_for_timeout(300)
