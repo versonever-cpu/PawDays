@@ -712,7 +712,7 @@ function pdFabCovers(s,f){const r=f.getBoundingClientRect(),bottom=s.getBounding
  const off=e=>{if(e.matches('.pd-snack,[hidden]'))return true;const q=e.getBoundingClientRect();if(q.width&&q.height&&!over(q,0))return true;const c=getComputedStyle(e);return c.display==='none'||c.visibility==='hidden'||c.opacity==='0'||c.clipPath==='inset(50%)'||e.checkVisibility?.()===false&&c.display!=='contents'};
  const w=document.createTreeWalker(s,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,n=>n.nodeType===1&&off(n)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT);
  for(let n;n=w.nextNode();){if(n.nodeType===1){const q=n.getBoundingClientRect();/* the button is round: a control that only meets the corner of its box is not covered */
-   if(n.matches('button,a[href],summary,input,select,textarea')&&over(q,1)&&document.elementFromPoint((Math.max(q.left,r.left)+Math.min(q.right,r.right))/2,(Math.max(q.top,r.top)+Math.min(q.bottom,r.bottom,bottom))/2)?.closest('#pd-fab'))return true;continue}
+   if(n.matches('button,a[href],summary,input,select,textarea')&&over(q,.99)&&document.elementFromPoint((Math.max(q.left,r.left)+Math.min(q.right,r.right))/2,(Math.max(q.top,r.top)+Math.min(q.bottom,r.bottom,bottom))/2)?.closest('#pd-fab'))return true;continue}
   if(!n.nodeValue.trim())continue;const g=document.createRange();g.selectNodeContents(n);if([...g.getClientRects()].some(q=>over(q,0)))return true}
  return false}
 /* a finger still on the glass has not stopped yet */
