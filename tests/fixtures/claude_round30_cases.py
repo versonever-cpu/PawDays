@@ -661,6 +661,8 @@ with sync_playwright() as pw:
                 # 撤回 is a soft withdrawal (withdrawn_at), not deleted_at; only the chosen pet's copy is withdrawn
                 left=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}'&&!r.withdrawn_at&&!r.deleted_at),!!meta.state.health_observations.find(r=>r.id==='{gr[1][0]}'&&!r.withdrawn_at&&!r.deleted_at)]")
                 ok(left==[False,True],f'{W}: removing one pet\'s copy leaves the other pet\'s row {left}')
+                wd=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}')?.withdrawn_at,meta.state.health_observations.find(r=>r.id==='{gr[1][0]}')?.withdrawn_at??null]")
+                ok(wd==[True,None],f'{W}: only the removed copy is marked withdrawn and stays restorable {wd}')
                 # the other pet still shows its copy on its own health page; restore and a reload keep both rows right
                 p.evaluate(CLR+f";meta.currentPet='{gr[1][1]}';meta.tab='health';render()");p.wait_for_timeout(400)
                 ok(p.locator(f'#screen [data-action=editObservation][data-id="{gr[1][0]}"]').count()>=1,f'{W}: the other pet still lists its copy on its health page')

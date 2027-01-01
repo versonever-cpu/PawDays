@@ -43,7 +43,7 @@ with sync_playwright() as pw:
       p.click('.modal [data-pd-ql-row=water] [data-pd-act=qlUndo]');p.wait_for_timeout(250)
       o=obs(p)
       ok(len(o)==n0+2 and not any(x['kind']=='water' for x in o[n0:]),f'{tag} 027 undo removed only the water entry')
-      ok(p.locator('.modal [data-pd-ql-row=water] [data-pd-act=ql]').count()==4,f'{tag} 027 water row is tappable again')
+      ok(p.locator('.modal [data-pd-ql-row=water] [data-pd-act=ql]').count()==5,f'{tag} 027 water row is tappable again')
       h.layout(p,f'{tag} 028 quick log sheet')
       # 028 tap targets
       small=p.evaluate("[...document.querySelectorAll('.modal .pd-ql button')].filter(b=>{const r=b.getBoundingClientRect();return r.height<44||r.width<44}).length")
