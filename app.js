@@ -18696,13 +18696,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(()=>{
  document.head.append(s)})();
 /* ---- round 1 batch 3 ---- */
 /* A 「＋記一筆」 steps aside while the page scrolls down and comes back on the way up or at the end, so it never sits on a button for long */
-let pdFabY=0,pdFabEl=null,pdFabTab='',pdFabTabT=0;
+let pdFabY=0,pdFabRun=0,pdFabEl=null,pdFabTab='',pdFabTabT=0;
 function pdFabTuck(on){const de=document.documentElement;if(de.hasAttribute('data-pd-fab-row'))on=false;if(on===de.hasAttribute('data-pd-fab-tuck'))return;if(on)de.setAttribute('data-pd-fab-tuck','');else de.removeAttribute('data-pd-fab-tuck')}
-function pdFabScroll(e){const s=e.currentTarget,dy=s.scrollTop-pdFabY;pdFabY=s.scrollTop;
+function pdFabScroll(e){const s=e.currentTarget,dy=s.scrollTop-pdFabY;pdFabY=s.scrollTop;pdFabRun=dy*pdFabRun>0?pdFabRun+dy:dy;/* how far it has gone this way: a slow finger moves only a few px at a time */
  const end=s.scrollTop+s.clientHeight>=s.scrollHeight-4,fab=document.getElementById('pd-fab');
- if(fab&&document.activeElement===fab||end||s.scrollTop<8||dy<-6)return pdFabTuck(false);
+ if(fab&&document.activeElement===fab||end||s.scrollTop<8||pdFabRun<-6)return pdFabTuck(false);
  if(Date.now()-pdFabTabT<600||dy>s.clientHeight*.8)return;/* a new tab restoring its place, or a jump: not the hand scrolling */
- if(dy>6)pdFabTuck(true)}
+ if(pdFabRun>6)pdFabTuck(true)}
 function pdFabBind(){const s=document.getElementById('screen');if(s&&s!==pdFabEl){pdFabEl?.removeEventListener('scroll',pdFabScroll);s.addEventListener('scroll',pdFabScroll,{passive:true});pdFabEl=s;pdFabY=s.scrollTop}
  if(pdFabTab!==meta.tab){pdFabTab=meta.tab;pdFabTabT=Date.now();pdFabTuck(false);if(s)pdFabY=s.scrollTop}}
 document.addEventListener('focusin',e=>{if(e.target?.id==='pd-fab')pdFabTuck(false)});

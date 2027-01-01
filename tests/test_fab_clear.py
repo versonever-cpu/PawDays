@@ -50,6 +50,25 @@ def saved_size():
         b.close()
     return got == [True, False] and not errs, got
 
+# a slow finger moves the page a few pixels at a time: the button still has to step aside on the way down and come back on the way up
+def slow_scroll():
+    src = (ROOT / 'tests/c100_handoff.py').read_text(); m = types.ModuleType('h'); m.__file__ = str(ROOT / 'tests/c100_handoff.py'); exec(src[:src.index('PIX=')], m.__dict__); got = {}
+    with sync_playwright() as pw:
+        b, p, errs = m.boot(pw, False); p.evaluate("()=>{meta.tab='walk';render()}"); p.set_viewport_size({'width': 390, 'height': 599}); p.wait_for_timeout(300)
+        hidden = "()=>document.documentElement.hasAttribute('data-pd-fab-tuck')"
+        start = "()=>{const s=document.getElementById('screen');s.scrollTop=200;pdFabY=200;pdFabTabT=0;pdFabTuck(false)}"  # the test clock stands still, so the short wait after a tab change is ended here
+        step = "async d=>{const s=document.getElementById('screen');for(let i=0;i<8;i++){s.scrollTop+=d;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}}"
+        p.evaluate(start); p.wait_for_timeout(100); p.evaluate(step, 3); got['down 3px a step'] = p.evaluate(hidden)
+        p.evaluate(step, -3); got['up 3px a step'] = not p.evaluate(hidden)
+        p.evaluate(start); p.wait_for_timeout(100); p.evaluate("async()=>{const s=document.getElementById('screen');for(let i=0;i<12;i++){s.scrollTop+=i%2?-3:3;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}}"); got['stays through a 3px tremble'] = not p.evaluate(hidden)
+        if b.browser_type.name == 'chromium':
+            p.evaluate(start); p.wait_for_timeout(100); cdp = p.context.new_cdp_session(p); pt = lambda k: [{'x': 150, 'y': 450 - 3 * k}]
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pt(0)})
+            for k in range(1, 30): cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pt(k)}); p.wait_for_timeout(16)
+            got['down with a real slow finger'] = p.evaluate(hidden); cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        b.close()
+    return all(got.values()) and not errs, got
+
 # the right end of every control whose middle line is level with the button, and what a finger there really touches
 ENDS = """()=>{const r=document.getElementById('pd-fab').getBoundingClientRect(),sr=document.getElementById('screen').getBoundingClientRect();
  return [...document.querySelectorAll('#screen :is(button,a[href],summary,select)')].map((b,i)=>{const q=b.getBoundingClientRect(),y=(q.top+q.bottom)/2;b.dataset.fabEnd=i;
@@ -58,22 +77,26 @@ WATCH = "()=>{if(window._fabWatch)return;window._fabWatch=1;for(const k of ['poi
 ROW = """async()=>{const s=document.getElementById('screen'),f=document.getElementById('pd-fab'),bad=[];if(s.getBoundingClientRect().bottom>f.getBoundingClientRect().top)bad.push('page under the button');
  for(let i=0;i<4;i++){s.scrollTop+=40;await new Promise(r=>setTimeout(r,170))}if(getComputedStyle(f).visibility==='hidden')bad.push('hidden while scrolling');s.scrollTop=0;await new Promise(r=>setTimeout(r,60));return bad}"""
 
-def touch_ends(p, cdp):
+def touch_ends(p, tap):
     p.evaluate(WATCH); miss = []; ends = p.evaluate(ENDS)
     for e in ends:
         p.evaluate("()=>{window._fabOn=1;window._fabHit=null}")
-        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': e['x'], 'y': e['y']}]}); cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); p.wait_for_timeout(30)
+        tap(e['x'], e['y']); p.wait_for_timeout(30)
         hit = p.evaluate("()=>{window._fabOn=0;return window._fabHit}")
         if hit != str(e['i']): miss.append(f"{e['t']} -> {hit}")
     return len(ends), miss
 
 def run(job):
     dark, (w, h) = job; src = (ROOT / 'tests/c100_handoff.py').read_text(); m = types.ModuleType('h'); m.__file__ = str(ROOT / 'tests/c100_handoff.py')
+    src = src.replace('new_page(', 'new_page(has_touch=True,', 1) if os.environ.get('PAWDAYS_BROWSER') == 'webkit' else src
     exec(src[:src.index('PIX=')], m.__dict__); out = []
     with sync_playwright() as pw:
         b, p, errs = m.boot(pw, dark); engine = b.browser_type.name + ' ' + b.version
         p.evaluate("()=>{currentPet().birthday='2025-02-10';saveGuest();meta.tab='home';render()}"); p.set_viewport_size({'width': w, 'height': h}); p.wait_for_timeout(300)
-        cdp = p.context.new_cdp_session(p) if engine.startswith('chromium') else None  # the touch check needs Chromium; elsewhere it is not run
+        if engine.startswith('chromium'):
+            cdp = p.context.new_cdp_session(p)
+            def tap(x, y): cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        else: tap = p.touchscreen.tap  # touch events made by the engine itself; a real iPhone is still a separate check
         if PCT: p.evaluate("n=>{r29Write({...r29Now(),size:'custom',sizePct:n});r29Apply()}", PCT)
         if EN: p.evaluate("()=>{localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()}"); p.wait_for_timeout(300); assert p.evaluate("document.documentElement.lang").startswith('en')
         if DROP: assert p.evaluate("()=>{const s=document.getElementById('pd-fab-clear');s?.remove();return !!s}"), 'the new rules are not on this page'
@@ -86,7 +109,7 @@ def run(job):
                 if at == 'bottom':  # the tiles inside a closed section must be clear too once it is opened
                     p.evaluate("()=>document.querySelectorAll('#screen details').forEach(d=>d.open=true)"); p.wait_for_timeout(150); more = p.evaluate(SCAN)
                     for k in ('column', 'cut'): c[k] = sorted({*c.get(k, []), *more.get(k, [])})
-                c['touched'], c['miss'] = (0, []) if at == 'bottom' or not cdp else touch_ends(p, cdp)
+                c['touched'], c['miss'] = (0, []) if at == 'bottom' else touch_ends(p, tap)
                 if at == 'top' and PCT: c['row'] = p.evaluate(ROW)
                 c['ok'] = bool(c['fab']) and not any(c.get(k) for k in BAD); out.append(c)
                 if SHOTS: p.screenshot(path=f"{SHOTS}/{c['theme']}-{c['size']}-{tab}-{at}.png")
@@ -99,8 +122,9 @@ if __name__ == '__main__':
     with ProcessPoolExecutor(4) as ex: res = list(ex.map(run, [(d, v) for d in (False, True) for v in VIEWS]))
     cells = [c for r in res for c in r[0]]; errs = [e for r in res for e in r[1]]
     saved, got = saved_size(); print('ok  ' if saved else 'FAIL', 'own row after saving 特大, then 標準:', got)
+    slow, got = slow_scroll(); print('ok  ' if slow else 'FAIL', 'slow scrolling:', got)
     print('head', git('HEAD'), 'tree', git('HEAD^{tree}'), 'changed files', subprocess.run(['git', '-C', str(ROOT), 'status', '--short'], capture_output=True, text=True).stdout.split(), '|', res[0][2])
     for c in cells: print('ok  ' if c['ok'] else 'FAIL', json.dumps(c, ensure_ascii=False))
     n = lambda k: sum(bool(c.get(k)) for c in cells); bad = sum(not c['ok'] for c in cells)
-    print(f"cells {len(cells)} failed {bad} | text {n('text')} near {n('near')} taps {n('taps')} column {n('column')} cut {n('cut')} wide {n('wide')} edge {n('edge')} miss {n('miss')} row {n('row')} | right ends touched {sum(c['touched'] for c in cells) if 'chromium' in res[0][2] else 'NOT_RUN'} | page errors {len(errs)} {errs[:2]}")
-    sys.exit(bool(bad or errs or not saved or len(cells) != 120 or ('chromium' in res[0][2] and not PCT and not any(c['touched'] for c in cells))))
+    print(f"cells {len(cells)} failed {bad} | text {n('text')} near {n('near')} taps {n('taps')} column {n('column')} cut {n('cut')} wide {n('wide')} edge {n('edge')} miss {n('miss')} row {n('row')} | right ends touched {sum(c['touched'] for c in cells)} | page errors {len(errs)} {errs[:2]}")
+    sys.exit(bool(bad or errs or not saved or not slow or len(cells) != 120 or (not PCT and not any(c['touched'] for c in cells))))
