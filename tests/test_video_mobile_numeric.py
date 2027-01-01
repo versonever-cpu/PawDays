@@ -126,7 +126,7 @@ with sync_playwright() as pw:
     assert p.evaluate('meta.state.fund_transactions.length')==1 and p.evaluate('meta.state.fund_transactions[0].amount_minor')==12500
 
     # Pending feedback must keep a two-action save row aligned and reachable.
-    open_action('addRoutine');routine=p.locator('form[data-form=routine]')
+    open_action('addRoutine');routine=p.locator('form[data-form=routine]');p.locator('[data-action=routinePreset][data-id=deworm]').click()
     p.evaluate("()=>{write=async()=>{await new Promise((ok,bad)=>{window.__rejectRoutine=bad})}}")
     buttons=routine.locator('button[type=submit]');assert buttons.count()==2
     buttons.first.click();expect(routine.locator('[data-form-progress]')).to_be_visible()

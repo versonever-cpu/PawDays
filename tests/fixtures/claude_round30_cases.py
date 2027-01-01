@@ -22,7 +22,6 @@ for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest','offli
 (td/'index.html').write_text((ROOT/'index.html').read_text().replace('<script type="module" src="app.js"></script>','<script src="app.js"></script>'))
 shutil.copytree(ROOT/'icons',td/'icons'); (td/'config.js').write_text('window.PAWDAYS_CONFIG={};\n')
 srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(td)));Thread(target=srv.serve_forever,daemon=True).start()
-import subprocess
 
 
 def pd_nav(pg,t):
@@ -46,7 +45,17 @@ CONTRAST="""((el,bg)=>{const rgb=c=>{const m=c.match(/[\\d.]+/g).map(Number);ret
  let b=bg;let col=getComputedStyle(b).backgroundColor;while(b&&(/rgba\\(.*,\\s*0\\)$/.test(col)||col==='transparent')){b=b.parentElement;col=b?getComputedStyle(b).backgroundColor:'rgb(255,255,255)'}
  const cs=getComputedStyle(el);let f=cs.fill;if(!f||f==='none')f=cs.color;const op=Number(cs.opacity||1);let fr=rgb(f),br=rgb(col);fr=fr.map((x,i)=>x*op+br[i]*(1-op));
  const a=L('rgb('+fr.join(',')+')'),c=L(col);return Math.round(((Math.max(a,c)+.05)/(Math.min(a,c)+.05))*100)/100})"""
-ok(subprocess.run(['node','scripts/sync_claude_round30.cjs','--check'],cwd=ROOT).returncode==0,'polish block in sync with app.js')
+# Compared here instead of through the Node sync script: the WebKit CI image has no Node
+def in_sync(app):
+    start,end='/* BEGIN GENERATED CLAUDE ROUND 30 — edit features/claude-round30.js */','/* END GENERATED CLAUDE ROUND 30 */'
+    src=(ROOT/'features/claude-round30.js').read_text().rstrip()
+    return app.count(start)==app.count(end)==1 and start+'\n'+src+'\n'+end+'\n' in app
+_app=(ROOT/'app.js').read_text();_s,_e='/* BEGIN GENERATED CLAUDE ROUND 30 — edit features/claude-round30.js */\n','/* END GENERATED CLAUDE ROUND 30 */\n'
+_block=_app[_app.index(_s):_app.index(_e)+len(_e)]
+ok(in_sync(_app),'polish block in sync with app.js')
+# and the check itself refuses every broken shape: a stray marker on either side, a second block, a missing block, an edited block
+for _name,_bad in {'stray start before':_s+_app,'stray end before':_e+_app,'stray start after':_app+_s,'stray end after':_app+_e,'two blocks':_app+_block,'no block':_app.replace(_block,''),'edited block':_app.replace(_e,'//x\n'+_e)}.items():
+    ok(not in_sync(_bad),f'sync check refuses: {_name}')
 with sync_playwright() as pw:
     engine=os.environ.get('PAWDAYS_BROWSER','chromium')
     if engine=='webkit':
@@ -489,6 +498,7 @@ with sync_playwright() as pw:
         p.locator('.modal [data-batch-submit]').last.click();p.wait_for_timeout(500)
         ok(p.evaluate("meta.state.health_observations.length")==before+1,f'{W}: saving records the stool observation')
         p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());(()=>{const x=currentPet();meta.state.care_routines=meta.state.care_routines||[];meta.state.care_routines.push({id:'dddddddd-0000-4000-8000-000000000001',pet_id:x.id,kind:'deworm',title:'體內驅蟲（假）',repeat_every:3,repeat_unit:'month',repeat_times:1,anchor:'fixed',reminder_time:'21:30:00',next_due_on:localDate(),created_at:'2026-11-01T00:00:00Z'});handleAction('addRoutine','deworm')})()");p.wait_for_timeout(300)
+        p.locator('.modal [data-action=routinePreset][data-id=deworm]').click()
         p.locator('.modal [data-pd-last=routine]').click();p.wait_for_timeout(150)
         rv=p.evaluate("['title','repeat_every','repeat_unit','anchor','reminder_time','next_due_on'].map(n=>document.querySelector('.modal form[data-form=routine]').elements[n].value)")
         ok(rv[:5]==['體內驅蟲（假）','3','month','fixed','21:30'] and rv[5]==p.evaluate('localDate()'),f'{W}: 帶入上次 copies the cycle, not the date {rv}')
@@ -547,8 +557,11 @@ with sync_playwright() as pw:
             ok(p.evaluate("meta.state.care_routines.length")==n0+1 and cp['title']=='洗澡（假）' and not cp.get('completion_log') and not cp.get('last_done_on') and cp['pet_id']!=p.evaluate('currentPet().id'),f'{W}: one copy for the other pet, without completions')
         p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());handleAction('account')");p.wait_for_timeout(300)
         ok(p.locator('.modal [data-pd-set-search][data-action=recordSearch]').count()==1,f'{W}: 設定 has 搜尋所有紀錄')
-        gp=p.evaluate("[...document.querySelectorAll('.modal>[data-settings-group]')].slice(1).map(e=>parseFloat(getComputedStyle(e).marginTop))")
-        ok(all(abs(x-16)<0.5 for x in gp),f'{W}: settings groups start 16px apart {gp}')
+        # A heading with a lifted link may start further down, only as far as needed to keep that link 8px below the button above.
+        # How far depends on the font's line height, so it differs between machines (18px on GitHub's runner, 16px elsewhere).
+        gp=p.evaluate("""[...document.querySelectorAll('.modal>[data-settings-group]')].slice(1).map(e=>{const l=e.nextElementSibling?.querySelector('.pd-lift>.mini-link'),b=e.previousElementSibling;
+          return [parseFloat(getComputedStyle(e).marginTop),l&&b?l.getBoundingClientRect().top-b.getBoundingClientRect().bottom:null]})""")
+        ok(len(gp)>=4 and all(abs(m-16)<0.5 or (m>16 and g is not None and 7.5<=g<9.5) for m,g in gp),f'{W}: settings groups start 16px apart, or just enough to keep a lifted link 8px clear {gp}')
         small=p.evaluate("[...document.querySelectorAll('.modal button,.modal [role=button],.modal label.reminder-toggle')].filter(e=>e.offsetParent&&!e.closest('.smallprint,details:not([open])')).filter(e=>{const r=e.getBoundingClientRect();return r.height<43.5}).map(e=>e.textContent.trim().slice(0,12))")
         ok(not small,f'{W}: settings controls are at least 44px tall {small}')
         p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());handleAction('appearance')");p.wait_for_timeout(300)
@@ -645,8 +658,17 @@ with sync_playwright() as pw:
                 p.evaluate(CLR+f";meta.currentPet='{gr[0][1]}';render();handleAction('editObservation','{gr[0][0]}')");p.wait_for_timeout(400)
                 p.evaluate(f"handleAction('observationDelete','{gr[0][0]}')");p.wait_for_timeout(300)
                 p.evaluate("document.querySelector('.modal form[data-form=observationDelete]').requestSubmit()");p.wait_for_timeout(700)
-                left=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}'&&!r.deleted_at),!!meta.state.health_observations.find(r=>r.id==='{gr[1][0]}'&&!r.deleted_at)]")
+                # 撤回 is a soft withdrawal (withdrawn_at), not deleted_at; only the chosen pet's copy is withdrawn
+                left=p.evaluate(f"[!!meta.state.health_observations.find(r=>r.id==='{gr[0][0]}'&&!r.withdrawn_at&&!r.deleted_at),!!meta.state.health_observations.find(r=>r.id==='{gr[1][0]}'&&!r.withdrawn_at&&!r.deleted_at)]")
                 ok(left==[False,True],f'{W}: removing one pet\'s copy leaves the other pet\'s row {left}')
+                # the other pet still shows its copy on its own health page; restore and a reload keep both rows right
+                p.evaluate(CLR+f";meta.currentPet='{gr[1][1]}';meta.tab='health';render()");p.wait_for_timeout(400)
+                ok(p.locator(f'#screen [data-action=editObservation][data-id="{gr[1][0]}"]').count()>=1,f'{W}: the other pet still lists its copy on its health page')
+                p.evaluate(CLR+f";meta.currentPet='{gr[0][1]}';render();handleAction('observationRestore','{gr[0][0]}')");p.wait_for_timeout(700)
+                both=lambda:p.evaluate(f"['{gr[0][0]}','{gr[1][0]}'].map(id=>{{const r=meta.state.health_observations.find(x=>x.id===id);return !!r&&!r.withdrawn_at&&!r.deleted_at}})")
+                ok(both()==[True,True],f'{W}: restoring the withdrawn copy brings it back; the other copy is unchanged {both()}')
+                p.reload();p.wait_for_selector('#screen');p.wait_for_timeout(500)
+                ok(both()==[True,True],f'{W}: both copies are still active after reopening the app {both()}')
                 p.evaluate(CLR+f";meta.currentPet='{cur}';render()")
             p.evaluate(CLR+";savePetGroups({groups:[],batches:[]})")
             # Round 3 batch 3 #18／#22: 清耳朵 template fills the form only; a new routine can also be set up for other pets after a preview
@@ -686,7 +708,7 @@ with sync_playwright() as pw:
         ok('免費版' in pl['now'] and pl['soon'] and pl['rules']==8 and not pl['bill'] and pl['ent']['plan']=='free' and pl['ent']['petLimit']==2 and pl['w']<=W,f'{W}: 我的方案 shows 免費版, the coming-soon note and 8 downgrade rules {pl["now"]} {pl["rules"]}')
         ok(any('2 隻' in r and '10 隻' in r for r in pl['rows']) and any('100 張' in r for r in pl['rows']) and any('每隻最多 5 位' in r for r in pl['rows']),f'{W}: plan table compares 2/10 pets, 100 photos, 5 family {pl["rows"]}')
         pz=p.evaluate("(()=>{const m=document.querySelector('.modal');return {price:m.querySelector('[data-pd-plan-price]')?.innerText||'',head:m.querySelector('[data-pd-plan-table] thead')?.innerText||'',txt:m.textContent}})()")
-        ok('月費 NT$120' in pz['price'] and 'NT$1,290' in pz['price'] and '第一次訂閱多送 1 個月' in pz['price'] and 'NT$120' in pz['head'] and '金額未定' not in pz['txt'] and '取消後可以用到這期結束' in pz['txt'] and '折價券一次只能用一張' in pz['txt'],f'{W}: 我的方案 shows NT$120 / NT$1,290, first-sub bonus month, cancel and coupon rules {pz["price"]}')
+        ok('月費 NT$110' in pz['price'] and 'NT$1,100' in pz['price'] and '年繳省 NT$220' in pz['price'] and '第一次訂閱多送 1 個月' in pz['price'] and 'NT$110' in pz['head'] and 'NT$1,100' in pz['head'] and '金額未定' not in pz['txt'] and '取消後可以用到這期結束' in pz['txt'] and '折價券一次只能用一張' in pz['txt'],f'{W}: 我的方案 shows NT$110 / NT$1,100, first-sub bonus month, cancel and coupon rules {pz["price"]}')
         ok(any('30 份' in r and '分開算' in r for r in pl['rows']) and any('5 GB' in r for r in pl['rows']),f'{W}: plan table lists 30 documents counted apart and 5 GB {pl["rows"]}')
         fp=p.evaluate("(()=>{const d=document.querySelector('.modal [data-pd-plan-family]');if(!d)return null;const closed=!d.open;d.open=true;const r={closed,price:d.querySelector('[data-pd-plan-family-price]')?.innerText||'',n:d.querySelectorAll('li').length,txt:d.innerText,buy:d.querySelectorAll('button,a,input').length,w:document.documentElement.scrollWidth};d.open=false;return r})()")
         ok(fp and fp['closed'] and 'NT$180' in fp['price'] and 'NT$1,890' in fp['price'] and fp['n']==9 and '最多 5 個帳號' in fp['txt'] and '10 GB' in fp['txt'] and '目前不能購買' in fp['txt'] and fp['buy']==0 and fp['w']<=W,f'{W}: 我的方案 has a collapsed 家庭方案（規劃中） with NT$180 / NT$1,890, 9 rules and nothing to buy {fp}')
@@ -985,7 +1007,7 @@ with sync_playwright() as pw:
         # multi-pet routine: copy path puts the routine on both pets; cancelling the preview keeps only the current pet's
         for mode in ('copy','cancel'):
             p.evaluate(CLR+";meta.state.care_routines=meta.state.care_routines.filter(r=>r.title!=='P0 刷牙');saveGuest();meta.tab='health';render();handleAction('addRoutine')");p.wait_for_timeout(500)
-            p.locator('.modal [name=title]').fill('P0 刷牙');p.locator('.modal input[name=pd_rmulti]').first.check()
+            p.locator('.modal [name=title]').fill('P0 刷牙');p.locator('.modal [data-action=routinePreset][data-id=custom]').click();p.locator('.modal input[name=pd_rmulti]').first.check()
             p.locator('.modal form[data-form=routine] button[type=submit]').first.click();p.wait_for_timeout(1000)
             if mode=='copy':
                 p.locator('.modal [data-pd-act=routineCopyGo]').click();p.wait_for_timeout(800)

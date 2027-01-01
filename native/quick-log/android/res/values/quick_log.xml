@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="quick_log_paper">#FFFDFA</color>
+    <color name="quick_log_button">#E8F0E8</color>
+    <color name="quick_log_ink">#26382E</color>
+    <string name="quick_log">記一筆</string>
+    <string name="quick_weight">體重</string>
+    <string name="quick_abnormal">異常</string>
+    <string name="quick_expense">支出</string>
+    <string name="quick_log_description">按一下打開 PawDays 的對應表單</string>
+    <style name="QuickLogButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">3dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">@drawable/quick_log_button</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/quick_log_ink</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>
