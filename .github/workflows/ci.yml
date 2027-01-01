@@ -32,7 +32,7 @@ jobs:
         run: |
           set -o pipefail; mkdir -p out
           python product/tests/test_fab_clear.py --en125 --shots "$PWD/out/en125" 2>&1 | tee out/en125.log
-      - name: Control: without the fix the test must fail
+      - name: Control, without the fix the test must fail
         if: always()
         run: |
           set -o pipefail; mkdir -p out
@@ -95,7 +95,7 @@ jobs:
         run: |
           set -o pipefail; mkdir -p out
           python product/tests/test_fab_clear.py --en125 --shots "$PWD/out/en125" 2>&1 | tee out/en125.log
-      - name: Control: without the fix the test must fail
+      - name: Control, without the fix the test must fail
         if: always()
         run: |
           set -o pipefail; mkdir -p out
