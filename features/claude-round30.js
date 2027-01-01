@@ -742,7 +742,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-act=v
 /* what 「＋記一筆」 rests on. Standard text size: tool tiles, 待吃藥／完成, full-width buttons, the savings percentage and empty-page words keep out
    of its column, so the right end of a button is the button's. Larger text: the words no longer fit beside it, so the page ends above it instead. */
 (function(){if(document.getElementById('pd-fab-clear'))return;const s=document.createElement('style');s.id='pd-fab-clear';
- const N='html[data-pd-fab]:not([data-pd-fab-row]) #screen ',R=':root[data-pd-fab][data-pd-fab-row]';
+ const N='html[data-pd-fab]:not([data-pd-fab-row]) #screen ',E=N.replace('html','html[lang^=en]'),R=':root[data-pd-fab][data-pd-fab-row]';
  s.textContent=
   N+':is(.cl-panel .cl-tools,.pd-group .pd-grid){margin-right:68px;border-right:1px solid var(--cl-div,var(--line))}'+
   N+':is(.med-actions,[data-fund-savings]>.stat){padding-right:44px}'+
@@ -752,8 +752,9 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-act=v
   N+':is([data-action=fundGoal],.ft-manage).wide{width:calc(100% - 48px)}'+
   N+'.two-buttons:has(>[data-action=walkSave]){margin-right:40px}'+
   N.trim()+'>.pd-note{padding-right:62px}'+
-  /* English words are wider and wrap on a 320px phone, which puts these two beside the button */
-  '@media(max-width:359px){html[lang^=en]'+N.slice(4)+'.pd-hero-actions{padding-right:45px}html[lang^=en]'+N.slice(4)+'.walk-circle>.eyeline{padding-left:42px;padding-right:42px}}'+
+  /* English words are wider: on a 320px phone two items wrap to beside the button, on wider phones the pet card's last date column does */
+  '@media(max-width:359px){'+E+'.pd-hero-actions{padding-right:45px}'+E+'.walk-circle>.eyeline{padding-left:42px;padding-right:42px}}'+
+  '@media(min-width:380px){'+E+'.pet-date-grid{grid-template-columns:repeat(4,auto);justify-content:start;column-gap:6px;padding-right:58px}}'+
   R+' #screen.body-area.body-area{margin-bottom:72px;padding-bottom:24px}'+
   ':root'+R+' .pd-fab{bottom:calc(var(--pd-tab-h,75px) + 8px)}';
  document.head.append(s)})();
