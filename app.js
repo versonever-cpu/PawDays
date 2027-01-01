@@ -18854,11 +18854,12 @@ function pdFabRest(){const s=document.getElementById('screen'),f=document.getEle
  if(pdFabHeld||!s||!f||f.hidden||de.hasAttribute('data-pd-fab-tuck')||de.hasAttribute('data-pd-fab-row')||document.activeElement===f||f.matches(':active'))return;
  if(s.scrollTop<8||s.scrollTop+s.clientHeight>=s.scrollHeight-4||!pdFabCovers(s,f))return;
  pdFabRun=0;/* a tremble of a pixel or two must not bring it straight back */pdFabTuck(true)}
-function pdFabCovers(s,f){const r=f.getBoundingClientRect(),seen=new Set(),over=q=>Math.min(q.right,r.right)-Math.max(q.left,r.left)>=1&&Math.min(q.bottom,r.bottom)-Math.max(q.top,r.top)>=1,at=(a,b,i)=>a+.5+(b-a-1)*i/7;
- for(let i=0;i<8;i++)for(let j=0;j<8;j++)for(const e of document.elementsFromPoint(at(r.left,r.right,i),at(r.top,r.bottom,j)))if(e!==s&&s.contains(e)&&!e.closest('.pd-snack'))seen.add(e);
- for(const e of seen){if(getComputedStyle(e).opacity==='0')continue;const c=e.closest('button,a[href],summary,input,select,textarea');if(c&&over(c.getBoundingClientRect()))return true;
-  for(const n of e.childNodes){if(n.nodeType!==3||!n.nodeValue.trim())continue;const g=document.createRange();g.selectNodeContents(n);
-   if([...g.getClientRects()].some(over))return true}}
+function pdFabCovers(s,f){const r=f.getBoundingClientRect(),bottom=s.getBoundingClientRect().bottom,over=(q,m)=>Math.min(q.right,r.right)-Math.max(q.left,r.left)>m&&Math.min(q.bottom,r.bottom,bottom)-Math.max(q.top,r.top)>m;
+ const off=e=>{if(e.matches('.pd-snack,[hidden]'))return true;const q=e.getBoundingClientRect();if(q.width&&q.height&&!over(q,0))return true;const c=getComputedStyle(e);return c.display==='none'||c.visibility==='hidden'||c.opacity==='0'||c.clipPath==='inset(50%)'||e.checkVisibility?.()===false&&c.display!=='contents'};
+ const w=document.createTreeWalker(s,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,n=>n.nodeType===1&&off(n)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT);
+ for(let n;n=w.nextNode();){if(n.nodeType===1){const q=n.getBoundingClientRect();/* the button is round: a control that only meets the corner of its box is not covered */
+   if(n.matches('button,a[href],summary,input,select,textarea')&&over(q,1)&&document.elementFromPoint((Math.max(q.left,r.left)+Math.min(q.right,r.right))/2,(Math.max(q.top,r.top)+Math.min(q.bottom,r.bottom,bottom))/2)?.closest('#pd-fab'))return true;continue}
+  if(!n.nodeValue.trim())continue;const g=document.createRange();g.selectNodeContents(n);if([...g.getClientRects()].some(q=>over(q,0)))return true}
  return false}
 /* a finger still on the glass has not stopped yet */
 document.addEventListener('touchstart',()=>{pdFabHeld=true},{capture:true,passive:true});

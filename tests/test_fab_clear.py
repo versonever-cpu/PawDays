@@ -7,7 +7,7 @@ Each cell = theme x size x tab x (top | bottom of page). Recorded separately per
         (cannot happen, and is not counted, when the page ends above the button)
  edge   only the right end of a full-width button is under it
  miss   a real touch on the right end of a control beside the button (8px in, on its middle line) was taken by something else
-Words hidden for screen readers only (clip-path inset 50%) and words in a closed section are not on screen and are not counted;
+An emoji pushed outside its icon box (the drawing is shown instead), words hidden for screen readers only (clip-path inset 50%) and words in a closed section are not on screen and are not counted;
 neither is the part of a line that the page's own bottom edge cuts off.
 --drop-rule removes the new CSS rules from the page: the test must then fail (exit 1).
 --en125 runs the same cells in English at 125% text size, --big-en at 135%, --en at standard size.
@@ -29,8 +29,8 @@ SCAN = """()=>{const f=document.getElementById('pd-fab');if(!f||f.hidden||getCom
  const over=(q,m)=>q.left<r.right+m&&q.right>r.left-m&&q.top<r.bottom+m&&q.bottom>r.top-m;
  const shown=e=>{const c=getComputedStyle(e);return e.checkVisibility()&&c.visibility!=='hidden'&&c.opacity!=='0'&&c.clipPath!=='inset(50%)'};
  const w=document.createTreeWalker(sc,NodeFilter.SHOW_TEXT);let n;
- while(n=w.nextNode()){const t=n.nodeValue.trim(),e=n.parentElement;if(!t||!e||e.closest('#pd-fab,.pd-snack,[hidden]')||!shown(e))continue;
-  const g=document.createRange();g.selectNodeContents(n);const qs=[...g.getClientRects()].filter(q=>q.width>=1&&q.height>=1&&q.bottom>=sr.top&&q.top<sr.bottom).map(q=>({left:q.left,right:q.right,top:q.top,bottom:Math.min(q.bottom,sr.bottom)}));
+ while(n=w.nextNode()){const t=n.nodeValue.trim(),e=n.parentElement;if(!t||!e||e.closest('#pd-fab,.pd-snack,[hidden]')||!shown(e))continue;const ic=e.closest('.pd-ic')?.getBoundingClientRect();
+  const g=document.createRange();g.selectNodeContents(n);const qs=[...g.getClientRects()].filter(q=>q.width>=1&&q.height>=1&&q.bottom>=sr.top&&q.top<sr.bottom&&!(ic&&(q.left>=ic.right||q.top>=ic.bottom))).map(q=>({left:q.left,right:q.right,top:q.top,bottom:Math.min(q.bottom,sr.bottom)}));
   if(qs.some(q=>over(q,0)))text.push(t.slice(0,24));else if(qs.some(q=>over(q,4)))near.push(t.slice(0,24))}
  for(const b of sc.querySelectorAll('button,a[href],summary,input,select,textarea')){if(!shown(b)||b.closest('.pd-snack'))continue;const q=b.getBoundingClientRect();if(q.width<1||q.height<1)continue;
   if(b.matches('.cl-tile')&&(b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1))cut.push(b.textContent.trim().slice(0,24));
@@ -71,12 +71,12 @@ def slow_scroll():
 
 # stopping part-way on the way up: the button steps aside only where it would cover something, comes back when the page goes on up,
 # does not flicker, and can still be reached with the keyboard
-def rest_clear():
+def rest_clear(size=(390, 599)):
     src = (ROOT / 'tests/c100_handoff.py').read_text(); m = types.ModuleType('h'); m.__file__ = str(ROOT / 'tests/c100_handoff.py'); exec(src[:src.index('PIX=')], m.__dict__); got = {}; n = {'stops': 0, 'covering': [], 'hidden': 0, 'needless': []}
     hidden = "()=>document.documentElement.hasAttribute('data-pd-fab-tuck')"
     go = "async d=>{const s=document.getElementById('screen');for(let i=0;i<Math.abs(d);i+=4){s.scrollTop+=Math.sign(d)*Math.min(4,Math.abs(d)-i);await new Promise(r=>requestAnimationFrame(r))}return [s.scrollTop,s.scrollHeight-s.clientHeight]}"
     with sync_playwright() as pw:
-        b, p, errs = m.boot(pw, False); p.evaluate("()=>{currentPet().birthday='2025-02-10';saveGuest();meta.tab='home';render()}"); p.set_viewport_size({'width': 390, 'height': 599}); p.wait_for_timeout(300)
+        b, p, errs = m.boot(pw, False); p.evaluate("()=>{currentPet().birthday='2025-02-10';saveGuest();meta.tab='home';render()}"); p.set_viewport_size({'width': size[0], 'height': size[1]}); p.wait_for_timeout(300)
         if EN: p.evaluate("()=>{localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()}"); p.wait_for_timeout(300)
         spot = None
         for tab in p.evaluate("[...document.querySelectorAll('.tabbar [data-id],.tabbar [data-tab]')].map(e=>e.dataset.id||e.dataset.tab)"):
@@ -167,7 +167,9 @@ if __name__ == '__main__':
     cells = [c for r in res for c in r[0]]; errs = [e for r in res for e in r[1]]
     saved, got = saved_size(); print('ok  ' if saved else 'FAIL', 'own row after saving 特大, then 標準:', got)
     slow, got = slow_scroll(); print('ok  ' if slow else 'FAIL', 'slow scrolling:', got)
-    rest, got = (True, 'own row, not needed') if PCT else rest_clear(); print('ok  ' if rest else 'FAIL', 'stopping part-way:', got)
+    rest = True
+    for size in [] if PCT else [(390, 599), (320, 568)]:  # larger text has its own row, so nothing to step aside from
+        one, got = rest_clear(size); rest = rest and one; print('ok  ' if one else 'FAIL', 'stopping part-way', size, got)
     print('head', git('HEAD'), 'tree', git('HEAD^{tree}'), 'changed files', subprocess.run(['git', '-C', str(ROOT), 'status', '--short'], capture_output=True, text=True).stdout.split(), '|', res[0][2])
     for c in cells: print('ok  ' if c['ok'] else 'FAIL', json.dumps(c, ensure_ascii=False))
     n = lambda k: sum(bool(c.get(k)) for c in cells); bad = sum(not c['ok'] for c in cells)
