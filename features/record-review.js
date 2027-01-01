@@ -75,10 +75,10 @@ const PawDaysRecordReview = (() => {
         let note=text(raw.note),category='',brand='';
         if(type==='fund'&&typeof fundParts==='function'){const f=fundParts(raw);category=text(typeof dataLabel==='function'?dataLabel(f.cat):f.cat);note=text(f.note);}
         if(typeof noteForLocale==='function')note=noteForLocale(note);
-        if(type==='observations'&&typeof foodBrandParts==='function'){const f=foodBrandParts(raw);brand=text(f.brand);note=text(f.note);}
+        if(type==='observations'&&typeof foodBrandParts==='function'){const f=foodBrandParts(raw);brand=text(f.brand);note=text(typeof waterDrank==='function'&&waterDrank(raw)?observationAttributes(raw).note:f.note);}
         const row={key,type,day:validDay(day)?day:'',kind:text(raw.kind),status:text(raw.status),note,category,brand,food:text(raw.food_type),
           unit:text(raw.unit),quantity:decimal(raw.amount),quantityRaw:text(raw.amount),events:decimal(raw.event_count,true),eventsRaw:text(raw.event_count),
-          weight:null,minor:null,currency:type==='fund'?text(Object.hasOwn(raw,'record_currency')?raw.record_currency:raw.currency||raw.currency_code||'unknown').toUpperCase():'',duration:null,
+          drank:type==='observations'&&typeof waterDrank==='function'&&waterDrank(raw),weight:null,minor:null,currency:type==='fund'?text(Object.hasOwn(raw,'record_currency')?raw.record_currency:raw.currency||raw.currency_code||'unknown').toUpperCase():'',duration:null,
           fundWithdrawnAt:type==='fund'?text(raw.record_withdrawn_at):'',
           scheduled:text(raw.dose_time),given:text(raw.given_at),started:text(raw.started_at),created:text(raw.created_at),
           clinic:text(raw.clinic_name),name:type==='medication'?text(med?.name):'',
@@ -155,6 +155,7 @@ const PawDaysRecordReview = (() => {
     if(row.type==='medication')return row.status==='taken'?cv('已給','Given'):row.status==='skipped'?cv('略過','Skipped'):cv('未確認','Unconfirmed');
     if(row.type==='fund')return row.kind==='deposit'?cv('存入','Deposit'):row.kind==='expense'?cv('支出','Expense'):cv('未確認','Unconfirmed');
     if(row.type==='observations'){
+      if(row.drank)return cv('有喝水','Drank');
       const en={finished:'Finished',left:'Some left',refused:'Did not eat',usual:'As usual',less:'Less than usual',more:'More than usual',none:'Explicitly none',unobserved:'Not observed',unknown:'Uncertain',formed:'Formed',soft:'Soft',liquid:'Liquid',hard:'Hard',happened:'Observed',lively:'Lively',tired:'Tired'};
       const zh=typeof OBSERVATIONS!=='undefined'?OBSERVATIONS[row.kind]?.choices.find(c=>c[0]===row.status)?.[1]:null;
       return cv(zh||'未確認',en[row.status]||'Unconfirmed');

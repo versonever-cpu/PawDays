@@ -48,6 +48,8 @@ with sync_playwright() as pw:
     assert words[1]['text']=='謝謝你陪我十年。\n下輩子還要當家人。' and all(w['on']=='2026-11-05' for w in words),words
     assert page.locator('.memorial-word').count()==3 and '看全部 4 則' in page.locator('.memorial-words').inner_text()
     assert page.locator('.memorial-word b').count()==0,'escaped'
+    # after a save the whole page is redrawn and its height is an estimate for a moment; the button moves when the real height comes in, so tap once it has been still for 0.3 s
+    page.evaluate("async()=>{const k=()=>{const b=document.querySelector('[data-action=memorialWordsAll]');b.scrollIntoView({block:'nearest'});return b.getBoundingClientRect().top+' '+document.getElementById('screen').scrollHeight};for(let last='',same=0,i=0;same<6&&i<100;i++){const n=k();same=n===last?same+1:0;last=n;await new Promise(r=>setTimeout(r,50))}}")
     page.locator('[data-action=memorialWordsAll]').click();assert page.locator('.memorial-word').count()==4
     print('ok   add words: empty/too long refused, line breaks kept, html escaped, show all')
     # two-tap delete
