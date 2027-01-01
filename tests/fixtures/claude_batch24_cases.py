@@ -172,8 +172,20 @@ with tempfile.TemporaryDirectory() as td:
             page.locator('.modal [data-action=prepareCareDocument]').click();page.wait_for_selector('.modal [data-care-document] a[download]');u2=page.locator('.modal [data-care-document] a[download]').get_attribute('href')
             doc2=ev(grab,u2);assert u2!=u1 and '照護檔案' not in doc2 and '雞肉過敏' not in doc2 and '想問獸醫的問題' in doc2,doc2[-300:]
             ev("close()");assert ev(grab,u2)=='REVOKED'   # closing the sheet revokes the file too
-            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text');ev(f"meta.currentPet='{B}';0");page.locator('.modal [data-action=prepareCareDocument]').click()
+            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text')
+            # switch and tap in one step: the app also closes this sheet by itself on the next screen change, so a separate tap could find it gone
+            ev(f"meta.currentPet='{B}';document.querySelector('.modal [data-action=prepareCareDocument]').click()")
             wait_toast('已切換');assert page.locator('.modal [data-care-document] a').count()==0;ev(f"meta.currentPet='{A}';close();0")
+            # and that self-closing: after a switch, any screen change removes the other pet's sheet without a tap
+            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text')
+            ev(f"meta.currentPet='{B}';document.getElementById('screen').append(document.createElement('i'));0");page.wait_for_function("!document.querySelector('.modal')");ev(f"meta.currentPet='{A}';render();0")
+            # the way a person does it: prepared file, then the pet switched from the pets sheet with real taps
+            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text');nameA,nameB=ev(f"[meta.state.pets.find(p=>p.id==='{A}').name,meta.state.pets.find(p=>p.id==='{B}').name]");assert nameA in page.locator('#care-handoff-text').input_value()
+            page.locator('.modal [data-action=prepareCareDocument]').click();page.wait_for_selector('.modal [data-care-document] a[download]');u3=page.locator('.modal [data-care-document] a[download]').get_attribute('href');assert nameA in ev(grab,u3)
+            ev("handleAction('pets')");page.locator(f'.modal [data-action=choosePet][data-id="{B}"]').click();page.wait_for_function(f"currentPet().id==='{B}'&&!document.querySelector('#care-handoff-text')");assert ev(grab,u3)=='REVOKED'
+            ev("handleAction('vetSummary')");page.wait_for_selector('.modal #care-handoff-text');page.locator('.modal [data-action=prepareCareDocument]').click();page.wait_for_selector('.modal [data-care-document] a[download]')
+            docB=ev(grab,page.locator('.modal [data-care-document] a[download]').get_attribute('href'));assert nameB in docB and nameA not in docB,docB[-300:]
+            ev(f"close();meta.currentPet='{A}';render();0")
             # ---- home: milestones and the tile panels
             ms=lambda:page.locator('#screen [data-milestone]')
             ev("meta.tab='home';render()");page.wait_for_selector('#screen [data-cl-tools=home]');assert ms().count()==0

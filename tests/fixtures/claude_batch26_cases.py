@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory() as td:
             rdy=modal().locator('[data-random-day]').inner_text();assert rdy=='那天還記了：健康紀錄 1 筆・其他日記 1 篇',rdy
             c=copied('diaryCopy');assert c.startswith(D(5)) and '假資料日記5' in c,c;ev("close()")
             # H1 H2 health summary: previous year's counts (other pet excluded); copy the summary
-            ev("handleAction('healthYear')");page.wait_for_selector('.modal [data-hy-vs]');hv=modal().locator('[data-hy-vs]').inner_text();assert hv==f'{Y-1} 年：就醫 2 次・疫苗 1 次',hv
+            ev("handleAction('healthYear')");page.wait_for_selector('.modal [data-hy-vs]');hv=modal().locator('[data-hy-vs]').inner_text();assert hv==f'{Y-1} 年：就醫 2 次・疫苗 1 次'+('・檢查 1 次' if D(5)<f'{Y}-01-01' else ''),hv   # 1–5 January: the check five days ago belongs to last year
             c=copied('healthYearCopy');assert f'{Y} 年健康小結' in c and '就醫 1 次' in c and '疫苗 1 次' in c and '只是紀錄的次數' in c and hv in c,c
             modal().locator(f'[data-action=healthYear][data-id="{Y-1}"]').click();page.wait_for_selector(f'.modal [data-health-year="{Y-1}"]');assert not modal().locator('[data-hy-vs]').is_visible() and modal().locator('[data-action=healthYearCopy]').count()==1;ev("close()")
             # H3 vet questions: copy the saved list (link only when something is saved)
@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory() as td:
             c=copied('insightYearCopy');assert f'全年支出 −NT${sum(mon.values()):,}' in c and f'• {km} 月 −NT${mon[km]:,}' in c and '別隻' not in c,c;ev("close()")
             # F4 largest expenses: share of the total for the range
             ev("handleAction('insightFundTop','year')");page.wait_for_selector('.modal .p25-top');first=modal().locator('.entry').first.inner_text();pct=round(max(mon.values())/sum(mon.values())*100)
-            top=max(v for d,v in ex if d.startswith(str(Y)));pct=round(top/sum(v for d,v in ex if d.startswith(str(Y)))*100);assert f'佔 {pct}%' in first,first
+            top=max(v for d,v in ex if d.startswith(str(Y)));pct=int(top/sum(v for d,v in ex if d.startswith(str(Y)))*100+.5);assert f'佔 {pct}%' in first,first
             modal().locator('[data-action=insightFundTop][data-id=all]').click();page.wait_for_function("document.querySelector('.modal')?.innerText.includes('手術')");allp=round(5000/(5000+sum(v for d,v in ex))*100);assert f'佔 {allp}%' in modal().locator('.entry').first.inner_text();ev("close()")
             # F1 F2 search: sort by amount, tap a category
             ev("handleAction('fundSearch')");page.wait_for_selector('.modal .fq-sort');assert '假資料飼料' in modal().locator('.entry').first.inner_text()
