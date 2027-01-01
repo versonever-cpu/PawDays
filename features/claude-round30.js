@@ -535,6 +535,8 @@ function pdFab(){const ph=document.querySelector('.phone');if(!ph)return;let b=d
  const on=pdFabShow();if(b.hidden===on){b.hidden=!on;
   /* the sheet's return focus lands while the button is still hidden; hand it back once the sheet is gone (keyboard users) */
   const ae=document.activeElement;if(on&&b._pdRefocus&&(!ae||ae===document.body))b.focus({preventScroll:true});if(on)b._pdRefocus=false}const de=document.documentElement;if(on&&!de.hasAttribute('data-pd-fab'))de.setAttribute('data-pd-fab','');else if(!on&&de.hasAttribute('data-pd-fab'))de.removeAttribute('data-pd-fab');
+ /* text set larger than standard: the button gets a row of its own under the page (styles in pd-fab-clear) */
+ de.toggleAttribute('data-pd-fab-row',parseFloat(de.style.getPropertyValue('--r29-zoom'))>1);
  const tb=document.querySelector('.tabbar');if(tb){const h=tb.offsetHeight+'px';if(de.style.getPropertyValue('--pd-tab-h')!==h)de.style.setProperty('--pd-tab-h',h)}}
 const PD_FAB_ITEMS=[['abnormal','warn','異常快記','Something’s off','嘔吐、精神不好時先記下時間','Vomiting or low energy: note the time first'],['quickWeight','scale','體重','Weight','',''],['addDiary','book','日記／照片','Journal / photo','',''],
  ['fundExpense','receipt','支出','Expense','',''],['play','yarn','開始玩耍計時','Start a play timer','',''],['groomingMenu','scissors','梳理／美容','Grooming','',''],['todayTasks','pill','用藥打卡','Medicine check-in','','']];
@@ -688,16 +690,38 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(()=>{
  document.head.append(s)})();
 /* ---- round 1 batch 3 ---- */
 /* A 「＋記一筆」 steps aside while the page scrolls down and comes back on the way up or at the end, so it never sits on a button for long */
-let pdFabY=0,pdFabEl=null,pdFabTab='',pdFabTabT=0;
-function pdFabTuck(on){const de=document.documentElement;if(on===de.hasAttribute('data-pd-fab-tuck'))return;if(on)de.setAttribute('data-pd-fab-tuck','');else de.removeAttribute('data-pd-fab-tuck')}
-function pdFabScroll(e){const s=e.currentTarget,dy=s.scrollTop-pdFabY;pdFabY=s.scrollTop;
+let pdFabY=0,pdFabRun=0,pdFabEl=null,pdFabTab='',pdFabTabT=0;
+function pdFabTuck(on){const de=document.documentElement;if(de.hasAttribute('data-pd-fab-row'))on=false;if(on===de.hasAttribute('data-pd-fab-tuck'))return;if(on)de.setAttribute('data-pd-fab-tuck','');else de.removeAttribute('data-pd-fab-tuck')}
+function pdFabScroll(e){const s=e.currentTarget,dy=s.scrollTop-pdFabY;pdFabY=s.scrollTop;pdFabRun=dy*pdFabRun>0?pdFabRun+dy:dy;/* how far it has gone this way: a slow finger moves only a few px at a time */
+ pdFabRestSoon();
  const end=s.scrollTop+s.clientHeight>=s.scrollHeight-4,fab=document.getElementById('pd-fab');
- if(fab&&document.activeElement===fab||end||s.scrollTop<8||dy<-6)return pdFabTuck(false);
+ if(fab&&document.activeElement===fab||end||s.scrollTop<8||pdFabRun<-6)return pdFabTuck(false);
  if(Date.now()-pdFabTabT<600||dy>s.clientHeight*.8)return;/* a new tab restoring its place, or a jump: not the hand scrolling */
- if(dy>6)pdFabTuck(true)}
+ if(pdFabRun>6)pdFabTuck(true)}
 function pdFabBind(){const s=document.getElementById('screen');if(s&&s!==pdFabEl){pdFabEl?.removeEventListener('scroll',pdFabScroll);s.addEventListener('scroll',pdFabScroll,{passive:true});pdFabEl=s;pdFabY=s.scrollTop}
  if(pdFabTab!==meta.tab){pdFabTab=meta.tab;pdFabTabT=Date.now();pdFabTuck(false);if(s)pdFabY=s.scrollTop}}
 document.addEventListener('focusin',e=>{if(e.target?.id==='pd-fab')pdFabTuck(false)});
+/* once the page has stopped part-way, 「＋記一筆」 also steps aside if it would sit on words or a control there; going on up, or the top or end of the page, brings it back */
+let pdFabRestT=0,pdFabHeld=false;
+function pdFabRestSoon(){clearTimeout(pdFabRestT);pdFabRestT=setTimeout(pdFabRest,400)}
+function pdFabRest(){const s=document.getElementById('screen'),f=document.getElementById('pd-fab'),de=document.documentElement;
+ if(pdFabHeld||!s||!f||f.hidden||de.hasAttribute('data-pd-fab-tuck')||de.hasAttribute('data-pd-fab-row')||document.activeElement===f||f.matches(':active'))return;
+ if(s.scrollTop<8||s.scrollTop+s.clientHeight>=s.scrollHeight-4||!pdFabCovers(s,f))return;
+ pdFabRun=0;/* a tremble of a pixel or two must not bring it straight back */pdFabTuck(true)}
+function pdFabCovers(s,f){const r=f.getBoundingClientRect(),bottom=s.getBoundingClientRect().bottom,over=(q,m)=>Math.min(q.right,r.right)-Math.max(q.left,r.left)>m&&Math.min(q.bottom,r.bottom,bottom)-Math.max(q.top,r.top)>m;
+ const off=e=>{if(e.matches('.pd-snack,[hidden]'))return true;const q=e.getBoundingClientRect();if(q.width&&q.height&&!over(q,0))return true;const c=getComputedStyle(e);return c.display==='none'||c.visibility==='hidden'||c.opacity==='0'||c.clipPath==='inset(50%)'||e.checkVisibility?.()===false&&c.display!=='contents'};
+ const w=document.createTreeWalker(s,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,n=>n.nodeType===1&&off(n)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT);
+ for(let n;n=w.nextNode();){if(n.nodeType===1){const q=n.getBoundingClientRect();/* the button is round: a control that only meets the corner of its box is not covered */
+   if(n.matches('button,a[href],summary,input,select,textarea')&&over(q,1)&&document.elementFromPoint((Math.max(q.left,r.left)+Math.min(q.right,r.right))/2,(Math.max(q.top,r.top)+Math.min(q.bottom,r.bottom,bottom))/2)?.closest('#pd-fab'))return true;continue}
+  if(!n.nodeValue.trim())continue;const g=document.createRange();g.selectNodeContents(n);if([...g.getClientRects()].some(q=>over(q,0)))return true}
+ return false}
+/* a finger still on the glass has not stopped yet */
+document.addEventListener('touchstart',()=>{pdFabHeld=true},{capture:true,passive:true});
+for(const k of ['touchend','touchcancel'])document.addEventListener(k,e=>{pdFabHeld=e.touches.length>0;if(!pdFabHeld)pdFabRestSoon()},{capture:true,passive:true});
+/* keyboard: while it is out of the way Tab must still find it; focus then brings it into view (focusin above) */
+document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.setAttribute('data-pd-fab-keys','')},true);
+document.addEventListener('pointerdown',()=>document.documentElement.removeAttribute('data-pd-fab-keys'),true);
+document.addEventListener('focusout',e=>{if(e.target?.id==='pd-fab')pdFabRestSoon()});
 /* C 看診準備包: a 30-day range next to 3／7／14 days, and 「存成圖片」 (a PNG drawn on this phone; nothing is uploaded) */
 const PD_VET_NOTE='本摘要僅整理飼主紀錄，不提供醫療判斷';
 function pdVetUi(){const m=document.querySelector('.modal');const ta=m?.querySelector('#care-handoff-text');if(!ta||!m.querySelector('[data-action=vetSummaryFilter]'))return;
@@ -731,11 +755,31 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-act=v
  s.textContent=
   ':root:root .pd-fab{transition:transform .2s ease,opacity .2s ease,visibility 0s linear 0s}'+
   ':root:root[data-pd-fab-tuck] .pd-fab{transform:translateY(calc(100% + 32px));opacity:0;pointer-events:none;visibility:hidden;transition:transform .2s ease,opacity .2s ease,visibility 0s linear .2s}'+
+  ':root:root[data-pd-fab-tuck][data-pd-fab-keys] .pd-fab{visibility:visible;transition:transform .2s ease,opacity .2s ease,visibility 0s}'+
   /* owner 11/24 20:02: the old round ↑ sat on 「＋記一筆」 and the medication card; re-tapping the current tab already goes to the top */
   ':root:root:root #r29-top,:root:root:root .r29-top,:root:root:root .b19-top,:root:root:root [data-b19-top]{display:none!important}'+
   '@media (prefers-reduced-motion:reduce){:root:root .pd-fab,:root:root[data-pd-fab-tuck] .pd-fab{transition:none}}'+
   '.modal .pd-vet-png{margin-top:var(--pd-gap,8px)!important}.modal .pd-vet-png .pd-ic{margin-right:6px}'+
   '.modal .pd-vet-note{margin:var(--pd-gap,8px) 0 0}';
+ document.head.append(s)})();
+/* what 「＋記一筆」 rests on. Standard text size: tool tiles, 待吃藥／完成, full-width buttons, the savings percentage and empty-page words keep out
+   of its column, so the right end of a button is the button's. Larger text: the words no longer fit beside it, so the page ends above it instead. */
+(function(){if(document.getElementById('pd-fab-clear'))return;const s=document.createElement('style');s.id='pd-fab-clear';
+ const N='html[data-pd-fab]:not([data-pd-fab-row]) #screen ',E=N.replace('html','html[lang^=en]'),R=':root[data-pd-fab][data-pd-fab-row]';
+ s.textContent=
+  N+':is(.cl-panel .cl-tools,.pd-group .pd-grid){margin-right:68px;border-right:1px solid var(--cl-div,var(--line))}'+
+  N+':is(.med-actions,[data-fund-savings]>.stat){padding-right:44px}'+
+  N.trim()+':not([data-focus-tab=gallery])>.empty{padding-left:60px;padding-right:60px}'+
+  '@media(min-width:360px){'+N+'.task-entry>.dose-check{margin-right:44px}}'+
+  N+':is([data-action=addActivity].wide,.pd-more>.pd-more-sum){width:calc(100% - 68px)}'+
+  N+':is([data-action=fundGoal],.ft-manage).wide{width:calc(100% - 48px)}'+
+  N+'.two-buttons:has(>[data-action=walkSave]){margin-right:40px}'+
+  N.trim()+'>.pd-note{padding-right:62px}'+
+  /* English words are wider: on a 320px phone two items wrap to beside the button, on wider phones the pet card's last date column does */
+  '@media(max-width:359px){'+E+'.pd-hero-actions{padding-right:45px}'+E+'[data-fund-savings]>.caption{padding-right:44px}'+E+'.walk-circle>.eyeline{padding-left:42px;padding-right:42px}}'+
+  '@media(min-width:380px){'+E+'.pet-date-grid{grid-template-columns:repeat(4,auto);justify-content:start;column-gap:6px;padding-right:58px}}'+
+  R+' #screen.body-area.body-area{margin-bottom:72px;padding-bottom:24px}'+
+  ':root'+R+' .pd-fab{bottom:calc(var(--pd-tab-h,75px) + 8px)}';
  document.head.append(s)})();
 /* owner 11/24 20:10 D (accepted plan 0a56942): bottom nav is 首頁／健康／回憶·活動／基金／設定. 回憶 and 活動 share one tab with a
    「回憶｜活動」 switch that remembers the last side; 我的帳號 becomes the 設定 tab. The app's own tab values (diary, gallery, calendar,
@@ -1925,17 +1969,19 @@ function pdUxMerge(s){
  document.head.append(s)})();
 /* ===== 同一頁重畫時不跳位置；健康頁紀錄列的按鈕避開「＋記一筆」 (2026-12-23) =====
    render() empties the page and small add-ons put the rest back right after it. In between the page is shorter, so the browser
-   pulled anyone near the end back up (about 130–260px), e.g. at the once-a-minute reminder refresh. An invisible spacer after the
-   content keeps the old position reachable until the page is whole again, then goes away; nothing sets the scroll position. */
+   pulled anyone near the end back up (about 130–260px), e.g. at the once-a-minute reminder refresh. An invisible spacer over the
+   page keeps the old position reachable until the page is whole again, then goes away; nothing sets the scroll position. */
 let pdKeepT=0,pdKeepLast='';
 function pdKeepKey(){return JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id||null,meta.tab])}
 function pdKeepEnd(s){clearTimeout(pdKeepT);pdKeepT=0;delete s.dataset.pdKeep;s.style.removeProperty('--pd-keep')}
 {const base=render;render=function(...a){let s=null;
  try{s=document.getElementById('screen');if(s){pdKeepEnd(s);
-  if(s.scrollTop>0&&pdKeepLast===pdKeepKey()){s.style.setProperty('--pd-keep',(s.scrollTop+s.clientHeight)+'px');s.dataset.pdKeep='';pdKeepT=setTimeout(pdKeepEnd,60,s)}}}catch(e){/* position only */}
+  if(s.scrollTop>0&&pdKeepLast===pdKeepKey()){s.style.setProperty('--pd-keep',s.scrollTop+'px');s.dataset.pdKeep='';pdKeepT=setTimeout(pdKeepEnd,60,s)}}}catch(e){/* position only */}
  try{return base.apply(this,a)}finally{try{pdKeepLast=pdKeepKey()}catch(e){/* position only */}}}}
 (()=>{const s=document.createElement('style');s.dataset.pdRowClear='';s.textContent=
- '#screen[data-pd-keep]{overflow-anchor:none}#screen[data-pd-keep]::after{content:"";display:block;height:var(--pd-keep,0px)}'+
+ /* laid over the page from its top, not added below it: the page then reaches the old position and never further, so nothing brought into view now jumps when the spacer goes.
+    100% is the height of the visible part at that moment (the bars around it change size while a redraw is being translated). */
+ '#screen[data-pd-keep]{overflow-anchor:none;position:relative}#screen[data-pd-keep]::after{content:"";display:block;position:absolute;top:0;left:0;width:1px;height:calc(var(--pd-keep,0px) + 100%);pointer-events:none}'+
  /* 「＋記一筆」 covers the last 56px + 16px of the screen; a row's inner edge is 33px in, so 44px more clears it. The pencil moves under the text when the text would get too narrow. */
  'html[data-pd-fab] #screen .entry:has(>.entry-end>[data-action=editHealth]){flex-wrap:wrap;row-gap:6px}'+
  'html[data-pd-fab] #screen .entry:has(>.entry-end>[data-action=editHealth])>.entry-text{flex:1 1 0;min-width:min(60%,9em)}'+

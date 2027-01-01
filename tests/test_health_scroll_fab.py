@@ -54,6 +54,10 @@ with tempfile.TemporaryDirectory() as td:
                         ok(abs(a['top']-z['top'])<=1 and page.evaluate('__min')>=a['top']-1,f'{L} {where}: the page stays where it was {a} {z}')
                         ok(z['pad']=='' and z['h']==a['h'],f'{L} {where}: no spare room is left behind {a} {z}')
                         if where=='end':ok(z['left']<=1 and not page.evaluate(HIT),f'{L}: still at the end with nothing under 「＋記一筆」 {z} {page.evaluate(HIT)}')
+            # right after a redraw the page must not reach past its real end: whatever is brought into view then would jump once the spare room goes away, and a tap on it would miss
+            page.evaluate("()=>{const s=document.getElementById('screen');s.scrollTop=Math.round(s.scrollHeight/2)}");settle();a=page.evaluate(POS)
+            page.evaluate("()=>{render();const s=document.getElementById('screen');window.__early=null;setTimeout(()=>{s.scrollTop=s.scrollHeight;__early=[s.hasAttribute('data-pd-keep'),s.scrollTop]},40)}");page.clock.run_for(45);early=page.evaluate('__early');settle();z=page.evaluate(POS)
+            ok(early[0] and abs(early[1]-z['top'])<=1 and z['left']<=1,f'{engine} {w}: no blank to scroll into right after a redraw {early} {z}')
             # a page that really gets shorter ends at its new end, with no blank left
             page.evaluate("()=>{const s=document.getElementById('screen');s.scrollTop=s.scrollHeight;meta.state.health_observations=meta.state.health_observations.slice(0,1);render()}");settle();z=page.evaluate(POS)
             ok(z['pad']=='' and z['left']<=1,f'{engine} {w}: after records go away the page ends at its new end {z}')
