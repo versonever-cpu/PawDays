@@ -135,6 +135,7 @@ def scenario(browser, base, width, lang):
         # ---- 案 25b：主照顧者按兩下撤銷 → 保姆回到前景立刻清除
         def join(days=2):
             c = invite(days); sit.evaluate("c=>{sessionStorage.setItem('pawdays-sit',c);sitterJoinSheet()}", c); sit.locator('form[data-form=sitterJoin] [name=display_name]').fill('假保姆'); sit.locator('form[data-form=sitterJoin] button[type=submit]').click()
+            sit.wait_for_function('renderedLocalDay===localDate()') # 時鐘調到另一天後，App 關閉視窗時會重畫一次首頁；等它畫完再點
             sit.wait_for_selector('[data-sitter-home] [data-action=sitterCard]'); sit.locator('[data-action=sitterCard]').click(); sit.wait_for_selector('[data-sitter-card]')
         own.clock.set_system_time('2026-12-29T04:00:10Z'); join(); own.evaluate("handleAction('sitterOwner',%s)" % json.dumps(P)); b = own.locator('[data-action=sitterRevoke]'); b.first.wait_for(); assert b.count() == 1, '只有有效的授權能撤銷'
         b.click(); assert T('再按一次', 'Tap again') in b.inner_text(); assert db.sql("select 1 from public.pet_sitter_grants where revoked_at is not null") == []
