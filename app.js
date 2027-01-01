@@ -1327,7 +1327,7 @@ function observationRows(kind='',pet=currentPet(),date=''){
 const OBS_GROUPS={diet:{label:'飼糧｜補給',emoji:'🥣',kinds:['appetite','water']},elimination:{label:'黃金｜泉水',emoji:'💩💧',kinds:['stool','urine']},vomit:{label:'嘔吐｜異常',emoji:'⚠️',kinds:['vomit','energy']}};
 const OBS_ATTRIBUTES={vomit:[['vomit_appearance','嘔吐外觀',['吐毛球／毛髮','吐黃水','白色泡沫','未消化飼料','可見異物','其他','不確定']]],stool:[['stool_color','糞便外觀',['棕色','偏黑','偏紅／可見血色','其他','不確定']],['place','排泄地點',['貓砂盆','尿墊','戶外','其他','不確定']]],urine:[['urine_appearance','尿液外觀',['淡黃色','深黃色','偏紅／可見血色','其他','不確定']],['place','排泄地點',['貓砂盆','尿墊','戶外','其他','不確定']]]};
 // Controlled human-readable note headers preserve compatibility with existing cloud and ZIP records.
-function observationAttributes(r){const attrs={},lines=String(r.note||'').split('\n');while(lines.length){const line=lines[0],spec=(OBS_ATTRIBUTES[r.kind]||[]).find(([,label,values])=>values.some(v=>line===label+'：'+v));if(!spec)break;attrs[spec[0]]=line.slice(spec[1].length+1);lines.shift()}return {attrs,note:lines.join('\n')}}
+function observationAttributes(r){const attrs={},lines=String(r.note||'').split('\n');if(waterDrank(r))lines.shift();while(lines.length){const line=lines[0],spec=(OBS_ATTRIBUTES[r.kind]||[]).find(([,label,values])=>values.some(v=>line===label+'：'+v));if(!spec)break;attrs[spec[0]]=line.slice(spec[1].length+1);lines.shift()}return {attrs,note:lines.join('\n')}}
 function observationAttributeFields(kind,r={}){const {attrs}=observationAttributes({...r,kind});return (OBS_ATTRIBUTES[kind]||[]).map(([key,label,values])=>'<label class="field" for="obs-'+key+'">'+label+'（可略過）</label><select class="input" id="obs-'+key+'" name="'+key+'" data-observation-attribute>'+editOptions([['','未分類'],...values.map(v=>[v,v])],attrs[key]||'')+'</select>').join('')}
 function groupedObservationMenu(group){const spec=OBS_GROUPS[group];if(!spec)throw Error('觀察分類無效');const hidden=trackerPrefs().hidden;if(OBS_BATCH_ROWS[group])return observationBatchForm(group);return modal(spec.label,'<p class="smallprint">選擇這次要記錄的項目，下一步再填狀態、份量或次數。</p><div class="observation-menu '+group+'">'+(group==='diet'?(!hidden.includes('water')?'<button class="button outline wide" data-action="observation" data-id="water">💧 喝水</button>':'')+(!hidden.includes('appetite')?['乾糧','罐頭','零食'].map(food=>'<button class="button outline wide" data-action="foodObservation" data-id="'+food+'">🥣 '+food+'</button>').join('')+'<button class="button outline wide" data-action="observation" data-id="appetite">🍽️ 食慾／自訂食物</button>':''):spec.kinds.filter(k=>!hidden.includes(k)).map(k=>'<button class="button outline wide" data-action="observation" data-id="'+k+'">'+OBSERVATIONS[k].emoji+' '+(k==='stool'?'黃金（便便）':'泉水（尿尿）')+'</button>').join(''))+'</div>')}
 /* One-sheet batch recording: pick several items (e.g. water + dry food + wet food), save once. */
@@ -1342,12 +1342,12 @@ function observationBatchForm(group){
  const pet=currentPet(),spec=OBS_GROUPS[group],rows=observationBatchRows(group);if(!pet||!spec)throw Error('找不到目前毛孩');
  if(!rows.length)throw Error('這組卡片的項目都已隱藏，可在「管理卡片」重新顯示');
  const now=new Date(),time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
- const rowHtml=r=>{const s=OBSERVATIONS[r.kind],choices=s.choices.filter(([v])=>!['unobserved','unknown'].includes(v));
+ const rowHtml=r=>{const s=OBSERVATIONS[r.kind],choices=observationChoices(r.kind).filter(([v])=>!['unobserved','unknown'].includes(v));
   return '<fieldset class="batch-row" data-batch-row="'+r.key+'"><legend>'+esc(r.label)+'</legend>'+
   (r.custom?'<input class="input batch-food" name="food_'+r.key+'" maxlength="80" placeholder="食物名稱（可略過），例如 鮮食" aria-label="其他食物名稱（可略過）">':'')+
   '<div class="batch-chips">'+choices.map(([v,l])=>'<label><input type="radio" name="st_'+r.key+'" value="'+v+'" data-batch-chip><span>'+esc(l.replace('和平常差不多','正常').replace('比平常',''))+'</span></label>').join('')+'</div>'+
   '<details class="batch-more"><summary>'+[s.unit?'份量':'',s.count?'次數':'',(OBS_ATTRIBUTES[r.kind]||[]).length?'外觀':'','備註'].filter(Boolean).join('、')+'（可略過）</summary>'+
-  (s.unit?field((r.kind==='water'?'喝水量':'吃下的份量')+' '+s.unit,'amt_'+r.key,'number','inputmode="decimal" min="0.01" max="999999.99" step="0.01"'):'')+
+  (s.unit?field((r.kind==='water'?'喝水量':'吃下的份量')+' '+s.unit,'amt_'+r.key,'number','inputmode="decimal" min="'+(r.kind==='water'?'0':'0.01')+'" max="999999.99" step="0.01"'):'')+
   (s.count?field('次數','cnt_'+r.key,'number','inputmode="numeric" min="1" max="100" step="1"'):'')+
   (OBS_ATTRIBUTES[r.kind]||[]).map(([key,label,values])=>'<label class="field">'+label+'</label><select class="input" name="'+key+'_'+r.key+'">'+editOptions([['','未分類'],...values.map(v=>[v,v])],'')+'</select>').join('')+
   (r.kind==='appetite'?field('品牌（可略過）','brand_'+r.key,'text','maxlength="80"'):'')+
@@ -1390,9 +1390,9 @@ function parseObservationBatch(form){
   const brand=r.kind==='appetite'?String(v['brand_'+r.key]||'').trim():'';
   if(brand&&(brand.length>80||/[\r\n\u0000-\u001f]/u.test(brand)))throw Error('品牌名稱不正確');
   const note=[...(brand?['品牌：'+brand]:[]),...headers,String(v['note_'+r.key]||'').trim()].filter(Boolean).join('\n');
-  const zero=['none','refused'].includes(status);
-  out.push({key:r.key,label:r.label.replace(/^\S+\s/,''),values:validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:date,utc_offset_minutes:-d.getTimezoneOffset(),
-   amount:amount&&!zero?Number(amount):null,unit:amount&&!zero?s.unit:null,event_count:s.count&&status==='none'?0:count?Number(count):null,food_type:r.kind==='appetite'?food:'',note,revision:1})});
+  const zero=['none','refused'].includes(status);waterZeroCheck(r.kind,status,amount);
+  out.push({key:r.key,label:r.label.replace(/^\S+\s/,''),values:validateObservation({kind:r.kind,...observationFromChoice(r.kind,status,note),occurred_at:d.toISOString(),occurred_on:date,utc_offset_minutes:-d.getTimezoneOffset(),
+   amount:amount&&!zero?Number(amount):null,unit:amount&&!zero?s.unit:null,event_count:s.count&&status==='none'?0:count?Number(count):null,food_type:r.kind==='appetite'?food:'',revision:1})});
  }
  if(!out.length)throw Error('請至少點選一個項目的狀態');
  return out;
@@ -1423,8 +1423,8 @@ function observationBatchRepeat(){
  for(const r of observationBatchRows(b.group)){
   if(b.saved[r.key]||r.custom)continue;
   const last=observationRows(r.kind).find(x=>observationKnown(x)&&(r.kind!=='appetite'||x.food_type===r.food));if(!last)continue;
-  const input=form.querySelector('input[name="st_'+r.key+'"][value="'+last.status+'"]');if(!input)continue;
-  input.checked=true;b.chips['st_'+r.key]=last.status;filled.push(r.label.replace(/^\S+\s/,'')+'（'+observationStatus(last)+'）');
+  const input=form.querySelector('input[name="st_'+r.key+'"][value="'+observationChoice(last)+'"]');if(!input)continue;
+  input.checked=true;b.chips['st_'+r.key]=observationChoice(last);filled.push(r.label.replace(/^\S+\s/,'')+'（'+observationStatus(last)+'）');
  }
  syncObservationBatch(form);
  observationFeedback(form,filled.length?'已帶入上次：'+filled.join('、')+'。時間仍是這次，請核對後儲存。':'這些項目還沒有上次紀錄可帶入。');
@@ -1689,7 +1689,17 @@ function calendarEventsForRoutine(r,pet){
  return routineDates(r,12,from).filter(d=>d<=horizon).map(d=>{const e=calendarEventForRoutine({...r,next_due_on:d},pet);delete e.repeat;e.description='固定日期照護安排；月底與閏日依 App 排程。只包含這次預覽列出的日期，變更或停用請自行移除舊行程。';return e});
 }
 function recordRecommendations(){return modal('新增紀錄','<p class="smallprint">貓狗常用推薦，點選後進入記錄表單；不會自動建立紀錄或醫療排程。</p>'+[['medicalMenu','💊 用藥／醫療'],['quickWeight','⚖️ 體重／身材'],['groomingMenu','✂️ 美容／護理（用日記記錄）'],['addActivity','🌳 活動（'+(currentPet()?.species==='cat'?'玩耍':'散步')+'）'],['moodDiary','💛 心情／睡眠（用日記記錄）'],['observationTemplateManage',uiCopy('★ 常用觀察範本','★ Saved templates')]].map(([action,label])=>'<button type="button" class="button outline wide" data-action="'+action+'">'+label+'</button>').join(''))}
-function observationStatus(r){return OBSERVATIONS[r.kind]?.choices.find(([s])=>s===r.status)?.[1]||'未知狀態'}
+/* 有喝水 needs no amount and no comparison. The database's status list has no such value, so it is stored as 'usual' with this
+   first note line; every label, form and count reads it back as 有喝水. 沒有喝 keeps no amount and counts as 0 mL (observationAmount).
+   The line ends with an invisible separator that is removed from every typed note, so an owner's own words can never be taken for it. */
+const WATER_MARK='\u2063',WATER_DRANK='喝水：有喝水（沒有和平常比較）'+WATER_MARK;
+function waterDrank(r){return r?.kind==='water'&&r.status==='usual'&&String(r.note||'').split('\n')[0]===WATER_DRANK}
+function observationChoices(kind){return [...(kind==='water'?[['drank','有喝水']]:[]),...OBSERVATIONS[kind].choices]}
+function observationChoice(r){return waterDrank(r)?'drank':r.status}
+function observationFromChoice(kind,choice,note=''){note=note.replaceAll(WATER_MARK,'');return kind==='water'&&choice==='drank'?{status:'usual',note:[WATER_DRANK,note].filter(Boolean).join('\n')}:{status:choice,note}}
+function observationAmount(r){return r.amount??(r.kind==='water'&&r.status==='none'?0:null)}
+function waterZeroCheck(kind,choice,amount){if(kind==='water'&&choice!=='none'&&amount&&Number(amount)===0)throw Error('0 mL 等於沒有喝，請改選「沒有喝」，或把數字清空')}
+function observationStatus(r){return waterDrank(r)?'有喝水':OBSERVATIONS[r.kind]?.choices.find(([s])=>s===r.status)?.[1]||'未知狀態'}
 function observationTime(r){return new Date(Date.parse(r.occurred_at)+Number(r.utc_offset_minutes)*60000).toISOString().slice(11,16)}
 function observationZone(offset){return 'UTC'+(offset>=0?'+':'−')+String(Math.floor(Math.abs(offset)/60)).padStart(2,'0')+':'+String(Math.abs(offset)%60).padStart(2,'0')}
 function foodBrandParts(r){
@@ -1727,10 +1737,10 @@ function observationForm(kind,id='',preset=''){
  const html='<p class="smallprint observation-intro '+kind+'">'+esc(pet.name)+' · '+esc(spec.label)+'。沒有記錄不代表正常。</p><form class="observation-form observation-'+kind+'" data-form="observation">'+
  field('事件日期','occurred_on','date','required value="'+esc(date)+'"')+field('事件時間','event_time','time','required value="'+esc(time)+'"')+
  (original&&original.utc_offset_minutes!==-new Date(Date.parse(original.occurred_at)).getTimezoneOffset()?'<p class="smallprint" data-observation-zone>保留原事件時區 '+observationZone(original.utc_offset_minutes)+'</p>':'')+
- '<fieldset class="observation-choices"><legend>'+esc(spec.label)+'狀態（請選一項）</legend>'+spec.choices.map(([value,label])=>'<label><input type="radio" name="status" value="'+value+'" required'+(original?.status===value?' checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</fieldset>'+
+ '<fieldset class="observation-choices"><legend>'+esc(spec.label)+'狀態（請選一項）</legend>'+observationChoices(kind).map(([value,label])=>'<label><input type="radio" name="status" value="'+value+'" required'+(original&&observationChoice(original)===value?' checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</fieldset>'+
  (kind==='appetite'?field('食物分類／種類（可略過）','food_type','text','maxlength="80" value="'+esc(original?.food_type||preset||'')+'" placeholder="例如 乾糧、罐頭、鮮食"')+
  field('品牌（可略過）','food_brand','text','maxlength="80" value="'+esc(original?foodBrandParts(original).brand:'')+'" placeholder="例如 皇家、希爾思"'):'')+
- (spec.unit?field((kind==='appetite'?'實際吃下的份量':'觀察到的喝水量')+' '+spec.unit+'（可略過）','amount','number','inputmode="decimal" min="0.01" max="999999.99" step="0.01" value="'+esc(original?.amount??'')+'"'):'')+
+ (spec.unit?field((kind==='appetite'?'實際吃下的份量':'觀察到的喝水量')+' '+spec.unit+'（可略過）','amount','number','inputmode="decimal" min="'+(kind==='water'?'0':'0.01')+'" max="999999.99" step="0.01" value="'+esc(original?.amount??'')+'"'):'')+
  (spec.count?field('這次觀察到的次數（可略過）','event_count','number','inputmode="numeric" min="1" max="100" step="1" value="'+esc(original?.event_count??'')+'"'):'')+
  observationAttributeFields(kind,original||{})+(kind==='vomit'?'<p class="smallprint">外觀分類只是描述，不代表診斷。</p>':'')+'<label class="field" for="observation-note">備註（可略過）</label><textarea class="input" id="observation-note" name="note" maxlength="2000">'+esc(observationAttributes(original?{...original,note:foodBrandParts(original).note}:{kind}).note)+'</textarea>'+
  observationPhotoFields(original)+(!original&&last?'<button type="button" class="button secondary wide" data-action="observationRepeat">帶入上次內容（保留本次時間）</button>':'')+
@@ -1824,9 +1834,10 @@ function parseObservationForm(form,c){
  const headers=(OBS_ATTRIBUTES[c.kind]||[]).map(([key,label,values])=>{const value=v[key]||'';if(value&&!values.includes(value))throw Error('分類選項不正確');return value?label+'：'+value:''}).filter(Boolean);note=[...(brand?['品牌：'+brand]:[]),...headers,note].filter(Boolean).join('\n');
  const amount=String(v.amount||'').trim(),count=String(v.event_count||'').trim();
  if(amount&&!/^\d+(?:\.\d{1,2})?$/.test(amount)||count&&!/^\d+$/.test(count))throw Error('數量最多兩位小數，次數需為整數');
- return validateObservation({kind:c.kind,status:v.status,occurred_at:new Date(stamp).toISOString(),occurred_on:date,utc_offset_minutes:offset,
+ waterZeroCheck(c.kind,v.status,amount);
+ return validateObservation({kind:c.kind,...observationFromChoice(c.kind,v.status,note),occurred_at:new Date(stamp).toISOString(),occurred_on:date,utc_offset_minutes:offset,
   amount:amount?Number(amount):null,unit:amount?OBSERVATIONS[c.kind].unit:null,event_count:OBSERVATIONS[c.kind].count&&v.status==='none'?0:count?Number(count):null,
-  food_type:String(v.food_type||'').trim(),note,revision:c.original?.revision||1});
+  food_type:String(v.food_type||'').trim(),revision:c.original?.revision||1});
 }
 async function writeObservation(c,values,operation='insert'){
  if(!observationContextAlive(c)||!observationsReady())throw Error('帳號或毛孩已切換，請重新開啟記錄');
@@ -2177,7 +2188,7 @@ function healthAssessmentData(from,to){
   const rows=observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to),known=rows.filter(observationKnown),days=new Set(rows.map(r=>r.occurred_on));
   const changed=known.filter(r=>changes[kind].includes(r.status)),missing=[];
   for(let i=0;i<total;i++){const day=addDays(from,i);if(!days.has(day))missing.push(day)}
-  const counts=spec.choices.map(([value,label])=>{const n=rows.filter(r=>r.status===value).length;return n?label+' '+n+' 筆':''}).filter(Boolean).join('、');
+  const counts=observationChoices(kind).map(([value,label])=>{const n=rows.filter(r=>observationChoice(r)===value).length;return n?label+' '+n+' 筆':''}).filter(Boolean).join('、');
   return {kind,spec,rows,known,changed,missing,days:days.size,total,counts};
  });
 }
@@ -2185,8 +2196,8 @@ function trendMetrics(kind){const spec=OBSERVATIONS[kind];return [['records','�
 function observationTrendData(kind,from,to,metric='records'){
  if(!Object.hasOwn(OBSERVATIONS,kind)||!validRecordDate(from)||!validRecordDate(to)||from>to||dayNumber(to)-dayNumber(from)>30||!trendMetrics(kind).some(([k])=>k===metric))throw Error('請選擇有效項目、統計方式與最多 31 天的日期範圍');
  const source=healthAssessmentData(from,to).find(d=>d.kind===kind),days=[];
- for(let i=0;i<source.total;i++){const date=addDays(from,i),rows=source.rows.filter(r=>r.occurred_on===date),known=rows.filter(observationKnown),measured=known.filter(r=>metric==='amount'?r.amount!=null:metric==='events'?r.event_count!=null:true);let value=null;
-  if(known.length){if(metric==='records')value=known.length;else if(metric==='changed')value=source.changed.filter(r=>r.occurred_on===date).length;else if(measured.length)value=measured.reduce((n,r)=>n+Number(metric==='amount'?r.amount:r.event_count),0)}
+ for(let i=0;i<source.total;i++){const date=addDays(from,i),rows=source.rows.filter(r=>r.occurred_on===date),known=rows.filter(observationKnown),measured=known.filter(r=>metric==='amount'?observationAmount(r)!=null:metric==='events'?r.event_count!=null:true);let value=null;
+  if(known.length){if(metric==='records')value=known.length;else if(metric==='changed')value=source.changed.filter(r=>r.occurred_on===date).length;else if(measured.length)value=measured.reduce((n,r)=>n+Number(metric==='amount'?observationAmount(r):r.event_count),0)}
   days.push({date,value,known:known.length,unknown:rows.length-known.length,measured:measured.length,partial:['amount','events'].includes(metric)&&measured.length<known.length});
  }
  return {kind,from,to,metric,days,unit:metric==='amount'?OBSERVATIONS[kind].unit:metric==='events'?'次':'筆',total:days.reduce((n,d)=>n+(d.value??0),0),covered:days.filter(d=>d.value!=null).length};
@@ -6359,13 +6370,13 @@ if(type==='petGroupDiary'||type==='petGroupFund'||type==='petGroupObs'){
  let table,rows;
  if(type==='petGroupObs'){
   const kind=v.kind,spec=Object.hasOwn(OBSERVATIONS,kind)?OBSERVATIONS[kind]:null;if(!spec)throw Error('觀察類型不正確');
-  if(!spec.choices.some(([x])=>x===v.status))throw Error('請選擇'+spec.label+'狀態');
+  if(!observationChoices(kind).some(([x])=>x===v.status))throw Error('請選擇'+spec.label+'狀態');
   if(!TIME_RE.test(v.event_time||''))throw Error('請填寫事件時間');
   const at=groupObsTime(v.occurred_on,v.event_time);if(!at||at.getTime()>Date.now()+5*60000)throw Error('事件時間不能晚於現在');
   const rawCount=clean('event_count');let count=null;
   if(spec.count){if(v.status==='none')count=0;else if(rawCount){if(!/^\d+$/.test(rawCount)||Number(rawCount)<1||Number(rawCount)>100)throw Error('次數請填 1 至 100 的整數');if(['unobserved','unknown'].includes(v.status))throw Error('未觀察或不確定時不要填次數');count=Number(rawCount)}}
   table='health_observations';const stamp=new Date().toISOString();
-  rows=ps.map(x=>validateObservation({pet_id:x.id,kind,status:v.status,occurred_at:at.toISOString(),occurred_on:v.occurred_on,utc_offset_minutes:-at.getTimezoneOffset(),amount:null,unit:null,event_count:count,food_type:'',note:clean('note'),recorded_by:null,revision:1,updated_at:stamp}));
+  rows=ps.map(x=>validateObservation({pet_id:x.id,kind,...observationFromChoice(kind,v.status,clean('note')),occurred_at:at.toISOString(),occurred_on:v.occurred_on,utc_offset_minutes:-at.getTimezoneOffset(),amount:null,unit:null,event_count:count,food_type:'',recorded_by:null,revision:1,updated_at:stamp}));
  }else if(type==='petGroupDiary'){
   if(!['happy','calm','playful','tired','other'].includes(v.mood)||!clean('note')||clean('note').length>5000)throw Error('請填寫心情和內容');
   table='diary_entries';rows=ps.map(x=>({pet_id:x.id,occurred_on:v.occurred_on,mood:v.mood,note:clean('note')}));
@@ -6661,7 +6672,7 @@ if(action==='observationRepeat'){
  const form=document.querySelector('form[data-form=observation]'),c=form?._observationContext;
  if(!observationContextAlive(c))throw Error('毛孩或帳號已切換');
  const last=observationRows(c.kind)[0];if(!last)return;
- form.elements.status.value=last.status;syncObservationInputs(form);
+ form.elements.status.value=observationChoice(last);syncObservationInputs(form);
  for(const k of ['amount','event_count','food_type'])if(form.elements[k]&&!form.elements[k].disabled&&!(k==='food_type'&&form.elements[k].value))form.elements[k].value=last[k]??'';
  const decoded=observationAttributes({...last,note:foodBrandParts(last).note});form.elements.note.value=decoded.note;if(form.elements.food_brand&&!form.elements.food_brand.value)form.elements.food_brand.value=foodBrandParts(last).brand;(OBS_ATTRIBUTES[c.kind]||[]).forEach(([key])=>{if(form.elements[key]&&!form.elements[key].disabled)form.elements[key].value=decoded.attrs[key]||''});
  observationFeedback(form,'已帶入上次內容，事件日期與時間仍為本次；請核對後儲存。');return;
@@ -6994,7 +7005,7 @@ if(['petGroupRecord','petGroupDiary','petGroupFund','petGroupWalk','petGroupObs'
   if(!kind)return modal('共同觀察：'+g.name,who+'<div class="batch-chips">'+Object.entries(OBSERVATIONS).map(([k,o])=>'<button type="button" class="mini-button" data-action="groupObsKind" data-id="'+esc(g.id)+'" data-slot="'+k+'">'+o.emoji+' '+esc(o.label)+'</button>').join('')+'</div><p class="smallprint">每隻各記一筆相同狀態。份量每隻不同，群組不代填克數或毫升；需要時請到各自毛孩頁補上。</p>');
   const spec=OBSERVATIONS[kind],now=new Date();
   return modal('共同觀察：'+spec.label,'<form data-form="petGroupObs">'+hidden+'<input type="hidden" name="kind" value="'+kind+'">'+who+field('事件日期','occurred_on','date','required value="'+localDate()+'"')+field('事件時間','event_time','time','required value="'+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'"')+
-   '<fieldset class="observation-choices"><legend>'+esc(spec.label)+'狀態（請選一項）</legend>'+spec.choices.map(([val,l])=>'<label><input type="radio" name="status" value="'+val+'" required><span>'+esc(l)+'</span></label>').join('')+'</fieldset>'+
+   '<fieldset class="observation-choices"><legend>'+esc(spec.label)+'狀態（請選一項）</legend>'+observationChoices(kind).map(([val,l])=>'<label><input type="radio" name="status" value="'+val+'" required><span>'+esc(l)+'</span></label>').join('')+'</fieldset>'+
    (spec.count?field('次數（可略過；選「沒有」會記為 0 次）','event_count','number','min="1" max="100" step="1" inputmode="numeric"'):'')+
    '<label class="field">備註（可略過）</label><textarea class="input" name="note" maxlength="2000"></textarea><button class="button wide" type="submit">為每隻各記一筆</button></form>')}
  if(action==='petGroupDiary')return modal('共同日記：'+g.name,'<form data-form="petGroupDiary">'+hidden+who+field('日期','occurred_on','date','value="'+localDate()+'" required')+'<label class="field">心情</label><select class="input" name="mood"><option value="happy">🥰 開心</option><option value="calm">🌿 平靜</option><option value="playful">🎾 活潑</option><option value="tired">😴 疲累</option><option value="other">💛 其他</option></select><label class="field">一起做了什麼</label><textarea class="input" maxlength="5000" name="note" required placeholder="例如：一起去公園"></textarea><button class="button wide" type="submit">為每隻各存一篇</button></form>');
@@ -7822,7 +7833,7 @@ function launchItems(){
 function launchPrompt(){
  const p=currentPet(),items=launchItems();if(!items.length||meta.modal)return false;
  const tasks=items.filter(i=>i.kind==='task'),starts=items.filter(i=>i.kind==='start');
- modal(uiCopy('嗨，'+p.name+' 在等你','Hi, '+p.name+' is waiting'),'<div data-launch-prompt>'+(tasks.length?'<h4>'+esc(uiCopy('今天還沒完成','Still to do today'))+'</h4><ul class="launch-tasks">'+tasks.map(i=>i.html).join('')+'</ul><button type="button" class="button wide" data-action="todayTasks">'+esc(uiCopy('打開今日待辦','Open today\'s tasks'))+'</button>':'')+starts.map(i=>i.html).join('')+'<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('稍後再說','Later'))+'</button><p class="smallprint">'+esc(uiCopy('可在首頁「⇅ 首頁排序與開啟提示」關閉。','Turn this off in Home → Home order & open-app prompt.'))+'</p></div>');
+ modal(uiCopy('嗨，'+p.name+' 在等你','Hi, '+p.name+' is waiting'),'<div data-launch-prompt>'+(tasks.length?'<h4>'+esc(uiCopy('今天還沒完成','Still to do today'))+'</h4><ul class="launch-tasks">'+tasks.map(i=>i.html).join('')+'</ul><button type="button" class="button wide" data-action="todayTasks">'+esc(uiCopy('打開今日待辦','Open today\'s tasks'))+'</button>':'')+starts.map(i=>i.html).join('')+'<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('稍後再說','Later'))+'</button><p class="smallprint">'+esc(uiCopy('要關閉：到「帳號與資料安全 › 顯示與偏好 › 首頁顯示與排序」，在「打開 App 時先問我」取消勾選，再點「儲存開啟提示」。','To turn this off, go to Account and data safety › Display and preferences › Home items and order, untick your choices under “When I open the app, ask me about”, then tap “Save prompt”.'))+'</p></div>');
  return true;
 }
 async function launchStart(type){
@@ -8817,8 +8828,8 @@ function b21Box(cls,data){const b=document.createElement('div');b.className='ins
 /* F7 + F12 amounts this pet used before for the same kind (and food type for meals). */
 function b21Amounts(kind,food){const rows=observationRows(kind).filter(r=>r.amount!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food)),seen=[];
  for(const r of rows){const a=Number(r.amount);if(a>0&&!seen.includes(a))seen.push(a);if(seen.length>=3)break}return seen}
-function b21Average(kind,food,days=7){const to=localDate(),from=addDays(to,-(days-1));const rows=observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&r.amount!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food));
- const byDay={};rows.forEach(r=>{byDay[r.occurred_on]=(byDay[r.occurred_on]||0)+Number(r.amount)});const n=Object.keys(byDay).length;return n?{days:n,avg:Number((Object.values(byDay).reduce((s,x)=>s+x,0)/n).toFixed(1))}:null}
+function b21Average(kind,food,days=7){const to=localDate(),from=addDays(to,-(days-1));const rows=observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&observationAmount(r)!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food));
+ const byDay={};rows.forEach(r=>{byDay[r.occurred_on]=(byDay[r.occurred_on]||0)+Number(observationAmount(r))});const n=Object.keys(byDay).length;return n?{days:n,avg:Number((Object.values(byDay).reduce((s,x)=>s+x,0)/n).toFixed(1))}:null}
 function b21Today(kinds,pet=currentPet()){const today=localDate();return kinds.map(k=>{const rows=observationRows(k,pet,today).filter(observationKnown);if(!rows.length)return '';
  const times=rows.slice(0,3).map(r=>{const who=meta.mode==='cloud'?recorderName(r):'';return observationTime(r)+(who?'（'+who+'）':'')});
  return uiCopy(OBSERVATIONS[k].label+' '+rows.length+' 筆：'+times.join('、')+(rows.length>3?'…':''),OBSERVATIONS[k].label+' ×'+rows.length+': '+times.join(', '))}).filter(Boolean)}
@@ -10181,10 +10192,10 @@ const PawDaysRecordReview = (() => {
         let note=text(raw.note),category='',brand='';
         if(type==='fund'&&typeof fundParts==='function'){const f=fundParts(raw);category=text(typeof dataLabel==='function'?dataLabel(f.cat):f.cat);note=text(f.note);}
         if(typeof noteForLocale==='function')note=noteForLocale(note);
-        if(type==='observations'&&typeof foodBrandParts==='function'){const f=foodBrandParts(raw);brand=text(f.brand);note=text(f.note);}
+        if(type==='observations'&&typeof foodBrandParts==='function'){const f=foodBrandParts(raw);brand=text(f.brand);note=text(typeof waterDrank==='function'&&waterDrank(raw)?observationAttributes(raw).note:f.note);}
         const row={key,type,day:validDay(day)?day:'',kind:text(raw.kind),status:text(raw.status),note,category,brand,food:text(raw.food_type),
           unit:text(raw.unit),quantity:decimal(raw.amount),quantityRaw:text(raw.amount),events:decimal(raw.event_count,true),eventsRaw:text(raw.event_count),
-          weight:null,minor:null,currency:type==='fund'?text(Object.hasOwn(raw,'record_currency')?raw.record_currency:raw.currency||raw.currency_code||'unknown').toUpperCase():'',duration:null,
+          drank:type==='observations'&&typeof waterDrank==='function'&&waterDrank(raw),weight:null,minor:null,currency:type==='fund'?text(Object.hasOwn(raw,'record_currency')?raw.record_currency:raw.currency||raw.currency_code||'unknown').toUpperCase():'',duration:null,
           fundWithdrawnAt:type==='fund'?text(raw.record_withdrawn_at):'',
           scheduled:text(raw.dose_time),given:text(raw.given_at),started:text(raw.started_at),created:text(raw.created_at),
           clinic:text(raw.clinic_name),name:type==='medication'?text(med?.name):'',
@@ -10261,6 +10272,7 @@ const PawDaysRecordReview = (() => {
     if(row.type==='medication')return row.status==='taken'?cv('已給','Given'):row.status==='skipped'?cv('略過','Skipped'):cv('未確認','Unconfirmed');
     if(row.type==='fund')return row.kind==='deposit'?cv('存入','Deposit'):row.kind==='expense'?cv('支出','Expense'):cv('未確認','Unconfirmed');
     if(row.type==='observations'){
+      if(row.drank)return cv('有喝水','Drank');
       const en={finished:'Finished',left:'Some left',refused:'Did not eat',usual:'As usual',less:'Less than usual',more:'More than usual',none:'Explicitly none',unobserved:'Not observed',unknown:'Uncertain',formed:'Formed',soft:'Soft',liquid:'Liquid',hard:'Hard',happened:'Observed',lively:'Lively',tired:'Tired'};
       const zh=typeof OBSERVATIONS!=='undefined'?OBSERVATIONS[row.kind]?.choices.find(c=>c[0]===row.status)?.[1]:null;
       return cv(zh||'未確認',en[row.status]||'Unconfirmed');
@@ -11396,6 +11408,9 @@ const PAWDAYS_EN_STRINGS={
  "份量":"Amount",
  "外觀":"Appearance",
  "喝水量":"Water intake",
+ "有喝水":"Drank",
+ "喝水：有喝水（沒有和平常比較）\u2063":"Drinking: drank (not compared with usual)",
+ "0 mL 等於沒有喝，請改選「沒有喝」，或把數字清空":"0 mL means your pet didn’t drink. Choose “Didn’t drink”, or clear the amount.",
  "吃下的份量":"Amount eaten",
  "請填寫有效日期與時間":"Enter a valid date and time.",
  "這個時間因時區調整而不存在，請核對時間":"That time doesn’t exist because of a clock change. Check the time.",
@@ -19531,7 +19546,7 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
    path as the full form (guest and cloud). Each row shows the same pet's last known entry. Nothing is saved for rows not tapped,
    so 未觀察 never turns into 0. A saved row offers 復原 in place. If the pet or account changed since the sheet opened, nothing is saved. */
 /* C200-132: English says Drinking here too (Health, the vet pack and observation history already do). */
-const PD_QL=[{key:'water',kind:'water',ic:'💧',zh:'喝水',en:'Drinking',ch:[['usual','正常','Usual'],['less','少','Less'],['more','多','More'],['none','沒喝','None']]},
+const PD_QL=[{key:'water',kind:'water',ic:'💧',zh:'喝水',en:'Drinking',ch:[['usual','正常','Usual'],['drank','有喝水','Drank'],['less','少','Less'],['more','多','More'],['none','沒喝','None']]},
  {key:'dry',kind:'appetite',food:'乾糧',ic:'🥣',zh:'乾糧',en:'Dry food',ch:[['finished','吃完','Finished'],['left','剩一些','Some left'],['refused','沒吃','Didn’t eat']]},
  {key:'stool',kind:'stool',ic:'💩',zh:'便便',en:'Poop',ch:[['formed','成形','Formed'],['soft','偏軟','Soft'],['liquid','水狀','Watery'],['hard','偏硬','Hard']]},
  {key:'urine',kind:'urine',ic:'🐾',zh:'尿尿',en:'Pee',ch:[['usual','正常','Usual'],['less','少','Less'],['more','多','More']]}];
@@ -19541,7 +19556,7 @@ function pdQlLabel(r,st){return r.ch.find(([k])=>k===st)?.[pdIsEn()?2:1]||st}
 function pdQlMark(pk,c,row,day){const x={mode:c.mode,owner:c.owner,petId:c.petId,id:c.id,kind:c.kind,original:{...row},status:c.status,day:day||row?.occurred_on||localDate()};pdQlDone[pk]=x;meta.observationUndo={...x,batch:[x]}}
 function pdQlRows(){let hidden=[];try{hidden=trackerPrefs().hidden||[]}catch{}return PD_QL.filter(r=>!hidden.includes(r.kind))}
 function pdQlLast(r,pet){const x=observationRows(r.kind,pet).find(o=>observationKnown(o)&&(r.kind!=='appetite'||o.food_type===r.food));if(!x)return pdT('還沒有紀錄','No entry yet');
- const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status),st=r.ch.find(([k])=>k===x.status)?.[pdIsEn()?2:1]||c?.[1]||x.status;
+ const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status),st=r.ch.find(([k])=>k===observationChoice(x))?.[pdIsEn()?2:1]||c?.[1]||x.status;
  /* C200-084..085: logged today → say the time (「今天 10:00 已記：少」) so a second person doesn't log it again; in a shared cloud pet, also who logged it. */
  let who='';try{who=recorderSuffix(x)}catch{}
  if(x.occurred_on===localDate()){const d=new Date(x.occurred_at),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return pdT('今天 '+hm+'：','Today '+(typeof pdHm12==='function'?pdHm12(hm):hm)+': ')+st+who}
@@ -19556,7 +19571,7 @@ function pdQl7(r,pet){let rows=[];try{rows=observationRows(r.kind,pet).filter(o=
  /* C200-138: two or more days in a row (ending today or yesterday) that were not the first choice → 「連 N 天和平常不同」. It only counts records. */
  const cs=dots.map(d=>d.includes(' alt')?'a':d.includes(' ok')?'g':'-');let k=cs.length-1;if(cs[k]==='-')k--;let st=0;while(k>=0&&cs[k]==='a'){st++;k--}
  const full=st>=2?pdT('連 '+st+' 天和平常不同',st+' days in a row not '+r.ch[0][2].toLowerCase()):'',streak=st>=2?'<small class="pd-ql-streak" aria-hidden="true" data-full="'+esc(full)+'">'+esc(pdT('連 '+st+' 天不同',st+' days not '+r.ch[0][2].toLowerCase()))+'</small>':'';
- return '<span class="pd-ql-7" role="img" aria-label="'+esc(pdT('近 7 天：'+r.ch[0][1]+' '+g+' 天、其他 '+a+' 天、沒記 '+n+' 天','Last 7 days: '+r.ch[0][2].toLowerCase()+' '+g+', other '+a+', not logged '+n)+(full?pdT('；',' — ')+full:''))+'">'+dots.join('')+'</span>'+streak}
+ return '<span class="pd-ql-7" role="img" aria-label="'+esc(pdT('近 7 天：'+(r.kind==='water'?'正常或有喝水':r.ch[0][1])+' '+g+' 天、其他 '+a+' 天、沒記 '+n+' 天','Last 7 days: '+(r.kind==='water'?'usual or drank':r.ch[0][2].toLowerCase())+' '+g+', other '+a+', not logged '+n)+(full?pdT('；',' — ')+full:''))+'">'+dots.join('')+'</span>'+streak}
 function pdIsEn(){try{return currentLocale()==='en'}catch{return false}}
 function pdQlHtml(){const pet=currentPet();if(!pet||isMemorialPet(pet))return '';let ready=true;try{ready=observationsReady()}catch{}if(!ready)return '';
  const rows=pdQlRows();if(!rows.length)return '';
@@ -19626,7 +19641,7 @@ async function pdQlSave(id,quiet){const [key,status]=String(id).split(':'),r=pdQ
   const row=landed(pend.id);if(row){pdQlMark(pk,pend,row);pdQlRefresh();throw Error(pdT('剛才那筆「'+pdQlLabel(r,pend.status)+'」已經存好了；要改請先按復原','Your earlier “'+pdQlLabel(r,pend.status)+'” was saved. Undo it first to change it'))}
   delete pdQlPend[pk];pend=null}
  const d=pend?new Date(pend.v.occurred_at):(pdQlAtDate()||new Date(Date.now()-pdQlAgo*60000)),ago=pend?Math.round((Date.now()-d.getTime())/60000):pdQlAgoNow(),c={mode:meta.mode,owner:meta.user?.id||null,petId:pet.id,id:pend?pend.id:uuid(),original:null,kind:r.kind};
- const v=pend?pend.v:validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:null,unit:null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',note:'',revision:1});
+ const v=pend?pend.v:validateObservation({kind:r.kind,...observationFromChoice(r.kind,status),occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:null,unit:null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',revision:1});
  box.querySelectorAll('[data-pd-act=ql]').forEach(b=>b.disabled=true);
  try{const row=await writeObservation(c,v,'insert');c.original={...row};delete pdQlPend[pk]}
  catch(e){pdQlPend[pk]={id:c.id,v,status,mode:c.mode,owner:c.owner};
