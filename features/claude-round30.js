@@ -1451,14 +1451,15 @@ function pdDelErr(msg){const m=String(msg||'');
  return pdT('這次沒有刪除成功，內容都還在；稍後再試','The delete did not finish. Everything is still there; try again later.')}
 const PD_UNDO_ACTS=new Set(['recordDelete','diaryDelete','routineDelete','r21SupDel']);
 function pdSnap(){const o={};for(const k of TABLES)o[k]=meta.state[k];return JSON.stringify(o)}
-let pdUndoTimer=0;
+/* id139 (12/17): the undo stays 5 seconds; every visible line about it says 5 seconds (H25 / UX S4 copy) */
+const PD_UNDO_MS=5000;let pdUndoTimer=0;
 function pdUndoHide(){clearTimeout(pdUndoTimer);document.getElementById('pd-undo')?.remove()}
-function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';const b=pdEl('button','pd-undo-btn');b.type='button';b.textContent='↩︎ '+pdT('復原剛剛的刪除','Undo that delete');w.append(b);
+function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';const b=pdEl('button','pd-undo-btn');b.type='button';b.textContent='↩︎ '+pdT('復原剛剛的刪除（5 秒內）','Undo that delete (5 s)');w.append(b);
  ([...document.querySelectorAll('.modal-backdrop')].filter(x=>!x.closest('[inert]')).pop()||document.querySelector('.phone')||document.body).append(w);pdLive(pdT('5 秒內可以按「復原剛剛的刪除」','You can undo within 5 seconds'));
  b.addEventListener('click',()=>{pdUndoHide();if(meta.mode!=='guest'||pdSnap()!==after){toast(pdT('之後資料又有變動，這次無法復原','Something changed since; this cannot be undone'),'warning');return}
   const o=JSON.parse(before);for(const k of TABLES)meta.state[k]=o[k];try{saveGuest()}catch(e){toast(e.message||String(e),'error');return}
   render();if(sup&&document.querySelector('.modal [data-action=supplyAdd]'))SUP_ACTIONS.supplyOpen();toast(pdT('已復原','Restored'),'success');pdLive(pdT('已復原','Restored'))});
- pdUndoTimer=setTimeout(pdUndoHide,5000)}
+ pdUndoTimer=setTimeout(pdUndoHide,PD_UNDO_MS)}
 {const base=handleAction;handleAction=async function(action,...a){
  if(action==='pdOtherPet')return base.call(this,'choosePet',...a);
  const undo=meta.mode==='guest'&&PD_UNDO_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');

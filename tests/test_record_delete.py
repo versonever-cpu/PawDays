@@ -77,7 +77,8 @@ with tempfile.TemporaryDirectory() as td:
                 mode:'light',accent:'forest',surface:'soft'}));applyAppearance();
             }""")
             btn.click()
-            assert '再按一次確認刪除' in btn.inner_text() and '無法復原' in btn.inner_text()
+            # id139: the local trial offers a 5-second undo, so the confirm says so instead of 「無法復原」.
+            assert '再按一次確認刪除' in btn.inner_text() and '5 秒內可復原' in btn.inner_text() and '無法復原' not in btn.inner_text()
             assert count('health_records')==1,'first tap must not delete'
             btn.click()
             page.wait_for_function("meta.state.health_records.length===0")
