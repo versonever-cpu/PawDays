@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 166 個測試檔；CI 執行 166 個，其中 102 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
+共 170 個測試檔；CI 執行 170 個，其中 106 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -83,6 +83,7 @@
 | test_empty_states.py | 瀏覽器 | ✅ | ✅ | — |
 | test_english_dose_copy.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | test_english_weight_reminders.py | 瀏覽器 | ✅ | ✅ | — |
+| test_fab_clear.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_family_sharing_ui.py | 瀏覽器 | ✅ | ✅ | — |
 | test_first_run_minimal.py | 瀏覽器 | ✅ | ✅ | — |
 | test_frequency_recovery.py | 瀏覽器 | ✅ | ✅ | — |
@@ -102,6 +103,7 @@
 | test_guest_pet_delete.py | 瀏覽器 | ✅ | ✅ | — |
 | test_guest_pet_groups.py | 瀏覽器 | ✅ | ✅ | — |
 | test_guest_restore.py | 瀏覽器 | ✅ | — | — |
+| test_health_scroll_fab.py | 瀏覽器 | ✅ | ✅ | — |
 | test_image_header.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | test_immersive_qa_20261223.py | 瀏覽器 | ✅ | — | — |
 | test_inline_tasks.py | 瀏覽器 | ✅ | ✅ | — |
@@ -140,6 +142,7 @@
 | test_preferences_and_fund.py | 瀏覽器 | ✅ | ✅ | — |
 | test_profile_backup.py | 瀏覽器 | ✅ | — | — |
 | test_quick_observation_templates.py | 瀏覽器 | ✅ | ✅ | — |
+| test_r28_fold_fab.py | 瀏覽器 | ✅ | ✅ | — |
 | test_r45_memorial_records.py | 瀏覽器 | ✅ | — | ✅ |
 | test_r45b_rainbow_confirm.py | 瀏覽器 | ✅ | — | ✅ |
 | test_real_indexeddb_restore.py | 瀏覽器 | ✅ | ✅ | — |
@@ -170,6 +173,7 @@
 | test_video_mobile_numeric.py | 瀏覽器 | ✅ | ✅ | — |
 | test_visual_feedback.py | 瀏覽器 | ✅ | ✅ | — |
 | test_walk_unfinished_prompt.py | 瀏覽器 | ✅ | ✅ | — |
+| test_water_drank.py | 瀏覽器 | ✅ | ✅ | — |
 | test_web_push_ui.py | 瀏覽器 | ✅ | ✅ | — |
 | test_webkit_smoke.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_webpush_crypto.mjs | 靜態／Node | ✅ | 不適用 | ✅ |
