@@ -69,6 +69,50 @@ def slow_scroll():
         b.close()
     return all(got.values()) and not errs, got
 
+# stopping part-way on the way up: the button steps aside only where it would cover something, comes back when the page goes on up,
+# does not flicker, and can still be reached with the keyboard
+def rest_clear():
+    src = (ROOT / 'tests/c100_handoff.py').read_text(); m = types.ModuleType('h'); m.__file__ = str(ROOT / 'tests/c100_handoff.py'); exec(src[:src.index('PIX=')], m.__dict__); got = {}; n = {'stops': 0, 'covering': [], 'hidden': 0, 'needless': []}
+    hidden = "()=>document.documentElement.hasAttribute('data-pd-fab-tuck')"
+    go = "async d=>{const s=document.getElementById('screen');for(let i=0;i<Math.abs(d);i+=4){s.scrollTop+=Math.sign(d)*Math.min(4,Math.abs(d)-i);await new Promise(r=>requestAnimationFrame(r))}return [s.scrollTop,s.scrollHeight-s.clientHeight]}"
+    with sync_playwright() as pw:
+        b, p, errs = m.boot(pw, False); p.evaluate("()=>{currentPet().birthday='2025-02-10';saveGuest();meta.tab='home';render()}"); p.set_viewport_size({'width': 390, 'height': 599}); p.wait_for_timeout(300)
+        if EN: p.evaluate("()=>{localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()}"); p.wait_for_timeout(300)
+        spot = None
+        for tab in p.evaluate("[...document.querySelectorAll('.tabbar [data-id],.tabbar [data-tab]')].map(e=>e.dataset.id||e.dataset.tab)"):
+            p.evaluate("t=>{meta.tab=t;render();const s=document.getElementById('screen');s.scrollTop=s.scrollHeight}", tab); p.wait_for_timeout(300); p.evaluate("()=>{pdFabTabT=0}")
+            while True:
+                y, end = p.evaluate(go, -40)
+                if y < 8: break
+                p.wait_for_timeout(650); n['stops'] += 1; off = p.evaluate(hidden)
+                # measure with the button put back, whatever the page decided
+                c = p.evaluate("()=>document.documentElement.removeAttribute('data-pd-fab-tuck')") or p.wait_for_timeout(230) or p.evaluate(SCAN); over = [*c['text'], *c['taps'], *c['edge']]
+                if off: p.evaluate("()=>document.documentElement.setAttribute('data-pd-fab-tuck','')"); n['hidden'] += 1
+                if over and not off: n['covering'].append([tab, y, over[:3]])
+                if off and not over: n['needless'].append([tab, y])
+                if over and 120 < y < end - 120 and not spot: spot = (tab, y)
+        got['no stop covers anything'] = n['stops'] > 40 and not n['covering']; got['stays where nothing is under it'] = not n['needless'] and n['hidden'] < n['stops']
+        tab, y = spot
+        def stop():  # arrive at the covering place from below
+            p.evaluate("t=>{meta.tab=t;render()}", tab); p.wait_for_timeout(300)
+            for _ in range(4): p.evaluate("y=>{document.getElementById('screen').scrollTop=y+40}", y); p.wait_for_timeout(150)  # the page corrects its own height as parts of it are first drawn
+            p.evaluate("()=>{pdFabTabT=0;pdFabTuck(false)}"); p.evaluate(go, -40); p.wait_for_timeout(650)
+        stop(); got['steps aside at a stop'] = p.evaluate(hidden)
+        p.evaluate(go, -2); p.wait_for_timeout(60); got['a 2px tremble does not bring it back'] = p.evaluate(hidden)
+        p.evaluate(go, -16); got['going on up brings it back'] = not p.evaluate(hidden)
+        stop(); p.evaluate("()=>{document.getElementById('screen').scrollTop=0}"); p.wait_for_timeout(650); got['back at the top it is there'] = not p.evaluate(hidden)
+        p.evaluate("()=>{window._flips=0;new MutationObserver(l=>window._flips+=l.length).observe(document.documentElement,{attributes:true,attributeFilter:['data-pd-fab-tuck']})}")
+        stop(); p.evaluate("()=>{window._flips=0}"); p.wait_for_timeout(1500); got['no flicker while the page rests'] = p.evaluate("()=>window._flips") == 0
+        # keyboard: Tab from the control before the button in the page's order reaches it although it is out of sight, shows it, and it stays while it has focus
+        stop(); p.evaluate("()=>{const f=document.getElementById('pd-fab'),all=[...document.querySelectorAll('.phone button,.phone a[href],.phone input,.phone select,.phone summary')].filter(e=>e!==f&&e.checkVisibility()&&!e.disabled&&f.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_PRECEDING);all.at(-1).focus({preventScroll:true})}")
+        key = 'Alt+Tab' if b.browser_type.name == 'webkit' else 'Tab'  # Safari moves through buttons with Option+Tab unless the setting is on
+        p.keyboard.press(key); at = "()=>document.activeElement?.id==='pd-fab'&&!document.documentElement.hasAttribute('data-pd-fab-tuck')"; got['Tab reaches it and shows it'] = p.evaluate(at)
+        p.evaluate(go, -12); p.wait_for_timeout(650); got['it keeps the focus and stays'] = p.evaluate(at)
+        p.keyboard.press('Enter'); p.wait_for_timeout(300); got['Enter opens the sheet'] = p.evaluate("()=>!!document.querySelector('.modal .pd-fab-list')")
+        b.close()
+    n['covering'] = [len(n['covering']), *n['covering'][:3]]; n['needless'] = [len(n['needless']), *n['needless'][:3]]
+    return all(got.values()) and not errs, {**got, **n, 'errors': [str(e) for e in errs][:2]}
+
 # the right end of every control whose middle line is level with the button, and what a finger there really touches
 ENDS = """()=>{const r=document.getElementById('pd-fab').getBoundingClientRect(),sr=document.getElementById('screen').getBoundingClientRect();
  return [...document.querySelectorAll('#screen :is(button,a[href],summary,select)')].map((b,i)=>{const q=b.getBoundingClientRect(),y=(q.top+q.bottom)/2;b.dataset.fabEnd=i;
@@ -123,8 +167,9 @@ if __name__ == '__main__':
     cells = [c for r in res for c in r[0]]; errs = [e for r in res for e in r[1]]
     saved, got = saved_size(); print('ok  ' if saved else 'FAIL', 'own row after saving 特大, then 標準:', got)
     slow, got = slow_scroll(); print('ok  ' if slow else 'FAIL', 'slow scrolling:', got)
+    rest, got = (True, 'own row, not needed') if PCT else rest_clear(); print('ok  ' if rest else 'FAIL', 'stopping part-way:', got)
     print('head', git('HEAD'), 'tree', git('HEAD^{tree}'), 'changed files', subprocess.run(['git', '-C', str(ROOT), 'status', '--short'], capture_output=True, text=True).stdout.split(), '|', res[0][2])
     for c in cells: print('ok  ' if c['ok'] else 'FAIL', json.dumps(c, ensure_ascii=False))
     n = lambda k: sum(bool(c.get(k)) for c in cells); bad = sum(not c['ok'] for c in cells)
     print(f"cells {len(cells)} failed {bad} | text {n('text')} near {n('near')} taps {n('taps')} column {n('column')} cut {n('cut')} wide {n('wide')} edge {n('edge')} miss {n('miss')} row {n('row')} | right ends touched {sum(c['touched'] for c in cells)} | page errors {len(errs)} {errs[:2]}")
-    sys.exit(bool(bad or errs or not saved or not slow or len(cells) != 120 or (not PCT and not any(c['touched'] for c in cells))))
+    sys.exit(bool(bad or errs or not saved or not slow or not rest or len(cells) != 120 or (not PCT and not any(c['touched'] for c in cells))))

@@ -693,6 +693,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(()=>{
 let pdFabY=0,pdFabRun=0,pdFabEl=null,pdFabTab='',pdFabTabT=0;
 function pdFabTuck(on){const de=document.documentElement;if(de.hasAttribute('data-pd-fab-row'))on=false;if(on===de.hasAttribute('data-pd-fab-tuck'))return;if(on)de.setAttribute('data-pd-fab-tuck','');else de.removeAttribute('data-pd-fab-tuck')}
 function pdFabScroll(e){const s=e.currentTarget,dy=s.scrollTop-pdFabY;pdFabY=s.scrollTop;pdFabRun=dy*pdFabRun>0?pdFabRun+dy:dy;/* how far it has gone this way: a slow finger moves only a few px at a time */
+ pdFabRestSoon();
  const end=s.scrollTop+s.clientHeight>=s.scrollHeight-4,fab=document.getElementById('pd-fab');
  if(fab&&document.activeElement===fab||end||s.scrollTop<8||pdFabRun<-6)return pdFabTuck(false);
  if(Date.now()-pdFabTabT<600||dy>s.clientHeight*.8)return;/* a new tab restoring its place, or a jump: not the hand scrolling */
@@ -700,6 +701,26 @@ function pdFabScroll(e){const s=e.currentTarget,dy=s.scrollTop-pdFabY;pdFabY=s.s
 function pdFabBind(){const s=document.getElementById('screen');if(s&&s!==pdFabEl){pdFabEl?.removeEventListener('scroll',pdFabScroll);s.addEventListener('scroll',pdFabScroll,{passive:true});pdFabEl=s;pdFabY=s.scrollTop}
  if(pdFabTab!==meta.tab){pdFabTab=meta.tab;pdFabTabT=Date.now();pdFabTuck(false);if(s)pdFabY=s.scrollTop}}
 document.addEventListener('focusin',e=>{if(e.target?.id==='pd-fab')pdFabTuck(false)});
+/* once the page has stopped part-way, 「＋記一筆」 also steps aside if it would sit on words or a control there; going on up, or the top or end of the page, brings it back */
+let pdFabRestT=0,pdFabHeld=false;
+function pdFabRestSoon(){clearTimeout(pdFabRestT);pdFabRestT=setTimeout(pdFabRest,400)}
+function pdFabRest(){const s=document.getElementById('screen'),f=document.getElementById('pd-fab'),de=document.documentElement;
+ if(pdFabHeld||!s||!f||f.hidden||de.hasAttribute('data-pd-fab-tuck')||de.hasAttribute('data-pd-fab-row')||document.activeElement===f||f.matches(':active'))return;
+ if(s.scrollTop<8||s.scrollTop+s.clientHeight>=s.scrollHeight-4||!pdFabCovers(s,f))return;
+ pdFabRun=0;/* a tremble of a pixel or two must not bring it straight back */pdFabTuck(true)}
+function pdFabCovers(s,f){const r=f.getBoundingClientRect(),seen=new Set(),over=q=>Math.min(q.right,r.right)-Math.max(q.left,r.left)>=1&&Math.min(q.bottom,r.bottom)-Math.max(q.top,r.top)>=1,at=(a,b,i)=>a+.5+(b-a-1)*i/7;
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++)for(const e of document.elementsFromPoint(at(r.left,r.right,i),at(r.top,r.bottom,j)))if(e!==s&&s.contains(e)&&!e.closest('.pd-snack'))seen.add(e);
+ for(const e of seen){if(getComputedStyle(e).opacity==='0')continue;const c=e.closest('button,a[href],summary,input,select,textarea');if(c&&over(c.getBoundingClientRect()))return true;
+  for(const n of e.childNodes){if(n.nodeType!==3||!n.nodeValue.trim())continue;const g=document.createRange();g.selectNodeContents(n);
+   if([...g.getClientRects()].some(over))return true}}
+ return false}
+/* a finger still on the glass has not stopped yet */
+document.addEventListener('touchstart',()=>{pdFabHeld=true},{capture:true,passive:true});
+for(const k of ['touchend','touchcancel'])document.addEventListener(k,e=>{pdFabHeld=e.touches.length>0;if(!pdFabHeld)pdFabRestSoon()},{capture:true,passive:true});
+/* keyboard: while it is out of the way Tab must still find it; focus then brings it into view (focusin above) */
+document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.setAttribute('data-pd-fab-keys','')},true);
+document.addEventListener('pointerdown',()=>document.documentElement.removeAttribute('data-pd-fab-keys'),true);
+document.addEventListener('focusout',e=>{if(e.target?.id==='pd-fab')pdFabRestSoon()});
 /* C 看診準備包: a 30-day range next to 3／7／14 days, and 「存成圖片」 (a PNG drawn on this phone; nothing is uploaded) */
 const PD_VET_NOTE='本摘要僅整理飼主紀錄，不提供醫療判斷';
 function pdVetUi(){const m=document.querySelector('.modal');const ta=m?.querySelector('#care-handoff-text');if(!ta||!m.querySelector('[data-action=vetSummaryFilter]'))return;
@@ -733,6 +754,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-act=v
  s.textContent=
   ':root:root .pd-fab{transition:transform .2s ease,opacity .2s ease,visibility 0s linear 0s}'+
   ':root:root[data-pd-fab-tuck] .pd-fab{transform:translateY(calc(100% + 32px));opacity:0;pointer-events:none;visibility:hidden;transition:transform .2s ease,opacity .2s ease,visibility 0s linear .2s}'+
+  ':root:root[data-pd-fab-tuck][data-pd-fab-keys] .pd-fab{visibility:visible;transition:transform .2s ease,opacity .2s ease,visibility 0s}'+
   /* owner 11/24 20:02: the old round ↑ sat on 「＋記一筆」 and the medication card; re-tapping the current tab already goes to the top */
   ':root:root:root #r29-top,:root:root:root .r29-top,:root:root:root .b19-top,:root:root:root [data-b19-top]{display:none!important}'+
   '@media (prefers-reduced-motion:reduce){:root:root .pd-fab,:root:root[data-pd-fab-tuck] .pd-fab{transition:none}}'+
@@ -753,7 +775,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pd-act=v
   N+'.two-buttons:has(>[data-action=walkSave]){margin-right:40px}'+
   N.trim()+'>.pd-note{padding-right:62px}'+
   /* English words are wider: on a 320px phone two items wrap to beside the button, on wider phones the pet card's last date column does */
-  '@media(max-width:359px){'+E+'.pd-hero-actions{padding-right:45px}'+E+'.walk-circle>.eyeline{padding-left:42px;padding-right:42px}}'+
+  '@media(max-width:359px){'+E+'.pd-hero-actions{padding-right:45px}'+E+'[data-fund-savings]>.caption{padding-right:44px}'+E+'.walk-circle>.eyeline{padding-left:42px;padding-right:42px}}'+
   '@media(min-width:380px){'+E+'.pet-date-grid{grid-template-columns:repeat(4,auto);justify-content:start;column-gap:6px;padding-right:58px}}'+
   R+' #screen.body-area.body-area{margin-bottom:72px;padding-bottom:24px}'+
   ':root'+R+' .pd-fab{bottom:calc(var(--pd-tab-h,75px) + 8px)}';
