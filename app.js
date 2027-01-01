@@ -5412,7 +5412,7 @@ function validateBackupPreferences(value,pets){
  const p=JSON.parse(json),kinds=Object.keys(OBSERVATIONS),petIds=new Set(pets.map(p=>p.id));
  backupPrefObject(p,['schema','version','app','pets'],['schema','version','app','pets']);
  if(p.schema!=='pawdays-local-preferences'||p.version!==1)throw Error('不支援這個本機偏好版本');
- backupPrefObject(p.app,['appearance','locale','home_layout']);
+ backupPrefObject(p.app,['appearance','locale','home_layout','fund_savings']);
  if(p.app.appearance!==undefined){
   const a=p.app.appearance;backupPrefObject(a,['mode','accent','surface'],['mode','accent']);
   if(!APPEARANCE_MODES.includes(a.mode)||!ACCENTS.some(([id])=>id===a.accent)||a.surface!==undefined&&!SURFACES.some(([id])=>id===a.surface))throw Error('備份的外觀設定不正確');
@@ -5424,6 +5424,11 @@ function validateBackupPreferences(value,pets){
   backupPrefObject(layout,['show','order'],['show','order']);
   backupPrefObject(layout.show,sections,sections);
   if(!sections.every(section=>typeof layout.show[section]==='boolean')||!backupPrefList(layout.order,PD_HS_IDS)||layout.order.length!==PD_HS_IDS.length)throw Error(uiCopy('備份的首頁顯示與排序不正確','The backup has invalid home items or order.'));
+ }
+ if(p.app.fund_savings!==undefined){
+  const savings=p.app.fund_savings;
+  backupPrefObject(savings,['mode','goals'],['mode','goals']);backupPrefObject(savings.goals,FUND_CURRENCIES);
+  if(!['separate','combined'].includes(savings.mode)||Object.entries(savings.goals).some(([cur,goal])=>!Number.isSafeInteger(goal)||goal<0||goal>99999999900||cur==='TWD'&&goal%100!==0))throw Error(uiCopy('備份的儲蓄方式或合併目標不正確','The backup has an invalid savings mode or combined goal.'));
  }
  if(!Array.isArray(p.pets)||p.pets.length!==petIds.size)throw Error('本機偏好的毛孩清單與備份不一致');
  const seen=new Set();let configured=Object.keys(p.app).length>0;
@@ -5493,7 +5498,7 @@ function validateBackupPreferences(value,pets){
 function backupPreferenceKeys(mode,ownerId,petIds){
  const app=JSON.stringify([mode,ownerId||null]);
  const homeScope=JSON.stringify([mode,ownerId||'guest']);
- return {app:{appearance:'pawdays-appearance:'+app,locale:'pawdays-locale:'+app,home_layout:'pawdays-home-show:'+homeScope},pets:petIds.map(pet_id=>{
+ return {app:{appearance:'pawdays-appearance:'+app,locale:'pawdays-locale:'+app,home_layout:'pawdays-home-show:'+homeScope,fund_savings:'pawdays-fund-savings:'+app},pets:petIds.map(pet_id=>{
   const scope=JSON.stringify([mode,ownerId||'guest',pet_id]);
   return {pet_id,fund_categories:'pawdays-fund-cats:'+scope,observation_templates:'pawdays-observation-templates:'+scope,
    trackers:'pawdays-trackers:'+scope,weight_axis:'pawdays-weight-axis:pawdays-trackers:'+scope,daily_reminder:'pawdays-daily-reminder:'+scope,insights:'pawdays-insights:'+scope,
@@ -5516,8 +5521,8 @@ function backupPreferenceWrites(preferences,pets){
  const p=validateBackupPreferences(preferences,pets),keys=backupPreferenceKeys('guest',null,pets.map(p=>p.id)),writes=new Map();
  const encode=(value,raw=false)=>value===undefined?null:raw?value:JSON.stringify(value);
  for(const [name,key]of Object.entries(keys.app)){
-  // Backups made before the home layout was portable preserve the target's layout.
-  if(name==='home_layout'&&p.app.home_layout===undefined)continue;
+  // Backups made before these settings were portable preserve the target's values.
+  if(['home_layout','fund_savings'].includes(name)&&p.app[name]===undefined)continue;
   writes.set(key,encode(p.app[name],name==='locale'));
  }
  const byPet=new Map(p.pets.map(r=>[r.pet_id,r]));
@@ -5634,7 +5639,9 @@ function backupPreferencesSummary(p,pets){
   }
   return '<li>'+esc(pets.find(x=>x.id===r.pet_id)?.name||'毛孩')+'：'+esc(labels.length?labels.join('、'):'使用預設設定')+'</li>'}).join('');
  const home=p.app.home_layout?'<p data-backup-home-layout>'+esc(uiCopy('包含首頁顯示與排序','Includes home items and order'))+'</p>':'';
- return '<div class="card-note backup-preferences-summary" data-backup-preferences><strong>本機偏好：'+counts.cats+' 個自訂分類、'+counts.templates+' 個觀察範本</strong><ul>'+lines+'</ul><p>'+[p.app.appearance?'包含外觀設定':'',p.app.locale?'包含介面語言：'+esc(LOCALES[p.app.locale].autonym):''].filter(Boolean).join('；')+'</p>'+home+'<p class="caption">僅本機設定，不含登入憑證、未確認操作、活動計時或資料刪除同意。App 內提醒不會自動加入系統行事曆。</p></div>';
+ const savings=p.app.fund_savings,goals=savings?FUND_CURRENCIES.filter(cur=>savings.goals[cur]).map(cur=>formatMoney(savings.goals[cur],cur)).join(uiCopy('、',', ')):'';
+ const savingsLine=savings?'<p data-backup-fund-savings>'+esc(uiCopy('儲蓄方式：'+(savings.mode==='combined'?'合併儲蓄':'分開儲蓄')+(goals?'；合併目標 '+goals:''),'Savings mode: '+(savings.mode==='combined'?'Save together':'Save separately')+(goals?'; combined goal: '+goals:'')))+'</p>':'';
+ return '<div class="card-note backup-preferences-summary" data-backup-preferences><strong>本機偏好：'+counts.cats+' 個自訂分類、'+counts.templates+' 個觀察範本</strong><ul>'+lines+'</ul><p>'+[p.app.appearance?'包含外觀設定':'',p.app.locale?'包含介面語言：'+esc(LOCALES[p.app.locale].autonym):''].filter(Boolean).join('；')+'</p>'+home+savingsLine+'<p class="caption">僅本機設定，不含登入憑證、未確認操作、活動計時或資料刪除同意。App 內提醒不會自動加入系統行事曆。</p></div>';
 }
 function backupStorageSnapshot(keys){return new Map([...keys].map(key=>[key,localStorage.getItem(key)]))}
 function backupStorageMatches(snapshot){return [...snapshot].every(([key,value])=>localStorage.getItem(key)===value)}
@@ -10297,8 +10304,11 @@ const PawDaysRecordReview = (() => {
     return '"'+raw.replace(/"/g,'""')+'"';
   }
   function csv(rows,privacy){
-    const headers=[['類別','Type'],['日期','Date'],['項目','Item'],['狀態','Status'],['數值','Value'],['單位','Unit'],['金額最小單位','Amount in minor units'],['幣別','Currency'],['預定時段','Scheduled slot'],['實際給藥時間','Actual medication time'],['原始活動時間','Original activity time'],['備註','Note'],['院所','Clinic'],['記錄者','Recorder'],['原始類型','Original kind'],['原始狀態','Original status'],['食物','Food'],['品牌','Brand']].map(([zh,en])=>cv(zh,en));
-    return '\ufeff'+[headers,...rows.map(r=>Object.values(project(r,privacy)))].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+    const headers=[['類別','Type'],['日期','Date'],['項目','Item'],['狀態','Status'],['數值','Value'],['單位','Unit'],['金額','Amount'],['金額最小單位','Amount in minor units'],['幣別','Currency'],['預定時段','Scheduled slot'],['實際給藥時間','Actual medication time'],['原始活動時間','Original activity time'],['備註','Note'],['院所','Clinic'],['記錄者','Recorder'],['原始類型','Original kind'],['原始狀態','Original status'],['食物','Food'],['品牌','Brand']].map(([zh,en])=>cv(zh,en));
+    // Give an amount only for a known currency; unknown ones keep the raw minor units.
+    const amount=r=>r.type==='fund'&&r.minor!=null&&['TWD','USD'].includes(r.currency)?r.minor/100:'';
+    const cells=r=>Object.entries(project(r,privacy)).flatMap(([key,value])=>key==='amount_minor'?[amount(r),value]:[value]);
+    return '\ufeff'+[headers,...rows.map(cells)].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
   }
   function json(s,f,rows,privacy){return JSON.stringify({schema:'pawdays-record-review',version:1,generated_at:new Date().toISOString(),pet:s.pet,period:{from:f.from,to:f.to},included_sources:f.sources,privacy,notice:cv('這是選取紀錄的整理檔，不含照片或文件原檔，也不能用於還原。','Selected records only. Photo and document files are not included. This file cannot restore a backup.'),records:rows.map(r=>project(r,privacy))},null,2);}
   function presetKey(){return 'pawdays-record-review-presets:'+identity();}
@@ -13736,9 +13746,16 @@ const PawDaysTrackingReview=(()=>{
  const {cv,html,input,select,check,button,value,checked,dates,bad,csv}=PawDaysWorkbench.helpers;
  const serial=n=>n===null?null:n.toString();
  function statementCsv(headers,rows){
-  const exact=new Set(['amount_minor','amount','balance_minor','balance','deposits_minor','expenses_minor','net_minor','closing_minor','closing','expense_minor','expense']);
+  const exact=new Set(['amount_minor','amount','balance_minor','balance','deposits_minor','expenses_minor','net_minor','closing_minor','closing','expense_minor','expense','deposits','expenses','net']);
   const cell=(v,column)=>{let s=String(v??'');const trusted=exact.has(column)&&/^-?\d+(?:\.\d{2})?$/.test(s);if(!(typeof v==='number'&&Number.isFinite(v))&&!trusted&&/^[\s\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]*[=+\-@]/u.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
   return '\ufeff'+[headers.map(h=>cell(h,'')),...rows.map(r=>headers.map(h=>cell(r[h],h)))].map(r=>r.join(',')).join('\r\n')+'\r\n';
+ }
+ // CSV only: show each stored minor-unit total next to its amount. Other currencies keep raw units because their scale is unknown.
+ function csvTable(which,headers,rows,currency){
+  if(!headers.some(h=>h.endsWith('_minor'))||which==='foreign')return statementCsv(headers,rows);
+  const added=headers.filter(h=>h.endsWith('_minor')&&!headers.includes(h.slice(0,-6))),columns=headers.flatMap(h=>added.includes(h)?[h,h.slice(0,-6)]:[h]);
+  if(!columns.includes('currency'))columns.splice(1,0,'currency');
+  return statementCsv(columns,rows.map(r=>({currency,...r,...Object.fromEntries(added.map(h=>[h.slice(0,-6),r[h]===null?null:decimal(BigInt(r[h]))]))})));
  }
  function decimal(n){if(n===null)return null;const sign=n<0n?'-':'',a=n<0n?-n:n;return sign+(a/100n).toString()+'.'+(a%100n).toString().padStart(2,'0')}
  function entered(u,key,cur,negative=false){const s=value(u,key).normalize('NFKC').trim();if(!s)return null;const re=cur==='USD'?(negative?/^-?\d{1,16}(?:\.\d{1,2})?$/:/^\d{1,16}(?:\.\d{1,2})?$/):(negative?/^-?\d{1,16}$/:/^\d{1,16}$/);if(!re.test(s))bad(key,'請依帳本幣別填金額；美元最多兩位小數，台幣使用整數。','Enter an amount in the book currency: up to two decimal places for US$, whole numbers for NT$.');const minus=s.startsWith('-'),parts=s.replace(/^-/,'').split('.');return (minus?-1n:1n)*(BigInt(parts[0])*100n+BigInt((parts[1]||'').padEnd(2,'0')));}
@@ -13774,7 +13791,7 @@ const PawDaysTrackingReview=(()=>{
    const reasons={unreadable_date:['日期無法辨識','Date is unreadable'],invalid_minor_amount:['金額不是非負安全整數最小單位','Amount is not non-negative safe integer minor units'],unrecognised_transaction_type:['收支類型無法辨識','Transaction type is unrecognised'],unrecognised_currency:['幣別標示無法辨識','Currency tag is unrecognised']};
    const show=(r,k)=>r[k]===null?'':k==='kind'?r[k]==='deposit'?cv('存入','Deposit'):r[k]==='expense'?cv('支出','Expense'):r[k]:k==='issue'&&reasons[r[k]]?cv(...reasons[r[k]]):typeof r[k]==='boolean'?(r[k]?cv('是','Yes'):cv('否','No')):r[k];
    const summary=[[cv('期初餘額','Opening balance'),report.opening??cv('未知：來源需核對','Unknown: source review needed')],[cv('完整期間存入（最小單位）','Full-period deposits (minor units)'),rawFlows.deposits_minor],[cv('完整期間支出（最小單位）','Full-period expenses (minor units)'),rawFlows.expenses_minor],[cv('期末餘額','Closing balance'),report.closing??cv('未知：來源需核對','Unknown: source review needed')],[cv('外部輸入餘額','Entered external balance'),decimal(expected)??cv('未填','Not entered')],[cv('帳本減外部金額（最小單位）','Ledger minus entered amount (minor units)'),reconciliation.ledger_minus_external_minor??cv('尚無可比較值','Not available')]];
-   const headers=columns[which];return {note:cv('帳本幣別 '+currency+'；餘額使用完整期間帳目，不隨明細篩選改算。未知來源不默認為0；外部餘額只作算術比對，不代表銀行已驗證。每表預覽最多200筆，檔案保留完整表格。','Book currency: '+currency+'. Balances use the full ledger, regardless of detail filters. Unknown sources are not treated as zero. The entered external balance is an arithmetic comparison, not bank verification. Tables preview up to 200 rows; files retain the complete tables.'),sections:[[cv('完整帳本與外部輸入核對','Full statement and entered-balance check'),[cv('項目','Item'),cv('值','Value')],summary],...Object.entries(tables).map(([k,a])=>[cv(...titles[k]),columns[k].map(c=>cv(...names[c])),a.slice(0,200).map(r=>columns[k].map(c=>show(r,c)))])],files:{csv:{type:'text/csv;charset=utf-8',text:statementCsv(headers,tables[which])},json:{type:'application/json',text:JSON.stringify(report,null,2)}}};
+   const headers=columns[which];return {note:cv('帳本幣別 '+currency+'；餘額使用完整期間帳目，不隨明細篩選改算。未知來源不默認為0；外部餘額只作算術比對，不代表銀行已驗證。每表預覽最多200筆，檔案保留完整表格。','Book currency: '+currency+'. Balances use the full ledger, regardless of detail filters. Unknown sources are not treated as zero. The entered external balance is an arithmetic comparison, not bank verification. Tables preview up to 200 rows; files retain the complete tables.'),sections:[[cv('完整帳本與外部輸入核對','Full statement and entered-balance check'),[cv('項目','Item'),cv('值','Value')],summary],...Object.entries(tables).map(([k,a])=>[cv(...titles[k]),columns[k].map(c=>cv(...names[c])),a.slice(0,200).map(r=>columns[k].map(c=>show(r,c)))])],files:{csv:{type:'text/csv;charset=utf-8',text:csvTable(which,headers,tables[which],currency)},json:{type:'application/json',text:JSON.stringify(report,null,2)}}};
   }});
 })();
 /* Local calendar inspection only: no calendar import, URL fetch or recurrence expansion. */
@@ -13850,7 +13867,7 @@ const PawDaysTrackingReview=(()=>{
    const mode=value(u,'row-view'),query=value(u,'query').normalize('NFKC').toLowerCase();rows=rows.filter(r=>(mode==='all'||mode==='candidate'&&(r.existing_candidate_count||r.file_candidate_rows)||r.status===mode)&&Object.values(r).map(v=>String(v??'')).join('\n').normalize('NFKC').toLowerCase().includes(query));
    const headers=['source_row','status','date','kind',...(target==='weight'?['weight_kg']:['amount_minor','currency']),'reasons','existing_candidate_count','file_candidate_rows',...(checked(u,'notes')?['note']:[]),...(checked(u,'raw-values')?['raw_date','raw_value']:[]),...(checked(u,'candidate-ids')?['existing_candidate_ids']:[])],prefix=checked(u,'pet-name')?['pet_name']:[];
    const report={schema:'pawdays-csv-mapping-preview',version:1,notice:'Dry-run only: no records imported, changed, merged or removed. Similar rows are candidates, not confirmed duplicates.',target,source_rows:prepared.length,valid_format_rows:prepared.filter(r=>r.status==='ready').length,rejected_rows:prepared.filter(r=>r.status==='rejected').length,source_date_layout:value(u,'date-layout'),source_decimal_separator:value(u,'decimal'),...(target==='weight'?{source_weight_unit:value(u,'weight-unit')}:{currency}),...(checked(u,'pet-name')?{pet_name:u.data.pet.name}:{}),items:rows};
-   return {note:cv('預演 '+prepared.length+' 列，格式可用 '+report.valid_format_rows+' 列、需修正 '+report.rejected_rows+' 列。這不是匯入承諾；相似候選不會自動刪除或合併。最多預覽200列，檔案包含全部目前篩選列。','Source rows: '+prepared.length+'; valid format: '+report.valid_format_rows+'; rows to correct: '+report.rejected_rows+'. This does not perform an import. Similar candidates are never deleted or merged automatically. Preview shows up to 200 rows; files contain every currently filtered row.'),sections:[[cv('對照預演','Mapping preview'),[cv('來源列','Source row'),cv('狀態','Status'),cv('日期','Date'),cv('種類','Kind'),cv('正規化值','Normalized value'),cv('問題','Issues'),cv('既有候選數','Existing candidates'),cv('原檔相似列','Similar file rows')],rows.slice(0,200).map(r=>[r.source_row,r.status==='ready'?cv('格式可用','Valid format'):cv('需修正','Needs correction'),r.date,r.kind,target==='weight'?r.weight_kg:r.amount_minor,r.reasons.split(';').filter(Boolean).map(labelReason).join(' / '),r.existing_candidate_count,r.file_candidate_rows])]],files:{csv:{type:'text/csv;charset=utf-8',text:csv([...prefix,...headers],rows.map(r=>[...(prefix.length?[u.data.pet.name]:[]),...headers.map(k=>r[k])]))},json:{type:'application/json',text:JSON.stringify(report,null,2)}}};
+   return {note:cv('預演 '+prepared.length+' 列，格式可用 '+report.valid_format_rows+' 列、需修正 '+report.rejected_rows+' 列。這不是匯入承諾；相似候選不會自動刪除或合併。最多預覽200列，檔案包含全部目前篩選列。','Source rows: '+prepared.length+'; valid format: '+report.valid_format_rows+'; rows to correct: '+report.rejected_rows+'. This does not perform an import. Similar candidates are never deleted or merged automatically. Preview shows up to 200 rows; files contain every currently filtered row.'),sections:[[cv('對照預演','Mapping preview'),[cv('來源列','Source row'),cv('狀態','Status'),cv('日期','Date'),cv('種類','Kind'),cv('正規化值','Normalized value'),cv('問題','Issues'),cv('既有候選數','Existing candidates'),cv('原檔相似列','Similar file rows')],rows.slice(0,200).map(r=>[r.source_row,r.status==='ready'?cv('格式可用','Valid format'):cv('需修正','Needs correction'),r.date,r.kind,target==='weight'?r.weight_kg:r.amount_minor==null?'':r.amount_minor/100+' '+r.currency,r.reasons.split(';').filter(Boolean).map(labelReason).join(' / '),r.existing_candidate_count,r.file_candidate_rows])]],files:{csv:{type:'text/csv;charset=utf-8',text:csv([...prefix,...headers.flatMap(k=>k==='amount_minor'?['amount',k]:[k])],rows.map(r=>[...(prefix.length?[u.data.pet.name]:[]),...headers.flatMap(k=>k==='amount_minor'?[r[k]==null?'':r[k]/100,r[k]]:[r[k]])]))},json:{type:'application/json',text:JSON.stringify(report,null,2)}}};
   }});
 })();
 /* Cycle 9: field-level, current-pet profile sharing. Never changes the saved profile. */
