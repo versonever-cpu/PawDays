@@ -676,7 +676,8 @@ function b11Styles(){if(document.getElementById('b11-styles'))return;const s=doc
  '.home-order{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.home-order li{display:flex;justify-content:space-between;align-items:center;border:1px solid #d9e2dc;border-radius:12px;padding:6px 10px}.home-order-btns{display:flex;gap:6px}.home-order-btns .mini-button{min-width:44px;min-height:40px}'+
  '.check-row{display:flex;gap:8px;align-items:center;min-height:44px}.launch-tasks{padding-left:1.1em}.voice-row .voice-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.voice-row .mini-button{min-height:40px;min-width:44px}.voice-splash-face{font-size:3rem;text-align:center;margin:8px 0}.home-tools{margin-top:12px}';document.head.append(s)}
 /* Startup: optional pet voice first, then the optional open-app prompt. Both are off until the owner turns them on. */
-async function b11Startup(){
+async function b11Startup(){try{await b11Opening()}finally{meta.openingDone=true}}
+async function b11Opening(){
  b11Styles();try{await voiceMarkerSync()}catch{}const t0=Date.now();
  while(Date.now()-t0<8000&&!(currentPet()&&(meta.mode!=='cloud'||meta.cloudStatus==='ready')))await new Promise(r=>setTimeout(r,250));
  /* The first screen was drawn before this block wrapped home(); redraw once so a custom order shows. */

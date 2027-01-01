@@ -1,5 +1,11 @@
 name: PawDays checks
 
+# quick-checks runs on every push to main and on every pull request into main or develop, drafts included.
+# The full Chromium + database suite and the WebKit suite run on every pull request that is not a draft, again after each
+# new push to it, and by hand (Actions > PawDays checks > Run workflow). The Chromium suite also runs on pushes to main.
+# A skipped job is not a pass. Changing a pull request's base does not start this workflow: set the base first, then
+# mark it ready, or run it by hand. Standard runners cost nothing while the repository is public.
+
 on:
   push:
     branches: [main]
@@ -10,7 +16,7 @@ on:
       - "AGENTS.md"
       - "docs/**"
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - "*.zip"
@@ -24,11 +30,9 @@ permissions:
   contents: read
 
 jobs:
-  browser-smoke:
-    # Explicit one-candidate self-check; keep PR 6 draft and remove its marker after verification.
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || (github.event_name == 'pull_request' && github.event.pull_request.number == 6 && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- v262-maintenance-ci -->'))
+  quick-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -92,10 +96,6 @@ jobs:
           node scripts/sync_custom_trackers.cjs --check
           node tests/test_custom_trackers_contract.cjs
           node tests/fixtures/claude_p4_choice_contract_cases.cjs
-      - name: Verify additive schema, per-dose uniqueness and account isolation locally
-        run: |
-          npm ci --ignore-scripts
-          npm run test:database
       - name: Verify Netlify releases contain public assets only
         run: |
           python3 - <<'PY'
@@ -113,9 +113,27 @@ jobs:
           PY
       - name: Validate private photo policy patch (no database change)
         run: python tests/test_storage_policy_patch.py
+
+  browser-smoke:
+    needs: quick-checks
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify additive schema, per-dose uniqueness and account isolation locally
+        run: |
+          npm ci --ignore-scripts
+          npm run test:database
       - name: Set up browser smoke test
         run: |
-          python -m pip install --disable-pip-version-check playwright
+          python -m pip install --disable-pip-version-check playwright pillow==13.0.0
           if command -v chromium >/dev/null || command -v chromium-browser >/dev/null || command -v google-chrome >/dev/null; then
             echo 'Using a preinstalled Chrome/Chromium browser'
           else
@@ -127,7 +145,7 @@ jobs:
           python tests/test_a11y_axe.py
       - name: Claude ten-item batch (dose detail, diary photos, first run, empty states, a11y, boundaries, guards, backup drill, settings)
         run: |
-          for t in test_dose_actual_status test_diary_photo_management test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode test_observation_photos_cloud test_memorial_words sweep_all_buttons test_delete_account_ui test_web_push_ui test_retention_cloud test_batch8_features test_record_delete test_r45_memorial_records test_r45b_rainbow_confirm; do python tests/$t.py; done
+          for t in test_dose_actual_status test_diary_photo_management test_cloud_photo_delete test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode test_observation_photos_cloud test_memorial_words sweep_all_buttons test_delete_account_ui test_web_push_ui test_retention_cloud test_batch8_features test_record_delete test_r45_memorial_records test_r45b_rainbow_confirm; do python tests/$t.py; done
       - name: Delete undo copy says 5 seconds (id139)
         run: python tests/test_undo_copy_5s.py
       - name: Observation withdraw instant undo (id140)
@@ -140,6 +158,8 @@ jobs:
           for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope test_family_sharing_ui; do python tests/$t.py; done
       - name: Run PawDays browser smoke test
         run: python tests/test_local_ui.py
+      - name: Settings opens and settles when signed in (sync time line, Chinese and English)
+        run: python tests/test_settings_sync_note.py
       - name: Verify iPhone touch targets, input zoom and narrow screen layout
         run: python tests/test_mobile_layout.py
       - name: Verify mobile offline warning and cloud no-write safety
@@ -238,6 +258,8 @@ jobs:
         run: python tests/test_group_backup.py
       - name: Group shared walk timer and shared observation
         run: python tests/test_group_walk_obs.py
+      - name: Unfinished walk reminder (sign-out pause, continue or start over)
+        run: python tests/test_walk_unfinished_prompt.py
       - name: Group home strip and account isolation
         run: python tests/test_group_home_identity.py
       - name: Pet documents with real IndexedDB, ZIP v7 and forged-file rejection
@@ -310,18 +332,21 @@ jobs:
 
   webkit-mobile:
     name: Safari-engine mobile testing
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false) || (github.event_name == 'pull_request' && github.event.pull_request.number == 6 && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- v262-maintenance-ci -->'))
+    needs: quick-checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     container:
       image: mcr.microsoft.com/playwright/python:v1.64.1-noble
       options: --user 1001
     steps:
       - uses: actions/checkout@v4
       - name: Use Playwright matching preinstalled WebKit
-        run: python -m pip install --user playwright==1.64.1
+        run: python -m pip install --user playwright==1.64.1 pillow==13.0.0
       - name: Check iPhone-width WebKit navigation, edits, and file download
         run: python tests/test_webkit_smoke.py
+      - name: Settings opens and settles when signed in (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_settings_sync_note.py
       - name: Validate Files-picker restore and real IndexedDB persistence in WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_real_indexeddb_restore.py
       - name: Reopen parameterized PWA offline without caching Auth tokens (WebKit)
@@ -450,6 +475,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_group_backup.py
       - name: Group shared walk timer and shared observation (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_group_walk_obs.py
+      - name: Unfinished walk reminder (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_walk_unfinished_prompt.py
       - name: Group home strip and account isolation (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_group_home_identity.py
       - name: Pet documents with real IndexedDB, ZIP v7 and forged-file rejection (WebKit)
@@ -466,7 +493,7 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_reports_themes.py
       - name: Claude ten-item batch (WebKit)
         run: |
-          for t in test_dose_actual_status test_diary_photo_management test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode test_memorial_words test_web_push_ui test_retention_cloud test_batch8_features test_record_delete; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
+          for t in test_dose_actual_status test_diary_photo_management test_cloud_photo_delete test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode test_memorial_words test_web_push_ui test_retention_cloud test_batch8_features test_record_delete; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
       - name: Delete undo copy says 5 seconds (id139, WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_undo_copy_5s.py
       - name: Observation withdraw instant undo (id140, WebKit)

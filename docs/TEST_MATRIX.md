@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 160 個測試檔；CI 執行 160 個，其中 97 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
+共 163 個測試檔；CI 執行 163 個，其中 100 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -52,6 +52,7 @@
 | test_claude_bugfix_20261030.py | 瀏覽器 | ✅ | ✅ | — |
 | test_cloud_mock.py | 瀏覽器 | ✅ | — | — |
 | test_cloud_pagination.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
+| test_cloud_photo_delete.py | 瀏覽器 | ✅ | ✅ | — |
 | test_cloud_races.py | 瀏覽器 | ✅ | — | — |
 | test_content_guards.py | 瀏覽器 | ✅ | ✅ | — |
 | test_control_accessibility_audit.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
@@ -150,6 +151,7 @@
 | test_routine_cloud_atomic.py | 瀏覽器 | ✅ | ✅ | — |
 | test_routine_suggestions.py | 瀏覽器 | ✅ | ✅ | — |
 | test_settings_entry.py | 瀏覽器 | ✅ | ✅ | — |
+| test_settings_sync_note.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_storage_failclosed.py | 瀏覽器 | ✅ | — | — |
 | test_storage_policy_patch.py | 瀏覽器 | ✅ | — | ✅ |
 | test_sw_push.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
@@ -164,6 +166,7 @@
 | test_v262_maintenance.py | 瀏覽器 | ✅ | ✅ | — |
 | test_video_mobile_numeric.py | 瀏覽器 | ✅ | ✅ | — |
 | test_visual_feedback.py | 瀏覽器 | ✅ | ✅ | — |
+| test_walk_unfinished_prompt.py | 瀏覽器 | ✅ | ✅ | — |
 | test_web_push_ui.py | 瀏覽器 | ✅ | ✅ | — |
 | test_webkit_smoke.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_webpush_crypto.mjs | 靜態／Node | ✅ | 不適用 | ✅ |
