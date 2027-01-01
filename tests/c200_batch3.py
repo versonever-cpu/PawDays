@@ -43,7 +43,7 @@ with sync_playwright() as pw:
       p.click('.modal [data-pd-ql-row=water] [data-pd-act=qlUndo]');p.wait_for_timeout(250)
       o=obs(p)
       ok(len(o)==n0+2 and not any(x['kind']=='water' for x in o[n0:]),f'{tag} 027 undo removed only the water entry')
-      ok(p.locator('.modal [data-pd-ql-row=water] [data-pd-act=ql]').count()==4,f'{tag} 027 water row is tappable again')
+      ok(p.locator('.modal [data-pd-ql-row=water] [data-pd-act=ql]').count()==5,f'{tag} 027 water row is tappable again')
       h.layout(p,f'{tag} 028 quick log sheet')
       # 028 tap targets
       small=p.evaluate("[...document.querySelectorAll('.modal .pd-ql button')].filter(b=>{const r=b.getBoundingClientRect();return r.height<44||r.width<44}).length")
@@ -70,7 +70,7 @@ with sync_playwright() as pw:
       p.evaluate("localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()")
       p.click('#pd-fab');p.wait_for_timeout(250)
       t=p.inner_text('.modal [data-pd-ql]')
-      ok('Quick log' in t and 'Water' in t and 'Poop' in t and '喝水' not in t,f'{tag} 030 English quick log: {t[:60]!r}')
+      ok('Quick log' in t and 'Drinking' in t and 'Poop' in t and '喝水' not in t,f'{tag} 030 English quick log: {t[:60]!r}')
       p.click('.modal [data-pd-id="urine:more"]');p.wait_for_timeout(250)
       ok('Logged' in toast(p) and 'Pee' in toast(p),f'{tag} 030 English toast')
       h.layout(p,f'{tag} 030 English quick log');h.close(p)

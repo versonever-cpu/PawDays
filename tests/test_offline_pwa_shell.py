@@ -8,7 +8,7 @@ import os
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 
 def pd_nav(pg,t):
@@ -116,7 +116,14 @@ with tempfile.TemporaryDirectory() as td:
    # cached generic index.html (not the callback) must let guest data reopen.
    assert page.url.endswith(sample_query)
    ctx.set_offline(True)
-   page.reload(wait_until='domcontentloaded',timeout=20000)
+   try:
+    page.reload(wait_until='domcontentloaded',timeout=20000)
+   except PlaywrightError as error:
+    # Playwright 1.63's WebKit fails set_offline + reload even on a bare page whose worker answers from cache.
+    # CI's pinned 1.64.1 does not. Still a failure, never a skip: rerun on the CI version before blaming the app.
+    if 'WebKit encountered an internal error' in str(error):
+     raise AssertionError(f'WebKit {browser.version} could not reload under set_offline; rerun with the Playwright version pinned in ci.yml') from error
+    raise
    assert page.evaluate('window.__pwaBuildMarker')=='second'
    assert page.locator('.hero h2').inner_text()=='離線仍在'
    assert '離線' in page.locator('#connection-banner').text_content()

@@ -79,6 +79,10 @@ with sync_playwright() as pw:
    for width in (320,390,430):
     p.set_viewport_size({'width':width,'height':844});f=review('delete','30')
     assert p.locator('.modal').evaluate('(n)=>n.scrollWidth<=n.clientWidth+1'),(mode,accent,width)
+    back=f.locator('[data-action=editRetentionPlan]').bounding_box()
+    save=f.locator('[data-action=confirmRetentionPlan]').bounding_box()
+    assert back and save and abs(back['y']-save['y'])<1,(mode,accent,width,back,save)
+    assert abs(back['width']-save['width'])<1 and save['x']-(back['x']+back['width'])>=8,(mode,accent,width,back,save)
     small=p.locator('.modal button:visible,.modal .retention-check:visible').evaluate_all('ns=>ns.filter(n=>n.getBoundingClientRect().height<44).map(n=>n.textContent)');assert not small,(mode,accent,width,small)
  # Storage read errors fail closed and report the limitation; no records/network calls changed.
  ev('close();window.failRead=true');error=ev("handleAction('retentionSettings').then(()=>'',e=>e.message)");assert '維持關閉' in error

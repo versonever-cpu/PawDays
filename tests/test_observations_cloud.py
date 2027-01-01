@@ -11,13 +11,14 @@ with sync_playwright() as pw:
     page.evaluate("window.PAWDAYS_CONFIG={};Object.defineProperty(window,'localStorage',{value:{getItem:()=>null,setItem:()=>{}}})")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.evaluate("""()=>{
-     window.rows=[];window.requests=[];window.schemaError='PGRST205';window.loseReply=false;window.pauseInsert=false;window.resumeInsert=null;window.pauseClient=false;
+     window.rows=[];window.requests=[];window.schemaError='PGRST205';window.loseReply=false;window.pauseInsert=false;window.resumeInsert=null;window.pauseClient=false;window.withdrawalColumnMissing=false;
      window.pet={id:'pet-a',owner_id:'owner-a',name:'雲端觀察測試',species:'dog',joined_on:localDate()};
      meta.mode='cloud';meta.user={id:'owner-a'};meta.cloudStatus='ready';meta.currentPet=pet.id;meta.state.pets=[pet];
-     const query=table=>({mode:'read',values:null,filters:[],select(){return this},order(){return this},limit(){return Promise.resolve({data:[],error:null})},
+     const query=table=>({mode:'read',values:null,filters:[],select(columns){this.columns=columns;return this},order(){return this},limit(){return Promise.resolve({data:[],error:null})},
        eq(k,v){this.filters.push([k,v]);return this},insert(v){this.mode='insert';this.values=v;return this},update(v){this.mode='update';this.values=v;return this},delete(){this.mode='delete';return this},
        async range(a,b){
         if(table==='health_observations'&&schemaError)return {error:{code:schemaError,message:'simulated'}};
+        if(table==='health_observations'&&withdrawalColumnMissing&&this.columns.includes('withdrawn_at'))return {error:{code:'42703',message:'column health_observations.withdrawn_at does not exist'}};
         const all=table==='health_observations'?rows.filter(r=>r.owner_id===meta.user.id):table==='pets'?[pet]:[];
         return {data:structuredClone(all.slice(a,b+1)),error:null};
        },async single(){
@@ -94,6 +95,32 @@ with sync_playwright() as pw:
     expect(page.locator('#toast')).to_contain_text('雲端操作已完成')
     assert count()==4
     page.evaluate("window.schemaError='';loadCloud()")
+    # Old cloud schema still reads observations and blocks destructive withdrawal.
+    page.evaluate("window.withdrawalColumnMissing=true;loadCloud()")
+    assert not page.evaluate('meta.observationWithdrawalSchema') and count()==4
+    page.locator('.tabbar [data-tab=health]').click()
+    editor=page.locator('[data-action=editObservation][data-id="'+row_id+'"]')
+    editor.click()
+    before=page.evaluate('requests.length')
+    page.locator('[data-action=observationDelete]').click()
+    expect(page.locator('#toast')).to_contain_text('尚未支援可還原')
+    assert page.evaluate('requests.length')==before and count()==4
+    page.locator('.modal [data-action=close]').first.click()
+    page.evaluate("window.withdrawalColumnMissing=false;loadCloud()")
+    editor.click()
+    page.locator('[data-action=observationDelete]').click()
+    page.locator('form[data-form=observationDelete] button[type=submit]').click()
+    expect(page.locator('#toast')).to_contain_text('已撤回')
+    assert count()==4 and page.evaluate("activeRecords('health_observations').length")==3
+    assert page.evaluate("requests.at(-1).mode")=='update'
+    page.evaluate("pet.archived_at=new Date().toISOString();loadCloud()")
+    assert not page.locator('[data-action=observationRestore]').count()
+    page.evaluate("delete pet.archived_at;loadCloud()")
+    page.get_by_text('已撤回的觀察（1 筆）',exact=True).click()
+    page.locator('[data-action=observationRestore][data-id="'+row_id+'"]').click()
+    expect(page.locator('#toast')).to_contain_text('已還原')
+    assert count()==4 and page.evaluate("activeRecords('health_observations').length")==4
+    assert page.evaluate("rows[0].withdrawn_at===null && rows[0].note==='正確更新'")
     # Identity switch while acquiring a client must issue no old payload under new user.
     begin('energy','usual');before=page.evaluate('requests.length');page.evaluate('window.pauseClient=true');save()
     page.evaluate("enterCloudUser({id:'owner-b'});window.pauseClient=false;window.resumeClient()")

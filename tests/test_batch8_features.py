@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     ev("document.querySelector('details.profile-group')&&(document.querySelector('details.profile-group').open=true)")
     page.locator('[name=em_chip]').fill('ABC 123');page.locator('[name=em_clinic]').fill('假動物醫院')
     form="document.querySelector('[name=em_chip]').form"
-    r=ev(f"handleSubmit({form}).then(()=>'ok',e=>e.message)");assert '晶片號碼格式不正確' in r,r
+    r=ev(f"handleSubmit({form}).then(()=>'ok',e=>e.message)");assert '晶片號碼應為 10 到 15 位數字' in r,r
     page.locator('[name=em_chip]').fill('900123456789012');page.locator('[name=em_clinic_phone]').fill('02-1234-5678')
     page.locator('[name=em_contact_name]').fill('假媽媽');page.locator('[name=em_contact_phone]').fill('0912-000-000')
     r=ev(f"handleSubmit({form}).then(()=>'ok',e=>e.message)");assert r=='ok',r
@@ -96,7 +96,7 @@ with sync_playwright() as pw:
     ev("close()");page.locator('[data-action=weeklyReview]').click();page.wait_for_function("meta.modal==='本週回顧'")
     d=ev("weeklyReviewData(meta.state.pets[0])")
     assert d['diary']==1 and d['walks']==1 and d['minutes']==30 and d['observations']==2 and d['observationDays']==1 and d['spend']==500 and d['health']==1,d
-    t=sheet();assert '2026-10-30 ～ 2026-11-05' in t and '不代表健康狀態' in t,t
+    t=sheet();assert '10/30 ～ 11/5' in t and '不代表健康狀態' in t,t
     print('ok   vaccine & revisit overview and weekly review counts from fake records')
     # ---- batch 9: card avatar uses the pet photo instead of falling back to the emoji
     def png(rgb):

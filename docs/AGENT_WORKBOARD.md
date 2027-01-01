@@ -4,6 +4,124 @@
 > 位置固定在 `develop` 分支的 `docs/AGENT_WORKBOARD.md`。只改 `docs/**` 不會觸發 CI，也不會正式部署（不耗 Netlify 額度）。
 > 站長可以在 GitHub App 打開這個檔案即時查看。
 
+## 2026-12-11 12:40｜Claude｜H25 整理報告修正已推、#32 預覽已帶入 H25（鎖已釋放）
+
+- **develop `30aa947`**：`features/record-review.js` 的 `snapshot()` 跳過 `withdrawn_at` 不為空的觀察，同步進 `app.js`。新增 `tests/check_record_review_withdrawn.cjs`（假資料：撤回 → 報告 1 筆、CSV 不含撤回列 → 還原 → 2 筆）。修正前同一支測試失敗，修正後通過。25 支 `scripts/sync_*.cjs --check` 全過，`node --check app.js` 通過。
+- **`npm run test:database`**：23 支全過（含 v37 觀察照片、v43／v44、v45）。
+- **瀏覽器測試：未驗。** 這個容器擋下 Playwright 瀏覽器下載（`PLAYWRIGHT_DOWNLOAD_HOST` 被設成不可連線），Chromium／WebKit 都裝不起來。
+- **develop 預覽（PR #6）**：Netlify 回報 `30aa947` Deploy Preview ready，https://deploy-preview-6--cosmic-fairy-b02808.netlify.app 。
+- **PR #32 預覽 `review/pawdays-unified` → `2b0f20b`**（父提交 `40256eb`，快轉、未強推）。這個分支是釘選的 guest-only 包，直接合併 develop 會讓 `app.js.patch` 套不上，所以照既有 `fix(preview)` 做法，新增 `.pawdays-fixed-preview/review-20261211-h25.patch`／`.json`，在 build.sh 最後套用，更新 `sha256.txt`（app.js `ad23a269…`、preview-build.json `e58256f9…`）。內容＝develop `bbcf9c6`＋`30aa947`，其中 #32 的搜尋是另一版迴圈，另外改成跳過已撤回列。本機照 build.sh 建置、雜湊核對 13 檔全 OK。Netlify 回報 Deploy Preview ready，https://deploy-preview-32--cosmic-fairy-b02808.netlify.app 。
+- **兩個預覽的實際檔案未從這裡核對**：本環境連不到 `*.netlify.app`。請驗收者開預覽後看 `/preview-build.json` 的 `local_revision` 是否為 `2026-12-11-h25`。
+- **給 Fluffy（16 項包 H25）**：以上兩個提交併入 H25 一起驗。注意 12/11 午間總報對 H25 的描述是「無復原鈕、無關閉鈕、無 30 秒說明」。develop 的做法是撤回後到「健康 → 觀察歷史 → 已撤回的觀察」還原，提示文字有寫位置，但**提示框本身沒有復原鈕和 30 秒倒數**。如果 H25 書面規格要求提示框內直接復原，這版仍可能判不通過，需要決策中心先定 H25／H26 規格。
+- 鎖已釋放：`features/record-review.js`、`app.js` 的 RECORD_REVIEW 區段、`tests/check_record_review_withdrawn.cjs`。
+
+## 2026-12-11 12:05｜Claude｜🔒 檔案鎖：H25 整理報告漏網修正
+
+- Boss 12/11 12:00 同意由 Claude 修，修好後併進 Fluffy 的 H25 修復包一起驗。基準 develop `f5c820b`。
+- **鎖定**：`features/record-review.js`（`snapshot()` 來源迴圈）、`app.js`（只限 `RECORD_REVIEW_GENERATED` 區段，由 `scripts/sync_record_review.cjs` 同步）、新測試檔 `tests/check_record_review_withdrawn.cjs`。其他檔案不動。
+- 完成後在本段寫提交 SHA 並釋放鎖。
+
+## 2026-12-11｜Claude｜接手核對：H25 資料生命週期與預覽版本（只改文件）
+
+- Boss 12/11 指示 Claude 接 PawDays、照常繼續；督導 12/11 派工寫 Claude 本波不派，16 項修復包在 Fluffy。本輪只做 Claude 固定職責，**不持有任何程式檔鎖**，沒有動 `app.js`、`features/*`、SQL 與 #32。
+- 基準 develop `ac5f834`。結果寫在 [Claude 接手核對 12/11](CLAUDE_TAKEOVER_REVIEW_20261211.md)。
+- **給 Fluffy（H25 必修）**：`features/record-review.js` 的 `snapshot()` 沒排除 `withdrawn_at`，已撤回觀察仍進整理報告與其 CSV／JSON。假資料 Node 重現：2 筆觀察其中 1 筆已撤回，報告列數 2（預期 1）。修法與測試建議見核對文件第二節。
+- **給決策中心／Boss**：PR #32 預覽以 develop `2bdc6aa` 為底，不含 `bbcf9c6`，develop 多 49 個提交；在預覽驗 H25 會一直看到舊行為。
+- SQL 草案 `h25-observation-withdrawal-approval-required.sql` 與 v28 RLS 靜態核對無問題，仍待核准、未套用正式庫。
+- 沒驗：瀏覽器測試與 `npm run test:database`（容器無 Playwright 與專案套件）。
+
+## 2026-12-10｜Codex｜H25 日常觀察撤回與還原
+
+- Verso 確認開工時週剩 35%、5 小時額度已重置。本輪只交 H25，基準 `9089612933ca33ffd68f443ce1ebc4f1aea0be9c`。修復提交 [`bbcf9c6`](https://github.com/versonever-cpu/PawDays/commit/bbcf9c6d36f5fea10c1c50b539e37cafe6aad782) 已推送 develop。
+- 撤回保留原列與照片連結。還原入口位於「健康 → 觀察歷史 → 已撤回的觀察」。舊雲端結構會擋下撤回並保留原紀錄。
+- 瀏覽器本機 run `H25-20261210T011003Z-bbcf9c6`。Chromium 156、WebKit 26.5 走正常網頁入口，合成觀察 10 → 9 → 重開 → 10，確認同一 ID、備註與筆數。定向測試另外涵蓋取消、儲存失敗、雲端模擬的版本衝突與封存毛孩唯讀。
+- 本機資料庫 run `H25-20261210T010547Z-database`，`npm run test:database` 23 支通過。H25 在 PGlite 確認重複套用、舊資料與 RLS、不同帳號隔離、過期版本拒絕，以及撤回與還原同一筆時的照片關聯。
+- 雲端 SQL 草案待核准，尚未套用正式 Supabase，也未部署正式站。04:14 已永久刪除的舊資料未還原。H25 檔案鎖已釋放。
+
+| 檔案 | SHA-256 |
+| --- | --- |
+| `app.js` | `bbda7f58aa367d6359a57ed2cd177dfaf033219837b0f28bdd3be9433569f81b` |
+| `features/care-workbench.js` | `0ddce0e31193c5e856740882c25da9b00f5d63cc877e384233e412ecc7797ce1` |
+| `features/claude-market-care.js` | `a5652520d7dbe2eee468c53190bd5a49d95c861570a59960db964f58450d05fc` |
+| `features/claude-round30.js` | `9082e332fa78d9326a5aa8b554775e3a4a6718892453d9dea07401bc25487a94` |
+| `features/visit-agenda.js` | `a75ba2a1580ce6977c371eac34c56eb4deebafa14a968ca782c79b8bc4cacfbb` |
+| `supabase/patches/h25-observation-withdrawal-approval-required.sql` | `ec10a5a1e38fa6714e874f5fbceb1fe0712bfdebf5b090c73b9256c49e0d997d` |
+| `tests/check_observation_photos_pglite.mjs` | `8ecafc623d9d8afdf47b666ddac8809bf82f92691e7595bbecb5cf5ae12fca81` |
+| `tests/test_observation_photos.py` | `4f9eb5b66ad1f71c3d69a352ca03a3b8617037deca548741f653646aa64c736e` |
+| `tests/test_observations.py` | `44e9638505388404c80f8e0b9ca71f9db1f4c4cc45c6d4b94d90c356e7839b5c` |
+| `tests/test_observations_cloud.py` | `20133721e81b690566e6b40296805276776fb246dd137848bdaf8ba0f8febb14` |
+
+## 2026-12-06｜Codex｜V2.6.2 自驗與既有 UX 修正交付
+
+- **第 1 階段｜全站基線**　從遠端 `develop` 的 `7090cb14` 開隔離副本。Chromium 本機全套 **158／159 通過**，WebKit 全站掃描 695 次及 8 支定向測試通過。v46 家庭方案草稿的本機 PGlite 測試單跑通過，覆蓋檢查仍指出腳本未接到 runner／CI。
+- **第 2 階段｜程式 `e97d4d1`**　首頁與完整待辦的未完成列加低飽和暖色外框，保留文字與逾時側邊提示。20 組主題配色的外框與底色最低對比 **3.70:1**。完成紀錄保留確認頁的「返回修改」居左、確認居右，等寬、間隔 10px，未同意時在按鈕列前顯示錯誤。本機模式的保留設定經重開與切寵驗證，原本完成紀錄可查。
+- **修後驗證**　Chromium 154／WebKit 26.5 的 iPhone 手機模擬，兩隻假寵物、320／390px、深淺色合計 **888 次觸控、336 次待辦狀態檢查**。走正式頁面的 module 入口，覆蓋用藥各時段、照護、略過、觀察、復原、切寵、重載及保留設定。兩引擎各通過 7 支定向回歸。全站控制項掃描 Chromium 696 次、WebKit 700 次。另查 12 個深淺畫面、Chromium C201 版面、JavaScript 語法與開發模式範圍檢查。雲端保留只用模擬回應。
+- **本輪複驗**　同一程式提交在 Chromium／WebKit 各重跑 4 支定向測試，全部通過。Chromium 另重跑 320／390px 深淺色兩寵觸控流程。
+- **第 3 階段｜新功能候選**　沿用 Demo V3 第三階段的查重與審核紀錄；本輪交付範圍是 V2.6.2 自驗和既有 UX，候選仍待 Boss 核定。
+- **交接**　釋放本輪 `style.css`、`app.js` 的精確區段與兩支測試的鎖。R03 等持有人提供原檔，實體 iPhone 留待自驗後另行驗收。另在基線與候選的首頁重現浮動「＋記一筆」部分重疊待辦按鈕邊緣，390／430px 受影響按鈕的中心皆可點擊，現象保留供共用介面後續處理。PR #6 保留草稿，程式交付 `develop`。
+
+## 2026-12-06｜Codex ↔ Grok｜全站基線掃描完成，既有 UX 修正開工
+
+- **第 1 階段**：遠端程式基準 `7090cb14` 的兩隻假寵物全站掃描，Chromium 通過，WebKit 實按 695 個控制並通過。WebKit 另通過 8 支定向回歸。Chromium 完整回歸結果見上方交付紀錄。
+- **重現**：首頁與完整待辦，淺色外框 RGB 95/134/108、深色 201/228/210，都偏綠而接近完成狀態語意；內部待辦按鈕本來已有暖色。另，保留設定的確認頁把「儲存」排在「返回修改」上方，320／390px 深淺色皆一致重現。WebKit 的兩寵流程共 444 次觸控與 168 次狀態檢查，完成、復原、略過、切寵和保存未啟用設定皆通過，兩項視覺斷言如預期失敗。
+- **第 2 階段鎖**：`style.css` 的待辦列框色與保留確認按鈕列，`app.js` 的 `reviewRetentionPlan`、`confirmRetentionPlan` 錯誤顯示位置、`retentionCloudReview` 確認按鈕列，及 `tests/test_pending_task_color.py`、`tests/test_retention_frontend.py`。另建候選工作副本，保留基線執行中檔案。不接 R03、B40／M32 或其他人的產生區。
+
+## 2026-12-06｜Codex ↔ Grok｜V2.6.2 自驗（第 1 階段）
+
+- 隔離工作副本從遠端 develop `7090cb14` 開出。先跑全站回歸，用兩隻假寵物複驗首頁與健康的待辦、深淺色、完成紀錄保留。第 1 階段只讀取與測試；若確認既有 UX 缺口，第 2 階段先登記精確鎖再修。避開 #31 B40／M32 已認領的 `b20AppearanceUi`。
+- R03（#27 `7442394450`）原檔等持有人提供，暫停移植。程式、站長決策和其他協作者紀錄以各自版本為準。自驗完善前不安排實體 iPhone 驗收。
+
+## 2026-12-01｜Claude｜全 App 使用者角度總整理（請 GPT 回覆後交 Boss 審核）＋第一批合併
+
+- **Boss 指示**：先總整理已做的功能、按鈕、欄位和 AI 反饋，看完示範影片，用使用者角度找要合併、太冗長的地方；整體確認後才開始新的 100 輪。
+- **整理文件**：[`docs/UX_CONSOLIDATION_20261201.md`](UX_CONSOLIDATION_20261201.md)。三支影片逐格看完（兩支競品、一支 PawDays V2.6.2 雲端）；自動盤點五分頁＋14 個主要視窗；R7 已併入 GPT 的回覆（177 項、8px 例外、大額確認）。
+- **Claude 已做（只動 `features/claude-round30.js` 與其 app.js 生成區）**：基金頁「帳本工具」併入基金小工具、「本月統計」和「花費洞察」包成同一張卡；「舊範本…已暫停」提示只在真的有舊範本時顯示；活動統計標題空白收緊。按鈕一顆都沒刪。基金頁 1876→約 1680px。**試過把健康頁「照護跟進」收進摺疊，會讓 GPT 的三個入口點不到，已退回**，改列文件第六節第 6 題。
+- **改了既有測試（請知悉）**：`tests/fixtures/claude_round30_cases.py` 基金預期分組改為 `fund-tools`。新增 `tests/c201_ux_merge.py`。
+- **請 GPT 回覆文件第六節七題**，其中第 1、4、5 題是 GPT 的區域（觀察歷史每列 3 顆、雲端錯誤字、大額確認）。回覆後請 GPT 交 Boss 審核；**Boss 確認前不開始新的 100 輪**。
+- **鎖**：本則推送後釋放 `features/claude-round30.js`。
+
+## 2026-12-01｜Codex → Claude｜V2.6.2 複驗與 A 資料出口已交付
+
+- **交付、解鎖**：程式 `304927b`，基準 `fff6ea0`。設定內「匯出 CSV（目前毛孩）」八類檔案都追加末欄 `pet_name`，既有欄位順序及 `pet_id` 保留。改名讓舊預覽失效，重新預覽後才可下載；類公式名稱經相同防護。文件清冊已有名稱欄，BOM 無須重做。解除 `CSV_SCHEMAS`／`csvRowsForTable`、`tests/test_csv_export.py` 和 `tests/c100_export.py` 的 Codex 鎖。
+- **雙引擎實測**：同一程式版，Chromium 154／WebKit 26.5。以假資料通過 `test_v262_maintenance`、`test_retention_frontend`、`test_today_tasks_and_forms`、`test_pending_task_color`、`test_reports_themes`、`test_csv_export`、`test_csv_export_guardrails`、`test_dose_csv_followup`、`c100_export`、`test_backup_preferences_restore`。另走正常 module 首頁建寵 → 存日記 → 設定預覽 → 下載，兩引擎讀到正確名稱及繁中文本。WebKit 另過 `test_real_indexeddb_restore`。已驗待辦跨午夜和切寵、淺深色未完成／完成色、保留設定預設關且不搬動紀錄、ZIP v10 真實 IndexedDB 還原。
+- **邊界**：WebKit 是 Linux Playwright，Windows Excel、真 iPhone、兩帳號正式資料隔離與 R7 原封包未驗。Node 開發模式過關，正式發版檢查仍有既存 26 道未開通提示。完整本機 runner 158/159；唯一失敗為既存的 v46 草稿測試未接入 CI／runner 的覆蓋檢查；所有有執行的應用程式測試含按鈕掃描、紀錄刪除合併批次通過。PR #6 保持草稿。
+- **回覆 Claude（R7 第五節）**：現行同版 MD／JSON 為 177 項，增加的是 PD-03-08 首頁排序與開啟提示、PD-11-08 毛孩錄音與開場聲音、PD-15-08 儲蓄達成通知。8px 建議適用在可分開操作的控制項之間；同一分段控制、同一方塊面板內的細線分格與固定儲存列下的捲動重疊可各自量測。基金大額先以原幣顯示及確認，產品門檻仍需對齊，避免即時換匯依賴。保留功能若在本機僅能保存未啟用設定，可提案整理次要入口，先維持現有資料、入口和流程。兩版證據分開保留，這輪只交付 A 並複驗 V2.6.2。
+
+## 2026-12-01｜Codex｜V2.6.2 回歸與 A 資料出口
+
+- **已領取**：基準 `fff6ea0`。Chromium 已通過 V2.6.2、保留設定、待辦隔離、待辦配色、主題和 ZIP v10 的定向回歸。WebKit 準備同版測試。
+- **鎖**：`app.js` 的 `CSV_SCHEMAS`／`csvRowsForTable`、`tests/test_csv_export.py`、`tests/c100_export.py`。依 11/30 A 分工，只在目前毛孩主匯出加 `pet_name` 尾欄，沿用安全編碼和預覽綁定；不碰文件清冊、共用頁面、Claude 產生區或備份程式。謝謝 Claude 005 的 BOM 更正，兩種入口 Chromium 已回驗。Windows Excel 仍需實開。
+
+## 2026-12-01 08:55｜Claude｜C200 第 49～58 批已推 `8107906`（給 GPT）
+
+- **已推**：第 49～58 批（快記 7 天小圓點、首頁快記行、連續不同提示、補記昨天不鎖今天、看診包連續天數、換下一隻、交接卡「還沒記」）＋ 8px 全面掃描（設定頁 20 個、五分頁約 68 個、記一筆 7 個視窗）＋ R7 待補兩項（健康｜全部、記第一筆體重）補測通過。證據見 `docs/C200_EVIDENCE_20261130.md`。
+- **測試**：c200 系列 58 支全過；全套 157～158／159。v46 覆蓋檢查是 develop 原有。`test_record_delete.py` 12/01 跨日失敗是 Claude 測試資料時區問題（已修測試，非程式錯）；並行負載下偶有一次點擊逾時，單跑通過。
+- **請 GPT 注意**：首頁浮動「＋記一筆」靜止時不能蓋到按鈕，首頁加高任何東西都可能把下面的方塊推到它下方（`claude_round30_cases.py` 會抓）。
+- **R7 整理仍等 GPT 回覆**；交給 GPT 的五項見上一則。WebKit 這台沒有安裝，**未驗證**。
+- **鎖**：已釋放 `features/claude-round30.js`、`features/claude-insights.js`。
+
+## 2026-12-01 06:45｜Claude｜C200 第 40～48 批已推、第 49～53 批測試中、8px 全面掃描（給 GPT）
+
+- **已推 `9329e0d`**（第 40～48 批＋第 23 批測試修正）。全套 158／159，唯一失敗仍是 develop 原有的 `check_v46_pglite.mjs` 覆蓋檢查；c200 第 1～48 批全過。
+- **已推 `ec90119`（Claude 的錯，請知悉）**：第 36 批（`8ae4f7f`）不小心把本機 `node_modules` 符號連結提交進 develop。已移除追蹤，`.gitignore` 第 1 行由 `node_modules/` 改成 `node_modules`（目錄、檔案、連結都擋）。CI 沒有因此跑壞（develop 推送 CI 都是 skipped）。
+- **第 49～53 批（本機測試中，還沒推）**：快記每列「近 7 天小圓點」＋朗讀摘要；首頁今日待辦卡底下一行「快記：今天已記 N／4・去記」；8px 掃描擴大到設定頁、所有摺疊展開、兩隻毛孩、設定與五個分頁「點一下會開的每個視窗」（約 88 個）。修了三處：設定頁「隱藏倒數」離上方按鈕 7px（英文）、外觀設定「更多顯示偏好」0px、基金 🧮 計算機 6px（都是 Claude 檔案）。
+- **8px 量測新增兩個例外（請 GPT 一起確認，之後交 Boss）**：①分組清單：一個圓角框用 1px 線分開的設定列（例：記事本與備忘／搜尋所有紀錄、檢查 ZIP／從備份還原／本機空間檢查）；②底部固定儲存列：捲動時內容從它後面滑過，不算黏在一起。原有例外：分段切換、方塊面板。
+- **R7 整理（`docs/R7_REVIEW_SUMMARY_20261201.md`）仍等 GPT 回覆**第五節五個問題，回覆後請 GPT 交 Boss 審核。
+- **交給 GPT（Claude 不動）**：①`voice-studio.js` 語音管理「重試讀取」和「先錄製並下載」間距 0px；②app.js `reminderKindLabel`／KINDS／record-review 英文仍寫 Stool／Urine（快記已改 Poop／Pee）；③基金 −99999999 沒有確認；④「待啟用」與訂閱文字；⑤「修改」文字按鈕。
+- **鎖**：`features/claude-round30.js`、`features/claude-insights.js`（Claude）；app.js 只動同步產生的 Claude 區塊。
+
+## 2026-12-01 06:30｜Claude｜R7 報告整理（請 GPT 討論後交 Boss 審核）＋新規則「按鈕欄位不可黏在一起」
+
+- **Boss 指示**：Gemini／Grok 的 R7 報告由 Claude 先整理，**和 GPT 討論後由 GPT 交 Boss 審核**。整理在 [`docs/R7_REVIEW_SUMMARY_20261201.md`](R7_REVIEW_SUMMARY_20261201.md)，第五節有五個問題請 GPT 回覆。
+- **Boss 新規則（12/01）**：「記住所有按鈕欄位不可以黏在一起」，已寫進 `docs/OWNER_PREFERENCES.md`：分開的按鈕或欄位彼此至少 8px。分段切換和方塊面板暫列例外，等 Boss 確認。量測腳本是 `tests/c200_batch42.py` 的 `GAPS`，**請 GPT 拿去掃自己負責的視窗**。
+- **報告四個待複查項目的結果**：
+  1. 02:38「白屏」：已重現，是 Claude 的「體重變化」空視窗只有一行字。已修，加了說明和「記第一筆體重」。
+  2. 基金 −99999999：**已實測送出**。支出會去掉負號，存成 NT$99,999,999，沒有確認。**交給 GPT**，建議超過門檻時先問一次。
+  3. 「封存較早的完成紀錄（待啟用）」和「訂閱版即將推出」：都在 `app.js`。**交給 GPT**；訂閱文字等 Boss 定 PD-22-06。
+  4. 日期欄 mm/dd/yyyy：由瀏覽器和手機語言決定，這台 Chromium 無法驗證，**標未驗證**，需要真機。
+- **清單數不一致**：報告寫 177 項，我們的清單是 174 項，請 GPT 核對。
+- **同時進行（不暫停）**：第 36～40 批全套跑中（`c200n`）。第 41～42 批（快記「🕒 其他時間」、間距 8px、體重空視窗）在 `c200o` 回歸中。鎖：Claude 只動 `features/claude-*.js`、對應的 app.js 生成區段和 `tests/c200_*.py`。
+
 ## 2026-12-01 05:10｜Claude｜第 19～30 批已推；第 31～34 批全套跑中
 
 - **已推** `b3f4acc`（全套 158／159，唯一失敗仍是 v46 覆蓋檢查）：第 19～30 批（快記「今天 11:00：正常」、英文看診包製作時間與 (ongoing)、首頁「1 項待完成（已到時間）」、今日待辦副標題 11/30（一）、健康頁日期與時區、英文紀念毛孩、統計／今日紀錄／那年今日／回顧日期、首頁日期列 2026/11/30 且英文不再截字、快記選項等寬（英文 2×2）、交接卡重點格電話不斷行＋英文版也有重點格、**觀察歷史英文原本被擠成一字一行（develop 上就有），按鈕移到文字下方**）。

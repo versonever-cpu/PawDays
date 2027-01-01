@@ -15,7 +15,8 @@ with sync_playwright() as pw:
     page.evaluate("""()=>{window.__store={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>__store[k]??null,setItem:(k,v)=>__store[k]=v}});window.PAWDAYS_CONFIG={}}""")
     page.add_script_tag(content=(ROOT/'app.js').read_text())
     page.locator('[data-action=addPet]').click();page.locator('[name=name]').fill('觀察測試狗');page.locator('form[data-form=pet] button:not([type=button])').click()
-    def rows():return page.evaluate('meta.state.health_observations')
+    def rows():return page.evaluate("activeRecords('health_observations')")
+    def saved_rows():return page.evaluate('meta.state.health_observations')
     def begin(kind,status):
         open_observation(page,kind)
         page.locator('input[name=status][value='+status+']').check()
@@ -55,6 +56,7 @@ with sync_playwright() as pw:
     assert page.locator('[name=occurred_on]').input_value()=='2026-01-02'
     assert page.locator('[name=event_time]').input_value()=='10:15';save()
     assert rows()[-1]['occurred_on']=='2026-01-02'
+    begin('water','usual');page.locator('[name=amount]').fill('20');save()
     # Actual form error feedback preserves input and existing rows on storage failure.
     begin('energy','lively');before=len(rows());page.locator('[name=note]').fill('保留輸入')
     page.evaluate("()=>{localStorage.setItem=()=>{throw Error('quota')}}");save()
@@ -80,12 +82,16 @@ with sync_playwright() as pw:
     assert rows()[-1]['note']=='別處更新' and '已被修改' in page.locator('[data-observation-feedback]').inner_text()
     close();page.evaluate('render()')
     # Cancellation and explicit withdrawal update all derived views.
+    assert len(rows())==10
     page.locator('[data-action=editObservation][data-id="'+record['id']+'"]').click()
     page.locator('[data-action=observationDelete]').click()
     page.locator('form[data-form=observationDelete] [data-action=close]').click();assert len(rows())==before+1
     page.locator('[data-action=editObservation][data-id="'+record['id']+'"]').click()
     page.locator('[data-action=observationDelete]').click();page.locator('form[data-form=observationDelete] button[type=submit]').click()
     assert len(rows())==before
+    withdrawn=next(r for r in saved_rows() if r['id']==record['id'])
+    assert withdrawn['withdrawn_at'] and len(saved_rows())==10
+    assert not page.locator('[data-action=editObservation][data-id="'+record['id']+'"]').count()
     # Summary gives coverage, explicit unknown, missing dates and same-day multiple events.
     page.locator('[data-action=vetSummary]').click();summary=page.locator('#care-handoff-text').input_value()
     assert '不確定' in summary and '沒有記錄不代表正常' in summary
@@ -111,8 +117,24 @@ with sync_playwright() as pw:
     assert p2.evaluate('(r)=>observationTime(r)',stamp)==page.evaluate('(r)=>observationTime(r)',stamp)
     nonexistent=p2.evaluate("""()=>{const form=document.createElement('form');form.innerHTML='<input name=occurred_on value=2026-03-08><input name=event_time value=02:30>';try{parseObservationForm(form,{kind:'energy'});return ''}catch(e){return e.message}}""")
     assert '不存在' in nonexistent
+    # Reopen this device's saved state and restore the exact row via the history UI.
+    page.evaluate("meta.state=fresh();loadGuest();meta.tab='health';render()")
+    page.get_by_text('已撤回的觀察（1 筆）',exact=True).click()
+    restore=page.locator('[data-action=observationRestore][data-id="'+record['id']+'"]')
+    page.evaluate("()=>{localStorage.setItem=()=>{throw Error('quota')}}")
+    restore.click()
+    assert len(rows())==9 and restore.is_visible()
+    page.evaluate('localStorage.setItem=(k,v)=>__store[k]=v')
+    restore.click()
+    assert len(rows())==10 and not restore.count()
+    restored=next(r for r in rows() if r['id']==record['id'])
+    assert {k:v for k,v in restored.items() if k not in ('withdrawn_at','revision','updated_at')}=={k:v for k,v in withdrawn.items() if k not in ('withdrawn_at','revision','updated_at')}
+    assert restored['withdrawn_at'] is None and restored['revision']==withdrawn['revision']+1
+    page.evaluate('meta.state=fresh();loadGuest();render()')
+    assert len(rows())==10 and page.locator('[data-action=observationRestore]').count()==0
     for width in (320,390):
         page.set_viewport_size({'width':width,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     assert not errors,errors
+    print('H25 PASS: 10 -> 9 -> 10, canceled withdrawal, failed restore, reload, same observation')
     browser.close()
 print('PASS: six observation types, empty-vs-zero, backfill/edit/withdraw, quota, summary, pet isolation and DST')

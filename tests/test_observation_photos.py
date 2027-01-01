@@ -1,6 +1,6 @@
 """Health observation photos (guest): up to 3 per observation, real IndexedDB on a local origin.
 Attach on create, show count in history, detach on edit (stays in album), limit enforced before saving,
-fake image rejected without losing the observation, delete/undo keeps album photos, backup validates links,
+fake image rejected without losing the observation, withdrawal/restoration preserves links and new-entry undo keeps album photos, backup validates links,
 cloud mode never shows the photo picker."""
 from pathlib import Path
 import base64, os, shutil, tempfile
@@ -95,24 +95,31 @@ with tempfile.TemporaryDirectory() as td:
             assert '附在健康觀察' in page.locator('.modal').inner_text()
             page.evaluate("close();meta.tab='health';render()")
             print('ok   vet pack shows observation photos; album labels them')
-            # 6. delete observation -> photos remain in album, links cleared
+            # 6. H25: withdraw, reload the page, then restore the same observation and photos.
             page.evaluate(f"handleAction('editObservation','{oid}')")
-            page.evaluate(f"handleAction('observationDelete','{oid}')")
+            page.locator('[data-action=observationDelete]').click()
             page.locator('form[data-form=observationDelete] button[type=submit]').click()
-            page.wait_for_function("meta.state.health_observations.length===0")
-            assert page.evaluate("meta.state.media_assets.length===3&&meta.state.media_assets.every(m=>!m.observation_id)")
-            assert page.evaluate(f"Object.keys(localStorage).every(k=>!String(localStorage.getItem(k)).includes('\"observation_id\":\"{oid}\"'))"),'persisted unlink'
-            print('ok   deleting the observation keeps all photos in the album')
+            page.wait_for_function("observationRows().length===0")
+            assert page.evaluate(f"meta.state.media_assets.filter(m=>m.observation_id==='{oid}').length")==2
+            assert page.evaluate('galleryAssets().length')==3
+            page.reload()
+            page.locator('.tabbar [data-tab=health]').click()
+            page.get_by_text('已撤回的觀察（1 筆）', exact=True).click()
+            page.locator(f'[data-action=observationRestore][data-id="{oid}"]').click()
+            page.wait_for_function(f"observationRows().some(r=>r.id==='{oid}')")
+            assert page.evaluate(f"observationPhotos(observationRows()[0]).filter(m=>m.observation_id==='{oid}').length")==2
+            assert page.evaluate("Promise.all(observationPhotos(observationRows()[0]).map(m=>idbGet(m.id))).then(b=>b.every(Boolean))")
+            print('ok   H25 withdrawal and restore survive reload; original observation and photo bytes are preserved')
             # 6b. undo a new observation with a photo: the photo stays in the album and the toast says so
             page.evaluate("handleAction('observation','stool')")
             page.locator(F+' input[name=status][value=formed]').check()
             page.locator(F+' input[name=obs_photos]').set_input_files([str(t/'d.png')])
             page.locator(F+' button[type=submit]').click()
-            page.wait_for_function("meta.state.health_observations.length===1&&meta.state.media_assets.length===4")
+            page.wait_for_function("meta.state.health_observations.length===2&&meta.state.media_assets.length===4")
             page.evaluate("handleAction('observationUndo')")
-            page.wait_for_function("meta.state.health_observations.length===0")
+            page.wait_for_function("meta.state.health_observations.length===1")
             page.wait_for_function("document.querySelector('#toast')?.textContent.includes('1 張照片仍保留在相簿')")
-            assert page.evaluate("meta.state.media_assets.length===4&&meta.state.media_assets.every(m=>!m.observation_id)")
+            assert page.evaluate("meta.state.media_assets.length===4&&meta.state.media_assets.filter(m=>m.observation_id).length===2")
             print('ok   undo keeps the photo in the album and says so')
             # 7. backup validation: a photo linked to another pet's observation is refused
             res=page.evaluate("""async()=>{const enc=new TextEncoder();
@@ -134,7 +141,7 @@ with tempfile.TemporaryDirectory() as td:
             browser.close()
     finally:
         srv.shutdown()
-print('PASS observation photos: attach/limit/detach/delete keep album photos, backup links validated, cloud hidden')
+print('PASS observation photos: attach/limit/detach/withdraw/restore keep album photos, backup links validated, cloud hidden')
 
 # CC2 record relationships use existing private local photo storage.
 from fixtures.record_photo_cases import run_record_photo_cases

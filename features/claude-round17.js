@@ -25,7 +25,7 @@ function r17Num(v,min,max,label,decimals=0){
 function r17Date(v,label){const s=String(v||'').trim();if(!validDate(s)||s<'1990-01-01'||s>localDate())throw Error(r17T(label+'不正確，也不能是未來的日期',label+' is not valid or is in the future'));return s}
 function r17NeedPet(){const p=currentPet();if(!p)throw Error(r17T('請先建立毛孩','Add a pet first'));return p}
 /* C200 audit: English counts say "1 day", and English text uses ' · ' and '• ' instead of the Chinese 「・」 and 「～」. */
-/* C200-097: dates in the recap and 那年今日 read 11/30（一） / Mon, Nov 30 instead of ISO (pdDay/pdMdL live in claude-round30.js). */
+/* C200-097, 110: dates in the recap, 那年今日, cycle history, breathing summary and period comparison read 11/30（一） / Mon, Nov 30 instead of ISO (pdDay/pdMdL live in claude-round30.js). */
 function r17Day(d){return typeof pdDay==='function'?pdDay(d):d}
 function r17Md(d){return typeof pdMdL==='function'?pdMdL(d):d}
 function r17DayN(n){return n+(Number(n)===1?' day':' days')}
@@ -158,7 +158,7 @@ function r17HeatSheet(){
   (cycles.length?'<p class="caption" data-r17-heat-since>'+esc(r17T('距離最近一次開始：'+(dayNumber(localDate())-dayNumber(cycles[0].start.occurred_on))+' 天',r17DayN(dayNumber(localDate())-dayNumber(cycles[0].start.occurred_on))+' since the most recent start'))+'</p>':'')+
   '<form data-form="r17Heat"><div class="r17-chips" role="radiogroup"><label class="r17-chip"><input type="radio" name="phase" value="start"'+(open?'':' checked')+'><span>'+esc(r17T('開始了','Started'))+'</span></label><label class="r17-chip"><input type="radio" name="phase" value="end"'+(open?' checked':'')+'><span>'+esc(r17T('結束了','Ended'))+'</span></label></div>'+
   r17DateField(r17T('日期','Date'))+r17NoteField()+'<button type="submit" class="button wide">'+esc(r17T('儲存到健康紀錄','Save to health records'))+'</button></form>'+
-  '<h4 class="r17-h">'+esc(r17T('每一次的紀錄','Each cycle'))+'</h4>'+(cycles.length?'<div class="r17-list" data-r17-history>'+cycles.map(c=>'<div class="entry"><div class="entry-text"><strong>'+esc(c.start.occurred_on+' → '+(c.end?c.end.occurred_on:r17T('還沒記結束','no end yet')))+'</strong><small>'+esc([c.days?r17T('持續 '+c.days+' 天','lasted '+r17DayN(c.days)):'',c.gap?r17T('和上一次相隔 '+c.gap+' 天',r17DayN(c.gap)+' after the previous start'):''].filter(Boolean).join(' · ')||r17T('第一筆紀錄','first record'))+'</small></div>'+
+  '<h4 class="r17-h">'+esc(r17T('每一次的紀錄','Each cycle'))+'</h4>'+(cycles.length?'<div class="r17-list" data-r17-history>'+cycles.map(c=>'<div class="entry"><div class="entry-text"><strong>'+esc(r17Md(c.start.occurred_on)+' → '+(c.end?r17Md(c.end.occurred_on):r17T('還沒記結束','no end yet')))+'</strong><small>'+esc([c.days?r17T('持續 '+c.days+' 天','lasted '+r17DayN(c.days)):'',c.gap?r17T('和上一次相隔 '+c.gap+' 天',r17DayN(c.gap)+' after the previous start'):''].filter(Boolean).join(' · ')||r17T('第一筆紀錄','first record'))+'</small></div>'+
    '<button type="button" class="mini-button" data-action="editHealth" data-id="'+esc(c.start.id)+'">'+esc(r17T('編輯開始','Edit start'))+'</button>'+(c.end?'<button type="button" class="mini-button" data-action="editHealth" data-id="'+esc(c.end.id)+'">'+esc(r17T('編輯結束','Edit end'))+'</button>':'')+'</div>').join('')+'</div>':'<p class="caption" data-r17-empty>'+esc(r17T('還沒有紀錄。','No records yet.'))+'</p>')+r17Back())}
 async function r17HeatSave(v){
  const pet=r17NeedPet(),phase=v.phase==='end'?'end':v.phase==='start'?'start':'',date=r17Date(v.occurred_on,r17T('日期','The date')),note=r17Text(v.note,200,r17T('備註','The note'),false),cycles=r17HeatCycles(pet),s=r17Sep();
@@ -216,7 +216,7 @@ function r17OnDaySheet(){
  return r17Modal(r17T('那年今日','On this day'),'<p class="caption">'+esc(r17T(pet.name+'・今天 '+r17Day(localDate()),pet.name+' · today is '+r17Day(localDate())))+'</p>'+
   (groups.length?'<div data-r17-onday>'+groups.map(g=>'<h4 class="r17-h">'+esc(g.label+'（'+g.date+'）')+'</h4><div class="r17-list">'+g.list.slice(0,12).map(e=>'<div class="entry"><div class="entry-emoji">'+e.e+'</div><div class="entry-text"><strong>'+esc([...e.text].slice(0,90).join('')+([...e.text].length>90?'…':''))+'</strong></div></div>').join('')+'</div>').join('')+'</div>'
 +'<button type="button" class="button outline wide" data-action="r17OnDayCopy">📋 '+esc(r17T('複製成文字','Copy as text'))+'</button>'
-   :'<p class="caption" data-r17-empty>'+esc(first?r17T('一個月前、半年前和往年的今天都沒有紀錄。最早的一筆紀錄是 '+first+'。','Nothing was recorded one month, six months or earlier years ago today. The earliest record is '+first+'.'):r17T('還沒有以前的紀錄。記得越久，這裡越精彩。','No earlier records yet. The longer you keep records, the richer this gets.'))+'</p>')+r17Back())}
+   :'<p class="caption" data-r17-empty>'+esc(first?r17T('一個月前、半年前和往年的今天都沒有紀錄。最早的一筆紀錄是 '+r17Md(first)+'。','Nothing was recorded one month, six months or earlier years ago today. The earliest record is '+r17Md(first)+'.'):r17T('還沒有以前的紀錄。記得越久，這裡越精彩。','No earlier records yet. The longer you keep records, the richer this gets.'))+'</p>')+r17Back())}
 
 async function r17OnDayCopy(){const pet=r17NeedPet(),{groups}=r17OnDayGroups(pet);if(!groups.length)return;const text=r17T(pet.name+' 的那年今日（'+localDate()+'）',pet.name+' on this day ('+localDate()+')')+'\n'+groups.map(g=>g.label+'（'+g.date+'）\n'+g.list.slice(0,12).map(e=>'・'+e.text).join('\n')).join('\n');
  try{await navigator.clipboard.writeText(text);toast(r17T('已複製，可以貼到訊息或備忘錄','Copied; paste it into a message or note'),'success')}catch{throw Error(r17T('這個瀏覽器無法自動複製，請長按文字自行複製。','This browser cannot copy automatically'))}}
@@ -446,7 +446,7 @@ r17BreathStats=function(pet){
  const rows=r17Rows('health_records','🫁',pet).slice(0,10).map(r=>({n:Number((r17Parts(r.note)[1]||'').match(/\d+/)?.[0]),on:String(r.occurred_on)})).filter(x=>Number.isInteger(x.n)&&x.n>0);if(rows.length<2)return '';
  const nums=rows.map(x=>x.n),days=rows.map(x=>x.on).sort(),avg=Math.round(nums.reduce((a,b)=>a+b,0)/nums.length*10)/10,from=days[0],to=days.at(-1);
  return '<p class="caption" data-r17-breath-stats>'+esc(r17T('最近 '+nums.length+' 次（'+r20Short(from)+'～'+r20Short(to)+'）：最低 '+Math.min(...nums)+'、最高 '+Math.max(...nums)+'、平均 '+avg+' 次／分鐘。這只是把你的紀錄算一算，數值代表什麼請問獸醫。',
-  'Last '+nums.length+' counts ('+from+' to '+to+'): lowest '+Math.min(...nums)+', highest '+Math.max(...nums)+', average '+avg+' breaths/min. This only sums up your own records; ask your vet what the numbers mean.'))+'</p>'};
+  'Last '+nums.length+' counts ('+r17Md(from)+' to '+r17Md(to)+'): lowest '+Math.min(...nums)+', highest '+Math.max(...nums)+', average '+avg+' breaths/min. This only sums up your own records; ask your vet what the numbers mean.'))+'</p>'};
 
 /* F02 counts by kind over the last 30 days; F03 copies the recent timed episodes as plain text for a vet visit. */
 function r20Episodes(pet){return r17Rows('health_records','⏱️',pet).map(r=>{const p=r17Parts(r.note);return {on:String(r.occurred_on),what:p[1]||'',dur:p[2]||'',rest:p.slice(3).join(' ')}}).filter(x=>x.what)}
@@ -522,8 +522,8 @@ function r20Counts(pet,from,to){const inR=d=>d>=from&&d<=to,walks=meta.state.wal
  return {diary:meta.state.diary_entries.filter(r=>r.pet_id===pet.id&&inR(String(r.occurred_on))).length,walks:walks.length,minutes:Math.round(walks.reduce((n,r)=>n+Number(r.duration_seconds||0),0)/60),health:meta.state.health_records.filter(r=>r.pet_id===pet.id&&inR(String(r.occurred_on))).length}}
 r17RecapSheet=r20Wrap(r17RecapSheet,()=>{
  const pet=currentPet(),stats=r20Sheet()?.querySelector('[data-r17-recap]');if(!pet||!stats)return;const [f,t]=r17Range(r17Live.recap),[pf,pt]=r20PrevRange(r17Live.recap),now=r20Counts(pet,f,t),was=r20Counts(pet,pf,pt);
- (stats.parentElement.querySelector('[data-r17-recap-moods]')||stats).after(r20Html('<p class="caption" data-r20-recap-delta>'+esc(r17T('和前一段（'+pf+' ～ '+pt+'）比：日記 '+r20Delta(now.diary-was.diary)+'、活動 '+r20Delta(now.walks-was.walks,' 次')+'、活動時間 '+r20Delta(now.minutes-was.minutes,' 分鐘')+'、健康紀錄 '+r20Delta(now.health-was.health),
-  'Compared with the period before ('+pf+' to '+pt+'): diary '+r20Delta(now.diary-was.diary)+', activities '+r20Delta(now.walks-was.walks)+', activity time '+r20Delta(now.minutes-was.minutes,' min')+', health records '+r20Delta(now.health-was.health)))+'</p>'))});
+ (stats.parentElement.querySelector('[data-r17-recap-moods]')||stats).after(r20Html('<p class="caption" data-r20-recap-delta>'+esc(r17T('和前一段（'+r17Md(pf)+' ～ '+r17Md(pt)+'）比：日記 '+r20Delta(now.diary-was.diary)+'、活動 '+r20Delta(now.walks-was.walks,' 次')+'、活動時間 '+r20Delta(now.minutes-was.minutes,' 分鐘')+'、健康紀錄 '+r20Delta(now.health-was.health),
+  'Compared with the period before ('+r17Md(pf)+' to '+r17Md(pt)+'): diary '+r20Delta(now.diary-was.diary)+', activities '+r20Delta(now.walks-was.walks)+', activity time '+r20Delta(now.minutes-was.minutes,' min')+', health records '+r20Delta(now.health-was.health)))+'</p>'))});
 
 /* F15 the mood calendar counts the days with an entry and offers a way back to this month. */
 r17MoodSheet=r20Wrap(r17MoodSheet,()=>{

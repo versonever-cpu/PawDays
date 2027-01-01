@@ -42,6 +42,23 @@ await db.exec(`update public.media_assets set observation_id=null where id='${me
 await db.exec('reset role');
 check('another account cannot unlink (RLS)',(await one(`select observation_id from public.media_assets where id='${media(1)}'`)).observation_id===O);
 await as(A);
+const h25=read('supabase/patches/h25-observation-withdrawal-approval-required.sql');
+await db.exec('reset role');
+await db.exec(h25);await db.exec(h25);
+check('H25 patch preserves existing rows, associations and policies',
+ (await one(`select revision,withdrawn_at from public.health_observations where id='${O}'`)).withdrawn_at===null&&await pol()===before[1]);
+await as(B);
+check('H25 another account cannot withdraw the observation',
+ (await db.query(`update public.health_observations set withdrawn_at=now() where id='${O}' returning id`)).rows.length===0);
+await as(A);
+const withdrawn=await one(`update public.health_observations set withdrawn_at=now() where id='${O}' and revision=1 returning *`);
+check('H25 withdrawal preserves the original observation and photos',
+ Boolean(withdrawn.withdrawn_at)&&withdrawn.revision===2&&(await one(`select count(*)::int n from public.media_assets where observation_id='${O}'`)).n===3);
+check('H25 stale restore does not overwrite the newer revision',
+ (await db.query(`update public.health_observations set withdrawn_at=null where id='${O}' and revision=1 returning id`)).rows.length===0);
+const restored=await one(`update public.health_observations set withdrawn_at=null where id='${O}' and revision=2 returning *`);
+check('H25 restore clears the marker on the same observation with the same photos',
+ restored.id===O&&restored.recorded_by===A&&String(restored.occurred_on)===String(withdrawn.occurred_on)&&restored.withdrawn_at===null&&restored.revision===3&&(await one(`select count(*)::int n from public.media_assets where observation_id='${O}'`)).n===3);
 await db.exec(`delete from public.health_observations where id='${O}'`);
 await db.exec('reset role');
 check('deleting the observation keeps all photos and clears the link',(await one(`select count(*)::int n from public.media_assets`)).n===5&&(await one(`select count(*)::int n from public.media_assets where observation_id is not null`)).n===0);

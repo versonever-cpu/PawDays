@@ -84,7 +84,7 @@ with sync_playwright() as pw:
  p.clock.set_fixed_time('2026-10-29T10:02:00+08:00');ev('checkpointWalk();meta.activeWalk=null;meta.walkSeconds=0;meta.walkScope=null;render()')
  p.locator('[data-action=resumeWalkDraft]').click();assert ev('walkElapsed()')==120
  p.locator('[data-action=walkToggle]').click();ev('meta.walkSeconds=0;meta.walkScope=null;render()')
- p.locator('[data-action=resumeWalkDraft]').click();assert ev('walkElapsed()')==120 and ev('meta.activeWalk') is None
+ p.locator('[data-action=resumeWalkDraft]').click();assert ev('walkElapsed()')==120 and ev('!!meta.activeWalk')  # 12/22: 接續計時 goes on counting, also after a pause
  p.locator('[data-action=walkSave]').click();assert ev('meta.state.walk_sessions.length')==1 and ev('meta.state.walk_sessions[0].duration_seconds')==120
  assert p.locator('[data-action=resumeWalkDraft]').count()==0
  # Other pets cannot discover the previous pet's unfinished draft.

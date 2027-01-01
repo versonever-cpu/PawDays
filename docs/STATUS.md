@@ -1,3 +1,10 @@
+## 2026-12-11｜Claude 接手核對（H25 與預覽版本）
+
+- 這份 STATUS 停在 11 月底；12 月的最新進度請看 [工作看板](AGENT_WORKBOARD.md)。本輪核對結果在 [Claude 接手核對 12/11](CLAUDE_TAKEOVER_REVIEW_20261211.md)。
+- PR #32 預覽分支以 develop `2bdc6aa`（11/30）為底，不含 H25 修復 `bbcf9c6`；在預覽站驗 H25 會看到舊行為。
+- develop 上 H25 仍有一處漏網：「整理報告」會算進已撤回的觀察（假資料重現 2 筆，預期 1 筆）。建議併入 Fluffy 的 H25 修復包。
+- 只改文件。沒有改程式、沒有套用 SQL、沒有部署、沒有碰 #32。
+
 ## 2026-10-31｜Codex 接手自訂追蹤、原生輸入與 ZIP v9
 
 - 持有人通知 Claude 本週用量上限，Codex 接手 C1–C10 並完成本機 UI、不可變版本、歷史／撤回／摘要、JSON／CSV 與 ZIP v9。沒有等待 Claude UI patch。

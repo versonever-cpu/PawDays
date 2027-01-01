@@ -75,10 +75,13 @@ def run_fund_week_cases(pw, root):
           const after=(a,b)=>Boolean(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING);
           return after(entry,w)&&after(w,ledger)&&after(ledger,m)&&!!more&&!m.querySelector('[data-ft]')&&m.querySelectorAll('.fs-total [data-fs-vs]').length===1&&m.querySelectorAll('[data-fm-cat]').length===1;
         }""")
-        expect(week.locator('[data-fw-range]')).to_contain_text('今天 2 筆')
+        # R45 (Verso 12/14, board 1488): week-mem passed on 2025-05-01, so its 11/06 spending is a memorial record outside the fund.
+        assert page.evaluate("(meta.state.memorial_records||[]).filter(r=>r.pet_id==='week-mem'&&r.source_table==='fund_transactions'&&r.payload.amount_minor===7300).length")==1
+        assert not page.evaluate("meta.state.fund_transactions.some(r=>r.id==='today-mem'||r.pet_id==='week-mem')")
+        expect(week.locator('[data-fw-range]')).to_contain_text('今天 1 筆')
         expect(week.locator('[data-fw-pet-scope]')).to_have_text('同幣別毛孩')
-        expect(week.locator('[data-fw-group]')).to_have_count(3)
-        expect(week.locator('[data-fw-group="week-mem"] summary')).to_contain_text('紀念')
+        expect(week.locator('[data-fw-group]')).to_have_count(2)
+        expect(week.locator('[data-fw-group="week-mem"]')).to_have_count(0)
         for excluded in ('future', 'foreign', 'today-usd'):
             expect(week.locator(f'[data-fw-record="{excluded}"]')).to_have_count(0)
 
@@ -103,17 +106,17 @@ def run_fund_week_cases(pw, root):
             if tools.get_attribute('open') is None:
                 tools.locator('summary').click()
 
-        metrics('NT$0', '−NT$535.75', '−NT$535.75')
-        expect(week.locator('[data-fw-comparison]')).to_contain_text('−NT$635.75')
+        metrics('NT$0', '−NT$462.75', '−NT$462.75')
+        expect(week.locator('[data-fw-comparison]')).to_contain_text('−NT$562.75')
         week.locator('[data-fw-categories] summary').click()
         expect(week.locator('[data-fw-categories] li').first).to_contain_text('−NT$300')
-        expect(week.locator('[data-fw-categories] li')).to_have_count(3)
+        expect(week.locator('[data-fw-categories] li')).to_have_count(2)
         open_filters()
         command('previous').click()
         expect(week.locator('h3')).to_have_text('每週總覽')
         assert ids() == ['previous']
         command('next').click()
-        assert len(ids()) == 4
+        assert len(ids()) == 3
         control('anchor').fill('2026-11-07')
         assert control('anchor').evaluate('e=>e.validity.rangeOverflow')
         expect(week.locator('[data-fw-range]')).to_contain_text('2026-11-01')
@@ -123,7 +126,7 @@ def run_fund_week_cases(pw, root):
         command('current').click()
         expect(week.locator('[data-fw-range]')).to_contain_text('2026-11-01')
         control('days').select_option('today')
-        assert set(ids()) == {'today-b', 'today-mem'}
+        assert set(ids()) == {'today-b'}
         control('pet').select_option(b)
         assert ids() == ['today-b']
         expect(week.locator('[data-fw-pet-scope]')).to_have_text('只看 假狗小松')
@@ -140,7 +143,7 @@ def run_fund_week_cases(pw, root):
         expect(week.locator('[data-fw-empty]')).to_be_visible()
         expect(control('query')).to_be_focused()
         command('reset').click()
-        assert len(ids()) == 4
+        assert len(ids()) == 3
         control('group').select_option('day')
         assert week.locator('[data-fw-group]').evaluate_all('ns=>ns.map(n=>n.dataset.fwGroup)') == ['2026-11-06','2026-11-04','2026-11-01']
         control('order').select_option('old')

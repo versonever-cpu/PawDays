@@ -195,7 +195,8 @@ function insightWeightSeries(){
 function insightPlural(n,one,many){return n+' '+(Number(n)===1?one:many)}
 function insightWeight(){
  const s=insightWeightSeries();
- if(!s.length)return modal(uiCopy('體重變化','Weight change'),empty(esc(uiCopy('還沒有體重紀錄','No weight records yet'))));
+ /* C200-124: the empty sheet looked like a blank screen (R7 report 02:38); it now explains and offers the first weight. */
+ if(!s.length)return modal(uiCopy('體重變化','Weight change'),empty(esc(uiCopy('還沒有體重紀錄。記兩筆以上就能看到變化。','No weight records yet. Log two or more to see the change.')))+'<div class="actions"><button type="button" class="button" data-action="quickWeight">'+esc(uiCopy('記第一筆體重','Record the first weight'))+'</button></div>');
  const [lastDay,lastW]=s.at(-1);
  const rows=[[30,'30 天','30 days'],[90,'90 天','90 days'],[365,'一年','1 year']].map(([n,zh,en])=>{
   /* Compare with the record nearest the target date (within a tolerance), not merely the latest one before it:
@@ -514,7 +515,7 @@ function launchItems(){
 function launchPrompt(){
  const p=currentPet(),items=launchItems();if(!items.length||meta.modal)return false;
  const tasks=items.filter(i=>i.kind==='task'),starts=items.filter(i=>i.kind==='start');
- modal(uiCopy('嗨，'+p.name+' 在等你','Hi, '+p.name+' is waiting'),'<div data-launch-prompt>'+(tasks.length?'<h4>'+esc(uiCopy('今天還沒完成','Still to do today'))+'</h4><ul class="launch-tasks">'+tasks.map(i=>i.html).join('')+'</ul><button type="button" class="button wide" data-action="todayTasks">'+esc(uiCopy('打開今日待辦','Open today\'s tasks'))+'</button>':'')+starts.map(i=>i.html).join('')+'<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('稍後再說','Later'))+'</button><p class="smallprint">'+esc(uiCopy('可在首頁「⇅ 首頁排序與開啟提示」關閉。','Turn this off in Home → Home order & open-app prompt.'))+'</p></div>');
+ modal(uiCopy('嗨，'+p.name+' 在等你','Hi, '+p.name+' is waiting'),'<div data-launch-prompt>'+(tasks.length?'<h4>'+esc(uiCopy('今天還沒完成','Still to do today'))+'</h4><ul class="launch-tasks">'+tasks.map(i=>i.html).join('')+'</ul><button type="button" class="button wide" data-action="todayTasks">'+esc(uiCopy('打開今日待辦','Open today\'s tasks'))+'</button>':'')+starts.map(i=>i.html).join('')+'<button type="button" class="button secondary wide" data-action="close">'+esc(uiCopy('稍後再說','Later'))+'</button><p class="smallprint">'+esc(uiCopy('要關閉：到「帳號與資料安全 › 顯示與偏好 › 首頁顯示與排序」，在「打開 App 時先問我」取消勾選，再點「儲存開啟提示」。','To turn this off, go to Account and data safety › Display and preferences › Home items and order, untick your choices under “When I open the app, ask me about”, then tap “Save prompt”.'))+'</p></div>');
  return true;
 }
 async function launchStart(type){
@@ -675,7 +676,8 @@ function b11Styles(){if(document.getElementById('b11-styles'))return;const s=doc
  '.home-order{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.home-order li{display:flex;justify-content:space-between;align-items:center;border:1px solid #d9e2dc;border-radius:12px;padding:6px 10px}.home-order-btns{display:flex;gap:6px}.home-order-btns .mini-button{min-width:44px;min-height:40px}'+
  '.check-row{display:flex;gap:8px;align-items:center;min-height:44px}.launch-tasks{padding-left:1.1em}.voice-row .voice-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.voice-row .mini-button{min-height:40px;min-width:44px}.voice-splash-face{font-size:3rem;text-align:center;margin:8px 0}.home-tools{margin-top:12px}';document.head.append(s)}
 /* Startup: optional pet voice first, then the optional open-app prompt. Both are off until the owner turns them on. */
-async function b11Startup(){
+async function b11Startup(){try{await b11Opening()}finally{meta.openingDone=true}}
+async function b11Opening(){
  b11Styles();try{await voiceMarkerSync()}catch{}const t0=Date.now();
  while(Date.now()-t0<8000&&!(currentPet()&&(meta.mode!=='cloud'||meta.cloudStatus==='ready')))await new Promise(r=>setTimeout(r,250));
  /* The first screen was drawn before this block wrapped home(); redraw once so a custom order shows. */
@@ -1172,6 +1174,7 @@ function b19Reason(e){
  const label=(e.labels?.[0]?.textContent||e.getAttribute('aria-label')||e.name||'').replace(/（.*?）/g,'').trim(),v=e.validity,date=e.type==='date';
  if(v.valueMissing)return uiCopy('請填寫「'+label+'」','Please fill in "'+label+'"');
  if(v.rangeOverflow)return date?uiCopy('「'+label+'」'+(e.max===localDate()?'不能晚於今天（'+e.max+'）':'不能晚於 '+e.max),'"'+label+'" cannot be after '+e.max):uiCopy('「'+label+'」最多 '+e.max,'"'+label+'" is at most '+e.max);
+ if(v.rangeUnderflow&&!date&&Number(e.min)<0&&Number(e.min)===-Number(e.max))return uiCopy('「'+label+'」太大了，最多 '+Number(e.max).toLocaleString('en-US'),'"'+label+'" is too large; the most is '+Number(e.max).toLocaleString('en-US'));
  if(v.rangeUnderflow)return date?uiCopy('「'+label+'」不能早於 '+e.min,'"'+label+'" cannot be before '+e.min):uiCopy('「'+label+'」至少要 '+e.min,'"'+label+'" must be at least '+e.min);
  if(v.stepMismatch)return uiCopy('「'+label+'」請輸入'+(Number(e.step||1)>=1?'整數':'有效的數值'),'"'+label+'" needs a whole number');
  if(v.badInput||v.typeMismatch||v.patternMismatch)return uiCopy('「'+label+'」的格式不正確','"'+label+'" has the wrong format');
@@ -1179,7 +1182,11 @@ function b19Reason(e){
 document.addEventListener('invalid',event=>{
  const e=event.target,form=e?.form;if(!form||!form.closest('.modal'))return;
  e.classList.add('b19-invalid');e.setAttribute('aria-invalid','true');
+ const own=form.querySelector('[data-form-error]'),stale=!!own?.textContent.trim()&&own.dataset.b19Msg!==own.textContent.trim();
+ /* the reason is written beside the field, so the browser's own bubble (which covers it) is not needed */
+ if(!stale)event.preventDefault();
  if(form.dataset.b19InvalidShown==='1')return;form.dataset.b19InvalidShown='1';queueMicrotask(()=>{delete form.dataset.b19InvalidShown});
+ if(!stale)e.focus({preventScroll:true});
  const before=form.querySelector('[data-form-error]')?.textContent||'';
  setTimeout(()=>{if(!form.isConnected)return;let box=form.querySelector('[data-form-error]');const now=box?.textContent.trim()||'';
   if(now&&now!==before.trim())return; /* the app already explained it */
@@ -1371,7 +1378,8 @@ observationBriefLines=function(from=addDays(localDate(),-6),to=localDate()){
    const days=[...new Set(rows.map(r=>r.occurred_on))].sort();
    const known=rows.filter(observationKnown),cnt=spec.count?known.filter(r=>r.event_count!=null&&r.event_count!==''):[];
    out.push('• '+spec.label+'（'+uiCopy(total+' 天中 '+days.length+' 天有記錄',days.length+' of '+total+' days recorded')+(cnt.length?(n=>uiCopy('，共 '+n+' 次',', '+n+(n===1?' time':' times')))(cnt.reduce((s,r)=>s+Number(r.event_count||0),0)):'')+'）');
-   days.forEach(d=>out.push(b20DayLine(kind,rows.filter(r=>r.occurred_on===d))))});
+   /* C200-116: within one day, states read in the order they happened (morning first), as a vet would read them. */
+   days.forEach(d=>out.push(b20DayLine(kind,rows.filter(r=>r.occurred_on===d).reverse())))});
   /* keep the original summary lines that follow the per-item lines (empty items, changed days, notes, footer) */
   base.slice(1).filter(l=>!/^• (食慾|喝水|便便|尿尿|嘔吐|精神)：/.test(l)).forEach(l=>out.push(l));
   return out}catch(e){insightReport(e);return base}};
@@ -1507,8 +1515,8 @@ function b21Box(cls,data){const b=document.createElement('div');b.className='ins
 /* F7 + F12 amounts this pet used before for the same kind (and food type for meals). */
 function b21Amounts(kind,food){const rows=observationRows(kind).filter(r=>r.amount!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food)),seen=[];
  for(const r of rows){const a=Number(r.amount);if(a>0&&!seen.includes(a))seen.push(a);if(seen.length>=3)break}return seen}
-function b21Average(kind,food,days=7){const to=localDate(),from=addDays(to,-(days-1));const rows=observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&r.amount!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food));
- const byDay={};rows.forEach(r=>{byDay[r.occurred_on]=(byDay[r.occurred_on]||0)+Number(r.amount)});const n=Object.keys(byDay).length;return n?{days:n,avg:Number((Object.values(byDay).reduce((s,x)=>s+x,0)/n).toFixed(1))}:null}
+function b21Average(kind,food,days=7){const to=localDate(),from=addDays(to,-(days-1));const rows=observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&observationAmount(r)!=null&&r.amount!==''&&(!food||String(r.food_type||'')===food));
+ const byDay={};rows.forEach(r=>{byDay[r.occurred_on]=(byDay[r.occurred_on]||0)+Number(observationAmount(r))});const n=Object.keys(byDay).length;return n?{days:n,avg:Number((Object.values(byDay).reduce((s,x)=>s+x,0)/n).toFixed(1))}:null}
 function b21Today(kinds,pet=currentPet()){const today=localDate();return kinds.map(k=>{const rows=observationRows(k,pet,today).filter(observationKnown);if(!rows.length)return '';
  const times=rows.slice(0,3).map(r=>{const who=meta.mode==='cloud'?recorderName(r):'';return observationTime(r)+(who?'（'+who+'）':'')});
  return uiCopy(OBSERVATIONS[k].label+' '+rows.length+' 筆：'+times.join('、')+(rows.length>3?'…':''),OBSERVATIONS[k].label+' ×'+rows.length+': '+times.join(', '))}).filter(Boolean)}
@@ -2006,7 +2014,7 @@ function calcPaint(){document.querySelectorAll('.modal form:is([data-form=fund],
 /* The calculator row is not part of the record: keep it out of the unsaved-changes snapshot (same mapping as the original). */
 modalDraftSnapshot=function(sheet){return JSON.stringify([...sheet.querySelectorAll('input,select,textarea')].filter(e=>!e.hasAttribute('data-calc-expr')).map(e=>[e.name,e.type==='checkbox'||e.type==='radio'?e.checked:e.type==='file'?[...e.files].map(f=>[f.name,f.size,f.lastModified]):e.value]))};
 const calcBasePaint=b13Paint;b13Paint=function(root){calcBasePaint(root);try{calcPaint()}catch(e){insightReport(e)}};
-(function(){if(document.getElementById('calc-css'))return;const s=document.createElement('style');s.id='calc-css';s.textContent='.calc-ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 2px}.calc-ops [data-calc-expr]{grid-column:1/-1;font-size:16px}.calc-box{margin:6px 0}.calc-box summary{min-height:44px;align-content:center;cursor:pointer}.calc-ops .chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px;font-size:16px;font-weight:800;cursor:pointer}.calc-ops .calc-eq{grid-column:span 3}';document.head.append(s)})();
+(function(){if(document.getElementById('calc-css'))return;const s=document.createElement('style');s.id='calc-css';s.textContent='.calc-ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 2px}.calc-ops [data-calc-expr]{grid-column:1/-1;font-size:16px}.calc-box{margin:8px 0}.calc-box summary{min-height:44px;align-content:center;cursor:pointer}.calc-ops .chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px;font-size:16px;font-weight:800;cursor:pointer}.calc-ops .calc-eq{grid-column:span 3}';document.head.append(s)})();
 /* ======================= Claude batch 23d: copy a record as a new one (owner pick P2, part 1) =======================
    Edit sheets for diary, health, expense/deposit and medication get 「複製成新的一筆」: opens the normal add form with the same
    values but today's date; nothing is saved until the owner presses Save. Photos and files are never copied. */
@@ -2249,7 +2257,7 @@ function activityEditSheet(id){const p=currentPet(),r=meta.state.walk_sessions.f
   '<div class="quick-minutes" role="group" aria-label="'+esc(uiCopy('快速選擇分鐘','Quick minutes'))+'">'+[10,20,30,45,60].map(n=>'<button type="button" class="chip-button" data-action="pickMinutes" data-id="'+n+'">'+n+uiCopy(' 分',' min')+'</button>').join('')+'</div>'+
   (v25?'<label class="field" for="ae-note">'+esc(uiCopy('備註（可略過）','Note (optional)'))+'</label><input class="input" id="ae-note" name="note" maxlength="500" value="'+esc(r.note||'')+'">':'')+
   '<button type="submit" class="button wide">'+esc(uiCopy('保存修改','Save changes'))+'</button></form><div class="line"></div>'+aeBaseDeleteButton('walk_sessions',r.id,true)+
-  '<p class="caption">'+esc(uiCopy('刪除要按兩次確認，無法復原。','Delete needs two taps and cannot be undone.'))+'</p>')}
+  '<p class="caption">'+esc(meta.mode==='guest'?uiCopy('刪除要按兩次確認；刪除後 5 秒內可按「復原剛剛的刪除」。','Delete needs two taps; for 5 seconds afterwards you can tap “Undo that delete”.'):uiCopy('刪除要按兩次確認，無法復原。','Delete needs two taps and cannot be undone.'))+'</p>')}
 async function activityEditSubmit(form){const p=currentPet(),r=meta.state.walk_sessions.find(x=>x.id===form.dataset.id&&x.pet_id===p?.id);
  if(!p||!r||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換或紀錄已不存在，這次沒有保存','The pet changed or the record is gone, so nothing was saved'));
  const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why.replace('再刪除','再修改'));
@@ -2379,7 +2387,9 @@ function vetQuestionsSubmit(form){const p=currentPet();if(!p||p.id!==form.datase
  try{if(out.length)localStorage.setItem(vqKey(p),JSON.stringify(out.slice(0,VQ_MAX)));else localStorage.removeItem(vqKey(p))}catch{throw Error(uiCopy('這台裝置無法保存設定','This device cannot save settings'))}
  close();toast(out.length?uiCopy('已保存 '+out.length+' 題，看診準備包會自動帶入','Saved '+out.length+'; they will appear in the vet pack'):uiCopy('已清空想問的事','Questions cleared'),'success');render()}
 function vqAddToShare(sheet){const ta=sheet?.querySelector('#care-handoff-text');if(!ta)return;const list=vqList();if(!list.length)return;const lines=ta.value.split('\n'),h=lines.findIndex(l=>/^【(想問獸醫的問題|Questions for the vet)/.test(l));if(h<0)return;
- const add=list.map(q=>'• '+q).filter(l=>!lines.includes(l));if(add.length){lines.splice(h+1,0,...add);ta.value=lines.join('\n')}}
+ const add=list.map(q=>'• '+q).filter(l=>!lines.includes(l));if(add.length){lines.splice(h+1,0,...add);const t=lines.join('\n');ta.textContent=t;ta.value=t}}
+/* C200-127: the text node changes together with the value; with only .value changed the English line translator saw a
+   mismatch and left the whole English vet pack in Chinese whenever the owner had saved vet questions. */
 /* English mode: the two batch-21 labels also appear in the health check sheet text; translate them there too (found by GPT's 11/10 sweep). */
 function n24SheetEnglish(sheet){if(!isEnglishUI()||!sheet)return;const fix=t=>t.replace(/^(\s*(?:[•·\-]\s*)?)(主人感覺的程度|和進食的關係)(?=\s*(?:[:：]|\(|$))/gm,(m,pre,k)=>pre+B21_EN[k]);const ta=sheet.querySelector('#care-handoff-text');if(ta&&/主人感覺的程度|和進食的關係/.test(ta.value))ta.value=fix(ta.value);
  const w=document.createTreeWalker(sheet,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(/主人感覺的程度|和進食的關係/.test(n.nodeValue))n.nodeValue=fix(n.nodeValue)}
@@ -2471,7 +2481,7 @@ const n24BasePaint=b13Paint;b13Paint=function(root){n24BasePaint(root);try{n24Pa
    Done in wrappers only (enhanceShareSheet / applyShareSelection bodies are untouched): the closing line is lifted out before the
    sections are built and put back after every regeneration. Manual edits still go through the existing keep / regenerate choice. */
 function c07Closing(text){const L=String(text).replace(/\s+$/,'').split('\n'),last=L.at(-1)||'';return L.length>2&&L.at(-2).trim()===''&&last.trim()&&!/^[\s　]*[•·\-【]/.test(last)?last:''}
-function c07Put(sheet){const ta=sheet?.querySelector('#care-handoff-text'),c=sheet?._c07;if(!ta||!c||!ta.value.trim())return;const body=ta.value.replace(/\s+$/,'');if(body.split('\n').at(-1)===c)return;ta.value=body+'\n\n'+c;if(sheet._share)sheet._share.generated=ta.value;try{fitSharePreview(sheet)}catch{}}
+function c07Put(sheet){const ta=sheet?.querySelector('#care-handoff-text'),c=sheet?._c07;if(!ta||!c||!ta.value.trim())return;const body=ta.value.replace(/\s+$/,'');if(body.split('\n').at(-1)===c)return;const t=body+'\n\n'+c;if(ta.textContent===ta.value)ta.textContent=t;ta.value=t;if(sheet._share)sheet._share.generated=ta.value;try{fitSharePreview(sheet)}catch{}}
 const c07BaseEnhance=enhanceShareSheet;enhanceShareSheet=function(sheet,...rest){const ta=sheet?.querySelector('#care-handoff-text'),orig=ta?.value;let lifted=null;
  try{if(ta&&sheet.querySelector('[data-action=shareCareText]')&&!sheet.querySelector('.assessment-table')){const c=c07Closing(orig);if(c){sheet._c07=c;lifted=ta.value=orig.replace(/\s+$/,'').split('\n').slice(0,-1).join('\n').replace(/\s+$/,'')}}}catch(e){insightReport(e)}
  const r=c07BaseEnhance(sheet,...rest);
@@ -2770,6 +2780,21 @@ const eqBasePaint=b13Paint;b13Paint=function(root){eqBasePaint(root);try{eqPaint
  '[data-insight-panel=health] .insight-since>li{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding:10px 6px;border:1px solid var(--line,#e2ddd5);border-radius:12px;min-width:0;word-break:keep-all;overflow-wrap:anywhere}'+
  '[data-insight-panel=health] .insight-since>li:last-child:nth-child(odd){grid-column:1/-1}'+
  '[data-insight-panel=health] .insight-since .since-k{font-size:14px}[data-insight-panel=health] .insight-since strong{font-size:17px}[data-insight-panel=health] .insight-since small{font-size:12px}';document.head.append(s)})();
+/* C200-140: under 「和平常不同的天數」 the vet pack names the latest run of two or more different days in a row per item
+   (「連續和平常不同：便便 11/28–11/30（3 天）」). It only restates the owner's records; no reading of what it means. */
+const C140_CHANGES={appetite:['left','refused'],water:['less','more','none'],stool:['soft','liquid','hard','none'],urine:['less','more','none'],vomit:['happened'],energy:['tired']};
+const c140BaseBrief=observationBriefLines;
+observationBriefLines=function(from=addDays(localDate(),-6),to=localDate()){const lines=c140BaseBrief.call(this,from,to);
+ try{const i=lines.findIndex(l=>/^和平常不同的天數：/.test(l));if(i<0||!observationsReady())return lines;const runs=[];
+  for(const [kind,bad] of Object.entries(C140_CHANGES)){if(!OBSERVATIONS[kind])continue;
+   const days=new Set(observationRows(kind).filter(r=>r.occurred_on>=from&&r.occurred_on<=to&&observationKnown(r)&&bad.includes(r.status)).map(r=>r.occurred_on));
+   let best=null;for(let d=to;d>=from;d=addDays(d,-1)){if(!days.has(d))continue;let s=d,n=1;while(days.has(addDays(s,-1))&&addDays(s,-1)>=from){s=addDays(s,-1);n++}if(n>=2){best=[s,d,n];break}d=s}
+   if(best)runs.push([OBSERVATIONS[kind].label,kind,...best])}
+  if(runs.length)lines.splice(i+1,0,uiCopy('連續和平常不同：'+runs.map(([l,,s,e,n])=>l+' '+shortMd(s)+'–'+shortMd(e)+'（'+n+' 天）').join('、'),
+   'Different from usual, days in a row: '+runs.map(([,k,s,e,n])=>(C140_EN[k]||k)+' '+c140EnRange(s,e)+' ('+n+' days)').join(', ')))}catch(e){/* the brief stays as it was */}
+ return lines};
+function c140EnRange(s,e){const f=d=>typeof pdMdL==='function'?pdMdL(d):d;return s.slice(0,7)===e.slice(0,7)?f(s)+'–'+Number(e.slice(8)):f(s)+'–'+f(e)}
+const C140_EN={appetite:'Appetite',water:'Drinking',stool:'Poop',urine:'Pee',vomit:'Vomiting',energy:'Energy'};
 b13Start();
 /* Keep the block's completion value non-callable: some test harnesses evaluate app.js as one expression. */
 void 0;

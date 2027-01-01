@@ -28,7 +28,7 @@ The owner is a non-engineer on Windows. Prefer autonomous implementation, concis
 7. Preserve Traditional Chinese UI strings. Optimize for iPhone accessibility and fast daily entry.
 7a. New local photos use byte arrays in IndexedDB (WebKit support); all old Blob photos **must remain readable**, with tests. File backups must remain iPhone-first: prepare ZIP asynchronously, then expose **a genuine user-tap download link** and optionally native Web Share API / Save to Files only where `navigator.canShare({files})` supports it. Do not auto-download after an async photo loop or claim a share sheet guarantees a saved file. Test ZIP recovery via phone Files picker without manual unzip. Backup restores are guest-empty-only; never overwrite real cloud data.
 8. Run `node --check app.js`, `node --check backup.js`, `node --check sw.js`, `node --check config.js` and all GitHub CI tests. Workflow skips draft PRs and doc-only changes; mark ready only to run a consolidated release-candidate verification, then return it to draft without merging.
-9. Keep docs clear about unsupported features. Pricing (owner decision 2026-11-28): no lifetime plan; 免費版＋訂閱版（月費 NT$120／年費 NT$1,290，首次訂閱多送 1 個月；owner decision 2026-11-28）方案規劃中，尚未實作付款. Never enable charges without owner approval.
+9. Keep docs clear about unsupported features. Pricing (owner decision 2026-11-28; amounts revised 2026-12-23): no lifetime plan; 免費版＋訂閱版（月費 NT$110／年費 NT$1,100，首次訂閱多送 1 個月；owner decision 2026-12-23）方案規劃中，尚未實作付款. Never enable charges without owner approval.
 10. 目前只用免費服務開發，需付費的服務（簡訊、Apple 開發者、Netlify 升級等）一律先不採用（站長 2026-11-28）。
 
 ## Priorities
@@ -101,14 +101,14 @@ Implement/test routine work directly when authorized. Report what was actually t
 - Never edit a file another agent holds a lock on; locks older than 24 hours may be taken over only with a note in the board's handoff log. Never force-push; on rejection fetch, merge and re-test.
 
 ## 2026-11-07 standing development conditions (latest owner direction)
-- Every instruction to execute or continue development automatically includes at least ten new functions, actual synthetic-data entry and verification, improvements to buttons/fields/colours, and fixes for bugs found. Do not require the owner to repeat these conditions.
+- Every instruction to execute or continue development automatically includes actual synthetic-data entry and verification, improvements to buttons/fields/colours, and fixes for bugs found. The number of new functions follows the owner's latest instruction; skip features that would make the app more complicated (docs/OWNER_PREFERENCES.md item 18). Do not require the owner to repeat these conditions.
 - Continue improving the full English interface. Exercise fields and buttons, retain original user content, and record exactly what was operated and what remains unverified; a text scan alone is not functional acceptance.
 - Report new functions individually, distinguish executed tests from code-only work, and keep the shared develop workboard current before editing and after pushing. Existing production/main/billing guardrails remain.
 - The owner explicitly asks Codex to continue Claude's paused work while Claude's usage is exhausted until Monday. Record each takeover and its exact files on the workboard, preserve Claude's submitted changes, and do not assume access to unpublished work.
 
 ## 2026-11-10 owner preferences and round order (latest owner direction)
 - Before each round read `docs/OWNER_PREFERENCES.md` (the owner's collected layout, colour, wording, form and reporting preferences) and run its checklist before delivery. The owner must not have to repeat earlier feedback; when the owner gives new feedback, add it to that file in the same round.
-- Round order: read the workboard for the other agent's latest split, build at least **fifteen** new functions, only then verify, fix and refine, re-check every tab's layout, update the workboard and report once.
+- Round order: read the workboard for the other agent's latest split, verify existing features first (docs/OWNER_PREFERENCES.md item 19), then build the new functions the owner asked for, fix and refine, re-check every tab's layout, update the workboard and report once.
 - When the owner points out a problem in one place, fix every place of the same kind in the same round.
 
 ## Research SOP

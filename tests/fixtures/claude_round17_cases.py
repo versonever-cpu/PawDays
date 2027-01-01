@@ -105,7 +105,7 @@ with tempfile.TemporaryDirectory() as td:
               await write('fund_transactions',{pet_id:A,kind:'deposit',amount_minor:120000,note:'假資料存入',occurred_on:t});
               await write('fund_transactions',{pet_id:A,kind:'expense',amount_minor:35000,note:'假資料飼料',occurred_on:t});
               await write('fund_transactions',{pet_id:B,kind:'deposit',amount_minor:2550,note:'fake deposit',occurred_on:t});
-              const s=new Date(Date.now()-3600000),e=new Date(s.getTime()+2700000);
+              const s=new Date(Math.max(Date.now()-3600000,new Date().setHours(0,1,0,0))),e=new Date(s.getTime()+2700000);
               await write('walk_sessions',{pet_id:A,started_at:s.toISOString(),ended_at:e.toISOString(),duration_seconds:2700});render()}""",[A,B])
 
             # 0. Toolbox: fifteen equal tiles, each opens and returns.

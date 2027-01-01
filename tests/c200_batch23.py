@@ -1,12 +1,13 @@
 """C200 batch 23 (090): 快記 time chips and pet chips fill their row in equal widths (owner checklist: button groups fill the row,
-no empty space on the right). Fake data; 390/320, light/dark, Chinese and English; Chromium only."""
+no empty space on the right). Fake data; 390/320, light/dark, Chinese and English; Chromium only.
+C200-123 update: the 🕒 (.pd-ql-clk) is a fixed 44px "other time" button and is not one of the equal time chips."""
 import sys,types,pathlib
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 src=(ROOT/'tests/c100_handoff.py').read_text()
 h=types.ModuleType('h');h.__file__=str(ROOT/'tests/c100_handoff.py');exec(src[:src.index('PIX=')],h.__dict__)
 ok=h.ok
-ROW="""(sel=>{const box=document.querySelector(sel),bs=[...box.querySelectorAll('button')].map(b=>b.getBoundingClientRect()),r=box.getBoundingClientRect();
+ROW="""(sel=>{const box=document.querySelector(sel),bs=[...box.querySelectorAll('button:not(.pd-ql-clk)')].map(b=>b.getBoundingClientRect()),r=box.getBoundingClientRect();
  const ws=bs.map(x=>Math.round(x.width)),rows=[...new Set(bs.map(x=>Math.round(x.top)))].length;return {ws,gapRight:Math.round(r.right-Math.max(...bs.map(x=>x.right))),rows}})"""
 with sync_playwright() as pw:
   for dark in (False,True):
