@@ -2,7 +2,7 @@
 """2026-12-23 immersive test regressions and the quick-entry links (manifest shortcuts / native widget buttons).
 Fake data, guest mode, blank config, every outside request refused. PAWDAYS_ROOT picks another checkout (used to show the
 same checks fail before the fix); PAWDAYS_BROWSER=webkit runs the Safari engine."""
-import functools,http.server,json,os,pathlib,re,sys,threading
+import functools,http.server,json,os,pathlib,re,shutil,sys,threading
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(os.environ.get('PAWDAYS_ROOT') or pathlib.Path(__file__).resolve().parents[1])
 class H(http.server.SimpleHTTPRequestHandler):
@@ -22,7 +22,7 @@ def check(name,f):
     try:f()
     except Exception as e:ok(False,name+' stopped: '+str(e).split('\n')[0][:160])
 with sync_playwright() as pw:
-    b=getattr(pw,os.environ.get('PAWDAYS_BROWSER','chromium')).launch();errs=[]
+    b=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome'),args=['--no-sandbox']);errs=[]
     ctx=b.new_context(viewport={'width':390,'height':844},locale='zh-TW',timezone_id='Asia/Taipei',service_workers='block');ctx.route('**/*',route)
     p=ctx.new_page();p.set_default_timeout(6000);p.on('pageerror',lambda e:errs.append(str(e)[:200]))
     def go(h=''):p.goto('about:blank');p.goto(BASE+'index.html'+h);p.wait_for_selector('.tabbar button');p.wait_for_timeout(500)

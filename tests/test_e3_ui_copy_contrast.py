@@ -5,7 +5,7 @@
  4 the account page names the text-size setting and opens it with one tap (R44).
 PAWDAYS_ROOT can point at another copy of the app; PAWDAYS_SHOTS saves screenshots there."""
 from pathlib import Path
-import os, re, sys
+import os, re, shutil, sys
 from playwright.sync_api import sync_playwright
 ROOT=Path(os.environ.get('PAWDAYS_ROOT') or Path(__file__).resolve().parents[1]);SHOTS=os.environ.get('PAWDAYS_SHOTS')
 fails=[]
@@ -137,7 +137,7 @@ def text_size(b,w):
         ok(bool(got) and title in got[0] and got[1],f'{w} 4 {lang}: one tap reaches the size choices {got}');shot(pg,f'textsize-sheet-{lang}-{w}')
         ok(not errs,f'{w} 4 {lang}: no page errors {errs[:2]}')
 with sync_playwright() as pw:
-    engine=os.environ.get('PAWDAYS_BROWSER','chromium');browser=pw.webkit.launch() if engine=='webkit' else pw.chromium.launch(args=['--no-sandbox'])
+    engine=os.environ.get('PAWDAYS_BROWSER','chromium');browser=pw.webkit.launch() if engine=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome'),args=['--no-sandbox'])
     for width in (390,320):
         for part in (contrast,account,english,text_size):
             try:part(browser,width)
