@@ -435,7 +435,7 @@ function loadGuest(){
   if(!Array.isArray(parsed?.state?.pets)||TABLES.some(table=>parsed.state[table]!==undefined&&!Array.isArray(parsed.state[table])))throw Error('本機紀錄結構不完整');
   meta.guestError='';
   meta.state={...fresh(),...parsed.state};
-  meta.currentPet=parsed.currentPet||null;
+  meta.currentPet=startPet(parsed.currentPet);
  }catch(error){
   // Do not overwrite possibly recoverable local records with empty data.
   meta.guestError='本機資料無法正常讀取；為避免覆蓋，已停止本機新增與修改';
@@ -447,8 +447,13 @@ function toast(message,tone='info'){const n=$('toast');n.dataset.tone=['info','s
 function activeRecords(table){const rows=meta.state[table]||[];return table==='health_observations'?rows.filter(r=>r.withdrawn_at==null):rows}
 function owned(table){const p=currentPet();return p?activeRecords(table).filter(row=>row.pet_id===p.id):[]}
 function currentPet(){return meta.state.pets.find(p=>p.id===meta.currentPet)||meta.state.pets[0]||null}
-function changePet(id){if(id!==meta.currentPet&&walkSessionOpen()){toast('請先完成或取消目前的活動計時，再切換毛孩');return}meta.currentPet=id;meta.activityType=null;if(meta.mode==='guest')saveGuest();if(meta.tab!=='fund')meta.tab='home';meta.photoReadSeq++;render()}
-function chooseValidPet(){if(!meta.state.pets.some(p=>p.id===meta.currentPet))meta.currentPet=meta.state.pets[0]?.id||null}
+function changePet(id){if(id!==meta.currentPet&&walkSessionOpen()){toast('請先完成或取消目前的活動計時，再切換毛孩');return}meta.currentPet=id;meta.activityType=null;if(meta.mode==='guest')saveGuest();else rememberPet();if(meta.tab!=='fund')meta.tab='home';meta.photoReadSeq++;render()}
+/* R14: reopen on the pet chosen last, so a record is not added to the wrong one. Guest mode keeps it beside the records; cloud
+   accounts keep only the pet id on this device, under their own user id. A missing or archived pet falls back to the first active one. */
+function lastPetKey(){return 'pawdays-last-pet:'+meta.user?.id}
+function startPet(id){const ps=meta.state.pets;return (ps.find(p=>p.id===id&&!p.archived_at)||ps.find(p=>!p.archived_at)||ps[0])?.id||null}
+function rememberPet(){try{if(meta.mode==='guest')saveGuest();else if(meta.user?.id&&meta.currentPet)localStorage.setItem(lastPetKey(),meta.currentPet)}catch{/* the choice still applies until reload */}}
+function chooseValidPet(){if(meta.state.pets.some(p=>p.id===meta.currentPet))return;let last=null;if(meta.mode==='cloud')try{last=localStorage.getItem(lastPetKey())}catch{}meta.currentPet=startPet(last)}
 /* PD-21-04 (guest mode): delete one pet with all of its records and local photos.
    Preview counts first, exact-name confirmation, single localStorage commit with rollback, then photo bytes. */
 // PD-24-01 寵物群組（本機試用版）：群組只是分類，存在獨立的本機鍵，不進 meta.state、不改任何紀錄格式。
@@ -1298,14 +1303,26 @@ function validateEmergency(e){
  const out={};for(const [key,label,max,re] of EMERGENCY_FIELDS){const v=e[key]==null?'':String(e[key]).trim();if(v.length>max||re&&!re.test(v))throw Error(label+'格式不正確（最多 '+max+' 字'+(re?'，只能包含數字與符號':'')+'）');if(v)out[key]=v}
  return Object.keys(out).length?out:null;
 }
-function emergencyFields(e={}){e=e||{};return '<details class="profile-group"'+(Object.keys(e).length?' open':'')+'><summary>🆘 緊急資訊（選填）</summary><p class="caption">會顯示在「緊急資訊卡」與「走失協尋海報」。電話只保存你填的內容'+(meta.mode==='cloud'?'，家人共享時共享成員也看得到':'')+'。</p>'+EMERGENCY_FIELDS.map(([key,label,max,re])=>field(label,'em_'+key,re&&key!=='chip'?'tel':'text','maxlength="'+max+'" value="'+esc(e[key]||'')+'"'+(key==='chip'?' inputmode="text" autocapitalize="characters"':''))).join('')+'</details>'}
+function emergencyFields(e={}){e=e||{};return '<details class="profile-group"'+(Object.keys(e).length?' open':'')+'><summary>🆘 緊急資訊（選填）</summary><p class="caption">會顯示在「緊急資訊卡」與「走失協尋海報」。電話只保存你填的內容'+(meta.mode==='cloud'?'，家人共享時共享成員也看得到':'')+'。</p>'+EMERGENCY_FIELDS.map(([key,label,max,re])=>field(label,'em_'+key,re&&key!=='chip'?'tel':'text',key==='chip'?chipAttrs(e.chip):'maxlength="'+max+'" value="'+esc(e[key]||'')+'"')).join('')+'</details>'}
+/* One microchip rule for both fields: 10–15 digits (the cloud column has the same check); spaces and hyphens are dropped.
+   A value saved under the older, looser rule passes while it is left unchanged, so the rest of the profile can still be saved. */
+function parseChip(value,saved,label){
+ const raw=String(value??'').trim();if(!raw)return '';if(saved&&raw===String(saved).trim())return saved;
+ const chip=raw.replace(/[\s-]/g,'');if(!/^[0-9]{10,15}$/.test(chip))throw Error(label||'晶片號碼應為 10 到 15 位數字');return chip;
+}
+// Room for pasted spaces and hyphens; the pattern steps aside for a value saved under the older rule.
+function chipAttrs(saved,strict=false){return 'maxlength="30" inputmode="numeric"'+(strict&&(!saved||/^[0-9]{10,15}$/.test(saved))?' pattern="(?:[0-9][\\s\\-]*){10,15}"':'')+' value="'+esc(saved||'')+'" placeholder="'+esc(uiCopy('10–15 位數字','10–15 digits'))+'"'}
+function parseEmergencyInput(v,saved){
+ const {chip:_,...typed}=Object.fromEntries(EMERGENCY_FIELDS.map(([k])=>[k,v['em_'+k]])),chip=parseChip(v.em_chip,saved?.chip,uiCopy('緊急資訊的晶片號碼應為 10 到 15 位數字','The emergency microchip number must be 10 to 15 digits.')),rest=validateEmergency(typed);
+ return chip||rest?{...(chip?{chip}:{}),...rest}:null;
+}
 function parseProfileExtra(v){
  const hasProfile=Object.hasOwn(v,'profile_memo'),hasAge=Object.hasOwn(v,'estimated_years');if(!hasProfile&&!hasAge)return {};
  const existing=meta.state.pets.find(p=>p.id===v.petId)?.profile_details||{},color=String(v.profile_color||existing.color||'#416b54'),label=String(v.joined_label||existing.joined_label||'收編日').trim(),memo=String(v.profile_memo??existing.memo??'').trim(),stop=String(v.stopped_on??existing.stopped_on??'');
  if(!/^#[0-9a-f]{6}$/i.test(color)||!label||label.length>20||memo.length>2000||stop&&(!validRecordDate(stop)||stop<v.joined_on||v.birthday&&stop<v.birthday))throw Error('請核對識別色、備忘與彩虹日期');
  let age=existing.age_estimate||null;if(hasAge){const y=String(v.estimated_years||''),m=String(v.estimated_months||'');if(y||m){if(y&&!/^\d{1,3}$/.test(y)||m&&!/^\d{1,2}$/.test(m)||Number(m)>11)throw Error('約略年齡請填整數，月份為 0 至 11');age=validateAgeEstimate({months:Number(y||0)*12+Number(m||0),precision:v.age_precision,as_of:v.estimated_on},stop)}else age=null}
  if(!hasProfile)return age?{profile_details:{...existing,age_estimate:age}}:{};
- const emergency=Object.hasOwn(v,'em_chip')?validateEmergency(Object.fromEntries(EMERGENCY_FIELDS.map(([k])=>[k,v['em_'+k]]))):existing.emergency??null;
+ const emergency=Object.hasOwn(v,'em_chip')?parseEmergencyInput(v,existing.emergency):existing.emergency??null;
  return {profile_details:{...existing,color,joined_label:label,memo,stopped_on:stop||null,age_estimate:age,emergency}};
 }
 /* ---------- Daily observations (PD-04-04, PD-05-01..08) ---------- */
@@ -1526,11 +1543,11 @@ function routineToday(){
 function routineForm(r=null){
  if(!routinesReady())throw Error('雲端例行照護尚待資料庫升級開通');
  const pet=currentPet();if(!pet)throw Error('請先建立毛孩');
- const kind=r?.kind||'deworm',[,label,every,unit]=ROUTINE_KINDS[kind];
+ const kind=r?.kind||'',[,label,every,unit]=ROUTINE_KINDS[kind]||['','',1,'month'];// a new routine starts with no item chosen
  const title=r?(r.title||label):routinePresetTitle(label);
  modal(r?'編輯例行照護':'新增例行照護','<form novalidate data-form="routine"'+(r?' data-id="'+esc(r.id)+'"':'')+'>'+
   (r?'':routinePresetChips(kind))+
-  (r?'<label class="field">照護項目（可更換）</label><select class="input" name="kind" data-routine-kind>'+editOptions(Object.entries(ROUTINE_KINDS).map(([k,[em,l]])=>[k,em+' '+l]),kind)+'</select>':'<input type="hidden" name="kind" value="'+esc(kind)+'">')+field('名稱','title','text','required maxlength="40" value="'+esc(title)+'"')+
+  (r?'<label class="field">照護項目（可更換）</label><select class="input" name="kind" data-routine-kind>'+editOptions(Object.entries(ROUTINE_KINDS).map(([k,[em,l]])=>[k,em+' '+l]),kind)+'</select>':'<input type="hidden" name="kind" value="'+esc(kind)+'">')+field('名稱','title','text','required maxlength="40" value="'+esc(title)+'"'+(kind?'':' placeholder="'+esc(uiCopy('先點選上面的項目','Choose an item above first'))+'"'))+
   '<label class="field">多久一個週期</label><div class="time-row two"><div><input class="input" type="number" name="repeat_every" inputmode="numeric" min="1" max="90" step="1" required value="'+esc(r?.repeat_every||every)+'" aria-label="間隔數字"></div><div><select class="input" name="repeat_unit" aria-label="間隔單位">'+editOptions(Object.entries(ROUTINE_UNITS).map(([k,l])=>[k,l]),r?.repeat_unit||unit)+'</select></div></div>'+field('每個週期完成幾次','repeat_times','number','min="1" max="12" step="1" inputmode="numeric" required value="'+Number(r?.repeat_times||1)+'"')+'<p class="caption">例如每 1 天 2 次、每 3 天 4 次。每次分開勾選，全部完成後才排下期；時間由你安排。</p>'+
   field(r?'下次日期':'第一次（下次）日期','next_due_on','date','required value="'+esc(r?.next_due_on||localDate())+'"')+
   '<label class="field">下次日期怎麼算</label><select class="input" name="anchor">'+editOptions([['after_done','從完成那天往後算（晚做就順延）'],['fixed','固定日期（例如每月 1 號）']],r?.anchor||'after_done')+'</select>'+
@@ -1542,6 +1559,7 @@ function routineForm(r=null){
  const form=document.querySelector('form[data-form=routine]');form._routineOriginal=r?{...r}:null;form._routineScope=[meta.mode,meta.user?.id||null,pet.id];syncRoutineForm(form);
 }
 function parseRoutineForm(v,original=null){
+ if(!v.kind)throw Error(uiCopy('請先選擇照護項目；清單沒有的請選「自訂項目」','Choose a care item first, or pick “Custom item”'));
  const unit=String(v.repeat_unit||''),every=unit==='once'?1:Number(v.repeat_every);
  const times=unit==='once'?1:Number(v.repeat_times||1),changed=!original||['kind','next_due_on','repeat_unit','repeat_every','anchor','repeat_times'].some(k=>String(k==='repeat_times'?original[k]||1:original[k])!==String(k==='repeat_every'?every:k==='repeat_times'?times:v[k]));
  const schedule_anchor_on=v.anchor==='fixed'?(changed?v.next_due_on:original.schedule_anchor_on||original.next_due_on):null;
@@ -3952,7 +3970,7 @@ function petProfileFields(p){
  return '<details class="visit-extra" open'+'><summary>🩺 健康基本資料與照護備註（可略過）</summary>'+
   '<div class="time-row two"><div><label class="field" for="field-sex">性別</label><select class="input" id="field-sex" name="sex">'+editOptions([['','未填'],['male','公'],['female','母']],p.sex||'')+'</select></div>'+
   '<div><label class="field" for="field-neutered">結紮</label><select class="input" id="field-neutered" name="neutered">'+editOptions([['','未填'],['yes','已結紮'],['no','未結紮']],tri(p.neutered))+'</select></div></div>'+
-  field('晶片號碼','microchip_no','text','maxlength="15" inputmode="numeric" pattern="[0-9]{10,15}" value="'+esc(p.microchip_no||'')+'" placeholder="10–15 位數字"')+
+  field('晶片號碼','microchip_no','text',chipAttrs(p.microchip_no,true))+
   field('過敏／不能吃的東西','allergies','text','maxlength="500" value="'+esc(p.allergies||'')+'"')+
   '<label class="field" for="field-care_notes">照護備註（餵食、習性、注意事項）</label><textarea class="input" id="field-care_notes" name="care_notes" maxlength="2000" placeholder="例如：早晚各半碗乾糧、怕打雷、散步不能放繩">'+esc(p.care_notes||'')+'</textarea>'+
   '<p class="smallprint">這些會自動帶入「看診準備包」和「照護交接卡」。</p></details>';
@@ -3963,9 +3981,8 @@ function breedField(p={}){
 }
 function parsePetProfile(v){
  if(!v25Ready())return {};
- const breed=String(v.breed||'').trim(),chip=String(v.microchip_no||'').replace(/\s/g,''),allergies=String(v.allergies||'').trim(),notes=String(v.care_notes||'').trim();
+ const breed=String(v.breed||'').trim(),chip=parseChip(v.microchip_no,meta.state.pets.find(p=>p.id===v.petId)?.microchip_no),allergies=String(v.allergies||'').trim(),notes=String(v.care_notes||'').trim();
  if(breed.length>80)throw Error('品種請在 80 字內');
- if(chip&&!/^[0-9]{10,15}$/.test(chip))throw Error('晶片號碼應為 10 到 15 位數字');
  if(allergies.length>500||notes.length>2000)throw Error('過敏或照護備註太長');
  return {...parseProfileExtra(v),breed,sex:['male','female'].includes(v.sex)?v.sex:null,neutered:v.neutered==='yes'?true:v.neutered==='no'?false:null,
   microchip_no:chip||null,allergies,care_notes:notes};
@@ -4934,7 +4951,7 @@ async function familyJoin(form,v){
  const c=await getClient();if(!sharingAlive(ctx))throw Error('帳號已切換，未加入');
  const {data,error}=await c.rpc('pawdays_accept_invite',{invite_code:code,member_name:name});
  if(error){if(/pet quota/i.test(error.message||''))throw Error(uiCopy('你的帳號已有 2 隻毛孩（共享的也算），暫時無法再加入','Your account already has 2 pets (shared pets count too), so you can’t join another'));if(/limit/i.test(error.message||''))throw Error(uiCopy('這隻毛孩的家人已滿 5 位','This pet already has 5 family members'));if(/own pet/i.test(error.message||'')){clearJoinCode();throw Error(uiCopy('這是你自己的毛孩，不需要加入','This is your own pet'))}clearJoinCode();throw Error(uiCopy('邀請已過期、已被使用或不正確，請請主照顧者重新邀請','The invite has expired or was already used'))}
- clearJoinCode();if(!sharingAlive(ctx))return;close();await loadCloud();if(typeof data==='string'&&meta.state.pets.some(p=>p.id===data)){meta.currentPet=data;render()}
+ clearJoinCode();if(!sharingAlive(ctx))return;close();await loadCloud();if(typeof data==='string'&&meta.state.pets.some(p=>p.id===data)){meta.currentPet=data;rememberPet();render()}
  toast(uiCopy('已加入家人共享','Joined'),'success')}
 async function loadCloud(){
  if(meta.mode!=='cloud')return;
@@ -6405,7 +6422,7 @@ if(type==='petEdit'){
  if(rainbowKind==='set')rainbowCondolence(meta.state.pets.find(x=>x.id===editing.id)||editing);
  return;
 }
-if(type==='pet'){if(walkSessionOpen())throw Error(uiCopy('請先完成或取消目前的活動計時，再新增毛孩','Finish or cancel the current activity before adding a pet'));if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');if(!validRecordDate(joined))throw Error('收編日不可晚於今天');if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於收編日');const row=await write('pets',inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000,...parsePetProfile(v)}));if(row){meta.currentPet=row.id;await afterWrite('毛孩檔案已建立')}return}
+if(type==='pet'){if(walkSessionOpen())throw Error(uiCopy('請先完成或取消目前的活動計時，再新增毛孩','Finish or cancel the current activity before adding a pet'));if(meta.state.pets.length>=2){toast('測試版目前最多建立兩隻毛孩');return}const name=clean('name'),joined=clean('joined_on'),birthday=clean('birthday')||null;if(!name||name.length>60)throw Error('請輸入 1 至 60 字的毛孩名字');if(!['cat','dog'].includes(v.species))throw Error('毛孩種類不正確');if(!validRecordDate(joined))throw Error('收編日不可晚於今天');if(birthday&&(!validRecordDate(birthday)||birthday>joined))throw Error('生日不能晚於收編日');const row=await write('pets',inject({name,species:v.species,joined_on:joined,birthday,fund_target_minor:1000000,...parsePetProfile(v)}));if(row){if(!meta.state.pets.some(p=>p.id===row.id))meta.state.pets.push(row);meta.currentPet=row.id;rememberPet();await afterWrite('毛孩檔案已建立')}return}
 function pawDaysMagicToken(link){
  // Paste-only workaround for Supabase's redirect allowlist or cross-browser iOS
  // handoff. The pasted secret never goes into a URL, storage, log or analytics.
@@ -7018,7 +7035,7 @@ if(action==='deletePetStart'){
   '<button class="button danger wide" type="submit">永久刪除這隻毛孩</button><button type="button" class="button outline wide" data-action="close">取消</button></form>');
 }
 if(['editDiary','editHealth','editMedication','editFund'].includes(action))return openModal(action,id);
-if(action==='family'){if(id&&meta.state.pets.some(x=>x.id===id))meta.currentPet=id;return familySheet(id)}
+if(action==='family'){if(id&&meta.state.pets.some(x=>x.id===id)){meta.currentPet=id;rememberPet()}return familySheet(id)}
 if(action==='familyInvite')return familyInvite(id);
 if(action==='familyInviteCopy'){const link=document.querySelector('[data-invite-link]')?.value||'';try{await navigator.clipboard.writeText(link);toast(uiCopy('已複製邀請連結','Link copied'),'success')}catch{document.querySelector('[data-invite-link]')?.select();toast(uiCopy('請長按連結手動複製','Long-press to copy'))}return}
 if(action==='familyInviteShare'){const link=document.querySelector('[data-invite-link]')?.value||'';try{await navigator.share({title:'PawDays',text:uiCopy('邀請你一起照顧毛孩','Join me on PawDays'),url:link})}catch{}return}
@@ -7033,11 +7050,12 @@ if(action==='addRoutine')return routineForm();
 if(action==='editRoutine'){const r=routineRows().find(x=>x.id===id);if(!r)throw Error('找不到這個例行照護');return routineForm(r)}
 if(action==='routinePreset'){
  const form=document.querySelector('form[data-form=routine]'),preset=ROUTINE_KINDS[id];if(!form||!preset)return;
- resumeDraftEditing(form);form.elements.kind.value=id;
- form.elements.title.value=routinePresetTitle(preset[1]);
- form.elements.repeat_every.value=preset[2];form.elements.repeat_unit.value=preset[3];
+ // Someone who typed their own name first and then picks 自訂項目 keeps the name and cycle they entered.
+ const own=id==='custom'&&!form.elements.kind.value&&form.elements.title.value.trim();
+ resumeDraftEditing(form);form.elements.kind.value=id;form.querySelector('[data-pd-last]')?.remove();
+ if(!own){form.elements.title.value=routinePresetTitle(preset[1]);form.elements.repeat_every.value=preset[2];form.elements.repeat_unit.value=preset[3]}
  form.querySelectorAll('[data-action=routinePreset]').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
- if(id==='custom'){form.elements.title.value='';form.elements.title.focus()}
+ if(id==='custom'&&!own){form.elements.title.value='';form.elements.title.focus()}
  syncRoutineForm(form);return
 }
 if(action==='routineDone')return completeRoutineToday(id,Number(slot||0));
