@@ -20,6 +20,8 @@ with sync_playwright() as pw:
     assert page.locator('.care-routines').count()==1
     page.locator('.care-routines [data-action=addRoutine]').first.click()
     f=page.locator('form[data-form=routine]')
+    assert f.locator('[name=kind]').input_value()=='' and f.locator('[name=title]').input_value()==''  # E2: nothing is preselected
+    page.locator('[data-action=routinePreset][data-id=deworm]').click()
     assert f.locator('[name=title]').input_value()=='體內驅蟲' and f.locator('[name=repeat_every]').input_value()=='3' and f.locator('[name=repeat_unit]').input_value()=='month'
     page.locator('[data-action=routinePreset][data-id=heartworm]').click()
     assert f.locator('[name=title]').input_value()=='心絲蟲預防' and f.locator('[name=repeat_every]').input_value()=='1'
@@ -29,7 +31,7 @@ with sync_playwright() as pw:
     r=ev('meta.state.care_routines');assert len(r)==1 and r[0]['kind']=='heartworm' and r[0]['anchor']=='fixed' and r[0]['next_due_on']=='2026-10-25'
     assert '已過 3 天' in page.locator('.care-routines').inner_text()
     # invalid interval rejected
-    page.locator('.care-routines [data-action=addRoutine]').first.click();f.locator('[name=repeat_unit]').select_option('year');f.locator('[name=repeat_every]').fill('9');f.locator('button[type=submit]:has-text("只儲存")').click();page.wait_for_timeout(150)
+    page.locator('.care-routines [data-action=addRoutine]').first.click();page.locator('[data-action=routinePreset][data-id=deworm]').click();f.locator('[name=repeat_unit]').select_option('year');f.locator('[name=repeat_every]').fill('9');f.locator('button[type=submit]:has-text("只儲存")').click();page.wait_for_timeout(150)
     assert '超出範圍' in page.locator('#toast').inner_text() and len(ev('meta.state.care_routines'))==1
     page.locator('[data-action=routinePreset][data-id=bath]').click();f.locator('[name=next_due_on]').fill('2026-10-29');f.locator('button[type=submit]:has-text("只儲存")').click();f.wait_for(state='detached')
     # home shows both (overdue + tomorrow)

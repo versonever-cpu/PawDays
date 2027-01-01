@@ -25,7 +25,7 @@ with sync_playwright() as pw, document_test_page(pw, ROOT) as (p, _):
     p.evaluate("meta.tab='health';render()"); check('health', '#screen')
     sheet('medReminders', 'Pick a medication', 'Every day, no time set', '(ongoing)')
     sheet('visitOverview', 'Overdue since ', 'Due Nov 9, 2026 (in 3 days)')
-    sheet('petProfile', 'Not filled in yet: profile photo', 'You can skip any of these', arg='p')
-    sheet('routineBackfill', 'The next date counts from the day it was done (every 30 days)', arg='Late')
+    sheet('petProfile', 'Not filled in yet: profile photo', 'You can skip these', arg='p')
+    sheet('routineBackfill', 'The next date counts from the day it’s done (every 30 days)', arg='Late')
     assert not errors, errors
 print('PASS English screens: no Chinese sentences left in six places')
