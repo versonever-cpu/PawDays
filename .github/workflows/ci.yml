@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: 2e8a539d3685dad924739e97fa54e14af138ec3e
+          ref: 5f7bbc101f873aa14d0733dba8a254f4141fe630
           path: product
       - name: Set up the browser
         run: python -m pip install --disable-pip-version-check playwright pillow==13.0.0 && (command -v google-chrome || python -m playwright install --with-deps chromium)
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: 2e8a539d3685dad924739e97fa54e14af138ec3e
+          ref: 5f7bbc101f873aa14d0733dba8a254f4141fe630
           path: product
       - name: Set up the browser
         run: python -m pip install --user playwright==1.64.1 pillow==13.0.0
