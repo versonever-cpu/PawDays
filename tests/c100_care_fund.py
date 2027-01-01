@@ -35,7 +35,7 @@ def layout(p,tag,scope='.modal'):
     ok(not r['small'],f'{tag}: buttons at least 44px tall {r["small"][:5]}')
 def add_routine(p,title,every,unit,due,anchor):
     tab(p,'health');p.locator('.care-routines [data-action=addRoutine]').first.click();p.wait_for_timeout(200)
-    f=p.locator('form[data-form=routine]');f.locator('[name=title]').fill(title);f.locator('[name=repeat_every]').fill(str(every))
+    f=p.locator('form[data-form=routine]');f.locator('[data-action=routinePreset][data-id=custom]').click();f.locator('[name=title]').fill(title);f.locator('[name=repeat_every]').fill(str(every))
     f.locator('[name=repeat_unit]').select_option(unit);f.locator('[name=next_due_on]').fill(due);f.locator('[name=anchor]').select_option(anchor)
     f.locator('button[type=submit]:not([data-with-calendar])').click();p.wait_for_timeout(300)
     return p.evaluate(f"meta.state.care_routines.find(r=>r.title==={title!r})")
@@ -124,7 +124,7 @@ for dark in (False,True):
             g.locator('[name=amount]').fill(str(n));g.locator('button[type=submit]').click();p.wait_for_timeout(300)
         set_goal(0);close(p);tab(p,'fund');t=p.locator('#screen').inner_text()
         ok(p.evaluate("fundSavings().goal")==0,f'{T} 056 goal can be set to 0 in the per-currency goal sheet (尚無目標) {p.evaluate("fundSavings().goal")}')
-        ok('0%' in t and 'NaN' not in t and 'Infinity' not in t,f'{T} 056 no goal yet: 0%, no NaN／Infinity')
+        ok('尚未設定' in t and 'NaN' not in t and 'Infinity' not in t,f'{T} 056 no goal yet: shows 尚未設定, no NaN／Infinity')
         ok(p.locator('#screen [data-goal-eta]').count()==0,f'{T} 056 no goal → no 「大約幾年幾月達成」 estimate')
         layout(p,f'{T} 056 fund page (empty)','#screen')
         def entry(kind,amt,day='2026-11-30',note=''):

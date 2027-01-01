@@ -54,6 +54,7 @@ with tempfile.TemporaryDirectory() as td:
             page.evaluate("()=>{window.__clip=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__clip.push(t)}}})}")
             M=page.locator('.modal');state=lambda e,*a: page.evaluate(e,*a)
             plus=lambda n: state(f"addDays(localDate(),{n})");today=state('localDate()')
+            ago=min(5,int(today[8:])-1) if today[5:7]=='01' else 5   # the visit stays in this year, also on 1–5 January: the year summary counts it there
             fits=lambda: state("(()=>{const m=document.querySelector('.modal');return m.scrollWidth<=m.clientWidth+1&&document.documentElement.scrollWidth<=390})()")
             def clip():
                 page.wait_for_function("window.__clip.length>0");return state("window.__clip.splice(0).at(-1)")
@@ -90,9 +91,9 @@ with tempfile.TemporaryDirectory() as td:
                 page.locator('form[data-form=fcDefault] [name=currency]').select_option('USD');page.locator('form[data-form=fcDefault] button[type=submit]').click()
             else: state("handleAction('fundGoal')");M.locator('select[name=currency]').select_option('USD');submit('goal')
             page.wait_for_function("petCurrency(meta.state.pets.find(p=>p.name==='假資料可樂'))==='USD'");state("close()");switch(A)
-            state("""async([A,B])=>{const t=localDate();await write('fund_transactions',{pet_id:A,kind:'expense',amount_minor:320000,note:'假資料皮膚科回診',occurred_on:addDays(t,-5)});
+            state("""async([A,B,ago])=>{const t=localDate();await write('fund_transactions',{pet_id:A,kind:'expense',amount_minor:320000,note:'假資料皮膚科回診',occurred_on:addDays(t,-ago)});
               await write('fund_transactions',{pet_id:A,kind:'expense',amount_minor:80000,note:'假資料洗牙前檢查',occurred_on:addDays(t,-200)});
-              await write('fund_transactions',{pet_id:B,kind:'expense',amount_minor:4500,note:'fake kola vet',occurred_on:t});await write('diary_entries',{pet_id:A,occurred_on:t,mood:'playful',note:'假資料：麻糬看完醫生'});render()}""",[A,B])
+              await write('fund_transactions',{pet_id:B,kind:'expense',amount_minor:4500,note:'fake kola vet',occurred_on:t});await write('diary_entries',{pet_id:A,occurred_on:t,mood:'playful',note:'假資料：麻糬看完醫生'});render()}""",[A,B,ago])
             cl=lambda: state("currentPet().profile_details?.claims||[]")
             cf=lambda n: M.locator(f'form[data-form=r22Claim] [name={n}]')
             def claims():
@@ -110,7 +111,7 @@ with tempfile.TemporaryDirectory() as td:
             # F02 start from a Fund expense: only this pet, last 180 days.
             act('r22FromFund');t=M.inner_text();ok('假資料皮膚科回診' in t and '假資料洗牙前檢查' not in t and 'fake kola' not in t,'F02 picks only this pet’s last-180-day expenses')
             eid=state("meta.state.fund_transactions.find(r=>r.note==='假資料皮膚科回診').id");act('r22UseFund',eid);page.wait_for_selector('.modal form[data-form=r22Claim]')
-            ok(cf('visit_on').input_value()==plus(-5) and cf('amount').input_value()=='3200' and '假資料皮膚科回診' in cf('title').input_value(),'F02 date, amount and title filled from the expense')
+            ok(cf('visit_on').input_value()==plus(-ago) and cf('amount').input_value()=='3200' and '假資料皮膚科回診' in cf('title').input_value(),'F02 date, amount and title filled from the expense')
             ok(order_ok()==[],'claim form: back left, save right');ok(cf('amount').get_attribute('data-no-quick') is not None,'amount has no quick ±1 keys')
             ok(not cf('remind').is_checked(),'F06 Home reminder is off by default')
             # Real rendered date controls must stay readable in both browser engines.
@@ -143,13 +144,13 @@ with tempfile.TemporaryDirectory() as td:
             pick('status','paid');save();toast('實際入帳金額');pick('status','prep')
             # F04 docs, F05 deadline chip, F06 reminder, F09 claim number, F10 note
             M.locator('form[data-form=r22Claim] [name=doc_receipt]').check();M.locator('form[data-form=r22Claim] [name=doc_detail]').check()
-            cf('doc_other').fill('假資料轉診單');M.locator('[data-r22-due="30"]').click();ok(cf('due_on').input_value()==plus(25),'F05 “30 days after the visit” chip')
+            cf('doc_other').fill('假資料轉診單');M.locator('[data-r22-due="30"]').click();ok(cf('due_on').input_value()==plus(30-ago),'F05 “30 days after the visit” chip')
             cf('remind').check();cf('claim_no').fill('CLM-2611-001');cf('note').fill('假資料：記得附收據正本');save();toast('已新增理賠')
-            c=cl()[0];ok(c['amount']==320000 and c['insurer']=='假資料保險' and c['claim_no']=='CLM-2611-001' and c['fund_id']==eid and c['remind'] and c['due_on']==plus(25) and c['log']==[{'s':'prep','on':today}],'F01 saved: '+json.dumps(c,ensure_ascii=False)[:200])
+            c=cl()[0];ok(c['amount']==320000 and c['insurer']=='假資料保險' and c['claim_no']=='CLM-2611-001' and c['fund_id']==eid and c['remind'] and c['due_on']==plus(30-ago) and c['log']==[{'s':'prep','on':today}],'F01 saved: '+json.dumps(c,ensure_ascii=False)[:200])
             ok(state(f"meta.state.fund_transactions.find(r=>r.id==={json.dumps(eid)}).note")=='假資料皮膚科回診','F02 the original expense is unchanged')
             card=M.locator('.r22-item').first
             ok(card.locator('[data-r22-need]').inner_text()=='📎 文件還缺 4 項','F04 missing documents count: '+card.locator('[data-r22-need]').inner_text())
-            ok(card.locator('[data-r22-due]').inner_text()==f'📅 送件期限 {plus(25)}（還有 25 天）','F05 deadline line')
+            ok(card.locator('[data-r22-due]').inner_text()==f'📅 送件期限 {plus(30-ago)}（還有 {30-ago} 天）','F05 deadline line')
             act('r22FromFund');ok('假資料皮膚科回診' not in M.inner_text(),'F02 an expense already used is not offered again');act('r22Back')
             # F06 Home reminder only within 7 days
             state("close()");page.locator('[data-tab=home]').first.click();ok(page.locator('#screen [data-r22-home]').count()==0,'F06 no Home note 25 days out')

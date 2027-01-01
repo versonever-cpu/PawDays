@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory() as td:
         ok(p.evaluate("doseRecorderText(meta.state.medication_logs[0])")=='記錄者：本機記錄','033 dose shows 記錄者：本機記錄 in guest mode')
         # 034 care: complete a routine on dog 1; dog 2's identical routine is untouched
         p.evaluate("handleAction('addRoutine')");p.wait_for_timeout(300);f=p.locator('.modal').last
-        f.locator('[name=title]').fill('假刷牙');f.locator('[name=repeat_every]').fill('1');f.locator('[name=repeat_unit]').select_option('day');f.locator('[name=next_due_on]').fill('2026-11-30')
+        f.locator('[data-action=routinePreset][data-id=dental]').click();f.locator('[name=title]').fill('假刷牙');f.locator('[name=repeat_every]').fill('1');f.locator('[name=repeat_unit]').select_option('day');f.locator('[name=next_due_on]').fill('2026-11-30')
         mc=f.locator('input[name=pd_rmulti][value=dog2]')
         if mc.count():mc.check()
         f.locator('button[type=submit]').first.click();p.wait_for_timeout(500)

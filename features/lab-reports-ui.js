@@ -13,7 +13,7 @@
   function fingerprint(){return JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id,currentPet()?.profile_details||{},ctx().documents]);}
   function revoke(){for(const url of urls)URL.revokeObjectURL(url);urls.clear();if(active?.root?.isConnected)active.root.querySelector('[data-lr-files]')?.replaceChildren();}
   function extra(markup){if(active?.root?.isConnected)active.root.querySelector('[data-lr-extra]').innerHTML=markup;}
-  function error(e){if(active?.root?.isConnected)active.root.querySelector('[data-lr-error]').textContent=cv('請檢查輸入：','Check your input: ')+e.message;}
+  function error(e){if(active?.root?.isConnected)active.root.querySelector('[data-lr-error]').textContent=cv('請檢查輸入：','Check your input: ')+(typeof careErrorText==='function'?careErrorText(e):e.message);}
   function guard(u){if(meta.busy||meta.exporting||meta.restoring)throw Error(cv('其他資料操作進行中。','Another data operation is running.'));if(active!==u||meta.mode!=='guest'||meta.user||currentPet()?.id!==u.pet||u.tab!==meta.tab||u.view!==meta.customViewSeq||!u.root?.isConnected)throw Error(cv('帳號、毛孩或畫面已改變，請重新開啟。','The account, pet or view changed. Reopen this tool.'));if(u.fingerprint!==fingerprint())throw Error(cv('來源已變更，請重新開啟避免覆蓋。','The source changed. Reopen to avoid overwriting it.'));}
   const value=k=>active.root.querySelector('[data-lr-field="'+CSS.escape(k)+'"]')?.value||'',checked=k=>!!active.root.querySelector('[data-lr-check="'+CSS.escape(k)+'"]')?.checked;
   function signature(u){return JSON.stringify([...u.root.querySelectorAll('input,select,textarea')].map(n=>[n.id,n.type==='checkbox'?n.checked:n.value]));}
