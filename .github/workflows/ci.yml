@@ -12,60 +12,151 @@ permissions:
   contents: read
 
 jobs:
-  fab274-chromium:
-    name: PR 274 floating button (chromium)
+  focus271-chromium:
+    name: PR 271 focus 108 x 2 (chromium)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
+    env:
+      PAWDAYS_BROWSER: chromium
+      E: ${{ github.workspace }}/evidence/clear
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: 5f7bbc101f873aa14d0733dba8a254f4141fe630
+          ref: aa8b9fd17541ad421123882c7b7a1801f3ced1fd
           path: product
-      - name: Set up the browser
-        run: python -m pip install --disable-pip-version-check playwright pillow==13.0.0 && (command -v google-chrome || python -m playwright install --with-deps chromium)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Set up the browser and packages
+        run: python -m pip install --disable-pip-version-check playwright==1.64.1 pillow==13.0.0 && python -m playwright install --with-deps chromium && cd product && npm ci --ignore-scripts --no-audit --no-fund
       - name: Exact version under test
-        run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}'
-      - name: English at 135%, 120 cells
+        run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}' && mkdir -p out
+      - name: 108 checks at 390 and 108 at 320
         run: |
-          set -o pipefail; mkdir -p out
-          python product/tests/test_fab_clear.py --big-en --shots "$PWD/out/en135" 2>&1 | tee out/en135.log
-      - name: Control, without the rules the test must fail
+          set -o pipefail; export E="$PWD/evidence/clear"
+          for w in 390 320; do python "$E/focus_steps.py" product "out/after-$w" --engine chromium --width $w 2>&1 | tee "out/after-$w.log"; grep -q "result 108/108" "out/after-$w.log"; done
+      - name: Control, without the focus fix it must fail
         run: |
-          if python product/tests/test_fab_clear.py --big-en --drop-rule > out/control-en135.log 2>&1; then echo "control passed, it should not"; exit 1; fi; tail -1 out/control-en135.log
+          export E="$PWD/evidence/clear"; git -c safe.directory='*' -C product apply -R "$E/f2-only-260-focus.patch"
+          for w in 390 320; do python "$E/focus_steps.py" product "out/before-$w" --engine chromium --width $w > "out/before-$w.log" 2>&1 && exit 1; grep "^result" "out/before-$w.log"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fab274-en135-chromium
+          name: focus271-chromium
           path: out
-  fab274-webkit:
-    name: PR 274 floating button (webkit)
+  restore266-chromium:
+    name: PR 266 restore (chromium)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
+    env:
+      PAWDAYS_BROWSER: chromium
+      E: ${{ github.workspace }}/evidence/clear
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: e69486afdd0cc7a463205b7db2ea15a47f4e9c21
+          path: product
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Set up the browser and packages
+        run: python -m pip install --disable-pip-version-check playwright==1.64.1 pillow==13.0.0 && python -m playwright install --with-deps chromium && cd product && npm ci --ignore-scripts --no-audit --no-fund
+      - name: Exact version under test
+        run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}' && mkdir -p out
+      - name: Restore tests on the exact version
+        run: |
+          set -o pipefail
+          for t in test_refused_backup_no_trace test_guest_restore test_real_indexeddb_restore test_custom_trackers_backup test_custom_trackers_concurrency; do (cd product && python "tests/$t.py") 2>&1 | tee "out/$t.log"; done
+      - name: Two real tabs, and the same without the guard must fail
+        run: |
+          set -o pipefail; export E="$PWD/evidence/clear"; git -c safe.directory='*' -C product apply "$E/266-two-tabs-test.patch"
+          (cd product && python tests/test_restore_two_tabs.py) 2>&1 | tee out/two-tabs.log
+          if (cd product && python tests/test_restore_two_tabs.py --without-guard) > out/control-two-tabs.log 2>&1; then exit 1; fi; tail -1 out/control-two-tabs.log
+      - name: Control, without the product change it must fail
+        run: |
+          export E="$PWD/evidence/clear"; git -c safe.directory='*' -C product apply -R "$E/266-only-app.patch"
+          if (cd product && python tests/test_refused_backup_no_trace.py) > out/control-refused.log 2>&1; then exit 1; fi; tail -1 out/control-refused.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: restore266-chromium
+          path: out
+  focus271-webkit:
+    name: PR 271 focus 108 x 2 (webkit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     container:
       image: mcr.microsoft.com/playwright/python:v1.64.1-noble
       options: --user 1001
     env:
       PAWDAYS_BROWSER: webkit
+      E: ${{ github.workspace }}/evidence/clear
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: 5f7bbc101f873aa14d0733dba8a254f4141fe630
+          ref: aa8b9fd17541ad421123882c7b7a1801f3ced1fd
           path: product
-      - name: Set up the browser
-        run: python -m pip install --user playwright==1.64.1 pillow==13.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Set up the browser and packages
+        run: python -m pip install --user playwright==1.64.1 pillow==13.0.0 && cd product && npm ci --ignore-scripts --no-audit --no-fund
       - name: Exact version under test
-        run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}'
-      - name: English at 135%, 120 cells
+        run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}' && mkdir -p out
+      - name: 108 checks at 390 and 108 at 320
         run: |
-          set -o pipefail; mkdir -p out
-          python product/tests/test_fab_clear.py --big-en --shots "$PWD/out/en135" 2>&1 | tee out/en135.log
-      - name: Control, without the rules the test must fail
+          set -o pipefail; export E="$PWD/evidence/clear"
+          for w in 390 320; do python "$E/focus_steps.py" product "out/after-$w" --engine webkit --width $w 2>&1 | tee "out/after-$w.log"; grep -q "result 108/108" "out/after-$w.log"; done
+      - name: Control, without the focus fix it must fail
         run: |
-          if python product/tests/test_fab_clear.py --big-en --drop-rule > out/control-en135.log 2>&1; then echo "control passed, it should not"; exit 1; fi; tail -1 out/control-en135.log
+          export E="$PWD/evidence/clear"; git -c safe.directory='*' -C product apply -R "$E/f2-only-260-focus.patch"
+          for w in 390 320; do python "$E/focus_steps.py" product "out/before-$w" --engine webkit --width $w > "out/before-$w.log" 2>&1 && exit 1; grep "^result" "out/before-$w.log"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fab274-en135-webkit
+          name: focus271-webkit
+          path: out
+  restore266-webkit:
+    name: PR 266 restore (webkit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.64.1-noble
+      options: --user 1001
+    env:
+      PAWDAYS_BROWSER: webkit
+      E: ${{ github.workspace }}/evidence/clear
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: e69486afdd0cc7a463205b7db2ea15a47f4e9c21
+          path: product
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Set up the browser and packages
+        run: python -m pip install --user playwright==1.64.1 pillow==13.0.0 && cd product && npm ci --ignore-scripts --no-audit --no-fund
+      - name: Exact version under test
+        run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}' && mkdir -p out
+      - name: Restore tests on the exact version
+        run: |
+          set -o pipefail
+          for t in test_refused_backup_no_trace test_guest_restore test_real_indexeddb_restore test_custom_trackers_backup test_custom_trackers_concurrency; do (cd product && python "tests/$t.py") 2>&1 | tee "out/$t.log"; done
+      - name: Two real tabs, and the same without the guard must fail
+        run: |
+          set -o pipefail; export E="$PWD/evidence/clear"; git -c safe.directory='*' -C product apply "$E/266-two-tabs-test.patch"
+          (cd product && python tests/test_restore_two_tabs.py) 2>&1 | tee out/two-tabs.log
+          if (cd product && python tests/test_restore_two_tabs.py --without-guard) > out/control-two-tabs.log 2>&1; then exit 1; fi; tail -1 out/control-two-tabs.log
+      - name: Control, without the product change it must fail
+        run: |
+          export E="$PWD/evidence/clear"; git -c safe.directory='*' -C product apply -R "$E/266-only-app.patch"
+          if (cd product && python tests/test_refused_backup_no_trace.py) > out/control-refused.log 2>&1; then exit 1; fi; tail -1 out/control-refused.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: restore266-webkit
           path: out

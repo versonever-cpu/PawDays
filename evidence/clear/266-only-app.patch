@@ -1,0 +1,22 @@
+diff --git a/app.js b/app.js
+index b74cdaa16209f248c49b28a483d502686de313ed..f70d06b59c53d6f9b253efb1273c4493843d1ef6 100644
+--- a/app.js
++++ b/app.js
+@@ -2897,6 +2897,8 @@ function customReadPair(store,key,done,fail){
+  const finish=()=>{if(++ready!==3)return;const raw=a.result??null,deleted=b.result??[],epoch=c.result??0;if(!Number.isSafeInteger(epoch)||epoch<0||raw!==null&&typeof raw!=='string'||!Array.isArray(deleted)||deleted.length>5000||new Set(deleted).size!==deleted.length||deleted.some(id=>typeof id!=='string'||! /^[a-zA-Z0-9_-]{1,128}$/.test(id))){fail(Error('自訂追蹤儲存格式或刪除狀態不正確'));return}done({raw,deleted,epoch})};a.onsuccess=finish;b.onsuccess=finish;c.onsuccess=finish;
+ }
+ async function customStoredState(key=CUSTOM_GUEST_KEY){if(location.origin==='null')return {raw:null,deleted:[],epoch:0};return customDataTx('readonly',(store,done,fail)=>customReadPair(store,key,done,fail))}
++// Same answer without creating the database, so a refused backup file leaves nothing behind.
++async function customStoredPeek(){const dbs=location.origin!=='null'&&typeof indexedDB.databases==='function'?await indexedDB.databases().catch(()=>null):null;return dbs&&!dbs.some(d=>d.name==='pawdays-custom-tracker-data-v1')?{raw:null,deleted:[],epoch:0}:customStoredState()}
+ async function replaceCustomSnapshot(raw,expected,guards=null,key=CUSTOM_GUEST_KEY){
+  if(raw!==null)CT.validate(JSON.parse(raw));
+  if(guards&&(!Array.isArray(guards.after)||guards.after.length>5000||new Set(guards.after).size!==guards.after.length||guards.after.some(id=>typeof id!=='string'||! /^[a-zA-Z0-9_-]{1,128}$/.test(id))||!Number.isSafeInteger(guards.epochBefore)||!Number.isSafeInteger(guards.epochAfter)||guards.epochBefore<0||guards.epochAfter<0))throw Error('本機刪除防護已滿或格式不正確，原資料未更動');
+@@ -6168,7 +6170,7 @@ if(type==='verifyBackup'){
+  }
+ if(type==='restoreGuest'){
+  if(meta.mode!=='guest'||v.accept!=='yes')throw Error('還原前請確認本機試用及資料保護條件');
+- const file=form.elements.archive.files[0]||v.archive,initial=backupStorageSnapshot([STORE_KEY,PET_GROUP_KEY,DOC_KEY]),customInitialState=await customStoredState(),customInitial=customInitialState.raw;
++ const file=form.elements.archive.files[0]||v.archive,initial=backupStorageSnapshot([STORE_KEY,PET_GROUP_KEY,DOC_KEY]),customInitialState=await customStoredPeek(),customInitial=customInitialState.raw;
+  if(v.archive_password&&file)backupPasswords.set(file,String(v.archive_password));
+  if(!form._restoreReview){
+   const checked=await readGuestBackupFile(file);
