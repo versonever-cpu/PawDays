@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 173 個測試檔；CI 執行 171 個，其中 106 個也在 WebKit（Safari 引擎）執行；只在本機執行 2 個。
+共 176 個測試檔；CI 執行 174 個，其中 109 個也在 WebKit（Safari 引擎）執行；只在本機執行 2 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -84,7 +84,9 @@
 | test_email_otp_flow.py | 瀏覽器 | ✅ | ✅ | — |
 | test_empty_states.py | 瀏覽器 | ✅ | ✅ | — |
 | test_english_dose_copy.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
+| test_english_sentence_leaks.py | 瀏覽器 | ✅ | ✅ | — |
 | test_english_weight_reminders.py | 瀏覽器 | ✅ | ✅ | — |
+| test_english_word_breaks.py | 瀏覽器 | ✅ | ✅ | — |
 | test_fab_clear.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_family_english.mjs | 靜態／Node | — | 不適用 | ✅ |
 | test_family_join_with_walk.py | 瀏覽器 | ✅ | ✅ | ✅ |
@@ -153,6 +155,7 @@
 | test_record_delete.py | 瀏覽器 | ✅ | ✅ | — |
 | test_record_editing.py | 瀏覽器 | ✅ | — | — |
 | test_record_search.py | 瀏覽器 | ✅ | ✅ | — |
+| test_refused_backup_no_trace.py | 瀏覽器 | ✅ | ✅ | — |
 | test_reminder_choices_activity.py | 瀏覽器 | ✅ | ✅ | — |
 | test_reports_themes.py | 瀏覽器 | ✅ | ✅ | — |
 | test_retention_cloud.py | 瀏覽器 | ✅ | ✅ | — |

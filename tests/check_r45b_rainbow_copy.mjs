@@ -13,6 +13,6 @@ for(const lang of ['zh','en']){
  const c=rainbowCopy('set','假小白');for(const [k,v] of Object.entries(EXPECT[lang]))ok(c[k]===v,`${lang} ${k}: ${c[k]}`);
  ok(rainbowCopy('set','Gus').stay.includes('The records for Gus')||lang==='zh','en avoids the possessive boundary');
 }
-ok(src.includes("data-action=\"clearRainbowDate\">'+esc(uiCopy('取消彩虹毛孩設定','Cancel rainbow setting'))"),'cancel label');
+ok(src.includes("data-action=\"clearRainbowDate\">'+esc(uiCopy('取消彩虹毛孩設定','Remove from memorial mode'))"),'cancel label');
 ok(/rainbowAsk\(form,pet,'cancel',true\)/.test(src),'cancel button asks again');
 console.log(`R45b copy: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

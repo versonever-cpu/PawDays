@@ -19,7 +19,7 @@ const PawDaysVoiceStudio=(()=>{
     return JSON.stringify([meta.mode,meta.user?.id||null,pet.id]);
   }
   function alive(v){try{return view===v&&v.root.isConnected&&identity()===v.identity}catch{return false}}
-  function requireView(v){if(!alive(v)){if(view===v&&v?.root.isConnected){dispose();close()}throw Error(copy('帳號、毛孩或視窗已切換，這次操作已取消。','The account, pet or view changed. This operation was cancelled.'));}}
+  function requireView(v){if(!alive(v)){if(view===v&&v?.root.isConnected){dispose();close()}throw Error(copy('帳號、毛孩或視窗已切換，這次操作已取消。','The account, pet or view changed. This operation was canceled.'));}}
   function status(v,message){if(alive(v)){const n=v.root.querySelector('[data-vs-status]');if(n)n.textContent=message}}
   function clearError(v){if(!alive(v))return;const e=v.root.querySelector('[data-vs-error]');if(e){e.hidden=true;e.textContent=''}for(const n of v.root.querySelectorAll('[aria-invalid]')){n.removeAttribute('aria-invalid');n.removeAttribute('aria-describedby')}}
   function fail(v,error,fields=[]){
@@ -200,7 +200,7 @@ const PawDaysVoiceStudio=(()=>{
       v.form.querySelector('[data-vs-wave-path]').setAttribute('d',wavePath(buffer));sync(v);ready(v);status(v,copy('音檔已準備，可以剪輯、試聽或下載；按儲存後才會更新錄音。','Audio is ready to trim, preview or download. Choose Save clip to update the saved recording.'));if(initial)markInitial(v);
     }catch(e){if(alive(v)&&seq===v.loadSeq){ready(v);fail(v,e)}}finally{clearTimeout(timeout);if(alive(v)&&v.phase!=='decoding')submit.disabled=false}
   }
-  function cancelCapture(v){if(!alive(v))return;v.seq++;v.loadSeq++;clearTimeout(v.decodeTimer);stopCapture(v);stopPreview();ready(v);status(v,copy('已取消；尚未保存的音檔仍保留。','Cancelled. Any previous unsaved audio is still available.'));v.form.querySelector('button[type=submit]').disabled=false;}
+  function cancelCapture(v){if(!alive(v))return;v.seq++;v.loadSeq++;clearTimeout(v.decodeTimer);stopCapture(v);stopPreview();ready(v);status(v,copy('已取消；尚未保存的音檔仍保留。','Canceled. Any previous unsaved audio is still available.'));v.form.querySelector('button[type=submit]').disabled=false;}
   async function record(v){
     requireView(v);if(v.busy||['permission','recording','decoding'].includes(v.phase))return;
     if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')throw Error(copy('這個瀏覽器不能直接錄音，請改用「從檔案選取」。','This browser cannot record. Pick an audio file instead.'));
@@ -243,7 +243,7 @@ const PawDaysVoiceStudio=(()=>{
   async function safePlayBlob(blob){
     const scope=identity(),root=document.querySelector('.modal');stopPlayer();stopPreview();const url=URL.createObjectURL(blob),audio=new Audio(url),p={url,audio,scope,root,cancelled:false};player=p;meta.voiceAudio=audio;
     const cleanup=()=>{if(player===p)stopPlayer(false)};audio.addEventListener('ended',cleanup,{once:true});audio.addEventListener('error',cleanup,{once:true});
-    const cancelled=()=>{const e=Error(copy('播放已取消。','Playback cancelled.'));e.voiceCancelled=true;return e};
+    const cancelled=()=>{const e=Error(copy('播放已取消。','Playback canceled.'));e.voiceCancelled=true;return e};
     try{await audio.play();if(p.cancelled||identity()!==scope||root&&!root.isConnected){cleanup();throw cancelled()}return audio}catch(e){const wasCancelled=p.cancelled;cleanup();if(wasCancelled)throw cancelled();throw e}
   }
   async function play(id){

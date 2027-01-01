@@ -84,7 +84,7 @@ def scenario(p,width,lang):
     # cancel: label, second confirmation, 再想想 keeps the date
     open_edit(p);btn=p.locator('form[data-form=petEdit] [data-action=clearRainbowDate]')
     lbl=btn.inner_text() if btn.count() else ''
-    ok(lbl.strip()==('取消彩虹毛孩設定' if zh else 'Cancel rainbow setting'),f'{tag} cancel label {lbl!r}')
+    ok(lbl.strip()==('取消彩虹毛孩設定' if zh else 'Remove from memorial mode'),f'{tag} cancel label {lbl!r}')
     ok(not any(w in p.locator('form[data-form=petEdit]').inner_text().lower() for w in FORBID),f'{tag} no revive wording in pet form')
     btn.click();p.wait_for_timeout(150);box=p.locator('[data-rainbow-confirm]');t=box.inner_text() if box.count() else ''
     ok(box.count()==1 and ('不會刪除任何資料' in t if zh else 'Nothing is deleted' in t),f'{tag} cancel asks again {t!r}')

@@ -58,7 +58,7 @@ const R23_TEMPLATES={'坐下':['手拿零食在鼻子前','慢慢往頭上方移
  '握手':['先會坐下','輕碰前腳','抬腳就給獎勵','加上口令「握手」'],'Shake':['Start from Sit','Touch a front paw','Reward any lift','Add the word “Shake”'],
  '趴下':['先會坐下','零食往地板拉','手肘貼地就給獎勵','加上口令「趴下」'],'Down':['Start from Sit','Lure the treat to the floor','Reward elbows down','Add the word “Down”'],
  '等待':['坐下後說「等」','退一步再回來獎勵','慢慢拉長時間','慢慢拉長距離'],'Stay':['Say “Stay” from Sit','Step back, return, reward','Build up time','Build up distance'],
- '過來':['蹲低叫名字','往後退讓牠跟上','到身邊就給獎勵','換到有干擾的地方'],'Come':['Crouch and call the name','Step back so it follows','Reward on arrival','Practise with distractions']};
+ '過來':['蹲低叫名字','往後退讓牠跟上','到身邊就給獎勵','換到有干擾的地方'],'Come':['Crouch and call the name','Step back so it follows','Reward on arrival','Practice with distractions']};
 const r23Live={sort:'default',confirm:''};
 function r23T(z,e){return uiCopy(z,e)}
 function r23Plan(x){return x.plan||r23CleanPlan(null)}
@@ -77,12 +77,12 @@ function r23Decorate(){const host=document.querySelector('.modal [data-r17-sheet
  const pd=r17PetView(pet),list=pd.tricks,w=r23Week(list),box=host.querySelector('[data-r17-tricks]');
  host.querySelector('[data-r17-trick-count]').insertAdjacentHTML('afterend','<p class="caption" data-r23-week>'+esc(r23T('本週練習 '+w.n+' 次、'+w.cues+' 個指令','This week: '+w.n+(w.n===1?' session':' sessions')+', '+w.cues+(w.cues===1?' cue':' cues')))+'</p>'+
   (list.length>=2?'<div class="segmented r23-sort" role="group" aria-label="'+esc(r23T('排序','Sort'))+'">'+[['default','預設','Default'],['recent','最近練習','Recent'],['most','最常練習','Most']].map(([k,z,e])=>'<button type="button" data-action="r23Sort" data-id="'+k+'" aria-pressed="'+(r23Live.sort===k)+'">'+esc(r23T(z,e))+'</button>').join('')+'</div>':'')+
-  '<label class="reminder-toggle r23-show"><span>'+esc(r23T('在活動頁顯示「今天要練」（預設關）','Show “Practise today” on Activity (off by default)'))+'</span><input type="checkbox" role="switch" data-r23-show'+(pd.r23Show?' checked':'')+'></label>');
+  '<label class="reminder-toggle r23-show"><span>'+esc(r23T('在活動頁顯示「今天要練」（預設關）','Show “Practice today” on Activity (off by default)'))+'</span><input type="checkbox" role="switch" data-r23-show'+(pd.r23Show?' checked':'')+'></label>');
  if(!box)return;const rows=[...box.querySelectorAll('[data-r17-trick]')],last=x=>r23Plan(x).log.reduce((m,l)=>l.on>m?l.on:m,x.last||'');
  const order=r23Live.sort==='recent'?list.slice().sort((a,b)=>last(b).localeCompare(last(a))):r23Live.sort==='most'?list.slice().sort((a,b)=>(b.count+r23Plan(b).log.length)-(a.count+r23Plan(a).log.length)):list;
  for(const x of order){const row=rows.find(r=>r.dataset.r17Trick===x.id);if(!row)continue;box.append(row);const p=r23Plan(x),text=row.querySelector('.r17-contact-text'),l=last(x);
   if(p.paused){row.dataset.r23Paused='1';text?.insertAdjacentHTML('beforeend','<small data-r23-paused>'+esc(r23T('⏸ 暫停練習中','⏸ Paused'))+'</small>')}
-  else if(l&&x.status!=='done'){const n=dayNumber(localDate())-dayNumber(l);if(n>=7)text?.insertAdjacentHTML('beforeend','<small data-r23-gap>'+esc(r23T('已經 '+n+' 天沒練','Not practised for '+n+' days'))+'</small>')}
+  else if(l&&x.status!=='done'){const n=dayNumber(localDate())-dayNumber(l);if(n>=7)text?.insertAdjacentHTML('beforeend','<small data-r23-gap>'+esc(r23T('已經 '+n+' 天沒練','Not practiced for '+n+' days'))+'</small>')}
   const acts=row.querySelector('.r17-contact-actions');acts?.insertAdjacentHTML('beforeend','<button type="button" class="button outline" data-action="r23Plan" data-id="'+esc(x.id)+'">'+esc(r23T('📋 計畫','📋 Plan'))+'</button>')}}
 document.addEventListener('change',e=>{const t=e.target;if(!t?.matches?.('[data-r23-show]'))return;try{const pet=r17NeedPet(),d=r17Read(),pd=r17PetData(d,pet);if(t.checked)pd.r23Show=true;else delete pd.r23Show;r17Save(d);toast(r23T(t.checked?'活動頁會顯示今天要練的指令':'活動頁不再顯示今天要練',t.checked?'Activity now shows today’s cues':'Activity no longer shows today’s cues'),'success')}catch(err){toast(err.message,'warning')}});
 /* Per-cue plan sheet (F01, F02, F03, F04, F05, F07, F09, F10, F11, F12, F14). */
@@ -90,7 +90,7 @@ function r23Chips(name,opts,val,max){const vals=opts.map(o=>r23T(o[0],o[1])),own
  return '<div class="r17-chips" role="radiogroup">'+['',...vals].map(v=>'<label class="r17-chip"><input type="radio" name="'+name+'" value="'+esc(v)+'"'+((v===val&&!own)?' checked':'')+'><span>'+esc(v||r23T('不填','Skip'))+'</span></label>').join('')+
   '<label class="r17-chip"><input type="radio" name="'+name+'" value="__custom"'+(own?' checked':'')+'><span>✏️ '+esc(r23T('自填','Custom'))+'</span></label></div><input class="input r17-custom" name="'+name+'_custom" maxlength="'+max+'" value="'+esc(own?val:'')+'" placeholder="'+esc(r23T('自己填寫','Type your own'))+'"'+(own?'':' hidden')+'>'}
 function r23PlanSheet(id){const {pet,x}=r23Find(id),p=x.plan,t=r23Trend(p.log),streak=r23Streak(p.log),logs=p.log.map((l,i)=>({...l,i})).sort((a,b)=>b.on.localeCompare(a.on)).slice(0,10),tpl=R23_TEMPLATES[x.name];r23Live.confirm='';
- const html='<p class="caption">'+esc(r23T('自己的練習筆記：步驟、每週哪幾天練、每次試幾次成功幾次。只是記錄，不是訓練建議。','Your own practice notes: steps, which days to practise, tries and successes. Records only, not training advice.'))+'</p>'+
+ const html='<p class="caption">'+esc(r23T('自己的練習筆記：步驟、每週哪幾天練、每次試幾次成功幾次。只是記錄，不是訓練建議。','Your own practice notes: steps, which days to practice, tries and successes. Records only, not training advice.'))+'</p>'+
   '<p class="r23-stats" data-r23-stats>'+esc(r23T('連續練習 '+streak+' 天 · 共記 '+p.log.length+' 次',streak+(streak===1?'-day':'-day')+' streak · '+p.log.length+(p.log.length===1?' session':' sessions')+' logged'))+'</p>'+
   (t?'<p class="caption '+(t.d>0?'money-pos':t.d<0?'money-neg':'')+'" data-r23-trend>'+esc(t.d===0?r23T('最近 3 次成功率和前 3 次一樣（'+t.now+'%）','Last 3 sessions: same success rate as the 3 before ('+t.now+'%)'):r23T((t.d>0?'▲ ':'▼ ')+'最近 3 次成功率 '+t.now+'%（前 3 次 '+t.before+'%）',(t.d>0?'▲ ':'▼ ')+'Last 3 sessions '+t.now+'% (the 3 before '+t.before+'%)'))+'</p>':'')+
   '<h4 class="r17-h">'+esc(r23T('記一次練習','Log a session'))+'</h4><form data-form="r23Log" data-id="'+esc(x.id)+'" data-idx="">'+
@@ -141,7 +141,7 @@ async function r23Copy(id){const {pet,x}=r23Find(id),p=x.plan,t=r23Trend(p.log),
 /* F06: Activity page line (only when the owner switched it on). */
 function r23ActivityPaint(){const s=document.getElementById('screen'),pet=currentPet();if(!s||!pet||meta.tab!=='walk')return;const pd=r17PetView(pet),old=s.querySelector('[data-r23-today]');
  const due=pd.r23Show&&!isMemorialPet(pet)?r23Due(pd.tricks):[],key=pet.id+'|'+uiCopy('zh','en')+'|'+due.map(x=>x.id+(r23Plan(x).log.some(l=>l.on===localDate())?'y':'n')).join(',');if(old&&old.dataset.key===key)return;old?.remove();if(!pd.r23Show)return;
- const html='<div class="card-note r23-today" data-r23-today data-key="'+esc(key)+'" data-no-translate><p><strong>'+esc(r23T('🎓 今天要練','🎓 Practise today'))+'</strong></p>'+(due.length?due.map(x=>'<p>'+(r23Plan(x).log.some(l=>l.on===localDate())?'✅ ':'⬜ ')+esc(x.name)+'</p>').join(''):'<p>'+esc(r23T('今天沒有排練習。','Nothing planned today.'))+'</p>')+'<button type="button" class="button outline wide" data-action="r17Tricks">'+esc(r23T('打開訓練紀錄','Open training log'))+'</button></div>';
+ const html='<div class="card-note r23-today" data-r23-today data-key="'+esc(key)+'" data-no-translate><p><strong>'+esc(r23T('🎓 今天要練','🎓 Practice today'))+'</strong></p>'+(due.length?due.map(x=>'<p>'+(r23Plan(x).log.some(l=>l.on===localDate())?'✅ ':'⬜ ')+esc(x.name)+'</p>').join(''):'<p>'+esc(r23T('今天沒有排練習。','Nothing planned today.'))+'</p>')+'<button type="button" class="button outline wide" data-action="r17Tricks">'+esc(r23T('打開訓練紀錄','Open training log'))+'</button></div>';
  const panel=s.querySelector('[data-r18-panel=walk]');if(panel)panel.insertAdjacentHTML('afterend',html);else s.insertAdjacentHTML('beforeend',html)}
 const R23_ACTIONS={r23Plan:id=>r23PlanSheet(id),r23Back:()=>r17TricksSheet(),r23Sort:id=>{r23Live.sort=['default','recent','most'].includes(id)?id:'default';return r17TricksSheet()},r23LogEdit:ref=>{r23Live.confirm='';return r23LogForm(ref)},r23LogDel:ref=>r23LogDel(ref),r23Step:ref=>r23Step(ref),r23Template:id=>r23Template(id),r23Copy:id=>r23Copy(id)};
 const R23_FORMS={r23Plan:(v,f)=>r23PlanSave(v,f),r23Log:(v,f)=>r23LogSave(v,f)};
