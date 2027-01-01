@@ -22,7 +22,6 @@ for f in ['style.css','app.js','backup.js','sw.js','manifest.webmanifest','offli
 (td/'index.html').write_text((ROOT/'index.html').read_text().replace('<script type="module" src="app.js"></script>','<script src="app.js"></script>'))
 shutil.copytree(ROOT/'icons',td/'icons'); (td/'config.js').write_text('window.PAWDAYS_CONFIG={};\n')
 srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(td)));Thread(target=srv.serve_forever,daemon=True).start()
-import subprocess
 
 
 def pd_nav(pg,t):
@@ -46,7 +45,17 @@ CONTRAST="""((el,bg)=>{const rgb=c=>{const m=c.match(/[\\d.]+/g).map(Number);ret
  let b=bg;let col=getComputedStyle(b).backgroundColor;while(b&&(/rgba\\(.*,\\s*0\\)$/.test(col)||col==='transparent')){b=b.parentElement;col=b?getComputedStyle(b).backgroundColor:'rgb(255,255,255)'}
  const cs=getComputedStyle(el);let f=cs.fill;if(!f||f==='none')f=cs.color;const op=Number(cs.opacity||1);let fr=rgb(f),br=rgb(col);fr=fr.map((x,i)=>x*op+br[i]*(1-op));
  const a=L('rgb('+fr.join(',')+')'),c=L(col);return Math.round(((Math.max(a,c)+.05)/(Math.min(a,c)+.05))*100)/100})"""
-ok(subprocess.run(['node','scripts/sync_claude_round30.cjs','--check'],cwd=ROOT).returncode==0,'polish block in sync with app.js')
+# Compared here instead of through the Node sync script: the WebKit CI image has no Node
+def in_sync(app):
+    start,end='/* BEGIN GENERATED CLAUDE ROUND 30 — edit features/claude-round30.js */','/* END GENERATED CLAUDE ROUND 30 */'
+    src=(ROOT/'features/claude-round30.js').read_text().rstrip()
+    return app.count(start)==app.count(end)==1 and start+'\n'+src+'\n'+end+'\n' in app
+_app=(ROOT/'app.js').read_text();_s,_e='/* BEGIN GENERATED CLAUDE ROUND 30 — edit features/claude-round30.js */\n','/* END GENERATED CLAUDE ROUND 30 */\n'
+_block=_app[_app.index(_s):_app.index(_e)+len(_e)]
+ok(in_sync(_app),'polish block in sync with app.js')
+# and the check itself refuses every broken shape: a stray marker on either side, a second block, a missing block, an edited block
+for _name,_bad in {'stray start before':_s+_app,'stray end before':_e+_app,'stray start after':_app+_s,'stray end after':_app+_e,'two blocks':_app+_block,'no block':_app.replace(_block,''),'edited block':_app.replace(_e,'//x\n'+_e)}.items():
+    ok(not in_sync(_bad),f'sync check refuses: {_name}')
 with sync_playwright() as pw:
     engine=os.environ.get('PAWDAYS_BROWSER','chromium')
     if engine=='webkit':
@@ -547,8 +556,11 @@ with sync_playwright() as pw:
             ok(p.evaluate("meta.state.care_routines.length")==n0+1 and cp['title']=='洗澡（假）' and not cp.get('completion_log') and not cp.get('last_done_on') and cp['pet_id']!=p.evaluate('currentPet().id'),f'{W}: one copy for the other pet, without completions')
         p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());handleAction('account')");p.wait_for_timeout(300)
         ok(p.locator('.modal [data-pd-set-search][data-action=recordSearch]').count()==1,f'{W}: 設定 has 搜尋所有紀錄')
-        gp=p.evaluate("[...document.querySelectorAll('.modal>[data-settings-group]')].slice(1).map(e=>parseFloat(getComputedStyle(e).marginTop))")
-        ok(all(abs(x-16)<0.5 for x in gp),f'{W}: settings groups start 16px apart {gp}')
+        # A heading with a lifted link may start further down, only as far as needed to keep that link 8px below the button above.
+        # How far depends on the font's line height, so it differs between machines (18px on GitHub's runner, 16px elsewhere).
+        gp=p.evaluate("""[...document.querySelectorAll('.modal>[data-settings-group]')].slice(1).map(e=>{const l=e.nextElementSibling?.querySelector('.pd-lift>.mini-link'),b=e.previousElementSibling;
+          return [parseFloat(getComputedStyle(e).marginTop),l&&b?l.getBoundingClientRect().top-b.getBoundingClientRect().bottom:null]})""")
+        ok(len(gp)>=4 and all(abs(m-16)<0.5 or (m>16 and g is not None and 7.5<=g<9.5) for m,g in gp),f'{W}: settings groups start 16px apart, or just enough to keep a lifted link 8px clear {gp}')
         small=p.evaluate("[...document.querySelectorAll('.modal button,.modal [role=button],.modal label.reminder-toggle')].filter(e=>e.offsetParent&&!e.closest('.smallprint,details:not([open])')).filter(e=>{const r=e.getBoundingClientRect();return r.height<43.5}).map(e=>e.textContent.trim().slice(0,12))")
         ok(not small,f'{W}: settings controls are at least 44px tall {small}')
         p.evaluate("document.querySelectorAll('.modal').forEach(m=>m.remove());handleAction('appearance')");p.wait_for_timeout(300)
