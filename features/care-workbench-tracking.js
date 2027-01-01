@@ -39,7 +39,7 @@ const PawDaysTrackingReview=(()=>{
    const source=await read(u);if(seq!==u.seq)return;guard(u);
    customCache(CT.scopeKey('guest',null),source.raw,source.epoch);u.stash.tracking=source;
    const fieldset=u.form.querySelector('[data-tracking-picks]');
-   fieldset.insertAdjacentHTML('beforeend',source.data.definitions.map(d=>{const v=d.versions.at(-1);return '<label class="wb-check" data-tracking-choice data-archived="'+(!d.active)+'"><input type="checkbox" data-wb-input="tracker" value="'+html(d.id)+'" '+(d.active?'checked':'')+'><span><span data-no-translate>'+html(v.name)+'</span> · '+html(kindName(v.kind))+(d.active?'':' · '+html(cv('已停用','Archived')))+'</span></label>'}).join(''));
+   fieldset.insertAdjacentHTML('beforeend',source.data.definitions.map(d=>{const v=d.versions.at(-1);return '<label class="wb-check" data-tracking-choice data-archived="'+(!d.active)+'"><input type="checkbox" data-wb-input="tracker" value="'+html(d.id)+'" '+(d.active?'checked':'')+'><span><span data-no-translate>'+html(ownText(v.name))+'</span> · '+html(kindName(v.kind))+(d.active?'':' · '+html(cv('已停用','Archived')))+'</span></label>'}).join(''));
    const count=source.data.definitions.length,records=source.data.records.length;
    label.replaceChildren();const name=document.createElement('span');name.dataset.noTranslate='';name.textContent=u.data.pet.name;label.append(name,document.createTextNode(' · '+cv('已讀取 '+count+' 項／'+records+' 筆。','Loaded '+count+' '+(count===1?'tracker':'trackers')+' / '+records+' '+(records===1?'entry':'entries')+'.')));
    const units=[...new Set(source.data.definitions.flatMap(d=>d.versions.filter(v=>v.kind==='number').map(v=>v.unit)))].sort();

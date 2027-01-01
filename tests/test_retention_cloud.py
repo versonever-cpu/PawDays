@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     assert page.locator('[data-retention-review]').inner_text()=='下一步：預覽影響筆數'
     page.locator('[data-retention-review]').click();page.wait_for_selector('[data-retention-count]')
     assert '262 筆' in page.locator('[data-retention-count]').inner_text() and '2 筆仍可按綠色按鈕還原' in sheet()
-    assert page.locator('[data-action=retentionCloudConfirm]').count()==0 and 'v40' in sheet()
+    assert page.locator('[data-action=retentionCloudConfirm]').count()==0 and '一致備份快照尚未開通' in sheet() and 'v40' not in sheet()
     prev=[c for c in ev('__calls') if c[0]=='rpc' and c[1]=='pawdays_retention_preview'][0][2]
     assert prev=={'p_pet_id':'p1','p_days':180,'p_kinds':['medication','care'],'p_zone':'Asia/Taipei'},prev
     assert not any(c[0]=='rpc' and c[1] in ('pawdays_save_retention','pawdays_run_retention') for c in ev('__calls'))

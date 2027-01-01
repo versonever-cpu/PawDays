@@ -136,7 +136,7 @@ function r22Paint(){const s=document.getElementById('screen'),p=currentPet();if(
    const panel=grid.closest('[data-r18-panel]');panel?.classList.remove('fi-panel');grid.removeAttribute('data-n')}}
  if(meta.tab==='home'){const old=s.querySelector('[data-r22-home]'),due=r22List(p).filter(c=>c.remind&&['prep','more'].includes(c.status)&&r22DueLeft(c)!==null&&r22DueLeft(c)<=7&&r22DueLeft(c)>=-30).sort((a,b)=>r22DueLeft(a)-r22DueLeft(b));
   const key=p.id+'|'+uiCopy('zh','en')+'|'+due.map(c=>c.id+':'+r22DueLeft(c)).join(',');if(old&&old.dataset.key===key)return;old?.remove();if(!due.length)return;
-  const html='<div class="card-note r22-home" data-r22-home data-key="'+esc(key)+'" data-no-translate><p><strong>'+esc(r22T('🧾 保險理賠送件期限','🧾 Claim filing deadlines'))+'</strong></p>'+due.slice(0,3).map(c=>{const l=r22DueLeft(c);return '<p>'+(l<0?'⛔ ':'⚠️ ')+esc(c.title+'：'+(l<0?r22T('已過期 '+(-l)+' 天','past by '+(-l)+(-l===1?' day':' days')):l===0?r22T('今天','today'):r22T('還有 '+l+' 天',l+(l===1?' day':' days')+' left')))+'</p>'}).join('')+'<button type="button" class="button outline wide" data-action="r22Claims">'+esc(r22T('查看理賠','View claims'))+'</button></div>';
+  const html='<div class="card-note r22-home" data-r22-home data-key="'+esc(key)+'" data-no-translate><p><strong>'+esc(r22T('🧾 保險理賠送件期限','🧾 Claim filing deadlines'))+'</strong></p>'+due.slice(0,3).map(c=>{const l=r22DueLeft(c);return '<p>'+(l<0?'⛔ ':'⚠️ ')+esc(ownTitle(c.title)+'：'+(l<0?r22T('已過期 '+(-l)+' 天','past by '+(-l)+(-l===1?' day':' days')):l===0?r22T('今天','today'):r22T('還有 '+l+' 天',l+(l===1?' day':' days')+' left')))+'</p>'}).join('')+'<button type="button" class="button outline wide" data-action="r22Claims">'+esc(r22T('查看理賠','View claims'))+'</button></div>';
   const at=s.querySelector('section.pet-overview');if(at)at.insertAdjacentHTML('afterend',html);else s.insertAdjacentHTML('beforeend',html)}}
 const R22_ACTIONS={r22Claims:()=>{r22Live.filter='open';return r22Open()},r22Back:()=>r22Open(),r22Filter:id=>{r22Live.filter=['open','done','all'].includes(id)?id:'open';return r22Open()},r22New:()=>{r22Live.draft=null;r22Live.confirm='';return r22Form('')},
  r22Edit:id=>{r22Live.confirm='';return r22Form(id)},r22FromFund:()=>r22FromFund(),r22UseFund:id=>r22UseFund(id),r22Del:id=>r22Delete(id),r22Copy:id=>r22Copy(id),r22Share:id=>r22Share(id),r22Deposit:id=>r22Deposit(id)};
@@ -154,6 +154,10 @@ render=function(...args){const r=r22BaseRender.apply(this,args);try{r22Paint()}c
  '.r22-docs{display:grid;gap:4px}.r22-due-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.r22-due-chips>.chip{width:100%;margin:0;min-height:44px;justify-content:center;text-align:center}'+
  '.r22-log{margin:4px 0 8px;font-size:14px;color:var(--muted,#6b6b6b)}.r22-log p{margin:0}'+
  '.r22-pick{display:grid;gap:8px;margin:8px 0}.r22-pick-btn{display:flex;justify-content:space-between;gap:8px;text-align:left;min-height:48px}.r22-pick-btn>span:first-child{min-width:0;overflow-wrap:anywhere}'+
- '[data-r22-sheet] .wide{margin-top:8px}[data-r22-copy]{width:100%;font-size:16px}.r22-home{border-left:6px solid var(--sup-soon,#8a5300)}.r22-home p{margin:0 0 4px}';
+ '[data-r22-sheet] .wide{margin-top:8px}[data-r22-copy]{width:100%;font-size:16px}.r22-home{border-left:6px solid var(--sup-soon,#8a5300)}.r22-home p{margin:0 0 4px}'+
+ /* 「＋記一筆」 covers the last 56px + 16px of the page and the panel ends 18px from the edge: keep the Fund tool tiles out of that column so none of them (願望清單、保險理賠…) can sit under it at any scroll position. */
+ 'html[data-pd-fab] #screen [data-pd-group=fund-tools]>.pd-grid{margin-right:60px;border-right:1px solid var(--cl-div)}'+
+ /* the same column on this page, inside cards (their content ends 36px from the edge, so 42px is enough): 最大筆支出、自訂快捷金額 and 新增常用或固定支出 */
+ 'html[data-pd-fab] #screen .fi-panel[data-cl-tools=fund]{margin-right:42px}html[data-pd-fab] #screen .fund-recurring>.ft-manage.ft-manage{width:calc(100% - 42px)}';
  document.head.append(s)})();
 try{r22Paint()}catch(e){r22Report(e)}

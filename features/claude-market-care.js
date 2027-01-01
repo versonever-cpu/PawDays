@@ -68,8 +68,8 @@ function mcNotMine(pet){return meta.mode==='cloud'&&!!pet?.owner_id&&pet.owner_i
 function mcSharedBlock(pet){if(!mcNotMine(pet))return false;modal(uiCopy('毛孩文件','Pet documents'),'<p class="card-note">'+esc(uiCopy('這是家人共享的毛孩。雲端文件只有建立毛孩的主照顧者看得到，也只有主照顧者能新增。','This pet is shared with you. Cloud documents are visible to, and can be added by, the primary caregiver only.'))+'</p>');return true}
 function mcDocEntry(d){
  const exp=d.expires_on?'<span class="mc-due" data-mc-due="'+(mcDaysTo(d.expires_on)<0?'past':mcDaysTo(d.expires_on)<=MC_SOON_DAYS?'soon':'ok')+'">'+esc(mcDueText(d.expires_on))+'</span>':'';
- return '<div class="entry" data-doc="'+esc(d.id)+'"><div class="entry-emoji">'+(d.mime_type==='application/pdf'?'📄':'🖼️')+'</div><div class="entry-text"><strong>'+esc(d.title)+'</strong><small>'+
-  esc([d.doc_date||uiCopy('未填日期','No date'),d.mime_type==='application/pdf'?'PDF'+(d.pages?' · '+d.pages+uiCopy(' 頁',' pages'):''):uiCopy('照片','Photo'),docSizeText(d.size_bytes)].join(' · '))+(d.note?' · '+esc(d.note):'')+'</small>'+exp+'</div>'+
+ return '<div class="entry" data-doc="'+esc(d.id)+'"><div class="entry-emoji">'+(d.mime_type==='application/pdf'?'📄':'🖼️')+'</div><div class="entry-text"><strong>'+esc(ownTitle(d.title))+'</strong><small>'+
+  esc([d.doc_date||uiCopy('未填日期','No date'),d.mime_type==='application/pdf'?'PDF'+(d.pages?' · '+d.pages+uiCopy(' 頁',' pages'):''):uiCopy('照片','Photo'),docSizeText(d.size_bytes)].join(' · '))+(d.note?' · '+esc(ownNote(d.note)):'')+'</small>'+exp+'</div>'+
   '<button class="mini-button" data-action="docOpen" data-id="'+esc(d.id)+'">'+esc(uiCopy('開啟','Open'))+'</button><button class="mini-button" data-action="docEdit" data-id="'+esc(d.id)+'">'+esc(uiCopy('編輯','Edit'))+'</button></div>';
 }
 function mcDocForm(d,pet){
@@ -178,14 +178,14 @@ function mcTodayLog(){
  const pet=currentPet();if(!pet)throw Error(uiCopy('請先建立毛孩','Add a pet first'));
  const today=localDate(),rows=[];
  for(const l of meta.state.medication_logs.filter(l=>l.pet_id===pet.id&&l.dose_on===today&&['taken','skipped'].includes(l.status))){
-  const m=meta.state.medications.find(x=>x.id===l.medication_id);rows.push({t:l.given_at||l.created_at||'',e:'💊',label:(m?.name||uiCopy('用藥','Medicine'))+(l.dose_time?' · '+String(l.dose_time).slice(0,5):''),state:l.status==='taken'?uiCopy('已吃藥','Given'):uiCopy('略過','Skipped'),who:recorderName(l)})}
+  const m=meta.state.medications.find(x=>x.id===l.medication_id);rows.push({t:l.given_at||l.created_at||'',e:'💊',label:(ownText(m?.name)||uiCopy('用藥','Medicine'))+(l.dose_time?' · '+String(l.dose_time).slice(0,5):''),state:l.status==='taken'?uiCopy('已吃藥','Given'):uiCopy('略過','Skipped'),who:recorderName(l)})}
  for(const r of activeRecords('health_observations').filter(r=>r.pet_id===pet.id&&r.occurred_on===today&&!r.deleted_at))rows.push({t:r.occurred_at||r.created_at||'',e:'👀',label:(typeof OBSERVATIONS!=='undefined'&&OBSERVATIONS[r.kind]?.label)||r.kind,state:(typeof observationStatus==='function'&&OBSERVATIONS[r.kind]?observationStatus(r):uiCopy('已觀察','Observed')),who:recorderName(r)});
  /* C200 audit: a care routine done today shows the time it was ticked (from its completion receipt), not "—" at the top. */
  for(const t of todayTasks().filter(t=>t.state==='done'&&t.id.startsWith('routine:'))){const [,rid,slot]=t.id.split(':'),r=(meta.state.care_routines||[]).find(x=>x.id===rid),en=(r?.completion_log?.entries||[]).find(e=>e?.on===today&&Number(e.slot||0)===Number(slot||0));rows.push({t:en?.record?.created_at||'',e:'🧼',label:t.label,state:uiCopy('已完成','Done'),who:''})}
  for(const w of (meta.state.walk_sessions||[]).filter(w=>w.pet_id===pet.id&&w.started_at&&localDate(new Date(w.started_at))===today))rows.push({t:w.started_at,e:'🐾',label:uiCopy('活動 '+Math.round(Number(w.duration_seconds||0)/60)+' 分鐘','Activity '+Math.round(Number(w.duration_seconds||0)/60)+' min'),state:'',who:''});
  rows.sort((a,b)=>(!mcHHMM(a.t))-(!mcHHMM(b.t))||String(a.t).localeCompare(String(b.t)));
  return modal(uiCopy('今日紀錄','Today’s log'),'<p class="smallprint">'+esc(uiCopy(pet.name+'・'+(typeof pdDay==='function'?pdDay(today):today)+'。時間是記錄的時間；家人共享時會顯示記錄者。',pet.name+' · '+(typeof pdDay==='function'?pdDay(today):today)+'. Times are when each item was recorded; shared pets also show who recorded it.'))+'</p>'+
-  (rows.length?'<ol class="mc-log" data-mc-log>'+rows.map(r=>'<li><span class="mc-log-time">'+esc(mcHHMM(r.t)||'—')+'</span><span>'+r.e+' '+esc(r.label)+(r.state?' · '+esc(r.state):'')+(r.who?' · '+esc(uiCopy('記錄者：','by ')+r.who):'')+'</span></li>').join('')+'</ol>':empty(esc(uiCopy('今天還沒有紀錄。','Nothing recorded yet today.')))));
+  (rows.length?'<ol class="mc-log" data-mc-log>'+rows.map(r=>'<li><span class="mc-log-time">'+esc(mcHHMM(r.t)||'—')+'</span><span>'+r.e+' '+esc(r.label)+(r.state?' · '+esc(r.state):'')+(r.who?' · '+esc(uiCopy('記錄者：','by ')+ownText(r.who)):'')+'</span></li>').join('')+'</ol>':empty(esc(uiCopy('今天還沒有紀錄。','Nothing recorded yet today.')))));
 }
 
 /* 6. Same-name pet warning before adding a second pet with the same name. */
@@ -222,10 +222,10 @@ function mcNextItems(pet=currentPet()){
  if(!pet)return [];const items=[],now=new Date();
  const med=todayTasks().find(t=>t.id.startsWith('med:')&&t.state!=='done'&&t.state!=='skipped');
  if(med)items.push({e:'💊',label:med.label,when:(med.slot||uiCopy('今天','Today'))+(med.state==='overdue'?uiCopy(' · 已到時間',' · due now'):''),action:'todayTasks'});
- const r=routineRows(pet).filter(r=>!r.paused&&r.next_due_on)[0];if(r)items.push({e:'🧼',label:r.title,when:r.next_due_on+' · '+routineDueText(r),action:'health'});
+ const r=routineRows(pet).filter(r=>!r.paused&&r.next_due_on)[0];if(r)items.push({e:'🧼',label:ownTitle(r.title),when:r.next_due_on+' · '+routineDueText(r),action:'health'});
  const v=meta.state.health_records.filter(h=>h.pet_id===pet.id&&h.next_visit_at&&Date.parse(h.next_visit_at)>=now.getTime()).sort((a,b)=>String(a.next_visit_at).localeCompare(String(b.next_visit_at)))[0];
- if(v)items.push({e:'🏥',label:v.clinic_name||uiCopy('回診','Vet revisit'),when:localDate(new Date(v.next_visit_at))+' '+mcHHMM(v.next_visit_at),action:'health'});
- const d=mcPetDocs(pet).filter(d=>d.expires_on).sort((a,b)=>a.expires_on.localeCompare(b.expires_on))[0];if(d)items.push({e:'📄',label:d.title,when:d.expires_on+' · '+mcDueText(d.expires_on),action:'petDocuments'});
+ if(v)items.push({e:'🏥',label:ownText(v.clinic_name)||uiCopy('回診','Vet revisit'),when:localDate(new Date(v.next_visit_at))+' '+mcHHMM(v.next_visit_at),action:'health'});
+ const d=(mcDocsHidden()?[]:mcPetDocs(pet)).filter(d=>d.expires_on).sort((a,b)=>a.expires_on.localeCompare(b.expires_on))[0];if(d)items.push({e:'📄',label:ownText(d.title),when:d.expires_on+' · '+mcDueText(d.expires_on),action:'petDocuments'});
  /* Supplies whose expiry reminder is on (claude-insights block); none for rainbow pets. */
  const sx=typeof supNextExpiry==='function'?supNextExpiry(pet):null;if(sx)items.push(sx);
  return items;
@@ -264,7 +264,7 @@ function mcAllPets(){
  finally{meta.currentPet=keep}
  /* C200 audit: living pets first, pets in memory last; skipped doses are counted so a pet with only skipped items does not read "0 done · 0 pending". */
  rows.sort((a,b)=>Number(isMemorialPet(a.p))-Number(isMemorialPet(b.p)));
- return modal(uiCopy('所有毛孩今天','All pets today'),'<div data-mc-all>'+rows.map(({p,pending,late,done,skip})=>'<div class="entry" data-mc-pet="'+esc(p.id)+'"><div class="entry-emoji pet-face">'+petFace(p)+'</div><div class="entry-text"><strong>'+esc(p.name)+'</strong><small>'+
+ return modal(uiCopy('所有毛孩今天','All pets today'),'<div data-mc-all>'+rows.map(({p,pending,late,done,skip})=>'<div class="entry" data-mc-pet="'+esc(p.id)+'"><div class="entry-emoji pet-face">'+petFace(p)+'</div><div class="entry-text"><strong>'+esc(ownText(p.name))+'</strong><small>'+
   esc(isMemorialPet(p)?uiCopy('🌈 紀念模式','🌈 In memory'):mcDayLine(pending,late,done,skip))+'</small>'+(isMemorialPet(p)?'':mcQlLine(p))+'</div>'+
   (p.id===keep?'<span class="mc-current">'+esc(uiCopy('目前','Current'))+'</span>':'<button type="button" class="mini-button" data-action="mcSwitch" data-id="'+esc(p.id)+'">'+esc(uiCopy('切換','Switch'))+'</button>')+'</div>').join('')+'</div>');
 }
@@ -287,11 +287,13 @@ async function mcLinkGoogle(){
 }
 
 /* Home decoration: document expiry banner, "what's next" and "today's log" shortcuts. */
+/* Launch scope id189: cloud documents are hidden at launch, so Home does not fetch or link them in cloud mode. */
+const mcDocsHidden=()=>meta.mode!=='guest'&&typeof LAUNCH_HIDE==='object'&&LAUNCH_HIDE.cloudDocuments;
 function mcDecorateHome(){
  if(meta.tab!=='home')return;const pet=currentPet(),screen=document.getElementById('screen');if(!pet||!screen||screen.querySelector('[data-mc-home]'))return;
- if(meta.mode==='cloud'&&meta.user&&!mcNotMine(pet)){const key=mcScope()+'|'+pet.id;if(!mcState.docs.has(key)&&!mcState.loading.has(key)&&!mcState.failed.has(key)){const origin=mcOrigin(pet);mcState.loading.add(key);mcLoadDocs(pet).then(()=>{if(mcSameIdentity(origin)&&meta.tab==='home')render()}).catch(()=>{if(mcSameIdentity(origin))mcState.failed.add(key)}).finally(()=>{if(origin.epoch===mcState.epoch)mcState.loading.delete(key)})}}
- const exp=isMemorialPet(pet)?[]:mcExpiring(pet),box=document.createElement('div');box.dataset.mcHome='';box.className='mc-home';
- box.innerHTML=(exp.length?'<div class="card-note mc-expiry" role="status" data-mc-expiring="'+exp.length+'">📄 '+esc(exp.slice(0,2).map(d=>d.title+uiCopy('：',': ')+mcDueText(d.expires_on)).join(uiCopy('；','; '))+(exp.length>2?uiCopy('；還有 '+(exp.length-2)+' 份','; '+(exp.length-2)+' more'):''))+' <button type="button" class="mini-link" data-action="petDocuments">'+esc(uiCopy('查看文件','View documents'))+'</button></div>':'')+
+ if(meta.mode==='cloud'&&meta.user&&!mcNotMine(pet)&&!mcDocsHidden()){const key=mcScope()+'|'+pet.id;if(!mcState.docs.has(key)&&!mcState.loading.has(key)&&!mcState.failed.has(key)){const origin=mcOrigin(pet);mcState.loading.add(key);mcLoadDocs(pet).then(()=>{if(mcSameIdentity(origin)&&meta.tab==='home')render()}).catch(()=>{if(mcSameIdentity(origin))mcState.failed.add(key)}).finally(()=>{if(origin.epoch===mcState.epoch)mcState.loading.delete(key)})}}
+ const exp=isMemorialPet(pet)||mcDocsHidden()?[]:mcExpiring(pet),box=document.createElement('div');box.dataset.mcHome='';box.className='mc-home';
+ box.innerHTML=(exp.length?'<div class="card-note mc-expiry" role="status" data-mc-expiring="'+exp.length+'">📄 '+esc(exp.slice(0,2).map(d=>ownTitle(d.title)+uiCopy('：',': ')+mcDueText(d.expires_on)).join(uiCopy('；','; '))+(exp.length>2?uiCopy('；還有 '+(exp.length-2)+' 份','; '+(exp.length-2)+' more'):''))+' <button type="button" class="mini-link" data-action="petDocuments">'+esc(uiCopy('查看文件','View documents'))+'</button></div>':'')+
   '<div class="mc-shortcuts"><button type="button" class="mini-button" data-action="mcNext">📅 '+esc(uiCopy('近期待辦','Coming up'))+'</button><button type="button" class="mini-button" data-action="mcTodayLog">🕒 '+esc(uiCopy('今日紀錄','Today’s log'))+'</button>'+(meta.state.pets.length>1?'<button type="button" class="mini-button" data-action="mcAllPets">🐾 '+esc(uiCopy('所有毛孩','All pets'))+'</button>':'')+'</div>';
  const anchor=screen.querySelector('.today-overview');if(anchor)anchor.before(box);else screen.prepend(box);
 }

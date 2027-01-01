@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 155 個測試檔；CI 執行 155 個，其中 93 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
+共 163 個測試檔；CI 執行 163 個，其中 100 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -80,6 +80,7 @@
 | test_empty_states.py | 瀏覽器 | ✅ | ✅ | — |
 | test_english_dose_copy.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | test_english_weight_reminders.py | 瀏覽器 | ✅ | ✅ | — |
+| test_f1_save_esc.py | 瀏覽器 | ✅ | ✅ | — |
 | test_family_sharing_ui.py | 瀏覽器 | ✅ | ✅ | — |
 | test_first_run_minimal.py | 瀏覽器 | ✅ | ✅ | — |
 | test_frequency_recovery.py | 瀏覽器 | ✅ | ✅ | — |
@@ -88,6 +89,7 @@
 | test_fund_native_keyboard.py | 瀏覽器 | ✅ | ✅ | — |
 | test_fund_pagination.py | 瀏覽器 | ✅ | ✅ | — |
 | test_fund_pie_chart.py | 瀏覽器 | ✅ | ✅ | — |
+| test_fund_tools_fab.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_gallery_paging_orphans.py | 瀏覽器 | ✅ | ✅ | — |
 | test_google_social_auth.py | 瀏覽器 | ✅ | ✅ | — |
 | test_group_backup.py | 瀏覽器 | ✅ | ✅ | — |
@@ -98,10 +100,12 @@
 | test_guest_pet_delete.py | 瀏覽器 | ✅ | ✅ | — |
 | test_guest_pet_groups.py | 瀏覽器 | ✅ | ✅ | — |
 | test_guest_restore.py | 瀏覽器 | ✅ | — | — |
+| test_home_first_layout.py | 瀏覽器 | ✅ | — | — |
 | test_image_header.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | test_inline_tasks.py | 瀏覽器 | ✅ | ✅ | — |
 | test_install_guidance.py | 瀏覽器 | ✅ | — | — |
 | test_integrity_races.py | 瀏覽器 | ✅ | ✅ | — |
+| test_launch_scope_hide.py | 瀏覽器 | ✅ | ✅ | — |
 | test_legacy_blob_photos.py | 瀏覽器 | ✅ | — | — |
 | test_legacy_lossless.py | 瀏覽器 | ✅ | ✅ | — |
 | test_local_ui.py | 瀏覽器 | ✅ | — | — |
@@ -146,12 +150,15 @@
 | test_routine_cloud_atomic.py | 瀏覽器 | ✅ | ✅ | — |
 | test_routine_suggestions.py | 瀏覽器 | ✅ | ✅ | — |
 | test_settings_entry.py | 瀏覽器 | ✅ | ✅ | — |
+| test_settings_sync_note.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_storage_failclosed.py | 瀏覽器 | ✅ | — | — |
 | test_storage_policy_patch.py | 瀏覽器 | ✅ | — | ✅ |
 | test_sw_push.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | test_tabs_memories.py | 瀏覽器 | ✅ | ✅ | — |
 | test_today_tasks_and_forms.py | 瀏覽器 | ✅ | ✅ | — |
 | test_trends_age_axes.py | 瀏覽器 | ✅ | ✅ | — |
+| test_undo_notice_cover.py | 瀏覽器 | ✅ | ✅ | — |
+| test_user_text_not_translated.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v252_cloud_flows.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v252_mobile_flows.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v25_cloud_schema.py | 瀏覽器 | ✅ | ✅ | ✅ |
