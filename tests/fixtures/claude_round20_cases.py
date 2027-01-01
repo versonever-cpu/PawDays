@@ -189,7 +189,7 @@ with tempfile.TemporaryDirectory() as td:
             tool('r17Trip');M.locator('[data-r17-trip] .r17-tick').first.click();page.wait_for_function("document.querySelector('[data-r20-trip-only]')");ok(txt('[data-r20-trip-only]').startswith('Show only what is not packed'),'English F11');act('r17TripReset')
             tool('r17Miles');ok(txt('[data-r20-age]')=='1 year 2 months old then','English F13')
             tool('r17Recap');ok(txt('[data-r20-recap-delta]').startswith('Compared with the period before'),'English F14')
-            tool('r17Moods');ok(txt('[data-r20-mood-days]')=='Diary entries on 1 day this month','English F15')
+            tool('r17Moods');ok(txt('[data-r20-mood-days]')=='Journal entries on 1 day this month','English F15')
             for a in ['r17Episode','r17Heat','r17Goal','r17Recap','r17Moods','r17Target']:
                 tool(a);bad=[x for x in M.locator('[data-r20-ep-month],[data-r20-heat-avg],[data-r20-goal-last],[data-r20-goal-left],[data-r20-recap-delta],[data-r20-mood-days],[data-action=r20TargetFill],[data-action=r20EpCopy]').all_inner_texts() if cjk.search(x.replace('咳嗽','').replace('乾嘔',''))]
                 ok(bad==[],f'English {a}: no leftover Chinese in our own wording: {bad}')

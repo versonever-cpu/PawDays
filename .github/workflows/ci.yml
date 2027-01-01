@@ -200,6 +200,12 @@ jobs:
         run: python tests/test_pet_detail.py
       - name: Search, calendar filters and anniversary dates
         run: python tests/test_record_search.py
+      - name: English screens have no Chinese sentences left
+        run: python tests/test_english_sentence_leaks.py
+      - name: English at 100% and 125% never splits a word, runs text under a button or leaves Chinese
+        run: python tests/test_english_word_breaks.py
+      - name: A refused backup file leaves nothing behind
+        run: python tests/test_refused_backup_no_trace.py
       - name: Anniversary reminder, tracking preferences and fund summary
         run: python tests/test_preferences_and_fund.py
       - name: Grouped observations and statistical vet prep
@@ -430,6 +436,12 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_pet_detail.py
       - name: Search and calendar filters on WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_record_search.py
+      - name: English screens have no Chinese sentences left (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_english_sentence_leaks.py
+      - name: English words are not split, larger text (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_english_word_breaks.py
+      - name: A refused backup file leaves nothing behind (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_refused_backup_no_trace.py
       - name: Independent preferences and fund summary on WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_preferences_and_fund.py
       - name: Grouped observations and vet statistics on WebKit

@@ -393,7 +393,7 @@ function pdTodayStatus(){const t=localDate(),p=currentPet(),rows=k=>observationR
  const elimDone=rows('stool').length||rows('urine').length,w=weightRecords(),lw=w.at(-1),wToday=lw&&lw.occurred_on===t;
  const cells=[['food','bowl',pdT('飲食','Food'),food.length?pdHm(food[0].occurred_at):'','obsGroup','diet'],
   ['water','drop',pdT('喝水','Water'),water.length?pdHm(water[0].occurred_at):'','obsGroup','diet'],
-  ['elim','paw',pdT('排泄','Toilet'),elimDone?pdT((stool.length+urine.length)+' 次',(stool.length+urine.length)+'×'):'','obsGroup','elimination'],
+  ['elim','paw',pdT('排泄','Potty'),elimDone?pdT((stool.length+urine.length)+' 次',(stool.length+urine.length)+'×'):'','obsGroup','elimination'],
   ['weight','scale',pdT('體重','Weight'),wToday?weightNumber(lw.weight_kg)+' kg':'','quickWeight','']];
  const g=pdEl('div','pd-status');g.dataset.pdStatus='';g.setAttribute('role','group');g.setAttribute('aria-label',pdT('今天的狀態','Today so far'));
  const ready=observationsReady();
@@ -415,7 +415,7 @@ function pdFeedHealth(){const t=localDate(),from=addDays(t,-6),w=weightRecords()
  const visit=v?'<div class="pd-feed-row"><span class="pd-feed-k">'+pdIc('hospital')+esc(pdT('回診','Vet visit'))+'</span><span class="pd-feed-v">'+esc(pdMd(localDate(new Date(v.next_visit_at))))+'</span></div>':'';
  return wHtml+care+visit+'<div class="pd-feed-more"><button type="button" class="mini-link" data-pd-act="goTab" data-pd-id="health">'+esc(pdT('看健康頁','Open Health'))+' ›</button></div>'}
 function pdFeedMemory(){const d=owned('diary_entries').slice().sort((a,b)=>String(b.occurred_on).localeCompare(String(a.occurred_on))||String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
- if(!d)return '<p class="pd-feed-hint">'+esc(pdT('還沒有日記，寫下今天的一件小事吧','No diary yet. Write one small thing about today.'))+'</p><div class="pd-feed-more"><button type="button" class="mini-link" data-pd-act="addDiary">'+esc(pdT('寫第一篇','Write the first one'))+' ›</button></div>';
+ if(!d)return '<p class="pd-feed-hint">'+esc(pdT('還沒有日記，寫下今天的一件小事吧','No journal entry yet. Write one small thing about today.'))+'</p><div class="pd-feed-more"><button type="button" class="mini-link" data-pd-act="addDiary">'+esc(pdT('寫第一篇','Write the first one'))+' ›</button></div>';
  const note=String(d.note||'').trim()||pdT('（沒有文字）','(no text)');
  return '<button type="button" class="pd-memory" data-pd-act="goTab" data-pd-id="diary" aria-label="'+esc(pdT('打開回憶：','Open memories: ')+pdMd(d.occurred_on)+' '+note.slice(0,40))+'"><span class="pd-memory-emo" aria-hidden="true">'+(PD_MOOD_EMO[d.mood]||'📖')+'</span><span class="pd-memory-t"><small>'+esc(pdMd(d.occurred_on))+'</small><span class="pd-memory-note">'+esc(note)+'</span></span><span class="pd-memory-go" aria-hidden="true">›</span></button>'}
 function pdFeedPaint(sec){const v=pdStore(PD_FEED_KEY)==='memory'?'memory':'health';
@@ -538,7 +538,7 @@ function pdFab(){const ph=document.querySelector('.phone');if(!ph)return;let b=d
  /* text set larger than standard: the button gets a row of its own under the page (styles in pd-fab-clear) */
  de.toggleAttribute('data-pd-fab-row',parseFloat(de.style.getPropertyValue('--r29-zoom'))>1);
  const tb=document.querySelector('.tabbar');if(tb){const h=tb.offsetHeight+'px';if(de.style.getPropertyValue('--pd-tab-h')!==h)de.style.setProperty('--pd-tab-h',h)}}
-const PD_FAB_ITEMS=[['abnormal','warn','異常快記','Something’s off','嘔吐、精神不好時先記下時間','Vomiting or low energy: note the time first'],['quickWeight','scale','體重','Weight','',''],['addDiary','book','日記／照片','Diary / photo','',''],
+const PD_FAB_ITEMS=[['abnormal','warn','異常快記','Something’s off','嘔吐、精神不好時先記下時間','Vomiting or low energy: note the time first'],['quickWeight','scale','體重','Weight','',''],['addDiary','book','日記／照片','Journal / photo','',''],
  ['fundExpense','receipt','支出','Expense','',''],['play','yarn','開始玩耍計時','Start a play timer','',''],['groomingMenu','scissors','梳理／美容','Grooming','',''],['todayTasks','pill','用藥打卡','Medicine check-in','','']];
 /* 多隻一起記: only when the current pet belongs to a local group of 2+ pets; opens the existing group form, nothing is written until 儲存 */
 function pdFabGroup(){try{if(meta.mode!=='guest'||typeof readPetGroups!=='function')return null;const cur=currentPet();if(!cur)return null;
@@ -712,7 +712,7 @@ function pdFabCovers(s,f){const r=f.getBoundingClientRect(),bottom=s.getBounding
  const off=e=>{if(e.matches('.pd-snack,[hidden]'))return true;const q=e.getBoundingClientRect();if(q.width&&q.height&&!over(q,0))return true;const c=getComputedStyle(e);return c.display==='none'||c.visibility==='hidden'||c.opacity==='0'||c.clipPath==='inset(50%)'||e.checkVisibility?.()===false&&c.display!=='contents'};
  const w=document.createTreeWalker(s,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,n=>n.nodeType===1&&off(n)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT);
  for(let n;n=w.nextNode();){if(n.nodeType===1){const q=n.getBoundingClientRect();/* the button is round: a control that only meets the corner of its box is not covered */
-   if(n.matches('button,a[href],summary,input,select,textarea')&&over(q,1)&&document.elementFromPoint((Math.max(q.left,r.left)+Math.min(q.right,r.right))/2,(Math.max(q.top,r.top)+Math.min(q.bottom,r.bottom,bottom))/2)?.closest('#pd-fab'))return true;continue}
+   if(n.matches('button,a[href],summary,input,select,textarea')&&over(q,.99)&&document.elementFromPoint((Math.max(q.left,r.left)+Math.min(q.right,r.right))/2,(Math.max(q.top,r.top)+Math.min(q.bottom,r.bottom,bottom))/2)?.closest('#pd-fab'))return true;continue}
   if(!n.nodeValue.trim())continue;const g=document.createRange();g.selectNodeContents(n);if([...g.getClientRects()].some(q=>over(q,0)))return true}
  return false}
 /* a finger still on the glass has not stopped yet */
@@ -729,7 +729,7 @@ function pdVetUi(){const m=document.querySelector('.modal');const ta=m?.querySel
  if(r14&&!m.querySelector('[data-b20-vet=range][data-value="30"]')){const r=r14.cloneNode(true);r.dataset.value='30';r.textContent=pdT('近 30 天','Last 30 days');r.removeAttribute('aria-pressed');r14.after(r)}
  const row=m.querySelector('[data-action=shareCareText]')?.parentElement;
  if(row&&!m.querySelector('[data-pd-act=vetPng]')){const b=pdEl('button','button outline wide pd-vet-png');b.type='button';b.dataset.pdAct='vetPng';b.innerHTML=pdIc('camera')+esc(pdT('存成圖片（PNG）','Save as image (PNG)'));row.after(b);
-  const p=pdEl('p','smallprint pd-vet-note');p.dataset.pdVetNote='';p.textContent=pdT(PD_VET_NOTE+'。圖片只在這支手機產生，不會上傳。','This only gathers what you logged and gives no medical judgement. The image is made on this phone and is not uploaded.');b.after(p)}}
+  const p=pdEl('p','smallprint pd-vet-note');p.dataset.pdVetNote='';p.textContent=pdT(PD_VET_NOTE+'。圖片只在這支手機產生，不會上傳。','This only gathers what you logged and gives no medical judgment. The image is made on this phone and is not uploaded.');b.after(p)}}
 function pdWrap(ctx,text,maxW){const out=[];for(const raw of String(text).split('\n')){if(!raw){out.push('');continue}let line='';
  for(const ch of Array.from(raw)){if(ctx.measureText(line+ch).width>maxW&&line){out.push(line);line=ch.trim()?ch:''}else line+=ch}out.push(line)}return out}
 function pdVetPngDraw(text){const W=1080,P=72,F=34,LH=Math.round(F*1.55),c=document.createElement('canvas'),x=c.getContext('2d');
@@ -877,7 +877,7 @@ function pdSettingsExtras(m){if(!m.querySelector(':scope>[data-settings-group]')
    #22 after a walk or play is saved, an inline strip offers 便便／尿尿 (opens the record sheet; never writes by itself).
    #12 健康小工具 shows its 3 most-used tools; the rest fold behind 「更多工具」. Nothing is removed. */
 const PD_ABN=[['vomit','嘔吐','Vomiting','vomit','vomit','happened'],['soft','軟便','Soft stool','elimination','stool','soft'],
- ['liquid','拉肚子（水狀）','Diarrhoea','elimination','stool','liquid'],['tired','精神不好','Low energy','vomit','energy','tired'],
+ ['liquid','拉肚子（水狀）','Diarrhea','elimination','stool','liquid'],['tired','精神不好','Low energy','vomit','energy','tired'],
  ['nowater','不太喝水','Not drinking much','diet','water','less'],['pee','尿尿跟平常不一樣','Peeing differently','elimination','urine','']];
 function pdAbnSheet(){modal(pdT('異常快記','Something’s off'),'<p class="caption">'+esc(pdT('先選發生了什麼，下一步確認時間就能存下；外觀和備註之後再補也可以。這裡只做紀錄，不做判斷。','Pick what happened, then check the time and save. Details can wait. This only keeps a record; it does not assess anything.'))+'</p>'+
  '<div class="pd-abn" role="list">'+PD_ABN.map(([k,zh,en])=>'<button type="button" role="listitem" class="button outline wide" data-pd-act="abnPick" data-pd-id="'+k+'">'+esc(pdT(zh,en))+'</button>').join('')+'</div>'+
@@ -912,7 +912,7 @@ let PD_WALK_JUST=null;
  try{const row=(meta.state.walk_sessions||[]).find(x=>x.id===id);if(row&&!had){PD_WALK_JUST={id,petId:row.pet_id,type:row.activity_type,at:Date.now()};if(meta.tab==='walk')render()}}catch(e){/* layout only */}return r}}
 function pdWalkObs(s){const old=s.querySelector(':scope>[data-pd-walk-obs]'),j=PD_WALK_JUST,p=currentPet();
  const live=j&&p&&j.petId===p.id&&Date.now()-j.at<30*60e3&&meta.tab==='walk';if(!live){old?.remove();if(j&&(!p||j.petId!==p.id||Date.now()-j.at>=30*60e3))PD_WALK_JUST=null;return}if(old)return;
- const w=pdEl('div','pd-walk-obs');w.dataset.pdWalkObs='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('順手記錄排便尿尿','Log toilet too'));
+ const w=pdEl('div','pd-walk-obs');w.dataset.pdWalkObs='';w.setAttribute('role','group');w.setAttribute('aria-label',pdT('順手記錄排便尿尿','Log potty too'));
  w.innerHTML='<span>'+esc(pdT((j.type==='play'?'剛玩完':'剛散步回來')+'，順手記錄：',(j.type==='play'?'Play saved':'Walk saved')+' — also log:'))+'</span>'+
   '<button type="button" class="button outline" data-pd-act="walkObs" data-pd-id="elimination">'+esc(pdT('💩 便便／💧 尿尿','💩 Poo / 💧 Pee'))+'</button>'+
   '<button type="button" class="mini-link" data-pd-act="walkObsNo">'+esc(pdT('不用了','No thanks'))+'</button>';
@@ -1182,7 +1182,7 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
    pdT('共享給家人的毛孩停在降級當天：家人只能看，不能新增。重新訂閱就恢復。','Shared pets freeze on the day you go back: family can view but not add. Subscribe again to restore.'),
    pdT('推播提醒停止，App 裡的待辦照常顯示。','Push reminders stop; in-app to-dos still show.'),
    pdT('扣款失敗有 24 小時寬限，期間功能照常。','A failed payment has a 24-hour grace period with everything working.'),
-   pdT('取消後可以用到這期結束。','After cancelling, you keep it until the end of the current period.'),
+   pdT('取消後可以用到這期結束。','After canceling, you keep it until the end of the current period.'),
    pdT('折價券一次只能用一張。','Only one coupon can be used at a time.')].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>';
  /* 家庭方案（站長 11/28 核准的規則）：只說明、規劃中，沒有購買按鈕；v46 未套用 */
  const fam='<details class="pd-plan-rules" data-pd-plan-family><summary>'+esc(pdT('家庭方案（規劃中）','Family plan (coming later)'))+'</summary>'+
@@ -1383,7 +1383,8 @@ function pdNotesSolo(s){if(meta.tab!=='home')return;const row=s.querySelector(':
  if(!solo){if(btn.style.cssText)btn.style.cssText='';return}
  if(!btn.getAttribute('aria-label'))btn.setAttribute('aria-label',pdT('記事本與備忘','Notes & memos'));
  const hr=head.getBoundingClientRect(),swr=sw.getBoundingClientRect(),rr=row.getBoundingClientRect();
- const right=Math.round(hr.right-swr.left+8),top=Math.round(swr.top-rr.top+(swr.height-44)/2);
+ const z=parseFloat(getComputedStyle(row).zoom)||1; /* rects are on-screen px, the style below is scaled again by 閱讀輔助's text size */
+ const right=Math.round((hr.right-swr.left)/z+8),top=Math.round((swr.top-rr.top+(swr.height-44*z)/2)/z);
  const css='right:'+right+'px;top:'+top+'px';if(btn.style.cssText.replace(/\s/g,'')!==css.replace(/\s/g,'')+';')btn.style.cssText=css}
 /* #12 */
 let PD_SYNC={uid:'',at:0,err:''};
@@ -1452,14 +1453,14 @@ function pdDisarm(b,say){clearTimeout(pdArmTimer);if(pdArmBtn===b)pdArmBtn=null;
  if(b.dataset.confirm==='1'){delete b.dataset.confirm;if(o){b.innerHTML=o.html;o.label==null?b.removeAttribute('aria-label'):b.setAttribute('aria-label',o.label)}}
  b.classList.remove('pd-armed');if(say&&b.isConnected)pdLive(say)}
 document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-action]');
- if(pdArmBtn&&!(b&&b===pdArmBtn))pdDisarm(pdArmBtn,pdT('已取消刪除','Delete cancelled'));
+ if(pdArmBtn&&!(b&&b===pdArmBtn))pdDisarm(pdArmBtn,pdT('已取消刪除','Delete canceled'));
  if(b&&PD_ARM_ACTS.has(b.dataset.action)&&b.dataset.confirm!=='1')PD_ARM_ORIG.set(b,{html:b.innerHTML,label:b.getAttribute('aria-label')})},true);
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&pdArmBtn){pdDisarm(pdArmBtn,pdT('已取消刪除','Delete cancelled'));ev.stopPropagation()}},true);
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&pdArmBtn){pdDisarm(pdArmBtn,pdT('已取消刪除','Delete canceled'));ev.stopPropagation()}},true);
 {const base=handleAction;handleAction=async function(action,...a){const r=await base.call(this,action,...a);
  if(PD_ARM_ACTS.has(action)){const b=[...document.querySelectorAll('[data-action='+action+'][data-confirm="1"]')].find(x=>x.isConnected&&x.offsetParent);
   if(b&&b!==pdArmBtn){if(pdArmBtn)pdDisarm(pdArmBtn);pdArmBtn=b;b.classList.add('pd-armed');const t=b.textContent.trim();b.setAttribute('aria-label',t);
    pdLive(pdT('再按一次就會刪除；5 秒內沒按會自動取消','Tap again to delete. It cancels by itself in 5 seconds.'));
-   pdArmTimer=setTimeout(()=>{if(pdArmBtn===b)pdDisarm(b,pdT('已自動取消刪除','Delete cancelled'))},5000)}}
+   pdArmTimer=setTimeout(()=>{if(pdArmBtn===b)pdDisarm(b,pdT('已自動取消刪除','Delete canceled'))},5000)}}
  return r}}
 (()=>{const s=document.createElement('style');s.textContent='.pd-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;margin:-1px!important;padding:0!important;border:0!important}'+
  ':is(.pd-armed,[data-action=memorialWordDelete][data-armed]){background:#fbe3da!important;color:#8a3f2f!important;border:2px solid #9a503f!important;font-weight:800!important;white-space:normal!important;height:auto!important;min-height:44px;line-height:1.35}'+
@@ -1525,7 +1526,7 @@ function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo'
  const undo=meta.mode==='guest'&&PD_UNDO_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
  const before=undo?pdSnap():null,cloudDel=meta.mode==='cloud'&&(action==='photoDelete'||action==='diaryDelete');
  let r;try{r=await base.call(this,action,...a)}
- catch(e){if(cloudDel&&!e?.pdPlain){const raw=e?.message||String(e),lead=action==='diaryDelete'?pdT('日記沒有刪除，照片也都還在。','The diary entry was not deleted and its photos are safe. '):'';throw Error(lead+pdDelErr(raw))}throw e}
+ catch(e){if(cloudDel&&!e?.pdPlain){const raw=e?.message||String(e),lead=action==='diaryDelete'?pdT('日記沒有刪除，照片也都還在。','The journal entry was not deleted and its photos are safe. '):'';throw Error(lead+pdDelErr(raw))}throw e}
  if(undo){const after=pdSnap();if(after!==before)pdUndoOffer(before,after,action==='r21SupDel')}
  return r}}
 function pdLastMinutes(pet,kind){const rows=(meta.state.walk_sessions||[]).filter(r=>r.pet_id===pet?.id&&activityOf(r)===kind&&Number(r.duration_seconds)>=60).sort((x,y)=>String(y.started_at).localeCompare(String(x.started_at)));
