@@ -1174,6 +1174,7 @@ function b19Reason(e){
  const label=(e.labels?.[0]?.textContent||e.getAttribute('aria-label')||e.name||'').replace(/（.*?）/g,'').trim(),v=e.validity,date=e.type==='date';
  if(v.valueMissing)return uiCopy('請填寫「'+label+'」','Please fill in "'+label+'"');
  if(v.rangeOverflow)return date?uiCopy('「'+label+'」'+(e.max===localDate()?'不能晚於今天（'+e.max+'）':'不能晚於 '+e.max),'"'+label+'" cannot be after '+e.max):uiCopy('「'+label+'」最多 '+e.max,'"'+label+'" is at most '+e.max);
+ if(v.rangeUnderflow&&!date&&Number(e.min)<0&&Number(e.min)===-Number(e.max))return uiCopy('「'+label+'」太大了，最多 '+Number(e.max).toLocaleString('en-US'),'"'+label+'" is too large; the most is '+Number(e.max).toLocaleString('en-US'));
  if(v.rangeUnderflow)return date?uiCopy('「'+label+'」不能早於 '+e.min,'"'+label+'" cannot be before '+e.min):uiCopy('「'+label+'」至少要 '+e.min,'"'+label+'" must be at least '+e.min);
  if(v.stepMismatch)return uiCopy('「'+label+'」請輸入'+(Number(e.step||1)>=1?'整數':'有效的數值'),'"'+label+'" needs a whole number');
  if(v.badInput||v.typeMismatch||v.patternMismatch)return uiCopy('「'+label+'」的格式不正確','"'+label+'" has the wrong format');
@@ -1181,7 +1182,11 @@ function b19Reason(e){
 document.addEventListener('invalid',event=>{
  const e=event.target,form=e?.form;if(!form||!form.closest('.modal'))return;
  e.classList.add('b19-invalid');e.setAttribute('aria-invalid','true');
+ const own=form.querySelector('[data-form-error]'),stale=!!own?.textContent.trim()&&own.dataset.b19Msg!==own.textContent.trim();
+ /* the reason is written beside the field, so the browser's own bubble (which covers it) is not needed */
+ if(!stale)event.preventDefault();
  if(form.dataset.b19InvalidShown==='1')return;form.dataset.b19InvalidShown='1';queueMicrotask(()=>{delete form.dataset.b19InvalidShown});
+ if(!stale)e.focus({preventScroll:true});
  const before=form.querySelector('[data-form-error]')?.textContent||'';
  setTimeout(()=>{if(!form.isConnected)return;let box=form.querySelector('[data-form-error]');const now=box?.textContent.trim()||'';
   if(now&&now!==before.trim())return; /* the app already explained it */
@@ -2252,7 +2257,7 @@ function activityEditSheet(id){const p=currentPet(),r=meta.state.walk_sessions.f
   '<div class="quick-minutes" role="group" aria-label="'+esc(uiCopy('快速選擇分鐘','Quick minutes'))+'">'+[10,20,30,45,60].map(n=>'<button type="button" class="chip-button" data-action="pickMinutes" data-id="'+n+'">'+n+uiCopy(' 分',' min')+'</button>').join('')+'</div>'+
   (v25?'<label class="field" for="ae-note">'+esc(uiCopy('備註（可略過）','Note (optional)'))+'</label><input class="input" id="ae-note" name="note" maxlength="500" value="'+esc(r.note||'')+'">':'')+
   '<button type="submit" class="button wide">'+esc(uiCopy('保存修改','Save changes'))+'</button></form><div class="line"></div>'+aeBaseDeleteButton('walk_sessions',r.id,true)+
-  '<p class="caption">'+esc(uiCopy('刪除要按兩次確認，無法復原。','Delete needs two taps and cannot be undone.'))+'</p>')}
+  '<p class="caption">'+esc(meta.mode==='guest'?uiCopy('刪除要按兩次確認；刪除後 5 秒內可按「復原剛剛的刪除」。','Delete needs two taps; for 5 seconds afterwards you can tap “Undo that delete”.'):uiCopy('刪除要按兩次確認，無法復原。','Delete needs two taps and cannot be undone.'))+'</p>')}
 async function activityEditSubmit(form){const p=currentPet(),r=meta.state.walk_sessions.find(x=>x.id===form.dataset.id&&x.pet_id===p?.id);
  if(!p||!r||p.id!==form.dataset.pet)throw Error(uiCopy('目前毛孩已切換或紀錄已不存在，這次沒有保存','The pet changed or the record is gone, so nothing was saved'));
  const why=recordDeleteBlocked('walk_sessions',r);if(why)throw Error(why.replace('再刪除','再修改'));
