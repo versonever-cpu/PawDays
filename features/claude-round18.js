@@ -150,7 +150,7 @@ function r18LikeTags(){return [r18T('喜歡','Likes'),r18T('不喜歡','Dislikes
 function r18LikeGroups(list){const groups=new Map();for(const x of list){if(!groups.has(x.tag))groups.set(x.tag,[]);groups.get(x.tag).push(x)}return groups}
 function r18LikesSheet(){
  const pet=r17NeedPet(),list=r18PetView(pet).likes,groups=r18LikeGroups(list);
- return r18Modal(r18T(pet.name+' 的喜好清單',pet.name+'’s likes & dislikes'),r17Note('記下牠喜歡、不喜歡或害怕的東西，可以一鍵複製給幫忙照顧的人。這是你的觀察紀錄，不是健康判斷。'+r18Device(),'Note what your pet likes, dislikes or is afraid of, and copy it for whoever helps look after them. These are your own observations, not a health judgement. '+r18Device())+
+ return r18Modal(r18T(pet.name+' 的喜好清單',pet.name+'’s likes & dislikes'),r17Note('記下牠喜歡、不喜歡或害怕的東西，可以一鍵複製給幫忙照顧的人。這是你的觀察紀錄，不是健康判斷。'+r18Device(),'Note what your pet likes, dislikes or is afraid of, and copy it for whoever helps look after them. These are your own observations, not a health judgment. '+r18Device())+
   (list.length?[...groups].map(([tag,items])=>'<h4 class="r17-h" data-r18-like-group>'+esc(tag)+'（'+items.length+'）</h4><div class="r17-list">'+[...items].sort((a,b)=>Number(b.star)-Number(a.star)).map(x=>r18Row('likes',x,(x.star?'⭐ ':'')+x.text,'')).join('')+'</div>').join(''):r18Empty('還沒有記下任何喜好。','Nothing noted yet.'))+
   (list.length<R18_L.likes.max?'<h4 class="r17-h">'+esc(r18T('新增一項','Add one'))+'</h4>'+r18AddForm('likes',r18T('例如：雞肉乾、被摸肚子','e.g. chicken jerky, belly rubs'),r18Chips('tag',r18LikeTags(),r18LikeTags()[0])):'')+
   '<button type="button" class="button outline wide" data-action="r18LikesCopy"'+(list.length?'':' disabled')+'>📋 '+esc(r18T('複製給照顧者','Copy for a carer'))+'</button>'+r18Back())}
