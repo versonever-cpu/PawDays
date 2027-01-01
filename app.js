@@ -7315,8 +7315,12 @@ document.addEventListener('submit',async event=>{
 });
 window.visualViewport?.addEventListener('resize',syncUsableViewport);window.visualViewport?.addEventListener('scroll',syncUsableViewport);window.addEventListener('resize',syncUsableViewport);syncUsableViewport();
 document.addEventListener('toggle',event=>{if(event.target.matches?.('details[open]'))fitSharePreview(event.target.closest('.modal'));},true);
+/* An automatic redraw replaces the button under the finger, and the tap is lost. Wait until the finger is up and its click has arrived; 5 s at most, in case the release is never reported. */
+let tapUntil=0;const tapUnderWay=()=>performance.now()<tapUntil;
+document.addEventListener('pointerdown',()=>{tapUntil=performance.now()+5000},true);
+for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{tapUntil=performance.now()+400},true);
 let renderedLocalDay=localDate();
-setInterval(()=>{const day=localDate();if(day!==renderedLocalDay&&!meta.modal){renderedLocalDay=day;render()}const n=$('timer');if(n)n.textContent=timerString(walkElapsed());askUnfinishedWalks()},500);
+setInterval(()=>{const day=localDate();if(day!==renderedLocalDay&&!meta.modal&&!tapUnderWay()){renderedLocalDay=day;render()}const n=$('timer');if(n)n.textContent=timerString(walkElapsed());askUnfinishedWalks()},500);
 window.addEventListener('offline',()=>{if(meta.mode==='cloud'){meta.cloudStale=true;render()}updateConnectionUI();toast('目前離線；雲端資料不會自動保存')});
 window.addEventListener('online',()=>{if(meta.mode==='cloud')render();updateConnectionUI();toast('連線已恢復；雲端帳號請按「立即重新讀取」確認資料')});
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(appearancePrefs().mode==='system')applyAppearance()});
@@ -7336,7 +7340,7 @@ function pushOpened(){
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener?.('message',event=>{if(event.data?.type==='push-open')pushOpened()});
 
 
-let dailyReminderView='';setInterval(()=>{if(document.visibilityState!=='visible'||meta.modal||!currentPet()||!['home','health'].includes(meta.tab))return;const key=dailyReminderKey()+localDate()+dailyReminderDue()+new Date().getHours()+':'+new Date().getMinutes();if(key!==dailyReminderView){dailyReminderView=key;render()}},30000);
+let dailyReminderView='';setInterval(()=>{if(document.visibilityState!=='visible'||meta.modal||tapUnderWay()||!currentPet()||!['home','health'].includes(meta.tab))return;const key=dailyReminderKey()+localDate()+dailyReminderDue()+new Date().getHours()+':'+new Date().getMinutes();if(key!==dailyReminderView){dailyReminderView=key;render()}},30000);
 try{if(sessionStorage.getItem('pawdays-erased')){sessionStorage.removeItem('pawdays-erased');setTimeout(()=>toast(uiCopy('這台裝置上的 PawDays 資料已全部刪除','All PawDays data on this device was deleted')),300)}}catch{}
 /* Observation form: tap or Enter on a photo thumbnail toggles a larger in-place view (no modal switch, form edits kept). */
 function toggleObsThumb(img){const big=img.classList.toggle('obs-thumb-big');img.setAttribute('aria-pressed',String(big))}

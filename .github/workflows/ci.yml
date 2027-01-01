@@ -270,6 +270,8 @@ jobs:
         run: python tests/test_r28_fold_fab.py
       - name: Health page keeps its place and its row buttons stay clear
         run: python tests/test_health_scroll_fab.py
+      - name: Automatic redraws do not swallow a tap
+        run: python tests/test_redraw_keeps_tap.py
       - name: Nothing sits under the floating add button, standard size in both languages and English at 125%
         run: python tests/test_fab_clear.py && python tests/test_fab_clear.py --en125 && python tests/test_fab_clear.py --en
       - name: Full ZIP carries v29 record archive
@@ -501,6 +503,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_r28_fold_fab.py
       - name: Health page keeps its place and its row buttons stay clear (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_health_scroll_fab.py
+      - name: Automatic redraws do not swallow a tap (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_redraw_keeps_tap.py
       - name: Nothing sits under the floating add button, touched right ends, slow scrolling (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_fab_clear.py && PAWDAYS_BROWSER=webkit python tests/test_fab_clear.py --en
       - name: Full ZIP carries v29 record archive (WebKit)
