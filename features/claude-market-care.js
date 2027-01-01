@@ -241,7 +241,7 @@ function mcPromiseSheet(){
   [[uiCopy('匯出與備份永遠免費','Export and backup are always free'),uiCopy('文字 JSON、CSV 與含照片的完整備份，不會放進付費方案。','Text JSON, CSV and full backups with photos never move behind a paid plan.')],
    [uiCopy('超過方案上限也不鎖資料','Your records are never locked'),uiCopy('就算之後方案有隻數上限，已記錄的資料仍可閱讀與匯出。','Even with a future pet limit, existing records stay readable and exportable.')],
    [uiCopy('不賣資料、不追蹤廣告','No selling, no ad tracking'),uiCopy('PawDays 不出售你的資料，也不放廣告追蹤。','PawDays does not sell your data or use ad tracking.')],
-   [uiCopy('不做醫療判斷','No medical judgement'),uiCopy('提醒與紀錄都是你輸入的內容，不提供診斷或劑量建議。','Reminders and records are what you entered; no diagnosis or dosing advice.')]]
+   [uiCopy('不做醫療判斷','No medical judgment'),uiCopy('提醒與紀錄都是你輸入的內容，不提供診斷或劑量建議。','Reminders and records are what you entered; no diagnosis or dosing advice.')]]
   .map(([t,d])=>'<li><strong>'+esc(t)+'</strong><small>'+esc(d)+'</small></li>').join('')+'</ul>'+
   '<button type="button" class="button wide" data-action="exportFull">'+esc(uiCopy('備份全部資料（含照片）','Back up everything (with photos)'))+'</button><button type="button" class="button outline wide" data-action="export">'+esc(uiCopy('匯出文字紀錄 JSON','Export text records (JSON)'))+'</button>');
 }
