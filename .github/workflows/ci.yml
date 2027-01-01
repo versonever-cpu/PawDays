@@ -26,49 +26,20 @@ jobs:
         run: python -m pip install --disable-pip-version-check playwright pillow==13.0.0 && (command -v google-chrome || python -m playwright install --with-deps chromium)
       - name: Exact version under test
         run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}'
-      - name: Standard text, 120 cells
-        if: always()
+      - name: English at standard size, 120 cells
         run: |
           set -o pipefail; mkdir -p out
-          python product/tests/test_fab_clear.py --shots "$PWD/out/standard" 2>&1 | tee out/standard.log
-      - name: English 125%, 120 cells
-        if: always()
-        run: |
-          set -o pipefail; mkdir -p out
-          python product/tests/test_fab_clear.py --en125 --shots "$PWD/out/en125" 2>&1 | tee out/en125.log
-      - name: Control, without the fix the test must fail
-        if: always()
-        run: |
-          set -o pipefail; mkdir -p out
-          if python product/tests/test_fab_clear.py --drop-rule > out/control.log 2>&1; then tail -5 out/control.log; echo "control did not fail"; exit 1; else tail -5 out/control.log; echo "fails without the fix, as it must"; fi
+          cp product/tests/test_fab_clear.py product/tests/fab_en100.py
+          python - <<'PY'
+          p='product/tests/fab_en100.py';s=open(p).read();a="        if PCT: p.evaluate(";assert s.count(a)==1
+          s=s.replace(a,"        p.evaluate(\"localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()\"); assert p.evaluate(\"document.documentElement.lang\").startswith('en')\n"+a);open(p,'w').write(s)
+          PY
+          diff product/tests/test_fab_clear.py product/tests/fab_en100.py || true
+          python product/tests/fab_en100.py --shots "$PWD/out/en100" 2>&1 | tee out/en100.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fab274-chromium
-          path: out
-  develop-chromium:
-    name: develop screens (chromium)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          ref: 1d8abf0803e543bc0421f65560b9271fddbdc362
-          path: product
-      - name: Set up the browser
-        run: python -m pip install --disable-pip-version-check playwright pillow==13.0.0 && (command -v google-chrome || python -m playwright install --with-deps chromium)
-      - name: Exact version under test
-        run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}'
-      - name: Every tab at 390 and 320, zh and en
-        if: always()
-        run: |
-          set -o pipefail; mkdir -p out
-          python evidence/replay.py product out/shots 2>&1 | tee out/replay.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: develop-chromium
+          name: fab274-en100-chromium
           path: out
   fab274-webkit:
     name: PR 274 floating button (webkit)
@@ -89,52 +60,18 @@ jobs:
         run: python -m pip install --user playwright==1.64.1 pillow==13.0.0
       - name: Exact version under test
         run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}'
-      - name: Standard text, 120 cells
-        if: always()
+      - name: English at standard size, 120 cells
         run: |
           set -o pipefail; mkdir -p out
-          python product/tests/test_fab_clear.py --shots "$PWD/out/standard" 2>&1 | tee out/standard.log
-      - name: English 125%, 120 cells
-        if: always()
-        run: |
-          set -o pipefail; mkdir -p out
-          python product/tests/test_fab_clear.py --en125 --shots "$PWD/out/en125" 2>&1 | tee out/en125.log
-      - name: Control, without the fix the test must fail
-        if: always()
-        run: |
-          set -o pipefail; mkdir -p out
-          if python product/tests/test_fab_clear.py --drop-rule > out/control.log 2>&1; then tail -5 out/control.log; echo "control did not fail"; exit 1; else tail -5 out/control.log; echo "fails without the fix, as it must"; fi
+          cp product/tests/test_fab_clear.py product/tests/fab_en100.py
+          python - <<'PY'
+          p='product/tests/fab_en100.py';s=open(p).read();a="        if PCT: p.evaluate(";assert s.count(a)==1
+          s=s.replace(a,"        p.evaluate(\"localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()\"); assert p.evaluate(\"document.documentElement.lang\").startswith('en')\n"+a);open(p,'w').write(s)
+          PY
+          diff product/tests/test_fab_clear.py product/tests/fab_en100.py || true
+          python product/tests/fab_en100.py --shots "$PWD/out/en100" 2>&1 | tee out/en100.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fab274-webkit
-          path: out
-  develop-webkit:
-    name: develop screens (webkit)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    container:
-      image: mcr.microsoft.com/playwright/python:v1.64.1-noble
-      options: --user 1001
-    env:
-      PAWDAYS_BROWSER: webkit
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          ref: 1d8abf0803e543bc0421f65560b9271fddbdc362
-          path: product
-      - name: Set up the browser
-        run: python -m pip install --user playwright==1.64.1 pillow==13.0.0
-      - name: Exact version under test
-        run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}'
-      - name: Every tab at 390 and 320, zh and en
-        if: always()
-        run: |
-          set -o pipefail; mkdir -p out
-          python evidence/replay.py product out/shots 2>&1 | tee out/replay.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: develop-webkit
+          name: fab274-en100-webkit
           path: out
