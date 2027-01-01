@@ -20,26 +20,25 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: 047ee091bdf94b780b04d5461aeb56d92cde2567
+          ref: 2e8a539d3685dad924739e97fa54e14af138ec3e
           path: product
       - name: Set up the browser
         run: python -m pip install --disable-pip-version-check playwright pillow==13.0.0 && (command -v google-chrome || python -m playwright install --with-deps chromium)
       - name: Exact version under test
         run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}'
-      - name: English at standard size, 120 cells
+      - name: Chinese standard, English standard, English 125%, 120 cells each
         run: |
           set -o pipefail; mkdir -p out
-          cp product/tests/test_fab_clear.py product/tests/fab_en100.py
-          python - <<'PY'
-          p='product/tests/fab_en100.py';s=open(p).read();a="        if PCT: p.evaluate(";assert s.count(a)==1
-          s=s.replace(a,"        p.evaluate(\"localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()\"); assert p.evaluate(\"document.documentElement.lang\").startswith('en')\n"+a);open(p,'w').write(s)
-          PY
-          diff product/tests/test_fab_clear.py product/tests/fab_en100.py || true
-          python product/tests/fab_en100.py --shots "$PWD/out/en100" 2>&1 | tee out/en100.log
+          python product/tests/test_fab_clear.py --shots "$PWD/out/standard" 2>&1 | tee out/standard.log
+          python product/tests/test_fab_clear.py --en --shots "$PWD/out/en100" 2>&1 | tee out/en100.log
+          python product/tests/test_fab_clear.py --en125 --shots "$PWD/out/en125" 2>&1 | tee out/en125.log
+      - name: Control, without the rules the test must fail
+        run: |
+          mkdir -p out; for a in "" "--en"; do if python product/tests/test_fab_clear.py $a --drop-rule > "out/control$a.log" 2>&1; then echo "control passed, it should not"; exit 1; fi; tail -1 "out/control$a.log"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fab274-en100-chromium
+          name: fab274-v2-chromium
           path: out
   fab274-webkit:
     name: PR 274 floating button (webkit)
@@ -54,24 +53,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: 047ee091bdf94b780b04d5461aeb56d92cde2567
+          ref: 2e8a539d3685dad924739e97fa54e14af138ec3e
           path: product
       - name: Set up the browser
         run: python -m pip install --user playwright==1.64.1 pillow==13.0.0
       - name: Exact version under test
         run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}'
-      - name: English at standard size, 120 cells
+      - name: Chinese standard, English standard, English 125%, 120 cells each
         run: |
           set -o pipefail; mkdir -p out
-          cp product/tests/test_fab_clear.py product/tests/fab_en100.py
-          python - <<'PY'
-          p='product/tests/fab_en100.py';s=open(p).read();a="        if PCT: p.evaluate(";assert s.count(a)==1
-          s=s.replace(a,"        p.evaluate(\"localStorage.setItem('pawdays-locale:'+appearanceScope(),'en');render()\"); assert p.evaluate(\"document.documentElement.lang\").startswith('en')\n"+a);open(p,'w').write(s)
-          PY
-          diff product/tests/test_fab_clear.py product/tests/fab_en100.py || true
-          python product/tests/fab_en100.py --shots "$PWD/out/en100" 2>&1 | tee out/en100.log
+          python product/tests/test_fab_clear.py --shots "$PWD/out/standard" 2>&1 | tee out/standard.log
+          python product/tests/test_fab_clear.py --en --shots "$PWD/out/en100" 2>&1 | tee out/en100.log
+          python product/tests/test_fab_clear.py --en125 --shots "$PWD/out/en125" 2>&1 | tee out/en125.log
+      - name: Control, without the rules the test must fail
+        run: |
+          mkdir -p out; for a in "" "--en"; do if python product/tests/test_fab_clear.py $a --drop-rule > "out/control$a.log" 2>&1; then echo "control passed, it should not"; exit 1; fi; tail -1 "out/control$a.log"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fab274-en100-webkit
+          name: fab274-v2-webkit
           path: out
