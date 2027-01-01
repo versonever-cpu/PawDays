@@ -113,6 +113,15 @@ def run(b,url,lang,width):
     ok(p.evaluate("()=>JSON.stringify(meta.state.health_observations)")==before,f'{W}: reload changes nothing')
     ok(p.evaluate("()=>meta.state.health_observations.filter(waterDrank).length")==3,f'{W}: only the real ones read as 有喝水')
     csv=p.evaluate("()=>csvGenerate('health_observations',csvRowsForTable('health_observations'))");ok(csv.count('喝水：有喝水（沒有和平常比較）\u2063')==3 and '"喝水：有喝水"' in csv,f'{W}: CSV tells them apart')
+    # a stored note holds 2000 characters and 有喝水 takes a line of it: a note that no longer fits says by how much, and nothing typed is lost
+    room=2000-len(MARK)-1;count=lambda:p.evaluate("()=>meta.state.health_observations.length");had=count();note=form.locator('[name=note]')
+    opened();pick('drank');note.fill('a'*(room+3));save();told='Shorten it by at least 3 characters' if en else '請至少刪掉 3 個字'
+    p.wait_for_function("t=>document.querySelector('form[data-form=observation]')?.textContent.includes(t)",arg=told)
+    ok(count()==had and note.input_value()=='a'*(room+3) and form.locator('[name=status]:checked').get_attribute('value')=='drank',f'{W}: a note 3 too long is refused and kept');fits('the note message');
+    if en: ok(not p.evaluate("()=>/[\u4e00-\u9fff]/.test([...document.querySelectorAll('[data-observation-feedback],[data-form-error],#toast')].map(e=>e.textContent).join(' '))"),f'{W}: no Chinese in the English messages')
+    shot('note-too-long')
+    note.fill('a'*room);save();form.wait_for(state='detached');ok(count()==had+1 and last()['note']==MARK+'\n'+'a'*room,f'{W}: a note that just fits is saved whole')
+    opened();pick('usual');note.fill('b'*2000);save();form.wait_for(state='detached');ok(count()==had+2 and last()['note']=='b'*2000,f'{W}: other choices keep the full 2000')
     ok(not errors,f'{W}: page errors {errors}');p.context.close();d.context.close()
 with tempfile.TemporaryDirectory() as td:
     t=Path(td)

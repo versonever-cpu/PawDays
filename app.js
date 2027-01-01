@@ -1740,7 +1740,8 @@ function validateObservation(r){
  if((r.amount!=null&&(r.unit!==spec.unit||!spec.unit||absent||none||r.status==='refused'))||(r.amount==null&&r.unit!=null))throw Error('數量、單位與觀察狀態不一致');
  if(r.event_count!=null&&(!Number.isInteger(r.event_count)||r.event_count<0||r.event_count>100||!spec.count||absent||(!none&&r.event_count===0)))throw Error('次數請填 1 至 100 的整數；沒有發生使用 0 次');
  if(none&&spec.count&&r.event_count!==0||none&&r.event_count!=null&&r.event_count!==0)throw Error('沒有發生需記為 0 次');
- if(typeof r.note!=='string'||r.note.length>2000||typeof r.food_type!=='string'||r.food_type.length>80||r.kind!=='appetite'&&r.food_type)throw Error('備註或食物種類格式不正確');
+ if(typeof r.note==='string'&&r.note.length>2000)throw Error('備註太長，請至少刪掉 '+(r.note.length-2000)+' 個字再存');/* the database holds 2000; 有喝水, a brand or other picks take part of it */
+ if(typeof r.note!=='string'||typeof r.food_type!=='string'||r.food_type.length>80||r.kind!=='appetite'&&r.food_type)throw Error('備註或食物種類格式不正確');
  if(!Number.isSafeInteger(r.revision)||r.revision<1)throw Error('觀察紀錄版本不正確');
  return r;
 }
@@ -13108,6 +13109,8 @@ const PawDaysEnglishNative=(()=>{
   [/^(.+?)（原本 (.+?) 第 (\d+) 次）：(.+)。按「重試完成」會沿用同一筆紀錄。$/s,m=>tx(m[1])+' (originally '+polish(m[2])+', no. '+m[3]+'): '+tx(m[4]).replace(/\.$/,'')+'. Tap “Retry” to reuse the same record.'],
   [/^仍有 (?:(\d+) 項用藥)?、?(?:(\d+) 項例行照護)? 在進行中。若不再需要，請到健康頁按「結束療程」或停用排程；已加入 iPhone 行事曆的提醒，需在「行事曆」App 自行刪除。$/,m=>'Still active: '+[m[1]&&m[1]+' medication'+(m[1]==='1'?'':'s'),m[2]&&m[2]+' routine care item'+(m[2]==='1'?'':'s')].filter(Boolean).join(', ')+'. If no longer needed, tap “End course” or turn off the schedule in Health. Delete reminders already in iPhone Calendar yourself.'],
   [/^會永久刪除：(.+?) 的登入資料、你建立的 (\d+) 隻毛孩、約 (\d+) 筆紀錄與 (\d+) 張雲端照片。$/,m=>'This permanently deletes the sign-in for '+m[1]+', '+m[2]+' pet'+(m[2]==='1'?'':'s')+' you created, about '+m[3]+' record'+(m[3]==='1'?'':'s')+' and '+m[4]+' cloud photo'+(m[4]==='1'?'':'s')+'.'],
+  [/^備註太長，請至少刪掉 (\d+) 個字再存$/,m=>'The note is too long. Shorten it by at least '+m[1]+' character'+(m[1]==='1'?'':'s')+' to save.'],
+  [/^未能儲存[：:]\s*(備註太長.+)。輸入已保留。$/,m=>'Could not save: '+tx(m[1])+' What you entered is kept.'],
   [/^未能儲存[：:]\s*(.+)$/s,m=>'Could not save: '+tx(m[1])],
   [/^Safari 無法啟用[：:]\s*(.+)$/s,m=>'Safari could not be enabled: '+tx(m[1])],
   [/^下次 (.+?)（今天）\s*·\s*(.+)$/,m=>'Next '+polish(m[1])+' (today) · '+tx(m[2])],
