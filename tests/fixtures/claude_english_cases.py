@@ -87,7 +87,7 @@ with sync_playwright() as pw:
     page.locator('.tabbar #account-btn').click()
     page.locator('.modal [data-action=premium]').click()
     plan = page.locator('.modal').filter(has=page.locator('[data-pd-plan-table]'))
-    assert plan.get_by_text('NT$120/mo · NT$1,290/yr', exact=True).is_visible()
+    assert plan.get_by_text('NT$110/mo · NT$1,100/yr', exact=True).is_visible()
     assert plan.get_by_role('cell', name='Up to 5 per pet', exact=True).is_visible()
     assert 'Payments are currently unavailable' in plan.locator('[data-pd-plan-soon]').inner_text()
     assert not re.search(r'lifetime|one.time purchase|founding member', plan.inner_text(), re.I)
