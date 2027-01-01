@@ -693,7 +693,8 @@ html[lang^=en] .assessment-table th{overflow-wrap:break-word}
 html[lang^=en] .glance-cell strong{word-break:normal;overflow-wrap:anywhere}
 html[lang^=en] .r17-seg button,html[lang^=en] .section-row .mini-link{overflow-wrap:break-word}
 html[lang^=en][data-r29-size] .section-row{flex-wrap:wrap}
-html[lang^=en][data-r29-size] :is(.cl-tile,.memory-nav>button,.fund-savings-mode>button){padding-inline:0!important;letter-spacing:-.02em}
+html[lang^=en] .cl-tile,html[lang^=en][data-r29-size] :is(.memory-nav>button,.fund-savings-mode>button){padding-inline:0!important;letter-spacing:-.02em}
+@media (max-width:359px){html[lang^=en]:not([data-r29-size]) .cl-tile{font-size:13px!important}}
 html[lang^=en][data-r29-size] :is(.supp-picks,.supp-need-picks){display:flex;flex-wrap:wrap}
 html[lang^=en][data-r29-size] :is(.supp-picks,.supp-need-picks)>.chip-button{flex:1 0 auto;width:auto;max-width:100%}
 html[lang^=en] :is([data-action=r17Moods],.b20-pick){overflow-wrap:break-word}
