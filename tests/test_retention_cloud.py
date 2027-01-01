@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     # family member's pet
     ev("meta.currentPet='p2';render()");open_();assert '主照顧者' in sheet() and page.locator('form[data-form=retentionCloud]').count()==0
     ev("meta.currentPet='p1';render()")
-    ev("window.__settingErr={code:'42P01',message:'missing'}");open_();assert 'v29' in sheet()
+    ev("window.__settingErr={code:'42P01',message:'missing'}");open_();assert '還不能使用紀錄保留設定' in sheet()
     ev("window.__settingErr=null")
     print('ok   family member read-only; missing v29 explained')
     # snapshot missing: preview allowed, enable blocked
@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     assert page.locator('[data-retention-review]').inner_text()=='下一步：預覽影響筆數'
     page.locator('[data-retention-review]').click();page.wait_for_selector('[data-retention-count]')
     assert '262 筆' in page.locator('[data-retention-count]').inner_text() and '2 筆仍可按綠色按鈕還原' in sheet()
-    assert page.locator('[data-action=retentionCloudConfirm]').count()==0 and 'v40' in sheet()
+    assert page.locator('[data-action=retentionCloudConfirm]').count()==0 and '現在只能預覽，不能啟用' in sheet()
     prev=[c for c in ev('__calls') if c[0]=='rpc' and c[1]=='pawdays_retention_preview'][0][2]
     assert prev=={'p_pet_id':'p1','p_days':180,'p_kinds':['medication','care'],'p_zone':'Asia/Taipei'},prev
     assert not any(c[0]=='rpc' and c[1] in ('pawdays_save_retention','pawdays_run_retention') for c in ev('__calls'))

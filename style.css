@@ -679,3 +679,7 @@ fieldset{min-width:0;max-width:100%}
 .obs-wd-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 16px}
 .obs-wd-card .obs-wd-label{grid-column:1/-1;margin:0;font-size:14px;overflow-wrap:anywhere}
 .obs-wd-card .button{min-height:44px;margin:0}
+.empty.empty-first{display:block}.empty-first .button{display:block;margin:14px auto 0}
+[data-fund-entry-actions]{margin-bottom:12px!important}
+/* the floating 「＋」 can rest beside this button on small phones: keep it clear, as the home card does */
+html[data-pd-fab] #screen [data-fund-savings] [data-action=fundGoal]{width:calc(100% - 68px)!important}

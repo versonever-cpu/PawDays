@@ -174,8 +174,11 @@ const PawDaysRecordReview = (() => {
     return '"'+raw.replace(/"/g,'""')+'"';
   }
   function csv(rows,privacy){
-    const headers=[['類別','Type'],['日期','Date'],['項目','Item'],['狀態','Status'],['數值','Value'],['單位','Unit'],['金額最小單位','Amount in minor units'],['幣別','Currency'],['預定時段','Scheduled slot'],['實際給藥時間','Actual medication time'],['原始活動時間','Original activity time'],['備註','Note'],['院所','Clinic'],['記錄者','Recorder'],['原始類型','Original kind'],['原始狀態','Original status'],['食物','Food'],['品牌','Brand']].map(([zh,en])=>cv(zh,en));
-    return '\ufeff'+[headers,...rows.map(r=>Object.values(project(r,privacy)))].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+    const headers=[['類別','Type'],['日期','Date'],['項目','Item'],['狀態','Status'],['數值','Value'],['單位','Unit'],['金額','Amount'],['金額最小單位','Amount in minor units'],['幣別','Currency'],['預定時段','Scheduled slot'],['實際給藥時間','Actual medication time'],['原始活動時間','Original activity time'],['備註','Note'],['院所','Clinic'],['記錄者','Recorder'],['原始類型','Original kind'],['原始狀態','Original status'],['食物','Food'],['品牌','Brand']].map(([zh,en])=>cv(zh,en));
+    // Give an amount only for a known currency; unknown ones keep the raw minor units.
+    const amount=r=>r.type==='fund'&&r.minor!=null&&['TWD','USD'].includes(r.currency)?r.minor/100:'';
+    const cells=r=>Object.entries(project(r,privacy)).flatMap(([key,value])=>key==='amount_minor'?[amount(r),value]:[value]);
+    return '\ufeff'+[headers,...rows.map(cells)].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
   }
   function json(s,f,rows,privacy){return JSON.stringify({schema:'pawdays-record-review',version:1,generated_at:new Date().toISOString(),pet:s.pet,period:{from:f.from,to:f.to},included_sources:f.sources,privacy,notice:cv('這是選取紀錄的整理檔，不含照片或文件原檔，也不能用於還原。','Selected records only. Photo and document files are not included. This file cannot restore a backup.'),records:rows.map(r=>project(r,privacy))},null,2);}
   function presetKey(){return 'pawdays-record-review-presets:'+identity();}
