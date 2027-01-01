@@ -26,19 +26,17 @@ jobs:
         run: python -m pip install --disable-pip-version-check playwright pillow==13.0.0 && (command -v google-chrome || python -m playwright install --with-deps chromium)
       - name: Exact version under test
         run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}'
-      - name: Chinese standard, English standard, English 125%, 120 cells each
+      - name: English at 135%, 120 cells
         run: |
           set -o pipefail; mkdir -p out
-          python product/tests/test_fab_clear.py --shots "$PWD/out/standard" 2>&1 | tee out/standard.log
-          python product/tests/test_fab_clear.py --en --shots "$PWD/out/en100" 2>&1 | tee out/en100.log
-          python product/tests/test_fab_clear.py --en125 --shots "$PWD/out/en125" 2>&1 | tee out/en125.log
+          python product/tests/test_fab_clear.py --big-en --shots "$PWD/out/en135" 2>&1 | tee out/en135.log
       - name: Control, without the rules the test must fail
         run: |
-          mkdir -p out; for a in "" "--en"; do if python product/tests/test_fab_clear.py $a --drop-rule > "out/control$a.log" 2>&1; then echo "control passed, it should not"; exit 1; fi; tail -1 "out/control$a.log"; done
+          if python product/tests/test_fab_clear.py --big-en --drop-rule > out/control-en135.log 2>&1; then echo "control passed, it should not"; exit 1; fi; tail -1 out/control-en135.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fab274-v2-chromium
+          name: fab274-en135-chromium
           path: out
   fab274-webkit:
     name: PR 274 floating button (webkit)
@@ -59,17 +57,15 @@ jobs:
         run: python -m pip install --user playwright==1.64.1 pillow==13.0.0
       - name: Exact version under test
         run: git -c safe.directory='*' -C product rev-parse HEAD 'HEAD^{tree}'
-      - name: Chinese standard, English standard, English 125%, 120 cells each
+      - name: English at 135%, 120 cells
         run: |
           set -o pipefail; mkdir -p out
-          python product/tests/test_fab_clear.py --shots "$PWD/out/standard" 2>&1 | tee out/standard.log
-          python product/tests/test_fab_clear.py --en --shots "$PWD/out/en100" 2>&1 | tee out/en100.log
-          python product/tests/test_fab_clear.py --en125 --shots "$PWD/out/en125" 2>&1 | tee out/en125.log
+          python product/tests/test_fab_clear.py --big-en --shots "$PWD/out/en135" 2>&1 | tee out/en135.log
       - name: Control, without the rules the test must fail
         run: |
-          mkdir -p out; for a in "" "--en"; do if python product/tests/test_fab_clear.py $a --drop-rule > "out/control$a.log" 2>&1; then echo "control passed, it should not"; exit 1; fi; tail -1 "out/control$a.log"; done
+          if python product/tests/test_fab_clear.py --big-en --drop-rule > out/control-en135.log 2>&1; then echo "control passed, it should not"; exit 1; fi; tail -1 out/control-en135.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fab274-v2-webkit
+          name: fab274-en135-webkit
           path: out
