@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     ev("document.querySelector('details.profile-group')&&(document.querySelector('details.profile-group').open=true)")
     page.locator('[name=em_chip]').fill('ABC 123');page.locator('[name=em_clinic]').fill('假動物醫院')
     form="document.querySelector('[name=em_chip]').form"
-    r=ev(f"handleSubmit({form}).then(()=>'ok',e=>e.message)");assert '晶片號碼格式不正確' in r,r
+    r=ev(f"handleSubmit({form}).then(()=>'ok',e=>e.message)");assert '晶片號碼應為 10 到 15 位數字' in r,r
     page.locator('[name=em_chip]').fill('900123456789012');page.locator('[name=em_clinic_phone]').fill('02-1234-5678')
     page.locator('[name=em_contact_name]').fill('假媽媽');page.locator('[name=em_contact_phone]').fill('0912-000-000')
     r=ev(f"handleSubmit({form}).then(()=>'ok',e=>e.message)");assert r=='ok',r
