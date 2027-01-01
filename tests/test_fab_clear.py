@@ -130,6 +130,29 @@ def touch_ends(p, tap):
         if hit != str(e['i']): miss.append(f"{e['t']} -> {hit}")
     return len(ends), miss
 
+# what counts as covered, checked with real touches on made-up controls placed at a known spot under the button
+def judged():
+    src = (ROOT / 'tests/c100_handoff.py').read_text(); m = types.ModuleType('h'); m.__file__ = str(ROOT / 'tests/c100_handoff.py'); got = {}
+    src = src.replace('new_page(', 'new_page(has_touch=True,', 1) if os.environ.get('PAWDAYS_BROWSER') == 'webkit' else src
+    exec(src[:src.index('PIX=')], m.__dict__)
+    PUT = """([kind,dx,dy])=>{document.getElementById('probe')?.remove();const s=document.getElementById('screen'),f=document.getElementById('pd-fab').getBoundingClientRect(),sr=s.getBoundingClientRect(),e=document.createElement(kind==='button'?'button':'span');
+      e.id='probe';e.style.cssText='all:initial;position:absolute;z-index:1;width:40px;height:40px;font:16px/20px sans-serif;left:'+(f.left+dx-40-sr.left)+'px;top:'+(f.top+dy-40-sr.top+s.scrollTop)+'px';
+      if(kind==='icon'){e.className='pd-ic';e.style.overflow='hidden';e.style.textIndent='40px';e.style.whiteSpace='nowrap'}e.textContent=kind==='icon'?'🧳':'字字';for(const c of [...s.children])if(c.id!=='probe')c.style.visibility='hidden';s.style.position='relative';s.append(e);const q=e.getBoundingClientRect();return [(Math.max(q.left,f.left)+Math.min(q.right,f.right))/2,(Math.max(q.top,f.top)+Math.min(q.bottom,f.bottom))/2]}"""
+    with sync_playwright() as pw:
+        b, p, errs = m.boot(pw, False); p.set_viewport_size({'width': 390, 'height': 599}); p.evaluate("()=>{meta.tab='walk';render()}"); p.wait_for_timeout(300); p.evaluate(WATCH)
+        if b.browser_type.name == 'chromium':
+            cdp = p.context.new_cdp_session(p)
+            def tap(x, y): cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        else: tap = p.touchscreen.tap
+        # the control's bottom right corner sits (dx, dy) inside the button's 56px box; the circle starts about 8px in from the corner
+        for name, kind, at, covered, taken in (('control on the corner outside the circle', 'button', (10, 10), False, False), ('control reaching into the circle', 'button', (28, 28), True, True), ('words in the circle', 'words', (40, 40), True, True), ('emoji pushed out of an icon box that ends beside the button', 'icon', (-2, 40), False, None), ('the icon box itself under the button', 'icon', (28, 40), True, None)):
+            x, y = p.evaluate(PUT, [kind, *at]); p.wait_for_timeout(60); mine = p.evaluate("()=>pdFabCovers(document.getElementById('screen'),document.getElementById('pd-fab'))")
+            p.evaluate("()=>{window._fabOn=1;window._fabHit=null}"); tap(x, y); p.wait_for_timeout(40); hit = p.evaluate("()=>{window._fabOn=0;return window._fabHit}")
+            got[name] = mine is covered and (taken is None or (hit == 'fab') is taken)
+            if not got[name]: got[name] = [mine, hit]
+        b.close()
+    return all(v is True for v in got.values()) and not errs, got
+
 def run(job):
     dark, (w, h) = job; src = (ROOT / 'tests/c100_handoff.py').read_text(); m = types.ModuleType('h'); m.__file__ = str(ROOT / 'tests/c100_handoff.py')
     src = src.replace('new_page(', 'new_page(has_touch=True,', 1) if os.environ.get('PAWDAYS_BROWSER') == 'webkit' else src
@@ -170,8 +193,9 @@ if __name__ == '__main__':
     rest = True
     for size in [] if PCT else [(390, 599), (320, 568)]:  # larger text has its own row, so nothing to step aside from
         one, got = rest_clear(size); rest = rest and one; print('ok  ' if one else 'FAIL', 'stopping part-way', size, got)
+    sure, got = judged(); print('ok  ' if sure else 'FAIL', 'what counts as covered:', got)
     print('head', git('HEAD'), 'tree', git('HEAD^{tree}'), 'changed files', subprocess.run(['git', '-C', str(ROOT), 'status', '--short'], capture_output=True, text=True).stdout.split(), '|', res[0][2])
     for c in cells: print('ok  ' if c['ok'] else 'FAIL', json.dumps(c, ensure_ascii=False))
     n = lambda k: sum(bool(c.get(k)) for c in cells); bad = sum(not c['ok'] for c in cells)
     print(f"cells {len(cells)} failed {bad} | text {n('text')} near {n('near')} taps {n('taps')} column {n('column')} cut {n('cut')} wide {n('wide')} edge {n('edge')} miss {n('miss')} row {n('row')} | right ends touched {sum(c['touched'] for c in cells)} | page errors {len(errs)} {errs[:2]}")
-    sys.exit(bool(bad or errs or not saved or not slow or not rest or len(cells) != 120 or (not PCT and not any(c['touched'] for c in cells))))
+    sys.exit(bool(bad or errs or not saved or not slow or not rest or not sure or len(cells) != 120 or (not PCT and not any(c['touched'] for c in cells))))
