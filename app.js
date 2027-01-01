@@ -13098,6 +13098,8 @@ const PawDaysEnglishNative=(()=>{
   [/^下次 (.+?)（今天）\s*·\s*(.+)$/,m=>'Next '+polish(m[1])+' (today) · '+tx(m[2])],
   [/^下次 (.+)$/s,m=>'Next '+tx(m[1])],
   [/^([\d、-]+)。遇到不存在的日期，以當月最後一天安排；下一期回到原日期。$/,m=>polish(m[1]) + '. If a date does not exist, the last day of that month is used. The next occurrence returns to the original date.'],
+  [/^(.+) 未設定時間$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+', no time set'}],
+  [/^([^·|]+) 起（長期）$/,m=>{const t=polish(tx(m[1]));return CJK.test(t)?null:'from '+t+' (ongoing)'}],
   [/^固定日期：下次仍依原排程（(.+)）。這裡補記目前這一期；早於上一筆完成的歷史請至健康紀錄新增。完成會記錄到醫療時間軸。$/,m=>'Fixed dates: the next occurrence stays on the original schedule ('+tx(m[1])+'). This logs the current occurrence. Add older history in Health records. Completion appears on the medical timeline.'],
   [/^(.+?) (\d+) 筆$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+' ('+m[2]+')'}],
   [/^(.+?) (\d+) 天$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+' ('+m[2]+' day'+(m[2]==='1'?'':'s')+')'}],
