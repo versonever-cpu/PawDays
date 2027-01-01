@@ -151,7 +151,6 @@ const PawDaysEnglishNative=(()=>{
   [/^下次 (.+)$/s,m=>'Next '+tx(m[1])],
   [/^([\d、-]+)。遇到不存在的日期，以當月最後一天安排；下一期回到原日期。$/,m=>polish(m[1]) + '. If a date does not exist, the last day of that month is used. The next occurrence returns to the original date.'],
   [/^下次日期會從完成日期起算（(.+)）。這裡補記目前這一期；早於上一筆完成的歷史請至健康紀錄新增。完成會記錄到醫療時間軸。$/,m=>'The next date counts from the day it was done ('+tx(m[1])+'). This logs the current occurrence. Add older history in Health records. Completion is saved to the medical timeline.'],
-  [/^還沒填：(.+)。都可以略過，之後想到再回來補；不會再跳出提醒。$/,m=>'Not filled in yet: '+m[1].split('、').map(x=>tx(x).replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())).join(', ')+'. You can skip any of these and add them later — we won’t remind you again.'],
   [/^(.+) 未設定時間$/,m=>{const t=tx(m[1]);return CJK.test(t)?null:t+', no time set'}],
   [/^([^·|]+) 起（長期）$/,m=>{const t=polish(tx(m[1]));return CJK.test(t)?null:'from '+t+' (ongoing)'}],
   [/^固定日期：下次仍依原排程（(.+)）。這裡補記目前這一期；早於上一筆完成的歷史請至健康紀錄新增。完成會記錄到醫療時間軸。$/,m=>'Fixed dates: the next occurrence stays on the original schedule ('+tx(m[1])+'). This logs the current occurrence. Add older history in Health records. Completion appears on the medical timeline.'],
