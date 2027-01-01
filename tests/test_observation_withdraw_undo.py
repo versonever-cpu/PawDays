@@ -6,7 +6,7 @@ import os, shutil, tempfile, time
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
@@ -62,7 +62,10 @@ with tempfile.TemporaryDirectory() as td:
                 ok(card(o1).count()==1,f'{W}: undo card shows after withdrawing')
                 txt=card(o1).inner_text()
                 ok('5 秒內' in txt and '立即復原' in txt and '關閉提示' in txt,f'{W}: card copy {txt}')
-                ok('5 秒內可按「立即復原」' in page.locator('#toast').inner_text(),f'{W}: toast copy {page.locator("#toast").inner_text()}')
+                # The toast fades in from visibility:hidden, so its first frame reads as empty: wait until it is really visible with the right copy.
+                try: page.wait_for_function("()=>{const n=document.getElementById('toast');return n.classList.contains('show')&&getComputedStyle(n).visibility==='visible'&&n.innerText.includes('5 秒內可按「立即復原」')}",timeout=1500);seen=True
+                except PlaywrightTimeout: seen=False
+                ok(seen,f"{W}: toast copy visible {page.evaluate('''()=>{const n=document.getElementById('toast'),c=getComputedStyle(n);return [n.className,c.visibility,c.opacity,n.textContent]}''')}")
                 box=page.evaluate(f"""[...document.querySelectorAll('[data-observation-withdrawal="{o1}"] button')].map(b=>{{const r=b.getBoundingClientRect();return [r.height>=44,r.left>=0&&r.right<=innerWidth]}})""")
                 ok(all(all(x) for x in box),f'{W}: both buttons ≥44px and on screen {box}')
                 ok(page.evaluate("document.documentElement.scrollWidth<=innerWidth"),f'{W}: no horizontal scroll')
