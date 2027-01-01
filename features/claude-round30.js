@@ -1451,14 +1451,15 @@ function pdDelErr(msg){const m=String(msg||'');
  return pdT('這次沒有刪除成功，內容都還在；稍後再試','The delete did not finish. Everything is still there; try again later.')}
 const PD_UNDO_ACTS=new Set(['recordDelete','diaryDelete','routineDelete','r21SupDel']);
 function pdSnap(){const o={};for(const k of TABLES)o[k]=meta.state[k];return JSON.stringify(o)}
-let pdUndoTimer=0;
+/* id139 (12/17): the undo stays 5 seconds; every visible line about it says 5 seconds (H25 / UX S4 copy) */
+const PD_UNDO_MS=5000;let pdUndoTimer=0;
 function pdUndoHide(){clearTimeout(pdUndoTimer);document.getElementById('pd-undo')?.remove()}
-function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';const b=pdEl('button','pd-undo-btn');b.type='button';b.textContent='↩︎ '+pdT('復原剛剛的刪除','Undo that delete');w.append(b);
+function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';const b=pdEl('button','pd-undo-btn');b.type='button';b.textContent='↩︎ '+pdT('復原剛剛的刪除（5 秒內）','Undo that delete (5 s)');w.append(b);
  ([...document.querySelectorAll('.modal-backdrop')].filter(x=>!x.closest('[inert]')).pop()||document.querySelector('.phone')||document.body).append(w);pdLive(pdT('5 秒內可以按「復原剛剛的刪除」','You can undo within 5 seconds'));
  b.addEventListener('click',()=>{pdUndoHide();if(meta.mode!=='guest'||pdSnap()!==after){toast(pdT('之後資料又有變動，這次無法復原','Something changed since; this cannot be undone'),'warning');return}
   const o=JSON.parse(before);for(const k of TABLES)meta.state[k]=o[k];try{saveGuest()}catch(e){toast(e.message||String(e),'error');return}
   render();if(sup&&document.querySelector('.modal [data-action=supplyAdd]'))SUP_ACTIONS.supplyOpen();toast(pdT('已復原','Restored'),'success');pdLive(pdT('已復原','Restored'))});
- pdUndoTimer=setTimeout(pdUndoHide,5000)}
+ pdUndoTimer=setTimeout(pdUndoHide,PD_UNDO_MS)}
 {const base=handleAction;handleAction=async function(action,...a){
  if(action==='pdOtherPet')return base.call(this,'choosePet',...a);
  const undo=meta.mode==='guest'&&PD_UNDO_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
@@ -1920,4 +1921,23 @@ function pdUxMerge(s){
  new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 (()=>{const s=document.createElement('style');s.dataset.pdUxMerge='';s.textContent=
  ':root:root .pd-stats>.insight-panel{padding-top:4px}:root:root .pd-ux-card{margin:0 0 var(--pd-gap,12px);padding:0;border:1px solid var(--line);border-radius:20px;background:var(--paper,#fff);overflow:hidden}:root:root .pd-ux-card>.insight-panel{margin:0;border:0;border-radius:0;box-shadow:none;background:none}:root:root .pd-ux-card>.pd-ux-sub{border-top:1px solid var(--line)}:root:root .pd-ux-cap{margin:-4px 4px var(--pd-gap,12px)}:root:root [data-pd-group=fund-tools] [data-action=fcOpen]{flex-direction:column}';
+ document.head.append(s)})();
+/* ===== 同一頁重畫時不跳位置；健康頁紀錄列的按鈕避開「＋記一筆」 (2026-12-23) =====
+   render() empties the page and small add-ons put the rest back right after it. In between the page is shorter, so the browser
+   pulled anyone near the end back up (about 130–260px), e.g. at the once-a-minute reminder refresh. An invisible spacer after the
+   content keeps the old position reachable until the page is whole again, then goes away; nothing sets the scroll position. */
+let pdKeepT=0,pdKeepLast='';
+function pdKeepKey(){return JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id||null,meta.tab])}
+function pdKeepEnd(s){clearTimeout(pdKeepT);pdKeepT=0;delete s.dataset.pdKeep;s.style.removeProperty('--pd-keep')}
+{const base=render;render=function(...a){let s=null;
+ try{s=document.getElementById('screen');if(s){pdKeepEnd(s);
+  if(s.scrollTop>0&&pdKeepLast===pdKeepKey()){s.style.setProperty('--pd-keep',(s.scrollTop+s.clientHeight)+'px');s.dataset.pdKeep='';pdKeepT=setTimeout(pdKeepEnd,60,s)}}}catch(e){/* position only */}
+ try{return base.apply(this,a)}finally{try{pdKeepLast=pdKeepKey()}catch(e){/* position only */}}}}
+(()=>{const s=document.createElement('style');s.dataset.pdRowClear='';s.textContent=
+ '#screen[data-pd-keep]{overflow-anchor:none}#screen[data-pd-keep]::after{content:"";display:block;height:var(--pd-keep,0px)}'+
+ /* 「＋記一筆」 covers the last 56px + 16px of the screen; a row's inner edge is 33px in, so 44px more clears it. The pencil moves under the text when the text would get too narrow. */
+ 'html[data-pd-fab] #screen .entry:has(>.entry-end>[data-action=editHealth]){flex-wrap:wrap;row-gap:6px}'+
+ 'html[data-pd-fab] #screen .entry:has(>.entry-end>[data-action=editHealth])>.entry-text{flex:1 1 0;min-width:min(60%,9em)}'+
+ 'html[data-pd-fab] #screen .entry>.entry-end:has(>[data-action=editHealth]){margin-left:auto;margin-right:44px}'+
+ 'html[data-pd-fab] #screen .observation-history .entry>.entry-end:has(>button){padding-right:44px}';
  document.head.append(s)})();

@@ -673,3 +673,9 @@ fieldset{min-width:0;max-width:100%}
    1px edge and a drawn check instead of an emoji; every state keeps >=4.5:1 text and >=3:1 edge contrast. */
 :root:root:root :is(.dose-check,.routine-check,.task-state){display:inline-flex;align-items:center;justify-content:center;gap:0;border-radius:999px;font-weight:700;letter-spacing:.01em;padding-inline:14px;box-shadow:none!important}
 :root :is(.dose-check,.routine-check,.task-state).done::before{content:"";display:inline-block;width:.42em;height:.78em;margin:0 .5em .14em 0;border:solid currentColor;border-width:0 .16em .16em 0;transform:rotate(45deg);vertical-align:middle}
+
+/* id140 (12/17): instant undo after withdrawing a daily observation; sits above the screen, survives redraws */
+#observation-withdrawals{flex:none;max-height:35dvh;overflow:auto;background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)}
+.obs-wd-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 16px}
+.obs-wd-card .obs-wd-label{grid-column:1/-1;margin:0;font-size:14px;overflow-wrap:anywhere}
+.obs-wd-card .button{min-height:44px;margin:0}
