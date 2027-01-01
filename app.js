@@ -20129,17 +20129,19 @@ function pdUxMerge(s){
  document.head.append(s)})();
 /* ===== 同一頁重畫時不跳位置；健康頁紀錄列的按鈕避開「＋記一筆」 (2026-12-23) =====
    render() empties the page and small add-ons put the rest back right after it. In between the page is shorter, so the browser
-   pulled anyone near the end back up (about 130–260px), e.g. at the once-a-minute reminder refresh. An invisible spacer after the
-   content keeps the old position reachable until the page is whole again, then goes away; nothing sets the scroll position. */
+   pulled anyone near the end back up (about 130–260px), e.g. at the once-a-minute reminder refresh. An invisible spacer over the
+   page keeps the old position reachable until the page is whole again, then goes away; nothing sets the scroll position. */
 let pdKeepT=0,pdKeepLast='';
 function pdKeepKey(){return JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id||null,meta.tab])}
 function pdKeepEnd(s){clearTimeout(pdKeepT);pdKeepT=0;delete s.dataset.pdKeep;s.style.removeProperty('--pd-keep')}
 {const base=render;render=function(...a){let s=null;
  try{s=document.getElementById('screen');if(s){pdKeepEnd(s);
-  if(s.scrollTop>0&&pdKeepLast===pdKeepKey()){s.style.setProperty('--pd-keep',(s.scrollTop+s.clientHeight)+'px');s.dataset.pdKeep='';pdKeepT=setTimeout(pdKeepEnd,60,s)}}}catch(e){/* position only */}
+  if(s.scrollTop>0&&pdKeepLast===pdKeepKey()){s.style.setProperty('--pd-keep',s.scrollTop+'px');s.dataset.pdKeep='';pdKeepT=setTimeout(pdKeepEnd,60,s)}}}catch(e){/* position only */}
  try{return base.apply(this,a)}finally{try{pdKeepLast=pdKeepKey()}catch(e){/* position only */}}}}
 (()=>{const s=document.createElement('style');s.dataset.pdRowClear='';s.textContent=
- '#screen[data-pd-keep]{overflow-anchor:none}#screen[data-pd-keep]::after{content:"";display:block;height:var(--pd-keep,0px)}'+
+ /* laid over the page from its top, not added below it: the page then reaches the old position and never further, so nothing brought into view now jumps when the spacer goes.
+    100% is the height of the visible part at that moment (the bars around it change size while a redraw is being translated). */
+ '#screen[data-pd-keep]{overflow-anchor:none;position:relative}#screen[data-pd-keep]::after{content:"";display:block;position:absolute;top:0;left:0;width:1px;height:calc(var(--pd-keep,0px) + 100%);pointer-events:none}'+
  /* 「＋記一筆」 covers the last 56px + 16px of the screen; a row's inner edge is 33px in, so 44px more clears it. The pencil moves under the text when the text would get too narrow. */
  'html[data-pd-fab] #screen .entry:has(>.entry-end>[data-action=editHealth]){flex-wrap:wrap;row-gap:6px}'+
  'html[data-pd-fab] #screen .entry:has(>.entry-end>[data-action=editHealth])>.entry-text{flex:1 1 0;min-width:min(60%,9em)}'+
