@@ -63,5 +63,16 @@ with sync_playwright() as pw, document_test_page(pw, ROOT) as (p, _):
         p.evaluate("async n=>{await new Promise(r=>{const q=indexedDB.deleteDatabase(n);q.onsuccess=q.onerror=r})}", DB)
         p.evaluate("""()=>{const real=readGuestBackupFile;window.__calls=0;readGuestBackupFile=async f=>{const r={preferences:{},pets:[]};window.__calls++;await customDataTx('readwrite',(s,done)=>{s.put('{"changed":1}',CUSTOM_GUEST_KEY);done(1)});readGuestBackupFile=real;return r}}""")
         attempt('any.zip', b'x' * 30); p.wait_for_function("document.getElementById('toast')?.textContent.includes('已改變')"); assert p.evaluate('window.__calls') == 1
+    # the same with a real second tab and a real backup file: it is stopped, and what the other tab saved stays
+    for how in LISTS:
+        fresh(how, 390); before = p.evaluate(STATE); q = p.context.new_page(); q.on('pageerror', lambda e: errors.append(str(e)))
+        q.goto(p.url, wait_until='domcontentloaded'); q.wait_for_selector('[data-action=addPet]')
+        p.evaluate("()=>{const real=readGuestBackupFile;window.__read=0;readGuestBackupFile=async f=>{const r=await real(f);window.__read=1;await new Promise(done=>window.__go=done);readGuestBackupFile=real;return r}}")
+        attempt('good.zip', good); p.wait_for_function('window.__read===1')
+        q.evaluate("""async()=>customDataTx('readwrite',(s,done)=>{s.put('{"other":"tab"}',CUSTOM_GUEST_KEY);done(1)})""")
+        p.evaluate('window.__go()'); p.wait_for_function("document.getElementById('toast')?.textContent.includes('已改變')"); p.wait_for_timeout(250)
+        assert p.evaluate(STATE) == before and p.locator('[data-restore-review]').count() == 0, (how, 'nothing restored, no review')
+        assert q.evaluate('async()=>(await customStoredState()).raw') == '{"other":"tab"}', (how, "the other tab's data stays")
+        q.close(); print('ok', how, '| a second tab saved during the check: stopped, its data kept')
     assert not errors, errors
 print('PASS a refused backup file creates no database and changes nothing; a good file restores')
