@@ -1,6 +1,6 @@
 """Opening home lays the page out once, not twice: the 「快記」 line waits until home is arranged. What is shown stays the same.
 Synthetic records only; an isolated local server with an empty config never contacts a backend. PAWDAYS_BROWSER=chromium|webkit."""
-import functools,os,threading
+import functools,os,shutil,threading
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -25,7 +25,7 @@ def ok(c,m,x=''):
     count+=1
     if not c:failed+=1;print('FAIL',m,str(x)[:240],flush=True)
 with sync_playwright() as pw:
-    b=getattr(pw,ENGINE).launch()
+    b=pw.webkit.launch() if ENGINE=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser') or shutil.which('google-chrome'),args=['--no-sandbox'])
     for width in (390,320):
         for lang in ('zh-TW','en'):
             W=f'{ENGINE} {width} {lang}';en=lang=='en';errors=[]
