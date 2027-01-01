@@ -70,7 +70,7 @@ const PawDaysShareReview=(()=>{
     if(typeof navigator.share!=='function'){outcome(u,cv('這個瀏覽器沒有系統分享，請選擇複製、下載或長按選取文字。','System sharing is unavailable. Choose Copy, download, or touch and hold to select text.'));return;}
     const revision=u.revision,op=++u.op;u.busy=true;refresh(u);message(u,cv('正在開啟系統分享…','Opening system sharing…'));
     try{await navigator.share({title:cv('PawDays 文字分享','PawDays text share'),text:value});if(alive(u)&&u.op===op&&u.revision===revision&&u.box.value===value)outcome(u,cv('系統分享流程已結束；請自行確認對方是否收到。','The system sharing flow ended. Confirm with the recipient that it arrived.'));}
-    catch(e){if(alive(u)&&u.op===op&&u.revision===revision&&u.box.value===value)outcome(u,e?.name==='AbortError'?cv('已取消分享，文字仍保留。','Sharing cancelled. Your text is kept.'):cv('分享未完成；可重試、複製、下載或長按選取文字。','Sharing did not finish. Retry, copy, download, or touch and hold to select text.'));}
+    catch(e){if(alive(u)&&u.op===op&&u.revision===revision&&u.box.value===value)outcome(u,e?.name==='AbortError'?cv('已取消分享，文字仍保留。','Sharing canceled. Your text is kept.'):cv('分享未完成；可重試、複製、下載或長按選取文字。','Sharing did not finish. Retry, copy, download, or touch and hold to select text.'));}
     finally{if(alive(u)&&u.op===op){u.busy=false;if(u.revision!==revision)message(u,u.box.value!==value?cv('文字已更新；請重新確認後再分享。','The text changed. Review it before sharing again.'):cv('分享項目已更新，請確認篩選後再分享。','Sharing options changed. Review the filters before sharing again.'));refresh(u);}}
   }
   function prepareText(u,kind='txt',selection=false){

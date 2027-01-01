@@ -264,7 +264,7 @@ with tempfile.TemporaryDirectory() as td:
                     txt=page.locator(f'[data-insight-panel={key}]').inner_text()
                     assert not re.search(r'[\u4e00-\u9fff]',txt),(tab,txt)
                 page.evaluate("handleAction('insightWeight')")
-                assert 'not a health judgement' in modal().inner_text()
+                assert 'not a health judgment' in modal().inner_text()
                 page.evaluate("handleAction('close')")
             assert not errors,errors
             browser.close()
