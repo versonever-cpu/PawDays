@@ -91,6 +91,20 @@ with sync_playwright() as pw:
     # Do not carry a download snapshot across pets.
     page.evaluate("""() => {meta.currentPet='other-csv-pet'}""")
     assert page.evaluate("""() => {try{checkedCsvSheet();return false}catch(e){return e.message.includes('帳號或毛孩')}}""")
+    # English only changes what the page says: same file name, same columns, and the owner's own words (British spelling too) untouched
+    def export(lang):
+        page.evaluate("""l=>{close();localStorage.setItem('pawdays-locale:'+appearanceScope(),l);
+          meta.state.diary_entries=[{id:'csv-words',pet_id:currentPet().id,occurred_on:'2026-10-30',mood:'happy',note:'My favourite diary'}];render()}""",lang)
+        page.locator('#account-btn').click();page.locator('[data-action=csvExport]').click()
+        sheet=page.locator('.modal');table=sheet.locator('[data-csv-table]');table.select_option('diary_entries')
+        shown=table.locator('option:checked').inner_text();sheet.locator('[data-action=csvReview]').click()
+        with page.expect_download(timeout=15000) as d: sheet.locator('[data-action=csvDownload]').click()
+        return shown,d.value.suggested_filename,Path(d.value.path()).read_bytes()
+    zh,en=export('zh'),export('en')
+    assert zh[0]=='日記' and en[0]=='Journal',(zh[0],en[0])
+    assert zh[1]==en[1] and zh[1].endswith('.csv'),(zh[1],en[1])
+    assert zh[2]==en[2] and b'My favourite diary' in en[2],(zh[2],en[2])
+    print('PASS English journal export:',en[1])
     assert not errors,errors
     browser.close()
 print('PASS: UTF-8 CSV with pet name, BOM, formula protection, mobile share and stale preview rejection')
