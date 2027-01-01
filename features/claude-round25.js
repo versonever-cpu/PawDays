@@ -4,7 +4,7 @@
    (node scripts/sync_claude_round25.cjs); no existing app.js line changes. */
 const R25_PREFIX='pawdays-r25:',R25_MAX_LOG=200;
 const R25_KINDS=[['place','🔍','找過的地方','Searched'],['poster','📣','貼海報','Posters'],['call','📞','打電話','Phone call'],['post','💬','網路貼文','Online post'],['seen','👀','目擊回報','Sighting'],['other','📝','其他','Other']];
-const R25_CONTACTS=[['vet','附近動物醫院','Nearby vets'],['shelter','收容所／動保處','Shelter / animal services'],['chip','晶片登記單位','Microchip registry'],['police','派出所','Police station'],['building','管委會／里長','Building / neighbourhood office'],['group','在地社團／粉專','Local online groups']];
+const R25_CONTACTS=[['vet','附近動物醫院','Nearby vets'],['shelter','收容所／動保處','Shelter / animal services'],['chip','晶片登記單位','Microchip registry'],['police','派出所','Police station'],['building','管委會／里長','Building / neighborhood office'],['group','在地社團／粉專','Local online groups']];
 const R25_HOME=[['chip','確認晶片登記資料正確','Check the microchip record'],['tell','通知已聯絡的單位：已尋獲','Tell everyone you contacted it was found'],['posters','撤下海報與網路貼文','Take down posters and online posts'],['look','檢查有沒有受傷、需不需要看醫生','Check for injuries; see a vet if needed'],['tag','檢查項圈、名牌是否還在','Check collar and ID tag']];
 const r25Live={confirm:'',edit:null};
 function r25T(z,e){return uiCopy(z,e)}
@@ -82,7 +82,7 @@ function r25LogForm(kind,id){const pet=r17NeedPet(),c=r25Open(pet);if(!c)return 
   '<label class="field">'+esc(r25T('時間','When'))+'</label><div class="r23-two"><input class="input" type="date" name="day" required min="1990-01-01" max="'+localDate()+'" value="'+esc(now.slice(0,10))+'"><input class="input" type="time" name="time" required value="'+esc(now.slice(11))+'"></div>'+
   '<label class="field">'+esc(k[0]==='call'?r25T('打給誰／哪個單位','Who you called'):k[0]==='post'?r25T('貼在哪裡（例如社團名稱）','Where you posted'):r25T('地點（文字描述）','Place (in words)'))+(k[0]==='place'||k[0]==='poster'?'':esc(r25T('（可略過）',' (optional)')))+'</label><input class="input" name="place" maxlength="80" autocomplete="off" value="'+esc(l?.place||'')+'">'+
   (k[0]==='poster'?'<label class="field">'+esc(r25T('貼了幾張','How many'))+'</label><input class="input" name="count" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-no-quick value="'+(l?.count||'')+'">':'')+
-  (k[0]==='seen'?'<label class="field">'+esc(r25T('誰回報的（可略過，例如「鄰居」）','Who reported it (optional, e.g. “a neighbour”)'))+'</label><input class="input" name="who" maxlength="40" autocomplete="off" value="'+esc(l?.who||'')+'">':'')+
+  (k[0]==='seen'?'<label class="field">'+esc(r25T('誰回報的（可略過，例如「鄰居」）','Who reported it (optional, e.g. “a neighbor”)'))+'</label><input class="input" name="who" maxlength="40" autocomplete="off" value="'+esc(l?.who||'')+'">':'')+
   '<label class="field">'+esc(k[0]==='seen'?r25T('看到的情形（方向、狀態，可略過）','What they saw (direction, state; optional)'):r25T('備註（可略過）','Note (optional)'))+'</label><input class="input" name="note" maxlength="200" autocomplete="off" value="'+esc(l?.note||'')+'">'+
   '<div class="r21-pair">'+r25Back()+'<button type="submit" class="button">'+esc(r25T('儲存','Save'))+'</button></div></form>'+
   (l?'<div class="r21-danger"><button type="button" class="button outline wide r21-del" data-action="r25DelLog" data-id="'+esc(l.id)+'"'+(asking?' data-confirm="1"':'')+'>'+esc(asking?r25T('再按一次確認刪除','Tap again to delete'):r25T('刪除這筆','Delete this entry'))+'</button></div>':''))}
