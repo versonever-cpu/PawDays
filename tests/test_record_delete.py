@@ -77,7 +77,8 @@ with tempfile.TemporaryDirectory() as td:
                 mode:'light',accent:'forest',surface:'soft'}));applyAppearance();
             }""")
             btn.click()
-            assert '再按一次確認刪除' in btn.inner_text() and '無法復原' in btn.inner_text()
+            # id139: the local trial offers a 5-second undo, so the confirm says so instead of 「無法復原」.
+            assert '再按一次確認刪除' in btn.inner_text() and '5 秒內可復原' in btn.inner_text() and '無法復原' not in btn.inner_text()
             assert count('health_records')==1,'first tap must not delete'
             btn.click()
             page.wait_for_function("meta.state.health_records.length===0")
@@ -192,3 +193,4 @@ runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_photo_location_cases.py'),run
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_r29_quick_rows_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_round30_cases.py'),run_name='__main__')
 runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_cloud_routine_undo_cases.py'),run_name='__main__')
+runpy.run_path(str(ROOT/'tests'/'fixtures'/'claude_launch_prompt_hint_cases.py'),run_name='__main__')

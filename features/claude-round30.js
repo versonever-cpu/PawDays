@@ -1087,7 +1087,7 @@ function pdR3EarFill(){const f=document.querySelector('.modal form[data-form=rou
    我的方案／邀請好友／封存毛孩只能看。權益只從 pdEntitlement() 一處讀；之後接 v45（subscriptions、effective entitlement）時只改這裡。
    本機試用與雲端在收費開關打開前一律是免費版。伺服器端的上限由 v45 擋，這裡只負責說明與隱藏新增入口。 */
 const PD_BILLING_ON=false;
-const PD_PLAN={free:{pets:2,photos:100,docs:30,family:1},paid:{pets:10,storage:'5 GB',family:5},price:{month:120,year:1290},familyPlan:{month:180,year:1890,seats:5,storage:'10 GB'},trialDays:14,swapDays:30};
+const PD_PLAN={free:{pets:2,photos:100,docs:30,family:1},paid:{pets:10,storage:'5 GB',family:5},price:{month:110,year:1100},familyPlan:{month:180,year:1890,seats:5,storage:'10 GB'},trialDays:14,swapDays:30};
 function pdEntitlement(){
  const sub=PD_BILLING_ON&&meta.mode==='cloud'?meta.subscription||null:null;
  const paid=!!sub&&['active','trialing','grace'].includes(sub.status);
@@ -1111,7 +1111,7 @@ function pdPlanSheet(){const e=pdEntitlement(),paid=e.plan==='paid',arch=pdArchi
   row(pdT('推播提醒','Push reminders'),'—','✓')+
   row(pdT('每日紀錄・走失卡・匯出','Daily records, lost-pet card, export'),'✓','✓')+'</tbody></table>';
  const soon='<p class="pd-plan-soon" data-pd-plan-soon>'+esc(pdT('訂閱版規劃中，目前未開放付費。','Subscription plans are in development. Payments are currently unavailable.'))+'</p>'+
-  '<p class="pd-plan-price" data-pd-plan-price><strong>'+esc(pdT('月費 NT$'+PD_PLAN.price.month+'／年費 NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'（年繳約省 10%）','Monthly NT$'+PD_PLAN.price.month+' / Yearly NT$'+PD_PLAN.price.year.toLocaleString('en-US')+' (about 10% off yearly)'))+'</strong><span>'+esc(pdT('第一次訂閱多送 1 個月','First subscription: 1 extra month free'))+'</span></p>';
+  '<p class="pd-plan-price" data-pd-plan-price><strong>'+esc(pdT('月費 NT$'+PD_PLAN.price.month+'／年費 NT$'+PD_PLAN.price.year.toLocaleString('en-US')+'（年繳省 NT$'+(PD_PLAN.price.month*12-PD_PLAN.price.year)+'）','Monthly NT$'+PD_PLAN.price.month+' / Yearly NT$'+PD_PLAN.price.year.toLocaleString('en-US')+' (yearly saves NT$'+(PD_PLAN.price.month*12-PD_PLAN.price.year)+')'))+'</strong><span>'+esc(pdT('第一次訂閱多送 1 個月','First subscription: 1 extra month free'))+'</span></p>';
  const trial='<p class="smallprint">'+esc(pdT('免費試用 '+PD_PLAN.trialDays+' 天：一般試用或好友邀請二選一，每個 Email 一次，到期不自動續訂。','Free '+PD_PLAN.trialDays+'-day trial: regular or friend invite, one or the other, once per email; no auto-renew.'))+'</p>';
  const archived=arch.length?'<h4 class="pd-plan-h" data-pd-plan-archived>'+esc(pdT('已封存的毛孩','Archived pets'))+'</h4>'+arch.map(p=>'<div class="pd-plan-pet"><span>'+esc(p.name||'')+'</span><span class="pd-badge">'+esc(pdT('只能看','View only'))+'</span></div>').join('')+
   '<button type="button" class="button outline wide" disabled data-pd-plan-repick>'+esc(pdT('重選繼續使用的 '+PD_PLAN.free.pets+' 隻（上線後開放）','Re-pick your '+PD_PLAN.free.pets+' active pets (after launch)'))+'</button><p class="smallprint">'+esc(pdT('每 '+PD_PLAN.swapDays+' 天可以換一次。','You can switch once every '+PD_PLAN.swapDays+' days.'))+'</p>':'';
@@ -1374,7 +1374,7 @@ function pdOfferUnsaved(form){if(meta.mode!=='cloud'||form.dataset.pdUnsavedSeen
  form.prepend(n)}
 {const base=handleSubmit;handleSubmit=async function(form,...a){
  try{const r=await base.call(this,form,...a);if(form?.dataset?.form)pdDropUnsaved(form);return r}
- catch(error){if(pdKeepUnsaved(form)&&error&&typeof error.message==='string'&&!error.pdKept){error.pdKept=true;error.message=pdT('這筆沒有存進雲端：','Not saved to the cloud: ')+error.message+pdT('。內容已先留在這台手機，連線或重新讀取後再按一次儲存。',' Your input is kept on this phone; reconnect or refresh, then save again.')}throw error}}}
+ catch(error){if(pdKeepUnsaved(form)&&error&&typeof error.message==='string'&&!error.pdKept){error.pdKept=true;error.message=pdT('這筆沒有存進雲端：','Not saved to the cloud: ')+(pdIsEn()?PawDaysEnglishNative.translate(error.message):error.message)+pdT('。內容已先留在這台手機，連線或重新讀取後再按一次儲存。',' Your input is kept on this phone; reconnect or refresh, then save again.')}throw error}}}
 new MutationObserver(()=>{for(const f of document.querySelectorAll('.modal form[data-form]:not([data-pd-unsaved-seen])'))pdOfferUnsaved(f)}).observe(document.body,{childList:true,subtree:true});
 let pdOnlineTimer=0;
 window.addEventListener('online',()=>{if(meta.mode!=='cloud')return;clearTimeout(pdOnlineTimer);pdOnlineTimer=setTimeout(async()=>{
@@ -1451,14 +1451,15 @@ function pdDelErr(msg){const m=String(msg||'');
  return pdT('這次沒有刪除成功，內容都還在；稍後再試','The delete did not finish. Everything is still there; try again later.')}
 const PD_UNDO_ACTS=new Set(['recordDelete','diaryDelete','routineDelete','r21SupDel']);
 function pdSnap(){const o={};for(const k of TABLES)o[k]=meta.state[k];return JSON.stringify(o)}
-let pdUndoTimer=0;
+/* id139 (12/17): the undo stays 5 seconds; every visible line about it says 5 seconds (H25 / UX S4 copy) */
+const PD_UNDO_MS=5000;let pdUndoTimer=0;
 function pdUndoHide(){clearTimeout(pdUndoTimer);document.getElementById('pd-undo')?.remove()}
-function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';const b=pdEl('button','pd-undo-btn');b.type='button';b.textContent='↩︎ '+pdT('復原剛剛的刪除','Undo that delete');w.append(b);
+function pdUndoOffer(before,after,sup){pdUndoHide();const w=pdEl('div','pd-undo');w.id='pd-undo';const b=pdEl('button','pd-undo-btn');b.type='button';b.textContent='↩︎ '+pdT('復原剛剛的刪除（5 秒內）','Undo that delete (5 s)');w.append(b);
  ([...document.querySelectorAll('.modal-backdrop')].filter(x=>!x.closest('[inert]')).pop()||document.querySelector('.phone')||document.body).append(w);pdLive(pdT('5 秒內可以按「復原剛剛的刪除」','You can undo within 5 seconds'));
  b.addEventListener('click',()=>{pdUndoHide();if(meta.mode!=='guest'||pdSnap()!==after){toast(pdT('之後資料又有變動，這次無法復原','Something changed since; this cannot be undone'),'warning');return}
   const o=JSON.parse(before);for(const k of TABLES)meta.state[k]=o[k];try{saveGuest()}catch(e){toast(e.message||String(e),'error');return}
   render();if(sup&&document.querySelector('.modal [data-action=supplyAdd]'))SUP_ACTIONS.supplyOpen();toast(pdT('已復原','Restored'),'success');pdLive(pdT('已復原','Restored'))});
- pdUndoTimer=setTimeout(pdUndoHide,5000)}
+ pdUndoTimer=setTimeout(pdUndoHide,PD_UNDO_MS)}
 {const base=handleAction;handleAction=async function(action,...a){
  if(action==='pdOtherPet')return base.call(this,'choosePet',...a);
  const undo=meta.mode==='guest'&&PD_UNDO_ACTS.has(action)&&document.querySelector('[data-action='+action+'][data-confirm="1"]');
@@ -1524,7 +1525,7 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
    path as the full form (guest and cloud). Each row shows the same pet's last known entry. Nothing is saved for rows not tapped,
    so 未觀察 never turns into 0. A saved row offers 復原 in place. If the pet or account changed since the sheet opened, nothing is saved. */
 /* C200-132: English says Drinking here too (Health, the vet pack and observation history already do). */
-const PD_QL=[{key:'water',kind:'water',ic:'💧',zh:'喝水',en:'Drinking',ch:[['usual','正常','Usual'],['less','少','Less'],['more','多','More'],['none','沒喝','None']]},
+const PD_QL=[{key:'water',kind:'water',ic:'💧',zh:'喝水',en:'Drinking',ch:[['usual','正常','Usual'],['drank','有喝水','Drank'],['less','少','Less'],['more','多','More'],['none','沒喝','None']]},
  {key:'dry',kind:'appetite',food:'乾糧',ic:'🥣',zh:'乾糧',en:'Dry food',ch:[['finished','吃完','Finished'],['left','剩一些','Some left'],['refused','沒吃','Didn’t eat']]},
  {key:'stool',kind:'stool',ic:'💩',zh:'便便',en:'Poop',ch:[['formed','成形','Formed'],['soft','偏軟','Soft'],['liquid','水狀','Watery'],['hard','偏硬','Hard']]},
  {key:'urine',kind:'urine',ic:'🐾',zh:'尿尿',en:'Pee',ch:[['usual','正常','Usual'],['less','少','Less'],['more','多','More']]}];
@@ -1534,7 +1535,7 @@ function pdQlLabel(r,st){return r.ch.find(([k])=>k===st)?.[pdIsEn()?2:1]||st}
 function pdQlMark(pk,c,row,day){const x={mode:c.mode,owner:c.owner,petId:c.petId,id:c.id,kind:c.kind,original:{...row},status:c.status,day:day||row?.occurred_on||localDate()};pdQlDone[pk]=x;meta.observationUndo={...x,batch:[x]}}
 function pdQlRows(){let hidden=[];try{hidden=trackerPrefs().hidden||[]}catch{}return PD_QL.filter(r=>!hidden.includes(r.kind))}
 function pdQlLast(r,pet){const x=observationRows(r.kind,pet).find(o=>observationKnown(o)&&(r.kind!=='appetite'||o.food_type===r.food));if(!x)return pdT('還沒有紀錄','No entry yet');
- const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status),st=r.ch.find(([k])=>k===x.status)?.[pdIsEn()?2:1]||c?.[1]||x.status;
+ const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status),st=r.ch.find(([k])=>k===observationChoice(x))?.[pdIsEn()?2:1]||c?.[1]||x.status;
  /* C200-084..085: logged today → say the time (「今天 10:00 已記：少」) so a second person doesn't log it again; in a shared cloud pet, also who logged it. */
  let who='';try{who=recorderSuffix(x)}catch{}
  if(x.occurred_on===localDate()){const d=new Date(x.occurred_at),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return pdT('今天 '+hm+'：','Today '+(typeof pdHm12==='function'?pdHm12(hm):hm)+': ')+st+who}
@@ -1549,7 +1550,7 @@ function pdQl7(r,pet){let rows=[];try{rows=observationRows(r.kind,pet).filter(o=
  /* C200-138: two or more days in a row (ending today or yesterday) that were not the first choice → 「連 N 天和平常不同」. It only counts records. */
  const cs=dots.map(d=>d.includes(' alt')?'a':d.includes(' ok')?'g':'-');let k=cs.length-1;if(cs[k]==='-')k--;let st=0;while(k>=0&&cs[k]==='a'){st++;k--}
  const full=st>=2?pdT('連 '+st+' 天和平常不同',st+' days in a row not '+r.ch[0][2].toLowerCase()):'',streak=st>=2?'<small class="pd-ql-streak" aria-hidden="true" data-full="'+esc(full)+'">'+esc(pdT('連 '+st+' 天不同',st+' days not '+r.ch[0][2].toLowerCase()))+'</small>':'';
- return '<span class="pd-ql-7" role="img" aria-label="'+esc(pdT('近 7 天：'+r.ch[0][1]+' '+g+' 天、其他 '+a+' 天、沒記 '+n+' 天','Last 7 days: '+r.ch[0][2].toLowerCase()+' '+g+', other '+a+', not logged '+n)+(full?pdT('；',' — ')+full:''))+'">'+dots.join('')+'</span>'+streak}
+ return '<span class="pd-ql-7" role="img" aria-label="'+esc(pdT('近 7 天：'+(r.kind==='water'?'正常或有喝水':r.ch[0][1])+' '+g+' 天、其他 '+a+' 天、沒記 '+n+' 天','Last 7 days: '+(r.kind==='water'?'usual or drank':r.ch[0][2].toLowerCase())+' '+g+', other '+a+', not logged '+n)+(full?pdT('；',' — ')+full:''))+'">'+dots.join('')+'</span>'+streak}
 function pdIsEn(){try{return currentLocale()==='en'}catch{return false}}
 function pdQlHtml(){const pet=currentPet();if(!pet||isMemorialPet(pet))return '';let ready=true;try{ready=observationsReady()}catch{}if(!ready)return '';
  const rows=pdQlRows();if(!rows.length)return '';
@@ -1619,7 +1620,7 @@ async function pdQlSave(id,quiet){const [key,status]=String(id).split(':'),r=pdQ
   const row=landed(pend.id);if(row){pdQlMark(pk,pend,row);pdQlRefresh();throw Error(pdT('剛才那筆「'+pdQlLabel(r,pend.status)+'」已經存好了；要改請先按復原','Your earlier “'+pdQlLabel(r,pend.status)+'” was saved. Undo it first to change it'))}
   delete pdQlPend[pk];pend=null}
  const d=pend?new Date(pend.v.occurred_at):(pdQlAtDate()||new Date(Date.now()-pdQlAgo*60000)),ago=pend?Math.round((Date.now()-d.getTime())/60000):pdQlAgoNow(),c={mode:meta.mode,owner:meta.user?.id||null,petId:pet.id,id:pend?pend.id:uuid(),original:null,kind:r.kind};
- const v=pend?pend.v:validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:null,unit:null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',note:'',revision:1});
+ const v=pend?pend.v:validateObservation({kind:r.kind,...observationFromChoice(r.kind,status),occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:null,unit:null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',revision:1});
  box.querySelectorAll('[data-pd-act=ql]').forEach(b=>b.disabled=true);
  try{const row=await writeObservation(c,v,'insert');c.original={...row};delete pdQlPend[pk]}
  catch(e){pdQlPend[pk]={id:c.id,v,status,mode:c.mode,owner:c.owner};
@@ -1637,10 +1638,10 @@ async function pdQlUndo(key){const pet=currentPet(),d=pet&&pdQlDone[pet.id+':'+k
 {const base=pdFabSheet;pdFabSheet=function(...a){if(!pdQlKeepAgo){pdQlAgo=0;pdQlAt='';pdQlAtOpen=false}pdQlKeepAgo=false;const r=base.apply(this,a),l=document.querySelector('.modal .pd-fab-list');if(l&&!document.querySelector('.modal [data-pd-ql]')){const h=pdQlHtml();if(h)l.insertAdjacentHTML('beforebegin',h)}return r}}
 {const base=pdAct;pdAct=async function(a,id){if(a==='qlPet'){if(id===currentPet()?.id)return;const p=(meta.state.pets||[]).find(x=>x.id===id);if(!p||isMemorialPet(p))return;changePet(id);if(currentPet()?.id!==id)return;pdQlKeepAgo=true;pdFabSheet();document.querySelector('.modal [data-pd-act=qlPet][aria-pressed=true]')?.focus({preventScroll:true});pdLive(pdT('現在記給 '+p.name,'Now logging for '+p.name));return}if(a==='qlAt'){pdQlAtOpen=!pdQlAtOpen||!!pdQlAt;pdQlRefresh();const f=document.querySelector('.modal [data-pd-ql-at]');if(f)f.focus({preventScroll:true});else document.querySelector('.modal .pd-ql-clk')?.focus({preventScroll:true});return}
  if(a==='qlAgo'){const m=Number(id);if(!PD_QL_AGO.some(([k])=>k===m))return;pdQlAgo=m;if(pdQlAt){pdQlAt='';pdQlAtOpen=false;pdQlRefresh();document.querySelector('.modal .pd-ql-t[data-pd-id="'+m+'"]')?.focus({preventScroll:true})}document.querySelectorAll('.modal .pd-ql-t').forEach(b=>{const on=Number(b.dataset.pdId)===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});pdLive(pdT('時間：','Time: ')+pdQlAgoLabel(m));return}if(a==='ql')return pdQlSave(id);if(a==='qlAll')return pdQlAll();if(a==='qlUndo')return pdQlUndo(id);return base.call(this,a,id)}}
-(()=>{const st=document.createElement('style');st.dataset.pdQl='';st.textContent='.pd-ql{margin:0 0 14px;padding:12px;border-radius:16px;background:var(--green2)}.pd-ql-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}.pd-ql-h small{font-size:12px;color:var(--muted)}.pd-ql-all,.pd-ql-next{margin-left:auto}.pd-ql-h .pd-ql-next{order:2;max-width:100%;white-space:normal;text-align:center}.pd-ql-h small.pd-ql-prog{flex-basis:100%;order:3;font-weight:700;color:var(--ink)}.pd-ql-h .pd-ql-all{order:2}.pd-ql-ago{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr));align-items:stretch;gap:6px;margin:0 0 6px}.pd-ql-ago>span{align-self:center}.pd-ql-ago .pd-ql-clk{min-height:44px;min-width:44px;padding:0;font-size:1.1em}.pd-ql-ago .pd-ql-clk.on{border-width:2px;border-color:currentColor}.pd-ql-at{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:.9em}.pd-ql-at input{min-height:44px;font-size:16px;flex:1 1 8em}.pd-ql-t{padding-inline:2px;min-width:0;white-space:normal;line-height:1.15}.pd-ql-t.on{border-width:2px;border-color:currentColor;font-weight:800}.pd-ql-t.on::before{content:"✓ "}'+
+(()=>{const st=document.createElement('style');st.dataset.pdQl='';/* --success-ink is dark ink meant for --success-bg; done text placed straight on a dark card uses the theme's light accent */st.textContent=':root{--pd-done-ink:var(--success-ink,var(--green))}:root[data-theme=dark]{--pd-done-ink:var(--green)}'+'.pd-ql{margin:0 0 14px;padding:12px;border-radius:16px;background:var(--green2)}.pd-ql-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}.pd-ql-h small{font-size:12px;color:var(--muted)}.pd-ql-all,.pd-ql-next{margin-left:auto}.pd-ql-h .pd-ql-next{order:2;max-width:100%;white-space:normal;text-align:center}.pd-ql-h small.pd-ql-prog{flex-basis:100%;order:3;font-weight:700;color:var(--ink)}.pd-ql-h .pd-ql-all{order:2}.pd-ql-ago{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr));align-items:stretch;gap:6px;margin:0 0 6px}.pd-ql-ago>span{align-self:center}.pd-ql-ago .pd-ql-clk{min-height:44px;min-width:44px;padding:0;font-size:1.1em}.pd-ql-ago .pd-ql-clk.on{border-width:2px;border-color:currentColor}.pd-ql-at{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:.9em}.pd-ql-at input{min-height:44px;font-size:16px;flex:1 1 8em}.pd-ql-t{padding-inline:2px;min-width:0;white-space:normal;line-height:1.15}.pd-ql-t.on{border-width:2px;border-color:currentColor;font-weight:800}.pd-ql-t.on::before{content:"✓ "}'+
  '.pd-ql-row{display:grid;grid-template-columns:minmax(0,5.5em) minmax(0,1fr);gap:6px 8px;align-items:center;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}.pd-ql-row:first-of-type{border-top:0}'+
- ':root:root .pd-ql-k small.pd-ql-streak{color:var(--warn-ink,#8a4b14);font-weight:700;white-space:nowrap}[data-theme=dark] .pd-ql-k small.pd-ql-streak{color:var(--warn-ink,#f0c48a)}'+':root:root .pd-ql-k .pd-ql-undo-past{align-self:flex-start;min-height:44px;margin:8px 0 0!important;padding:0 14px}'+'.pd-ql-7{display:inline-flex;gap:3px;margin-top:4px}.pd-ql-d{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--muted);box-sizing:border-box}.pd-ql-d.ok{background:var(--success-ink,var(--green));border-color:var(--success-ink,var(--green))}.pd-ql-d.alt{background:#d98b1f;border-color:#d98b1f}'+'.pd-ql-k{display:flex;flex-direction:column;font-weight:700;font-size:14px;line-height:1.3;overflow-wrap:anywhere}.pd-ql-k b{font-weight:700}.pd-ql-k small{font-weight:500;font-size:11px;color:var(--muted)}'+
- '.pd-ql-pets{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:6px;margin:2px 0 6px}.pd-ql-pet{min-height:44px;padding:0 8px;min-width:0;overflow-wrap:anywhere}.pd-ql-pet.on{border-width:2px;border-color:currentColor;font-weight:800}.pd-ql-pet.on::before{content:"✓ "}.pd-ql-pet small.pd-ql-left{display:block;font-size:.78em;font-weight:600;line-height:1.1;opacity:.85}.pd-ql-pet small.pd-ql-left.done{color:var(--success-ink,var(--green));opacity:1}.pd-ql-ch{display:flex;flex-wrap:wrap;gap:6px}.pd-ql-ch .mini-button{min-height:44px;min-width:44px;padding:0 10px;flex:1 1 auto}'+
+ ':root:root .pd-ql-k small.pd-ql-streak{color:var(--warn-ink,#8a4b14);font-weight:700;white-space:nowrap}[data-theme=dark] .pd-ql-k small.pd-ql-streak{color:var(--warn-ink,#f0c48a)}'+':root:root .pd-ql-k .pd-ql-undo-past{align-self:flex-start;min-height:44px;margin:8px 0 0!important;padding:0 14px}'+'.pd-ql-7{display:inline-flex;gap:3px;margin-top:4px}.pd-ql-d{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--muted);box-sizing:border-box}.pd-ql-d.ok{background:var(--pd-done-ink);border-color:var(--pd-done-ink)}.pd-ql-d.alt{background:#d98b1f;border-color:#d98b1f}'+'.pd-ql-k{display:flex;flex-direction:column;font-weight:700;font-size:14px;line-height:1.3;overflow-wrap:anywhere}.pd-ql-k b{font-weight:700}.pd-ql-k small{font-weight:500;font-size:11px;color:var(--muted)}'+
+ '.pd-ql-pets{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:6px;margin:2px 0 6px}.pd-ql-pet{min-height:44px;padding:0 8px;min-width:0;overflow-wrap:anywhere}.pd-ql-pet.on{border-width:2px;border-color:currentColor;font-weight:800}.pd-ql-pet.on::before{content:"✓ "}.pd-ql-pet small.pd-ql-left{display:block;font-size:.78em;font-weight:600;line-height:1.1}.pd-ql-pet small.pd-ql-left.done{color:var(--pd-done-ink)}:root[data-theme=dark] .pd-ql-pet small.pd-ql-left.done{color:var(--ink)}.pd-ql-ch{display:flex;flex-wrap:wrap;gap:6px}.pd-ql-ch .mini-button{min-height:44px;min-width:44px;padding:0 10px;flex:1 1 auto}'+
  /* C200-102: choices sit in equal columns (one row in Chinese); English four-choice rows go 2×2 instead of leaving one long button alone on a second line. */
  '.pd-ql-ch{display:grid;grid-template-columns:repeat(var(--pd-n,3),minmax(0,1fr));align-items:stretch}.pd-ql-ch[data-n="2"]{--pd-n:2}.pd-ql-ch[data-n="4"]{--pd-n:4}html[lang=en] .pd-ql-ch[data-n="4"]{--pd-n:2}.pd-ql-ch .mini-button{padding:0 4px;white-space:normal;line-height:1.15;overflow-wrap:normal}'+
  /* C200-106: observation history rows put three buttons (edit, save as template, log again) beside the text; the text got 87px in
@@ -1686,10 +1687,10 @@ function pdHm12(hm){if(!pdIsEn())return hm;const [H,M]=hm.split(':').map(Number)
 /* C200-142: then 「還沒記：乾糧、尿尿」 — the quick-log items with nothing today, so the carer knows what is still open (a record list, not a judgement). */
 function pdObsOpenLine(pet){let o=[];try{o=pdQlOpen(pet,pdQlRows())}catch{return ''}return o.length?'• '+pdT('還沒記：','Not logged yet: ')+o.map(r=>pdT(r.zh,r.en)).join(pdT('、',', ')):''}
 function pdObsHandoff(){const pet=currentPet();let rows=[];try{rows=observationRows('',pet,localDate()).filter(observationKnown)}catch{return []}
- if(!rows.length){const ol=pdObsOpenLine(pet);return ol?[pdT('今天的觀察：','Observations today:'),ol]:[]}const en=pdIsEn(),tr=x=>en&&typeof dataLabel==='function'?dataLabel(x):x;
+ if(!rows.length){const ol=pdObsOpenLine(pet);return ol?[pdT('今天的觀察：','Observations today:'),ol]:[]}const en=pdIsEn(),tr=x=>en&&typeof dataLabel==='function'?dataLabel(x):x,tl=x=>en&&typeof PawDaysEnglishNative==='object'?PawDaysEnglishNative.translate(x):x;/* tl: the app's own observation names; tr: what the owner typed */
  const line=o=>{const d=new Date(o.occurred_at),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),O=OBSERVATIONS[o.kind]||{};
-  const q=PD_QL.find(r=>r.kind===o.kind&&(o.kind!=='appetite'||r.food===o.food_type)),name=q?pdT(q.zh,q.en):tr(O.label||o.kind)+(o.food_type?pdT('（'+o.food_type+'）',' ('+tr(o.food_type)+')'):'');
-  const st=q?.ch.find(([k])=>k===o.status),stl=st?pdT(st[1],st[2]):tr((O.choices||[]).find(([k])=>k===o.status)?.[1]||o.status);
+  const q=PD_QL.find(r=>r.kind===o.kind&&(o.kind!=='appetite'||r.food===o.food_type)),name=q?pdT(q.zh,q.en):tl(O.label||o.kind)+(o.food_type?pdT('（'+o.food_type+'）',' ('+tr(o.food_type)+')'):'');
+  const st=q?.ch.find(([k])=>k===o.status),stl=st?pdT(st[1],st[2]):tl((O.choices||[]).find(([k])=>k===o.status)?.[1]||o.status);
   return '• '+pdHm12(hm)+' '+name+pdT('：',': ')+stl+(Number(o.event_count)>1?pdT(' '+o.event_count+' 次',' ×'+o.event_count):'')};
  const list=rows.slice().reverse(),more=list.length-8;
  return [pdT('今天的觀察：','Observations today:'),...list.slice(0,8).map(line),...(more>0?[pdT('（還有 '+more+' 筆，見 App）','('+more+' more in the app)')]:[]),pdObsOpenLine(pet)].filter(Boolean)}
@@ -1818,7 +1819,7 @@ function pdAnnivNoDate(){const p=currentPet();if(!p)return;document.querySelecto
 function pdRangeTidy(){if(pdIsEn())return;document.querySelectorAll('.modal :is(p.caption,caption,label)').forEach(el=>{for(const n of el.childNodes){if(n.nodeType!==3||!/\d{4}-\d\d-\d\d/.test(n.nodeValue))continue;
  const v=n.nodeValue.replace(/(\d{4}-\d\d-\d\d) ～ (\d{4}-\d\d-\d\d)/g,(_,a,b)=>b11Md(a)+' ～ '+b11Md(b)).replace(/^最近一次就醫：(\d{4}-\d\d-\d\d)$/,(_,d)=>'最近一次就醫：'+pdDay(d));if(v!==n.nodeValue)n.nodeValue=v}})}
 /* C200-096: the English pet list said 「🌈 紀念模式 · Together (4292 days)」 for a pet in memory. */
-function pdPetsEn(){if(!pdIsEn())return;document.querySelectorAll('.modal .pet-meta small').forEach(n=>{const m=n.textContent.match(/^🌈 紀念模式 · (?:Together \((\d[\d,]*) days?\)|相伴 (\d+) 天)$/);if(m){const d=Number((m[1]||m[2]).replace(/,/g,''));n.textContent='🌈 In memory · '+d.toLocaleString('en-US')+(d===1?' day':' days')+' together'}})}
+function pdPetsEn(){if(!pdIsEn())return;document.querySelectorAll('.modal .pet-meta small').forEach(n=>{const m=n.textContent.match(/^🌈 (?:紀念模式|Memorial mode) · (?:Together \((\d[\d,]*) days?\)|相伴 (\d+) 天)$/);if(m){const d=Number((m[1]||m[2]).replace(/,/g,''));n.textContent='🌈 In memory · '+d.toLocaleString('en-US')+(d===1?' day':' days')+' together'}})}
 {let q=false;const run=()=>{q=false;try{pdMemHealth()}catch{}try{pdPetsEn()}catch{}try{pdRangeTidy()}catch{}try{pdAnnivNoDate()}catch{}try{pdGridTidy()}catch{}try{pdProgLine()}catch{}try{pdTasksCap()}catch{}try{pdDateTidy()}catch{}};new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 /* C200-047..050: right after 「待吃藥」 is tapped, the item folds into 「查看已完成」. A line 「剛記：假藥一號 08:00 已吃藥 · 復原」
    stays where you tapped (home and the 今日待辦 sheet) for 10 minutes, so a wrong tap is one tap to fix. 復原 uses the same
@@ -1897,7 +1898,7 @@ function pdHomeQl(){const card=document.querySelector('#screen>.pd-today-card,#s
  new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 (()=>{const s=document.createElement('style');s.dataset.pdHomeQlCss='';s.textContent=
  ':root:root .pd-home-ql{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}'+
- '.pd-home-ql-t{flex:1;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}.pd-home-ql.done .pd-home-ql-t{color:var(--success-ink,var(--green))}'+
+ '.pd-home-ql-t{flex:1;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}.pd-home-ql.done .pd-home-ql-t{color:var(--pd-done-ink)}'+
  ':root:root .pd-home-ql-b{flex:none;min-height:44px;min-width:64px;margin:0!important}'+/* the line sits at the card's bottom right, where the floating 「＋記一筆」 rests: keep its button clear of it */'html[data-pd-fab] #screen .pd-home-ql{width:calc(100% - 68px)}';document.head.append(s)})();
 /* ===== UX consolidation (Boss 12/01: 以使用者角度合併重複、冗長的區塊；按鈕不刪，只換位置) =====
    U1 （不做）健康頁「照護跟進」維持獨立一張：三個入口是 GPT 功能的固定入口，收進摺疊會讓它們找不到，改提給 GPT 討論
@@ -1920,4 +1921,23 @@ function pdUxMerge(s){
  new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 (()=>{const s=document.createElement('style');s.dataset.pdUxMerge='';s.textContent=
  ':root:root .pd-stats>.insight-panel{padding-top:4px}:root:root .pd-ux-card{margin:0 0 var(--pd-gap,12px);padding:0;border:1px solid var(--line);border-radius:20px;background:var(--paper,#fff);overflow:hidden}:root:root .pd-ux-card>.insight-panel{margin:0;border:0;border-radius:0;box-shadow:none;background:none}:root:root .pd-ux-card>.pd-ux-sub{border-top:1px solid var(--line)}:root:root .pd-ux-cap{margin:-4px 4px var(--pd-gap,12px)}:root:root [data-pd-group=fund-tools] [data-action=fcOpen]{flex-direction:column}';
+ document.head.append(s)})();
+/* ===== 同一頁重畫時不跳位置；健康頁紀錄列的按鈕避開「＋記一筆」 (2026-12-23) =====
+   render() empties the page and small add-ons put the rest back right after it. In between the page is shorter, so the browser
+   pulled anyone near the end back up (about 130–260px), e.g. at the once-a-minute reminder refresh. An invisible spacer after the
+   content keeps the old position reachable until the page is whole again, then goes away; nothing sets the scroll position. */
+let pdKeepT=0,pdKeepLast='';
+function pdKeepKey(){return JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id||null,meta.tab])}
+function pdKeepEnd(s){clearTimeout(pdKeepT);pdKeepT=0;delete s.dataset.pdKeep;s.style.removeProperty('--pd-keep')}
+{const base=render;render=function(...a){let s=null;
+ try{s=document.getElementById('screen');if(s){pdKeepEnd(s);
+  if(s.scrollTop>0&&pdKeepLast===pdKeepKey()){s.style.setProperty('--pd-keep',(s.scrollTop+s.clientHeight)+'px');s.dataset.pdKeep='';pdKeepT=setTimeout(pdKeepEnd,60,s)}}}catch(e){/* position only */}
+ try{return base.apply(this,a)}finally{try{pdKeepLast=pdKeepKey()}catch(e){/* position only */}}}}
+(()=>{const s=document.createElement('style');s.dataset.pdRowClear='';s.textContent=
+ '#screen[data-pd-keep]{overflow-anchor:none}#screen[data-pd-keep]::after{content:"";display:block;height:var(--pd-keep,0px)}'+
+ /* 「＋記一筆」 covers the last 56px + 16px of the screen; a row's inner edge is 33px in, so 44px more clears it. The pencil moves under the text when the text would get too narrow. */
+ 'html[data-pd-fab] #screen .entry:has(>.entry-end>[data-action=editHealth]){flex-wrap:wrap;row-gap:6px}'+
+ 'html[data-pd-fab] #screen .entry:has(>.entry-end>[data-action=editHealth])>.entry-text{flex:1 1 0;min-width:min(60%,9em)}'+
+ 'html[data-pd-fab] #screen .entry>.entry-end:has(>[data-action=editHealth]){margin-left:auto;margin-right:44px}'+
+ 'html[data-pd-fab] #screen .observation-history .entry>.entry-end:has(>button){padding-right:44px}';
  document.head.append(s)})();
