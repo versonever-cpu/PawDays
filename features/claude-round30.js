@@ -1525,7 +1525,7 @@ function pdOthers(s){const old=s.querySelector('[data-pd-others]');let html='';
    path as the full form (guest and cloud). Each row shows the same pet's last known entry. Nothing is saved for rows not tapped,
    so 未觀察 never turns into 0. A saved row offers 復原 in place. If the pet or account changed since the sheet opened, nothing is saved. */
 /* C200-132: English says Drinking here too (Health, the vet pack and observation history already do). */
-const PD_QL=[{key:'water',kind:'water',ic:'💧',zh:'喝水',en:'Drinking',ch:[['usual','正常','Usual'],['less','少','Less'],['more','多','More'],['none','沒喝','None']]},
+const PD_QL=[{key:'water',kind:'water',ic:'💧',zh:'喝水',en:'Drinking',ch:[['usual','正常','Usual'],['drank','有喝水','Drank'],['less','少','Less'],['more','多','More'],['none','沒喝','None']]},
  {key:'dry',kind:'appetite',food:'乾糧',ic:'🥣',zh:'乾糧',en:'Dry food',ch:[['finished','吃完','Finished'],['left','剩一些','Some left'],['refused','沒吃','Didn’t eat']]},
  {key:'stool',kind:'stool',ic:'💩',zh:'便便',en:'Poop',ch:[['formed','成形','Formed'],['soft','偏軟','Soft'],['liquid','水狀','Watery'],['hard','偏硬','Hard']]},
  {key:'urine',kind:'urine',ic:'🐾',zh:'尿尿',en:'Pee',ch:[['usual','正常','Usual'],['less','少','Less'],['more','多','More']]}];
@@ -1535,7 +1535,7 @@ function pdQlLabel(r,st){return r.ch.find(([k])=>k===st)?.[pdIsEn()?2:1]||st}
 function pdQlMark(pk,c,row,day){const x={mode:c.mode,owner:c.owner,petId:c.petId,id:c.id,kind:c.kind,original:{...row},status:c.status,day:day||row?.occurred_on||localDate()};pdQlDone[pk]=x;meta.observationUndo={...x,batch:[x]}}
 function pdQlRows(){let hidden=[];try{hidden=trackerPrefs().hidden||[]}catch{}return PD_QL.filter(r=>!hidden.includes(r.kind))}
 function pdQlLast(r,pet){const x=observationRows(r.kind,pet).find(o=>observationKnown(o)&&(r.kind!=='appetite'||o.food_type===r.food));if(!x)return pdT('還沒有紀錄','No entry yet');
- const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status),st=r.ch.find(([k])=>k===x.status)?.[pdIsEn()?2:1]||c?.[1]||x.status;
+ const c=OBSERVATIONS[r.kind].choices.find(([k])=>k===x.status),st=r.ch.find(([k])=>k===observationChoice(x))?.[pdIsEn()?2:1]||c?.[1]||x.status;
  /* C200-084..085: logged today → say the time (「今天 10:00 已記：少」) so a second person doesn't log it again; in a shared cloud pet, also who logged it. */
  let who='';try{who=recorderSuffix(x)}catch{}
  if(x.occurred_on===localDate()){const d=new Date(x.occurred_at),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return pdT('今天 '+hm+'：','Today '+(typeof pdHm12==='function'?pdHm12(hm):hm)+': ')+st+who}
@@ -1550,7 +1550,7 @@ function pdQl7(r,pet){let rows=[];try{rows=observationRows(r.kind,pet).filter(o=
  /* C200-138: two or more days in a row (ending today or yesterday) that were not the first choice → 「連 N 天和平常不同」. It only counts records. */
  const cs=dots.map(d=>d.includes(' alt')?'a':d.includes(' ok')?'g':'-');let k=cs.length-1;if(cs[k]==='-')k--;let st=0;while(k>=0&&cs[k]==='a'){st++;k--}
  const full=st>=2?pdT('連 '+st+' 天和平常不同',st+' days in a row not '+r.ch[0][2].toLowerCase()):'',streak=st>=2?'<small class="pd-ql-streak" aria-hidden="true" data-full="'+esc(full)+'">'+esc(pdT('連 '+st+' 天不同',st+' days not '+r.ch[0][2].toLowerCase()))+'</small>':'';
- return '<span class="pd-ql-7" role="img" aria-label="'+esc(pdT('近 7 天：'+r.ch[0][1]+' '+g+' 天、其他 '+a+' 天、沒記 '+n+' 天','Last 7 days: '+r.ch[0][2].toLowerCase()+' '+g+', other '+a+', not logged '+n)+(full?pdT('；',' — ')+full:''))+'">'+dots.join('')+'</span>'+streak}
+ return '<span class="pd-ql-7" role="img" aria-label="'+esc(pdT('近 7 天：'+(r.kind==='water'?'正常或有喝水':r.ch[0][1])+' '+g+' 天、其他 '+a+' 天、沒記 '+n+' 天','Last 7 days: '+(r.kind==='water'?'usual or drank':r.ch[0][2].toLowerCase())+' '+g+', other '+a+', not logged '+n)+(full?pdT('；',' — ')+full:''))+'">'+dots.join('')+'</span>'+streak}
 function pdIsEn(){try{return currentLocale()==='en'}catch{return false}}
 function pdQlHtml(){const pet=currentPet();if(!pet||isMemorialPet(pet))return '';let ready=true;try{ready=observationsReady()}catch{}if(!ready)return '';
  const rows=pdQlRows();if(!rows.length)return '';
@@ -1620,7 +1620,7 @@ async function pdQlSave(id,quiet){const [key,status]=String(id).split(':'),r=pdQ
   const row=landed(pend.id);if(row){pdQlMark(pk,pend,row);pdQlRefresh();throw Error(pdT('剛才那筆「'+pdQlLabel(r,pend.status)+'」已經存好了；要改請先按復原','Your earlier “'+pdQlLabel(r,pend.status)+'” was saved. Undo it first to change it'))}
   delete pdQlPend[pk];pend=null}
  const d=pend?new Date(pend.v.occurred_at):(pdQlAtDate()||new Date(Date.now()-pdQlAgo*60000)),ago=pend?Math.round((Date.now()-d.getTime())/60000):pdQlAgoNow(),c={mode:meta.mode,owner:meta.user?.id||null,petId:pet.id,id:pend?pend.id:uuid(),original:null,kind:r.kind};
- const v=pend?pend.v:validateObservation({kind:r.kind,status,occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:null,unit:null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',note:'',revision:1});
+ const v=pend?pend.v:validateObservation({kind:r.kind,...observationFromChoice(r.kind,status),occurred_at:d.toISOString(),occurred_on:localDate(d),utc_offset_minutes:-d.getTimezoneOffset(),amount:null,unit:null,event_count:OBSERVATIONS[r.kind].count&&status==='none'?0:null,food_type:r.kind==='appetite'?r.food:'',revision:1});
  box.querySelectorAll('[data-pd-act=ql]').forEach(b=>b.disabled=true);
  try{const row=await writeObservation(c,v,'insert');c.original={...row};delete pdQlPend[pk]}
  catch(e){pdQlPend[pk]={id:c.id,v,status,mode:c.mode,owner:c.owner};
@@ -1921,4 +1921,23 @@ function pdUxMerge(s){
  new MutationObserver(()=>{if(!q){q=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});run()}
 (()=>{const s=document.createElement('style');s.dataset.pdUxMerge='';s.textContent=
  ':root:root .pd-stats>.insight-panel{padding-top:4px}:root:root .pd-ux-card{margin:0 0 var(--pd-gap,12px);padding:0;border:1px solid var(--line);border-radius:20px;background:var(--paper,#fff);overflow:hidden}:root:root .pd-ux-card>.insight-panel{margin:0;border:0;border-radius:0;box-shadow:none;background:none}:root:root .pd-ux-card>.pd-ux-sub{border-top:1px solid var(--line)}:root:root .pd-ux-cap{margin:-4px 4px var(--pd-gap,12px)}:root:root [data-pd-group=fund-tools] [data-action=fcOpen]{flex-direction:column}';
+ document.head.append(s)})();
+/* ===== 同一頁重畫時不跳位置；健康頁紀錄列的按鈕避開「＋記一筆」 (2026-12-23) =====
+   render() empties the page and small add-ons put the rest back right after it. In between the page is shorter, so the browser
+   pulled anyone near the end back up (about 130–260px), e.g. at the once-a-minute reminder refresh. An invisible spacer after the
+   content keeps the old position reachable until the page is whole again, then goes away; nothing sets the scroll position. */
+let pdKeepT=0,pdKeepLast='';
+function pdKeepKey(){return JSON.stringify([meta.mode,meta.user?.id||null,currentPet()?.id||null,meta.tab])}
+function pdKeepEnd(s){clearTimeout(pdKeepT);pdKeepT=0;delete s.dataset.pdKeep;s.style.removeProperty('--pd-keep')}
+{const base=render;render=function(...a){let s=null;
+ try{s=document.getElementById('screen');if(s){pdKeepEnd(s);
+  if(s.scrollTop>0&&pdKeepLast===pdKeepKey()){s.style.setProperty('--pd-keep',(s.scrollTop+s.clientHeight)+'px');s.dataset.pdKeep='';pdKeepT=setTimeout(pdKeepEnd,60,s)}}}catch(e){/* position only */}
+ try{return base.apply(this,a)}finally{try{pdKeepLast=pdKeepKey()}catch(e){/* position only */}}}}
+(()=>{const s=document.createElement('style');s.dataset.pdRowClear='';s.textContent=
+ '#screen[data-pd-keep]{overflow-anchor:none}#screen[data-pd-keep]::after{content:"";display:block;height:var(--pd-keep,0px)}'+
+ /* 「＋記一筆」 covers the last 56px + 16px of the screen; a row's inner edge is 33px in, so 44px more clears it. The pencil moves under the text when the text would get too narrow. */
+ 'html[data-pd-fab] #screen .entry:has(>.entry-end>[data-action=editHealth]){flex-wrap:wrap;row-gap:6px}'+
+ 'html[data-pd-fab] #screen .entry:has(>.entry-end>[data-action=editHealth])>.entry-text{flex:1 1 0;min-width:min(60%,9em)}'+
+ 'html[data-pd-fab] #screen .entry>.entry-end:has(>[data-action=editHealth]){margin-left:auto;margin-right:44px}'+
+ 'html[data-pd-fab] #screen .observation-history .entry>.entry-end:has(>button){padding-right:44px}';
  document.head.append(s)})();
