@@ -146,6 +146,10 @@ jobs:
       - name: Claude ten-item batch (dose detail, diary photos, first run, empty states, a11y, boundaries, guards, backup drill, settings)
         run: |
           for t in test_dose_actual_status test_diary_photo_management test_cloud_photo_delete test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode test_observation_photos_cloud test_memorial_words sweep_all_buttons test_delete_account_ui test_web_push_ui test_retention_cloud test_batch8_features test_record_delete test_r45_memorial_records test_r45b_rainbow_confirm; do python tests/$t.py; done
+      - name: Delete undo copy says 5 seconds (id139)
+        run: python tests/test_undo_copy_5s.py
+      - name: Observation withdraw instant undo (id140)
+        run: python tests/test_observation_withdraw_undo.py
       - name: Claude batch 2 (five tabs, album paging, storage check, dates, routine order, performance budget, legacy data)
         run: |
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do python tests/$t.py; done
@@ -198,6 +202,8 @@ jobs:
         run: python tests/test_care_routines.py
       - name: Medication actions when not due today
         run: python tests/test_med_not_today.py
+      - name: Medication amount legacy values and line breaks
+        run: python tests/test_med_amount_legacy.py
       - name: Fund expense categories
         run: python tests/test_fund_categories.py
       - name: Direct iPhone numeric fund entry (synthetic guest)
@@ -299,16 +305,22 @@ jobs:
         run: python tests/test_email_cooldown.py
       - name: Verify in-app Magic Link without cross-browser redirects or token leakage
         run: python tests/test_magic_link_in_app.py
+      - name: Verify dark done-text contrast, account wording, English copy and the text-size entry
+        run: python tests/test_e3_ui_copy_contrast.py
       - name: Verify 6-digit email OTP iPhone flow and invalid code safety
         run: python tests/test_email_otp_flow.py
       - name: Google ID-token sign-in, explicit identity linking and private guest persistence
         run: python tests/test_google_social_auth.py
       - name: Verify ZIP backup against real IndexedDB across reload
         run: python tests/test_real_indexeddb_restore.py
+      - name: E1 savings goals in ZIP restore and real amounts in fund CSV
+        run: python tests/test_e1_data.py
       - name: Verify older iPhone photo storage remains accessible
         run: python tests/test_legacy_blob_photos.py
       - name: Reject mixed-pet ZIP data and stale gallery/backup races
         run: python tests/test_integrity_races.py
+      - name: E2 care item choice, one microchip rule and last chosen pet after reload
+        run: python tests/test_e2_care_correctness.py
       - name: V2.5 avatar, medication schedule, on-device calendar, vet visit, activities, prep pack, backup
         run: python tests/test_v25_features.py
       - name: V2.5 cloud writes stay compatible before and after the database patch
@@ -317,6 +329,8 @@ jobs:
         run: python tests/test_v252_mobile_flows.py
       - name: Cloud save intent, duplicate submission and reminder isolation
         run: python tests/test_v252_cloud_flows.py
+      - name: Immersive test regressions and quick-entry links
+        run: python tests/test_immersive_qa_20261223.py
 
   webkit-mobile:
     name: Safari-engine mobile testing
@@ -337,12 +351,18 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_settings_sync_note.py
       - name: Validate Files-picker restore and real IndexedDB persistence in WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_real_indexeddb_restore.py
+      - name: E1 savings goals in ZIP restore and real amounts in fund CSV (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_e1_data.py
       - name: Reopen parameterized PWA offline without caching Auth tokens (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_offline_pwa_shell.py
       - name: Isolate cross-account viewers and verify ZIP associations (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_integrity_races.py
+      - name: E2 care item choice, one microchip rule and last chosen pet after reload (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_e2_care_correctness.py
       - name: Verify local Magic Link handoff on iPhone WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_magic_link_in_app.py
+      - name: Verify dark done-text contrast, account wording, English copy and the text-size entry (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_e3_ui_copy_contrast.py
       - name: Verify 6-digit email OTP form with Safari WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_email_otp_flow.py
       - name: WebKit Google popup sign-in without redirect and linked-account guard
@@ -398,6 +418,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_care_routines.py
       - name: Medication actions when not due today on Safari engine
         run: PAWDAYS_BROWSER=webkit python tests/test_med_not_today.py
+      - name: Medication amount legacy values on Safari engine
+        run: PAWDAYS_BROWSER=webkit python tests/test_med_amount_legacy.py
       - name: Fund expense categories on Safari engine
         run: PAWDAYS_BROWSER=webkit python tests/test_fund_categories.py
       - name: Direct numeric fund input on Safari engine
@@ -476,6 +498,10 @@ jobs:
       - name: Claude ten-item batch (WebKit)
         run: |
           for t in test_dose_actual_status test_diary_photo_management test_cloud_photo_delete test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_observation_photos test_fund_pie_chart test_memorial_mode test_memorial_words test_web_push_ui test_retention_cloud test_batch8_features test_record_delete; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
+      - name: Delete undo copy says 5 seconds (id139, WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_undo_copy_5s.py
+      - name: Observation withdraw instant undo (id140, WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_observation_withdraw_undo.py
       - name: Claude batch 2 (WebKit)
         run: |
           for t in test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless; do PAWDAYS_BROWSER=webkit python tests/$t.py; done

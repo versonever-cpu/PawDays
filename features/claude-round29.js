@@ -1,5 +1,5 @@
-/* Claude round 29 (2026-11-18): PD30 R29 — personal reading and input aids (♿ 閱讀與輸入輔助).
-   Settings → 顯示與偏好 → 「♿ 閱讀與輸入輔助」. Every aid is OFF by default; nothing changes a record, nothing is sent to
+/* Claude round 29 (2026-11-18): PD30 R29 — personal reading and input aids (♿ 文字大小與閱讀輔助).
+   Settings → 顯示與偏好 → 「♿ 文字大小與閱讀輔助」. Every aid is OFF by default; nothing changes a record, nothing is sent to
    the cloud or written into a backup. Saved per device and per account scope (same scope as 外觀). Duplicate check:
    high contrast (batch 20), unsaved-change warning, display preferences (batch 23) already exist and are not redone.
    Appended after CLAUDE ROUND 28 (node scripts/sync_claude_round29.cjs); no existing app.js line changes.
@@ -48,7 +48,7 @@ function r29Apply(v=r29Now()){const de=document.documentElement;
 function r29Sheet(){const v=r29Now(),esc2=s=>esc(s);
  const radio=(n,val,l,on)=>'<label><input type="radio" name="'+n+'" value="'+val+'"'+(on?' checked':'')+'>'+esc2(l)+'</label>';
  const tog=([k,z,e,hz,he])=>'<label class="r29-tog"><input type="checkbox" name="'+k+'" data-r29-tog="'+k+'"'+(v[k]?' checked':'')+'><span><b>'+esc2(r29T(z,e))+'</b><small>'+esc2(r29T(hz,he))+'</small></span></label>';
- return modal(r29T('閱讀與輸入輔助','Reading & input aids'),'<form data-form="r29Prefs" data-scope="'+esc(appearanceScope())+'" novalidate>'+
+ return modal(r29T('文字大小與閱讀輔助','Text size & reading aids'),'<form data-form="r29Prefs" data-scope="'+esc(appearanceScope())+'" novalidate>'+
   '<p class="caption">'+esc2(r29T('閱讀輔助預設關閉，輸入輔助已自動開啟。只存在這台裝置、這個帳號；不會改到任何紀錄，也不會上傳或放進備份。勾選後下面的範例會立刻變，按「儲存」才保留。','Reading aids start off; input aids are always on. Saved on this device for this account only; no record changes, nothing is uploaded or put into backups. The sample below changes as you tick; tap Save to keep it.'))+'</p>'+
   '<h4 class="r29-h">'+esc2(r29T('閱讀','Reading'))+'</h4>'+
   '<fieldset class="appearance-accents"><legend>'+esc2(r29T('文字大小','Text size'))+'</legend>'+R29_SIZES.map(([k,z,e,p])=>radio('size',k,r29T(z,e)+' '+p+'%',v.size===k)).join('')+radio('size','custom','✏️ '+r29T('自填','Custom'),v.size==='custom')+
@@ -71,7 +71,7 @@ function r29FormValue(form){const f=new FormData(form),o={size:String(f.get('siz
 function r29Preview(form){let v;try{v=r29FormValue(form)}catch(e){return}r29Live.draft=v;r29Apply(v);const s=form.querySelector('[data-r29-state]');if(s)s.textContent=r29StateText(v)}
 function r29Save(form){if(form.dataset.scope!==appearanceScope())throw Error(r29T('帳號已切換，請重新打開設定','The account changed; open the settings again'));
  const v=r29FormValue(form);r29Write(v);r29Live.draft=null;r29Apply(v);r29PaintAll();form.closest('.modal')&&(form.closest('.modal')._initial=modalDraftSnapshot(form.closest('.modal')));close();
- toast(r29T('已儲存閱讀與輸入輔助','Reading & input aids saved'),'success')}
+ toast(r29T('已儲存文字大小與閱讀輔助','Text size & reading aids saved'),'success')}
 function r29Back(){r29Live.draft=null;r29Apply();close()}
 function r29Reset(){const form=document.querySelector('.modal form[data-form=r29Prefs]');if(!form)return;
  form.querySelectorAll('[data-r29-tog]').forEach(i=>{i.checked=false});form.querySelector('[name=size][value=std]').checked=true;form.querySelector('[name=toast][value=std]').checked=true;
@@ -135,7 +135,7 @@ document.addEventListener('focusin',e=>{const f=e.target?.closest?.('.modal form
 function r29PaintAll(){const s=document.querySelector('#overlay .modal');if(s)r29Enhance(s);r29SettingsLink()}
 function r29SettingsLink(){const anchor=document.querySelector('.modal [data-settings-group] ~ [data-action=appearance]');if(!anchor)return;
  if(anchor.parentElement.querySelector(':scope > [data-action=r29Sheet]'))return;const b=document.createElement('button');b.type='button';b.className='button outline wide';b.dataset.action='r29Sheet';
- const n=r29Count(r29Read());b.textContent='♿ '+r29T('閱讀與輸入輔助','Reading & input aids')+(n?r29T('（已開啟 '+n+' 項）',' (on: '+n+')'):r29T('（目前關閉）',' (off)'));anchor.after(b)}
+ const n=r29Count(r29Read());b.textContent='♿ '+r29T('文字大小與閱讀輔助','Text size & reading aids')+(n?r29T('（已開啟 '+n+' 項）',' (on: '+n+')'):r29T('（目前關閉）',' (off)'));anchor.after(b)}
 new MutationObserver(()=>{try{r29PaintAll()}catch(e){r17Report(e)}}).observe(document.getElementById('overlay')||document.body,{childList:true,subtree:true});
 document.addEventListener('click',e=>{const b=e.target.closest?.('.modal [data-r29-day],.modal [data-r29-ago]');if(!b||b.disabled)return;e.preventDefault();
  const inp=b.closest('[data-r29-quick]')?._r29For;if(!inp?.isConnected)return;
