@@ -100,6 +100,8 @@ jobs:
         run: node scripts/sync_vet_full_report.cjs --check
       - name: Generated block names - begin and end must match
         run: python3 tests/test_generated_block_contract.py
+      - name: PD-103 temporary sitter - generated browser copy
+        run: node scripts/sync_temporary_sitter.cjs --check
       - name: Verify Netlify releases contain public assets only
         run: |
           python3 - <<'PY'
@@ -135,6 +137,10 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run test:database
+      - name: PD-103 temporary sitter - broken SQL is caught, and real PostgreSQL concurrency
+        run: |
+          node tests/test_pd103_mutations.mjs
+          python tests/test_pd103_concurrency.py
       - name: Set up browser smoke test
         run: |
           python -m pip install --disable-pip-version-check playwright pillow==13.0.0
@@ -303,6 +309,10 @@ jobs:
         run: |
           command -v pdftotext || { sudo apt-get update && sudo apt-get install -y poppler-utils; }
           python tests/test_vet_full_report.py
+      - name: PD-103 temporary sitter - owner and sitter screens
+        run: |
+          python tests/test_pd103_sitter_ui.py
+          node tests/test_pd103_mutations.mjs --ui
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -365,6 +375,12 @@ jobs:
       options: --user 1001
     steps:
       - uses: actions/checkout@v4
+      # The sitter screens talk to a fake cloud that runs the real SQL in Node; this image has none.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the fake cloud's packages
+        run: npm ci --ignore-scripts
       - name: Use Playwright matching preinstalled WebKit
         run: python -m pip install --user playwright==1.64.1 pillow==13.0.0
       - name: Check iPhone-width WebKit navigation, edits, and file download
@@ -546,5 +562,7 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_english_weight_reminders.py
       - name: Full vet report - preview and A4 layout (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_vet_full_report.py
+      - name: PD-103 temporary sitter - owner and sitter screens (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_pd103_sitter_ui.py
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py
