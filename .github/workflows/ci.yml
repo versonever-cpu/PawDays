@@ -200,6 +200,8 @@ jobs:
         run: python tests/test_pet_detail.py
       - name: Search, calendar filters and anniversary dates
         run: python tests/test_record_search.py
+      - name: Stored timestamps show the owner's own day
+        run: python tests/test_timestamp_dates.py
       - name: An activity logged afterwards does not end in the future
         run: python tests/test_activity_finished_time.py
       - name: English screens have no Chinese sentences left
@@ -434,6 +436,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_pet_detail.py
       - name: Search and calendar filters on WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_record_search.py
+      - name: Stored timestamps show the owner's own day (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_timestamp_dates.py
       - name: An activity logged afterwards does not end in the future (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_activity_finished_time.py
       - name: English screens have no Chinese sentences left (WebKit)

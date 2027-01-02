@@ -1034,7 +1034,7 @@ let b18Seq=0;
 function b18Days(iso){return Math.max(1,Math.ceil((Date.parse(iso)-Date.now())/864e5))}
 function b18InviteList(petId,rows){
  if(!rows.length)return '<p class="smallprint" data-invite-none>'+esc(uiCopy('沒有尚未使用的邀請。','No open invites.'))+'</p>';
- return '<ul class="invite-list" data-invite-list>'+rows.map(r=>'<li data-invite-row="'+esc(r.id)+'"><span>'+esc(uiCopy('建立於 '+String(r.created_at).slice(0,10)+'・還有 '+b18Days(r.expires_at)+' 天有效','Created '+String(r.created_at).slice(0,10)+' · '+b18Days(r.expires_at)+' days left'))+'</span><button type="button" class="mini-button" data-action="familyInviteCancel" data-id="'+esc(r.id)+'" data-slot="'+esc(petId)+'">'+esc(uiCopy('取消邀請','Cancel invite'))+'</button></li>').join('')+'</ul>';
+ return '<ul class="invite-list" data-invite-list>'+rows.map(r=>'<li data-invite-row="'+esc(r.id)+'"><span>'+esc(uiCopy('建立於 '+stampDate(r.created_at)+'・還有 '+b18Days(r.expires_at)+' 天有效','Created '+stampDate(r.created_at)+' · '+b18Days(r.expires_at)+' days left'))+'</span><button type="button" class="mini-button" data-action="familyInviteCancel" data-id="'+esc(r.id)+'" data-slot="'+esc(petId)+'">'+esc(uiCopy('取消邀請','Cancel invite'))+'</button></li>').join('')+'</ul>';
 }
 async function b18LoadInvites(petId){
  const sheet=document.querySelector('.modal'),p=meta.state.pets.find(x=>x.id===petId);
@@ -1292,7 +1292,7 @@ function b20PosterPaint(form){
  const album=box.querySelector('[data-b20-album]'),mode=box.dataset.albumFor||'';
  album.hidden=!mode;album.innerHTML='';
  if(mode){const list=b20AlbumPhotos();if(!list.length)album.innerHTML='<p class="caption">'+esc(uiCopy('相簿裡還沒有已載入的照片，可改用「從手機選」。','No album photos loaded yet — use "From phone".'))+'</p>';
-  for(const m of list){const on=mode==='main'?b20Poster.mainMedia===m.id:b20Poster.feats.some(f=>f.media===m.id);const b=b20Span('',{b20Album:m.id},'b20-thumb');b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',uiCopy('照片 '+(m.taken_on||String(m.created_at||'').slice(0,10)),'Photo'));const img=document.createElement('img');img.src=meta.photoUrls[m.id];img.alt='';b.append(img);album.append(b)}
+  for(const m of list){const on=mode==='main'?b20Poster.mainMedia===m.id:b20Poster.feats.some(f=>f.media===m.id);const b=b20Span('',{b20Album:m.id},'b20-thumb');b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',uiCopy('照片 '+(m.taken_on||stampDate(m.created_at)),'Photo'));const img=document.createElement('img');img.src=meta.photoUrls[m.id];img.alt='';b.append(img);album.append(b)}
   const done=b20Span(uiCopy('完成','Done'),{b20AlbumDone:'1'});album.append(done)}
  const feats=box.querySelector('[data-b20-feats]');feats.innerHTML='';
  b20Poster.feats.forEach((f,i)=>{const row=document.createElement('div');row.className='b20-feat';row.innerHTML='<img alt="" src="'+esc(f.url)+'"><input class="input" maxlength="12" data-b20-caption="'+i+'" placeholder="'+esc(uiCopy('說明，例如：右耳缺口','Caption, e.g. notch in right ear'))+'" value="'+esc(f.caption||'')+'" aria-label="'+esc(uiCopy('特徵照片 '+(i+1)+' 說明','Feature photo '+(i+1)+' caption'))+'">';row.append(b20Span(uiCopy('移除','Remove'),{b20Remove:String(i)},'mini-button b20-remove'));feats.append(row)});
