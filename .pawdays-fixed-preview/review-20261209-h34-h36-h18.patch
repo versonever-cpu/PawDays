@@ -1,0 +1,108 @@
+--- a/app.js
++++ b/app.js
+@@ -438,11 +438,13 @@
+  }
+ }
+ function saveGuest(){if(meta.mode!=='guest')return;if(meta.guestError)throw Error(meta.guestError);try{localStorage.setItem(STORE_KEY,JSON.stringify({state:meta.state,currentPet:meta.currentPet}))}catch(e){throw Error('本機儲存空間不足，這次修改未成功保存；請先備份後清出空間')}}
++function dismissToast(){clearTimeout(dismissToast.timer);dismissToast.token=null;const n=$('toast');if(n){n.classList.remove('show');n.textContent='';delete n.dataset.fresh}}
++function scheduleToastDismiss(ms){clearTimeout(dismissToast.timer);const token={};dismissToast.token=token;dismissToast.timer=setTimeout(()=>{if(dismissToast.token===token)dismissToast()},ms)}
+ function toast(message,tone='info'){const n=$('toast'),bar=document.querySelector('.phone>.tabbar');
+  // In-app confirmations stay inside the phone in normal flow; modal feedback keeps its original external live region.
+  if(bar&&!document.querySelector('#overlay .modal-backdrop')){if(n.parentElement!==bar.parentElement)bar.before(n)}
+  else if(n.parentElement!==document.body){$('overlay').after(n)}
+- n.dataset.tone=['info','success','warning','error'].includes(tone)?tone:'info';n.textContent=message;n.classList.add('show');n.dataset.fresh='1';queueMicrotask(()=>{delete n.dataset.fresh});clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('show'),Math.min(3300,1800+String(message).length*40))}
++ n.dataset.tone=['info','success','warning','error'].includes(tone)?tone:'info';n.textContent=message;n.classList.add('show');n.dataset.fresh='1';queueMicrotask(()=>{delete n.dataset.fresh});scheduleToastDismiss(Math.min(3300,1800+String(message).length*40))}
+ function owned(table){const p=currentPet();return p?meta.state[table].filter(row=>row.pet_id===p.id):[]}
+ function currentPet(){return meta.state.pets.find(p=>p.id===meta.currentPet)||meta.state.pets[0]||null}
+ function changePet(id){if(id!==meta.currentPet&&walkSessionOpen()){toast('請先完成或取消目前的活動計時，再切換毛孩');return}meta.currentPet=id;meta.activityType=null;if(meta.mode==='guest')saveGuest();if(meta.tab!=='fund')meta.tab='home';meta.photoReadSeq++;render()}
+@@ -2795,14 +2797,17 @@
+ function memorialShare(form){
+  const p=currentPet();if(!p||!isMemorialPet(p))throw Error('只有紀念模式的毛孩可以產生紀念卡');
+  const d=p.profile_details||{},withWords=new FormData(form).get('with_words')==='on',latest=withWords?memorialWords(p).slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))[0]:null;
+- const days=Math.max(1,dayNumber(d.stopped_on)-dayNumber(p.joined_on)+1);
++ const end=validDate(d.stopped_on)?d.stopped_on:'';
++ const joined=validDate(p.joined_on)&&end&&p.joined_on<=end?p.joined_on:'';
++ const birth=validDate(p.birthday)&&end&&p.birthday<=end&&(!joined||p.birthday<=joined)?p.birthday:'';
++ const days=joined?dayNumber(end)-dayNumber(joined)+1:null;
+  return cardShow('紀念卡',async withPhoto=>{
+   const img=withPhoto?await cardPhoto(p):null,c=document.createElement('canvas');c.width=1080;c.height=1350;const ctx=c.getContext('2d');
+   const g=ctx.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#eef3ec');g.addColorStop(1,'#f7ebdb');ctx.fillStyle=g;ctx.fillRect(0,0,1080,1350);
+   cardDrawPhoto(ctx,img,p,340,150,400,true);
+   let y=cardText(ctx,p.name,540,600,{size:88,weight:800,align:'center',max:980});
+-  y=cardText(ctx,(p.birthday||'?')+'  —  '+d.stopped_on,540,y+10,{size:38,weight:500,color:'#5d6f63',align:'center'});
+-  y=cardText(ctx,'我們相伴 '+days.toLocaleString('zh-TW')+' 天',540,y+30,{size:52,weight:700,color:'#416b54',align:'center'});
++  if(end)y=cardText(ctx,birth?birth+'  —  '+end:'🌈 '+end,540,y+10,{size:38,weight:500,color:'#5d6f63',align:'center'});
++  if(days!==null)y=cardText(ctx,'我們相伴 '+days.toLocaleString('zh-TW')+' 天',540,y+30,{size:52,weight:700,color:'#416b54',align:'center'});
+   if(latest)y=cardText(ctx,'「'+latest.text+'」',540,y+50,{size:40,weight:500,align:'center',max:900,lines:5,lineHeight:1.5});
+   cardText(ctx,'🌈 永遠在心裡',540,1240,{size:36,weight:600,color:'#738076',align:'center'});
+   return c;
+@@ -4609,7 +4614,7 @@
+  clearCareDocument();
+  if(title==='帳號與資料安全')content='<h3 class="settings-group" data-settings-group>顯示與偏好</h3><button type="button" class="button outline wide" data-action="language">'+esc(t('nav.language'))+'</button><button type="button" class="button outline wide" data-action="appearance">'+esc(t('nav.appearance'))+'</button><button type="button" class="button outline wide" data-action="retentionSettings">完成紀錄保留設定（目前關閉）</button>'+content;
+  /* A sheet reopened in the same step that raised a message (save, then show the updated sheet) keeps that message visible. */
+- if(!$('toast')?.dataset.fresh){clearTimeout(toast.t);$('toast')?.classList.remove('show')}
++ if(!$('toast')?.dataset.fresh)dismissToast()
+  if(!meta.modal)modalReturnFocus=document.activeElement;
+  if(title!=='調整大頭照')discardAvatarCrop();
+  if(title!=='加入 iPhone 行事曆')discardCalendarDraft();
+@@ -8463,7 +8468,7 @@
+  const after=moneyBalance();if(!(before>=0&&after<0))return;
+  const nb=v=>formatMoney(v).replace('-','-⁠'),n=$('toast'),prev=n?.classList.contains('show')?String(n.textContent||'').trim():'';
+  toast((prev?prev+' ':'')+uiCopy('⚠️ 支出已超過基金餘額，餘額變成 '+nb(after)+'。需要的話記得補存入。','⚠️ Spending is now more than the fund balance: '+nb(after)+'. Add a deposit if needed.'),'warning');
+- clearTimeout(toast.t);toast.t=setTimeout(()=>n?.classList.remove('show'),7000);
++ scheduleToastDismiss(7000);
+ }
+ function quickAmountsSheet(){
+  return modal(uiCopy('自訂快捷金額','Custom quick amounts'),'<form data-form="quickAmounts" data-scope="'+esc(b15QuickKey())+'"><p id="quick-amounts-help" class="caption">'+esc(b15QuickHelp())+'</p>'+
+@@ -18104,9 +18109,8 @@
+ /* ---------- F11 messages stay longer; tap to close ---------- */
+ const r29BaseToast=toast;
+ toast=function(message,tone){const r=r29BaseToast.apply(this,arguments);const sec=r29Read().toastSec;
+- /* the original reads its timer from the current `toast` binding (this wrapper), so clear that one */
+- if(sec>0){clearTimeout(toast.t);clearTimeout(r29BaseToast.t);toast.t=r29BaseToast.t=setTimeout(()=>$('toast')?.classList.remove('show'),sec*1000)}return r};
+-document.addEventListener('click',e=>{const n=e.target.closest?.('#toast.show');if(n&&r29Read().toastSec>0){clearTimeout(toast.t);n.classList.remove('show')}});
++ if(sec>0)scheduleToastDismiss(sec*1000);return r};
++document.addEventListener('click',e=>{const n=e.target.closest?.('#toast.show');if(n&&r29Read().toastSec>0)dismissToast()});
+ 
+ /* ---------- F07–F13 input aids inside open sheets ---------- */
+ function r29Fire(el){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
+@@ -19555,17 +19559,13 @@
+   const mt=Math.round(-(h.offsetHeight+gap)+(h.offsetHeight-row.offsetHeight)/2)+'px';if(row.style.marginTop!==mt)row.style.marginTop=mt;row.classList.add('pd-lift');
+   const pr=(link.offsetWidth+8)+'px';if(h.style.paddingRight!==pr)h.style.paddingRight=pr}}
+ /* A5 */
+-function pdNotesSolo(s){if(meta.tab!=='home')return;const row=s.querySelector(':scope>[data-pd-notes]'),head=s.querySelector(':scope>.heading'),sw=head?.querySelector(':scope>.pet-switch'),btn=row?.querySelector('[data-action=r18Notes]');if(!row||!btn)return;
++function pdNotesSolo(s){if(meta.tab!=='home')return;
++ const row=s.querySelector(':scope>[data-pd-notes]'),head=s.querySelector(':scope>.heading'),sw=head?.querySelector(':scope>.pet-switch'),btn=row?.querySelector('[data-action=r18Notes]')||head?.querySelector(':scope>.pd-notes-inline');if(!row||!btn)return;
+  const vis=e=>!!e&&e.getClientRects().length>0,others=[...s.children].filter(c=>c!==row&&c.dataset.pdBlk==='pins'&&vis(c));
+  const solo=!!head&&!!sw&&!others.length&&row.nextElementSibling===head;
+- row.classList.toggle('pd-notes-solo',solo);head?.classList.toggle('pd-notes-room',solo);
+- /* solo = round icon button, not a text link: drop .mini-link so the link-underline rule does not apply */
+- if(solo&&btn.classList.contains('mini-link')){btn.classList.remove('mini-link');btn.dataset.pdWasLink='1'}else if(!solo&&btn.dataset.pdWasLink){btn.classList.add('mini-link');delete btn.dataset.pdWasLink}
+- if(!solo){if(btn.style.cssText)btn.style.cssText='';return}
+- if(!btn.getAttribute('aria-label'))btn.setAttribute('aria-label',pdT('記事本與備忘','Notes & memos'));
+- const hr=head.getBoundingClientRect(),swr=sw.getBoundingClientRect(),rr=row.getBoundingClientRect();
+- const right=Math.round(hr.right-swr.left+8),top=Math.round(swr.top-rr.top+(swr.height-44)/2);
+- const css='right:'+right+'px;top:'+top+'px';if(btn.style.cssText.replace(/\s/g,'')!==css.replace(/\s/g,'')+';')btn.style.cssText=css}
++ row.classList.toggle('pd-notes-solo',solo);head?.classList.toggle('pd-notes-room',solo);btn.classList.toggle('pd-notes-inline',solo);
++ if(solo){btn.classList.remove('mini-link');if(!btn.getAttribute('aria-label'))btn.setAttribute('aria-label',pdT('記事本與備忘','Notes & memos'));if(btn.parentElement!==head)sw.before(btn)}
++ else{btn.classList.add('mini-link');if(btn.parentElement!==row)row.append(btn)}}
+ /* #12 */
+ let PD_SYNC={uid:'',at:0,err:''};
+ {const base=loadCloud;loadCloud=async function(...a){const uid=meta.user?.id||'';try{const r=await base.apply(this,a);PD_SYNC={uid:meta.user?.id||uid,at:Date.now(),err:''};return r}catch(e){PD_SYNC={uid,at:PD_SYNC.uid===uid?PD_SYNC.at:0,err:String(e?.message||e||'')};throw e}}}
+@@ -19589,10 +19589,12 @@
+  '.pd-hk-chip{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}'+
+  '.pd-hk-chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--paper)}.pd-hk-n{font-size:12px;font-weight:600;opacity:.85}'+
+  '.modal .section-row.pd-lift{position:relative;z-index:1;min-height:0}'+
+- '.pd-notes-row.pd-notes-solo{position:relative;height:0;margin:0;z-index:2}'+
+- '.pd-notes-solo>[data-action=r18Notes]{position:absolute;width:44px;height:44px;min-height:44px;padding:0;border:1.5px solid var(--green);border-radius:50%;background:var(--paper);font-size:0;display:grid;place-items:center;text-decoration:none}'+
+- '.pd-notes-solo>[data-action=r18Notes]>.pd-ic{width:20px;height:20px;margin:0;font-size:16px;color:var(--green)}'+
+- '.heading.pd-notes-room>.pet-switch{margin-inline-start:52px}'+
++ '.pd-notes-row.pd-notes-solo{display:none}'+
++ '#screen .heading.pd-notes-room{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:start}'+
++ '#screen .heading.pd-notes-room>:first-child{min-inline-size:0;overflow-wrap:anywhere}'+
++ '.pd-notes-inline{inline-size:44px;block-size:44px;min-block-size:44px;padding:0;border:1.5px solid var(--green);border-radius:50%;background:var(--paper);font-size:0;display:grid;place-items:center;text-decoration:none}'+
++ '.pd-notes-inline>.pd-ic{width:20px;height:20px;margin:0;font-size:16px;color:var(--green)}'+
++ '.pd-notes-inline:focus-visible{outline:3px solid var(--green);outline-offset:3px}'+
+  '.pd-sync{margin:6px 0 0;text-align:center}.pd-sync.pd-sync-err{color:var(--red,#b3261e)}.pd-login-why{margin:0 0 8px}';
+  document.head.append(s)})();
+ /* ======================= 連線恢復重新確認＋雲端沒收下的內容留草稿（2026-11-28，GPT 審查意見；不改產品規則） =======================

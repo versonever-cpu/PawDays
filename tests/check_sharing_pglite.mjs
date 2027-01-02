@@ -1,0 +1,137 @@
+// PD-13 family sharing v2: the owner (主照顧者) invites family, switches each write area on per member, removes
+// members, and can hand the pet over. Isolated Postgres/WASM only; same base as production (through v29).
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+const root=new URL('..',import.meta.url),db=new PGlite();
+const read=f=>readFileSync(new URL(f,root),'utf8');
+await db.exec(`create role anon nologin;create role authenticated nologin;
+create schema auth;create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;
+create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner uuid);
+alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;
+create function storage.foldername(name text) returns text[] language sql immutable as $$select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1]$$;`);
+await db.exec(read('supabase/001_init.sql').replace(/create extension if not exists pgcrypto;/i,''));
+for(const p of ['v25-features-approval-required','v261-observations-approval-required','pet-profile-details','v27-care-routines-approval-required','routine-atomic-transactions','care-brushing-fixed-anchor','frequency-and-care-reversal','v29-record-archive-approval-required'])await db.exec(read(`supabase/patches/${p}.sql`));
+const A='00000000-0000-0000-0000-00000000000a',B='00000000-0000-0000-0000-00000000000b',C='00000000-0000-0000-0000-00000000000c',P='10000000-0000-0000-0000-000000000001',M='30000000-0000-0000-0000-000000000001',D='40000000-0000-0000-0000-000000000001',PH='50000000-0000-0000-0000-000000000001';
+await db.exec(`insert into auth.users values('${A}'),('${B}'),('${C}');
+insert into public.pets(id,owner_id,name,species,joined_on) values('${P}','${A}','共享狗','dog','2025-01-01');
+insert into public.medications(id,pet_id,owner_id,name) values('${M}','${P}','${A}','假保健品');
+insert into public.diary_entries(id,pet_id,owner_id,occurred_on,mood,note) values('${D}','${P}','${A}','2026-10-01','happy','主人的日記');
+insert into public.media_assets(id,pet_id,owner_id,diary_id,object_path,mime_type,size_bytes) values('${PH}','${P}','${A}','${D}','${A}/${P}/a.jpg','image/jpeg',10);
+update public.pets set avatar_media_id='${PH}' where id='${P}';
+insert into public.health_observations(pet_id,owner_id,recorded_by,kind,status,occurred_at,occurred_on,utc_offset_minutes) values('${P}','${A}','${A}','appetite','finished','2026-10-04 08:00+08','2026-10-04',480);
+insert into public.care_routines(pet_id,owner_id,kind,title,repeat_unit,next_due_on) values('${P}','${A}','bath','假洗澡','month','2026-12-01');
+insert into public.fund_transactions(pet_id,owner_id,kind,amount_minor,note,occurred_on) values('${P}','${A}','expense',500,'假支出','2026-10-02');
+insert into public.medication_logs(pet_id,owner_id,medication_id,dose_on,status) values('${P}','${A}','${M}','2026-09-01','taken');
+insert into public.record_archive(source_table,id,pet_id,owner_id,record_on,row_data,run_id) values('health_records',gen_random_uuid(),'${P}','${A}','2025-01-01','{}'::jsonb,gen_random_uuid());
+insert into storage.objects(bucket_id,name,owner) values('pawdays-private','${A}/${P}/a.jpg','${A}');`).catch(async e=>{throw e});
+await db.exec(`update public.record_archive set row_data=jsonb_build_object('id',id,'owner_id',owner_id,'pet_id',pet_id)`);
+const beforePolicies=(await db.query("select count(*)::int n from pg_policies where policyname like '%_own'")).rows[0].n;
+const patch=read('supabase/patches/v28-family-sharing-approval-required.sql');
+await db.exec(patch);await db.exec(patch);
+const check=(name,ok)=>{assert.ok(ok,name);console.log('ok   '+name)};
+const rejects=async sql=>{try{await db.exec(sql);return false}catch{return true}};
+const as=async u=>db.exec(`reset role;set role authenticated;select set_config('request.jwt.claim.sub','${u}',false);`);
+const n=async sql=>(await db.query(sql)).rows[0].n;
+const rows=async sql=>(await db.query(sql)).rows;
+const hash=c=>createHash('sha256').update(c,'utf8').digest('hex');
+const diary=(u,owner=A,note='x')=>`insert into public.diary_entries(pet_id,owner_id,occurred_on,mood,note${u?',recorded_by':''}) values('${P}','${owner}','2026-10-02','happy','${note}'${u?`,'${u}'`:''})`;
+check('re-running the patch changes nothing and keeps owner policies',(await n("select count(*)::int n from pg_policies where policyname like '%_own'"))===beforePolicies);
+await as(B);
+check('stranger sees nothing before an invite',(await n('select count(*)::int n from public.pets'))===0&&(await n('select count(*)::int n from public.diary_entries'))===0&&(await n('select count(*)::int n from storage.objects'))===0);
+check('nobody can insert a membership directly',await rejects(`insert into public.pet_members(pet_id,owner_id,member_id) values('${P}','${A}','${B}')`));
+await as(A);
+const code='Zk3v9QpL2mX8rT6yW1nB4cD7';
+await db.exec(`insert into public.pet_invites(pet_id,code_hash,expires_at) values('${P}','${hash(code)}',now()+interval '2 days')`);
+check('invite lasts at most 7 days',await rejects(`insert into public.pet_invites(pet_id,code_hash,expires_at) values('${P}','${hash('x'.repeat(30))}',now()+interval '30 days')`));
+await as(C);
+check('a non-owner cannot create an invite',await rejects(`insert into public.pet_invites(pet_id,owner_id,code_hash,expires_at) values('${P}','${A}','${hash('y'.repeat(30))}',now()+interval '1 day')`));
+check('a wrong code is rejected',await rejects(`select public.pawdays_accept_invite('${'w'.repeat(24)}')`));
+check('a non-owner cannot list invites',(await n('select count(*)::int n from public.pet_invites'))===0);
+await as(B);
+check('accepting returns the pet',(await rows(`select public.pawdays_accept_invite('${code}','媽媽') p`))[0].p===P);
+const flags=(await rows(`select can_diary,can_observe,can_dose,can_health,can_activity from public.pet_members where member_id='${B}'`))[0];
+check('a new member starts read-only (every write area off)',Object.values(flags).every(v=>v===false));
+check('member reads the pet, diary, medicines, observations, fund and photo file',(await n('select count(*)::int n from public.pets'))===1&&(await n('select count(*)::int n from public.diary_entries'))===1&&(await n('select count(*)::int n from public.medications'))===1&&(await n('select count(*)::int n from public.health_observations'))===1&&(await n('select count(*)::int n from public.fund_transactions'))===1&&(await n('select count(*)::int n from storage.objects'))===1);
+check('read-only member cannot edit the pet',(await rows(`update public.pets set name='x' returning id`)).length===0);
+for(const [label,sql] of [['diary',diary(B)],['dose',`insert into public.medication_logs(pet_id,owner_id,medication_id,dose_on,status) values('${P}','${A}','${M}','2026-10-28','taken')`],
+  ['observation',`insert into public.health_observations(pet_id,owner_id,recorded_by,kind,status,occurred_at,occurred_on,utc_offset_minutes) values('${P}','${A}','${B}','water','usual',now(),current_date,480)`],
+  ['health record',`insert into public.health_records(pet_id,owner_id,kind,occurred_on,note) values('${P}','${A}','weight','2026-10-02','4 kg')`],
+  ['activity',`insert into public.walk_sessions(pet_id,owner_id,started_at,ended_at,duration_seconds) values('${P}','${A}',now()-interval '10 min',now(),600)`],
+  ['photo file',`insert into storage.objects(bucket_id,name,owner) values('pawdays-private','${B}/${P}/b.jpg','${B}')`]])
+  check(`read-only member cannot add a ${label}`,await rejects(sql));
+check('member cannot switch on their own permissions',(await rows(`update public.pet_members set can_diary=true returning pet_id`)).length===0);
+await as(C);check('a used code cannot be reused',await rejects(`select public.pawdays_accept_invite('${code}')`));
+check('a third user still sees nothing',(await n('select count(*)::int n from public.pets'))===0&&(await n('select count(*)::int n from storage.objects'))===0&&(await n('select count(*)::int n from public.pet_members'))===0);
+// owner switches on diary + dose only
+await as(A);await db.exec(`update public.pet_members set can_diary=true,can_dose=true where member_id='${B}'`);
+await as(B);
+await db.exec(diary(null,A,'媽媽寫的'));
+check('member with diary on writes a diary entry recorded as themselves, owned by the pet owner',(await rows(`select owner_id,recorded_by from public.diary_entries where note='媽媽寫的'`))[0].recorded_by===B);
+check('member cannot write a diary entry under the owner\'s name',await rejects(diary(A)));
+check('member cannot write a diary entry owned by themselves',await rejects(diary(null,B)));
+check('member edits their own entry',(await rows(`update public.diary_entries set note='改過' where note='媽媽寫的' returning id`)).length===1);
+check('member cannot edit the owner\'s entry',(await rows(`update public.diary_entries set note='x' where id='${D}' returning id`)).length===0);
+check('member cannot delete the owner\'s entry',(await rows(`delete from public.diary_entries where id='${D}' returning id`)).length===0);
+await db.exec(`insert into storage.objects(bucket_id,name,owner) values('pawdays-private','${B}/${P}/b.jpg','${B}')`);
+const myDiary=(await rows(`select id from public.diary_entries where recorded_by='${B}'`))[0].id;
+await db.exec(`insert into public.media_assets(pet_id,owner_id,diary_id,object_path,mime_type,size_bytes) values('${P}','${A}','${myDiary}','${B}/${P}/b.jpg','image/jpeg',10)`);
+check('member uploads a diary photo into their own folder and links it',(await n(`select count(*)::int n from public.media_assets where recorded_by='${B}'`))===1);
+check('member cannot upload into the owner\'s folder',await rejects(`insert into storage.objects(bucket_id,name,owner) values('pawdays-private','${A}/${P}/c.jpg','${B}')`));
+await db.exec(`insert into public.medication_logs(pet_id,owner_id,medication_id,dose_on,status) values('${P}','${A}','${M}','2026-10-28','taken')`);
+check('member with dose on ticks a dose',(await n(`select count(*)::int n from public.medication_logs where recorded_by='${B}'`))===1);
+check('member with observations off still cannot add one',await rejects(`insert into public.health_observations(pet_id,owner_id,recorded_by,kind,status,occurred_at,occurred_on,utc_offset_minutes) values('${P}','${A}','${B}','water','usual',now(),current_date,480)`));
+check('member cannot touch the fund, medicines or routines',(await rows(`update public.fund_transactions set note='x' returning id`)).length===0&&(await rows(`update public.medications set name='x' returning id`)).length===0&&await rejects(`insert into public.fund_transactions(pet_id,owner_id,kind,amount_minor,note,occurred_on) values('${P}','${A}','expense',1,'x','2026-10-03')`));
+await as(A);
+check('owner sees the member\'s diary, dose and photo file',(await n(`select count(*)::int n from public.diary_entries where recorded_by='${B}'`))===1&&(await n(`select count(*)::int n from public.medication_logs where recorded_by='${B}'`))===1&&(await n(`select count(*)::int n from storage.objects where name like '${B}/%'`))===1);
+await db.exec(`update public.pet_members set can_diary=false where member_id='${B}'`);
+await as(B);
+check('after the owner switches diary off the member can no longer add or edit',await rejects(diary(null,A,'再寫'))&&(await rows(`update public.diary_entries set note='y' where recorded_by='${B}' returning id`)).length===0);
+check('…but still reads everything',(await n('select count(*)::int n from public.diary_entries'))===2);
+// member limit
+await as(A);
+for(let i=0;i<14;i++){const u=`00000000-0000-0000-0001-${String(i).padStart(12,'0')}`,c=`Limit${i}`.padEnd(24,'q');await db.exec(`reset role;insert into auth.users values('${u}')`);await as(A);await db.exec(`insert into public.pet_invites(pet_id,code_hash,expires_at) values('${P}','${hash(c)}',now()+interval '1 day')`);await as(u);await db.exec(`select public.pawdays_accept_invite('${c}')`)}
+await as(A);await db.exec(`insert into public.pet_invites(pet_id,code_hash,expires_at) values('${P}','${hash('Over'.padEnd(24,'z'))}',now()+interval '1 day')`);
+await as(C);check('a pet has at most 15 family members',await rejects(`select public.pawdays_accept_invite('${'Over'.padEnd(24,'z')}')`));
+await as(A);await db.exec(`delete from public.pet_members where member_id::text like '00000000-0000-0000-0001-%'`);
+check('the owner removes family accounts',(await n('select count(*)::int n from public.pet_members'))===1);
+// hand-over
+await as(C);check('a stranger cannot take the pet',await rejects(`select public.pawdays_transfer_pet('${P}','${C}')`));
+await as(B);check('a member cannot hand the pet to themselves',await rejects(`select public.pawdays_transfer_pet('${P}','${B}')`));
+await as(A);check('the owner cannot hand over to someone who is not a member',await rejects(`select public.pawdays_transfer_pet('${P}','${C}')`));
+const counts=async()=>JSON.stringify(await rows(`select (select count(*) from public.diary_entries)::int d,(select count(*) from public.media_assets)::int m,(select count(*) from public.medication_logs)::int l,(select count(*) from public.health_observations)::int o,(select count(*) from public.care_routines)::int r,(select count(*) from public.fund_transactions)::int f,(select count(*) from public.record_archive)::int a`));
+await db.exec('reset role');const before=await counts();
+await as(A);await db.exec(`select public.pawdays_transfer_pet('${P}','${B}')`);
+await db.exec('reset role');
+check('hand-over keeps every record',await counts()===before);
+const owners=await rows(`select distinct owner_id from (select owner_id from public.pets union all select owner_id from public.diary_entries union all select owner_id from public.media_assets union all select owner_id from public.medication_logs union all select owner_id from public.health_observations union all select owner_id from public.care_routines union all select owner_id from public.fund_transactions union all select owner_id from public.medications union all select owner_id from public.record_archive) x`);
+check('every record now belongs to the new primary caregiver',owners.length===1&&owners[0].owner_id===B);
+check('archived snapshots name the new owner',(await rows(`select row_data->>'owner_id' o from public.record_archive`))[0].o===B);
+check('the avatar photo is kept',(await rows(`select avatar_media_id a from public.pets`))[0].a===PH);
+check('who recorded each entry is unchanged',(await n(`select count(*)::int n from public.diary_entries where recorded_by='${B}'`))===1);
+check('pending invites are cancelled',(await n(`select count(*)::int n from public.pet_invites where used_at is null`))===0);
+const prev=(await rows(`select member_id,can_diary,can_observe,can_dose,can_health,can_activity from public.pet_members`));
+check('the previous owner stays on as a member with every area on',prev.length===1&&prev[0].member_id===A&&prev[0].can_diary&&prev[0].can_activity);
+await as(B);
+check('the new owner edits the pet, fund and medicines',(await rows(`update public.pets set name='新主人的狗' returning id`)).length===1&&(await rows(`update public.fund_transactions set note='改' returning id`)).length===1&&(await rows(`update public.medications set name='改' returning id`)).length===1);
+check('the new owner opens photos uploaded by the previous owner',(await n(`select count(*)::int n from storage.objects where name like '${A}/%'`))===1);
+check('the new owner can archive and change routines',(await rows(`update public.care_routines set title='改' returning id`)).length===1);
+await as(A);
+check('the previous owner can no longer edit the pet or fund',(await rows(`update public.pets set name='x' returning id`)).length===0&&(await rows(`update public.fund_transactions set note='x' returning id`)).length===0);
+check('the previous owner still reads and writes diary as a member',(await n('select count(*)::int n from public.diary_entries'))===2&&!(await rejects(diary(null,B,'前主人寫的'))));
+check('the previous owner cannot hand the pet back',await rejects(`select public.pawdays_transfer_pet('${P}','${A}')`));
+await as(B);await db.exec(`delete from public.pet_members where member_id='${A}'`);
+await as(A);check('removed: the previous owner loses all access',(await n('select count(*)::int n from public.pets'))===0&&(await n('select count(*)::int n from storage.objects'))===0);
+// a member can leave
+await as(B);const code2='Qq1Ww2Ee3Rr4Tt5Yy6Uu7Ii8';
+await db.exec(`insert into public.pet_invites(pet_id,code_hash,expires_at,created_at) values('${P}','${hash(code2)}',now()-interval '1 hour',now()-interval '2 hours')`);
+await as(C);check('an expired code is rejected',await rejects(`select public.pawdays_accept_invite('${code2}')`));
+await as(B);const code3='Pp9Oo8Ii7Uu6Yy5Tt4Rr3Ee2';await db.exec(`insert into public.pet_invites(pet_id,code_hash,expires_at) values('${P}','${hash(code3)}',now()+interval '1 day')`);
+await as(C);await db.exec(`select public.pawdays_accept_invite('${code3}')`);await db.exec('delete from public.pet_members');
+check('a member can leave and loses access',(await n('select count(*)::int n from public.pets'))===0);
+await db.exec('reset role');
+console.log('PASS: family sharing v2 (permissions, removal, hand-over) isolated checks');await db.close();

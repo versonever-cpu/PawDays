@@ -1,0 +1,3144 @@
+{
+  "document_title": "PawDays 完整推出執行清單",
+  "version": "1.7",
+  "date": "2026-10-31",
+  "language": "zh-TW",
+  "release_policy": "所有納入規格在首次公開推出前完成；階段只代表開發依賴順序，不代表上架後補功能。",
+  "scope_change": "原後續及暫緩功能改為推出前範圍；原明確不做／禁止項保留排除或需明確決策。",
+  "baseline": "V2.6.2 develop；Codex 接手自訂追蹤 PD-12-03/04、本機 UI、IndexedDB 交易與 ZIP v9。完整雲端、iPhone 與發行驗收仍未完成。",
+  "task_count": 177,
+  "status_values": [
+    "待規格定案",
+    "待開發／待驗收",
+    "開發中",
+    "待測試",
+    "已有部分實作／待完整驗收",
+    "驗收失敗",
+    "阻擋中",
+    "已驗收完成"
+  ],
+  "completion_rule": "只有實作、必要資料遷移、正常與失敗流程、適用資安與實機驗收完成，附證據後才改成已驗收完成。",
+  "authorization": "本文件僅確認產品目標與執行規劃，不代表本輪已修改正式環境、開通付費、合併 main 或公開發布。",
+  "sections": [
+    {
+      "code": "01",
+      "title": "產品範圍與完成定義",
+      "sequence": 1,
+      "tasks": [
+        {
+          "id": "PD-01-01",
+          "module": "產品範圍與完成定義",
+          "title": "完整功能推出原則",
+          "acceptance_criteria": "本文件所有 release_required=true 項目均完成及驗收後才可推出；分批開發不代表分批公開上架。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-01-02",
+          "module": "產品範圍與完成定義",
+          "title": "規格版本與需求追蹤",
+          "acceptance_criteria": "需求、程式、資料庫、測試與實機證據能以任務 ID 互相對應；修改範圍需留下日期與持有人決定。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：需求追蹤腳本：ID 對應程式／測試／SQL／文件，錯誤 ID 與無測試的已完成項目會失敗；scripts/trace_requirements.py、docs/REQUIREMENT_TRACE.md。修改範圍的持有人決定紀錄流程仍待補。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-01-03",
+          "module": "產品範圍與完成定義",
+          "title": "繁中台灣優先",
+          "acceptance_criteria": "首次開啟預設繁體中文台灣用語及新台幣；內建欄位、錯誤、通知與匯出皆一致。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "現有預設繁中／TWD；完整新模組及多語仍待驗收。"
+        },
+        {
+          "id": "PD-01-04",
+          "module": "產品範圍與完成定義",
+          "title": "醫療資訊界線",
+          "acceptance_criteria": "只記錄使用者或獸醫設定；不診斷、不自動開立劑量、不以品種或年齡推算個別醫療處置。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：自動守門：程式內無劑量／診斷／治療建議字樣，且保留不提供劑量建議提示。",
+            "tests/test_content_guards.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-01-05",
+          "module": "產品範圍與完成定義",
+          "title": "零廣告與隱私預設",
+          "acceptance_criteria": "無橫幅、插頁及廣告追蹤 SDK；隱私宣告須與實際網路傳輸、第三方服務一致。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：自動守門：無廣告／分析 SDK、無 beacon／cookie，外部主機只限固定版 Supabase 與登入。",
+            "tests/test_content_guards.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-01-06",
+          "module": "產品範圍與完成定義",
+          "title": "發行範圍鎖定",
+          "acceptance_criteria": "本文件的待定義項須先形成具體規格並驗收；不得以隱藏入口、假資料或即將推出取代完成。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：推出範圍鎖：已發布檔案不得有「即將推出」、TODO、console.log、假資料字樣、沒有處理程式或被隱藏的按鈕；--release 時「尚未開通」也算失敗（目前 36 處）；scripts/check_release_scope.cjs，已加入 CI。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "02",
+      "title": "導覽與首次使用",
+      "sequence": 2,
+      "tasks": [
+        {
+          "id": "PD-02-01",
+          "module": "導覽與首次使用",
+          "title": "五個底部分頁",
+          "acceptance_criteria": "首頁、回憶、健康、活動、基金；日記與相簿均可在回憶中找到，月曆不新增第六分頁。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：五個底部分頁與 320 px 寬度驗證；tests/test_tabs_memories.py。iPhone 實機未驗。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-02-02",
+          "module": "導覽與首次使用",
+          "title": "最少首次建立資料",
+          "acceptance_criteria": "名字與貓／狗即可進入主畫面；照片、生日、品種、提醒可略過；實測操作時間並保留結果。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：只填名字＋貓狗即可進主畫面（自動測試 <5 秒）；真機計時未做。",
+            "tests/test_first_run_minimal.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-02-03",
+          "module": "導覽與首次使用",
+          "title": "略過後可補齊",
+          "acceptance_criteria": "略過的基本資料能在毛孩頁補上；不反覆強迫設定。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：略過項目只在毛孩資料頁列出，可之後補齊，不強制提示。",
+            "tests/test_first_run_minimal.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-02-04",
+          "module": "導覽與首次使用",
+          "title": "多毛孩切換",
+          "acceptance_criteria": "所有頁面、表單、計時、匯出都清楚標示目前毛孩；切換不把資料寫到另一隻。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "既有換毛孩與非同步隔離測試；新增共享與模組需延伸。"
+        },
+        {
+          "id": "PD-02-05",
+          "module": "導覽與首次使用",
+          "title": "生日與大約年齡",
+          "acceptance_criteria": "可填日期、約略年齡或未知；未知不轉成虛構精確生日，年齡顯示精度與輸入一致。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 狀態核對：docs/I18N_AND_DISPLAY.md；tests/test_trends_age_axes.py、tests/test_pet_detail.py：生日／估計年齡已有程式及隔離測試，未知不建立假生日；本輪校正落後狀態，仍待真機／正式資料驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-02-06",
+          "module": "導覽與首次使用",
+          "title": "原生日期輸入體驗",
+          "acceptance_criteria": "iPhone 可直接選年、月、日並支援鍵盤與輔助使用；不承諾網頁一定顯示滾輪樣式。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：原生日期欄位加上下限、過去日期不能晚於今天、無效日期就地提示不存檔；修正收編日缺下限；tests/test_date_inputs.py。iPhone 滾輪外觀未驗。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "03",
+      "title": "首頁今日儀表板",
+      "sequence": 3,
+      "tasks": [
+        {
+          "id": "PD-03-01",
+          "module": "首頁今日儀表板",
+          "title": "首頁順序",
+          "acceptance_criteria": "今日摘要在快速記錄上方；快速入口依健康照護、活動記錄、醫療基金、生活日記排序。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "V2.5.2 已實作與自動測試；iPhone 實機待驗收。"
+        },
+        {
+          "id": "PD-03-02",
+          "module": "首頁今日儀表板",
+          "title": "今日待辦彙整",
+          "acceptance_criteria": "同頁顯示用藥各時段、回診、例行照護與使用者選定日常任務。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：今日待辦彙整用藥各時段、照護排程與已啟用提醒的六類觀察；回診仍獨立顯示，未提供完成狀態，因此不混入分母。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：今日觀察待辦依使用者勾選的提醒項目產生，不強迫六類都納入。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：首頁直接預覽前三項名稱／時段，超過三項才顯示完整清單；移除重複用藥／照護卡，保留用藥提醒與舊紀錄核對。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。",
+            "2026-10-29 V2.6.2：首頁前三項只列未完成；已完成收合，未完成超過三項才顯示全清單。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-03-03",
+          "module": "首頁今日儀表板",
+          "title": "完成進度",
+          "acceptance_criteria": "完成分子與應做分母有明確規則；一天三次藥分三項，未記錄不當成正常或完成。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：分母依排程逐時段計算、照護每日最多一項；略過／未知／未觀察不算完成，進度不作健康分數。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：進度分母跟隨選項，未知／未觀察不算完成；原用藥／照護規則保留。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：直接打卡及復原即時更新同一份進度；沿用逐用藥時段與每日照護一項的分母規則。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-03-04",
+          "module": "首頁今日儀表板",
+          "title": "狀態與排序",
+          "acceptance_criteria": "逾期、今日待做、已完成、略過、停用區分；到期時間相同採穩定排序。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：待辦區分已到時間、待做、已略過、已完成；依狀態、時間、固定 ID 穩定排序，停用排程不納入待辦。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29 錄影回饋：預覽與全清單共用狀態／時間排序，待吃藥與淺綠已吃藥一致；完成照護不再重複顯示可按的明日完成。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。",
+            "2026-10-29 V2.6.2：首頁／健康頁待辦優先，已吃藥與完成照護下移收合；更新保留已展開區域。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-03-05",
+          "module": "首頁今日儀表板",
+          "title": "直接完成與撤銷",
+          "acceptance_criteria": "首頁可完成並撤銷對應任務；同步失敗不誤報成功；後端避免重複完成。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：清單前往用藥既有打卡區、照護完成視窗與觀察表單；照護完成／復原新增雲端整筆交易與本機雙表一起保存。用藥前往不直接給藥打卡。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29 錄影回饋：更新原分流操作：首頁及清單直接完成用藥／照護，照護免必經確認表單；復原及固定 ID 重試保留。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。",
+            "2026-10-29 V2.6.2：綠色用藥／照護再次點擊可還原；持久照護憑據可跨重載撤回，舊無憑據狀態保留歷史重新開啟。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-03-06",
+          "module": "首頁今日儀表板",
+          "title": "跨午夜與時區",
+          "acceptance_criteria": "午夜換日、裝置時區改變與旅行不漏列或重複計算；保留事件原始時間語意。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：繼承本地午夜換日；清單按當前裝置日期重新計算。跨時區旅行與完整 DST 仍待驗收。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-03-07",
+          "module": "首頁今日儀表板",
+          "title": "空狀態",
+          "acceptance_criteria": "沒有資料時顯示一個明確下一步，例如建立提醒或記第一筆體重。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：沒有排定待辦時提供一個建立例行照護入口；清單清楚解釋零分母。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-03-08",
+          "module": "首頁今日儀表板",
+          "title": "首頁自訂排序與開啟提示",
+          "acceptance_criteria": "首頁區塊可由使用者排序並保留；可選擇打開 App 時詢問開始散步／玩耍、今日未完成用藥與例行照護；預設關閉，每次開啟只問一次。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "docs/CLAUDE_BATCH11_20261105.md",
+            "tests/fixtures/claude_batch11_cases.py"
+          ],
+          "notes": "本機 Chromium 已驗證排序保留與開啟提示；雲端跨裝置同步、iPhone 實機與 WebKit 待驗收。"
+        }
+      ]
+    },
+    {
+      "code": "04",
+      "title": "極速快速記錄",
+      "sequence": 3,
+      "tasks": [
+        {
+          "id": "PD-04-01",
+          "module": "極速快速記錄",
+          "title": "上次數值與時間",
+          "acceptance_criteria": "卡片顯示同隻毛孩上次內容、單位與日期；沒有紀錄時不顯示假數據。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-04-02",
+          "module": "極速快速記錄",
+          "title": "一鍵同上次",
+          "acceptance_criteria": "只複用適合欄位，時間用本次；不複製舊完成狀態、藥物劑量或過期排程。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-04-03",
+          "module": "極速快速記錄",
+          "title": "體重數字鍵盤",
+          "acceptance_criteria": "輸入框對應數字與小數需求；支援 kg／g 並清楚顯示單位。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：既有快速體重 kg／g、數字鍵盤與精度驗證，tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-04-04",
+          "module": "極速快速記錄",
+          "title": "飲食三選一",
+          "acceptance_criteria": "吃完、剩一些、沒吃可直接點選，份量與食物種類分欄。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-04-05",
+          "module": "極速快速記錄",
+          "title": "原頁保存回饋",
+          "acceptance_criteria": "點選後原頁顯示儲存中、已記錄、錯誤；失敗保留輸入並可重試。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-29：Claude 多項觀察同張表單最後儲存；關閉／轉至單項時保留未存表單，可繼續編輯或明確放棄。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-04-06",
+          "module": "極速快速記錄",
+          "title": "真實復原",
+          "acceptance_criteria": "復原撤回該筆紀錄及相關進度；需同步時等待結果，不能只移除畫面。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-29：照護完成／復原採整筆交易，原始排程與完成紀錄任一被修改即拒絕舊復原；現有體重及批次觀察復原仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-04-07",
+          "module": "極速快速記錄",
+          "title": "防重複與切換保護",
+          "acceptance_criteria": "連點、重試、慢網路、切毛孩及換帳號不重複、不串資料。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-29：照護保存綁定原帳號／毛孩／固定紀錄 ID；網路回覆遺失可原內容重試；資料不同或帳號切換即停止。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        }
+      ]
+    },
+    {
+      "code": "05",
+      "title": "日常健康觀察",
+      "sequence": 3,
+      "tasks": [
+        {
+          "id": "PD-05-01",
+          "module": "日常健康觀察",
+          "title": "食慾觀察",
+          "acceptance_criteria": "可記吃完、剩一些、沒吃及備註；沒有觀察與沒吃分開。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
+        },
+        {
+          "id": "PD-05-02",
+          "module": "日常健康觀察",
+          "title": "喝水觀察",
+          "acceptance_criteria": "可記主觀狀態及選填數量與單位；不把未填當成零。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
+        },
+        {
+          "id": "PD-05-03",
+          "module": "日常健康觀察",
+          "title": "便便觀察",
+          "acceptance_criteria": "可記次數、狀態與備註；一天可記多次，不提供疾病診斷。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
+        },
+        {
+          "id": "PD-05-04",
+          "module": "日常健康觀察",
+          "title": "尿尿觀察",
+          "acceptance_criteria": "可記次數與狀態；未觀察、沒有及未知分開。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
+        },
+        {
+          "id": "PD-05-05",
+          "module": "日常健康觀察",
+          "title": "嘔吐觀察",
+          "acceptance_criteria": "可記事件時間、次數與備註；無嘔吐與沒有填報分開。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
+        },
+        {
+          "id": "PD-05-06",
+          "module": "日常健康觀察",
+          "title": "精神觀察",
+          "acceptance_criteria": "使用清楚可理解的點選選項及備註；不以選項判斷病名。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-05-07",
+          "module": "日常健康觀察",
+          "title": "事件編輯刪除補登",
+          "acceptance_criteria": "可修改、撤回及補登，保留正確發生時間與記錄者。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-05-08",
+          "module": "日常健康觀察",
+          "title": "最近七天彙整",
+          "acceptance_criteria": "看診包自動彙整六類觀察；附日期範圍、記錄覆蓋與缺漏，不把空白補成正常。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py",
+            "2026-10-29 V2.6.2：六類觀察新增近7／30天與自訂趨勢，未知問號、明確零次及部分數量分開，保留明細與文字替代。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
+        }
+      ]
+    },
+    {
+      "code": "06",
+      "title": "體重趨勢與輸入防呆",
+      "sequence": 3,
+      "tasks": [
+        {
+          "id": "PD-06-01",
+          "module": "體重趨勢與輸入防呆",
+          "title": "第二筆自動成圖",
+          "acceptance_criteria": "第一筆顯示數值與點位；第二筆起自動畫趨勢，無須先填標題或上下限。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：既有體重第一筆點位、第二筆連線；tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-06-02",
+          "module": "體重趨勢與輸入防呆",
+          "title": "自動座標與區間",
+          "acceptance_criteria": "處理相同數值、極小範圍、長時間跨度；提供七天、三十天及全部等區間。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：既有 7／30 天與全部區間、自動座標及同值擴張；tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-06-03",
+          "module": "體重趨勢與輸入防呆",
+          "title": "單位換算",
+          "acceptance_criteria": "kg／g 使用一致儲存單位，顯示及匯出往返不失真。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：既有 kg／g 轉換，以 kg 固定 0.01 精度保存，不接受無法往返精度；tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-06-04",
+          "module": "體重趨勢與輸入防呆",
+          "title": "同日多筆規則",
+          "acceptance_criteria": "明確定義圖表呈現全部或彙整方式；原始紀錄可查且不被平均值覆蓋。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：同日多筆全部保留，不平均覆寫；圖表說明與數值列表可查。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-06-05",
+          "module": "體重趨勢與輸入防呆",
+          "title": "數字有效性",
+          "acceptance_criteria": "拒絕無效格式、非有限數值、負值及不適用零值；小數位與上限按欄位規格驗證。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：既有體重拒絕非法、負數、零與超出精度；tests/test_daily_weight.py。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-06-06",
+          "module": "體重趨勢與輸入防呆",
+          "title": "異常差距確認",
+          "acceptance_criteria": "與上次差異明顯時提示確認輸入，可確認保存；提示不作醫療判斷。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：既有體重差距 20% 以上綁定候選值及對照紀錄確認，不作醫療判斷。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-06-07",
+          "module": "體重趨勢與輸入防呆",
+          "title": "自訂圖表界線",
+          "acceptance_criteria": "如提供上下限，必須上限大於下限；未設定仍自動出圖。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29 V2.6.2：新增依毛孩的自訂圖表上下限與自動模式，超界資料擴展顯示並說明，不裁切紀錄。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-06-08",
+          "module": "體重趨勢與輸入防呆",
+          "title": "圖表替代文字",
+          "acceptance_criteria": "螢幕閱讀器及純文字列表可取得日期、數值、單位，不只靠顏色。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex／Claude",
+          "evidence": [
+            "2026-10-29：既有 SVG 說明、日期／數值／單位明細；螢幕閱讀器真機仍待。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29 V2.6.2：自訂界線與觀察趨勢保留可讀文字／每日數據表，未知不補零。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "07",
+      "title": "例行照護與排程",
+      "sequence": 4,
+      "tasks": [
+        {
+          "id": "PD-07-01",
+          "module": "例行照護與排程",
+          "title": "內建照護類型",
+          "acceptance_criteria": "驅蟲、心絲蟲、疫苗、洗澡、剪指甲、健檢及自訂項目可建立。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：Claude 例行照護已實作並開通資料表；可建立、編輯、暫停、計算下次、整合首頁／月曆與匯出提醒。本輪補上完成／復原交易安全。月底／閏日／跨時區完整驗收仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：新增梳毛類型，可保存、重讀、完成、復原與備份。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：照護名稱旁鉛筆可編輯或更換既有項目；更換類型重設該排程上次完成日，不改寫舊歷史。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-07-02",
+          "module": "例行照護與排程",
+          "title": "頻率設定",
+          "acceptance_criteria": "支援一次、每天、每週、每月、每年及每隔 N 天；可設開始、結束、暫停。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：Claude 例行照護已實作並開通資料表；可建立、編輯、暫停、計算下次、整合首頁／月曆與匯出提醒。本輪補上完成／復原交易安全。月底／閏日／跨時區完整驗收仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：一次性照護不顯示多餘間隔；頻率變動同步更新可填上限及預覽。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 V2.6.2：照護每期1–12次，可一天兩次或三天四次；單次項目限一次；逐次保存憑據。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-07-03",
+          "module": "例行照護與排程",
+          "title": "固定日與完成後間隔",
+          "acceptance_criteria": "清楚區分固定週期及完成後算下次；不因晚做一次無意漂移所有排程。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：Claude 例行照護已實作並開通資料表；可建立、編輯、暫停、計算下次、整合首頁／月曆與匯出提醒。本輪補上完成／復原交易安全。月底／閏日／跨時區完整驗收仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：保留固定日期基準，月末夾日後下一期回到原日期；完成後起算維持獨立。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 V2.6.2：多次照護全部完成才按原固定日期／完成後間隔規則排下期；部分完成不跳期。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-07-04",
+          "module": "例行照護與排程",
+          "title": "日期邊界",
+          "acceptance_criteria": "測試月底、二月二十九日、跨年、時區及夏令時間，明定不存在日期的調整方式。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：Claude 例行照護已實作並開通資料表；可建立、編輯、暫停、計算下次、整合首頁／月曆與匯出提醒。本輪補上完成／復原交易安全。月底／閏日／跨時區完整驗收仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：補測 31 日、平／閏年 2/29、隔月、跨年與百年日排程；不猜測舊紀錄遺失的原日期。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-07-05",
+          "module": "例行照護與排程",
+          "title": "完成與下次日期",
+          "acceptance_criteria": "完成後生成下一次正確日期；撤銷完成能還原，略過與停用不誤計完成。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：Claude 例行照護已實作並開通資料表；可建立、編輯、暫停、計算下次、整合首頁／月曆與匯出提醒。本輪補上完成／復原交易安全。月底／閏日／跨時區完整驗收仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：原子完成／復原同時保存固定日期基準，保留既有失敗回復與衝突保護。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：一鍵完成今天照護，同日不重複完成；保存確認先於雲端重讀呈現，原子完成／復原及固定月年日期測試保留。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。",
+            "2026-10-29 V2.6.2：任一次完成可撤回、恢復原週期；修改過的歷史拒絕刪除；保存與復原防連按。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-07-06",
+          "module": "例行照護與排程",
+          "title": "常見頻率範本",
+          "acceptance_criteria": "提供可修改的常見預設，明示請依獸醫建議調整；範本不等同個別醫療建議。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：Claude 例行照護已實作並開通資料表；可建立、編輯、暫停、計算下次、整合首頁／月曆與匯出提醒。本輪補上完成／復原交易安全。月底／閏日／跨時區完整驗收仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：梳毛提供可修改的每日預設，不作個別醫療建議。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-07-07",
+          "module": "例行照護與排程",
+          "title": "物種與年齡輔助",
+          "acceptance_criteria": "僅協助挑選常用範本，需使用者確認；不自動決定疫苗療程或劑量。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：依物種與年齡排序常見照護項目，只帶入表單、提示依獸醫確認、不給疫苗療程或劑量；tests/test_routine_suggestions.py。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-07-08",
+          "module": "例行照護與排程",
+          "title": "首頁與月曆整合",
+          "acceptance_criteria": "今日、逾期及未來照護同源，修改一次所有頁面一致。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：Claude 例行照護已實作並開通資料表；可建立、編輯、暫停、計算下次、整合首頁／月曆與匯出提醒。本輪補上完成／復原交易安全。月底／閏日／跨時區完整驗收仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：表單預覽固定照護後續日期，月曆顯示未來計畫，不當作完成紀錄。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：首頁直接預覽到期照護，未來三天另列名稱與日期；已完成不再以明日卡重複顯示，月曆資料同源。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-07-09",
+          "module": "例行照護與排程",
+          "title": "照護行事曆入口",
+          "acceptance_criteria": "保存時提供儲存並加入行事曆及僅儲存；取消外部匯入不撤回已保存資料。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：Claude 例行照護已實作並開通資料表；可建立、編輯、暫停、計算下次、整合首頁／月曆與匯出提醒。本輪補上完成／復原交易安全。月底／閏日／跨時區完整驗收仍保留。 證據：docs/TODAY_TASKS_AND_MOBILE_AUDIT.md；tests/test_today_tasks_and_forms.py；tests/test_routine_cloud_atomic.py；tests/check_routine_transactions_pglite.mjs。真實 iPhone／正式登入端對端仍待驗收。",
+            "2026-10-29：月底／閏日提醒以最多 12 次、最多 5 年的明確日期準備；預覽告知數量與最後日期。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "08",
+      "title": "用藥與回診",
+      "sequence": 2,
+      "tasks": [
+        {
+          "id": "PD-08-01",
+          "module": "用藥與回診",
+          "title": "每藥每日三時段",
+          "acceptance_criteria": "保留最多三個時段，逐次完成／撤銷與獨立進度；歷史每日記錄不擅自分配到各時段。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29 V2.6.2：既有每日三時段保留；另增每1–30天1–12次的明確跨天模式，逐次完成／撤銷，不擅自分配舊每日紀錄。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": "V2.5.1 逐時段紀錄及唯一索引已實作；完整新版本待驗收。"
+        },
+        {
+          "id": "PD-08-02",
+          "module": "用藥與回診",
+          "title": "排程與份量記錄",
+          "acceptance_criteria": "支援既有每天、每隔 N 天、每週幾、一次及起訖日；份量由使用者輸入。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29 V2.6.2：跨天週期逐次指定日與時間，日曆按相同週期匯出，不自動計算醫療間隔。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": "V2.5 排程與輸入已實作；不代表所有新規格已完成。"
+        },
+        {
+          "id": "PD-08-03",
+          "module": "用藥與回診",
+          "title": "編輯後雙儲存按鈕",
+          "acceptance_criteria": "新增及編輯均提供儲存並加入行事曆、僅儲存；使用最新成功保存的資料。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29 V2.6.2：週期欄位與雙儲存入口整合；長表單底部儲存列、錯誤保留輸入，數量change不重設已填時間。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": "V2.5.2 已實作；iPhone 系統行事曆匯入待驗收。"
+        },
+        {
+          "id": "PD-08-04",
+          "module": "用藥與回診",
+          "title": "停用與結束處理",
+          "acceptance_criteria": "停用不產生新提醒；已匯出系統行程如何修改或取消有清楚操作，不假稱自動同步。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "停用及外部舊行程說明已有；完整提醒修改策略尚待實作／驗收。"
+        },
+        {
+          "id": "PD-08-05",
+          "module": "用藥與回診",
+          "title": "實際服藥時間與狀態",
+          "acceptance_criteria": "區分預定與實際時間、已給、略過及未確認；顯示記錄者。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：本機模式：預定／實際時間、已給／略過／未確認、記錄者、14 天內修改與防過期表單；雲端欄位 v36 草稿未套用。",
+            "tests/test_dose_actual_status.py",
+            "tests/check_dose_actual_time_pglite.mjs",
+            "supabase/patches/v36-dose-actual-time-approval-required.sql",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-08-06",
+          "module": "用藥與回診",
+          "title": "同步失敗與連點",
+          "acceptance_criteria": "重複送出不重複給藥紀錄；已寫入但刷新失敗有準確訊息及重試路徑。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "V2.5.2 模擬雲端連點與刷新失敗測試已通過。"
+        },
+        {
+          "id": "PD-08-07",
+          "module": "用藥與回診",
+          "title": "回診卡",
+          "acceptance_criteria": "下次回診、診所名稱電話、備註可編輯；點電話啟動撥號並可取消。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "V2.5 已實作；本次完整發行須再次驗收。"
+        },
+        {
+          "id": "PD-08-08",
+          "module": "用藥與回診",
+          "title": "行事曆隱私",
+          "acceptance_criteria": "私密藥名與照護內容不出現在公開 URL 或伺服器日誌；短效草稿過期及換帳號撤銷。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "短效 Service Worker 草稿已實作與測試；真機待驗收。"
+        }
+      ]
+    },
+    {
+      "code": "09",
+      "title": "系統提醒與原生能力",
+      "sequence": 4,
+      "tasks": [
+        {
+          "id": "PD-09-01",
+          "module": "系統提醒與原生能力",
+          "title": "iPhone 行事曆實機匯入",
+          "acceptance_criteria": "使用者確認後匯入正確毛孩、事件時間與提醒；以真機證據驗收。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/DAILY_REMINDERS.md",
+            "tests/test_pet_detail.py"
+          ],
+          "notes": "裝置 App 內提醒與行事曆分開；真實 iPhone 與完整通知策略待驗收。"
+        },
+        {
+          "id": "PD-09-02",
+          "module": "系統提醒與原生能力",
+          "title": "提醒狀態如實顯示",
+          "acceptance_criteria": "分開顯示 App 任務、行事曆匯出／匯入結果及實際通知；無法確認的狀態不標已啟用。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/DAILY_REMINDERS.md",
+            "tests/test_pet_detail.py"
+          ],
+          "notes": "裝置 App 內提醒與行事曆分開；真實 iPhone 與完整通知策略待驗收。"
+        },
+        {
+          "id": "PD-09-03",
+          "module": "系統提醒與原生能力",
+          "title": "重複與修改策略",
+          "acceptance_criteria": "為重複匯入及編輯後行程訂定可驗證策略；避免靜默留下舊提醒。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/DAILY_REMINDERS.md",
+            "tests/test_pet_detail.py",
+            "2026-10-29：提醒設定先保存再準備行事曆；失敗不誤報資料保存失敗。變更／重匯仍需自行處理舊行程。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+          ],
+          "notes": "裝置 App 內提醒與行事曆分開；真實 iPhone 與完整通知策略待驗收。"
+        },
+        {
+          "id": "PD-09-04",
+          "module": "系統提醒與原生能力",
+          "title": "拒絕權限與無行事曆",
+          "acceptance_criteria": "拒絕、取消、內建瀏覽器、無可用行事曆時有清楚恢復步驟。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/DAILY_REMINDERS.md",
+            "tests/test_pet_detail.py"
+          ],
+          "notes": "裝置 App 內提醒與行事曆分開；真實 iPhone 與完整通知策略待驗收。"
+        },
+        {
+          "id": "PD-09-05",
+          "module": "系統提醒與原生能力",
+          "title": "原生 App 技術路線",
+          "acceptance_criteria": "選定並實作符合發行規則的 iOS 架構，支援 Widget 所需資料與權限；僅包殼不算能力完成。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-09-06",
+          "module": "系統提醒與原生能力",
+          "title": "iPhone Widget",
+          "acceptance_criteria": "提供今日待辦、下一次提醒及一鍵進入記錄；鎖定、登出、家庭撤權後不洩漏舊資料。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [
+            "PD-09-05",
+            "PD-13-10"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-09-07",
+          "module": "系統提醒與原生能力",
+          "title": "Widget 刷新限制",
+          "acceptance_criteria": "實測系統更新延遲及可用互動；不可宣稱固定即時更新或保證通知永不延遲。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-09-08",
+          "module": "系統提醒與原生能力",
+          "title": "原生通知策略",
+          "acceptance_criteria": "依已確認產品規格完成授權、排程、更新、撤銷及裝置限制說明；若採行事曆為唯一提醒亦須持有人確認。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "持有人 2026-10-28 明確要求未來實作 App 背景通知；不能以行事曆替代。範圍見 docs/PREFERENCES_AND_FUND.md。"
+        }
+      ]
+    },
+    {
+      "code": "10",
+      "title": "回憶、相簿與月曆",
+      "sequence": 4,
+      "tasks": [
+        {
+          "id": "PD-10-01",
+          "module": "回憶、相簿與月曆",
+          "title": "回憶整合",
+          "acceptance_criteria": "日記與相簿合併入口，原有資料 ID、照片關聯及備份相容性完整保留。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：日記／相簿／月曆在回憶內切換、資料 ID 與照片關聯不變；tests/test_tabs_memories.py。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-10-02",
+          "module": "回憶、相簿與月曆",
+          "title": "日記完整操作",
+          "acceptance_criteria": "新增、編輯、刪除、補登、照片與文字均可保存及重新讀取。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：本機模式：補登、編輯、後補照片、二段確認刪除且不刪相簿原圖；雲端刪除尚未開通。",
+            "tests/test_diary_photo_management.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-10-03",
+          "module": "回憶、相簿與月曆",
+          "title": "照片管理",
+          "acceptance_criteria": "上傳、預覽、重新裁切、移除及錯誤重試可用；刪除頭像不誤刪相簿原照。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：本機模式：相簿刪除（保護大頭照、二段確認、空間不足回滾）、移出日記、縮圖重新載入；雲端 Storage 刪除未開通。",
+            "tests/test_diary_photo_management.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-10-04",
+          "module": "回憶、相簿與月曆",
+          "title": "月曆時間軸",
+          "acceptance_criteria": "同頁查看日記、照片、健康、就醫、活動、支出與到期事項。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-10-05",
+          "module": "回憶、相簿與月曆",
+          "title": "事件與計畫分別顯示",
+          "acceptance_criteria": "已發生紀錄與未完成未來排程有可理解區別，圖例不只用顏色。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/RECORD_SEARCH_AND_ANNIVERSARIES.md",
+            "tests/test_record_search.py"
+          ],
+          "notes": "搜尋、月曆篩選、可選紀念日倒數已實作；通知與真實 iPhone 驗收待完成。"
+        },
+        {
+          "id": "PD-10-06",
+          "module": "回憶、相簿與月曆",
+          "title": "日期與篩選",
+          "acceptance_criteria": "支援月份切換、指定日期、毛孩與事件類型篩選；結果能回到原紀錄。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/RECORD_SEARCH_AND_ANNIVERSARIES.md",
+            "tests/test_record_search.py"
+          ],
+          "notes": "搜尋、月曆篩選、可選紀念日倒數已實作；通知與真實 iPhone 驗收待完成。"
+        },
+        {
+          "id": "PD-10-07",
+          "module": "回憶、相簿與月曆",
+          "title": "搜尋與查找",
+          "acceptance_criteria": "搜尋日記、備註、食物及診所；可依日期與毛孩縮小範圍。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/RECORD_SEARCH_AND_ANNIVERSARIES.md",
+            "tests/test_record_search.py"
+          ],
+          "notes": "搜尋、月曆篩選、可選紀念日倒數已實作；通知與真實 iPhone 驗收待完成。"
+        },
+        {
+          "id": "PD-10-08",
+          "module": "回憶、相簿與月曆",
+          "title": "照片安全與效能",
+          "acceptance_criteria": "私密照片僅授權者可讀，長列表分頁或延遲載入；錯誤不顯示其他帳號縮圖。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：修正相簿一次載入全部照片：每頁 48 張、讀取數一致、雲端只簽當頁、換毛孩不串圖；tests/test_gallery_paging_orphans.py。雲端真帳號未驗。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "11",
+      "title": "毛孩資料與情感連結",
+      "sequence": 2,
+      "tasks": [
+        {
+          "id": "PD-11-01",
+          "module": "毛孩資料與情感連結",
+          "title": "現拍與選照片",
+          "acceptance_criteria": "分開提供現拍開相機與從照片選取；iPhone 真機測試權限、取消及成功返回。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "V2.5.2 已實作 capture 入口；手機硬體待驗收。"
+        },
+        {
+          "id": "PD-11-02",
+          "module": "毛孩資料與情感連結",
+          "title": "手動裁切位置",
+          "acceptance_criteria": "完整入鏡起始、拖曳、雙指縮放、滑桿及重設可用；確認前不覆寫。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "V2.5.2 拖曳、縮放及取消測試已通過；真機待驗收。"
+        },
+        {
+          "id": "PD-11-03",
+          "module": "毛孩資料與情感連結",
+          "title": "方向與來源保留",
+          "acceptance_criteria": "處理照片方向並保留原比例來源，支援重裁；明確標示縮圖來源不等於原始檔案無損保存。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "V2.5.2 保留縮小後原比例 JPEG；舊版已裁掉內容需重選原照。"
+        },
+        {
+          "id": "PD-11-04",
+          "module": "毛孩資料與情感連結",
+          "title": "上傳及綁定失敗",
+          "acceptance_criteria": "不重複上傳相同來源；可重試，切毛孩／換帳號／關閉視窗後不寫入舊結果。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "V2.5.2 重試及換帳號保護已有模擬測試。"
+        },
+        {
+          "id": "PD-11-05",
+          "module": "毛孩資料與情感連結",
+          "title": "健康基本資料",
+          "acceptance_criteria": "品種、性別、結紮、晶片、過敏與照護備註可維護，敏感欄位預設私密。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "V2.5 欄位已實作並經授權套用資料庫補丁。"
+        },
+        {
+          "id": "PD-11-06",
+          "module": "毛孩資料與情感連結",
+          "title": "相伴天數與年齡",
+          "acceptance_criteria": "依到家日及生日／約齡計算；時區與未知資料不產生負數或假精確值。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29 V2.6.2：約略年齡支援估計日期／年或月精度，不製造生日；精確生日優先，彩虹日期凍結。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": "約略年齡支援估計日期／年或月精度，不製造生日；精確生日優先，彩虹日期凍結。 只完成列明範圍，不代表整項已驗收。"
+        },
+        {
+          "id": "PD-11-07",
+          "module": "毛孩資料與情感連結",
+          "title": "生日與到家日倒數",
+          "acceptance_criteria": "可選擇提醒及顯示，處理閏日；不強迫填寫或開啟通知。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/PREFERENCES_AND_FUND.md",
+            "tests/test_preferences_and_fund.py"
+          ],
+          "notes": "個別紀念日裝置提醒、卡片顯示排序及基金期間摘要已實作；背景通知、分類圖表與真機待完成。"
+        },
+        {
+          "id": "PD-11-08",
+          "module": "毛孩資料與情感連結",
+          "title": "毛孩錄音與開場聲音",
+          "acceptance_criteria": "可錄音或選取音檔，最長 10 秒，可剪輯起訖秒數、命名、重新剪輯及兩段確認刪除；免費 1 段，付費上限需付費模式定案（PD-22-06）且不得未經購買解鎖；可選擇打開 App 時先播放；拒絕麥克風仍可選檔。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [
+            "PD-22-06"
+          ],
+          "owner": "Claude",
+          "evidence": [
+            "docs/CLAUDE_BATCH11_20261105.md",
+            "tests/fixtures/claude_batch11_cases.py"
+          ],
+          "notes": "錄音只存本機（IndexedDB pawdays-voice），未上傳、未納入備份 ZIP；付費上限僅預留 10 段且未開通；iPhone 麥克風權限與自動播放限制、雲端保存待驗收。"
+        }
+      ]
+    },
+    {
+      "code": "12",
+      "title": "模組化追蹤與設定",
+      "sequence": 3,
+      "tasks": [
+        {
+          "id": "PD-12-01",
+          "module": "模組化追蹤與設定",
+          "title": "貓狗常用預設",
+          "acceptance_criteria": "依物種提供可立即使用的項目，不要求首次建立大量追蹤欄位。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
+        },
+        {
+          "id": "PD-12-02",
+          "module": "模組化追蹤與設定",
+          "title": "追蹤顯示管理",
+          "acceptance_criteria": "可隱藏及排序不需要的項目，歷史資料保留且可再次開啟。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/PREFERENCES_AND_FUND.md",
+            "tests/test_preferences_and_fund.py",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
+          ],
+          "notes": "個別紀念日裝置提醒、卡片顯示排序及基金期間摘要已實作；背景通知、分類圖表與真機待完成。"
+        },
+        {
+          "id": "PD-12-03",
+          "module": "模組化追蹤與設定",
+          "title": "自訂追蹤項目",
+          "acceptance_criteria": "以中文說明數值、勾選、時間及文字用途；不顯示 Decimal／Check 等技術詞。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 Codex 接手原 Claude C1–C10，完成本機四種輸入、不可變版本、歷史／撤回／摘要、JSON／CSV 與 ZIP v9；features/custom-trackers.js、tests/test_custom_trackers_contract.cjs、tests/test_custom_trackers_ui.py、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py、docs/CUSTOM_TRACKERS_20261031.md。雲端與真機仍待完整驗收。"
+          ],
+          "notes": "持有人通知 Claude 達每週用量上限，由 Codex 直接接手及整合。只開通本機試用；資料與完成回條同一 IndexedDB 交易，防舊分頁重建已刪毛孩，不代表正式雲端或 iPhone 已驗收。"
+        },
+        {
+          "id": "PD-12-04",
+          "module": "模組化追蹤與設定",
+          "title": "自訂項目資料完整性",
+          "acceptance_criteria": "單位、可填格式、歷史版本、編輯刪除及匯出對應一致。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 Codex 接手原 Claude C1–C10，完成本機四種輸入、不可變版本、歷史／撤回／摘要、JSON／CSV 與 ZIP v9；features/custom-trackers.js、tests/test_custom_trackers_contract.cjs、tests/test_custom_trackers_ui.py、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py、docs/CUSTOM_TRACKERS_20261031.md。雲端與真機仍待完整驗收。"
+          ],
+          "notes": "持有人通知 Claude 達每週用量上限，由 Codex 直接接手及整合。只開通本機試用；資料與完成回條同一 IndexedDB 交易，防舊分頁重建已刪毛孩，不代表正式雲端或 iPhone 已驗收。"
+        },
+        {
+          "id": "PD-12-05",
+          "module": "模組化追蹤與設定",
+          "title": "精簡設定入口",
+          "acceptance_criteria": "主設定分類不超過八個；細節放在使用情境或次級頁面，必要功能仍找得到。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：設定頁分成 5 類（上限 8），每個按鈕都有分類，必要入口皆可找到。",
+            "tests/test_settings_entry.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-12-06",
+          "module": "模組化追蹤與設定",
+          "title": "功能發現與說明",
+          "acceptance_criteria": "首次使用就地提示可略過；說明與實際畫面一致。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 3,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
+        }
+      ]
+    },
+    {
+      "code": "13",
+      "title": "家庭共享與協作",
+      "sequence": 5,
+      "tasks": [
+        {
+          "id": "PD-13-01",
+          "module": "家庭共享與協作",
+          "title": "家庭與毛孩授權模型",
+          "acceptance_criteria": "明確區分資料擁有人、家庭及可共享毛孩；原有個人資料不自動公開。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-21-02",
+            "PD-23-01"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-13-02",
+          "module": "家庭共享與協作",
+          "title": "角色權限",
+          "acceptance_criteria": "擁有人、照護者、唯讀各自可讀寫的紀錄、照片、邀請與匯出有矩陣及測試。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-21-02",
+            "PD-23-01"
+          ],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：權限矩陣：擁有者／照顧者／檢視者／陌生人 × 10 張表 × 讀／新增／修改／刪除共 160 格逐格實測，另驗證成員管理權限；docs/ROLE_PERMISSION_MATRIX.md、tests/check_role_matrix_pglite.mjs。依據 v28 草稿，未套用正式庫，沒有介面。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-13-03",
+          "module": "家庭共享與協作",
+          "title": "邀請連結",
+          "acceptance_criteria": "可透過 LINE 分享；連結有限期、可撤銷，重複使用與錯誤帳號有明確處理。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-21-02",
+            "PD-23-01"
+          ],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：邀請 7 天有效、只能用一次；本批新增主照顧者在「家人共享」看到尚未使用的邀請並可取消（兩次確認）。真實專案雙測試帳號實測：取消後 B 用該連結加入被拒、仍無存取；自己接受、重複使用、亂碼皆拒絕。tests/manual/cloud_app_two_account_e2e.py、tests/manual/cloud_two_account_e2e.py、tests/fixtures/claude_invite_cancel_cases.py。 見 docs/CLAUDE_BATCH18_INVITE_CANCEL_20261106.md。"
+          ],
+          "notes": "未完成：LINE 內建瀏覽器實機開啟、錯誤帳號（已是成員）情境的介面說明。"
+        },
+        {
+          "id": "PD-13-04",
+          "module": "家庭共享與協作",
+          "title": "接受與移除成員",
+          "acceptance_criteria": "加入前確認家庭與權限；移除後即失去對應存取，不只是隱藏按鈕。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-21-02",
+            "PD-23-01"
+          ],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：真實專案雙測試帳號實測：B 開連結見加入表單、填稱呼後才加入；A 在家人名單兩次確認移除後，雲端成員列刪除、B 重新整理即看不到毛孩（伺服器 RLS，不只是隱藏按鈕）。tests/manual/cloud_app_two_account_e2e.py。 見 docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md。"
+          ],
+          "notes": "未完成：iPhone 實機流程。"
+        },
+        {
+          "id": "PD-13-05",
+          "module": "家庭共享與協作",
+          "title": "記錄者與修改軌跡",
+          "acceptance_criteria": "顯示由誰完成及修改；重要給藥紀錄可追溯，帳號刪除不破壞歷史歸屬。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-21-02",
+            "PD-23-01"
+          ],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：共享毛孩的日記、觀察顯示「記錄：稱呼」，成員寫入時 recorded_by 為本人（真實雙帳號實測）。tests/test_family_sharing_ui.py、tests/manual/cloud_two_account_e2e.py。 見 docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md。"
+          ],
+          "notes": "未完成：修改軌跡（誰在何時改過）與帳號刪除後的歸屬顯示。"
+        },
+        {
+          "id": "PD-13-06",
+          "module": "家庭共享與協作",
+          "title": "避免重複餵食給藥",
+          "acceptance_criteria": "伺服器唯一性與併發控制防止同一時段被重複完成；衝突有清楚提示。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-21-02",
+            "PD-23-01"
+          ],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：同一劑藥兩台裝置或家人先記錄：雲端唯一索引擋下後顯示既有紀錄與說明，不顯示資料庫錯誤、不重複新增；其他錯誤照常回報；tests/test_dose_conflict_sync.py（假雲端）。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-13-07",
+          "module": "家庭共享與協作",
+          "title": "離線協作狀態",
+          "acceptance_criteria": "無法取得最新資料時顯示尚未同步，不宣稱尚未餵食或尚未給藥。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-21-02",
+            "PD-23-01"
+          ],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：雲端離線、讀取中或離線後尚未重新讀取時，吃藥按鈕顯示「未同步・無法確認」而不是「待吃藥」；本機試用不受影響；tests/test_dose_conflict_sync.py。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-13-08",
+          "module": "家庭共享與協作",
+          "title": "擁有人移交與離開",
+          "acceptance_criteria": "移交確認、最後一位擁有人離開、家庭解散及共享取消有資料保留規則。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-21-02",
+            "PD-23-01"
+          ],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：真實專案實測：成員不能轉讓；主照顧者轉讓後紀錄改歸新主照顧者，原主照顧者變成員且不能改名；成員可自行退出。tests/manual/cloud_two_account_e2e.py。 見 docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md。"
+          ],
+          "notes": "未完成：最後一位擁有人刪帳號、家庭解散的資料保留規則文件化與介面。"
+        },
+        {
+          "id": "PD-13-09",
+          "module": "家庭共享與協作",
+          "title": "跨家庭隔離測試",
+          "acceptance_criteria": "至少兩真實測試帳號驗證資料列、照片、邀請及匯出；猜 ID 與過期連結均拒絕。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-21-02",
+            "PD-23-01"
+          ],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：兩個真實測試帳號（假資料）在正式專案驗證：資料列互不可見、匿名讀不到、照片猜路徑拒絕、邀請碼亂碼／重用／自用拒絕、取消後連結失效。API 層 76 項、App 介面 20 項通過。tests/manual/cloud_two_account_e2e.py、tests/manual/cloud_app_two_account_e2e.py。 見 docs/CLAUDE_BATCH18_INVITE_CANCEL_20261106.md。"
+          ],
+          "notes": "未完成：匯出檔的跨帳號實測、過期連結（需等 7 天或調整測試時間）。"
+        },
+        {
+          "id": "PD-13-10",
+          "module": "家庭共享與協作",
+          "title": "撤權後資料處理",
+          "acceptance_criteria": "清除撤權者快取與 Widget；處理舊照片簽名連結的最長存活與撤銷策略。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-21-02",
+            "PD-23-01"
+          ],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：已量測：被移除成員對「已開過」的照片，CDN 依帳號快取可再取得數分鐘（至少 3 分鐘）；未開過或其他帳號一律拒絕；簽名網址有效 600 秒。 見 docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md。"
+          ],
+          "notes": "未完成：撤權者本機快取清除策略、Widget；需決定是否縮短簽名網址或接受此限制。"
+        },
+        {
+          "id": "PD-13-11",
+          "module": "家庭共享與協作",
+          "title": "共享 SQL 及正式套用",
+          "acceptance_criteria": "先完成審核、權限測試與回退計畫，再依正式環境授權程序套用。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-21-02",
+            "PD-23-01"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "14",
+      "title": "活動記錄",
+      "sequence": 2,
+      "tasks": [
+        {
+          "id": "PD-14-01",
+          "module": "活動記錄",
+          "title": "散步與玩耍計時",
+          "acceptance_criteria": "開始、暫停／繼續如提供、結束及取消行為明確；切毛孩不挪用進行中計時。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "既有散步／玩耍；原生背景與完整暫停需求待驗收。"
+        },
+        {
+          "id": "PD-14-02",
+          "module": "活動記錄",
+          "title": "手動補登與修改",
+          "acceptance_criteria": "可輸入日期、時長及備註，檢查負值、格式與不合理輸入。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "既有補登及編輯；擴充後回歸待驗收。"
+        },
+        {
+          "id": "PD-14-03",
+          "module": "活動記錄",
+          "title": "背景與中斷恢復",
+          "acceptance_criteria": "切背景、鎖屏、重開頁面及意外關閉仍能恢復或清楚處理未結束活動。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29 V2.6.2：依裝置／帳號／毛孩恢復進行中或暫停計時；異常需核對，失敗保存固定候選且先查核同ID；真實鎖屏待驗收。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-14-04",
+          "module": "活動記錄",
+          "title": "活動歷史與摘要",
+          "acceptance_criteria": "依毛孩、日期及活動類型查閱；進入月曆、看診包與備份。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 2,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：活動依毛孩、日期、類型統計次數／總時間／活動天數，提供明細分頁，整合看診包並保留月曆與 ZIP。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。"
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "15",
+      "title": "基金與支出",
+      "sequence": 5,
+      "tasks": [
+        {
+          "id": "PD-15-01",
+          "module": "基金與支出",
+          "title": "保留基金分頁",
+          "acceptance_criteria": "基金是記帳與醫療預備金紀錄，不提供保管資金或轉帳功能。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 狀態核對：docs/PREFERENCES_AND_FUND.md；tests/test_fund_pagination.py：基金分頁、全量餘額與記帳界線已有程式及測試；校正落後狀態，未提供轉帳或保管資金。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-15-02",
+          "module": "基金與支出",
+          "title": "存入與支出分開",
+          "acceptance_criteria": "基金存入不算消費；餘額、支出總額及更正有一致計算規則。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/CODEX_FUND_WEEK_20261110.md",
+            "tests/fixtures/fund_week_cases.py",
+            "docs/PREFERENCES_AND_FUND.md",
+            "tests/test_preferences_and_fund.py"
+          ],
+          "notes": "個別紀念日裝置提醒、卡片顯示排序及基金期間摘要已實作；背景通知、分類圖表與真機待完成。"
+        },
+        {
+          "id": "PD-15-03",
+          "module": "基金與支出",
+          "title": "目前毛孩自動帶入",
+          "acceptance_criteria": "記帳預設目前毛孩；家庭共同支出需明確選擇，不默默失去歸屬。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 狀態核對：tests/test_guest_pet_groups.py；tests/test_fund_native_keyboard.py：單隻記帳帶目前毛孩、共同支出明確分攤且歸屬保留；仍待正式帳號／真機驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-15-04",
+          "module": "基金與支出",
+          "title": "支出分類",
+          "acceptance_criteria": "提供常用及自訂類別；編輯或停用類別不遺失舊資料。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 狀態核對：docs/CSV_STRUCTURED_EXPORT_20261030.md；tests/test_custom_fund_categories.py；docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py、tests/test_backup_preferences_restore.py：自訂／停用分類原有實作，新增可攜備份及明確選擇恢復，不改歷史。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-15-05",
+          "module": "基金與支出",
+          "title": "分類圓餅圖與統計",
+          "acceptance_criteria": "依期間、毛孩及分類統計；無分類與共同支出列入分母且與明細相符。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/CODEX_FUND_WEEK_20261110.md",
+            "tests/fixtures/fund_week_cases.py",
+            "docs/PREFERENCES_AND_FUND.md",
+            "tests/test_preferences_and_fund.py",
+            "2026-10-29 V2.6.2：期間分類甜甜圈及表格含未分類，排除存入，整數分計算並保留小數金額；共同支出模型仍須完整驗收。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": "期間分類甜甜圈及表格含未分類，排除存入，整數分計算並保留小數金額；共同支出模型仍須完整驗收。 只完成列明範圍，不代表整項已驗收。"
+        },
+        {
+          "id": "PD-15-06",
+          "module": "基金與支出",
+          "title": "多幣別資料模型",
+          "acceptance_criteria": "保存交易原幣別；混合幣別不直接相加，換算需記錄匯率來源、日期及取整規則。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [
+            "PD-19-05"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-15-07",
+          "module": "基金與支出",
+          "title": "重複支出與範本需求覆核",
+          "acceptance_criteria": "評估錄影所見同類能力是否納入；形成明確採用／不採用決定及理由，不誤稱既有功能。",
+          "status": "待規格定案",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-15-08",
+          "module": "基金與支出",
+          "title": "儲蓄目標達成通知",
+          "acceptance_criteria": "餘額首次達到目前目標時顯示恭喜、記錄達成日期與時間、詢問是否設定新目標；同一目標不重複慶祝；可選擇寫入日記。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "docs/CLAUDE_BATCH11_20261105.md",
+            "tests/fixtures/claude_batch11_cases.py"
+          ],
+          "notes": "達成紀錄存本機；寫進日記後才隨帳號同步與備份；推播通知未做。"
+        }
+      ]
+    },
+    {
+      "code": "16",
+      "title": "看診準備包與照護交接",
+      "sequence": 4,
+      "tasks": [
+        {
+          "id": "PD-16-01",
+          "module": "看診準備包與照護交接",
+          "title": "看診包彙整",
+          "acceptance_criteria": "最近七天觀察、體重、用藥、回診與照護資訊自動整合，可調整日期範圍。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
+        },
+        {
+          "id": "PD-16-02",
+          "module": "看診準備包與照護交接",
+          "title": "資料完整度標示",
+          "acceptance_criteria": "顯示產生時間、涵蓋日期、缺漏及資訊來源，不以空白推論健康正常。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/GROUPED_OBSERVATIONS.md",
+            "tests/test_grouped_observations.py"
+          ],
+          "notes": "四組入口、外觀選項與統計看診摘要已實作；真機／正式 session 及完整模組仍待驗收。"
+        },
+        {
+          "id": "PD-16-03",
+          "module": "看診準備包與照護交接",
+          "title": "分享前編輯與預覽",
+          "acceptance_criteria": "使用者確認要分享的欄位及毛孩，敏感資訊可移除。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29 V2.6.2：分享前可選段落／移除晶片號碼；手動修改不被新篩選悄悄覆寫；帳號／毛孩切換拒絕舊分享。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-16-04",
+          "module": "看診準備包與照護交接",
+          "title": "LINE 與系統分享",
+          "acceptance_criteria": "可分享可讀內容或檔案；取消及分享失敗不當成已送達。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "既有系統分享入口；不代表對方已收到。"
+        },
+        {
+          "id": "PD-16-05",
+          "module": "看診準備包與照護交接",
+          "title": "照護交接卡",
+          "acceptance_criteria": "呈現餵食、用藥、注意事項與聯絡資訊，避免過期排程混入。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "既有交接卡；擴充後待驗收。"
+        },
+        {
+          "id": "PD-16-06",
+          "module": "看診準備包與照護交接",
+          "title": "可攜檔案輸出",
+          "acceptance_criteria": "提供可列印／分享的標準格式與文字替代，長內容不截斷、繁中字型正確。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 4,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29 V2.6.2：準備UTF-8可列印HTML後實際點擊下載／預覽，長文保留、HTML跳脫、不公開上傳；手機列印待驗收。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。"
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "17",
+      "title": "文件管理",
+      "sequence": 5,
+      "tasks": [
+        {
+          "id": "PD-17-01",
+          "module": "文件管理",
+          "title": "文件類型",
+          "acceptance_criteria": "疫苗證明、晶片登記、保險單、健檢及其他文件可分類保存。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：本機試用五種文件類型分組保存。證據：docs/PET_DOCUMENTS.md；tests/test_pet_documents.py。雲端未開通、未真機驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-17-02",
+          "module": "文件管理",
+          "title": "上傳與預覽",
+          "acceptance_criteria": "支援已定義的照片及 PDF 格式、容量限制、錯誤訊息與多頁預覽。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：PDF／JPG／PNG／WebP 依內容判斷、10 MB 上限、錯誤保留輸入、PDF 頁數與 blob 預覽。證據：docs/PET_DOCUMENTS.md；tests/test_pet_documents.py。iPhone 內嵌 PDF 預覽未實機驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-17-03",
+          "module": "文件管理",
+          "title": "私密權限",
+          "acceptance_criteria": "文件與同隻毛孩／家庭權限一致，禁止公開可猜連結。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：本機只用臨時 blob 網址；雲端 v35 草案為獨立私有 bucket＋擁有者／毛孩路徑政策＋RLS。證據：supabase/patches/v35-pet-documents-approval-required.sql；tests/check_pet_documents_pglite.mjs。未套用正式庫，家庭共享權限待 v28。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-17-04",
+          "module": "文件管理",
+          "title": "文件資訊管理",
+          "acceptance_criteria": "可命名、加日期備註、編輯分類、下載及刪除，保留正確擁有關係。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：命名、日期、備註、改分類、下載、刪除（含舊版本編輯拒絕、刪毛孩連帶刪文件）。證據：docs/PET_DOCUMENTS.md；tests/test_pet_documents.py。雲端未開通。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-17-05",
+          "module": "文件管理",
+          "title": "文件備份與恢復",
+          "acceptance_criteria": "原檔及中繼資料納入完整備份，恢復後可開啟且權限正確。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：完整備份 ZIP v7 含原檔與中繼資料，還原驗證與失敗回滾。證據：docs/PET_DOCUMENTS.md；tests/test_pet_documents.py。雲端快照／雲端 ZIP 尚未含文件。"
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "18",
+      "title": "AI、拍照辨識與語音",
+      "sequence": 6,
+      "tasks": [
+        {
+          "id": "PD-18-01",
+          "module": "AI、拍照辨識與語音",
+          "title": "AI 功能規格及成本定案",
+          "acceptance_criteria": "定義辨識範圍、服務商、成本上限、失敗回退及可接受準確度；先通過持有人產品決策。",
+          "status": "待規格定案",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-18-02",
+          "module": "AI、拍照辨識與語音",
+          "title": "拍照輸入結構化資料",
+          "acceptance_criteria": "僅提取已定義記錄欄位；辨識後提供確認頁，不直接寫成已給藥或已完成照護。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [
+            "PD-18-01",
+            "PD-18-06"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-18-03",
+          "module": "AI、拍照辨識與語音",
+          "title": "健檢報告抓取數值",
+          "acceptance_criteria": "保留報告原圖／頁碼、原文、單位及參考區間；辨識值與使用者確認值分開。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [
+            "PD-18-01",
+            "PD-18-06"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-18-04",
+          "module": "AI、拍照辨識與語音",
+          "title": "人工校對必經流程",
+          "acceptance_criteria": "辨識不確定、空白、單位衝突及低品質圖片需醒目提示；未確認不進入正式趨勢或分享摘要。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [
+            "PD-18-01",
+            "PD-18-06"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-18-05",
+          "module": "AI、拍照辨識與語音",
+          "title": "語音輸入",
+          "acceptance_criteria": "先支援系統聽寫，再按定案規格完成結構化輸入；辨識文字可編輯確認，拒絕麥克風仍可手動輸入。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [
+            "PD-18-01",
+            "PD-18-06"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-18-06",
+          "module": "AI、拍照辨識與語音",
+          "title": "AI 隱私與刪除",
+          "acceptance_criteria": "送往第三方前清楚告知及取得同意；可停用，記錄保留／訓練用途與刪除方式有證據。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [
+            "PD-18-01"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-18-07",
+          "module": "AI、拍照辨識與語音",
+          "title": "AI 品質驗收",
+          "acceptance_criteria": "以具代表性繁中報告、單位、小數點、雜訊及錯誤樣本量測；達到事前定義門檻，失敗不靜默填值。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [
+            "PD-18-01",
+            "PD-18-06"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-18-08",
+          "module": "AI、拍照辨識與語音",
+          "title": "AI 醫療界線",
+          "acceptance_criteria": "不輸出診斷、劑量或個別處方；生成摘要可追溯原始資料並經使用者確認。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [
+            "PD-18-01",
+            "PD-18-06"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "19",
+      "title": "主題、多語系與幣別",
+      "sequence": 6,
+      "tasks": [
+        {
+          "id": "PD-19-01",
+          "module": "主題、多語系與幣別",
+          "title": "淺色深色及跟隨系統",
+          "acceptance_criteria": "所有頁面、彈窗、圖表及鍵盤附近區域顏色一致；文字對比與選取狀態可讀。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29 V2.6.2：跟隨系統／淺／深色實作，手機頁面、表單及圖表同步，文字對比與窄螢幕自動及視覺檢查；實機待驗收。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-19-02",
+          "module": "主題、多語系與幣別",
+          "title": "主題色",
+          "acceptance_criteria": "預設與可選主題有完整設計 token；不改變狀態意義，避免只靠顏色辨識。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29 V2.6.2：森林綠／湖水藍／柔和紫，依裝置帳號保存；完成鮮淺綠、提醒暖黃並保留文字狀態。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-19-03",
+          "module": "主題、多語系與幣別",
+          "title": "語言範圍定案",
+          "acceptance_criteria": "列出首發支援的每種語言並完成翻譯與驗收；繁中台灣必備，其他語言不可只做切換空殼。",
+          "status": "待規格定案",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-19-04",
+          "module": "主題、多語系與幣別",
+          "title": "完整在地化",
+          "acceptance_criteria": "內建項目、預設範本、日期、錯誤、匯出及通知一起切換；使用者自訂內容不擅自翻譯。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [
+            "PD-19-03"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-19-05",
+          "module": "主題、多語系與幣別",
+          "title": "幣別範圍定案",
+          "acceptance_criteria": "首發預設 TWD；其他支援幣別、符號、小數位及混合幣別統計規則先定義並完成。",
+          "status": "待規格定案",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-19-06",
+          "module": "主題、多語系與幣別",
+          "title": "語系切換資料相容",
+          "acceptance_criteria": "切換不改變舊紀錄的時間、金額、單位與自訂名稱；不依語言誤套醫療規則。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-31 狀態核對：docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences_restore.py；tests/test_frontend_handoff.py：語言與外觀可選擇恢復，使用者文字及原值保留；六語仍部分翻譯，非母語者完整簽核。"
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "20",
+      "title": "離線、備份與恢復",
+      "sequence": 5,
+      "tasks": [
+        {
+          "id": "PD-20-01",
+          "module": "離線、備份與恢復",
+          "title": "完整離線能力範圍",
+          "acceptance_criteria": "明定訪客與登入帳號可離線讀寫項目；目前雲端離線不能寫入的限制須在推出前補齊並驗證。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：離線能力範圍表：本機試用離線可讀寫；雲端離線只能看已讀取的資料，新增／修改／刪除在連線前就擋下；docs/OFFLINE_SCOPE.md、tests/test_offline_scope.py。雲端離線佇列（v30）未套用。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-20-02",
+          "module": "離線、備份與恢復",
+          "title": "登入帳號離線佇列",
+          "acceptance_criteria": "可安全保存待同步紀錄，重開仍在；換帳號隔離，具操作 ID 與重試去重。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-29 Claude：v30 伺服器操作帳本與冪等 RPC（PGlite 36 項）＋ offline-queue.js 真實 IndexedDB 佇列（每帳號隔離、固定 op_id、依序送出、衝突只擋同一筆）。證據：docs/OFFLINE_QUEUE_V30.md；tests/check_offline_ops_pglite.mjs；tests/test_offline_queue.py。未套用正式庫、未接 App。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-20-03",
+          "module": "離線、備份與恢復",
+          "title": "衝突與協作同步",
+          "acceptance_criteria": "處理同紀錄雙端修改、刪除、用藥併發與撤權；不以最後覆寫掩蓋給藥衝突。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-20-04",
+          "module": "離線、備份與恢復",
+          "title": "免費完整 ZIP 備份",
+          "acceptance_criteria": "包含所有記錄、照片、文件與關聯；匯出不以付費攔阻，失敗有可恢復處理。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-29 Claude：雲端完整 ZIP 分頁納入 v29 record_archive，未安裝時明示、讀取失敗即停止。證據：docs/V29_RECORD_ARCHIVE.md；tests/test_archive_backup.py。正式庫未套用 v29，真實 session／iPhone 待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。",
+            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-20-05",
+          "module": "離線、備份與恢復",
+          "title": "備份版本與完整性",
+          "acceptance_criteria": "有格式版本、清單、校驗值及遷移規則；惡意路徑、損毀及容量超限拒絕匯入。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-29 V2.6.2：有頻率／持久照護憑據時升v4，保留v1–v3讀取；校驗週期與憑據關聯；雲端恢復仍不支援。 證據：docs/MOBILE_FREQUENCY_NINE_FEATURES.md；tests/test_frequency_recovery.py；tests/test_trends_age_axes.py；tests/test_reports_themes.py。真實 iPhone／正式 session 端對端待驗收。",
+            "2026-10-29 Claude：格式 v5＝含封存區；v5 與封存內容須一致；封存列逐筆驗證身分及毛孩歸屬；本機還原拒絕會遺失封存的 ZIP。證據：tests/test_archive_backup.py。雲端恢復仍不支援。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。",
+            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。"
+          ],
+          "notes": "既有 ZIP 格式與損毀檢查；新增文件及模組要升級。；V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-20-06",
+          "module": "離線、備份與恢復",
+          "title": "訪客恢復",
+          "acceptance_criteria": "全新及空資料狀態可恢復全部關聯；非空資料有安全合併或明確阻擋。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。",
+            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。"
+          ],
+          "notes": "現有恢復僅訪客空狀態；非空合併未完成。；V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-20-07",
+          "module": "離線、備份與恢復",
+          "title": "雲端安全恢復",
+          "acceptance_criteria": "支援身份與毛孩對應、重複匯入去重、照片文件復原、衝突預覽及可回退流程。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-20-08",
+          "module": "離線、備份與恢復",
+          "title": "跨版本與跨裝置恢復",
+          "acceptance_criteria": "使用舊版備份及新裝置實測，確認原數值、時區、排程與附件可用。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "docs/V261_OBSERVATIONS.md；2026-10-28 V2.6.1 實作與測試對照，正式新 schema／雲端 session／iPhone 待驗收。",
+            "2026-10-31 Codex：ZIP v8 納入明確白名單本機偏好；預覽後選擇是否套用，保留舊版、身分／毛孩隔離與失敗補償。docs/BACKUP_PREFERENCES_V8_20261031.md；tests/test_backup_preferences.py；tests/test_backup_preferences_restore.py。雲端恢復及真機驗收仍未完成。",
+            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。"
+          ],
+          "notes": "V2.6.1 日常觀察已實作，含既有體重等部分流程；只完成本文件指明範圍，不代表整項或完整推出驗收。"
+        },
+        {
+          "id": "PD-20-09",
+          "module": "離線、備份與恢復",
+          "title": "備份加密與說明",
+          "acceptance_criteria": "決定並實作加密選項與密碼遺失行為；未加密檔案清楚標示，金鑰不隨檔明文保存。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：完整備份可選擇加密（AES-256-GCM＋PBKDF2 60 萬次）；未加密備份明確標示；錯密碼、沒密碼、被竄改、降低迭代次數都拒絕；空白裝置用正確密碼還原；密碼不存任何地方；tests/test_backup_encryption.py。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-20-10",
+          "module": "離線、備份與恢復",
+          "title": "恢復演練",
+          "acceptance_criteria": "實際匯出、清空隔離測試環境、匯入並比對所有資料，不以成功下載代替災難恢復。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 5,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：自動演練：完整 ZIP→空白裝置→還原→每張表與照片位元組完全相同；iPhone 檔案 App 實機演練未做。",
+            "tests/test_backup_ungated_drill.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        }
+      ]
+    },
+    {
+      "code": "21",
+      "title": "帳號、資安與資料生命週期",
+      "sequence": 1,
+      "tasks": [
+        {
+          "id": "PD-21-01",
+          "module": "帳號、資安與資料生命週期",
+          "title": "正式登入可靠性",
+          "acceptance_criteria": "既定登入方式完成回跳、過期、登出、換帳號與跨裝置測試；不把診斷全綠當成完整登入驗收。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-21-02",
+          "module": "帳號、資安與資料生命週期",
+          "title": "權限與私密儲存",
+          "acceptance_criteria": "所有資料表及 Storage 按帳號／家庭隔離，真實雙帳號測試讀寫與猜路徑皆正確。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：雙帳號 RLS 回滾腳本 supabase/checks/rls-two-account-rollback.sql；PGlite 演練 tests/check_rls_rollback_script_pglite.mjs；待持有人核准於正式庫執行。證據：docs/SECURITY_AUDIT_2026-10-30.md。",
+            "2026-10-30 正式資料庫執行回滾腳本：failures=[]，12 表各只見自己 1 筆，事後無殘留。真實登入經 API／Storage 端對端待 iPhone 驗收。",
+            "2026-11-06 Claude：正式專案兩個真實測試帳號讀寫隔離、Storage 私有桶、猜路徑、匿名存取皆實測拒絕（tests/manual/cloud_two_account_e2e.py 76 項）。 見 docs/CLAUDE_BATCH17_CLOUD_E2E_UX_20261106.md。"
+          ],
+          "notes": "未完成：全部資料表逐表納入同一真實測試、帳號刪除流程。"
+        },
+        {
+          "id": "PD-21-03",
+          "module": "帳號、資安與資料生命週期",
+          "title": "安全刪除帳號",
+          "acceptance_criteria": "可發起帳號及資料刪除，明示影響，處理家庭擁有權、照片文件、快取及未完成工作。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：pawdays_delete_my_data（預覽、確認詞、指紋）＋storage_cleanup_queue 草案；Auth 刪除需管理端。證據：docs/SAFE_DELETION_V33.md；supabase/patches/v33-safe-deletion-approval-required.sql；tests/check_safe_deletion_pglite.mjs。未套用、前端未做。",
+            "2026-11-05 Claude：本機試用「刪除這台裝置上的全部資料」：預覽數量、建議先備份、輸入確認詞＋勾選、忙碌／計時中／資料變動時拒絕；清除 pawdays 開頭的本機資料與照片、文件、自訂追蹤資料庫；tests/test_guest_erase_all.py。雲端帳號刪除仍是 v33 草稿，未開通。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-21-04",
+          "module": "帳號、資安與資料生命週期",
+          "title": "安全刪除毛孩及附件",
+          "acceptance_criteria": "明確確認範圍，資料列與儲存物件保持一致；不留下孤兒檔案或誤刪共享資料。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：pawdays_delete_pet（預覽、輸入名字、指紋）＋media 刪除觸發照片清理佇列。證據同上。未套用、前端未做。",
+            "2026-10-31 自訂追蹤作為獨立業務區塊納入 ZIP v9；IndexedDB／一般紀錄／附件／偏好補償、刪除防護與舊版恢復見 docs/CUSTOM_TRACKERS_20261031.md、tests/test_custom_trackers_backup.py、tests/test_custom_trackers_concurrency.py；僅本機，正式雲端未開通。",
+            "2026-11-04 Claude：本機空間檢查：找出孤兒照片／文件，兩次確認、重新掃描後才刪、忙碌時拒絕；tests/test_gallery_paging_orphans.py。僅本機；雲端刪除 SQL 仍未套用。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-21-05",
+          "module": "帳號、資安與資料生命週期",
+          "title": "工作階段與非同步隔離",
+          "acceptance_criteria": "登出、切帳號、撤權後舊請求不能刷新畫面或寫入新身份。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": "既有換帳號清理及競態測試；新原生共享能力待擴充。"
+        },
+        {
+          "id": "PD-21-06",
+          "module": "帳號、資安與資料生命週期",
+          "title": "公開隱私與服務條款",
+          "acceptance_criteria": "內容對應真實資料收集、AI、雲端、備份、共享、刪除及支援方式。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：依實際程式行為整理隱私與條款草稿，未生效、待持有人填寫與審核；docs/PRIVACY_TERMS_DRAFT_20261104.md。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-21-07",
+          "module": "帳號、資安與資料生命週期",
+          "title": "依賴與祕密管理",
+          "acceptance_criteria": "前端無管理金鑰；依賴固定版本並有更新流程；日誌不含私密健康內容或憑證。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：develop 全歷史與根目錄 ZIP 祕密掃描無外洩，前端僅公開金鑰。證據：docs/SECURITY_AUDIT_2026-10-30.md。依賴更新流程未定。",
+            "2026-11-03 Claude：離線祕密與依賴掃描腳本加入 CI（含自我測試）；依賴升級的人工審查流程仍待持有人決定。",
+            "scripts/check_secrets_and_deps.cjs",
+            "docs/SECURITY_AUDIT_2026-10-30.md",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-21-08",
+          "module": "帳號、資安與資料生命週期",
+          "title": "廢棄服務清理",
+          "acceptance_criteria": "盤點 pawdays-ics 等舊服務，經授權停用或刪除並驗證不影響功能；不擅自刪正式服務。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-30 Claude：pawdays-ics 仍 ACTIVE、verify_jwt=false、App 未使用，建議持有人刪除。證據：docs/SECURITY_AUDIT_2026-10-30.md。",
+            "2026-10-30 持有人已刪除 pawdays-ics，Edge Functions 讀回為空。",
+            "2026-11-04 Claude：唯讀盤點：Edge Functions 為空、import-pawdays 工作流程與 16 條舊分支建議清理（待持有人同意）、Netlify 未能讀取；docs/SERVICE_INVENTORY_20261104.md。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "22",
+      "title": "易用性、效能與商業體驗",
+      "sequence": 6,
+      "tasks": [
+        {
+          "id": "PD-22-01",
+          "module": "易用性、效能與商業體驗",
+          "title": "完整空狀態",
+          "acceptance_criteria": "每個空頁有清楚說明與主要操作；記第一筆即可形成後續可用資訊。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：日記、健康、用藥、活動、相簿空狀態皆有說明與主要按鈕。",
+            "tests/test_empty_states.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-22-02",
+          "module": "易用性、效能與商業體驗",
+          "title": "按鈕與安全區",
+          "acceptance_criteria": "主要觸控目標至少約 44pt；浮動按鈕、底列、瀏海及鍵盤不遮內容與金額。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：照護與提醒儲存列捲動時可見，320/390/430px 按鈕／選項與間距驗證。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：鉛筆與直接打卡的觸控區至少 44px，320/390/430px 長名稱及按鈕不橫向溢出；完成使用淺綠與文字狀態。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-22-03",
+          "module": "易用性、效能與商業體驗",
+          "title": "大字與輔助使用",
+          "acceptance_criteria": "最大支援字體、VoiceOver、鍵盤焦點、錯誤關聯及減少動態效果均可用。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：錯誤訊息連結欄位、裝飾圖示隱藏、對話框焦點、減少動態、200% 縮放不橫向捲動；VoiceOver 真機未測。",
+            "tests/test_accessibility_basics.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-22-04",
+          "module": "易用性、效能與商業體驗",
+          "title": "效能驗收",
+          "acceptance_criteria": "先訂首屏、點擊回饋、大量資料、照片載入與弱網指標，實測達標；保存需等真實結果。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：效能預算與 5,200 筆偽資料量測；docs/PERFORMANCE_BUDGET.md、tests/test_performance_budget.py。弱網與 iPhone 實測未做。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-22-05",
+          "module": "易用性、效能與商業體驗",
+          "title": "所有錯誤有下一步",
+          "acceptance_criteria": "離線、超時、權限、格式、額度及服務失敗有清楚文字與重試／取消。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "Codex",
+          "evidence": [
+            "2026-10-29：表單錯誤持續可見並保留輸入；日曆準備失敗清楚區分已保存資料與未完成匯入。 證據：docs/BRUSHING_REMINDERS_ACTIVITY.md；tests/test_brushing_schedules.py；tests/test_reminder_choices_activity.py；tests/check_routine_transactions_pglite.mjs。iPhone／正式登入端對端待驗收。",
+            "2026-10-29 錄影回饋：照護快打失敗持續顯示原因與同 ID 重試入口；回應遺失不誤報完成，已保存但重讀失敗正確區分。 證據：docs/VIDEO_DIRECT_TASKS.md；tests/test_inline_tasks.py。新版本 iPhone／正式登入端對端待驗收。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-22-06",
+          "module": "易用性、效能與商業體驗",
+          "title": "付費模式定案",
+          "acceptance_criteria": "明確確認免費與付費範圍及價格；若採全免費則記錄決定，不憑空建立收費服務。",
+          "status": "待規格定案",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-22-07",
+          "module": "易用性、效能與商業體驗",
+          "title": "付費體驗與還原購買",
+          "acceptance_criteria": "如採付費，完成平台規則、購買、取消、退款狀態及恢復購買；首次使用不強迫付費牆。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-22-08",
+          "module": "易用性、效能與商業體驗",
+          "title": "資料權利不受付費牆攔阻",
+          "acceptance_criteria": "基本資料匯出、完整備份及刪除免費；限制說明出現在觸及限制或主動查看時。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 6,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：達免費隻數上限時，匯出、CSV、完整備份、檢查、還原、刪除都不出現方案頁。",
+            "tests/test_backup_ungated_drill.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        }
+      ]
+    },
+    {
+      "code": "23",
+      "title": "工程交付與發行驗收",
+      "sequence": 7,
+      "tasks": [
+        {
+          "id": "PD-23-01",
+          "module": "工程交付與發行驗收",
+          "title": "資料庫升級及回退",
+          "acceptance_criteria": "每次 schema／RLS 變更先提供精確補丁、測試、既有資料保留驗證及回退方案，依授權套用。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：SQL 草稿回滾驗證：8 份未上線草稿（v28–v36）各套用兩次不變、由新到舊回滾後資料庫結構與套用前完全相同、假資料不變；修正 v32 回滾漏刪函式；tests/check_patch_rollbacks_pglite.mjs。只在 PGlite，未碰正式庫。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-23-02",
+          "module": "工程交付與發行驗收",
+          "title": "原資料無損遷移",
+          "acceptance_criteria": "既有毛孩、每日舊用藥、日記、照片與基金比對，關聯和金額不變。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：舊版本機資料載入、編輯後原始列逐欄不變、基金總額不變；tests/test_legacy_lossless.py。雲端資料遷移未驗。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-23-03",
+          "module": "工程交付與發行驗收",
+          "title": "瀏覽器與原生測試",
+          "acceptance_criteria": "Chromium、WebKit 及首發原生平台測試通過；模擬器結果與真機證據分開。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：測試覆蓋檢查：每個 tests/test_*、check_* 都必須在 CI 執行，列出 WebKit 覆蓋；scripts/check_test_coverage.py、docs/TEST_MATRIX.md。模擬瀏覽器不是 iPhone 證據。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-23-04",
+          "module": "工程交付與發行驗收",
+          "title": "iPhone 完整實機驗收",
+          "acceptance_criteria": "相機、照片、裁切、原生日期、分享、行事曆通知、背景、離線及 Widget 全流程通過。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-23-05",
+          "module": "工程交付與發行驗收",
+          "title": "雙帳號與家庭實測",
+          "acceptance_criteria": "不同真實測試帳號完成邀請、給藥併發、照片存取、撤權及資料刪除驗證。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-06 Claude：不同真實測試帳號完成邀請、加入、權限、成員寫入、同劑量併發打卡（只留一筆）、照片存取、撤權、退出、轉讓；App 介面另 20 項。tests/manual/cloud_two_account_e2e.py、tests/manual/cloud_app_two_account_e2e.py。 見 docs/CLAUDE_BATCH18_INVITE_CANCEL_20261106.md。"
+          ],
+          "notes": "未完成：資料刪除（帳號刪除）驗證、iPhone 實機。"
+        },
+        {
+          "id": "PD-23-06",
+          "module": "工程交付與發行驗收",
+          "title": "長期與邊界資料",
+          "acceptance_criteria": "大量記錄、月底閏年、跨時區、極端字數、損壞檔及慢網路均有測試。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：閏日、月底、時區午夜、最大長度、5,000 筆資料、損壞備份；長清單改為每次 100 筆＋顯示更多。",
+            "tests/test_boundary_data.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-23-07",
+          "module": "工程交付與發行驗收",
+          "title": "發行版本一致",
+          "acceptance_criteria": "程式提交、CI、資料庫版本、預覽／正式部署與 App 內版本一致，證據可追溯。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-04 Claude：App 內顯示版本、快取名稱與發布清單一致、CI 比對 commit；scripts/check_release_consistency.cjs。資料庫版本與 Netlify 部署比對未做。 批次說明 docs/CLAUDE_BATCH2_20261104.md。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-23-08",
+          "module": "工程交付與發行驗收",
+          "title": "商店提交素材與合規",
+          "acceptance_criteria": "App 隱私、權限用途、截圖、說明、支援連結及若適用的付款／AI 宣告與實際產品一致。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-23-09",
+          "module": "工程交付與發行驗收",
+          "title": "TestFlight 與驗收封版",
+          "acceptance_criteria": "完整版本先內測，重大與一般阻斷缺陷歸零；所有需求有實際證據後再申請推出。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        },
+        {
+          "id": "PD-23-10",
+          "module": "工程交付與發行驗收",
+          "title": "公開發行決定",
+          "acceptance_criteria": "完成全清單後由持有人確認最終版本與發行；不可把撰寫清單等同部署或發布授權。",
+          "status": "待開發／待驗收",
+          "release_required": true,
+          "sequence": 7,
+          "dependencies": [
+            "PD-01-01",
+            "PD-01-02",
+            "PD-01-03",
+            "PD-01-04",
+            "PD-01-05",
+            "PD-01-06",
+            "PD-02-01",
+            "PD-02-02",
+            "PD-02-03",
+            "PD-02-04",
+            "PD-02-05",
+            "PD-02-06",
+            "PD-03-01",
+            "PD-03-02",
+            "PD-03-03",
+            "PD-03-04",
+            "PD-03-05",
+            "PD-03-06",
+            "PD-03-07",
+            "PD-03-08",
+            "PD-04-01",
+            "PD-04-02",
+            "PD-04-03",
+            "PD-04-04",
+            "PD-04-05",
+            "PD-04-06",
+            "PD-04-07",
+            "PD-05-01",
+            "PD-05-02",
+            "PD-05-03",
+            "PD-05-04",
+            "PD-05-05",
+            "PD-05-06",
+            "PD-05-07",
+            "PD-05-08",
+            "PD-06-01",
+            "PD-06-02",
+            "PD-06-03",
+            "PD-06-04",
+            "PD-06-05",
+            "PD-06-06",
+            "PD-06-07",
+            "PD-06-08",
+            "PD-07-01",
+            "PD-07-02",
+            "PD-07-03",
+            "PD-07-04",
+            "PD-07-05",
+            "PD-07-06",
+            "PD-07-07",
+            "PD-07-08",
+            "PD-07-09",
+            "PD-08-01",
+            "PD-08-02",
+            "PD-08-03",
+            "PD-08-04",
+            "PD-08-05",
+            "PD-08-06",
+            "PD-08-07",
+            "PD-08-08",
+            "PD-09-01",
+            "PD-09-02",
+            "PD-09-03",
+            "PD-09-04",
+            "PD-09-05",
+            "PD-09-06",
+            "PD-09-07",
+            "PD-09-08",
+            "PD-10-01",
+            "PD-10-02",
+            "PD-10-03",
+            "PD-10-04",
+            "PD-10-05",
+            "PD-10-06",
+            "PD-10-07",
+            "PD-10-08",
+            "PD-11-01",
+            "PD-11-02",
+            "PD-11-03",
+            "PD-11-04",
+            "PD-11-05",
+            "PD-11-06",
+            "PD-11-07",
+            "PD-11-08",
+            "PD-12-01",
+            "PD-12-02",
+            "PD-12-03",
+            "PD-12-04",
+            "PD-12-05",
+            "PD-12-06",
+            "PD-13-01",
+            "PD-13-02",
+            "PD-13-03",
+            "PD-13-04",
+            "PD-13-05",
+            "PD-13-06",
+            "PD-13-07",
+            "PD-13-08",
+            "PD-13-09",
+            "PD-13-10",
+            "PD-13-11",
+            "PD-14-01",
+            "PD-14-02",
+            "PD-14-03",
+            "PD-14-04",
+            "PD-15-01",
+            "PD-15-02",
+            "PD-15-03",
+            "PD-15-04",
+            "PD-15-05",
+            "PD-15-06",
+            "PD-15-07",
+            "PD-15-08",
+            "PD-16-01",
+            "PD-16-02",
+            "PD-16-03",
+            "PD-16-04",
+            "PD-16-05",
+            "PD-16-06",
+            "PD-17-01",
+            "PD-17-02",
+            "PD-17-03",
+            "PD-17-04",
+            "PD-17-05",
+            "PD-18-01",
+            "PD-18-02",
+            "PD-18-03",
+            "PD-18-04",
+            "PD-18-05",
+            "PD-18-06",
+            "PD-18-07",
+            "PD-18-08",
+            "PD-19-01",
+            "PD-19-02",
+            "PD-19-03",
+            "PD-19-04",
+            "PD-19-05",
+            "PD-19-06",
+            "PD-20-01",
+            "PD-20-02",
+            "PD-20-03",
+            "PD-20-04",
+            "PD-20-05",
+            "PD-20-06",
+            "PD-20-07",
+            "PD-20-08",
+            "PD-20-09",
+            "PD-20-10",
+            "PD-21-01",
+            "PD-21-02",
+            "PD-21-03",
+            "PD-21-04",
+            "PD-21-05",
+            "PD-21-06",
+            "PD-21-07",
+            "PD-21-08",
+            "PD-22-01",
+            "PD-22-02",
+            "PD-22-03",
+            "PD-22-04",
+            "PD-22-05",
+            "PD-22-06",
+            "PD-22-07",
+            "PD-22-08",
+            "PD-23-01",
+            "PD-23-02",
+            "PD-23-03",
+            "PD-23-04",
+            "PD-23-05",
+            "PD-23-06",
+            "PD-23-07",
+            "PD-23-08",
+            "PD-23-09",
+            "PD-24-01",
+            "PD-24-02",
+            "PD-24-03"
+          ],
+          "owner": "待指派",
+          "evidence": [],
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "code": "24",
+      "title": "原清單排除項與決策紀錄",
+      "sequence": 1,
+      "tasks": [
+        {
+          "id": "PD-24-01",
+          "module": "原清單排除項與決策紀錄",
+          "title": "寵物群組需求決定",
+          "acceptance_criteria": "原整合規格為不做群組；本次完整推出要求不默認改成必做。推出前明確確認維持排除或納入，納入則先補規格、實作與驗收。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-10-29 持有人定案納入群組。Claude：規格與 v32 SQL 草案（群組、成員、一起記錄 RPC，支出平均分攤或整筆歸第一隻），PGlite 40 項。證據：docs/LANE_24_PET_GROUPS.md；supabase/patches/v32-pet-groups-approval-required.sql；tests/check_pet_groups_pglite.mjs。未套用正式庫。2026-10-30 本機模式前端完成群組管理、共同日記、共同支出（平均分攤或整筆歸第一隻），證據：tests/test_guest_pet_groups.py。2026-10-30 第二輪：群組進 ZIP v6、共同散步／觀察、首頁群組區塊、v32 批次防偽造，證據：tests/test_group_backup.py、tests/test_group_walk_obs.py、tests/test_group_home_identity.py。雲端未開通、未真機驗收。",
+            "2026-10-31 狀態核對：docs/LANE_24_PET_GROUPS.md；docs/CLAUDE_GROUP_REPORT_20261030.md：持有人已於 2026-10-29 定案納入，本機群組已實作並有 tests/test_guest_pet_groups.py、tests/test_group_backup.py、tests/test_group_walk_obs.py、tests/test_group_home_identity.py；校正仍顯示待決定的狀態，雲端及真機未完成。"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "PD-24-02",
+          "module": "原清單排除項與決策紀錄",
+          "title": "禁止項維持排除",
+          "acceptance_criteria": "自動診斷、自動劑量、廣告追蹤及技術型輸入介面為明確排除項，不因所有都要執行而加入。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-03 Claude：自動守門：頁面不出現 undefined／NaN／原始 ID／錯誤堆疊等技術字樣。",
+            "tests/test_content_guards.py",
+            "docs/CLAUDE_TEN_ITEMS_20261103.md"
+          ],
+          "notes": "2026-11-03 Claude 自動測試通過；未做 iPhone 真機與雲端驗收，未勾選完成。"
+        },
+        {
+          "id": "PD-24-03",
+          "module": "原清單排除項與決策紀錄",
+          "title": "參考產品能力覆核",
+          "acceptance_criteria": "對照 PetnotePlus 功能時區分已觀察、推論與未確認；不把錄影中的操作中斷或選值誤寫成已成功保存。",
+          "status": "已有部分實作／待完整驗收",
+          "release_required": true,
+          "sequence": 1,
+          "dependencies": [],
+          "owner": "Claude",
+          "evidence": [
+            "2026-11-05 Claude：參考產品逐點核對：每點標示親眼看到／推論／未確認，並對照 PawDays 現況；docs/REFERENCE_PRODUCT_REVIEW.md。沒有重新操作對方 App。 見 docs/CLAUDE_BATCH3_20261105.md。"
+          ],
+          "notes": ""
+        }
+      ]
+    }
+  ],
+  "execution_supplements": [
+    {
+      "id": "MR-20261109",
+      "title": "競品／公開社群研究及UX驗證補充",
+      "path": "docs/MARKET_UX_EXECUTION_20261109.json",
+      "report": "docs/CODEX_MARKET_UX_20261109.md",
+      "task_count": 24,
+      "note": "補充列映射既有177主項，不改原ID／狀態，不因研究自動變成已完成或全部新增首發範圍。"
+    },
+    {
+      "id": "TC-20261109",
+      "title": "十輪本機工具與偽資料驗證增量",
+      "path": "docs/TEN_CYCLES_EXECUTION_20261109.json",
+      "report": "docs/CODEX_TEN_CYCLES_20261109.md",
+      "task_count": 100,
+      "note": "逐項列100項能力；整合與真機／正式帳號狀態另看證據，不改177原任務。"
+    },
+    {
+      "id": "TR-20261109",
+      "title": "十輪競品／社群補充驗收提案",
+      "path": "docs/CODEX_TEN_CYCLES_RESEARCH_20261109.json",
+      "report": "docs/CODEX_TEN_CYCLES_RESEARCH_20261109.md",
+      "task_count": 16,
+      "note": "10個新來源、16個補充提案，研究不是已交付功能，不重複計入100實作能力。"
+    }
+  ]
+}

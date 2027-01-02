@@ -1,0 +1,29 @@
+{
+  "mode": "guest-only-unified-demo",
+  "github_develop": "2bdc6aa5989fd2cf373244b39eb1f746a23f1392",
+  "github_app_blob": "9634f599f1c1bbbff7dccb5101ffe09747e5e7eb",
+  "app_sha256": "07ab64c3b5e6f69de53fabf8447e027362ca72bb38f94e2672a4914b89be49f4",
+  "css_sha256": "a0374be0691a1b241359a60123809e3c88b52055293edbd2cda0c5641d960dff",
+  "sw_sha256": "655bfe6bf0eaa1f8f6c635ff1046d3d32c573c991c8d060d4edbce022d5a37a9",
+  "noindex": true,
+  "base_private_pr": "e826f3c3416e385f9f77e7ea408fddcce86b29b3",
+  "local_revision": "2026-12-08-1236-three-fixes",
+  "approved_preview_parent": "3c35023a842d8e9a7286dde3275d35b629f8b154",
+  "items": [
+    "H16",
+    "H18",
+    "H19"
+  ],
+  "previous_local_app_sha256": "cfe0c3e00098aac472a19bef7e8f892f9ece6ad3e2f6156854fbb64cfef8fe08",
+  "previous_items": [
+    "H02",
+    "B3",
+    "H13",
+    "H14",
+    "H15",
+    "H17",
+    "H20",
+    "H21",
+    "H22"
+  ]
+}

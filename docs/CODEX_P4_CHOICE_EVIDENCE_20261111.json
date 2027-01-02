@@ -1,0 +1,113 @@
+{
+  "status": "targeted_passed; final whole-site candidate pending",
+  "contract": {
+    "legacy_assertions": 97,
+    "choice_assertions": 152
+  },
+  "ui": [
+    {
+      "engine": "chromium",
+      "app_sha256": "1ea031c83fa7cc06582a3102f87e504b2d89a1e64e4204015a9876db7eacf9e8",
+      "field_keys": [
+        "choice_label_0",
+        "choice_label_1",
+        "choice_label_2",
+        "choice_label_3",
+        "choice_label_4",
+        "choice_label_5",
+        "custom_kind",
+        "custom_name",
+        "custom_note",
+        "custom_rebind",
+        "custom_rebind_confirm",
+        "custom_value",
+        "event_time",
+        "occurred_on"
+      ],
+      "action_keys": [
+        "customChoiceAdd",
+        "customChoiceDown",
+        "customChoiceManage",
+        "customChoiceManageKeep",
+        "customChoiceManageNow",
+        "customChoiceRemoveAsk",
+        "customChoiceRemoveKeep",
+        "customChoiceRemoveNow",
+        "customChoiceToggle",
+        "customChoiceUp",
+        "customDefine",
+        "customEditDefinition",
+        "customEditRecord",
+        "customExport",
+        "customRecord",
+        "customSameLast",
+        "customTrackers"
+      ],
+      "events": 109,
+      "scenes": [
+        "manager",
+        "record"
+      ],
+      "themes": 20,
+      "capabilities": 15
+    },
+    {
+      "engine": "webkit",
+      "app_sha256": "1ea031c83fa7cc06582a3102f87e504b2d89a1e64e4204015a9876db7eacf9e8",
+      "field_keys": [
+        "choice_label_0",
+        "choice_label_1",
+        "choice_label_2",
+        "choice_label_3",
+        "choice_label_4",
+        "choice_label_5",
+        "custom_kind",
+        "custom_name",
+        "custom_note",
+        "custom_rebind",
+        "custom_rebind_confirm",
+        "custom_value",
+        "event_time",
+        "occurred_on"
+      ],
+      "action_keys": [
+        "customChoiceAdd",
+        "customChoiceDown",
+        "customChoiceManage",
+        "customChoiceManageKeep",
+        "customChoiceManageNow",
+        "customChoiceRemoveAsk",
+        "customChoiceRemoveKeep",
+        "customChoiceRemoveNow",
+        "customChoiceToggle",
+        "customChoiceUp",
+        "customDefine",
+        "customEditDefinition",
+        "customEditRecord",
+        "customExport",
+        "customRecord",
+        "customSameLast",
+        "customTrackers"
+      ],
+      "events": 109,
+      "scenes": [
+        "manager",
+        "record"
+      ],
+      "themes": 20,
+      "capabilities": 15
+    }
+  ],
+  "backup": {
+    "chromium": "7 groups passed",
+    "webkit": "7 groups passed",
+    "outer_zip": 9,
+    "portable_choices": 2,
+    "legacy_v1_bytes": "identical"
+  },
+  "workbench": {
+    "chromium": "passed",
+    "webkit": "passed"
+  },
+  "production_and_physical_iphone": "unverified"
+}
