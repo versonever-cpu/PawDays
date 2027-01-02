@@ -1,0 +1,7 @@
+{
+  "about": "Blocks that may follow the last Claude round at the end of app.js, in this order. Each name belongs to one source file. Read by scripts/generated_blocks.cjs and tests/fixtures/generated_block_contract.py; a name that is not here is refused.",
+  "blocks": [
+    ["VET FULL REPORT", "features/vet-full-report.js"],
+    ["PD-103 TEMPORARY SITTER", "features/temporary-sitter.js"]
+  ]
+}

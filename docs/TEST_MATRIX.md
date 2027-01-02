@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 176 個測試檔；CI 執行 176 個，其中 110 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
+共 178 個測試檔；CI 執行 178 個，其中 111 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -96,6 +96,7 @@
 | test_fund_pagination.py | 瀏覽器 | ✅ | ✅ | — |
 | test_fund_pie_chart.py | 瀏覽器 | ✅ | ✅ | — |
 | test_gallery_paging_orphans.py | 瀏覽器 | ✅ | ✅ | — |
+| test_generated_block_contract.py | 瀏覽器 | ✅ | — | ✅ |
 | test_google_social_auth.py | 瀏覽器 | ✅ | ✅ | — |
 | test_group_backup.py | 瀏覽器 | ✅ | ✅ | — |
 | test_group_home_identity.py | 瀏覽器 | ✅ | ✅ | — |
@@ -176,6 +177,7 @@
 | test_v25_cloud_schema.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v25_features.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_v262_maintenance.py | 瀏覽器 | ✅ | ✅ | — |
+| test_vet_full_report.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_video_mobile_numeric.py | 瀏覽器 | ✅ | ✅ | — |
 | test_visual_feedback.py | 瀏覽器 | ✅ | ✅ | — |
 | test_walk_unfinished_prompt.py | 瀏覽器 | ✅ | ✅ | — |

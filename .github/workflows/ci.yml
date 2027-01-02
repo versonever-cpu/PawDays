@@ -96,6 +96,10 @@ jobs:
           node scripts/sync_custom_trackers.cjs --check
           node tests/test_custom_trackers_contract.cjs
           node tests/fixtures/claude_p4_choice_contract_cases.cjs
+      - name: Full vet report - generated browser copy
+        run: node scripts/sync_vet_full_report.cjs --check
+      - name: Generated block names - begin and end must match
+        run: python3 tests/test_generated_block_contract.py
       - name: PD-103 temporary sitter - generated browser copy
         run: node scripts/sync_temporary_sitter.cjs --check
       - name: Verify Netlify releases contain public assets only
@@ -303,6 +307,10 @@ jobs:
         run: python tests/test_english_weight_reminders.py
       - name: Locale drafts, gram keypad and optional dark colors
         run: python tests/test_locale_numpad_theme.py
+      - name: Full vet report - preview and A4 layout
+        run: |
+          command -v pdftotext || { sudo apt-get update && sudo apt-get install -y poppler-utils; }
+          python tests/test_vet_full_report.py
       - name: PD-103 temporary sitter - owner and sitter screens
         run: |
           python tests/test_pd103_sitter_ui.py
@@ -556,6 +564,8 @@ jobs:
           for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope test_family_sharing_ui; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
       - name: English weight and daily reminder forms (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_english_weight_reminders.py
+      - name: Full vet report - preview and A4 layout (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_vet_full_report.py
       - name: PD-103 temporary sitter - owner and sitter screens (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_pd103_sitter_ui.py
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
