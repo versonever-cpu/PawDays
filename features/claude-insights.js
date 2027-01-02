@@ -1106,7 +1106,7 @@ function b19Enhance(root){
    b19Box(el.next_visit_date,'',[['+2 週','w2'],['+1 個月','m1'],['+3 個月','m3'],['+6 個月','m6'],['+1 年','m12']].map(([t,v])=>[uiCopy(t,t.replace('週','wk').replace('個月','mo').replace('年','yr')),v,uiCopy('下次回診設為記錄日期'+t,'Next visit '+t)]));
    if(el.next_visit_time)b19Box(el.next_visit_time,'',['09:00','10:30','14:00','16:00','19:00'].map(t=>[t,t,uiCopy('時間設為 '+t,'Time '+t)]));
   }
-  if(el.start_time&&form.dataset.form==='activityManual')b19Box(el.start_time,'',[[uiCopy('剛剛','Just now'),'0'],[uiCopy('30 分鐘前','30 min ago'),'30'],[uiCopy('1 小時前','1 hr ago'),'60'],[uiCopy('2 小時前','2 hr ago'),'120']].map(([t,v])=>[t,'ago'+v,uiCopy('開始時間設為'+t,'Start '+t)])); /* F3 */
+  if(el.start_time&&form.dataset.form==='activityManual')b19Box(el.start_time,'',[[uiCopy('剛結束','Just ended'),'0'],[uiCopy('30 分鐘前','30 min ago'),'30'],[uiCopy('1 小時前','1 hr ago'),'60'],[uiCopy('2 小時前','2 hr ago'),'120']].map(([t,v])=>[t,'ago'+v,v==='0'?uiCopy('剛結束，依分鐘數往前推算開始時間','Just ended: works out the start from the minutes'):uiCopy('開始時間設為'+t,'Start '+t)])); /* F3 */
   if(form.dataset.form==='medication'&&el.reminder_time){ /* F4 + F5 */
    const row=el.reminder_time.closest('.time-row');
    if(row&&!row.parentElement.querySelector(':scope>[data-b19-for=med_times]')){const box=document.createElement('div');box.className='insight-chips b19-chips';box.dataset.b19For='med_times';
@@ -1166,7 +1166,7 @@ document.addEventListener('click',event=>{
  if(name==='next_visit_date'){const base=validDate(el.occurred_on?.value||'')?el.occurred_on.value:localDate();b19Set(input,v==='w2'?addDays(base,14):b19AddMonths(base,Number(v.slice(1))));return}
  if(name==='end_on'){if(v==='clear'){b19Set(input,'');return}const start=validDate(el.start_on?.value||'')?el.start_on.value:localDate();b19Set(input,addDays(start,Number(v.slice(1))-1));return}
  if(name==='next_due_on'){const today=localDate();b19Set(input,v==='tm1'?b19AddMonths(today,1):addDays(today,Number(v.slice(1))));return}
- if(name==='start_time'&&v.startsWith('ago')){const d=new Date(Date.now()-Number(v.slice(3))*60000);b19Set(input,b19Hm(d));if(el.occurred_on&&!el.occurred_on.readOnly)b19Set(el.occurred_on,b19Ymd(d));return}
+ if(name==='start_time'&&v.startsWith('ago')){const n=Number(el.minutes?.value),ago=Number(v.slice(3))||(Number.isInteger(n)&&n>0&&n<=600?n:0),d=new Date(Date.now()-ago*60000);b19Set(input,b19Hm(d));if(el.occurred_on&&!el.occurred_on.readOnly)b19Set(el.occurred_on,b19Ymd(d));return}
  b19Set(input,v)});
 /* B1: when the browser blocks a submit for a min/max/step/required rule, say why in Chinese inside the form and mark the field. */
 function b19ClearInvalid(input){input.classList.remove('b19-invalid');input.removeAttribute('aria-invalid')}
@@ -2265,7 +2265,7 @@ async function activityEditSubmit(form){const p=currentPet(),r=meta.state.walk_s
  if(!validRecordDate(date)||date<'1990-01-01'||!TIME_RE.test(time))throw Error(uiCopy('請填寫正確的日期與開始時間','Enter a valid date and start time'));
  if(!Number.isInteger(minutes)||minutes<1||minutes>ACT_EDIT_MAX_MIN)throw Error(uiCopy('時間請填 1 到 '+ACT_EDIT_MAX_MIN+' 分鐘','Minutes must be 1–'+ACT_EDIT_MAX_MIN));
  const start=new Date(date+'T'+time+':00');if(!Number.isFinite(start.getTime())||start.getTime()>Date.now())throw Error(uiCopy('開始時間不可晚於現在','The start time cannot be in the future'));
- const values={started_at:start.toISOString(),ended_at:new Date(start.getTime()+minutes*60000).toISOString(),duration_seconds:minutes*60};
+ const values={started_at:start.toISOString(),ended_at:activityEnd(start,minutes).toISOString(),duration_seconds:minutes*60};
  if(v25Ready()){const k=form.querySelector('input[name=activity_type]:checked')?.value;if(k&&Object.hasOwn(ACTIVITY,k))values.activity_type=k;const note=String(el.note?.value||'').trim();if(note.length>500)throw Error(uiCopy('備註請在 500 字內','Note: up to 500 characters'));values.note=note}
  const row=await write('walk_sessions',values,'update',r.id);if(!row)return;await afterWrite(uiCopy('已更新活動紀錄','Activity updated'))}
 /* One month comparison is enough: the summary at the top carries it (coloured), so the older insight line is dropped. */
@@ -2414,8 +2414,8 @@ function n24ModalPaint(){const f=document.querySelector('.modal form[data-form=c
 /* N9 */
 function activityRepeat(id){const p=currentPet(),r=meta.state.walk_sessions.find(x=>x.id===id&&x.pet_id===p?.id);if(!r)throw Error(uiCopy('紀錄不存在或不屬於目前毛孩','This record was not found for the current pet'));
  close();activityModal();const f=document.querySelector('.modal form[data-form=activityManual]');if(!f)return;
- if(f.elements.activity_type)f.elements.activity_type.value=activityOf(r);f.elements.minutes.value=String(Math.min(600,Math.max(1,Math.round(Number(r.duration_seconds)/60))));if(f.elements.note)f.elements.note.value=r.note||'';
- toast(uiCopy('已帶入那一筆的內容，日期是今天；確認後按保存','Filled in from that entry with today’s date; check it and save'),'info')}
+ if(f.elements.activity_type)f.elements.activity_type.value=activityOf(r);f.elements.minutes.value=String(Math.min(600,Math.max(1,Math.round(Number(r.duration_seconds)/60))));f.elements.minutes.dispatchEvent(new Event('input',{bubbles:true}));if(f.elements.note)f.elements.note.value=r.note||'';
+ toast(uiCopy('已帶入那一筆的內容，時間算成剛結束；確認後按保存','Filled in from that entry as if it just ended; check it and save'),'info')}
 /* N13 */
 function n24HomePaint(s){const p=currentPet(),grid=s.querySelector('.pet-date-grid');if(!p||!grid||s.querySelector('[data-milestone]')||isMemorialPet(p)||!validDate(String(p.joined_on)))return;
  const days=Math.max(1,dayNumber(localDate())-dayNumber(p.joined_on)+1),next=N24_MS.find(m=>m>=days);if(!next||next-days>7)return;
