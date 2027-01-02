@@ -12,7 +12,7 @@
  function fresh(u){scoped(u);if(JSON.stringify(currentPet().profile_details||{})!==u.profile)fail('毛孩資料已更新，請重新開啟，這次未覆蓋資料。','The pet profile changed. Reopen the editor; nothing was overwritten.');const c=context();if(u.record&&!c.records[u.table].some(r=>r.id===u.record))fail('來源紀錄已刪除，請重新選擇。','The source record was removed. Choose another record.');return c;}
  function release(){for(const url of urls)URL.revokeObjectURL(url);urls.clear();}
  function blobUrl(blob){const url=URL.createObjectURL(blob);urls.add(url);return url;}
- function label(r,t){return [r.occurred_on||(Number.isFinite(Date.parse(r.occurred_at||r.created_at))?new Date(r.occurred_at||r.created_at).toISOString().slice(0,10):cv('日期未保存','Date not saved')),t==='fund_transactions'?fundText(r):r.note||r.kind||r.id].filter(Boolean).join(' · ').slice(0,130);}
+ function label(r,t){return [r.occurred_on||(stampDate(r.occurred_at||r.created_at)||cv('日期未保存','Date not saved')),t==='fund_transactions'?fundText(r):r.note||r.kind||r.id].filter(Boolean).join(' · ').slice(0,130);}
  function show(u,initial=false){
   release();const c=freshIfOpen(u,initial),records=c.records[u.table],photos=u.record?P.forRecord(u.draft,u.table,u.record):[],assets=c.assets.filter(a=>['image/jpeg','image/png','image/webp'].includes(a.mime_type));
   const tableSelect='<label class="field" for="rp-table">'+esc(cv('紀錄種類','Record type'))+'</label><select class="input" id="rp-table" data-rp-field="table">'+P.TABLES.map(t=>'<option value="'+t+'"'+(u.table===t?' selected':'')+'>'+esc(cv(...names[t]))+'</option>').join('')+'</select>';

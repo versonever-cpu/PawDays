@@ -34,6 +34,10 @@ def run(pw, zone, at, day, wrong):
         pick = p.locator('label:has([data-rp-pick="td-photo"])'); expect(pick).to_contain_text(day); expect(pick).not_to_contain_text(wrong)
         for n in ('td-photo', 'td-photo2'): p.locator(f'[data-rp-pick="{n}"]').check()
         p.locator('[data-action=rpCompare]').click(); expect(p.locator('.rp-compare figcaption')).to_have_text([day, day])
+        # a record without its own date (older or imported data) is listed under the owner's day it was saved
+        p.evaluate("at=>{close();meta.state.health_records.push({id:'td-undated-record',pet_id:currentPet().id,kind:'checkup',note:'沒有日期的假健檢',created_at:at});saveGuest();meta.tab='health';render()}", at)
+        p.locator('[data-action=rpOpen]').first.click(); p.locator('[data-rp-field=table]').select_option('health_records')
+        option = p.locator('[data-rp-field=record] option[value="td-undated-record"]').text_content(); assert day in option and wrong not in option, ('record list', zone, option)
         p.evaluate('close()')
         # invites, archive deletion day
         for lang, label in (('zh-Hant', '建立於 '), ('en', 'Created ')):
