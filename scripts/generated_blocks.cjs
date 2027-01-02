@@ -25,4 +25,21 @@ function tailErrors(app,ownEnd){
   at=m.index+text.length}
  if(open!==null)errors.push(open+' has no end marker');else if(tail.slice(at).trim())errors.push('code after the last generated block');
  return errors}
-module.exports={tailErrors};
+// Sync one block of generated_blocks.json into app.js. A missing block goes back to its place in the list, not simply to
+// the end. The result must keep the rules above; if it does not, this throws and app.js stays as it was.
+function syncBlock(name){
+ const script='node scripts/'+path.basename(process.argv[1]),place=KNOWN.findIndex(b=>b[0]===name),file=KNOWN[place][1];
+ const begins=n=>'/* BEGIN GENERATED '+n+' — edit '+KNOWN.find(b=>b[0]===n)[1]+' */',start=begins(name),end='/* END GENERATED '+name+' */';
+ const app=fs.readFileSync('app.js','utf8'),block=start+'\n'+fs.readFileSync(file,'utf8').trimEnd()+'\n'+end+'\n';
+ const count=app.split(start).length-1,ends=app.split(end).length-1;
+ if(count!==ends||count>1)throw Error(name+': '+count+' begin and '+ends+' end markers in app.js, expected one of each');
+ let next;
+ if(count)next=app.slice(0,app.indexOf(start))+block+app.slice(app.indexOf(end)+end.length).replace(/^\n/,'');
+ else{const later=KNOWN.slice(place+1).map(b=>app.indexOf(begins(b[0]))).filter(i=>i>=0),at=later.length?Math.min(...later):-1;
+  next=at<0?app.replace(/\n*$/,'\n')+block:app.slice(0,at)+block+app.slice(at)}
+ const first='/* END GENERATED CLAUDE ROUND 18 */',wrong=tailErrors(next,first);
+ for(const [n] of KNOWN)if(next.slice(0,next.indexOf(first)).includes(' GENERATED '+n+' '))wrong.push(n+' stands before the Claude rounds');
+ if(wrong.length)throw Error('app.js was not changed: '+wrong.join('; '));
+ if(process.argv.includes('--check')){if(next!==app)throw Error('Run '+script+' before testing');console.log('PASS '+name+' block in app.js matches '+file)}
+ else fs.writeFileSync('app.js',next)}
+module.exports={tailErrors,syncBlock};

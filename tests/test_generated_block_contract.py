@@ -3,6 +3,7 @@ Runs the block checks of each fixture itself on changed copies of app.js, and th
 scripts/generated_blocks.cjs, which the sync scripts use: both must give the same answer. No browser."""
 import ast
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -98,5 +99,51 @@ for number in [18, 19, *range(21, 30)]:
             checked += 1
             failed += got != expected
             print('PASS' if got == expected else 'FAIL', f'round{number}', who, name, got)
+
+# The two sync scripts themselves, run on a copy: they must put a missing block back in its place, and must refuse
+# a wrong app.js, with and without --check, without writing to it.
+SYNC = {'vet': 'sync_vet_full_report.cjs', 'sitter': 'sync_temporary_sitter.cjs'}
+reversed_blocks = REAL.replace(sit, '').replace(vet, sit + '\n' + vet)
+NO_VET, NO_SIT = REAL.replace(vet + '\n', ''), REAL.replace(sit + '\n', '')
+NEITHER = NO_VET.replace(sit + '\n', '')
+RESTORE = {'vet block missing, sitter present': (NO_VET, ['vet']), 'sitter block missing': (NO_SIT, ['sitter']),
+           'both missing, vet first': (NEITHER, ['vet', 'sitter']), 'both missing, sitter first': (NEITHER, ['sitter', 'vet']),
+           'vet block out of date': (swap(VET_END, '// old\n' + VET_END), ['vet']), 'sitter block out of date': (swap(SIT_END, '// old\n' + SIT_END), ['sitter'])}
+REFUSE = {'vet block twice': REAL + vet + '\n', 'sitter block twice': REAL + sit + '\n', 'sitter before vet': reversed_blocks,
+          'vet before round 30': REAL.replace(vet + '\n', '').replace(r30, vet + '\n' + r30), 'sitter block missing its end': swap(SIT_END, ''),
+          'vet block missing its begin': swap(VET_BEGIN, ''), 'code between two blocks': swap(SIT_BEGIN, 'junk\n' + SIT_BEGIN),
+          'code after the last block': REAL + 'junk', 'vet block at the very start': vet + '\n' + NO_VET}
+
+
+def report(ok, name, got=''):
+    global failed, checked
+    checked += 1
+    failed += not ok
+    print('PASS' if ok else 'FAIL', 'sync script', name, got)
+
+
+with tempfile.TemporaryDirectory() as td:
+    for part in ('scripts', 'features'):
+        shutil.copytree(ROOT / part, Path(td) / part)
+    app_file = Path(td) / 'app.js'
+
+    def sync(which, *flags):
+        return subprocess.run(['node', f'scripts/{SYNC[which]}', *flags], cwd=td, capture_output=True, text=True).returncode
+    for which in SYNC:
+        app_file.write_text(REAL, encoding='utf-8')
+        report(sync(which, '--check') == 0 and sync(which) == 0 and app_file.read_text(encoding='utf-8') == REAL, f'{which}: a correct app.js passes and stays the same')
+    for name, (app, order) in RESTORE.items():
+        app_file.write_text(app, encoding='utf-8')
+        report(sync(order[0], '--check') != 0, name + ': --check refuses')
+        codes = [sync(which) for which in order]
+        report(codes == [0] * len(order) and app_file.read_text(encoding='utf-8') == REAL, name + ': restored in its place', codes)
+        codes = [sync(which, *flags) for which in SYNC for flags in (['--check'], [])]
+        report(codes == [0] * 4 and app_file.read_text(encoding='utf-8') == REAL, name + ': a second sync changes nothing', codes)
+    for name, app in REFUSE.items():
+        for which in SYNC:
+            for flags in (['--check'], []):
+                app_file.write_text(app, encoding='utf-8')
+                code = sync(which, *flags)
+                report(code != 0 and app_file.read_text(encoding='utf-8') == app, f'{name}: {which} {"--check" if flags else "sync"} refuses, app.js untouched', code)
 assert not failed, f'{failed} of {checked} checks failed'
-print(f'PASS generated block contract: {checked} checks, 11 fixtures and the sync script')
+print(f'PASS generated block contract: {checked} checks, 11 fixtures, the shared rules and the sync scripts')
