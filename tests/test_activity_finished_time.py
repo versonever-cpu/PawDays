@@ -1,4 +1,5 @@
-"""Logging an activity afterwards: it must not end in the future, also right after midnight. Fake data, guest mode."""
+"""Logging an activity afterwards: it must not end in the future, also right after midnight. Fake data, guest mode.
+Two pets: a copy saved as it is, by day and after midnight, stays with its own pet. PAWDAYS_BROWSER=webkit runs in WebKit."""
 import os, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -42,5 +43,28 @@ with sync_playwright() as pw, document_test_page(pw, ROOT) as (p, _):
     f.evaluate('f=>f.requestSubmit()'); p.wait_for_timeout(400); assert walks() == before and f.count()
     f.locator('[name=minutes]').fill('5'); f.evaluate('f=>f.requestSubmit()'); f.wait_for(state='detached')
     assert ['2026-11-06T03:55:00.000Z', '2026-11-06T04:00:00.000Z', 300] in walks(), walks()
+    # two pets: save the copy with the real buttons and no changes; only the pet on screen gets one more entry
+    p.evaluate("()=>{document.querySelector('.modal')&&close();handleAction('addPet')}"); p.locator('[name=name]').fill('假狗乙'); p.locator('form[data-form=pet] button:not([type=button])').click(); p.locator('.modal').wait_for(state='detached')
+    first, second = p.evaluate("meta.state.pets.map(x=>x.id)"); engine = os.environ.get('PAWDAYS_BROWSER') or 'chromium'
+    state = lambda: p.evaluate("()=>JSON.parse(JSON.stringify(meta.state))"); rows = lambda s, pet: [w for w in s['walk_sessions'] if w['pet_id'] == pet]
+    p.evaluate("id=>changePet(id)", second); opened(); p.locator('[name=minutes]').fill('75'); submit(); p.locator('.modal').wait_for(state='detached')
+    p.evaluate("id=>{meta.state.walk_sessions.find(w=>w.pet_id===id).duration_seconds=5400;saveGuest()}", first)
+    for clock, pet, other, minutes, start, span in (
+            ('2026-11-06T15:00:00+08:00', first, second, '90', ('2026-11-06', '13:30'), ['2026-11-06T05:30:00.000Z', '2026-11-06T07:00:00.000Z', 5400]),
+            ('2026-11-06T15:10:00+08:00', second, first, '75', ('2026-11-06', '13:55'), ['2026-11-06T05:55:00.000Z', '2026-11-06T07:10:00.000Z', 4500]),
+            ('2026-11-07T00:30:00+08:00', first, second, '90', ('2026-11-06', '23:00'), ['2026-11-06T15:00:00.000Z', '2026-11-06T16:30:00.000Z', 5400]),
+            ('2026-11-07T00:40:00+08:00', second, first, '75', ('2026-11-06', '23:25'), ['2026-11-06T15:25:00.000Z', '2026-11-06T16:40:00.000Z', 4500])):
+        p.clock.set_fixed_time(clock); p.evaluate("id=>changePet(id)", pet); before = state(); source = next(w['id'] for w in rows(before, pet) if w['duration_seconds'] == int(minutes) * 60)
+        # an entry of the other pet cannot be copied from here
+        refused = p.evaluate("async id=>{try{await activityRepeat(id);return ''}catch(e){return e.message}}", rows(before, other)[0]['id']); assert '不屬於目前毛孩' in refused, refused
+        p.evaluate("id=>handleAction('activityEdit',id)", source); p.locator('.modal [data-action=activityRepeat]').click(); f = p.locator('form[data-form=activityManual]'); f.wait_for()
+        assert when(p) == start and f.locator('[name=minutes]').input_value() == minutes, (clock, when(p))
+        f.locator('button[type=submit], button:not([type])').first.click(); f.wait_for(state='detached'); after = state()
+        known = {w['id'] for w in before['walk_sessions']}; new = [w for w in after['walk_sessions'] if w['id'] not in known]
+        assert len(new) == 1 and new[0]['pet_id'] == pet and [new[0]['started_at'], new[0]['ended_at'], new[0]['duration_seconds']] == span, (clock, new)
+        assert [w for w in after['walk_sessions'] if w['id'] in known] == before['walk_sessions'], 'the earlier entries are unchanged'
+        assert rows(after, other) == rows(before, other) and {k: v for k, v in after.items() if k != 'walk_sessions' and isinstance(v, list)} == {k: v for k, v in before.items() if k != 'walk_sessions' and isinstance(v, list)}, 'nothing else changes'
+        p.reload(); p.wait_for_function("meta.state.pets.length===2"); assert state()['walk_sessions'] == after['walk_sessions'], 'the same after a reload'
+        print(f"PASS {engine} {clock} direct save: pet {'A' if pet == first else 'B'} +1 {span}, pet {'B' if pet == first else 'A'} +0, {len(known)} earlier entries unchanged, same after reload")
     assert not errors, errors
 print('PASS activity logged afterwards: ends now or earlier, also across midnight')
