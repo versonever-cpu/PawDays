@@ -35,7 +35,7 @@ NAME = '假狗豆豆'
 MUTATIONS = {
  'ui-no-expiry': ("const sitterOver=l=>performance.now()>=l.perf||Date.now()>=l.wall;", "const sitterOver=l=>false;"),
  'ui-trust-device-clock': ("performance.now()>=l.perf||", ""),
- 'ui-keep-on-denied': ("if(sitterDenied(error)){sitterEnded();throw", "if(sitterDenied(error)){throw"),
+ 'ui-keep-on-denied': ("if(sitterDenied(error)){if(here)sitterEnded();else if(", "if(sitterDenied(error)){if("),
  'ui-keep-on-signout': ("returnToGuest=function(...a){sitterReset();return base", "returnToGuest=function(...a){return base"),
  'ui-keep-on-close': ("if(sitter.card){sitter.card=null;sitterClearCard()}return r", "return r"),
  'ui-new-op-each-tap': ("if(!sitter.ops.has(key))sitter.ops.set", "sitter.ops.set"),
@@ -44,6 +44,7 @@ MUTATIONS = {
  'ui-no-repeat-warning': ("if(result?.status==='already_recorded')return sitterRepeat(med,slot);", ""),
  'ui-keep-late-reply': ("const sitterStale=(at,pet)=>", "const sitterStale=(at,pet)=>false&&"),
  'ui-limit-from-arrival': ("{const left=Date.parse(ends)-Date.parse(server);return {perf:at.perf+left,wall:at.wall+left}}", "{const left=Date.parse(ends)-Date.parse(server);return {perf:performance.now()+left,wall:Date.now()+left}}"),
+ 'ui-send-reply-any-card': ("const mine=()=>sitterShown()===c.pet.id&&!sitterStale(ctx.cut,c.pet.id);", "const mine=()=>true;"),
  'ui-recheck-any-card': ("sitterShown()!==petId", "!sitterShown()"),
  'ui-redraw-eats-tap': ("const tapUnderWay=()=>performance.now()<tapUntil;", "const tapUnderWay=()=>false;"),
  'ui-send-code': ("starts:start?start.toISOString():null,device:sitterDevice()", "starts:start?start.toISOString():null,device:code"),
@@ -199,10 +200,10 @@ def late_replies(browser, base, width, lang):
     def ok(c, label): (None if c else bad.append(label)); print(('ok   ' if c else 'FAIL ') + who + ' ' + label)
     def case(run):
         """每一案都是新的頁面；保姆有自己的毛孩，也照顧兩隻。現在 12/28 12:00，授權到 12/30 11:00（台北）。"""
-        db(clock='2026-12-28T12:00:00+08:00'); db.sql('delete from public.pet_sitter_events'); db.sql('delete from public.pet_sitter_grants'); db.sql(f"delete from public.pets where owner_id='{S}'")
+        db(clock='2026-12-28T12:00:00+08:00'); old = len(db.events()); db.sql('delete from public.medication_logs'); db.sql('update public.pet_sitter_grants set revoked_at=now() where revoked_at is null'); db.sql(f"delete from public.pets where owner_id='{S}'")
         db.sql(f"insert into public.pets(id,owner_id,name,species,joined_on) values('20000000-0000-4000-8000-000000000001','{S}','自家','dog','2025-01-01')")
         db.sql("insert into public.pet_sitter_grants(pet_id,owner_id,sitter_id,code_hash,code_expires_at,starts_at,ends_at,accepted_at,created_at) values" + ','.join(
-            f"('{p}','{o}','{S}',repeat('{h}',64),'2026-12-28T05:00Z','2026-12-28T03:00Z','2026-12-30T03:00Z','2026-12-28T03:30Z','2026-12-28T03:00Z')" for p, o, h in ((P, O, 'a'), (second, X, 'b'))))
+            f"('{p}','{o}','{S}','{h}','2026-12-28T05:00Z','2026-12-28T03:00Z','2026-12-30T03:00Z','2026-12-28T03:30Z','2026-12-28T03:00Z')" for p, o, h in ((P, O, os.urandom(32).hex()), (second, X, os.urandom(32).hex()))))
         ctx = browser.new_context(viewport={'width': width, 'height': 844}, timezone_id='Asia/Taipei', service_workers='block'); pg = ctx.new_page(); errors = []; pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.expose_function('__db', lambda raw: json.dumps(db(**json.loads(raw)))); pg.clock.install(time='2026-12-28T04:00:00Z'); pg.goto(base); pg.evaluate(CLIENT); pg.evaluate(LOGIN, [2, S]); pg.wait_for_function("meta.cloudStatus==='ready'")
         pg.evaluate("l=>{localStorage.setItem('pawdays-locale:'+appearanceScope(),l);render()}", 'zh-TW' if zh else 'en')
@@ -212,7 +213,7 @@ def late_replies(browser, base, width, lang):
         pg.locator(f'[data-sitter-home] [data-id="{P}"]').wait_for(); pg.set_default_timeout(6000); db(calls=1)
         try: run(pg); pg.wait_for_timeout(150)
         except Exception as e: ok(False, run.__doc__ + '：做不下去 ' + str(e).split('\n')[0])
-        ok(not [c for c in db(calls=1)['data'] if c.get('rpc') == 'pawdays_sitter_check' and c['status'] == 200] and db.events() == [], run.__doc__ + '：沒有多寫任何照護紀錄'); ok(not errors, run.__doc__ + f'：沒有程式錯誤 {errors[:1]}'); ctx.close()
+        want = {send_recorded: [(P, 'feed')], send_closed: [(second, 'feed')]}.get(run, []); ok([(e['pet_id'], e['kind']) for e in db.events()[old:]] == want, run.__doc__ + f'：照護紀錄剛好 {len(want)} 筆'); ok(not errors, run.__doc__ + f'：沒有程式錯誤 {errors[:1]}'); ctx.close()
     card = lambda pg, pet=P: pg.locator(f'[data-sitter-home] [data-id="{pet}"]')
     def hold(pg, rpc, act): pg.evaluate("r=>{__held=null;__hold=r}", rpc); act(); pg.wait_for_function('Boolean(__held)')
     def release(pg): pg.evaluate('__held()'); pg.wait_for_timeout(200)
@@ -246,6 +247,25 @@ def late_replies(browser, base, width, lang):
         """回覆慢了 10 分鐘、仍在期限內"""
         hold(pg, 'pawdays_sitter_card', lambda: card(pg).click()); db(clock='2026-12-28T12:10:00+08:00'); pg.clock.fast_forward('10:00'); release(pg); pg.wait_for_selector('[data-sitter-card]')
         left = pg.evaluate('Math.min(sitter.card.limit.perf-performance.now(),sitter.card.limit.wall-Date.now())'); ok(left <= (46 * 60 + 50) * 60e3, slow_reply.__doc__ + f'：照護卡打開，剩餘時間沒有變長（多 {max(0, round(left / 1000) - 168600)} 秒）')
+    def other_open(pg, label):
+        ok(pg.locator(f'[data-sitter-card="{second}"]').count() == 1 and pg.evaluate('sitter.card?.pet.id') == second and pg.locator('[data-sitter-repeat]').count() == 0 and card(pg, second).count() == 1, label + '：另一張卡沒有被關掉，也沒有出現別隻的提醒')
+        ok(pg.evaluate("[...document.querySelectorAll('[data-sitter-card] button')].every(b=>!b.disabled)"), label + '：另一張卡的按鈕可以按')
+    def switch(pg): card(pg, second).click(); pg.wait_for_selector(f'[data-sitter-card="{second}"]')
+    def tap_held(pg, sel): hold(pg, 'pawdays_sitter_check', lambda: pg.locator(sel).click())
+    def send_recorded(pg):
+        """勾選已寫入，回覆在撤銷、改開另一張卡後才到"""
+        card(pg).click(); pg.wait_for_selector('[data-sitter-card]'); tap_held(pg, '[data-action=sitterCheck][data-id=feed]'); revoke(); pg.evaluate('sitterLoad()'); gone(pg, '撤銷後'); switch(pg); release(pg); gone(pg, send_recorded.__doc__); other_open(pg, send_recorded.__doc__)
+    def send_denied(pg):
+        """勾選被拒的回覆在撤銷、改開另一張卡後才到"""
+        card(pg).click(); pg.wait_for_selector('[data-sitter-card]'); revoke(); tap_held(pg, '[data-action=sitterCheck][data-id=feed]'); pg.evaluate('sitterLoad()'); gone(pg, '撤銷後'); switch(pg); release(pg); gone(pg, send_denied.__doc__); other_open(pg, send_denied.__doc__)
+    def send_closed(pg):
+        """關掉卡、改開另一張並勾選後，前一張被拒的回覆才到"""
+        card(pg).click(); pg.wait_for_selector('[data-sitter-card]'); revoke(); tap_held(pg, '[data-action=sitterCheck][data-id=feed]'); pg.locator('.modal .close').click(); switch(pg)
+        pg.locator('[data-action=sitterCheck][data-id=feed]').click(); pg.wait_for_function("/1/.test(document.querySelector('[data-action=sitterCheck][data-id=feed] small')?.innerText||'')"); release(pg); gone(pg, send_closed.__doc__); other_open(pg, send_closed.__doc__)
+    def send_repeat(pg):
+        """「這一劑已有紀錄」的回覆在改開另一張卡後才到"""
+        card(pg).click(); pg.wait_for_selector('[data-sitter-card]'); db.sql(f"insert into public.medication_logs(pet_id,owner_id,medication_id,dose_on,dose_time,status) values('{P}','{O}','20000000-0000-4000-8000-000000000001','2026-12-28','08:00','taken')")
+        tap_held(pg, '[data-action=sitterDose][data-slot="08:00"]'); pg.locator('.modal .close').click(); switch(pg); release(pg); other_open(pg, send_repeat.__doc__); ok('已經有紀錄' in pg.locator('#toast').inner_text() or 'already' in pg.locator('#toast').inner_text(), send_repeat.__doc__ + '：告訴使用者剛才那筆沒有記錄')
     def press(pg):
         card(pg).scroll_into_view_if_needed(); pg.clock.run_for(600); b = card(pg).bounding_box(); pg.evaluate('__clicks=[];__draws=0'); pg.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); pg.mouse.down()
     def opened_once(pg, label):
@@ -266,7 +286,7 @@ def late_replies(browser, base, width, lang):
         """手指還按著時到期"""
         db(clock='2026-12-30T10:59:58+08:00'); pg.clock.fast_forward('46:59:57'); pg.evaluate('sitterLoad()'); card(pg).wait_for(); press(pg); db(clock='2026-12-30T11:00:05+08:00'); pg.clock.run_for(4000); gone(pg, held_expired.__doc__ + '，還沒放開'); pg.mouse.up(); pg.wait_for_timeout(200); gone(pg, held_expired.__doc__ + '，放開後')
     try:
-        for run in (open_expired, open_revoked, recheck_denied, recheck_other, list_expired, list_revoked, slow_reply, tap_new_day, tap_refresh, held_revoked, held_expired): case(run)
+        for run in (open_expired, open_revoked, recheck_denied, recheck_other, list_expired, list_revoked, slow_reply, send_recorded, send_denied, send_closed, send_repeat, tap_new_day, tap_refresh, held_revoked, held_expired): case(run)
         assert not bad, bad
         print(f'PASS {who}：慢到的舊回覆不復活、重畫不吃點擊、按著時照樣清除')
     finally: db.close()
