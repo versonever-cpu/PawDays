@@ -112,8 +112,8 @@ with tempfile.TemporaryDirectory() as td:
             # N9: repeat as a new entry today; the old one is untouched
             old=ev("JSON.stringify(meta.state.walk_sessions.find(x=>x.id==='w2'))")
             page.locator('#screen [data-action=activityEdit][data-id=w2]').click();page.wait_for_selector('.modal [data-action=activityRepeat]');modal().locator('[data-action=activityRepeat]').click()
-            f=page.locator('.modal form[data-form=activityManual]');f.wait_for();assert f.locator('[name=minutes]').input_value()=='90' and f.locator('[name=activity_type]').input_value()=='play' and f.locator('[name=note]').input_value()=='假資料逗貓棒' and f.locator('[name=occurred_on]').input_value()==ev("localDate()")
-            f.locator('[name=start_time]').fill('00:01');f.evaluate('f=>f.requestSubmit()');page.wait_for_function("owned('walk_sessions').length===4")
+            f=page.locator('.modal form[data-form=activityManual]');f.wait_for();assert f.locator('[name=minutes]').input_value()=='90' and f.locator('[name=activity_type]').input_value()=='play' and f.locator('[name=note]').input_value()=='假資料逗貓棒' and f.locator('[name=occurred_on]').input_value()==ev("localDate(new Date(Date.now()-90*60000))") # just ended: after midnight it began the day before
+            f.locator('[name=occurred_on]').fill(ev("addDays(localDate(),-1)"));f.locator('[name=start_time]').fill('00:01');f.evaluate('f=>f.requestSubmit()');page.wait_for_function("owned('walk_sessions').length===4")
             assert ev("JSON.stringify(meta.state.walk_sessions.find(x=>x.id==='w2'))")==old and ev("meta.state.walk_sessions.filter(x=>x.pet_id===currentPet().id&&x.activity_type==='play'&&x.duration_seconds===5400).length")==2
             ev("close();meta.tab='walk';render()");page.wait_for_selector('#screen [data-act-filter]')
             page.locator('#screen [data-action=actFilter][data-id=all]').click();assert len(vis())==4

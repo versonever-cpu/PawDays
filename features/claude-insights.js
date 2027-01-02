@@ -2414,8 +2414,8 @@ function n24ModalPaint(){const f=document.querySelector('.modal form[data-form=c
 /* N9 */
 function activityRepeat(id){const p=currentPet(),r=meta.state.walk_sessions.find(x=>x.id===id&&x.pet_id===p?.id);if(!r)throw Error(uiCopy('紀錄不存在或不屬於目前毛孩','This record was not found for the current pet'));
  close();activityModal();const f=document.querySelector('.modal form[data-form=activityManual]');if(!f)return;
- if(f.elements.activity_type)f.elements.activity_type.value=activityOf(r);f.elements.minutes.value=String(Math.min(600,Math.max(1,Math.round(Number(r.duration_seconds)/60))));if(f.elements.note)f.elements.note.value=r.note||'';
- toast(uiCopy('已帶入那一筆的內容，日期是今天；確認後按保存','Filled in from that entry with today’s date; check it and save'),'info')}
+ if(f.elements.activity_type)f.elements.activity_type.value=activityOf(r);f.elements.minutes.value=String(Math.min(600,Math.max(1,Math.round(Number(r.duration_seconds)/60))));f.elements.minutes.dispatchEvent(new Event('input',{bubbles:true}));if(f.elements.note)f.elements.note.value=r.note||'';
+ toast(uiCopy('已帶入那一筆的內容，時間算成剛結束；確認後按保存','Filled in from that entry as if it just ended; check it and save'),'info')}
 /* N13 */
 function n24HomePaint(s){const p=currentPet(),grid=s.querySelector('.pet-date-grid');if(!p||!grid||s.querySelector('[data-milestone]')||isMemorialPet(p)||!validDate(String(p.joined_on)))return;
  const days=Math.max(1,dayNumber(localDate())-dayNumber(p.joined_on)+1),next=N24_MS.find(m=>m>=days);if(!next||next-days>7)return;
