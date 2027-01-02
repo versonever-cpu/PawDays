@@ -673,6 +673,21 @@ fieldset{min-width:0;max-width:100%}
    1px edge and a drawn check instead of an emoji; every state keeps >=4.5:1 text and >=3:1 edge contrast. */
 :root:root:root :is(.dose-check,.routine-check,.task-state){display:inline-flex;align-items:center;justify-content:center;gap:0;border-radius:999px;font-weight:700;letter-spacing:.01em;padding-inline:14px;box-shadow:none!important}
 :root :is(.dose-check,.routine-check,.task-state).done::before{content:"";display:inline-block;width:.42em;height:.78em;margin:0 .5em .14em 0;border:solid currentColor;border-width:0 .16em .16em 0;transform:rotate(45deg);vertical-align:middle}
+/* PD-103 temporary sitter */
+.sitter-home{margin-bottom:12px}
+.sitter-home>*+.button,.sitter-home>*+.card-note{margin-top:12px}
+.sitter-home .button small{display:block;font-weight:500;font-size:.8rem}
+.sitter-tasks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+:root:root .sitter-tasks .sitter-task{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;min-width:0;min-height:88px;margin:0;padding:8px}
+.sitter-task span{font-size:1.5rem;line-height:1.2}.sitter-task small{font-size:.8rem;font-weight:500}
+.sitter-med,.sitter-grant{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.sitter-med>div,.sitter-grant>div{min-width:0;overflow-wrap:anywhere}.sitter-med p,.sitter-grant p{margin:2px 0 0}
+:root:root :is(.sitter-med,.sitter-grant)>.button{flex:none;width:auto;min-height:44px;margin:0}
+.sitter-given,.sitter-state{flex:none;font-weight:700;font-size:.85rem}
+.sitter-info{margin:0}.sitter-row{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.sitter-row dt{font-weight:700}.sitter-row dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.sitter-row a{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700}
+.sitter-log{margin:0;padding-left:1.1em;font-size:.85rem;line-height:1.7;overflow-wrap:anywhere}
+[data-invite-link]+.two-buttons,[data-sitter-repeat] .two-buttons,form[data-form^=sitter] .two-buttons{margin-top:12px}
 
 /* id140 (12/17): instant undo after withdrawing a daily observation; sits above the screen, survives redraws */
 #observation-withdrawals{flex:none;max-height:35dvh;overflow:auto;background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)}
@@ -683,3 +698,33 @@ fieldset{min-width:0;max-width:100%}
 [data-fund-entry-actions]{margin-bottom:12px!important}
 /* the floating 「＋」 can rest beside this button on small phones: keep it clear, as the home card does */
 html[data-pd-fab] #screen [data-fund-savings] [data-action=fundGoal]{width:calc(100% - 68px)!important}
+
+/* English words are longer than the Chinese labels these rows were sized for: wrap between words, never inside one.
+   `anywhere` stays on everything that can hold text the user typed. */
+html[lang^=en] :is(.r29-quick,.insight-kinds){display:flex;flex-wrap:wrap}
+html[lang^=en] :is(.r29-quick,.insight-kinds)>button{flex:1 0 auto;width:auto;max-width:100%}
+html[lang^=en] .assessment-table table{table-layout:auto}
+html[lang^=en] .assessment-table th{overflow-wrap:break-word}
+html[lang^=en] .glance-cell strong{word-break:normal;overflow-wrap:anywhere}
+html[lang^=en] .r17-seg button,html[lang^=en] .section-row .mini-link{overflow-wrap:break-word}
+html[lang^=en][data-r29-size] .section-row{flex-wrap:wrap}
+html[lang^=en] .cl-tile,html[lang^=en][data-r29-size] :is(.memory-nav>button,.fund-savings-mode>button){padding-inline:0!important;letter-spacing:-.02em}
+@media (max-width:359px){html[lang^=en]:not([data-r29-size]) .cl-tile{font-size:13px!important}}
+html[lang^=en][data-r29-size] :is(.supp-picks,.supp-need-picks){display:flex;flex-wrap:wrap}
+html[lang^=en][data-r29-size] :is(.supp-picks,.supp-need-picks)>.chip-button{flex:1 0 auto;width:auto;max-width:100%}
+html[lang^=en] :is([data-action=r17Moods],.b20-pick){overflow-wrap:break-word}
+html[lang^=en][data-r29-size] .fc-grid>.button{padding-inline:4px}
+html[lang^=en][data-r29-size] .fc-totals{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
+html[lang^=en][data-r29-size] .pet-card{flex-wrap:wrap}
+html[lang^=en][data-r29-size] .pet-card>.pet-meta{flex:1 1 120px}
+html[lang^=en][data-r29-size] label.entry-text{min-width:104px}
+html[lang^=en][data-r29-size] .hero{gap:12px;padding-inline:14px}
+html[lang^=en][data-r29-size] .hero h2{font-size:25px}
+html[lang^=en][data-r29-size] .hero .mini-button{padding-inline:5px}
+html[lang^=en][data-r29-size] .pd-ql-ago{display:flex;flex-wrap:wrap}
+html[lang^=en][data-r29-size] .pd-ql-ago>button{flex:1 0 auto;width:auto}
+html[lang^=en][data-r29-size] .calc-ops>.chip{padding-inline:0}
+html[lang^=en][data-r29-size]:root:root:root:root:root .pd-hero-actions>.mini-button{padding-inline:0!important;letter-spacing:-.02em}
+html[lang^=en] .glance{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:379px){html[lang^=en][data-r29-size] .heading.pd-notes-room{flex-wrap:wrap}html[lang^=en][data-r29-size] .heading.pd-notes-room>div{flex:1 1 100%}html[lang^=en][data-r29-size] .heading.pd-notes-room>.pet-switch{margin-inline-start:auto}}
+html[lang^=en][data-r29-size] .pd-ql-ch:not([data-n="4"]){display:flex;flex-wrap:wrap}

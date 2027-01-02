@@ -96,6 +96,8 @@ jobs:
           node scripts/sync_custom_trackers.cjs --check
           node tests/test_custom_trackers_contract.cjs
           node tests/fixtures/claude_p4_choice_contract_cases.cjs
+      - name: PD-103 temporary sitter - generated browser copy
+        run: node scripts/sync_temporary_sitter.cjs --check
       - name: Verify Netlify releases contain public assets only
         run: |
           python3 - <<'PY'
@@ -131,6 +133,10 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run test:database
+      - name: PD-103 temporary sitter - broken SQL is caught, and real PostgreSQL concurrency
+        run: |
+          node tests/test_pd103_mutations.mjs
+          python tests/test_pd103_concurrency.py
       - name: Set up browser smoke test
         run: |
           python -m pip install --disable-pip-version-check playwright pillow==13.0.0
@@ -194,6 +200,14 @@ jobs:
         run: python tests/test_pet_detail.py
       - name: Search, calendar filters and anniversary dates
         run: python tests/test_record_search.py
+      - name: Stored timestamps show the owner's own day
+        run: python tests/test_timestamp_dates.py
+      - name: English screens have no Chinese sentences left
+        run: python tests/test_english_sentence_leaks.py
+      - name: English at 100% and 125% never splits a word, runs text under a button or leaves Chinese
+        run: python tests/test_english_word_breaks.py
+      - name: A refused backup file leaves nothing behind
+        run: python tests/test_refused_backup_no_trace.py
       - name: Anniversary reminder, tracking preferences and fund summary
         run: python tests/test_preferences_and_fund.py
       - name: Grouped observations and statistical vet prep
@@ -270,6 +284,8 @@ jobs:
         run: python tests/test_r28_fold_fab.py
       - name: Health page keeps its place and its row buttons stay clear
         run: python tests/test_health_scroll_fab.py
+      - name: Nothing sits under the floating add button, standard size in both languages and English at 125%
+        run: python tests/test_fab_clear.py && python tests/test_fab_clear.py --en125 && python tests/test_fab_clear.py --en
       - name: Full ZIP carries v29 record archive
         run: python tests/test_archive_backup.py
       - name: Launch checklist md/json, statuses and doc links consistent
@@ -287,6 +303,10 @@ jobs:
         run: python tests/test_english_weight_reminders.py
       - name: Locale drafts, gram keypad and optional dark colors
         run: python tests/test_locale_numpad_theme.py
+      - name: PD-103 temporary sitter - owner and sitter screens
+        run: |
+          python tests/test_pd103_sitter_ui.py
+          node tests/test_pd103_mutations.mjs --ui
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -349,6 +369,12 @@ jobs:
       options: --user 1001
     steps:
       - uses: actions/checkout@v4
+      # The sitter screens talk to a fake cloud that runs the real SQL in Node; this image has none.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the fake cloud's packages
+        run: npm ci --ignore-scripts
       - name: Use Playwright matching preinstalled WebKit
         run: python -m pip install --user playwright==1.64.1 pillow==13.0.0
       - name: Check iPhone-width WebKit navigation, edits, and file download
@@ -408,6 +434,14 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_pet_detail.py
       - name: Search and calendar filters on WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_record_search.py
+      - name: Stored timestamps show the owner's own day (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_timestamp_dates.py
+      - name: English screens have no Chinese sentences left (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_english_sentence_leaks.py
+      - name: English words are not split, larger text (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_english_word_breaks.py
+      - name: A refused backup file leaves nothing behind (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_refused_backup_no_trace.py
       - name: Independent preferences and fund summary on WebKit
         run: PAWDAYS_BROWSER=webkit python tests/test_preferences_and_fund.py
       - name: Grouped observations and vet statistics on WebKit
@@ -499,6 +533,8 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_r28_fold_fab.py
       - name: Health page keeps its place and its row buttons stay clear (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_health_scroll_fab.py
+      - name: Nothing sits under the floating add button, touched right ends, slow scrolling (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_fab_clear.py && PAWDAYS_BROWSER=webkit python tests/test_fab_clear.py --en
       - name: Full ZIP carries v29 record archive (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_archive_backup.py
       - name: Offline queue draft with real IndexedDB (WebKit)
@@ -520,5 +556,7 @@ jobs:
           for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope test_family_sharing_ui; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
       - name: English weight and daily reminder forms (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_english_weight_reminders.py
+      - name: PD-103 temporary sitter - owner and sitter screens (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_pd103_sitter_ui.py
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py

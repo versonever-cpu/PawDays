@@ -58,7 +58,7 @@ async function mcLoadDocs(pet,force=false){
  const c=await getClient();if(!mcSameIdentity(origin))return [];const {data,error}=await c.from('pet_documents').select('*').eq('pet_id',pet.id).eq('owner_id',origin.owner).order('created_at',{ascending:false});
  if(!mcSameIdentity(origin))return [];
  if(error)throw Error(uiCopy('讀不到雲端文件，請稍後再試','Could not load cloud documents; please try again'));
- const list=(data||[]).slice().sort((a,b)=>String(b.doc_date||b.created_at).localeCompare(String(a.doc_date||a.created_at))||String(a.id).localeCompare(String(b.id)));
+ const list=(data||[]).slice().sort((a,b)=>docDay(b).localeCompare(docDay(a))||String(a.id).localeCompare(String(b.id)));
  mcState.docs.set(key,list);mcState.failed.delete(key);return list;
 }
 /* CQ01/CQ02 (11/09, Claude as proxy for GPT): every await below can outlive an account or pet switch. Remember who and which pet
@@ -241,7 +241,7 @@ function mcPromiseSheet(){
   [[uiCopy('匯出與備份永遠免費','Export and backup are always free'),uiCopy('文字 JSON、CSV 與含照片的完整備份，不會放進付費方案。','Text JSON, CSV and full backups with photos never move behind a paid plan.')],
    [uiCopy('超過方案上限也不鎖資料','Your records are never locked'),uiCopy('就算之後方案有隻數上限，已記錄的資料仍可閱讀與匯出。','Even with a future pet limit, existing records stay readable and exportable.')],
    [uiCopy('不賣資料、不追蹤廣告','No selling, no ad tracking'),uiCopy('PawDays 不出售你的資料，也不放廣告追蹤。','PawDays does not sell your data or use ad tracking.')],
-   [uiCopy('不做醫療判斷','No medical judgement'),uiCopy('提醒與紀錄都是你輸入的內容，不提供診斷或劑量建議。','Reminders and records are what you entered; no diagnosis or dosing advice.')]]
+   [uiCopy('不做醫療判斷','No medical judgment'),uiCopy('提醒與紀錄都是你輸入的內容，不提供診斷或劑量建議。','Reminders and records are what you entered; no diagnosis or dosing advice.')]]
   .map(([t,d])=>'<li><strong>'+esc(t)+'</strong><small>'+esc(d)+'</small></li>').join('')+'</ul>'+
   '<button type="button" class="button wide" data-action="exportFull">'+esc(uiCopy('備份全部資料（含照片）','Back up everything (with photos)'))+'</button><button type="button" class="button outline wide" data-action="export">'+esc(uiCopy('匯出文字紀錄 JSON','Export text records (JSON)'))+'</button>');
 }

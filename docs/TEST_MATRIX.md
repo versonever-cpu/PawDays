@@ -3,7 +3,7 @@
 由 `python3 scripts/check_test_coverage.py --write` 產生；請勿手改。
 「Chromium／WebKit」都是電腦上的模擬瀏覽器，**不是 iPhone 實機證據**；實機驗收另列於 PD-23-04。PGlite 是本機模擬資料庫，不是正式 Supabase。
 
-共 167 個測試檔；CI 執行 167 個，其中 104 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
+共 176 個測試檔；CI 執行 176 個，其中 110 個也在 WebKit（Safari 引擎）執行；只在本機執行 0 個。
 
 | 測試 | 類型 | CI | CI WebKit | 本機腳本 |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@
 | check_observations_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_offline_ops_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_patch_rollbacks_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
+| check_pd103_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_documents_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_groups_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | ✅ |
 | check_pet_profile_keys_pglite.mjs | PGlite 資料庫 | ✅ | 不適用 | — |
@@ -82,7 +83,10 @@
 | test_email_otp_flow.py | 瀏覽器 | ✅ | ✅ | — |
 | test_empty_states.py | 瀏覽器 | ✅ | ✅ | — |
 | test_english_dose_copy.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
+| test_english_sentence_leaks.py | 瀏覽器 | ✅ | ✅ | — |
 | test_english_weight_reminders.py | 瀏覽器 | ✅ | ✅ | — |
+| test_english_word_breaks.py | 瀏覽器 | ✅ | ✅ | — |
+| test_fab_clear.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_family_sharing_ui.py | 瀏覽器 | ✅ | ✅ | — |
 | test_first_run_minimal.py | 瀏覽器 | ✅ | ✅ | — |
 | test_frequency_recovery.py | 瀏覽器 | ✅ | ✅ | — |
@@ -131,6 +135,9 @@
 | test_offline_queue.py | 瀏覽器 | ✅ | ✅ | — |
 | test_offline_scope.py | 瀏覽器 | ✅ | ✅ | — |
 | test_offline_ui.py | 瀏覽器 | ✅ | — | — |
+| test_pd103_concurrency.py | 瀏覽器 | ✅ | — | ✅ |
+| test_pd103_mutations.mjs | 靜態／Node | ✅ | 不適用 | ✅ |
+| test_pd103_sitter_ui.py | 瀏覽器 | ✅ | ✅ | ✅ |
 | test_pending_task_color.py | 瀏覽器 | ✅ | ✅ | — |
 | test_performance_budget.py | 瀏覽器 | ✅ | ✅ | — |
 | test_pet_detail.py | 瀏覽器 | ✅ | ✅ | — |
@@ -147,6 +154,7 @@
 | test_record_delete.py | 瀏覽器 | ✅ | ✅ | — |
 | test_record_editing.py | 瀏覽器 | ✅ | — | — |
 | test_record_search.py | 瀏覽器 | ✅ | ✅ | — |
+| test_refused_backup_no_trace.py | 瀏覽器 | ✅ | ✅ | — |
 | test_reminder_choices_activity.py | 瀏覽器 | ✅ | ✅ | — |
 | test_reports_themes.py | 瀏覽器 | ✅ | ✅ | — |
 | test_retention_cloud.py | 瀏覽器 | ✅ | ✅ | — |
@@ -159,6 +167,7 @@
 | test_storage_policy_patch.py | 瀏覽器 | ✅ | — | ✅ |
 | test_sw_push.cjs | 靜態／Node | ✅ | 不適用 | ✅ |
 | test_tabs_memories.py | 瀏覽器 | ✅ | ✅ | — |
+| test_timestamp_dates.py | 瀏覽器 | ✅ | ✅ | — |
 | test_today_tasks_and_forms.py | 瀏覽器 | ✅ | ✅ | — |
 | test_trends_age_axes.py | 瀏覽器 | ✅ | ✅ | — |
 | test_undo_copy_5s.py | 瀏覽器 | ✅ | ✅ | — |

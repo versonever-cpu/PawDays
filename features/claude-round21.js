@@ -137,7 +137,7 @@ function r21BuySheet(id){const p=currentPet();if(!p||isMemorialPet(p))return;con
   '<div class="form-actions"><button type="submit" class="button">'+esc(r21T('保存','Save'))+'</button><button type="button" class="button outline" data-action="supplyOpen">'+esc(r21T('返回清單','Back to list'))+'</button></div></form>'+
   r21History(s,cur)+
   '<button type="button" class="button outline wide" data-action="r21CopyPack" data-id="'+esc(s.id)+'">'+esc(r21T('📋 複製這包的資料（問客服、查召回用）','📋 Copy this pack’s details (for customer service or recall checks)'))+'</button>'+
-  '<p class="smallprint">'+esc(r21T('只是你自己的紀錄：不會加到基金、不判斷能不能吃或用、不推薦商品或店家。','Your own records only: not added to the Fund, no judgement on whether it is safe to use, no product or shop suggestions.'))+'</p>';
+  '<p class="smallprint">'+esc(r21T('只是你自己的紀錄：不會加到基金、不判斷能不能吃或用、不推薦商品或店家。','Your own records only: not added to the Fund, no judgment on whether it is safe to use, no product or shop suggestions.'))+'</p>';
  modal(uiCopy(p.name+'：'+s.name,p.name+': '+s.name),'<div data-no-translate data-r21-sheet>'+body+'</div>')}
 /* C-R21-F10 history and F11 undo. */
 function r21History(s,cur){const o=r21Of(s),opens=[...s.history,s.opened_on];

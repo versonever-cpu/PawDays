@@ -31,7 +31,9 @@ def set_english(page,url):
 engine=os.environ.get('PAWDAYS_BROWSER') or 'chromium'
 SEED="""()=>{const p=currentPet();for(let i=0;i<8;i++){const d=addDays(localDate(),-i),t=new Date(d+'T08:00:00').toISOString();meta.state.health_observations.push({id:'o'+i,pet_id:p.id,kind:'water',status:'usual',occurred_at:t,occurred_on:d,utc_offset_minutes:-new Date().getTimezoneOffset(),amount:null,unit:null,event_count:null,food_type:'',note:'',revision:1,recorded_by:null,created_at:t,updated_at:t})}saveGuest();meta.tab='health';render()}"""
 # Scrolling down hides 「＋記一筆」, so go past the spot and come back up: it must be showing, at its resting place, level with the button.
-FOLD_Y="document.querySelector('[data-r28-fold]').getBoundingClientRect().bottom-(document.querySelector('.tabbar').getBoundingClientRect().top-16)"
+# At text sizes above standard the page ends above 「＋記一筆」, so the lowest the fold button can be seen is the end of the page.
+ROW="(document.getElementById('screen').getBoundingClientRect().bottom<=document.getElementById('pd-fab').getBoundingClientRect().top)"
+FOLD_Y="document.querySelector('[data-r28-fold]').getBoundingClientRect().bottom-Math.min(document.querySelector('.tabbar').getBoundingClientRect().top-16,document.getElementById('screen').getBoundingClientRect().bottom-2)"
 ALIGN="(d)=>{const s=document.getElementById('screen');s.scrollTop+="+FOLD_Y+"+d}"
 FAB_SHOWN="(()=>{const q=document.getElementById('pd-fab').getBoundingClientRect(),e=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);return !!e&&!!e.closest('#pd-fab')})()"
 MEASURE="""(()=>{const f=document.querySelector('[data-r28-fold]'),fab=document.getElementById('pd-fab').getBoundingClientRect(),b=f.getBoundingClientRect();const hit=b.right>fab.left&&b.left<fab.right&&b.bottom>fab.top&&b.top<fab.bottom;const vert=b.bottom>fab.top&&b.top<fab.bottom;const e=document.elementFromPoint(b.right-4,b.top+b.height/2);return {hit,vert,clear:fab.left-b.right,topAtRightEdge:e===f||f.contains(e),text:f.textContent}})()"""
@@ -51,14 +53,15 @@ with tempfile.TemporaryDirectory() as td:
                     if page.get_attribute('[data-r28-fold]','aria-expanded')!='true':page.locator('[data-r28-fold]').click();page.wait_for_timeout(200)
                     ok(page.get_attribute('[data-r28-fold]','aria-expanded')=='true',f'{L}: fold button is open (shows ▲ fold back)')
                     page.evaluate(ALIGN,120);page.wait_for_timeout(120);page.evaluate(ALIGN,0);page.wait_for_timeout(350)
-                    r=page.evaluate(MEASURE)
+                    r=page.evaluate(MEASURE);row=page.evaluate(ROW)
+                    ok(row==(scale>100),f'{L}: 「＋記一筆」 has its own row only when the text is larger than standard')
                     ok(page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--r29-zoom').trim()||'1'")==str(scale/100 if scale!=100 else 1),f'{L}: the text size is really applied')
-                    ok(r['vert'] and page.evaluate(FAB_SHOWN),f'{L}: 「＋記一筆」 is showing, level with the fold button {r}')
-                    level+=r['vert']
+                    ok(r['vert']!=row and page.evaluate(FAB_SHOWN),f'{L}: 「＋記一筆」 is showing, level with the fold button (or in its own row below it) {r}')
+                    level+=r['vert'] or row
                     ok(not r['hit'] and r['clear']>=4,f'{L}: 「＋記一筆」 does not cover 「{r["text"]}」 {r}')
-                    ok(r['topAtRightEdge'] or not r['vert'],f'{L}: the fold button right edge takes the tap, not the FAB {r}')
+                    ok(r['topAtRightEdge'],f'{L}: the fold button right edge takes the tap, not the FAB {r}')
                     ok(no_overflow(page),f'{L}: no horizontal scroll')
-            ok(level==6,f'{engine} {w}: the fold button was level with 「＋記一筆」 in every case ({level}/6)')
+            ok(level==6,f'{engine} {w}: the fold button was level with 「＋記一筆」, or right above its row, in every case ({level}/6)')
             page.locator('[data-r28-fold]').click();page.wait_for_timeout(200)
             ok(page.get_attribute('[data-r28-fold]','aria-expanded')=='false',f'{engine} {w}: tapping fold still folds the list')
             ctx.close()

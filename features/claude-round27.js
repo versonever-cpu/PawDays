@@ -74,7 +74,7 @@ function r27Decorate(){const host=document.querySelector('.modal [data-r17-sheet
   if(x.archived)archived.push(row);else if(d.only&&!r27For(x,pet)){row.hidden=true;row.style.display='none';hidden++}}
  if(list&&archived.length&&!host.querySelector('[data-r27-archived]')){const det=document.createElement('details');det.className='r27-fold';det.dataset.r27Archived='';det.innerHTML='<summary>📦 '+esc(r27T('已封存 '+archived.length+' 位（不再聯絡）','Archived: '+archived.length+' (no longer in touch)'))+'</summary>';const inner=document.createElement('div');inner.className='r17-list';inner.append(...archived);det.append(inner);list.after(det)}
  if(list&&hidden&&!host.querySelector('[data-r27-hidden]'))list.insertAdjacentHTML('beforeend','<p class="caption" data-r27-hidden>'+esc(r27T('另有 '+hidden+' 位沒有負責 '+pet.name+'，已先隱藏。',hidden+' more do not help with '+pet.name+' and are hidden.'))+'</p>');
- const copyAll=host.querySelector('[data-action=r17ContactsCopyAll]');if(copyAll&&!host.querySelector('[data-action=r27Auth]'))copyAll.insertAdjacentHTML('afterend','<button type="button" class="button outline wide" data-action="r27Auth">📄 '+esc(r27T('複製 '+pet.name+' 的照顧授權說明','Copy '+pet.name+'’s care authorisation note'))+'</button>')}
+ const copyAll=host.querySelector('[data-action=r17ContactsCopyAll]');if(copyAll&&!host.querySelector('[data-action=r27Auth]'))copyAll.insertAdjacentHTML('afterend','<button type="button" class="button outline wide" data-action="r27Auth">📄 '+esc(r27T('複製 '+pet.name+' 的照顧授權說明','Copy '+pet.name+'’s care authorization note'))+'</button>')}
 function r27Contact(id){return r17Read().contacts.find(c=>c.id===id)||null}
 function r27CardText(c,x,pet){const L=[],sec=k=>x.share.includes(k),today=localDate();
  L.push(r27T('給 '+c.name+' 的 '+pet.name+' 資料（'+today+'）',pet.name+' — notes for '+c.name+' ('+today+')'));
@@ -96,7 +96,7 @@ function r27Touch(id){const c=r27Contact(id);if(!c)return;const d=r27Read(),x=r2
 function r27Archive(id){const c=r27Contact(id);if(!c)return;const d=r27Read(),x=r27Of(d,id);x.archived=!x.archived;d.c[id]=x;r27Write(d);toast(x.archived?r27T('已封存「'+c.name+'」，放在清單最下面','Archived “'+c.name+'”; it is at the bottom of the list'):r27T('已取消封存「'+c.name+'」','“'+c.name+'” is back in the list'),'success');return r17ContactsSheet()}
 async function r27Auth(){const pet=r17NeedPet(),d=r27Read(),people=r17Read().contacts.map(c=>[c,r27Of(d,c.id)]).filter(([c,x])=>!x.archived&&r27For(x,pet)&&(x.roles.length||x.role_other));
  if(!people.length)throw Error(r27T('還沒有人被授權照顧 '+pet.name+'；請在聯絡人的「🔐 授權與分享」勾選','Nobody is trusted with '+pet.name+' yet; tick items under “🔐 Trust and sharing” on a contact'));
- const lines=[r27T(pet.name+' 照顧授權說明（'+localDate()+'）',pet.name+' — care authorisation note ('+localDate()+')'),''];
+ const lines=[r27T(pet.name+' 照顧授權說明（'+localDate()+'）',pet.name+' — care authorization note ('+localDate()+')'),''];
  for(const [c,x] of people)lines.push('・'+c.name+'（'+c.phone+'）：'+r27RoleText(x).join('、')+(x.limit?r27T('；就醫決定上限 ','; vet decisions up to ')+formatMoney(x.limit,x.cur||'TWD'):'')+(x.until?(r27Expired(x)?r27T('；已於 '+x.until+' 到期','; ended '+x.until):r27T('；到 '+x.until,'; until '+x.until)):''));
  lines.push('',r27T('這是飼主自己整理的說明，不是法律文件。','Written by the owner for convenience; not a legal document.'));await r18Copy(lines.join('\n'))}
 /* F15: the 🆘 sheet lists the people to call right away. */
