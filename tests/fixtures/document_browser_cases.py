@@ -15,7 +15,7 @@ from fixtures.voice_studio_cases import Quiet
 
 
 @contextmanager
-def document_test_page(pw, root):
+def document_test_page(pw, root, zone='Asia/Taipei'):
     root=Path(root)
     with tempfile.TemporaryDirectory() as td:
         site=Path(td)
@@ -28,7 +28,7 @@ def document_test_page(pw, root):
         Thread(target=server.serve_forever,daemon=True).start()
         origin=f'http://127.0.0.1:{server.server_port}/'
         browser=pw.webkit.launch() if os.environ.get('PAWDAYS_BROWSER')=='webkit' else pw.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox'])
-        context=browser.new_context(viewport={'width':390,'height':844},timezone_id='Asia/Taipei',service_workers='block',accept_downloads=True)
+        context=browser.new_context(viewport={'width':390,'height':844},timezone_id=zone,service_workers='block',accept_downloads=True)
         context.route('**/*',lambda route:route.continue_() if route.request.url.startswith(origin) else route.abort())
         page=context.new_page()
         page.clock.set_fixed_time('2026-11-06T12:00:00+08:00')
