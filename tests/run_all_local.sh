@@ -46,6 +46,8 @@ run node tests/check_v43_v44_pglite.mjs
 run node tests/check_v45_pglite.mjs
 run node tests/check_r45_pglite.mjs
 run node tests/check_v46_pglite.mjs
+run node tests/check_family_invites_pglite.mjs
+run node tests/check_family_transfer_event_pglite.mjs
 run node tests/check_pd103_pglite.mjs
 run node tests/test_pd103_mutations.mjs
 run python3 tests/test_pd103_concurrency.py
@@ -62,6 +64,11 @@ run python3 tests/test_storage_policy_patch.py
 run python3 tests/test_a11y_axe.py
 run python3 tests/test_r45_memorial_records.py
 run python3 tests/test_r45b_rainbow_confirm.py
+run python3 tests/test_family_join_with_walk.py
+run node tests/test_family_lab.mjs chromium 390
+run node tests/test_family_lab.mjs chromium 320
+run node tests/test_family_english.mjs chromium 390
+run node tests/test_family_english.mjs chromium 320
 run python3 tests/test_e3_ui_copy_contrast.py
 run python3 tests/test_fab_clear.py
 run python3 tests/test_fab_clear.py --en125
@@ -76,6 +83,8 @@ done
 for extra in tests/test_v25*.py; do [ -e "$extra" ] && run python3 "$extra"; done
 if [ "${WEBKIT:-0}" = 1 ]; then
   run python3 tests/test_webkit_smoke.py
+  # 需要 WebKitGTK 的 WebKitWebDriver（Debian/Ubuntu：webkit2gtk-driver 與 xvfb）
+  for w in 390 320; do run node tests/test_family_lab.mjs webkit $w; run node tests/test_family_english.mjs webkit $w; done
   for t in test_english_sentence_leaks test_english_word_breaks test_refused_backup_no_trace test_english_weight_reminders test_quick_observation_templates test_diet_brand test_csv_export test_csv_export_guardrails test_dose_csv_followup test_custom_fund_categories test_fund_native_keyboard test_video_mobile_numeric test_backup_preferences test_backup_preferences_restore test_observation_history_browse test_fund_pagination test_real_indexeddb_restore test_e1_data test_offline_pwa_shell test_integrity_races test_e2_care_correctness test_magic_link_in_app test_email_otp_flow test_google_social_auth test_memories_calendar test_observations test_observations_cloud test_observations_backup test_frequency_recovery test_trends_age_axes test_reports_themes test_locale_numpad_theme test_frontend_handoff test_visual_feedback test_pending_task_color test_v262_maintenance test_retention_frontend test_dose_actual_status test_diary_photo_management test_cloud_photo_delete test_first_run_minimal test_empty_states test_accessibility_basics test_boundary_data test_content_guards test_backup_ungated_drill test_settings_entry test_tabs_memories test_gallery_paging_orphans test_date_inputs test_routine_suggestions test_performance_budget test_legacy_lossless test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope test_family_sharing_ui test_observation_photos test_fund_pie_chart test_memorial_mode; do
     run env PAWDAYS_BROWSER=webkit python3 "tests/$t.py"
   done

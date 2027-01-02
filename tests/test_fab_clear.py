@@ -86,7 +86,7 @@ def rest_clear(size=(390, 599)):
                 if y < 8: break
                 p.wait_for_timeout(650); n['stops'] += 1; off = p.evaluate(hidden)
                 # measure with the button put back, whatever the page decided
-                c = p.evaluate("()=>document.documentElement.removeAttribute('data-pd-fab-tuck')") or p.wait_for_timeout(230) or p.evaluate(SCAN); over = [*c['text'], *c['taps'], *c['edge']]
+                c = p.evaluate("()=>document.documentElement.removeAttribute('data-pd-fab-tuck')") or p.wait_for_timeout(230) or p.evaluate(SETTLED) or p.evaluate(SCAN); over = [*c['text'], *c['taps'], *c['edge']]
                 if off: p.evaluate("()=>document.documentElement.setAttribute('data-pd-fab-tuck','')"); n['hidden'] += 1
                 if over and not off: n['covering'].append([tab, y, over[:3]])
                 if off and not over: n['needless'].append([tab, y])
@@ -124,6 +124,9 @@ ENDS = """()=>{const r=document.getElementById('pd-fab').getBoundingClientRect()
 WATCH = "()=>{if(window._fabWatch)return;window._fabWatch=1;for(const k of ['pointerdown','pointerup','touchstart','touchend','click'])window.addEventListener(k,e=>{if(!window._fabOn)return;if(k==='touchstart')window._fabHit=e.target.closest('#pd-fab')?'fab':e.target.closest('[data-fab-end]')?.dataset.fabEnd??'';e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()},{capture:true,passive:false})}"
 ROW = """async()=>{const s=document.getElementById('screen'),f=document.getElementById('pd-fab'),bad=[];if(s.getBoundingClientRect().bottom>f.getBoundingClientRect().top)bad.push('page under the button');
  for(let i=0;i<4;i++){s.scrollTop+=40;await new Promise(r=>setTimeout(r,170))}if(getComputedStyle(f).visibility==='hidden')bad.push('hidden while scrolling');s.scrollTop=0;await new Promise(r=>setTimeout(r,60));return bad}"""
+
+# its slide back takes about 0.2 s, longer on a busy machine: measure only once it is really in place
+SETTLED = "()=>Promise.all(document.getElementById('pd-fab').getAnimations().map(a=>a.finished.catch(()=>{}))).then(()=>null)"
 
 def touch_ends(p, tap):
     p.evaluate(WATCH); miss = []; ends = p.evaluate(ENDS)

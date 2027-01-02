@@ -301,6 +301,13 @@ jobs:
           python tests/test_pending_task_color.py
       - name: English weight and daily reminder forms
         run: python tests/test_english_weight_reminders.py
+      - name: Family invitation opened while a walk is unfinished
+        run: python tests/test_family_join_with_walk.py
+      - name: Family sharing end to end - separate accounts on the real rules, both languages
+        run: |
+          export PAWDAYS_CHROMIUM="$(command -v google-chrome || command -v chromium || command -v chromium-browser || python -c 'from playwright.sync_api import sync_playwright as s; p=s().start(); print(p.chromium.executable_path); p.stop()')"
+          node tests/test_family_lab.mjs chromium 390 && node tests/test_family_lab.mjs chromium 320
+          node tests/test_family_english.mjs chromium 390 && node tests/test_family_english.mjs chromium 320
       - name: Locale drafts, gram keypad and optional dark colors
         run: python tests/test_locale_numpad_theme.py
       - name: PD-103 temporary sitter - owner and sitter screens
@@ -556,6 +563,13 @@ jobs:
           for t in test_dose_conflict_sync test_backup_encryption test_guest_erase_all test_offline_scope test_family_sharing_ui; do PAWDAYS_BROWSER=webkit python tests/$t.py; done
       - name: English weight and daily reminder forms (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_english_weight_reminders.py
+      - name: Family invitation opened while a walk is unfinished (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_family_join_with_walk.py
+      - name: Family sharing end to end - separate accounts on the real rules, both languages (WebKit)
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.1  # the version this image's WebKit belongs to
+          node tests/test_family_lab.mjs pw-webkit 390 && node tests/test_family_lab.mjs pw-webkit 320
+          node tests/test_family_english.mjs pw-webkit 390 && node tests/test_family_english.mjs pw-webkit 320
       - name: PD-103 temporary sitter - owner and sitter screens (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_pd103_sitter_ui.py
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
