@@ -25,7 +25,10 @@ ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 26 — edit features/claude-round26.js */';_end='/* END GENERATED CLAUDE ROUND 26 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round26.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round26.cjs before testing'
-assert __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND (?:2[7-9]|[3-9]\d)[\s\S]*/\* END GENERATED CLAUDE ROUND (?:2[7-9]|[3-9]\d) \*/\s*$','',_app).rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 25 */')<_app.index(_start),'the round-26 block must follow round 24 and end app.js'
+import sys as _sys;_sys.path.insert(0,str(Path(__file__).resolve().parent))
+from generated_block_contract import check_tail
+assert _app.index('/* END GENERATED CLAUDE ROUND 25 */')<_app.index(_start),'this block must follow round 25'
+check_tail(_app,_end)
 for _f in sorted((ROOT/'features').glob('claude-round2*.js')):
     assert not re.search(r'(globalThis|window|self)\[\s*fn\s*\]',_f.read_text()),f'{_f.name}: app.js runs as a module, so functions cannot be looked up on window'
 print('PASS claude round-26 block is in sync and is the last block of app.js')
