@@ -1,8 +1,10 @@
 // PD-103 UI 測試用的假雲端：把 App 送出的 select／rpc 用「該使用者的身分」跑在隔離 PGlite 上，RLS 與函式都是真的 SQL。
 // 不是 PostgREST：狀態碼依 PostgREST 的對照（42501→403）自行換算。只聽 127.0.0.1，只有假資料。
 import {createServer} from 'node:http';
-import {db,patch,id,clock} from './pd103_db.mjs';
+import {db,patch,id,clock,read} from './pd103_db.mjs';
 if(!process.env.PD103_NO_PATCH)await db.exec(patch);
+// 收費前置測試：只在這個隔離資料庫套用 v54 並打開收費開關
+if(process.env.PAWDAYS_TEST_BILLING){await db.exec(read('supabase/drafts/v54-paid-feature-uses-DRAFT.sql'));await db.exec(`create or replace function public.pawdays_billing_enforced() returns boolean language sql stable set search_path='' as $$ select true $$`)}
 const O=id(1),S=id(2),X=id(3),P=id(1,'1'),P2=id(2,'1'),M=id(1,'2');
 await db.exec(`insert into auth.users(id) values('${O}'),('${S}'),('${X}');
 insert into public.pets(id,owner_id,name,species,joined_on,breed,allergies,care_notes,microchip_no,profile_details) values
