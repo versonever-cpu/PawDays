@@ -96,6 +96,8 @@ jobs:
           node scripts/sync_custom_trackers.cjs --check
           node tests/test_custom_trackers_contract.cjs
           node tests/fixtures/claude_p4_choice_contract_cases.cjs
+      - name: PD-103 temporary sitter - generated browser copy
+        run: node scripts/sync_temporary_sitter.cjs --check
       - name: Verify Netlify releases contain public assets only
         run: |
           python3 - <<'PY'
@@ -131,6 +133,10 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run test:database
+      - name: PD-103 temporary sitter - broken SQL is caught, and real PostgreSQL concurrency
+        run: |
+          node tests/test_pd103_mutations.mjs
+          python tests/test_pd103_concurrency.py
       - name: Set up browser smoke test
         run: |
           python -m pip install --disable-pip-version-check playwright pillow==13.0.0
@@ -295,8 +301,17 @@ jobs:
         run: python tests/test_english_weight_reminders.py
       - name: Family invitation opened while a walk is unfinished
         run: python tests/test_family_join_with_walk.py
+      - name: Family sharing end to end - separate accounts on the real rules, both languages
+        run: |
+          export PAWDAYS_CHROMIUM="$(command -v google-chrome || command -v chromium || command -v chromium-browser || python -c 'from playwright.sync_api import sync_playwright as s; p=s().start(); print(p.chromium.executable_path); p.stop()')"
+          node tests/test_family_lab.mjs chromium 390 && node tests/test_family_lab.mjs chromium 320
+          node tests/test_family_english.mjs chromium 390 && node tests/test_family_english.mjs chromium 320
       - name: Locale drafts, gram keypad and optional dark colors
         run: python tests/test_locale_numpad_theme.py
+      - name: PD-103 temporary sitter - owner and sitter screens
+        run: |
+          python tests/test_pd103_sitter_ui.py
+          node tests/test_pd103_mutations.mjs --ui
       - name: Verify editable records and ledger accuracy
         run: python tests/test_record_editing.py
       - name: Verify storage quota rollback safety
@@ -359,6 +374,12 @@ jobs:
       options: --user 1001
     steps:
       - uses: actions/checkout@v4
+      # The sitter screens talk to a fake cloud that runs the real SQL in Node; this image has none.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the fake cloud's packages
+        run: npm ci --ignore-scripts
       - name: Use Playwright matching preinstalled WebKit
         run: python -m pip install --user playwright==1.64.1 pillow==13.0.0
       - name: Check iPhone-width WebKit navigation, edits, and file download
@@ -540,5 +561,12 @@ jobs:
         run: PAWDAYS_BROWSER=webkit python tests/test_english_weight_reminders.py
       - name: Family invitation opened while a walk is unfinished (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_family_join_with_walk.py
+      - name: Family sharing end to end - separate accounts on the real rules, both languages (WebKit)
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.64.1  # the version this image's WebKit belongs to
+          node tests/test_family_lab.mjs pw-webkit 390 && node tests/test_family_lab.mjs pw-webkit 320
+          node tests/test_family_english.mjs pw-webkit 390 && node tests/test_family_english.mjs pw-webkit 320
+      - name: PD-103 temporary sitter - owner and sitter screens (WebKit)
+        run: PAWDAYS_BROWSER=webkit python tests/test_pd103_sitter_ui.py
       - name: Locale drafts, gram keypad and optional dark colors (WebKit)
         run: PAWDAYS_BROWSER=webkit python tests/test_locale_numpad_theme.py

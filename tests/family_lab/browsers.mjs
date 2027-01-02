@@ -12,7 +12,8 @@ const common=page=>Object.assign(page,{
  see:sel=>until(page,s=>{const n=document.querySelector(s);return !!n&&n.getClientRects().length>0},[sel],sel),
  text:(sel='body')=>page.eval(s=>document.querySelector(s)?.innerText||'',sel)});
 export async function launchChromium(engine='chromium'){
- const pw=createRequire(import.meta.url)('playwright'),browser=engine==='pw-webkit'?await pw.webkit.launch():await pw.chromium.launch(process.env.PAWDAYS_CHROMIUM?{executablePath:process.env.PAWDAYS_CHROMIUM}:{});
+ const need=createRequire(import.meta.url);let pw;try{pw=need('playwright')}catch{pw=need('playwright-core')} /* CI has the core package only */
+ const browser=engine==='pw-webkit'?await pw.webkit.launch():await pw.chromium.launch(process.env.PAWDAYS_CHROMIUM?{executablePath:process.env.PAWDAYS_CHROMIUM}:{});
  return {name:(engine==='pw-webkit'?'Playwright WebKit ':'Chromium ')+browser.version(),close:()=>browser.close(),async open(width,base){
   const ctx=await browser.newContext({viewport:{width,height:844},locale:'zh-TW',timezoneId:'Asia/Taipei',deviceScaleFactor:2}),p=await ctx.newPage(),errors=[],blocked=[];
   await ctx.route(u=>!u.href.startsWith(base),r=>{blocked.push(r.request().url());return r.abort()});p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);

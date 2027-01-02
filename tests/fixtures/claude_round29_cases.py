@@ -22,7 +22,10 @@ ROOT=Path(__file__).resolve().parents[2]
 _start='/* BEGIN GENERATED CLAUDE ROUND 29 — edit features/claude-round29.js */';_end='/* END GENERATED CLAUDE ROUND 29 */'
 _app=(ROOT/'app.js').read_text();_src=(ROOT/'features'/'claude-round29.js').read_text().rstrip()
 assert _app.count(_start)==1 and _app[_app.index(_start):_app.index(_end)+len(_end)]==_start+'\n'+_src+'\n'+_end,'Run node scripts/sync_claude_round29.cjs before testing'
-assert __import__('re').sub(r'/\* BEGIN GENERATED CLAUDE ROUND (?:[3-9]\d)[\s\S]*/\* END GENERATED CLAUDE ROUND (?:[3-9]\d) \*/\s*$','',_app).rstrip().endswith(_end) and _app.index('/* END GENERATED CLAUDE ROUND 28 */')<_app.index(_start),'the round-29 block must come after round 28 and be the last block (later Claude rounds may follow)'
+import sys as _sys;_sys.path.insert(0,str(Path(__file__).resolve().parent))
+from generated_block_contract import check_tail
+assert _app.index('/* END GENERATED CLAUDE ROUND 28 */')<_app.index(_start),'this block must follow round 28'
+check_tail(_app,_end)
 print('PASS claude round-29 block is in sync and is the last block of app.js')
 assert 'globalThis[' not in _src and 'window[' not in _src,'round 29 must not reach functions through window/globalThis (module mode)'
 assert 'pawdays-r29' not in (ROOT/'backup.js').read_text(),'reading aids are device preferences, not backup data'
