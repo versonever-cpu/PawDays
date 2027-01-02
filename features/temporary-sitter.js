@@ -3,42 +3,52 @@
    到期、撤銷、被拒絕、登出、換帳號、重新連線確認失敗時立刻清掉畫面與記憶體。 */
 const SITTER_KEY='pawdays-sit',SITTER_CODE=/^[A-Za-z0-9]{24,64}$/;
 const SITTER_TASKS=[['feed','🍚','餵食','Feed'],['water','💧','換水','Water'],['walk','🦮','散步','Walk'],['toilet','🚽','上廁所','Toilet']];
-const sitter={user:null,seq:0,available:null,grants:[],card:null,timer:0,poll:0,watch:0,checked:0,ops:new Map(),busy:false};
+const sitter={user:null,seq:0,available:null,grants:[],card:null,timer:0,poll:0,watch:0,checked:0,ops:new Map(),busy:false,cut:0,cuts:new Map()};
 const sitterT=(zh,en)=>uiCopy(zh,en);
 const sitterTitle=()=>sitterT('臨時照護卡','Sitter care card');
 function sitterWhen(iso){const d=new Date(iso);return Number.isFinite(d.getTime())?d.toLocaleString(currentLocale()==='en'?'en-GB':'zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):''}
 function sitterDevice(){const u=navigator.userAgent||'',os=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'Other',b=/Edg\//.test(u)?'Edge':/CriOS|Chrome\//.test(u)?'Chrome':/FxiOS|Firefox/.test(u)?'Firefox':/Safari/.test(u)?'Safari':'Browser';return os+' '+b}
 const sitterDenied=e=>e?.code==='42501'||e?.status===403||e?.code==='PGRST301';
 const sitterMissing=e=>e?.code==='PGRST202'||e?.code==='PGRST205'||e?.code==='42883'||e?.code==='42P01';
-function sitterContext(){if(meta.mode!=='cloud'||!meta.user)throw Error(sitterT('臨時保姆需要登入雲端帳號','Pet sitting needs a cloud account'));if(navigator.onLine===false)throw Error(sitterT('目前離線，請連線後再試','You are offline. Reconnect and try again'));return {user:meta.user.id,seq:sitter.seq}}
+function sitterContext(){if(meta.mode!=='cloud'||!meta.user)throw Error(sitterT('臨時保姆需要登入雲端帳號','Pet sitting needs a cloud account'));if(navigator.onLine===false)throw Error(sitterT('目前離線，請連線後再試','You are offline. Reconnect and try again'));return {user:meta.user.id,seq:sitter.seq,cut:sitter.cut}}
 const sitterAlive=ctx=>meta.mode==='cloud'&&meta.user?.id===ctx.user&&sitter.seq===ctx.seq;
+/* 授權結束後才收到的舊回覆不能用：清除時記一個號碼，比它早送出的查詢對這隻毛孩（或全部）都作廢。 */
+const sitterCut=pet=>{sitter.cuts.set(pet||'*',++sitter.cut)};
+const sitterStale=(at,pet)=>Math.max(sitter.cuts.get('*')||0,sitter.cuts.get(pet)||0)>at;
+const sitterShown=()=>document.querySelector('.modal [data-sitter-card]')?.dataset.sitterCard;
+const sitterNoAccess=()=>Error(sitterT('這個授權已到期、已撤銷或還沒開始，無法查看','This access has ended, was revoked, or has not started yet'));
 
 /* 清除：記憶體、計時器、畫面上的卡片一起清。 */
 function sitterClearCard(message){clearTimeout(sitter.timer);clearInterval(sitter.poll);sitter.timer=0;sitter.poll=0;const had=Boolean(sitter.card);sitter.card=null;sitter.ops.clear();
  if(document.querySelector('.modal [data-sitter-card]'))close();if(message&&had)toast(message,'warning')}
-function sitterReset(){sitter.seq++;sitter.user=null;sitter.available=null;sitter.grants=[];sitter.busy=false;clearTimeout(sitter.watch);sitterClearCard();document.querySelector('#screen [data-sitter-home]')?.remove()}
-function sitterEnded(){const id=sitter.card?.grant_id;sitterClearCard(sitterT('臨時照護授權已結束，照護卡已從這台裝置清除','Your sitting access has ended. The care card was cleared from this device'));if(id)sitter.grants=sitter.grants.filter(g=>g.grant_id!==id);sitterHome()}
-/* 本機時鐘只會讓畫面更早清除，不會延長：裝置時間或經過時間任一個到了就清。 */
-const sitterLimit=(server,ends)=>{const left=Date.parse(ends)-Date.parse(server);return {perf:performance.now()+left,wall:Date.now()+left}};
+function sitterReset(){sitter.seq++;sitter.cuts.clear();sitter.user=null;sitter.available=null;sitter.grants=[];sitter.busy=false;clearTimeout(sitter.watch);sitterClearCard();document.querySelector('#screen [data-sitter-home]')?.remove()}
+function sitterEnded(){const id=sitter.card?.grant_id;sitterCut(sitter.card?.pet.id);sitterClearCard(sitterT('臨時照護授權已結束，照護卡已從這台裝置清除','Your sitting access has ended. The care card was cleared from this device'));if(id)sitter.grants=sitter.grants.filter(g=>g.grant_id!==id);sitterHome()}
+/* 本機時鐘只會讓畫面更早清除，不會延長：裝置時間或經過時間任一個到了就清。從送出查詢那一刻起算，回覆再慢也不會變長。 */
+const sitterNow=()=>({perf:performance.now(),wall:Date.now()});
+const sitterLimit=(server,ends,at)=>{const left=Date.parse(ends)-Date.parse(server);return {perf:at.perf+left,wall:at.wall+left}};
 const sitterOver=l=>performance.now()>=l.perf||Date.now()>=l.wall;
 function sitterArm(){clearTimeout(sitter.timer);clearInterval(sitter.poll);const c=sitter.card;if(!c)return;if(sitterOver(c.limit))return sitterEnded();
  sitter.timer=setTimeout(sitterArm,Math.max(20,Math.min(c.limit.perf-performance.now(),c.limit.wall-Date.now(),3e4)));
  sitter.poll=setInterval(()=>{if(document.visibilityState==='visible')sitterRevalidate()},6e4)}
 
 async function sitterLoad(){
- if(meta.mode!=='cloud'||!meta.user||meta.cloudStatus!=='ready')return;const ctx={user:meta.user.id,seq:sitter.seq};
- try{const c=await getClient(),{data,error}=await c.rpc('pawdays_sitter_mine',{});if(!sitterAlive(ctx))return;
-  if(error){if(sitterMissing(error))sitter.available=false;if(sitterMissing(error)||sitterDenied(error)){sitter.grants=[];sitterClearCard()}sitterHome();return}
-  sitter.available=true;sitter.user=ctx.user;sitter.grants=(Array.isArray(data?.grants)?data.grants:[]).map(g=>({...g,limit:sitterLimit(data.server_now,g.ends_at),opens:performance.now()+Date.parse(g.starts_at)-Date.parse(data.server_now)}));sitterWatch();
+ if(meta.mode!=='cloud'||!meta.user||meta.cloudStatus!=='ready')return;const ctx={user:meta.user.id,seq:sitter.seq,cut:sitter.cut};
+ try{const c=await getClient(),at=sitterNow(),{data,error}=await c.rpc('pawdays_sitter_mine',{});if(!sitterAlive(ctx))return;
+  if(error){if(sitterMissing(error))sitter.available=false;if(sitterMissing(error)||sitterDenied(error)){sitterCut();sitter.grants=[];sitterClearCard()}sitterHome();return}
+  sitter.available=true;sitter.user=ctx.user;const before=sitter.grants;
+  sitter.grants=(Array.isArray(data?.grants)?data.grants:[]).map(g=>({...g,limit:sitterLimit(data.server_now,g.ends_at,at),opens:performance.now()+Date.parse(g.starts_at)-Date.parse(data.server_now)})).filter(g=>!sitterOver(g.limit)&&!sitterStale(ctx.cut,g.pet_id));
+  for(const g of before)if(!sitter.grants.some(x=>x.pet_id===g.pet_id))sitterCut(g.pet_id);sitterWatch();
   if(sitter.card&&!sitter.grants.some(g=>g.pet_id===sitter.card.pet.id&&g.state==='active'))sitterEnded();
   sitterHome();if(sitterCode()&&!meta.modal)sitterJoinSheet()}catch{/* 功能未啟用或暫時斷線：首頁不顯示，不影響其他資料 */}}
 async function sitterFetch(petId,refresh=false){
- const ctx=sitterContext(),c=await getClient(),{data,error}=await c.rpc('pawdays_sitter_card',{target_pet:petId});
+ const ctx=sitterContext(),c=await getClient(),at=sitterNow(),{data,error}=await c.rpc('pawdays_sitter_card',{target_pet:petId});
  if(!sitterAlive(ctx))return null;
- if(error){if(sitterDenied(error)){sitter.grants=sitter.grants.filter(g=>g.pet_id!==petId);if(sitter.card?.pet.id===petId)sitterEnded();sitterHome();throw Error(sitterT('這個授權已到期、已撤銷或還沒開始，無法查看','This access has ended, was revoked, or has not started yet'))}
+ if(error){if(sitterDenied(error)){sitterCut(petId);sitter.grants=sitter.grants.filter(g=>g.pet_id!==petId);if(sitter.card?.pet.id===petId)sitterEnded();sitterHome();throw sitterNoAccess()}
   throw Error(sitterT('照護卡讀取失敗，請稍後再試','Could not load the care card. Please try again'))}
- if(refresh&&!document.querySelector('.modal [data-sitter-card]'))return null; /* 確認期間已關閉：不再放回記憶體 */
- sitter.card={...data,limit:sitterLimit(data.server_now,data.ends_at)};sitterArm();return sitter.card}
+ if(refresh&&sitterShown()!==petId)return null; /* 確認期間已關閉或改開另一張：不再放回記憶體 */
+ const limit=sitterLimit(data.server_now,data.ends_at,at);
+ if(sitterOver(limit)||sitterStale(ctx.cut,petId)){if(sitter.card?.pet.id===petId&&sitterOver(limit))sitterEnded();if(refresh)return null;throw sitterNoAccess()}
+ sitter.card={...data,limit};sitterArm();return sitter.card}
 async function sitterRevalidate(){const c=sitter.card;if(!c||sitter.busy)return;if(sitterOver(c.limit))return sitterEnded();if(navigator.onLine===false)return;
  const petId=c.pet.id,open=Boolean(document.querySelector('.modal [data-sitter-card]'));try{if(await sitterFetch(petId,true)&&open&&!document.querySelector('.modal [data-sitter-repeat]'))sitterCardSheet();if(!document.querySelector('.modal [data-sitter-card]'))sitterClearCard()}catch(e){/* 沒有網路時保留到期限為止；被拒絕時 sitterFetch 已清除 */}}
 
@@ -72,7 +82,7 @@ async function sitterSend(task,med=null,slot=null,confirmRepeat=false){
  const c=sitter.card;if(!c||sitter.busy)return;if(sitterOver(c.limit))return sitterEnded();
  const ctx=sitterContext(),day=med?localDate():null,key=[task,med,day,slot,confirmRepeat].join('|');if(!sitter.ops.has(key))sitter.ops.set(key,crypto.randomUUID()); /* 沒收到回覆就重按：沿用同一編號，不會變兩筆 */
  sitter.busy=true;document.querySelectorAll('.modal [data-sitter-card] button').forEach(b=>b.disabled=true);let result=null;
- try{const cl=await getClient();if(!sitterAlive(ctx))return;
+ try{const cl=await getClient();if(!sitterAlive(ctx)||sitterStale(ctx.cut,c.pet.id))return;
   const {data,error}=await cl.rpc('pawdays_sitter_check',{target_pet:c.pet.id,op:sitter.ops.get(key),task,device:sitterDevice(),medication:med,dose_day:day,dose_slot:slot||null,confirm_repeat:confirmRepeat});
   if(!sitterAlive(ctx))return;
   if(error){if(sitterDenied(error)){sitterEnded();throw Error(sitterT('授權已結束，這次沒有記錄','Access has ended. Nothing was recorded'))}throw Error(sitterT('還沒確認記錄成功，請再按一次；同一次不會重複記錄','Not confirmed yet. Tap again; it will not be recorded twice'))}

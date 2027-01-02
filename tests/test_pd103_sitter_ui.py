@@ -42,6 +42,10 @@ MUTATIONS = {
  'ui-home-folded': ("box.dataset.pdBlk='top';", ""),
  'ui-store-card': ("sitterArm();return sitter.card}", "localStorage.setItem('x',JSON.stringify(data));sitterArm();return sitter.card}"),
  'ui-no-repeat-warning': ("if(result?.status==='already_recorded')return sitterRepeat(med,slot);", ""),
+ 'ui-keep-late-reply': ("const sitterStale=(at,pet)=>", "const sitterStale=(at,pet)=>false&&"),
+ 'ui-limit-from-arrival': ("{const left=Date.parse(ends)-Date.parse(server);return {perf:at.perf+left,wall:at.wall+left}}", "{const left=Date.parse(ends)-Date.parse(server);return {perf:performance.now()+left,wall:Date.now()+left}}"),
+ 'ui-recheck-any-card': ("sitterShown()!==petId", "!sitterShown()"),
+ 'ui-redraw-eats-tap': ("const tapUnderWay=()=>performance.now()<tapUntil;", "const tapUnderWay=()=>false;"),
  'ui-send-code': ("starts:start?start.toISOString():null,device:sitterDevice()", "starts:start?start.toISOString():null,device:code"),
 }
 STORES = """async()=>{let out=JSON.stringify(Object.entries(localStorage))+JSON.stringify(Object.entries(sessionStorage))+JSON.stringify(meta.state);
@@ -188,6 +192,85 @@ def own_pets_home(browser, base, width, lang):
         assert not errors, errors; print(f"PASS {'WebKit' if WEBKIT else 'Chromium'} {width}px {lang}：保姆有自己的毛孩＋兩張照護卡，首頁都看得到")
     finally: db.close()
 
+def late_replies(browser, base, width, lang):
+    """慢到的舊回覆：到期或撤銷清除後才收到，不得把名字或照護卡放回來，期限也不因傳輸時間變長。
+    一般重畫不吃掉保姆首頁的點擊；手指還按著時，撤銷仍然立刻清除。"""
+    zh = lang == 'zh'; db = Db(); second = '10000000-0000-4000-8000-000000000002'; who = f"{'WebKit' if WEBKIT else 'Chromium'} {width}px {lang}"; bad = []
+    def ok(c, label): (None if c else bad.append(label)); print(('ok   ' if c else 'FAIL ') + who + ' ' + label)
+    def case(run):
+        """每一案都是新的頁面；保姆有自己的毛孩，也照顧兩隻。現在 12/28 12:00，授權到 12/30 11:00（台北）。"""
+        db(clock='2026-12-28T12:00:00+08:00'); db.sql('delete from public.pet_sitter_events'); db.sql('delete from public.pet_sitter_grants'); db.sql(f"delete from public.pets where owner_id='{S}'")
+        db.sql(f"insert into public.pets(id,owner_id,name,species,joined_on) values('20000000-0000-4000-8000-000000000001','{S}','自家','dog','2025-01-01')")
+        db.sql("insert into public.pet_sitter_grants(pet_id,owner_id,sitter_id,code_hash,code_expires_at,starts_at,ends_at,accepted_at,created_at) values" + ','.join(
+            f"('{p}','{o}','{S}',repeat('{h}',64),'2026-12-28T05:00Z','2026-12-28T03:00Z','2026-12-30T03:00Z','2026-12-28T03:30Z','2026-12-28T03:00Z')" for p, o, h in ((P, O, 'a'), (second, X, 'b'))))
+        ctx = browser.new_context(viewport={'width': width, 'height': 844}, timezone_id='Asia/Taipei', service_workers='block'); pg = ctx.new_page(); errors = []; pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.expose_function('__db', lambda raw: json.dumps(db(**json.loads(raw)))); pg.clock.install(time='2026-12-28T04:00:00Z'); pg.goto(base); pg.evaluate(CLIENT); pg.evaluate(LOGIN, [2, S]); pg.wait_for_function("meta.cloudStatus==='ready'")
+        pg.evaluate("l=>{localStorage.setItem('pawdays-locale:'+appearanceScope(),l);render()}", 'zh-TW' if zh else 'en')
+        # 扣住下一個指定的回覆：伺服器已經回答，App 還沒收到
+        pg.evaluate("""()=>{const send=window.__db;window.__hold='';window.__held=null;window.__db=async raw=>{const r=await send(raw),b=JSON.parse(raw);if(!__hold||b.rpc!==__hold)return r;__hold='';await new Promise(a=>{__held=a});return r};
+         window.__clicks=[];document.addEventListener('click',e=>__clicks.push([e.isTrusted,e.target.closest('[data-action]')?.dataset.action||'']),true);window.__draws=0;const d=render;render=function(...a){__draws++;return d.apply(this,a)}}""")
+        pg.locator(f'[data-sitter-home] [data-id="{P}"]').wait_for(); pg.set_default_timeout(6000); db(calls=1)
+        try: run(pg); pg.wait_for_timeout(150)
+        except Exception as e: ok(False, run.__doc__ + '：做不下去 ' + str(e).split('\n')[0])
+        ok(not [c for c in db(calls=1)['data'] if c.get('rpc') == 'pawdays_sitter_check' and c['status'] == 200] and db.events() == [], run.__doc__ + '：沒有多寫任何照護紀錄'); ok(not errors, run.__doc__ + f'：沒有程式錯誤 {errors[:1]}'); ctx.close()
+    card = lambda pg, pet=P: pg.locator(f'[data-sitter-home] [data-id="{pet}"]')
+    def hold(pg, rpc, act): pg.evaluate("r=>{__held=null;__hold=r}", rpc); act(); pg.wait_for_function('Boolean(__held)')
+    def release(pg): pg.evaluate('__held()'); pg.wait_for_timeout(200)
+    def revoke(): db.sql(f"update public.pet_sitter_grants set revoked_at=pawdays_private.sitter_now() where pet_id='{P}'")
+    def expire(pg): db(clock='2026-12-30T11:00:05+08:00'); pg.clock.fast_forward('47:00:05'); pg.clock.run_for(1500)
+    def gone(pg, label):
+        ok(pg.evaluate("n=>sitter.card?.pet.name!==n&&!sitter.grants.some(g=>g.pet_name===n)", NAME), label + '：記憶體沒有名字和照護卡'); ok(NAME not in pg.evaluate('document.documentElement.outerHTML'), label + '：畫面沒有名字'); ok(card(pg).count() == 0 and pg.locator(f'[data-sitter-card="{P}"]').count() == 0, label + '：首頁入口和照護卡都不在')
+    def open_expired(pg):
+        """開卡的回覆在到期後才到"""
+        hold(pg, 'pawdays_sitter_card', lambda: card(pg).click()); expire(pg); ok(card(pg).count() == 0, '到期時首頁已清除'); release(pg); gone(pg, open_expired.__doc__)
+    def open_revoked(pg):
+        """開卡的回覆在撤銷後才到"""
+        hold(pg, 'pawdays_sitter_card', lambda: card(pg).click()); revoke(); pg.evaluate('sitterLoad()'); ok(card(pg).count() == 0, '撤銷時首頁已清除'); release(pg); gone(pg, open_revoked.__doc__)
+        card(pg, second).click(); pg.wait_for_selector(f'[data-sitter-card="{second}"]'); ok(True, open_revoked.__doc__ + '：另一隻的照護卡照常打開')
+    def recheck_denied(pg):
+        """重新確認的回覆在撤銷、改開另一張卡後才到"""
+        card(pg).click(); pg.wait_for_selector('[data-sitter-card]'); hold(pg, 'pawdays_sitter_card', lambda: pg.evaluate('void sitterRevalidate()')); revoke()
+        pg.locator('[data-action=sitterCheck][data-id=feed]').click(); pg.wait_for_function('!sitter.card'); gone(pg, '勾選被拒後'); card(pg, second).click(); pg.wait_for_selector(f'[data-sitter-card="{second}"]')
+        release(pg); gone(pg, recheck_denied.__doc__); ok(pg.locator(f'[data-sitter-card="{second}"]').count() == 1, recheck_denied.__doc__ + '：另一張卡還開著')
+    def recheck_other(pg):
+        """重新確認的回覆在關卡、改開另一張有效的卡後才到"""
+        card(pg).click(); pg.wait_for_selector('[data-sitter-card]'); hold(pg, 'pawdays_sitter_card', lambda: pg.evaluate('void sitterRevalidate()')); pg.locator('.modal .close').click(); card(pg, second).click(); pg.wait_for_selector(f'[data-sitter-card="{second}"]')
+        release(pg); ok(pg.locator(f'[data-sitter-card="{second}"]').count() == 1 and pg.evaluate('sitter.card?.pet.id') == second, recheck_other.__doc__ + '：畫面仍是剛打開的那一隻')
+    def list_expired(pg):
+        """授權清單的回覆在到期後才到"""
+        hold(pg, 'pawdays_sitter_mine', lambda: pg.evaluate('void sitterLoad()')); expire(pg); release(pg); gone(pg, list_expired.__doc__)
+    def list_revoked(pg):
+        """授權清單的舊回覆在撤銷後才到"""
+        hold(pg, 'pawdays_sitter_mine', lambda: pg.evaluate('void sitterLoad()')); revoke(); pg.evaluate('sitterLoad()'); gone(pg, '新清單'); release(pg); gone(pg, list_revoked.__doc__); ok(card(pg, second).count() == 1, list_revoked.__doc__ + '：另一隻還在')
+    def slow_reply(pg):
+        """回覆慢了 10 分鐘、仍在期限內"""
+        hold(pg, 'pawdays_sitter_card', lambda: card(pg).click()); db(clock='2026-12-28T12:10:00+08:00'); pg.clock.fast_forward('10:00'); release(pg); pg.wait_for_selector('[data-sitter-card]')
+        left = pg.evaluate('Math.min(sitter.card.limit.perf-performance.now(),sitter.card.limit.wall-Date.now())'); ok(left <= (46 * 60 + 50) * 60e3, slow_reply.__doc__ + f'：照護卡打開，剩餘時間沒有變長（多 {max(0, round(left / 1000) - 168600)} 秒）')
+    def press(pg):
+        card(pg).scroll_into_view_if_needed(); pg.clock.run_for(600); b = card(pg).bounding_box(); pg.evaluate('__clicks=[];__draws=0'); pg.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); pg.mouse.down()
+    def opened_once(pg, label):
+        pg.wait_for_timeout(200); ok(pg.evaluate('__clicks') == [[True, 'sitterCard']] and pg.locator(f'[data-sitter-card="{P}"]').count() == 1, label + f"：一次真實點擊，打開正確的照護卡 {pg.evaluate('__clicks')}")
+        pg.evaluate("document.querySelector('.modal')&&close()"); pg.clock.run_for(1500); ok(pg.evaluate('__draws') > 0 and card(pg).count() == 1 and pg.evaluate('renderedLocalDay===localDate()'), label + '：放開後補上重畫')
+    def tap_new_day(pg):
+        """按著時遇到換日重畫"""
+        press(pg); db(clock='2026-12-29T09:00:00+08:00'); pg.clock.set_system_time('2026-12-29T01:00:00Z'); pg.clock.run_for(700); pg.mouse.up(); opened_once(pg, tap_new_day.__doc__)
+    def tap_refresh(pg):
+        """按著時遇到 30 秒提醒重畫"""
+        pg.clock.pause_at('2026-12-28T04:05:00Z'); pg.evaluate("dailyReminderView='';__draws=0"); n = 0
+        while pg.evaluate('__draws') == 0 and n < 320: pg.clock.run_for(100); n += 1
+        pg.clock.run_for(28500); pg.evaluate("dailyReminderView=''"); press(pg); pg.clock.run_for(1500); pg.mouse.up(); pg.wait_for_timeout(200); ok(pg.evaluate('__clicks') == [[True, 'sitterCard']] and pg.locator(f'[data-sitter-card="{P}"]').count() == 1, tap_refresh.__doc__ + f"：一次真實點擊，打開正確的照護卡 {pg.evaluate('__clicks')}")
+    def held_revoked(pg):
+        """手指還按著時被撤銷"""
+        press(pg); revoke(); pg.evaluate('sitterLoad()'); gone(pg, held_revoked.__doc__ + '，還沒放開'); pg.mouse.up(); pg.wait_for_timeout(200); gone(pg, held_revoked.__doc__ + '，放開後'); ok(not [a for _, a in pg.evaluate('__clicks') if a], held_revoked.__doc__ + '：沒有按到別的按鈕')
+    def held_expired(pg):
+        """手指還按著時到期"""
+        db(clock='2026-12-30T10:59:58+08:00'); pg.clock.fast_forward('46:59:57'); pg.evaluate('sitterLoad()'); card(pg).wait_for(); press(pg); db(clock='2026-12-30T11:00:05+08:00'); pg.clock.run_for(4000); gone(pg, held_expired.__doc__ + '，還沒放開'); pg.mouse.up(); pg.wait_for_timeout(200); gone(pg, held_expired.__doc__ + '，放開後')
+    try:
+        for run in (open_expired, open_revoked, recheck_denied, recheck_other, list_expired, list_revoked, slow_reply, tap_new_day, tap_refresh, held_revoked, held_expired): case(run)
+        assert not bad, bad
+        print(f'PASS {who}：慢到的舊回覆不復活、重畫不吃點擊、按著時照樣清除')
+    finally: db.close()
+
 if __name__ == '__main__':
     combos = [(390, 'zh'), (320, 'zh'), (390, 'en'), (320, 'en')]
     if os.environ.get('PD103_VIEW'): w, l = os.environ['PD103_VIEW'].split('-'); combos = [(int(w), l)]
@@ -201,8 +284,10 @@ if __name__ == '__main__':
         srv = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=td)); Thread(target=srv.serve_forever, daemon=True).start(); base = f'http://127.0.0.1:{srv.server_port}/index.html'
         with sync_playwright() as pw:
             browser = launch(pw)
-            for c in combos: scenario(browser, base, *c)
-            for c in combos: own_pets_home(browser, base, *c)
-            if (390, 'zh') in combos: not_enabled(browser, base)
+            if os.environ.get('PD103_ONLY') != 'late':
+                for c in combos: scenario(browser, base, *c)
+                for c in combos: own_pets_home(browser, base, *c)
+                if (390, 'zh') in combos: not_enabled(browser, base)
+            for c in combos: late_replies(browser, base, *c)
             browser.close()
         srv.shutdown()
