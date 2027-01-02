@@ -124,6 +124,9 @@ def run(b,url,lang,width):
     paws='a'*(room-2)+'🐾🐾';note.fill(paws);save();told='Remove 2 characters to save.' if en else '備註太長，刪掉 2 個字就能存'
     p.wait_for_function("t=>document.querySelector('form[data-form=observation]')?.textContent.includes(t)",arg=told);ok(count()==had and note.input_value()==paws,f'{W}: a note 2 too long with emoji is refused and kept')
     note.fill(paws[:-2]);ok(p.evaluate("([m,t])=>(m+'\\n'+t).length<=2000",[MARK,paws[:-2]]),f'{W}: deleting that many characters is enough')
+    note.fill(paws[:-1]);save();form.wait_for(state='detached');kept=MARK+'\n'+paws[:-1]  # one emoji less is those 2 places: it saves, and the other emoji is whole
+    ok(count()==had+1 and last()['note']==kept,f'{W}: with one emoji deleted it saves, the other kept');p.reload();p.wait_for_function("n=>meta.state.health_observations.length===n",arg=had+1);ok(last()['note']==kept,f'{W}: still whole after a reload')
+    had+=1;opened();pick('drank')
     note.fill('a'*room);save();form.wait_for(state='detached');ok(count()==had+1 and last()['note']==MARK+'\n'+'a'*room,f'{W}: a note that just fits is saved whole')
     opened();pick('usual');note.fill('b'*2000);save();form.wait_for(state='detached');ok(count()==had+2 and last()['note']=='b'*2000,f'{W}: other choices keep the full 2000')
     ok(not errors,f'{W}: page errors {errors}');p.context.close();d.context.close()
